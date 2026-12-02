@@ -1,0 +1,34 @@
+Lesson: Audiences
+Category: ads_manager
+Duration: 2.78 minutes
+
+Summary
+Audiences live under Assets in TikTok Ads Manager and are the tool for creating custom and lookalike audiences to segment who sees the ads. The home view is a filterable list (Audience ID or keywords; columns for Name, Type, Size, ID, Availability, Audience ID, Date Created) with Create Audience and Actions. When building lead-generation audiences (the categories that later fit lead forms and Instant Pages), the Create Lead Generation Audience modal lets you Include people who carried out an action — here Submit Form in the past 7 days — optionally Exclude People, add more rules, name the audience, and Enable Auto-Refresh (on in this walkthrough, so the list keeps taking in new users inside the lookback). Confirm to save. A red ATT banner notes they are adhering to Apple's App Tracking Transparency framework for customer file, app activity and website tracking. He also flags that lookalike creation comes next.
+
+On screen
+- 00:00–00:10: TikTok Ads Manager → Assets → Audiences. Empty list, Filter By Audience ID or Keywords, Create Audience (pink) and Actions dropdowns, columns Name / Type / Size / ID / Availability / Audience ID / Date Created. Red ATT banner at the top. Presenter PiP top-right.
+- 01:50: Create Lead Generation Audience modal. Define your audience: Include people who've carried out Submit Form in the past 7 days; + Add more rules; Exclude People. Audience Settings: Audience Name, Enable Auto-Refresh ON (helper text about auto-including latest users in the lookback). Back / Cancel / Confirm.
+
+Click-by-click
+- Assets → Audiences → Create Audience, choose a lead-generation audience
+- Include the matching action (e.g. Submit Form) and lookback (here 7 days), optionally exclude, name it, leave Auto-Refresh on, Confirm
+
+Do
+- Build lead-gen custom audiences from the form-submit (and later Instant Page) events, with Auto-Refresh on so the list stays current
+
+Visual-only (not in the spoken transcript)
+- The empty Audiences list chrome, the ATT banner wording, and the Lead Generation Audience form (Submit Form / 7-day lookback / Auto-Refresh) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 01:55 (show)
+- 02:05 (show)

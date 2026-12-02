@@ -1,0 +1,39 @@
+Lesson: Many Chat - Settings
+Category: other
+Duration: 8.68 minutes
+
+Summary
+An 8.68-minute Master Internet Marketing lesson, Many Chat - Settings, really a walk of ManyChat Growth Tools, with a MASTER INTERNET MARKETING bug. Avoid full-page takeovers, surprise popups and autoplay video, which he says Google will rank down and Facebook will make more expensive. He mostly uses a top bar. Widget typography at 01:19 includes Bar, Modal, Slide-in, Page Takeover, Button, Box, Landing Page, Messenger Ref URL and other Growth Tools; do not invent unread labels. Keep bars to a one-liner, such as a top-ten book list, show them after about six to seven seconds, and after a messenger click thank them on the page rather than redirecting to another URL. He mentions Proof.com and similar social-proof tools competing for the corner. He also points to a Chatbot Academy snippet to hide the ManyChat logo; do not copy that code. A later frame shows a Connect With Jeremy page of course tiles; do not invent every title. Keep 01:19.
+
+On screen
+- 00:00 and 02:13: Studio talking-head, MIM backdrop and bug.
+- 01:19: Growth Tools Choose Widget Type typography.
+- 06:47: A Connect With Jeremy landing with course tiles; typography includes Digital Marketing Manuscript, Digital DSP Skill Pack, How To Level Up and 1 on 1 Mentoring, do not invent the rest.
+
+Do
+- Use a light Growth Tool such as a top bar, time when it appears, and send the click into Messenger or a thank-you on the same page, not a takeover or autoplay.
+
+Don't
+- Do not autoplay video or cover the page, do not redirect a landing-page visitor to a second URL after the click, and do not copy the logo-hiding code.
+
+Visual-only (not in the spoken transcript)
+- MASTER INTERNET MARKETING bug. Prefer the 01:19 widget typography. Do not copy any on-screen snippet used to hide branding.
+
+Spoken outline
+- 00:00: Growth Tools plant ManyChat off Facebook, as bars, popups or slide-ins. Avoid takeovers, surprise popups and autoplay, which he says Google and Facebook will punish. He uses the top bar.
+- 01:20: Create a new tool from the list. Keep the bar to a one-liner, show it after about six to seven seconds, and thank them on the page after a messenger click rather than redirecting.
+- 07:08: He mentions a Chatbot Academy snippet that hides the ManyChat logo on a growth tool; do not copy it. Watch how other widgets, including social proof, already use the page.
+
+Key frames
+- 00:00 (show)
+- 00:09 (show)
+- 00:32 (show)
+- 00:46 (show)
+- 01:19 (show)
+- 01:40 (show)
+- 01:47 (show)
+- 02:08 (show)
+- 02:13 (show)
+- 02:19 (show)
+- 02:49 (show)
+- 06:47 (show)

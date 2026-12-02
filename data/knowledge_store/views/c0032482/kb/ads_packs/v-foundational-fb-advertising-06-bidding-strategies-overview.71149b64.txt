@@ -1,0 +1,155 @@
+All right, so in the last few videos,
+we've been covering a few++++ scaling strategies,
+both on campaign, budget,olutely optimized campaigns,
+and on ad set, budget optimized campaigns.
+In this video in particular,
+we're gonna go over some of the different manual bidding
+strategies that you have availableInteger.
+InDES, I'm just gonna combine two videos in one here
+and I'm gonna cover some of the different little A-B tests
+that you can run, which to me also include
+the different manual bidding types.
+So without further ado, let's just jump right in.
+Let's say you have a campaign optimized for conversions
+and you're considering whether it's on a campaign budget
+optimized campaign or on an ad set budget optimized campaign,
+what different bidding strategy you should be using.
+For starters, the lowest cost is what you're always optimized
+for, just right out the gate,
+which just means Facebook's gonna autonomously go after people
+for the lowest cost they're gonna acquire customers for,
+even whatever you're optimizing your campaigns for.
+It is usually the best place to start
+because it's gonna show you and give you data
+on what you're gonna be able to acquire customers
+for in the cheapest way.
+So it's very good to get that data initially.
+Now, I wanna go over a few of the different bidding types
+because it is appropriate to run them as A-B tests.
+And it's also just important for you
+as an advertiser to understand them.
+So if you drop down on your campaign bid strategy
+and you're running a campaign budget optimized campaign,
+you're just gonna find it right here
+below your daily budget.
+If you're optimizing on an ad set level,
+you're gonna find it on the ad set level
+underneath the bidding part.
+So anyway, long story short,
+let's say I have a campaign bid strategy optimized
+for a cost cap.
+The value of doing a cost cap
+and the reason that we do it,
+if you're gonna test it.
+And so you understand it a bit.
+Cause most people to me initially,
+when I first found this,
+I thought it was quite SERVed what a bid cap is,
+and there is a key Nauf is.
+With a costManagement I do get to control the bid
+of what I'm willing to spend in an impression,
+not just the cost per purchase
+but I"))
+I'm gonna pay for that,
+but I can do it in combination
+with the cost cap.
+And soounge is gonna forward
+and Scient is gonna apply this data,
+what saturates is you're gonna see the data itself.
+The cool part about cost cap bidding strategy
+is that you can control the total CPA range
+that you're likely to see when you scale.
+So let's sayCmd at $1000 a day
+oretition at $5000 a day
+and I keep scaling it up a few thousand dollars
+every couple days.
+It's a really aggressive campaign that we're scaling.
+And Iartney guiActive increasing my bid
+and I'm incrementally increasing my bid
+and I'm going to acquire a cost per purchase for?,
+significa, I canPrevious reduce
+or keep the same where I'm willing to spend cost per impression.
+So if I'm scaling my daily budget,
+let's say from $1000 a day to $5000 a day over,
+over a couple days,
+rather than simply just spending
+a little extra on the bid cap,
+that's uint also includ the amount
+.--
+I can control the CPI,
+the cost per impression,
+CPM for most people.
+I can reduce that meaning as I scale my daily budgetAdded fel"},{"
+I'm gonna leave my bid cap the same
+and I can actually reduce where I'm willing to spend cost per impression,
+which can kind of counteract, rather than an increase in CPA,
+I'm actually gonna get either the same CPA or I'm gonna potentially
+get a reduced CPA as I continue to scale.
+So it's a great strategy to attempt to deploy.
+If you are gonna use cost cap, just keep in mind,
+you will likely see a limit in reach at a certain point.
+If you restrict what you're willing to spend cost per impression
+to a level below what Facebook can actually get you in front of people
+for profitably, so just keep that in mind.
+You might need to sometimes sacrifice a little bit.
+The other options that you have here,
+so if you as an advertiser have an ad rep,
+you can usually ask that rep if you are eligible for value optimization.
+Some accounts have access to it by default.
+Others do not.
+In the instance that you do have access to it,
+what it means is that every time the cost per purchase is happening,
+every time that whether it's through an offline event
+or whether it's through data that Facebook's tracking through the pixel,
+if that value of what that customer's worth is being pushed back to Facebook
+that usually just automatically allows your accounts
+to have access to this specific optimization.
+So
+get you inhtt range of what you're willing to acquire
+to your customers for without you controlling the cost cap variables
+like the bid and the cost per impression.
+Facebook's more autonomously doing that if you're optimizing for the minimum return on ad spend.
+But just be clear, your values need to be being pushed back
+to Facebook properly for what your customers are actually worth,
+so you can use this optimization.
+The other options that they have lumped together are bid cap and target cost.
+We talked a little bit about bid cap and the bully method ad strategy for scaling,
+but just to reiterate, a bid cap simply means that
+you're limiting the amount that you're willing to spend as an advertiser
+on whatever your optimizing campaigns for itself.
+So if I have a max limit of $200 that I'm willing to acquire customers for
+and I set that as my bid cap, that means that there's a customer that I can get
+for $250 Facebook's not going to enter me into that option.
+I'm never going to see that buyer because it's outside of the range of what I'm willing to spend.
+But everybody that falls below my bid cap threshold,
+I'm going to be getting in front of.
+And depending on what your bid cap is set to in ratio with your daily budget,
+you can really dictate how aggressively you can get in front of everybody
+that you're attempting to target and kind of out-compete the other advertisers,
+but as we talked about in the bully method, it makes a lot of sense.
+So target cost, they usually stay away from, but it doesn't hurt
+to run it as a split test.
+As advertisers, we always have to test against what we think works,
+so we can actually see what works from a data perspective.
+So target cost is you telling Facebook, this is what I'd ideally like to acquire
+customers for.
+It is in still going to acquire a customer for more than that,
+it's still going to acquire a customer for less than that.
+But ideally, after several days of optimizing for this bid strategy,
+it's going to optimize out at the level of what your target cost is set to.
+But you do have (); give it a few days, otherwise you have a highbynability
+that it's just going to be at a lower level or a higher level
+than what your potential target cost is.
+this is what00000000ownt is goingersion is going to,
+what your potential target cost is.
+So you do have to give it a few days to see if it's going to get on target
+before you can really make a concrete decision as to whether it's on target
+and it's scalable or it needs to be cut because it's not getting customers
+or leads in the range that you're looking for.
+So target cost is a good test, but it's a little more long range for you to see
+it's actually going to work for\\\\\\\\ you or not.
+So I'm a big fan of optimizing for lowest cost to start,
+I think it's working best from a bid strategy perspective right here.
+So anyway, a lot of these are reallyverages that you can run just also
+it gives you clear understanding of the bid strategies.
+I'll see you guys in the next video. We're going to talk a little bit more about tracking.

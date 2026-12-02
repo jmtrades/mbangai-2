@@ -1,0 +1,40 @@
+Lesson: Automating AI Avatar Creation With Zapier
+Category: other
+Duration: 13.21 minutes
+
+Summary
+A 13.21-minute AI Mastery lesson, Automating AI Avatar Creation With Zapier. HeyGen typography for Instant, Photo and Studio Avatar, then a Zapier automation tying HeyGen to other steps, and a later integrations search. Do not copy JSON, IDs or invent HeyGen counts. Keep 05:59.
+
+On screen
+- 05:59: HeyGen Video Avatar typography, Instant, Photo and Studio Avatar.
+- 06:14: A My Avatars grid; do not invent names.
+- 06:51: A dense Zapier canvas and JSON; do not copy fields or IDs.
+- 07:17: A quieter HeyGen home.
+- 11:55: An integrations search over HeyGen; do not invent the statistics.
+
+Do
+- Connect HeyGen avatar creation to Zapier so new avatars or videos can run as an automation rather than a manual export each time.
+
+Don't
+- Do not copy on-screen JSON, API fields or account statistics.
+
+Visual-only (not in the spoken transcript)
+- Prefer the 05:59 product typography. Do not copy Zapier JSON, keys or HeyGen counts.
+
+Spoken outline
+- 05:59: HeyGen typography for Instant, Photo and Studio avatars, then a Zapier workflow that automates avatar or video creation.
+- 11:55: An integrations search from the HeyGen home. Do not copy the hook-up fields.
+
+Key frames
+- 00:56 (show)
+- 01:26 (show)
+- 02:02 (show)
+- 02:14 (show)
+- 02:37 (show)
+- 03:28 (show)
+- 04:28 (show)
+- 05:59 (show)
+- 06:14 (show)
+- 06:51 (show)
+- 07:17 (show)
+- 11:55 (show)

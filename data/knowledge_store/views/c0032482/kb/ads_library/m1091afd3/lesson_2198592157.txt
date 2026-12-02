@@ -1,0 +1,32 @@
+📌
+Video Chapters
+👉 00:13 – AI CRM Success Story & Introduction
+👉 01:20 – The Core Goal: An AI That Owns Your CRM
+👉 01:55 – Understanding MCPs, APIs, and CLI
+👉 03:11 – Choosing the Right AI Agent
+👉 04:44 – The Most Powerful Capability: Contextual Communication
+👉 05:25 – Case Study: AI Setters Selling Hyperbaric Chambers
+👉 07:23 – Knowledge Bases Drive Intelligent Conversations
+👉 07:52 – Case Study: $800K from Testimonial Matching
+👉 09:37 – Migrating to GoHighLevel
+👉 10:42 – Cleaning and Deduplicating CRM Data
+👉 11:03 – Enriching Every Contact
+👉 11:11 – Adding Payment & Subscription History
+👉 12:25 – Using People Data Labs & Clay
+👉 14:11 – Importing Historical Sales Conversations
+👉 16:22 – Exporting Every Customer Conversation
+👉 20:17 – Building the Product Knowledge Base
+👉 21:04 – Adding Public Content for Value Follow-Up
+👉 22:47 – Teaching the AI Brand Voice
+👉 24:12 – Building a Testimonial Database
+👉 29:42 – Compliance Training
+👉 30:43 – Improving Email Deliverability
+👉 33:19 – Training Marketing Best Practices
+👉 36:13 – Testing Before Going Live
+👉 38:57 – Quality Assurance & Iteration
+👉 41:25 – Creating Autonomous CRM Workflows
+👉 42:58 – Master Prompt & Daily Responsibilities
+👉 47:14 – Building the Sales Pipeline
+👉 48:46 – Knowing When Humans Should Step In
+👉 49:35 – The Revenue Opportunity
+👉 50:40 – Final Q&A and Practical Advice

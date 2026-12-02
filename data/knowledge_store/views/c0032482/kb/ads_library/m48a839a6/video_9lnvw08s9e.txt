@@ -1,0 +1,5 @@
+One thing I wanna quickly highlight is I am aware I skip playable ads only for two reasons. One, at the time of this recording, in the United States, this ad format is not available. Number two is this ad format is more of a demo type, so something like a game that you play before downloading an app or a quiz or something like that. Anyway, let's jump into Spark Ad Post.
+
+In Spark Ad Post, basically, this is an high level overview of all of the stuff that was posted organically to a TikTok profile that generated an ad authorization code for you to use within the ads manager. Here, you could see when it was authorized, the authorization period, and also whether they're expired or not. Because if it expires and you are actively running ads, it's just gonna get Thanos snapped right out of oblivion and you're not going to be able to use that asset anymore. Typically, influencers do that to protect themselves or for a certain period of time, they've licensed that organic TikTok so that you can use for ads.
+
+So something to be very cognizant of, and I'm gonna show you how to generate those Spark ad post authorization codes so that you can use within Ads Manager.

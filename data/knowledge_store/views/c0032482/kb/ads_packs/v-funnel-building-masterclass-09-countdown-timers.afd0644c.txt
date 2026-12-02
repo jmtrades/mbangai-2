@@ -1,0 +1,272 @@
+I put ourselves in a position where we have a blank slate
+that you do too, whatever you can build on top of it.
+You currently have yourself playing in the sandbox.
+Whatever you're going to do, we're going to add a new element.
+We're going to go over countdown timers here.
+We have three different options in this section.
+Two of them, which is a little symbolism that they have here.
+The day timer, you get the minute timer.
+Minute is obviously quantifying hours, minutes, and seconds
+inside of its timer section.
+And it has a little recurring, which
+means that if it counts down every 15 minutes,
+what happens after 15 minutes?
+The page reset, the specific elements on the pagewrapper,
+hide, and other show.
+Or is it as simple as a couple hours away?
+And the same Fleying, exactly the same circumstances.
+So the page is reset or redirect to a different URL.ラ
+It's like, oh, you missed the offer.
+Or it is certain elements on the page
+disappear another one's show.
+Day timer is just separated instead of minutes, hours,
+and seconds.
+So it includes those elements.
+But it also adds the element of days away.
+So it adds four different sections about three.
+Countdown is a day that you select on the calendar
+a year, it'd be any time that you have a countdown timer set.
+It's new, if you have an event, you
+use a countdown timer if it's three months away,
+and it would count down a full three months as an example.
+If you have an ICO that's launched or something like that,
+you would use a countdown timer as an example.
+Whatever it is that you want to utilize,
+let's just go over the three by adding all the settings
+or where you're going to dictate through similarities
+you're going to be able to see here in the elements, which
+type of countdown they are, and why they matter so much.
+Because underneath countdown, underneath the minute countdown,
+and now underneath the day timer, look at the similarities here.
+Dude, exactly what I'm saying.
+Well, when you click on settings, it matters a lot.
+Basically, this is the countdown one.
+It's the first one.
+I'm sorry, that's the third one I'm talking about,
+which is where you get to send people in a countdown timer
+to a specific date in the future, it could be any time.
+And it does not recur.
+It uses a countdown timer to flat out.
+So let's say we go over to 2018.
+Let's say that we have an event coming up on April 4th.
+And the biggest deal, you're going to end at 5 p.m.
+Pacific time.
+And after that, it goes to, oops, uf the up.com,
+where it's like, oh, sorry, you missed the offer like our bed.
+Or I could have it show and hide elements,
+which is the other option here.
+Meaning it's going to hide this particular section
+and then show this particular section.
+So that's what show and hide elements means is an example.
+So you can literally have a page created
+within the same page that you have created that's hidden.
+And until the countdown timer goes away,
+I'm going to count down the timer ends.
+Same as I can page at the current line.
+It could just kind of fade.
+And then another page will float in place if it's pretty cool.
+But you can build themes here, and you
+can change up the type of timer that it is.
+So this is important to understand
+because I personally love balance.
+So if you do incorporate zeros and you understand
+the general numbers of odds, and even some of the numbers,
+we have more flow.
+There's ancient psychology we talked
+to you about male and female balance and squares
+and rectangles and more like edgy type shapes.
+Whereas female energy is more rounded
+and it's more feminine.
+So it's circles, old rules, no softer shapes.
+And so if you balance the two, so if you have a headline
+and then a video, so videos is square,
+and then what time will you use below that,
+I thought I'd use time or so.
+Because it creates a natural balance.
+These are all about balance, symmetry,
+Google, and golden ratio.
+If you don't know what that is, it's incredible.
+So if you can balance elements like this on your page
+and you're going to be ahead.
+Also, color psychology, blue is trusting.
+Green is a very rooted color, and it also
+enables a perspective.
+I don't really like color green for how to use a camera.
+I never use color green or anything.
+I've done it on a phone.
+I'm just going to color psychology.
+Green is OK in my opinion.
+I think it's like a rooting element.
+This is the way that color psychology describes it.
+It also puts people in perspective
+whether it's perceiving from a different level of judgment.
+It's how it's been described.
+Fairly blue, blue is more of like a natural trusting element
+in psychology for the subconscious.
+Or it's green is more of an active version
+of a rooted self, if that makes sense.
+Red is much more of a scarcity-driven, action-oriented act
+right now.
+It'll get people moving if you're using a red timer.
+But it's also negative.
+So if you're putting it around price,
+if you're putting it around things
+that you want to have positive association with,
+stay away from it.
+But same thing, just understand the color psychology
+between all these things.
+And also the dumb is f, because I know some kids
+will watch this stuff.
+That if you're using stuff like this,
+make sure it looks good.
+Have high standards.
+Get your standards up.
+So make sure that we mess around with this.
+We go into settings, go to themes,
+and then mess around with what we want to do.
+Take some of that stuff.
+Like I said at the beginning, pretty seriously,
+with the male versus female balancing
+or some of these things, circles versus rectangles, et cetera.
+Now, if you go back to the elements here,
+after you've clicked on themes,
+you've selected whatever you want to use,
+you can then change the size of these things.
+So maybe you have a pricing section,
+you want to change it to small,
+you want to put it right there.
+And maybe you want to make it really big,
+you get the idea simple, aligning it simple.
+I know you understand that.
+And then also the little text underneath
+those circles there, it says hours, minutes,
+and seconds, following it goes white.
+That's how I would change underneath
+the label color section.
+Under animations, basic set up,
+time in by loading in,
+when somebody gets to that section of the page,
+or I can just load on page load.
+So most of the short, this is counting down
+for a specific day, whenever it is that I set that day
+of the week, or day, or the year,
+or whatever it is to, it's the minute one.
+This is the first celeb, hours, minutes, and seconds.
+So maybe I want to count down eight minutes
+which would immediately show up
+when they load the page of some and minutes
+and 59 seconds.
+And I want to redirect to a specific URL of,
+you know, maybe showing and hiding elements
+or sending them to a page.
+It's like, oh no, you missed the sale offer, aren't that?
+And make sure you guys change the amount of stuff,
+go over to the advanced tab,
+and mess around with the labels underneath
+to get the right color,
+and then edit the size to get the right context.
+Same exact theme besides the time.
+And then keep in mind, after this eight minutes
+or runs out, when somebody comes back,
+it's gonna auto reset, it's gonna auto reset the timer,
+or it's gonna not allow them to go to that page
+for X amount of days.
+And it's gonna forward them over
+to a different URL that you set
+for whatever amount of days that you set it to.
+And you can also show and hide different sections here.
+So you get the dual layer of being able to edit
+where they go or what they see or don't see,
+and what happens when they revisit.
+So make sure that you edit both of those settings.
+And you think through both options.
+What happens if somebody comes to the page,
+the timer runs out, where they go?
+And then what happens if they come back?
+What are you gonna do?
+And then based on how you think of those new options,
+that's what you get to edit right here.
+And here's the thing, you get the exact same settings
+underneath the day countdown timer,
+even mine that's also recurring.
+But this is a day of the week
+that ends at a certain time every single day, okay?
+And this is literally just on a 24 hour basis.
+So check this out.
+If you want to end your sale every single day at APM.
+So let's say you have some automated weather out there
+that's like, listen, this sale goes all the way into APM.
+It's the only time that you have the ability
+to get this thing, go to this special URL right here.
+And let's say on that special URL,
+you do have a timer that says that thing ends at APM.
+So let's say you run your automated webinar at 3PM
+and 6PM and like, you know, different times throughout the day.
+And you're in your page really well.
+Now say that the offer ended.
+And then it'll expire for how long?
+You know, maybe you're a genuine marketer
+and you know, you don't use fake hype
+and you have a period of time
+where you're gonna shut down wherever it was
+that you would just put on sale
+and you were gonna push people same thing,
+do dual layers of what you can edit here.
+What happens to them right after it expires
+every time of the day.
+At the same time every day.
+What happens to that group of people
+that saw that offer and then the timer ran, you know,
+what happens to them.
+And then when they come back, what happens to them?
+Make sure that you edit both of those options
+and think through the marketing context.
+Some of this stuff can be extremely effective,
+especially for automated webinars,
+consulting offers.
+This can be very effective for any scarcity driven,
+obviously just time-driven.
+People don't have a reason to do it,
+they're not gonna do it.
+People are more willing to act out of not wanting
+to lose something than they are to gaining something.
+So if they don't wanna lose the ability to gain X,
+you know, good example, but it kind of like
+is a double edged sword here because you said both, right?
+It's something where you're able to really drill down
+on different creative ideas thatrity think you can funnel hack
+through what we're gonna cover in some of the page
+trainings and do some of the funnel trainings.
+Because daytimeers, I find most people
+are using webinars.
+I find some people are using them on event pages
+to get people to buy tickets.
+I find that, you know, I think like StubHub Ticketmaster
+kind of scenarios where they tell you
+that you have X amount of days.
+Some core sellers that I see out there,
+they have, you know, higher ticket courses.
+They say that you have like 72 hours to get a course,
+but that's just because three days is the best time
+to get somebody to see a sale and then take action
+on a sale for their consideration
+before they lose insight after three days.
+Same editing settings on this time are here for the day.
+You can change the color, you can go to the advanced tab,
+change up your color type on the bottom there,
+and then just press it, go ahead and preview it,
+and watch your account dams begin, ladies and gentlemen.
+Keep in mind that due to how the recurring symbols mean
+that at the end of every time of the day,
+they stop, something happens.
+And based on what you said to happen,
+there is that first action that occurs,
+and then what happens when they come back.
+You have to set that action as well.
+Versus the one option that tells you,
+you can.
+going to count down what happens when it ends and you're going to have the one option to say
+what happens when it ends.
+So anyway, that was the countdown timer section, we're not going to roll in to a little bit
+of the miscellaneous section here and we're going to roll in to a little bit of what's
+all the content.

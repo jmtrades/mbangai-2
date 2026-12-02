@@ -1,0 +1,26 @@
+Lesson: Duplicate With Value Based Optimization - Minimum ROAS
+Category: ads_manager
+Duration: 1.95 minutes
+
+Summary
+Once an ad group hits 20 bottom-funnel conversions in 7 days, VBO and Minimum ROAS unlock as scaling destinations to duplicate into. VBO is the simpler test — you only change the bidding type — and he sees it work often. For Minimum ROAS, set the floor to that ad group's average ROAS; raise the floor if spend is flowing, lower it if spend stalls. He also harvests winning AdToks from several ad groups into the VBO / min-ROAS copies to keep them fresh instead of having to duplicate a whole new group when one dies. Both strategies stay locked until the 20-in-7 BOF rule is met.
+
+On screen
+- Split view: a blank on-screen whiteboard (left toolbar: text, list, shapes, etc., empty canvas) and the presenter in the 'Be Yourself' cap with the marble laptop. No diagram yet.
+- Same whiteboard now has a hand-drawn sketch: an unlabeled rounded rectangle on top, a curved arrow down into a second rounded rectangle labeled 'VBO' — i.e. duplicate the winning ad group down into a VBO copy. No Minimum ROAS box is drawn in this frame. He is gesturing with a small tablet/phone in his left hand.
+
+Do
+- After 20 BOF conversions in 7 days, duplicate the winning ad group into VBO (just switch the bid type) and/or Minimum ROAS (set the floor to that group's average ROAS, then raise or lower it with spend)
+- Refresh those scaled copies by harvesting strong AdToks from other groups rather than waiting for the whole group to die and duplicating again
+
+Don't
+- Don't try to unlock VBO or Minimum ROAS before 20 bottom-funnel conversions in 7 days, and don't leave a min-ROAS floor so high that spend stops
+
+Visual-only (not in the spoken transcript)
+- The only on-screen diagram is two stacked boxes with an arrow into 'VBO'; Minimum ROAS is explained verbally, not drawn.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:50 (show)
+- 01:30 (show)

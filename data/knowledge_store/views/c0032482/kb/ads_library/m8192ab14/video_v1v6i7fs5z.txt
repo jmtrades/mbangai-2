@@ -1,0 +1,77 @@
+Pmax has become such a big part of successful strategy on Google Ads because a lot of times, it's gonna spend a big chunk of the budget. We have clients who have search strategy build out, remarketing, YouTube, all these different campaign types, and we'll generally see Pmax spending about half the monthly budget with a very strong ROI. With PMax, it's omnipresent. We've talked about this.
+
+It'll show on search. It'll show on display. It'll show on YouTube, couple other channels as well, and it's very algorithm heavy. It's kind of, like, to combat how well Facebook does with their algorithm.
+
+Google's enhanced the PMax to really rely on the algorithm and showing it to people who are likely to convert. So that being said, let's jump right into building one. Once you're in your account, click on the big blue button. Click on new campaign.
+
+Once we're in here, we're gonna click on sales, and we're gonna scroll down and make sure the only thing that we're aiming for as a conversion is gonna be purchases. So we can if anything else populates here, go ahead and click remove. Then we can click continue. Now it's populated that we can actually choose a Performance Max campaign.
+
+And this is a big part. We wanna make sure that the advertising product's being pulled in as the feed from the Merchant Center. One of the biggest placements with Pmax and success on Pmax is gonna be showing the shopping network. There's a lot of debate in the Google Ads world.
+
+Should you still use shopping, Pmax? Pmax will be off branded. A lot of debate there. There's use cases for both.
+
+But we've seen time and time again after managing million plus per month on ads, Pmax always outscales shopping. So very important. If you're gonna do Pmax for most online ecommerce stores, having a P Max with the shopping feed is a must have. So click on advertise products from Merchant Center account, then you're gonna wanna select your account.
+
+We just set this up through the course so you can see it's not populated yet. If you're getting the same morning, it's okay. You're just gonna wait for your feed to populate, and it'll start coming through, the actual campaign. You can check-in, you know, in a day or so and see that the products are active.
+
+Once you selected your feed and made sure that the numbers match up with your current merchant center, click continue. The first thing we're gonna select is the bidding model. You know, as we discussed, conversion value is gonna be the goal here. A lot of times in other campaigns, you'd be looking for maximize conversion value.
+
+But how PMax works, you're just gonna strictly click conversion value. One thing we wanna watch out for is optimizing campaign for acquiring new customers. The thought of this makes sense. Right?
+
+We wanna go after only cold traffic, but the setting does not work well with their system right now. We've tested a lot, split tested with among different clients that spend high budget, and it does not do what it should do. In reality, the bottom funnel and branded traffic is kind of a necessary evil when it comes to PMax. What it's gonna do on the front end is it's gonna consistently feed the right data as far as customers who will actually buy to the Pmax campaign.
+
+And there's gonna be a point where you scale past the branded, and then you can go straight into cold. And brand, it's finite. Right? So, eventually, you will cap it out, and then you can scale strictly into cold and scale it high, high, high.
+
+So we're gonna leave that off just because it's not an efficient setting that we've tested. Location's pretty simple. We're gonna include, you know, any country, state, areas that we're actually marketing to. If you do have multiple countries, I would recommend chopping these up per country.
+
+So you can actually build one PMax to the US or whatever the starting country is and then duplicate it and switch the actual, country to the next and the next. That way you don't have, the PMax kinda lumped together with all territories. So we'll click on United States. And then there are more settings, I would recommend doing all day.
+
+The Pmax algorithm will work really well with showing the ad to people who are most likely to buy whether it's nighttime, daytime, whenever it is. So let the algorithm do the work there and click next. This is a new tool that Google has created. It's called asset generation.
+
+They basically use AI to help you, create, images and assets and text for the for the ad. You can generate assets if you'd like to. Just if you do this, and I'll show you in a second, It doesn't always produce the best, you know, text or some things might sound a little funky. So you're gonna make sure that you go through with a a fine tooth comb and make sure all of the assets look good.
+
+So we can just leave this asset group one or, you can call it a certain product categories if you'd like. Once you get to the actual assets, we're gonna want to fill these in with headlines, descriptions, long headlines, imagery, video that is the best possible for the product category. With asset groups, it's like one massive ad with every type of creative that's gonna rotate based off what works well with the audience. So when we do asset groups and when you see assets, it's also synonymous with asset groups.
+
+You're gonna want to categorize usually the product groupings of, product categories you have. So for example, on our example site, when we do a p max, we're gonna want to do a asset group for each of these categories because in each of these categories, there's gonna be very similar products, and they'll have unique creators for them. So if we were gonna create one for this store, we're gonna have a p max with five different asset groups essentially for each, product category. You can go more as well.
+
+If you have very few products per category, sometimes you can lump them together. But in most cases, lumping them together will kinda mix up the creatives. You really wanna make sure the products and the grouping match with the creatives that are being rotation, and you have that segmentation so the, platform has good creative for the product group. So in this scenario, we're gonna have, you know, up to fifteen headlines.
+
+I'd recommend at least eight to ten. You know, really don't get lazy on this. This is an area that people will make a big mistake on. They'd think that maybe they can throw in a couple of headlines, couple of descriptions, and it would work itself out.
+
+The more content that makes sense that you give Google on these asset groups, the better because it's gonna constantly rotate through them and put the best in front of the traffic that keeps converting. So we have the separate video on the best way to write headlines, descriptions, and things of that nature. If you haven't watched that yet, the writing is not rocket science on Google. It's very intuitive.
+
+You don't need to be a master copywriter to write, you know, a thirty, character headline and sixty character description and so on. Write what makes sense. You know, represent the brand well. Make sure there's, you know, headlines with keywords plugged in that are relevant to the product.
+
+You don't want it just to be mumbo jumbo. It has to read well as well. But definitely take the time to write these properly and write as many as you can that make sense. You know, one thing I would avoid doing is if you can't come up with more ideas, don't just throw things in there to use up the space.
+
+You know, use the minimum you have of the best copy that you can use, and then, you can stop at that point. So a couple last points. Images. Images are gonna be, of course, images that are relative to the product group and you're doing the asset group for.
+
+Make sure to only include images relevant to the actual product category that you're focusing on. And then same thing for the, actual YouTube videos. If you don't have YouTube videos, it will actually create them for you, but they're not always the best. It'll it'll use AI, and it'll kinda auto generate these funky videos.
+
+So I'd recommend getting some created if you don't have them. In that way, you can at least have things that represent the brand really well. And, of course, logo is pretty self explanatory. One thing to mention, we have a separate video on what site links are and extensions.
+
+If you don't have these yet and you're just building this as a starting campaign, I would recommend, you know, adding these site links. They're basically mini ads that'll show along with the actual main ad, take it more space, give the, user more things they can click on, and so on. So it's worth, maxing this out and doing a minimum of four. And then call to action, I would recommend just doing shop now if you're doing an ecom store.
+
+The last part about the Pmax campaign is gonna be signals. Now signals is one thing also not to overthink. Signals is essentially data points you're giving Google as a head start. This is basically telling them what audiences make the most sense to start showing your campaign to.
+
+It's kinda leading indicators as far as what type of traffic might convert. So you're gonna want to do a pretty healthy mix here. A lot of the times, we'll pick one to two from each category. The first is gonna be search themes.
+
+So this is really just plugging in longer tail, high intent keywords right into this little section. That way you're telling them this is the optimal amount of traffic. So if you have certain terms around, like, your products, your store, whatever they are, as long as they're a little bit more, you know, long tail and then also higher intent, lower in the funnel as far as ready to buy, I plug terms in there like that. As far as audience signals, the next most powerful is gonna be your data.
+
+So if you have audiences that you've been populating based off people convert, add to cart, highly recommend sticking to those. You can also do website visitors, but not always is the traffic going to your website from other channels the best model after. So recommend definitely doing, data based on end of the cycle actions. Next is going to be audience signals based off of, interest, detailed demos, normal demos.
+
+Same thing here. You know, as we've talked about in other videos, there's quite a bit to choose from when it comes to, you know, in market, affinity, and other types of audiences. You can definitely use those broader types of audiences, but the biggest thing is making sure they're highly relevant to the product category you're going after. So don't just add something general that sounds kinda similar.
+
+If it doesn't get specific to the par product categories you're going after, it's better just to leave it out. A lot of the times, you will be able to find something relevant. Sometimes if you're in a weird niche, something might be too broad. So really, use your best judgment in that moment when you look through these different audience choices.
+
+Once you have all that filled out, you can name it anything you'd like if you wanna label it. But just a reminder, these audience signals might change based off of the asset groups you're building. So the interest for one product group might be a little different than the interest for the other product group. Make sure to tailor it to that.
+
+Once you're done with that, you can go ahead and click next, and then you'll be able to choose budget. Most PMaxes we start with start about a hundred dollars per day. You can start lower for sure. I'd recommend starting at a hundred.
+
+You don't necessarily need to shoot for the stars right off the bat because what you want us to do is you want to dial in and get data as it can scale. If you give Pmaxes too much budget right away, it'll just go crazy, spend the money, and you're not getting any returns. So the best thing you can do is start it at a reasonable budget, see how it does. Let's say it's a hundred dollars per day.
+
+And then every few days, you know, bump up the budget in certain increments based off of how we explain you'd wanna scale on these campaigns. So, you can start lower, like I said, but a hundred dollars a day is a really good sweet spot. So we'll we'll knock that in. Then you can go ahead and click next.
+
+Give your campaign a name. We'll name it PMax product categories. Once everything loads through, you'll see the publish campaign button. Go ahead and click that button.
+
+Once everything in the campaign loads through, you officially have a PMax you can start running, get a couple wins in your account, and start expanding on your actual Google Ads strategy.

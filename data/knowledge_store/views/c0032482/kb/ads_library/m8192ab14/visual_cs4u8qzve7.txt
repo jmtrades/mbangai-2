@@ -1,0 +1,19 @@
+Lesson: Ecom Scaling Campaigns
+Category: ads_manager
+Duration: 4.18 minutes
+
+Summary
+Ecom scaling on Google, taught talking-head only in the blue-wall piano studio. A relaxed 10s-floor recheck kept 22/22 frames and selected 12; all are talking-head (gesturing a high/low band with his hands) — no pad, KPI dashboard, or budget-increase graphic. Google will go haywire if you give a campaign too much money: it is hooked into who is likely to convert (his example: maybe only 25% of an eligible audience will actually buy; that share can be 50% or 75%), and the rest may have the right intent but will not purchase based on data history. Stay in that converting slice. The KPI that you have reached too far is usually ROI dropping. Two ROI reference points: the breakeven point (not making or losing money; many ecom stores sit around this) and a comfort/profit point (example 2.5×). If you are at 3× you can raise budget and let ROI come down a little, as long as it stays above 2.5×. In normal markets he increases 10–50%; in Q4 you can get aggressive (100–200%) because the buying window is short. After an increase, run 3–4 days (or a full buying cycle on a high-consideration product) and only step again if ROI holds. Recheck complete.
+
+On screen
+- All 22 extracted 10s-floor frames (12 selected, 00:00–04:00) are talking-head only: black tee, blue chair, lamp, mountain print, piano, bookshelf, a closed laptop in the left foreground. He often gestures a high-vs-low band with his hands. No ROI chart, budget UI, or 25/75 diagram appears.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)

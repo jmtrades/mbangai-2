@@ -1,0 +1,25 @@
+Lesson: Search Campaign Structure Live Example
+Category: ads_manager
+Duration: 4.39 minutes
+
+Summary
+Live example of how to structure Search campaigns, illustrated with Athletic Greens' AG1 product-line page (local/untimed captions). Go after terms relevant to the product type and also the product/keyword categories related to that intent — a 'double whammy' divide-and-conquer. Find what works on the front end, scale it, and only when it plateaus move to the next level of difficulty. Do not put everything in one campaign and let Google mix it. Cut losers, feed winners, and scale. Only 1 of 8 extracted frames survived, and it is this landing-page overlay; campaign-structure UI is not on the sheet.
+
+On screen
+- 01:49: AG1 website overlay (also open on his tablet). Eyebrow 'DAILY NUTRITION TO MEET YOUR GOALS', headline 'AG1 for Every 1', subhead that there is an AG1 product for wherever you are on your health journey, always tested and NSF Certified for Sport. Three product cards: AG1 Essentials Gummies $49/mo, AG1 Next Gen $79/mo, AG1 Pro $99/mo, each with Shop Now. Nav: Shop, Science, Explore, Sign in. Promo bar about saving on a first subscription order.
+
+Don't
+- Don't dump every product and keyword into one campaign and hope Google sorts it.
+
+Visual-only (not in the spoken transcript)
+- The AG1 product-line layout (three-tier Gummies / Next Gen / Pro pricing and NSF Certified for Sport claim) is on-screen only. Any campaign-structure grid or Ads Manager view is not on this sheet.
+
+Key frames
+- 00:00 (show)
+- 00:24 (show)
+- 00:29 (show)
+- 01:29 (show)
+- 01:49 (show)
+- 03:11 (show)
+- 03:32 (show)
+- 04:14 (show)

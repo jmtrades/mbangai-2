@@ -1,0 +1,23 @@
+Lesson: View Data: Ad - ACO
+Category: ads_manager
+Duration: 1.33 minutes
+
+Summary
+On an ACO ad group, View data > Creative shows which video (and ad text) the algorithm spent on. Pull winning text into the first 2–5 seconds of the AdTok. He runs ACO on higher budgets because of the many variables.
+
+On screen
+- Ad group 'MVT - ACO', Daily budget 20.00 USD, Creative tab (alongside Daily and Audience). Creative Breakdown, Metrics = Total cost, Video/Image selected (Ad Text is the other dimension). Three videos, all Inactive: 'Dripping Blaze I Video 3' 354.92 USD (longest bar), Video 2 61.70, Video 1 37.40 — Video 3 clearly got the spend. Left rail lists other $20/day ad groups with bids Add to Cart, Initiate Checkout, Complete Payment.
+- Same Creative tab after switching toward Ad Text; the panel is in a loading state.
+
+Do
+- Read the Creative tab to see which video and which text won, then test the winning text as the headline/hook in the first 2–5 seconds
+- Give ACO enough budget — he typically runs it higher so every variable gets a fair test, and you can reuse the learnings in other channels
+
+Visual-only (not in the spoken transcript)
+- The demo ACO itself is only $20/day, while Video 3 already has $354.92 lifetime spend vs $61.70 and $37.40
+- All three creatives show Status Inactive in this snapshot
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)

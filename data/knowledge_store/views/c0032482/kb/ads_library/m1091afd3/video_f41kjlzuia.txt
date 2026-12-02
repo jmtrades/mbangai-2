@@ -1,0 +1,765 @@
+Alright, everybody. Welcome in. So today, we're gonna be going through some ad optimization and creative testing best practices. This has come up quite frequently over these last several weeks, so I wanna make sure that we dedicated a weekly group call to it.
+
+The last two weeks of weekly group calls have obviously been occupied by the FTC training and then the Amber operation call. So we've put this one off for a bit, but here we are. So first of all, let me get started by saying this. A lot of you guys you guys are what Chad advertisers call nerds.
+
+Okay? The way that most of you advertise is so awful. Like, you focus on the absolute dumbest shit, and I'm gonna completely reform your mental state today to advertise like a Chad. Okay?
+
+It's very important that you follow these instructions because they'll be highly beneficial to you and enable you to actually scale for the first time in your life. Okay? Most of the time and most advertisers out there, they get extremely caught up in all of the statistics and data that's available to you, and what they end up doing is split testing their way into poverty or a stagnant level of growth. A perfect example of this is we have one of our inner circle members right now.
+
+His name is Devin. Devin's ads are absolutely amazing. I get absolutely fucking slaughtered by these ads every single time I log on to one of these platforms. Devin's total result so far is about a seven x ROAS.
+
+Okay? But here's the thing. Let me let me read you some statistics real quick from Devin's campaign. He has a hundred and thirty dollar CPM.
+
+He has a point five percent click through rate link click through rate. But, again, he's at a seven x ROAS. Somebody tell me if that's good or bad. Put in the chat.
+
+Good or bad. Okay? Well, most of the fucking nerds that are out there that advertise are like, oh, dude. I got a hundred and thirty dollar CPM.
+
+Like, I can't fucking scale that. It's like, what the you know, here is seven x ROAS. Like, who fucking cares you have a hundred and thirty dollar CPM? It could be fucking five hundred dollars if you're printing seven to one.
+
+It's a good CPM. Okay? He has a point five percent link click through rate. That's awful.
+
+But does it matter when you have a seven x ROAS? Right? What actually matters in that example to do when you have a seven x ROAS? Somebody tell me.
+
+Yeah. Fucking scale. You scale that motherfucker. You don't just sit on it. You scale it.
+
+But I will tell you with as much honesty as I possibly can. There are many of you, okay, sitting on this very call that have had those exact same circumstances present themselves in varying degrees with varying statistics. And because you have a benchmark in your head about what a statistic can be, you do not scale extremely profitable or even profitable campaigns. You instead split test your way to poverty.
+
+Okay? You gotta understand. You ever heard that quote, strike while the iron's hot? You guys remember that?
+
+That was a blacksmith quote from way back in the day that carried all the way through into the year you and I are alive pressing buttons and clicking keys on our keyboards. Okay? Gotcha. Strike while the iron hot Strike while the iron is hot simply means back in the day when you're fucking crafting a sword or some piece of metal, you obviously turned it beat fucking red to be able to use it and transmorphen into whatever kind of tool you wanted to craft it into.
+
+If you didn't strike it, okay, while it was literally hot, you would fail to obviously do anything with the sword. It's the same thing with advertising when it comes to scaling. Okay? When we have a set of statistics in front of us that we have profitability with, okay, we wanna consider that to be the time frame to start aggressively scaling.
+
+So when you hear me use the word chadvertise, okay, chadvertising is very simple. It means we wanna get the statistics to a point where we are profitable, and then we wanna focus on scaling. Okay? And while we're scaling, we wanna fix shit and improve shit.
+
+But more importantly than anything else, we want to scale. Okay? That's the number one reason all of you are here is to be able to make an aggressive amount of additional cash above and beyond what you currently make now. Right?
+
+And how do we get there? Right? What's the simplest one word answer for how we get there? Fucking scale.
+
+Okay? Scale. So without further ado, let me jump into this, share my screen. I just wanna preface it with that.
+
+Okay? Because if you look at what I'm about to talk about from a nerd point of view, you'll get lost in the sauce, and you won't actually get the takeaways that I'm attempting to make here with you right now. Okay? So for starters, like I said, we wants to constantly be in the mindset of Chadverdising.
+
+Okay? We are Chads. We are not nerds. We are Chads when we advertise. We are constantly focused on scale.
+
+Okay? That is what matters is scaling. Scaling is where we make more money. Okay? Obviously, when we launch some shit, if it's not working as good as what we want it to, we ideally wanna get it more profitable.
+
+But in the meantime, we wanna scale. Timothy, unmute yourself. Tell me your ROAS. Two. Timothy's out of two to one ROAS right now.
+
+That means that Timothy is turning a dollar into two dollars. Okay? Timothy, tell me your CPMs. I I don't even know them, honestly.
+
+It's, like, forty bucks maybe. Good. Chatvertising. Who fucking cares about this statistic when it's two to one?
+
+You're printing money. Okay? If it's a statistic that matters, it's something that we've considered a bottleneck. Do you have any bottlenecks that you've identified, Timothy?
+
+Yeah. We basically just need more closers and then ramp up the closers faster so their close rate stays in KPI. That's the biggest bottleneck. And so in your advertising and sales statistics, CPMs, link click through rate, application rate, show rate, close rate, AOV, things like this, are any of those bottlenecked currently and deemed by you or your your advertising staff as something that needs improved?
+
+No. Fantastic. So what's that mean? Spend more money and bring on more closers. That's right.
+
+Now listen. Explain to everybody that you make money not just on the front end, but you also make money every month in perpetuity off the people you're able to retain. Is that correct? Correct.
+
+Yeah. So what Timothy is doing here in this first example is he's turning a dollar into two dollars within the first thirty days. Is that correct? Correct.
+
+Yep. And so every month that is beyond that, you technically accumulate additional cash. Right? Yep.
+
+Yeah. From to grow. Yeah. Exactly. Exactly. So moral of the story Hey. Hey. Hey. Hey.
+
+Listen. We're gonna get to it. Jesus. Okay. Long story short. We're focused on scaling. You see what I mean?
+
+Scaling in this example. Because guess what? Timothy, tell the tell the people the amount you spend currently. We're on pace to spend eighty k this month.
+
+So eighty k equals a hundred and sixty k in this example. Right? Correct. Okay. So that means that there's a net difference here, technically a gross difference, of eighty thousand dollars.
+
+Right? Yep. Now how much cooler would it be if Timothy spent five hundred k and made a million dollars? Right?
+
+How much cooler could that be? That would be a difference of a total of about four hundred and twenty in that example. That'd make you a lot happier. Right?
+
+Yeah. Most definitely. Alright. Real quick. In the chat, how many of you have had a two to one ROAS before and you haven't scaled it because you decided to nerd out, try to grow the ROAS first instead of just scaling the fuck up?
+
+Okay? We don't wanna do that. We wanna scale. Why? Because in this example, it's a perfect initial representation of a very key lesson.
+
+Okay? We have two things that we can focus on when we are advertising, front end and the back end. Okay? So Timothy, in this case, is profitable on the front end, two to one.
+
+But every additional month that goes by, he continues to print more money on the back end. Okay? So initially and this is a big lesson. This is why I talk about it first.
+
+Okay? All of the statistics that can consistently fluctuate against you, does everybody agree that advertising stats and, like, sales stats, like show rate, close rate, AOB, and things like this, does everybody here agree that they can obviously fluctuate and rarely, if ever, are they just consistent and static? Right? Okay.
+
+So if we know going into the game of advertising that all the statistics that are either in our favor or fuck us can fluctuate, does that mean that my attention should solely be on the front end? No. It means my attention should equally be on the back end. Do you see what I mean?
+
+K. Let me give you a good example. So just recently, we had the Cody Sanchez challenge funnel. Right?
+
+And in that challenge, we were a total of one point nine x front end ROAS. However, in many different challenges before, we've gone into the challenge losing money. I don't generally set the expectation you'll be profitable going into a challenge. It's not that it's not possible.
+
+It's just not as probable from what we've seen. However, in this case, we spent about two hundred and ninety two thousand, and we got that one point nine x ROAS. Okay? Pretty good.
+
+However, we don't give a fuck about that. We don't give a fuck about that. What do we care about in this example? What we care about is obviously the back end.
+
+Okay? The back end had a ten thousand dollar price point. And on that average AOV, we cash collected three point four million dollars on just the back end. Okay?
+
+What's that due to my total ROAS in that example if I spent two ninety two and between the front end and back end essentially grossed about sick I'm sorry, four million dollars. Okay? It grows my ROAS tremendously. Now in addition to that, that right there that I just described is what we're gonna call the thirty day ROAS.
+
+Okay? Because guess what? The quantity of people out of these ten k buyers that eventually and this is very important to understand. Upsell to the thirty five thousand dollar price point will be about twelve percent.
+
+Okay? And there was a little over three hundred people that purchased at the, ten k price. Okay? So that means I'm gonna get about thirty ish people that are gonna also spend thirty five thousand dollars.
+
+And, surprisingly, it doesn't take that long for them to spend it. Takes about three months on average for that data. Again, that about twelve percent number to come to fruition and get those people to upsell. Okay?
+
+So that's just free and clear money right there. Again, my initial point I'm trying to make is and let me make this extremely clear. Like, I've had clients one of my favorite ones to point out is a guy named Mark Jenison. Okay?
+
+Mark Jenison would do a fucking huge ROAS on a very consistent basis because he wasn't exclusively focused on front end. He was equally as focused on the back end. Okay? So we have a client.
+
+They're constantly focused on their cost of acquisition on the front end, which is good. That's that's by no means a bad thing to focus on. I don't wanna demonize that by any means. Okay?
+
+However, they rarely, if ever, focus on the back end. So what ends up happening is they end up kind of forcing themselves into limiting what they can do on the front end because they have no back end at all. Okay? So although, yes, it might seem like it's not exactly an ad optimization or, like, creative testing best practice, I just wanna start this whole call by making sure you understand clearly.
+
+ROAS is not only impacted by front end statistics. Okay? It is equally as impactful to focus on back end as it is to focus on front end. Okay?
+
+It's like a classic low ticket to high ticket ascension model, like what I've demonstrated in this channel. Or as another example, it's like on the, Dan Martell account we have. They do about one point six mil a month, and almost all of it comes from people being sold something cheap, and then the setters contacting those people, putting them onto the closers' calendars, and upselling them on the high ticket thing. Right?
+
+The whole goal of the of the advertising process in that example is literally just to try to liquidate the ad spend. It's not even a goal to try to be profitable on the front end. We obviously want to. We have a deep desire to be profitable on the front end, but if we're not, we know that we make all the money on the back end.
+
+You see? So in some of those examples, I could be under a one ROAS on the front end, but when I factor in back end, I'm, like, fucking twelve to one ROAS. You see what I'm saying? So, again, just to start off, ad optimization and just focusing on all this in general goes well beyond just the advertising statistics at hand.
+
+Okay? But let me let me let me just go through some of the tactical things that we could do as well. So from an ad optimization perspective, let's just start off at the top, and we'll kinda work our way down with the statistics here for the flow of our remaining part of the call here. What's the high CPMs equal?
+
+Somebody unmute themselves and tell me, what does when an ad platform gives you a high CPM, what are they trying to tell you? What are they trying to communicate? Well, it would usually mean, like, either you're serving a like, your ads are being served to a market that costs more to reach, or your ads are just shit, and they don't wanna serve your ads. Yeah.
+
+That's right. Great mindset. So to be clear, what determines a high CPM? Go ahead and put in the chat put in the chat real quick.
+
+What is a high CPM to you? Put a dollar amount that you consider to be a high CPM. Let's see some numbers. Dollar figure in the chat, what's a high CPM?
+
+Hundred dollars, hundred dollars, two hundred dollars, two hundred dollars, hundred dollars. Okay. So back to my opening statement. So Devin, as an example, is at a hundred and thirty dollars CPM.
+
+He's at a seven to one ROAS. Every single one of you that said what a high CPM was, you put a hundred dollars plus. Is that a high CPM if if he's at a seven to one ROAS? Yeah.
+
+Fuck. No. It's not. Okay? So Hive CPMs, there is no static answer. Okay? There's no static answer.
+
+Every person who put an exact dollar figure is wrong. Okay? There is no static answer for what a high CPM is. The correct answer is, what is the ROAS, Jeremy?
+
+That's what I expect you to say. Okay? When you get asked a question about what is considered high or low for a statistic in the process, what should the first question actually be that you respond with? What is the ROAS?
+
+Okay? So to be clear, if my ROAS is dog shit and I have, according to you guys, a hundred dollar to two hundred dollar CPM, then, yeah, right away, we could consider that we have high CPMs. But, again, CPMs and any other statistic we talk about are not static answers. Okay?
+
+They're dynamic answers relative to the performance of the campaign. Okay? Remember that. As an example, it's like if I go out there in the world and I'm consistently breaking laws, okay, I can break as many laws as I wanna break if I don't get caught breaking those laws.
+
+Okay? Certain laws have statutes of limitations for how long you can get punished after breaking said law. It's like as a good example of this, almost every time I get into one of my vehicles, I speed. Okay?
+
+I consistently break speeding laws. K? By the way, this is all hypothetical and not admission of guilt. Okay.
+
+Long story short, I digress. Okay? The point I'm trying to make is very simple. If I don't get caught, k, I did not break the law because, technically, a law is broken when I get punished.
+
+That's really when I break the law. I could break traditional static answers for what's considered good or bad in advertising. But if I slip by with a fucking phenomenal ROAS, did I actually break that law? Did I actually need to consider that standard static answer to be true?
+
+No. No. I don't. One time, I got a ticket for going ninety four miles an hour in a fifty five mile per hour zone.
+
+I beat the ticket. Does that mean the government gave me permission to speed? Devin right now is getting a seven to one ROAS with a hundred and thirty dollar CPM. Does that mean that the platform gave him permission to get fucked on CPMs and still perform seven to one?
+
+You see? Like, there is no static answer. Chadvertising represents that there is no static answer for all of this. It try the what triumphs everything else is ROAS.
+
+You guys get what I'm saying? Put a one in the chat if you're picking up what I'm putting down. ROAS trumps everything. Okay?
+
+Okay. To be fair, though, let's get clear on some logic. Okay? When we're thinking with, like, this ad optimization and creative best practices, we obviously have to factor the platform into the equation.
+
+So one thing that I like to consider is, k, from an efficiency perspective, the ad platforms don't have the bandwidth to be able to pick up the phone and call you and tell you what you're doing right or wrong. They represent that to you with the performance of your campaigns and the statistics. So like Timothy had pointed out, if you do have high CPMs and a poor ROAS, then, yes, you can consider that to be you're getting punished for some reason. You could and this is very important to understand.
+
+There is context here. Okay? If I run Google AdWords campaigns to personal injury lawyers, does anybody wanna take a guess of a cost per click for a personal injury lawyer search term that has qualified people? A cost per click.
+
+Okay? Not a CPM. A cost per click to my website. Somebody guess. Hundred and fifty thousand, hundred plus, fifty, forty.
+
+Average cost per click, give or take the specific search term, can be upwards of two to five hundred dollars per click. Okay. So all the fucking nerds that have static answers for what statistics should be, is that expensive? Go ahead and put in the check.
+
+Is that expensive? Yes or no? There you go. What's the ROAS? Yeah. Now you're getting it.
+
+You see? Now you're getting it. So long story short, when we look at that, okay, and we are like, how and why are people paying that much cost per click? Well, the answer becomes obvious.
+
+There obviously is a fucking huge ROAS on that cost per click. And on top of that, for a cost per click to even get that high, that means the competition is extreme. Okay? You see what I'm saying?
+
+Versus if you for your five thousand dollar offer or whatever you're fucking charging, if you had a five hundred dollar cost per click for you relative to you, okay, and your ROAS, yeah, sure. That might be considered expensive. Okay? Let's look at click through rate.
+
+So click through rate, like, again, what's a good click through rate? Devin, unmute yourself. Tell the people your click through rate. It's like point five.
+
+That's terrible. What's your ROAS? Seven x right now. K. Is is Devin's point five click through rate bad?
+
+Oh, he's got a seven to one ROAS. That's that's arguably pretty fucking good. You see what I mean? But it's like, I will also subscribe to the belief that, like, good.
+
+Look. A good link click through rate is two percent. Right? Anything above two percent, it's phenomenal on a conversion campaign, to be clear.
+
+Anything below that, like, yeah, there's room for performance improvement. But, again, at a seven x ROAS, I'm scaling the fuck out of that thing. I'm not even gonna touch it. I'm doing nothing other than putting more money in, getting more money out.
+
+Okay? Now here's the thing. Let me be clear when I say this. I'm gonna give you some, like, if this, then that scenarios.
+
+Okay? So if my CPMs are high and if my link click through rate is low and if my ROAS is high, I'm focused on scaling. When my ads fatigue, I'm gonna take that opportunity to launch some new tests to try to lower my CPMs and improve my link click through rate. Am I gonna try to improve my link click through rate or my CPMs in the meantime?
+
+Somebody answer yes or no. Again, I have high CPMs. I have a low link click through rate. I'm at a seven x ROAS.
+
+And to be clear, I'm considering changing something. It's like, do I change anything? Oh, dude. We fucking gas it.
+
+Okay? We're gassing it up. And as we scale, okay, what are we inevitably going to always run into as we scale? What happens no matter what in advertising to a campaign?
+
+What is the one constant of advertising that we know is inevitable? It's like taxes or death, ad fatigue. Okay? So when and this is very important to understand.
+
+When ad fatigue presents itself, those are my opportunity to test. You understand why? Well, it's like I gotta swap out the creatives anyway. In order to overcome ad fatigue, I have to relaunch the campaign.
+
+I have to pull out all the images and videos, and I have to put in new ones. So guess what? You know, when that happens, that's my opportunity to test. Okay?
+
+This is very important to understand. This right here, what I just described, this is what matters a lot. It's like, when is the opportunity to test? When does that opportunity technically exist?
+
+Okay? Ask yourself the conditions of when opportunities to test are. Okay? So as we just talked about, number one, when ad fatigue occurs.
+
+Number two, when ROAS is bad. Okay? And then number three, and this is also important to stand, at the start of testing. So if I launch a new campaign to, like, a new funnel, a new offer, whatever it is.
+
+Okay? If I just launch something new, I subscribe personally to anywhere from, like, a three day to sometimes upwards of a ten day test window before I make any changes to something. It it's it's variable answer to be clear. There's not really a lot of static answers you're gonna receive out of this.
+
+Three days to ten days like, I'll give you a great example. Right? I had a campaign that we launched for a client. Brand new client, brand new offer, brand new funnel.
+
+Okay? Brand new ads. Everything was brand new. In the first three days of the campaign, at five hundred dollars a day in spend, I got nothing but dog shit leads.
+
+Okay? I only had unqualified people. K? My CPMs weren't bad. My link click through rate wasn't that bad.
+
+My even my conversion rate on the page wasn't that bad. It was just a bunch of dog shit leads. Okay? However, in three days, I'd spent fifteen hundred dollars, and I didn't get a single good lead.
+
+So that means that my cost per qualified call was fucking infinite because I hadn't gotten one yet. Now to be clear, I looked at what was off, and I determined it was the messaging. So I went back to the client, and I told him, I'm like, hey, man. I need you to refilm all this shit.
+
+I need you to start every single ad with you've got seventy thousand dollars liquid or access to seventy thousand dollars in working capital, and then I would have him say the rest of the ad hook. Okay? Every single ad out of twenty that he filmed started off with that exact same thing. I relaunched my campaigns with those new creatives on day four.
+
+I then, again, I waited a minimum of three days. Now within that three days, I had about a two hundred ish dollar cost per call. It ranged, give or take, the day from, like, two hundred all the way up to, like, two eight. It was just bouncing in the two hundreds for that first seventy two hours.
+
+Okay? There is no ROAS yet because there's only been, like, a handful of calls that came in, but I got some signs of life now. Okay? This is really important to understand.
+
+I saw that there was a good, like, set of leading indicators. Okay? My leading indicators were good. I liked what I was seeing on that second test.
+
+So instead of just cutting it off because it had a higher cost per call than what I wanted, I'm gonna let it ride. I decided to extend the test window from three days to ten days, give it an additional seven days to breathe a little bit. K. The reason I chose to do that for that specific instance was I wanted to see if my cost per call could drop as the pixel got more qualified people back to it.
+
+Over the course of that ten days, my cost per call went from about two hundred to two eighty all the way down to where it bottomed out at. It bottomed out at about ninety five dollars cost per call. It's been stable there literally ever since. The highest cost per call I get now is about a hundred and five dollars.
+
+So I took it from a eighty dollar range from two hundred to two eighty all the way down to ninety five to one zero five, but it took ten days. Now here's the other cool part. Within that ten days, okay, outside of my cost per call dropping. So let me give you some very clear expectations here, okay, for some signs of life.
+
+So signs of life are like leading indicators. So first of all, like stats trending in the direction you want. Okay? Salesperson feedback.
+
+This was the other thing that came up that was a good sign of life on this specific account. The salespeople had nothing but awesome things to say. And by the way, this was ice cold traffic. This was not warm audiences.
+
+This was not there wasn't a hammer them strategy. This is just straight up fucking direct response to a call funnel with ice cold traffic. The salespeople are saying nothing but really good things, though. The salespeople are saying, dude, this audience is super sophisticated.
+
+They're financially qualified. They're asking all the right questions. And within that ten days, I still didn't see a liquor ROAS yet. I didn't see a single sale.
+
+Okay? Ten times five hundred, I'm at about I'm at about, what, five k in spend at this point? I have a ten thousand dollar product. Okay?
+
+But I didn't get that many calls yet. You know? I had under fifty still. But does that mean that campaigns need to get cut off?
+
+Somebody tell me. Based on what I just described, should I cut that campaign off, or should I let it ride? No ROAS yet. The statistics are good.
+
+I'm getting good signs of life. My cost per call trended down and then technically bottomed out. I'm getting good salesperson feedback. What do I do?
+
+Daniel, the sales cycle is unknown. It's a brand new offer. Nobody knows the sales cycle yet. We're in uncharted waters here.
+
+We're in a forest with a bunch of fog. We have no idea where we are. Who knows? Do I let it ride?
+
+Yeah. So listen. Sometimes you gotta put your balls on the table and keep your balls on the table. Okay?
+
+You can't just pull them off prematurely. You gotta be willing to keep them there for a little bit longer than you're comfortable doing. Okay? It's where a lot of you fuck up, and you revert back to being a nerd instead of a Chadverter.
+
+Okay? Chadverterizing, in this particular case, would tell us to let it ride. Why? Because we see great signs of life.
+
+Okay? That is always how we judge a campaign before we see the ROAS. We judge it on the signs of life. Okay?
+
+The statistics trending well. Salesperson feedback. Okay? Lead quality. You see what I'm saying? And it's relative to every single individual conversion funnel you choose to run.
+
+Right? If if it's a webinar, it's like cost per lead is probably gonna be my biggest indication. Right? If I use, like, a challenge funnel and I'm getting people to pay for it or, like, low ticket to high ticket or something like that again, ideally, I'm just seeing some good statistics at the beginning.
+
+But how how does a campaign typically start? Okay? Ask yourself this question. There's a start and there's a finish.
+
+Every campaign dies. It is inevitable. What kills a campaign? Fatigue in most instances. That's the number one causation of death to a campaign.
+
+But I ask you a simple question. Have you ever actually reflected on how a campaign starts versus ends and how it does in the middle? The life cycle of a campaign. Right?
+
+Like, you know how life cycles work. You can reflect on it for human beings. We start off having some babies. Okay?
+
+We obviously have a kid. We have a little child. Think about the life cycle of a human being. Okay?
+
+Why is a campaign any different? Why wouldn't you reflect on how a campaign is birthed into existence and how it eventually dies and what it consistently trends out along the way? All everybody on this call is different, yet, obviously, there's extreme similarities in every one of them. You all have individual lives, but yet all our lives trend relatively the same.
+
+We shit and piss ourselves and are helpless when we're a baby trying to learn things. We go to school. Right? Some of us play sports.
+
+Some of us don't. Some of us go to college. Some of us don't. We all enter the workforce.
+
+We eventually retire. We hang out. We vacation. Right? The places you go, the things you do, the careers you pick, the people you know, it's all relatively the same when you look at it.
+
+Right? Campaigns are the same. There are commonalities amongst every campaign that exists, and how they start, how they perform in the middle, and how they finish is also all relatively the same. It's a pattern.
+
+Even though they might have different conversion mechanisms that are attached to them, different audiences, different creatives, they're unique, but they're all the same in how they are throughout their life cycle. Does that make sense? K. Ask yourself this.
+
+Just like a fucking baby, is a campaign probable to just perform exceptionally well right out the gate? Right when you launch a campaign, is is it just probable to fucking rip right away? I mean, it can. Right?
+
+Have you ever seen a photo of, like, an extremely fucking jacked toddler? You guys ever seen a photo like that? You know what I'm talking about? I've seen kids with genetics that are in preschool that look like physically superior beings.
+
+Like, you can already tell that that kid has a dramatically higher probability. Have you ever seen that video of that little Russian girl out in the forest just beating the fuck out of a tree and, like, she's literally chopping down the tree with her hands while she sit there and punches it? You ever seen that? It's like, dude, that girl's genetically superior.
+
+Okay? Some campaigns, they do actually have a probability to perform really well at the beginning. Does that mean every campaign is gonna perform really well at the beginning? Right?
+
+If you just looked at the super exceptional genetic outliers of human beings that can, like, do really good math when they're, like, in fucking preschool and you compared your kid to it, you'd call your kid a dipshit. You know, you'd be like, what? Right? Some of you do that with campaigns.
+
+Like, you've had an occasional campaign or you've heard of an occasional campaign. Just fucking rip it right out the gate. And then you act like that's the standard that's gonna happen in every campaign you ever launch. Is that the case?
+
+What's more probable to occur in that example? What's the reality of the situation? It's like what I just gave you as an example for the, for the campaign for the client I launched. Like, the first the first days of that campaign, I could judge in three days that it was going nowhere.
+
+That thing needed put down. Okay? I had to take it out back behind the barn and put it to bed. Alright?
+
+That campaign did not deserve to exist any longer. Alright? Three days. I'm judging that thing.
+
+However, for the new campaign I launched with the new creatives, the first three days really weren't all that great either. I just started to see signs of life. Okay? And then it took ten days for it to trend to the point that I needed it to.
+
+It took fifteen days, just an extra five days to see the first two sales come from it. At that point, I was about seven grand invested on the campaigns, including the failed one, and I officially had two sales at twelve k a piece. Okay? So I'm at a little over a two to one ROAS at that point within fifteen days on the new campaign, which would put me at eighteen days total if you include the failed campaign.
+
+Okay? Here's my point. Campaigns have life cycles as everything does. Okay? They perform kinda like shit at the beginning, and you have a really low probability for ROAS.
+
+Okay? Think about it like this. This is as simple as it needs to be. For the first and, again, your sales cycle needs to be factored in, whether it's a new offer, an old offer, whether it's, you know, a new sales team, a new sales team member that's getting those calls, or an old sales team member that's already a veteran and really good, the ROAS probability is at its lowest at the beginning.
+
+Okay? It's at its lowest at the beginning, especially if you have more than, like, a seven to fourteen day sales cycle. Answer this question. If there's a low probability for ROAS at the beginning of a campaign, what do we judge it on?
+
+What do we judge it on in the beginning? Somebody unmute yourself. Tell me how we judge a campaign in the beginning. Ben in the chat says signs of life.
+
+Griffin says lead quality. Yeah. Signs of life. Okay? So let me ask you this. It's a very simple question.
+
+When you launch a campaign, do you define what the signs of life are going to be, or do you just fucking raw dog it and let whatever kind of emotional reactive thoughts come into your head determine what you do or do not do with that campaign? Most of you have no fucking plan. Okay? You have no awareness of what the signs of life are when you launch whatever campaign it is.
+
+So you just do all kinds of random ass shit. You just shut it off. You turn it you you it's like you guys are freaking the fuck out all the time when you do things. You know, you start spending a little bit of money, take your balls off the table right away.
+
+Okay? You have to define in a low probability for ROAS window what the signs of life for that campaign are gonna be that you judge it on. That way you can determine confidently if you let it ride, scale it back, or shut it off. Does that make sense?
+
+So remember, from an ad optimization perspective, Okay? When we get into a campaign, if I have no awareness at all on what the signs of life of that initial campaign are, I'm exclusively judging it on randomness. Like, I'm I'm just essentially taking projected statistics that I have in my head that are benchmarks for each specific indicator I'm gonna look at. Like, if I just have a static answer like most of you did for CPMs, if I have a static answer for click through rate, okay, and if I I if I just don't look at other things, if I don't know what the signs of life are, I'm extremely probable to be reactive and just prematurely shut it off.
+
+Okay? I need to also have a testing time frame. Okay? So I have to have a test window.
+
+The test window is to be predefined. It is a predefined window for how long you are gonna leave your balls on the table before you pull them off. Pretty simple. It's a predetermined risk.
+
+I am going into the test of a campaign saying, I'm willing to gamble this to see if it's good or not. Does that make sense? Drop a one in the chat if it's making sense. Yeah.
+
+Good. I'm gonna pause real quick. Does anybody have questions on what I'm saying right now? Yeah, Jeremy.
+
+I I got one. When it comes to those, those predefined signs of life, I showed up fifteen minutes late, so if I missed it, just let me know. What what are those typically that you're looking for? Those predefined signs of life.
+
+And I'm sure it depends on the funnel, but like a call funnel. What do the words say at the top of the screen there underneath the signs of life column? Yeah. The stats are I I guess my question is more so the the stats trending well.
+
+Are there specific stats trending that we're looking for? Like, cost per real column, assuming. Exactly. We're looking for statistics and feedback.
+
+Okay? Okay. Lead quality. It depends on the funnel. Right? If I'm running a call funnel, it's like, I wanna see that I'm getting qualified people.
+
+I wanna see that I have good costs, or I wanna just see that my stats are trending down as I as my test progresses. You know? I wanna see that I'm getting good feedback from the sales team. I just I wanna gauge the signs of life for that campaign and whether it looks like it's gonna do well or not.
+
+Okay? And I gotta predetermine what those are gonna be. It's relative to every campaign. Like, as an example, on this most recent webinar I did, we had a hundred and thirty thousand dollar budget for a client.
+
+Historically, every month we've ran that webinar, we get an average of about, okay, an eleven dollar cost per lead at the beginning of the campaign. This particular campaign I launched this month with that hundred and thirty thousand dollar budget, my cost per lead immediately was fourteen dollars. Okay? On all the historical performance of these webinar campaigns, we usually start around, like, as low as eight, maybe as high as ten to eleven.
+
+So right away, me starting off at thirteen, what's that indicate to me just right off the bat? I have historical data from that account in this case that I can factor in. That indicates to me that that's a high cost per lead. Okay?
+
+This particular client for this webinar that we're referring to, they changed the theme of the webinar. So right away, I'm like, alright. Well, what is making my cost per lead higher? Is it a higher CPM, a lower link click through rate, a lower opt in, or something else?
+
+And it was actually a lower opt in rate. The lower opt in rate of the page was actually driving up my cost per lead right off the bat. I could also immediately project onto the campaign that I was gonna have a really bad time with what are my cost per lead was probable to finish. Usually, my cost per lead finishes off, and and this is kind of unfortunate, at around, like, a twelve dollar cost per lead.
+
+But keep in mind, I started that webinar campaign at thirteen. I right away, I was like, dude, I'm probable to finish off at, like, twenty at this current pace. So I had to go back to the financial model immediately and assess what I was gonna do. I had to start assessing because I was on a timetable for that specific campaign.
+
+Some campaigns have timetables. Like a webinar campaign, there's obviously a date of the webinar coming up. It's a hard date. I gotta work around that with speed.
+
+That alone can determine a tighter test window. Okay? That can cut down the amount of time that I'm willing to tolerate something to be on a shorter cycle. K?
+
+In addition to that, it's gonna determine how fast I judge it. Okay? Moral of the story is on some campaigns, like a call funnel as an example, yeah, like, you might deterministically wanna make a certain number off of that campaign, but at least there's no hard date. So you can be a little more loose with the timetables that you're gonna test to accumulate a little bit more data.
+
+And, also, it typically is more expensive to get a cost per call, obviously, compared to a webinar lead. Does it make sense? Okay. Other questions so far?
+
+We've got a lot more to cover, so ask your questions if you got anything. If not, we're moving on. Alright. Great.
+
+Okay. Axel has a question. How do you make sure ROAS doesn't go lower as you five x the spend? Because usually it does.
+
+Great question, Axel. We'll talk about that. Okay. So more of the story. So in a middle in the middle of a campaign, right, my probability for ROAS increases dramatically.
+
+Like, throughout a majority of the campaign all the way until the finish, this is where my ROAS has the most potential. Simple enough. Right? I want to make sure that after my test window is passed, that as data accumulates, I see what I wanna see, which is either a few things.
+
+Okay? Number one, a bottoming out of the stat. So as I talked about in that call funnel, I went from two hundred to two eighty all the way down to ninety five. It didn't go lower.
+
+It didn't go higher. That's called bottoming out. Okay? It's really important. I wanna emphasize this.
+
+It's really important to determine the bottomed out number because that's how I can gauge ad fatigue. Okay? If I know that I have a ninety five dollar cost per call and all of a sudden after a few days, I see it inflate to a hundred and thirty, although, yes, I might still be profitable, the hundred and thirty dollar cost per call in that example when when it has averaged and bottomed out at ninety five indicates I'm probable to be dealing with ad fatigue. You see?
+
+K. While my ROAS has the most potential during that, like, early on middle phase to the end phase of the life cycle of a campaign, my statistics, okay, give or take the day, I might see daily fluctuations. So I have to have a average window that I judge. Okay?
+
+My average judgment window has to be predetermined as well. K? Although, yes, here's typically three windows I like to look through. K?
+
+Number one, seven days, three days, and daily. K? I don't ever really do anything based on the daily. I just check it.
+
+The three day shows me an average for a tighter time frame. I will sometimes make decisions based on the three day trend of data. As an example, let's say a campaign's been running all of March up to this point, from the first to the twenty second, the day that we film this right now. I'll go from the first to the third, the third to the sixth, seventh to the tenth, etcetera.
+
+Okay? I'll look at, like, little three day trends. I'll try to find patterns in the data. I'll also look at seven day trends.
+
+So I'll see what the first week performance was like, the second week performance, the third week. Okay? And I'll see if there's fluctuations between them. I will also look at month to date.
+
+Month to date is one of my favorite views to look at data through. Okay? So I'm just gonna reiterate that. One day, I do not do anything with, but I'll check it.
+
+Okay? Three days typically give me a strong indication of where I'm trending. Seven days gives me an even stronger confirmation bias of how I'm trending. Okay?
+
+And the full month to date helps me broaden the time frame to ultimately conclude to what I need to do next. Okay? Here's the thing. At the finish of a campaign, it can die from all kinds of reasons.
+
+But, again, the main reason is typically ad fatigue. Okay? And all we have to do, we just again, we have to relaunch the campaign, pull out all the images and videos, put new images and videos in place, and publish it. Once approved, we're killing the dead campaign.
+
+K? We're letting the new one ride, and we're repeating this cycle all over again. Okay? It's also important to note that, generally, during the middle of the campaign, this is when I have the most scaling potential.
+
+Okay? This is when I can really let it rip. A campaign's performance on a graph will typically look like this. K?
+
+This specific window would represent the beginning. This specific window would represent the middle, and this specific window would represent the finish. Okay? Again, this tiny little window here is when I am the least probable to have result potential.
+
+It's just starting off. It's my test window, lowest probability for ROAS. This big window is when I should be seeing ROAS, when I should be scaling until I get to that eventual plateau. Once I get to the eventual plateau, the inevitable is upon me.
+
+I will experience death soon in that campaign, and I must be prepared. I have to get my ads created. I have to have my surplus of images and videos ready to redeploy. If I scale it or I attempt to scale it at the plateau, I will spin the wheels.
+
+Okay? I will not experience more results. I will only experience a higher cost per result. Therefore, I need to relaunch my campaign, and I need to repeat this cycle again.
+
+This cycle of time is not a static period of time. K? On a campaign that I've recently spent about thirty five thousand to fifty thousand dollars a day on, I was fatiguing in about five to seven days. Okay?
+
+The life cycle of that campaign was that of a small insect. It would die rapidly. Okay? However, if I have a campaign that's at, like, a thousand to five thousand a day, that could last for three to nine weeks before it fatigues.
+
+Okay? There are also variables that determine what I need to do beyond my control. Who here experienced a little bit of inflation through the first part of February or potentially leading up to Saint Patrick's Day with spring break. Who here experienced inflation?
+
+Meaning, whatever the normal performance of your campaign was, it went well above that due to events out of your control, like the Super Bowl, Valentine's Day, President's Day, and most recently, Saint Patrick's Day, and spring break. Okay? Those events have heightened levels of spend from advertisers. Although my campaigns might have historically fatigued, let's say, a average of five to nine weeks, during inflationary events, they will fatigue rapidly, and I have to be prepared to overcome the fatigue far sooner.
+
+Okay? Remember, I want you to ingrain this word into your head for how you behave as an advertiser. We have to consider that everything is dynamic. K?
+
+There is no real static answer for almost anything in advertising. K? It is all a dynamic number. It's a dynamic amount of time.
+
+Every single thing that we face changes. Change is one of the only constants in advertising that exists. So although, yes, it might feel better to obviously have some consistency and predictability, that is rarely the case in advertising. We must be prepared for all scenarios.
+
+Okay? So to be clear, this is very important to understand. The life cycle of a campaign is not a static answer. It is a dynamic answer.
+
+Okay? I have to be equipped for when to do what and how to behave at the different stages of a campaign. Most of your problems that you bring to me relate to this lack of understanding. You will launch a campaign and be freaking the fuck out that it doesn't have ROAS right away.
+
+Meanwhile, you have the lowest probability for ROAS when you launch a campaign. I will ask you, what are the signs of life you're looking for? What's your predetermined test window? What's your gambling budget for it?
+
+How much are you willing to risk? You have none of these answers. That's why you freak out. Some of you get to the point where you've gotten the campaign rolling and you need to start the scaling process, but you don't.
+
+You instead try to iterate and test while a campaign needs to be stable and scaled. You do the wrong thing at the wrong time, you get the wrong results. You do the right thing at the right time, you get the right results. Recently, I've been driving my new seven fifty s Spyder through this tunnel that takes you from this bridge that goes to South Beach to the port of Miami.
+
+It's the only tunnel I've got access to, and it's fucking sweet. It's like a movie every time I go in there. I rip the car up. This is a hypothetical story of not real to a hundred and thirty miles an hour.
+
+Okay? I'm absolutely fucking punching it when I go through that thing. And there's two different turns in the tunnel. Recently, one of my dipshit friends who's rich that has a great car too went to the tunnel with me, and he decided to brake during the turn while he was going, like, ninety something miles an hour.
+
+For those of you who don't drive cars fast, one of the number one rules of cars is when you're driving fast around a turn, you do not break. It can cause catastrophic failure. It changes everything when you break around a turn. You're just supposed to let off the gas if you wanna slow down a little bit around a turn.
+
+You can't break. Too many things can go wrong, And they almost did for him. He almost ran his fucking car straight into a wall because he's retarded, and he didn't understand what to do and when. You do the wrong thing at the wrong time.
+
+You get the wrong result. Okay? I come around the turn absolutely fucking flying. I hold that shit for dear life, and I get a great outcome.
+
+My car rewards me with a nice crackle pop and a loud bang as I downshift into the straightaway and punch it. Okay? Euphoria flowing through me. It's amazing.
+
+I get the right result at the right time because I did the right thing in the right moment. You see? Advertising's the same. You have to consider the life cycle.
+
+At the end of a campaign, some of you are like, dude, my campaign's not performing. Like, you just start freaking the fuck out for no reason because you're oblivious to the time frame that you're in. You're just like, oh, dude. My shit's not performing anymore.
+
+Like, what the fuck do I do? It's like, dog, you fucking give it a funeral. You kill it. K?
+
+Take it out back behind the barn. Put it to bed. But it's like, oh, dude. This campaign has done so well for me.
+
+Yeah. Who cares, dog? You're too attached to things. Okay? This is one of the most critical things for you to understand about the death of a campaign.
+
+This fucks you more than almost anything else. Attachment. K? Attachment. If we know that a campaign can have the life cycle of an insect or it can have the life cycle of a lobster.
+
+For all those who don't know, lobsters can theoretically live forever. To be clear, think about this. If I get attached to it, but I know that it's gonna die, I'm not gonna be willing to let it go when it has to be put down. And, again, you're just gonna ride it into the ground.
+
+Your ROAS is gonna get fucked. I have an advertiser on an account that we've been a consultant on. The guy just got fired. He just got let go.
+
+Why? Well, it's a pretty simple reason. I mean, the guy was far too attached to campaigns that are underperforming, and he would never actually overcome ad fatigue the way that he needs to. Instead, he would stay attached to creatives and try to keep them in every future campaign he'd relaunch with.
+
+And he would never get the performance that he should have gotten because he was attached. You have to have detachment mastery to truly have peak advertising results. If you love a specific ad that you've created, recreate it. Do not attempt to run the same one again.
+
+It has to be new. K. We've talked about this before. I'll give it to you again here now.
+
+If you log on to Facebook, Instagram, TikTok, LinkedIn, YouTube, Tell me a singular time that you've seen the same piece of content when you log on to the platform and start scrolling. Tell me a single time that you've seen the same exact video, the same exact image upon logging in. What would your experience be like if that was the case? If every time you logged on, it was the exact same shit, would you go back?
+
+Would you use the platforms as much as you do? No. What does that indicate the platforms want from us as advertisers then? They want new creatives.
+
+Okay? Why does ad fatigue occur so often? It is one of the longest running commonalities of advertising. Because they fucking hate when an ad that you are attached to continues to run.
+
+And they can't pick up the phone and call you, so they punish you statistically until you finally get it instead. And then magically, once you detach from those old creatives, you relaunch the campaign with new ones, the cost per result goes right back down to what it was pre fatigue, and you start ripping great results again. Those who practice attachment as advertisers get punished consistently. They never experienced the euphoria of chat advertising because they practice the sin of attachment.
+
+You understand? Drop a one in the chat if you understand that. Okay. Yeah, dude. I got such great creatives.
+
+I just keep running them forever. Retard. You have to vary them. They have to change.
+
+They must change. You must do new things. You can reiterate and and make new what has historically worked with subtle variations. Change the T shirt.
+
+Change the location and say the same words. Change wear a hat. Wear glasses. You know?
+
+Just do the exact same thing, but make it new. Add b roll to it. Change the b roll in it. Remove the b roll.
+
+Okay? Make it new. You can attach yourself to what works, but it still must be new in the eyes of the platform to overcome the fatigue. Okay?
+
+So when you guys again, you freak out because you don't recognize with self awareness where you're at in the cycle of a campaign, and you don't have a plan relative to where you're at within the campaign. Practices from a creative standpoint. Okay? So creative testing is another incredible benefit, but also a sin depending on how you approach it.
+
+Okay? So one of the number one things I see is people creating stuff and then thinking they need to immediately test all of it. Absolutely silly, a ridiculous belief. You guys are freaks who do that.
+
+Okay? You don't wanna do that. I want to continue creating new ads and then have them in, like, a surplus. Okay?
+
+You guys gotta understand the accumulation of resources is sometimes a greater benefactor to you compared to deploying the resources. Okay? I wanna put the players into the game, but I also still need a bench of players for when one of my current players out there in the field gets injured. I gotta have a deep roster.
+
+Otherwise, when one of my people on the field gets injured, what's gonna happen then? K? So here's the thing. Budget determines the testing variables.
+
+Okay? So let me give you an answer. If I'm at about a thousand dollars or less, I'm gonna do about three to five images or videos. I'm gonna do about two to three headlines, and I'm a I'm a do about two to three different pieces of body copy, otherwise known as primary text.
+
+Okay? Why? Doesn't matter whether it's dynamic ads or static ads. Why determine this amount of variables to be the most appropriate?
+
+Very simple. I need to make sure that I do not overwhelm the algorithm and the platform with too many variables. Otherwise, it will not be able to spend through them effectively to determine what actually works. K?
+
+If I have too little budget and too many variables, I will have a bad time. Yes. This is per campaign, Timothy. Yes.
+
+Okay? If I have too little budget and too many variables, the platform will not be able to efficiently spend through them to determine which set of variables or combination of variables is the best. Give you a great example of this. Sometimes you'll launch, like, a CBO campaign.
+
+Right? And let's say you put ten different fucking ad sets in there with different audiences. And on top of that, you put, like, five different ads in there for every individual campaign and ad set. Okay?
+
+But you have, like, a five hundred dollar a day, bud. And then you're gonna sit there and fucking whine and complain when all of a sudden only one ad set gets all the reach, and you barely got any reach. Like, you spent, like, dollars on the other ad sets, and some of your ads aren't getting any reach. And you're gonna be a little whiny boy, and you're gonna be like, oh, dude.
+
+It's not getting any reach. Like, CBO sucks. No. You suck, and you're oblivious to the platform's rules and how it works.
+
+You can't blame a trillion dollar company when you're talking to me from an apartment or a home. You must also have some serious fucking budget to make hard conclusions that it's truly their fault. Almost everything is your fault when it fails to do what you'd otherwise expect it to do. If I go launch a campaign that has, like, a ten thousand dollar a day budget, Okay?
+
+And I have five ad sets within it, and I'm using dynamic creative within it or static ads. And I fucking load it up with the maximum amount of variables, ten videos, five headlines, five different pieces of body copy. Yeah. That's over two hundred different combinations of ads that can be made with those variables.
+
+At a ten k budget, I will see a relatively equal distribution amongst all of those ad sets initially before it starts to bias towards one or the other. I will see a relatively a relatively equal distribution of my advertising creatives until I start to see a heavy bias towards one specific combination that's worked the best. Okay? So if I launch a campaign with too many variables and too little budget, I'm not gonna have equal distribution.
+
+I'm gonna have a heavily heavily biased distribution because the platform's not even gonna try to waste your budget. It's just gonna conclude. It almost does like a scan of, like, alright. This specific ad set and this specific ad variables that this advertiser's given us is what we determine to be the most probable to work.
+
+We're not even gonna fucking try to distribute the other budget because it dramatically lowers the probability of this advertiser getting a result. We're just gonna immediately bias towards one specific outcome and lean into that to try to get this advertiser what they're optimizing for. And then you get pissed at the platform, and in reality, they made that decision to try to help you because you don't understand how to advertise. You see what I mean?
+
+So it's like, remember, the trillion dollar company, they want to help you win. Okay? They want you to make money so you continue to give it more budget. This is very important to understand.
+
+When I spend enough, I can load it up with more variables. But if I load it up with too many variables, the easiest way to tell is upon launching the campaign, it immediately biased towards one thing over the other, and I did not get relatively equal reach. Does that make sense to everybody? We got some questions in the chat I'd like to answer.
+
+Timothy says, how do you determine what the starting budget should be for a campaign? I'm doing two fifty a day for starting budgets currently, but I have tons of campaigns. Yeah. So to be clear, I like to, first of all, practice account simplification best practices.
+
+I'm gonna try to have as few campaigns as possible for all of the different funnels that we're running. I'm gonna try to condense them because that's a best practice of the platforms that they prefer. That way I can concentrate my budget to test more variables within that campaign. In addition to that, when I'm starting off a campaign, I'm just determining what my test budget's gonna be and what I'm willing to risk a k a what I'm willing to lose.
+
+So if that's two fifty a day, that's totally fine. That just means I'm gonna I'm gonna include less variables on the creative testing side of things. That's all that means. That's that's okay.
+
+I can start off with a hundred dollar day budget. Again, I'm just gonna have far less variables that I'm gonna test with. You see? Remember this.
+
+Okay? The bigger the budget, the more I can test. The lower the budget, the less I can test. Okay?
+
+I have to concentrate my budget, and the platform's gonna do this anyway. That's the whole point of what I just told you. Is even if you load it up with a bunch of variables, it's gonna tell you to get fucked, and it's gonna bias your budget towards a concentrated thing that it deems most probable to convert for you. So you might as well do that anyway if you have a lower budget.
+
+Reduce the variables with a smaller budget. That's all I mean. James's question, he says, explain how you can officially record content in one setting that would get you two hundred variations. Is that for an example, you say twelve hooks, two to three bodies, two to three CTAs.
+
+So, James, the two hundred variables is determined by that common math problem you did back in school back in grade school. So the variable max, I can have ten images or videos, combination either or. I can have five headlines, and I can have five pieces of body copy. So long story short, when I say this is that problem in grade school, maybe you remember it.
+
+It was okay. You got three pairs of shoes, got two pairs of pants, you got five t shirts and a hat. How many combination outfits do you have with that quantity of clothing material? So in this case, this specific set of two hundred combinations is the ten different images or videos times the five different headlines times the five different pieces of body copy, which actually equates to about two hundred and fifty total individual variations that can be created out of those individual variables.
+
+And, again, the platform when you load it up with these specific assets, these variables here, images, videos, headlines, and body copy, it will combine them in different combinations to have up to two hundred and fifty different individual variations in this case. Okay? That's all that math problem then. Now moral of the story, it's also very important to point out for your question specifically.
+
+If you're in one specific location, right, and you're filming ads, most of the time, like, here's probably the most efficient person I've surprisingly ever filmed with is my buddy Brandon Carter. So Brandon would come over at the time to the farmhouse, and he would bring with him a small suitcase or bag. He would have about five different tank tops in it because that was Brandon's preferred outfit. We had a total of about ten different places we could film at the farm mansion.
+
+We had the pool in the backyard with a few different angles. We had this, like, little tiki hut thing in the back. We had the cars in the front. We had the house in the front.
+
+You know, we had a few different angles, simply put, that we could shoot. So what we would generally do is we would shoot the same ad in all those different locations in one shirt. And then he would go back and shoot the same ad in a different shirt in the same locations, and then the same ad in the same locations with another different shirt. You know?
+
+And then we'd go back, and we would film, as an example, why he's wearing the same clothes, we would film, like, two or three different hooks, you know, per location. So it's like we would have a total out of that in about a three to four hour window of filming of dozens of videos that were filmed. You know? Just do a combination of saying the same things in different locations, saying different things in the same locations, and then saying the same things in the same locations and different locations in different outfits.
+
+That's the moral of the story. You just wanna bring different clothes with you and have a place that has different locations and just have a few ad scripts. You just kinda go through them one at a time. Up to you for how you flow through it.
+
+How much does the copy slash headline affect the performance? Yeah. So, generally, when you have an ad, what you must consider is where people look first. Okay?
+
+Usually, how it works is people will pay attention to the video or the image first. They will then pay attention to the headline second, and they will pay attention to the body copy third. So in combination, it looks like that. So headlines matter.
+
+Body copy matters. But when it comes to overcoming ad fatigue, swapping out headlines and body copy is meaningless. It does absolutely fuck all for overcoming ad fatigue. Swapping in new images or videos is always what overcomes ad fatigue.
+
+We have accounts that we ran the same copy on for, without exaggeration, years. We just consistently swap in and out new images and videos. Again, I am happy to be clear to continue testing new body copy and new headlines. I'm not trying to make it sound like I'm not.
+
+I'm just trying to emphasize my point for the weight that images and videos hold in the process. How much do headlines and body copy affect targeting and machine learning? So there are several variables that impact targeting, and it goes well beyond just the body copy and the headlines. It's everything.
+
+So what's said in the video or the image, the headline, the body copy, the lead form, the landing page, the videos on landing pages, all of that is very strong in terms of the bias for who it targets combined with the standard event that you are optimizing the campaigns for. That matters a whole lot. It is all factored in. That's why, as an example, broad targeting is not as bad as what people make it out to be.
+
+You can have a lot of confidence that broad targeting can work well for you if you're passing back the right data through pixel conditioning. And in addition to that, if you are ensuring that you are being articulate towards who your target demographic is and the outcomes they want, inside of all of the messaging throughout the entirety of your advertising process. Okay. So back to the point.
+
+Creative testing. I always wanna have a surplus. Okay? The the greatest, like, your war chest that helps keep you alive is a creative surplus.
+
+Okay? I want abundant resources just sitting on the sideline. Okay? I do not want to be in a position where I have to go and reactively film new stuff.
+
+That is the worst position to be in. Ad fatigue only gets worse once it happens. It does not get better. K?
+
+It gets worse. So more of the story is I have to have just a giant surplus of additional creatives just sitting there. That way when fatigue occurs, I can swap them in. The sin that I consistently see from advertisers is they just feel like as soon as they create something, they need to immediately deploy it.
+
+That's retarded. Makes no sense. Okay? Makes no sense. It is better to create stuff so you remain ahead by just having it sit there on the sideline after it's created.
+
+Again, if I have campaigns that are performing well, the best time for me to test new creatives is when my current campaigns that are performing well and scaling fatigue. Okay? I don't need to launch a new campaign just for testing. Okay?
+
+I don't need another campaign targeting the exact same people driving traffic to the exact same fucking link that my campaigns that are scaling are going to just for testing random creatives. I do not need to do that. That creates audience overlap and artificially inflates my cost per result for both my scaling campaign and my test campaign. Okay?
+
+What I want to test are other funnels or other audiences. Okay? I am testing creatives within one main campaign. Okay?
+
+One main campaign. If something works, great. Make a new version of it. And when ad fatigue occurs, pull out all of the previous images and videos, put in the new version of what's previously worked, and your new tests that are radically different from what worked.
+
+Okay? I do not need to artificially inflate my own costs and compete with myself with just creative testing. Okay? That is not an intended outcome of creative testing.
+
+Does that make sense to everybody? It's like, remember, if something's not working, I'm gonna relaunch the fucking campaign anyway, and I can put in new creatives. If something is working, I am scaling it. And when it stops, or I should say starts to give me indications that it's gonna stop working, I'm relaunching it, and that's when I'm testing new stuff again.
+
+Okay? My tests are for audience testing and funnel testing. Okay? And even then, rarely am I gonna have a stand alone campaign just testing a bunch of different audiences.
+
+In most instances, I'm gonna wait until my current campaign's fatigues, and then I'm gonna relaunch it with some new creative testing and some audience testing if I wanna do that too. Okay? It's okay to do audience testing and creative testing, but, ideally okay? And this is very important you understand this.
+
+This is a very good pro tip. Ideally, you duplicate the current funnel you have. You don't have to make a single fucking change to it besides the URL. Change the URL so it looks unique in the eyes of the platform that you're driving the traffic on, and it will not create audience overlap for you.
+
+Because in the eyes of the platform, it does not understand what the fuck you're doing when you duplicate a campaign with the exact same audiences, the exact same place you're driving the traffic to. It's like, what the fuck is this guy doing? It has no idea why you're doing that. It doesn't make sense to it.
+
+If you're gonna do that, though, just do it with a different URL, and then it thinks that that's a different URL. It thinks it's a different page even though it's the exact same content. Okay? And, ideally, just take it a step further than that, you do that in a backup ad account.
+
+That way you condition that backup ad account, and you further reduce the probability of any audience overlap occurring. Okay? There's a lot of best practices that occur for when you consider what can happen in the same account versus what opens up for you to be capable of doing without much negative consequence by just putting it into a different ad account. Does that make sense?
+
+Okay. We have, Timothy here says, how much audience testing are you doing nowadays as opposed to just running broad? Yeah. I I actually prefer to still do interest stacks.
+
+Look alikes are definitely doing well, and then we'll also split test broad. So our three different audiences that will typically run within a campaign, especially a scaled campaign, are if I'm doing cold, to be clear. Let me be extremely direct on it. If I'm doing cold targeting, again, I wanna test cold targeting.
+
+I'll do three different ad sets, broad, look alikes, and a giant interest stack of who I think it's probable to do well with. So the three different cold audience ad sets that I would run, and I would separate them. In addition to that, I would have a warm audience campaign, typically, with just one ad set with all my warm audiences stacked together within that one ad set. Okay.
+
+Cool. So long story short, let's go back to some of the questions that relate to as an example, like what Axel had asked earlier. Axel had specifically asked, how do you make sure ROAS doesn't go lower as you five x the spend? Well, that answer should be very prevalent to you now based on everything I've articulated within the life cycle of a campaign.
+
+Okay? Let me just let me just make it really simple. Right? I'm gonna I'm gonna visualize it for you so it helps a little bit with retention.
+
+So remember, if I visualize what a campaign does, I'm gonna literally draw it at the speed in which we're gonna go. So the first part of a campaign where it's probable to have the most resistance, the least probability for ROAS, And then in the middle of the campaign, that's when we have the highest probability for performance and scale potential, and then at the end, it can die. Okay? If I started off, let's say, like, a thousand a day or two hundred a day or five hundred a day, whatever it is, it's gonna go slow.
+
+Okay? And then after I get through this window here, I'm like, alright. This is working really well. I'm gonna scale.
+
+If I scale the fuck out of it really quick, I end up finishing the campaign really quick. K? If I maintain the same budget the entire time, I go at the same speed. K?
+
+If I speed up the budget as I scale, I speed up the process of going through the life cycle of a campaign. Okay? That's all I do. I just if I'm going to drive to a restaurant and I drive there at the same mile per hour the entire time, okay, versus, obviously, if I have stoplights along the way or I have the opportunity to just fucking let it rip.
+
+Right? I'm getting there faster or I'm getting there slower relative to my speed. What determines speed in a campaign? What is the equivalent of a gas pedal in a campaign?
+
+Somebody say it in the chat. What's the equivalent of us of a gas pedal? Spend and budget. That's exactly right.
+
+So when I increase the budget to scale okay? Here's the thing. It's like this right here, as an example, might start off at, like, five hundred a day. And then this entire cycle of time right here, this window when I'm scaling up, like, I might be able to end the campaign at, like, ten thousand dollars a day.
+
+And this entire window right here, this might end up being, like, two months. Okay? In other instances, it's like, it might end up being, like, three weeks. One thing that also determines the distance that a campaign can go for, okay, the length of time that a campaign's probable to run for before we hit that plateau and then that decline, okay, is audience size and the quantity of people that are in market for what we are currently advertising for and optimizing for.
+
+If I have a tight, small audience I'll give you a good example. There's two inner circle members, Chris and Chad. Chris and Chad have a target audience of about twelve thousand people on Facebook and Instagram. They could spend two hundred dollars a day and be at a frequency of, like, five on the campaign within two weeks.
+
+How long is a campaign probable to spend before it hits a plateau and an eventual fatigue for them. Comparatively, if I run to cold audiences, and let's say, like, as an example, I always love the real estate info product offers as a great example of this because there's so many people on earth that actively believe that real estate creates millionaires. Okay? So many people that have that thought in their head, and there's also so many people that both are in it already and wants to get in it, that you could spend fifty thousand dollars a day.
+
+And no exaggeration, that campaign might have life for a month before it dies. If Chris and Chad with an audience of twelve thousand people spent fifty thousand dollars a day, it would fatigue within the day. So the distance a campaign can go before I start to experience ROAS is determined by audience size and addressable market. Okay?
+
+Comparatively, bigger audiences mean greater lengths of time. Okay? So, again, I have to ensure like, how do I ensure that I have a great ROAS as I scale? Self awareness on where I'm at in the advertising cycle.
+
+A creative surplus sitting there ready to test with for when ad fatigue occurs. Being able to identify that ad fatigue is about to occur or is occurring and overcoming it. That determines whether ROAS maintains itself as I scale. In addition to that, there's some things outside of our control as advertisers in different campaigns.
+
+Let's say I'm running traffic to a sales team, and the show rate all of a sudden tanks or the close rate tanks or the AOV tanks. That'll affect my ROAS as well. So there's marketing knobs, and then there's people. Okay?
+
+I've gotta maintain the statistics as I scale as well. I don't wanna be negligent to that. I wanna make sure you're very aware of that. I have to maintain statistics as I scale.
+
+If the statistics flux against me, my ROAS will flux against me. And sometimes that is beyond the life cycle of a campaign, and it doesn't have anything to do with fatigue. It has to do with your close rate shit in the bed because your salespeople got low morale all of a sudden. Because all of a sudden lead quality changed.
+
+You know? Because all of a sudden, blah blah blah. You see what I mean? You gotta keep all that in mind too.
+
+Okay. Cool. Daniel has a question in the chat. If launching a new campaign for five hundred dollars, how would you structure that?
+
+Audiences and variables. Yeah. We have infinite training on that, Daniel. I'm not going through that here.
+
+There's plenty of training I can refer you to. Go ahead and follow-up that in the chat after, and we'll direct you on training. Okay. So moral of the story.
+
+When it comes to creative testing and ad optimization, okay, I wanna make this really clear just to reiterate. We are attempting to chadvertise. Okay? Chadvertising for us means that the holy grail, okay, the ultimate stat, okay, is ROAS.
+
+That determines what we do more than anything else. From there, we can look at the sub statistics and try to identify bottlenecks. Okay? So when things are not working, we're trying to find the choke point.
+
+Choke points could be c t CPMs, link click through rates, conversion rates on the page, on the funnel, you know, things like sub statistics even of that, like watch rates on BSLs, application drop off rates, you know, things like this. If it's call funnels or webinars or challenge funnels, you know, show rates, close rates. If you have two call closes, we have the second call booking rate, second call show rate. We have things like AOV, and each one of these have sub statistics that can make up that individual stat.
+
+Okay? But, again, these statistics that are in the bottleneck category, when do they count? When do they matter? They matter when ROAS is not where we want it to be.
+
+Okay? As I mentioned, there is no static answer for any one of these particular statistics. There's good benchmarks to be aware of, but, again, all of these statistics are dynamic. We use Devon as an example for saying, okay.
+
+You have a seven to one ROAS, but your CPMs are high, and your link click through rate is point five percent. Does it matter? No. Because, again, ROAS trumps everything in that example.
+
+Okay? If I'm scaling and one of my campaigns or my main campaign, my ROAS starts to drop, what am I gonna do? I'm gonna go through, and I'm gonna identify the bottleneck. Okay?
+
+The ultimate thing to consider, the the summary, like, the too long didn't read version of all this is, k. If it's working and you got good ROAS, scale it. If it's not working and your ROAS is not where you want it to be, look at where the bottleneck is and actively pay attention to it more than anything else. Overcome the bottleneck.
+
+That's the moral of the story here. Does that make sense to everybody? Very good. Questions?
+
+Feel free to unmute yourself. Drop them into the chat. Let's get these things answered, and let's wrap it up. What do you guys got?
+
+Anybody? When do you start to consider split testing? I'm appalled at that question. I must have done an absolutely terrible job during this presentation for you to ask that question.
+
+I am split testing literally the entire time as I just described. Maybe I just need to say it in more simple English. Let me reiterate it assuming that it's my fault that you asked that question. So I am split testing the audiences.
+
+I am split testing the creatives. As I mentioned at multiple points during this, I am, at most instances as I'm scaling, also split testing funnels. I am split testing quite literally the entire time. There is not an instance where I am using a single creative or a single audience.
+
+Again, the entire time I am essentially split test. Okay. Follow-up questions on that? Other questions?
+
+Anything? Okay. Cool. Just a quick side note and an update. Two quick things. First of all, q two Mastermind, April twelfth and thirteenth, coming in hot.
+
+Just also wanna reiterate, I'm not gonna go to this, but still, it's pretty cool for you guys to go to if you'd like. Literally, right across the street on April twelfth, Saturday after we get done networking, you can go watch the UFC fight over at the Heat Arena if you prefer to do that. Two, we have AI Jeremy, which I believe we will be able to roll out here at the beginning of this coming week, fully for phase two. Phase two of AI Jeremy will be voice and video calls.
+
+Right now, you obviously all have access to the ability to DM it on Telegram and ask questions to it in the group chat. A lot of you have given incredible feedback for for how you've used it and exploited it to your benefit so far. You will be able to do voice and video calls with it here in this early week. Everything's ready to go.
+
+We just gotta get the, emails for everybody added in to be, like, white listed as inner circle members. You guys are the only people who have unlimited usage to it for, message, voice, and video. Everybody else will have pretty excessive limits comparatively in, like, pay per minute usage. So, just to be clear, we'll roll out a whole video for that, like, a big update, make sure that we tell you guys everything associated with that.
+
+Really excited to see all the use cases for it. Gotten great feedback from everybody who's used it so far. If you haven't tried it yet, I would really consider you do. It's been very, very helpful for those that have.
+
+K. Again, just real quick before we head out, any follow-up questions? Gabe says, I don't believe I articulated it well. That's on me.
+
+I meant to avoid split testing help. Where is it better to change lead conversion mechanism versus slight percentage increases? Gabe, can you just unmute yourself and ask you a question? Maybe Sure.
+
+So, basically, I'm asking when when is it a better time to consider changing? Like, let's say you're going from, like, the BSL funnel to, let's say, potentially a challenge or, like, just completely testing, like, a different BSL, like, altogether, like, going from, like, short form BSL to, like, a long form BSL versus just saying, hey. If we just double the opt ins in the app if we just double the percentage of opt ins that are coming from the current BSL, like, that's more of a worthwhile test even though it's a split test versus just let's just test a totally new BSL and just keep the opt in the same.
+
+Great question. Thank you for unmuting yourself. Long story short, it's all based on where the bottleneck is in the process in that instance. So just to be a little more articulate, if I'm driving traffic to a VSL, short form or long form, and I'm getting good feedback from the sales team that, like, leads are coming through well framed and, like, you know, people the the sales team's liking the lead quality.
+
+But maybe I have too high of a cost per result. My attention likely won't go to the video in that case. You know, my attention would likely go to as an example, again, just wherever the bottleneck is. If my link click through rate is low and I wanna drive down my cost, I could double that statistic if it's the easiest to double.
+
+You're trying to play the doubles game with bottlenecks or, technically, the reduction in half game depending on the statistic. If I have a really shitty link click through rate, I could obviously pay a lot of attention to that if that's what's easiest to double, and it would obviously reduce my cost in half. If my, like, application rate on the page is dog shit, and that's easiest to double. You know?
+
+Maybe by changing a question or removing a question or just reframing how people are going through the application. The point being, it's like whatever is easiest to double or easiest to reduce in half, that's where I'm gonna put my attention. It's not again, it's not a very static answer. It's wherever needs the attention to get the outcome that we're looking for.
+
+That's the moral of the story. Does that make sense? So, like, when I was getting the, the unqualified people in the call funnel example for that new client I articulated to you guys, I didn't look at it like, oh, my video sucks, and that's why I'm getting unqualified people. I looked at it like my ads are attracting unqualified people.
+
+So So I'm gonna change the messaging in the ads, and that's gonna give me the outcome I'm looking for in this case. So, again, I just restarted every single ad with if you have this amount of money or access to this amount of money, then and then then we said what we normally say in the other ads. Makes sense. Yep.
+
+Yep. Thank you. Okay. Cool. Any other questions before we go, guys? Sweet. Thanks for joining in.
+
+Hope this was helpful. If you guys have follow-up questions, feel free to tag me and ask. You can also obviously tag and ask AI Jeremy. He'll be trained on this by tomorrow morning if he's not already from other training material we've already uploaded into him.
+
+If, by the way, if you've been missing sorry. Go ahead. Who who said that? Me.
+
+Me. What's up? Yeah. So so when you were doing the maths for a thousand dollars or less for the campaign, it was three to five images or videos, two to five headlines, two to three, body copy.
+
+But how many adsets usually if it's less than a thousand dollars? As few as I can have. Yeah. As few as I can have.
+
+Remember, like, the fewer variables, the better at smaller budgets. So are you doing warm audiences in that example or cold audiences? Cold audiences. Have you had any history in the account of a particular cold audience type working best?
+
+For a different offer, yes, but kind of similar. But for this one, it's like a completely new offer. So there's three different types of cold audiences. There's interest stack targeting, which also includes demographic and behavior traits.
+
+Look alike audiences are broad. Okay? Have you had any singular performance with one of those three that have been better than the others in the past? Interest stack.
+
+Yeah. Great. So I'd likely start with that. I would start with a cold campaign, a singular ad set with just a big old fucking interest stack in it, and then I would do my creative testing that we talked about there with two to three different images or or videos, two to three different headlines, two to three different pieces of body count.
+
+Smaller the variables, the higher the probability of their performance. When you split that campaign, would it still be valid to have Sorry. Go ahead. Would it still be valid to have, like, two, three different assets that have slightly different interest tax?
+
+Absolutely not. That's retarded. Put them all inside of one giant ad set, makes no sense to separate them out. There's likely excessive overlap between all of them in that example.
+
+Well, the only real reason that most advertisers do that is they're attempting to determine, like, which of all the interests they have are the ones that are gonna be the ones getting the results. When in reality, if you put them all within one specific ad set and you just do a big old stack of them, you're just combining everybody that's probable to convert anyway into a bigger audience. So you're giving yourself more scale potential, and you're giving yourself a bigger audience of people initially that are probable to convert all out of one ad set, which is better in comparison to splitting them off.
+
+Does that make sense? So for example yeah. It makes sense. So for example, I could take the the Jeremy Wall stack that, is posted.
+
+Yep. For example, add all kinds of trading interest too on top of it. Yep. And just drop that.
+
+Exactly. That that's exactly right. Correct. And that's a lot smarter. Like I said, it's a it's an account simplification best practice that you're following when you do that.
+
+You're increasing your probability of performance from that ad set rather than decreasing it by increasing the size. Does that make sense? Makes sense. And, also, you would just have the on the ad level, one ad with all of the creatives as dynamic.
+
+Correct? I would I would personally do dynamic creative. However, it's okay if you do static ads. Just don't create too many individual static variations.
+
+You know? Kinda keep it simple. The thing that I've been facing with dynamic for now because I've just gone back to running ads myself that Uh-huh. Occupied my media buyer.
+
+So it's like, how do you like, at the result level, when you're trying to see results, it doesn't tell you exactly which one got me the result. For example, we're not There's a glitch right now across the campaigns where it's like they're switching from dynamic to flexible ads, and and that glitch has been around now for about three months. There's been a few ways to resolve it, but it doesn't always work to be clear. Way number one is to export the data.
+
+So, like, there's a little button in the top right to export to a CSV or a Excel sheet That can show it. Mhmm. Two, if you create a custom column, the custom column can literally be as simple as pulling any other statistic that's not from a standard default column. That's gotten it to show.
+
+Or in some instances, if it still doesn't show, then just revert back to static creative. It's fine either way. Again, I don't I don't care if you do dynamic creative or not. It's just been a great best practice for us historically, but we also typically run a higher budget.
+
+So if you're a smaller budget, it's still good to control the spend for, like, where it goes. And if and if, like I said, if you run at five hundred a day and you do dynamic ads ads and you can't see what's working and what's not, then, again, if your account doesn't resolve with those other two solutions I just proposed, then switch back to static is cool. Alright. Thanks.
+
+Makes sense. Cool. Sweet. Other questions, anybody? Alright. Sweet. Alright. Cool. Appreciate it. Edward, by the way, your advertiser was trying to join into the group in the call.
+
+We didn't know he was your advertiser, so we denied him from both. But we'll let him in now. I'm sorry. Alright.
+
+Cool. Talk soon, everybody. Bye.

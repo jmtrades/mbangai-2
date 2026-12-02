@@ -1,0 +1,301 @@
+Hey. Thanks, bro. What's up, guys? Alright. Name's Daniel Fazio. I wanna go through this as fast as possible.
+
+I assume you guys all wanna get to the penthouse as expeditiously as possible. So there's, like, sixty slides. I'll I'll ram through these as fast as possible. So it was exactly one million one thousand a hundred and sixty eight dollars.
+
+On New Year's Eve, it was probably, like, seven PM. It was, like, nine hundred ninety seven thousand. I was like, fuck. I gotta sell someone something.
+
+So we were just we were just, at the end of the night, just trying to collect cash, and we were able to pull it off. So we're gonna cover my funnel, why churn doesn't matter, what to focus on instead, offers I see working, and how to structure yours. Because I also run of, like, three hundred k a month coaching business as well. So I work with a lot of you, like, guys in everyone's area as well.
+
+And then using AI to analyze sales calls, how to use it to write your BSL, and how to use it to write your ads. So client extension, that's for cash flow. And list kit, that's a software business. This is for an exit.
+
+This is what the funnel looks like for client extension. Just YouTube, Twitter, LinkedIn. Opt ins. I wanna be talking about opt ins a fair bit, just a little bit here.
+
+Hopefully, Jeremy doesn't come up and fucking suplex me because I know he hates them. VSL application sales call, just literally same funnel as everyone else. List get same thing, but it's just meta ad. So so zero cold traffic to the coaching.
+
+Zero. Absolutely zero. Send zero cold traffic to coaching ever. I never do that. But all of list gets traffic.
+
+It's cold. One hundred percent of it. Right? All of its new traffic. So this picture isn't exactly the full story because it's deeper than that.
+
+But in order for me to explain, they gotta understand a metric that is thirty times more important to churn. So because we wanna sell this kit, we talked to a lot of PE and VC companies trying to get valuations for it. And so what I'm gonna talk about is my context as to what I learned from them. Like, how do we sell this shit for a hundred million dollars?
+
+Right? And they're not concerned with churn per se. What they're actually concerned with is net revenue retention, NRR. Has anyone ever heard of this metric at all ever?
+
+Just raise your hand. NRR. So, like, fucking no one at all. It's really weird. So so churn matters only to the extent that it impacts NRR.
+
+Right? So it's expressed as a percentage. It is quite literally the expression of the natural growth of your company. So for instance, one hundred percent NRR means that your upsells exactly equal your churn.
+
+Eighty percent means your your churn outweighs your upsells by a degree of twenty percent. Hundred and ten percent NRR means that your upsells would outweigh your churn by a degree of ten percent. Right? So so just to visualize this, a business with an NRR below one hundred percent will atrophy over time and die.
+
+Right? So if you have an NRR of eighty percent and you fail to acquire any new customers, you will be dead in five months. Does that make sense to everyone? So you could see that if someone's gonna acquire your company, it's super risky.
+
+You will just you will cease to exist in five months. It's super fast. Right? Dog shit business if you have an eighty percent NRR.
+
+Right? So it's the equivalent of being metabolically impaired. Right? Low NRR business means you require progressively more food to extract nutrients from.
+
+Right? You start getting fat. It's literally what that is. So turn matters only to the extent that it impacts NRR.
+
+So so it's what you start at plus what you upsell minus what you lose divided by what you started at. Right? As a percent. Remember, this is super fucking important.
+
+Alright. Does anyone here run a subscription service at all? Just just any kind of just retainer based business at all? Right?
+
+You you ever hear people say three percent churn? Or or this story, like, do you see those low ticket groups? It was, like, ninety nine dollar a month group. Does anyone has anyone ever run a low ticket group?
+
+What's your churn on a low ticket group, like, fucking twenty, twenty five percent? Yeah. Always up there a hundred percent of the time. I've actually run six total software companies.
+
+Just just ran through a bunch of different ones. So even in SaaS, I could see that it was very typical that you would see, like, anywhere from fifteen to twenty five percent churn. So you you would talk to you you would talk to people and say, like, oh, for a good valuation, you need three percent churn. I'm like, I'm not sure exactly how that's even conceivably possible.
+
+Like, that doesn't even make like, how can you actually have three percent churn? It doesn't fucking compute. Right? So what actually is happening is nobody outside of enterprise ever has a churn of three percent.
+
+They just do little stupid data manipulation shit like this, like like pause plans. Like, are you gonna cancel? Go on a one dollar plan. Now it's not churn.
+
+Right? Aggressive discounting for people who are gonna churn. Like, let them take ninety percent off. Right?
+
+Or will another one. Substantially increasing ad spend to offers with a yearly subscription as to outweigh the monthly churn. Because if you sell it with a yearly subscription, you're automatically locking in twelve months of retention. Right?
+
+You fucking roll all the cash flow into that, manipulate the churn number. That's why churn isn't a good measure of the health of the business. It has to be NRR because there's manipulation shit like this. You see what I mean?
+
+It doesn't say anything. So, therefore, the only way really to make a shit ton of money, like three million to ten million a month is through optimizing NRR. That's kind of what I learned talking to these, like, VCE PE companies and shit. They really just don't give a fuck about churn at all.
+
+It's just what can you upsell in relation to what you're losing on churn. Right? So just to help you visualize that, if you have three hundred customers at a thousand dollars a month and your monthly churn's fifteen percent and you want your NRR to be a hundred percent, you need to upsell forty five thousand dollars per month. You see what I mean?
+
+So that would mean forty five people leave. If all of them were at a thousand a month, you'd have to go upsell forty five of the people to two thousand a month. That's a lot of fucking people to upsell. Right?
+
+So you can see that this is a whole ass operation that goes on. But it's it's not like, people don't just upsell. It's a very intentional act to the point where you have to build a fucking whole sales team around it. Right?
+
+So I was gonna before the picture of the funnel where it said, this is what the actual funnel looks like. It's a portfolio of different products. You just sell all different kinds of shit. Right?
+
+Cold email setup offer, email leads, email verifier, email sending, data streams, website visitors. It's also another reason why I use opt in. Someone comes in for some offer. They They don't book a call for it.
+
+They're not interested whatsoever. We're hammering them three emails a week. Over time, they become aware of all the offers. They get retargeted with that.
+
+It's for all the all the different offers. Maybe they come into a different offer. Right? Or they get into sales call for one.
+
+It actually makes sense for them to get another one. And then they go to the CS team and the CS team can upsell them to another product later on. You could cross sell and bundle shit together. You just sell a fuck ton of shit.
+
+And that, like, early twenty twenty four from probably mid twenty twenty three to early twenty twenty four, we were stuck at, like, three hundred or four hundred k a month. Just could not get past that. Right when we understood this concept, just continuously make more shit, fucking straight to a million a month. Month.
+
+Easy. It wasn't even hard. It was just this. You just launch more shit for people to buy.
+
+Right? So you you just need so much stuff that it it it it just doesn't make sense. It's it's, like, difficult for them to completely leave. Right?
+
+So, like I was saying earlier, you're trying to just ram the maximum amount of people into this funnel to the point where you just have, like, fucking thousands of them to where you hire full time sales reps just to prospect against your active paying customers. We literally call them NRR boosters. It's a sales team who does outbound dialing and outbound email just to the people who are already customers. There's, like, seven thousand of them.
+
+You see what I mean? It's just just selling against the people you already have. So just to help you visualize it a bit, if you're at one one million a month on a recurring offer with a fifteen percent monthly churn, which is normal for a lot of people in here, You need to make a hundred and fifty thousand dollars per month exclusively upselling shit to active people already. Right?
+
+So if you want NRR to be a hundred and ten percent like HubSpot, there were some there were some interview with Dharmesh, and he he dropped something so nonchalantly. And it's very interesting. He's talking about how the early days of HubSpot, their NRR was eighty percent, and now it's, like, either a hundred and ten percent or a hundred and fifteen percent. So when you're used HubSpot, You know, like, you go into the you you, like, you fuck around in the tabs of HubSpot.
+
+There's so much shit to buy. There's, like, there's, like, fourteen different subscriptions you can buy under a singular HubSpot account. That's why their NRR is a hundred and ten percent. There's just hella shit to buy.
+
+You see what I mean? So it's no wonder that they could not acquire customers and still naturally grow because the NRR is a hundred ten percent. Right? So it it's almost difficult to fuck this up if you have if you have enough products.
+
+You see what I mean? So December, we hit our first one million month. About two hundred thousand dollars of that was from upsells and cross sells to current customers. That's why we were able to hit a million a month with only a hundred ninety four k of ad spend.
+
+Right? So someone might see, oh, you spent a hundred ninety four k in ads and made a million. You had a five x ROAS. No.
+
+It was actually, like, a one point three x ROAS in the front end. But but how does this compute? Like, how how did that happen? It's because over the previous six months, we spent a total of one million on ads, and then that just provided the quantity of customers required to upsell more shit to.
+
+You see what I mean? You just do it for a long enough time frame. And if you go back and you look at old campaigns, if you use high rose, you'll see that the ROAS just gradually goes up. So if I if I look at campaigns from, like, six months ago, the ROAS is actually, like, five or six, not one point three, which is what we'll normally get in the front end.
+
+Does that make sense? Gradually goes up over time if you continue to sell them more shit. Right. So, yes, I'm sorry, Jeremy.
+
+I do use opt ins. This is just an example of this was this was seventeen and a half k. It's these are winning ads, by the way. These were proven winning ads.
+
+Point nine x on the front end at two hundred and forty dollars cost per qualified call. And then these these are all with opt ins. So the now the fucking ROAS is so much higher. I think the the the reason why is just because we have setters.
+
+Right? When you should use you you you have you have setters who you should only use opt ins if you're going to have setters dial within five minutes. That's our average time to reach a person. We get name, email, phone number on the opt in setters or reaching them within five minutes.
+
+Like, pretty much what's up. I advocate for opt ins when you sell them to the general public. Yeah. Opt ins in that case.
+
+Dope. Good stuff. The problem the pro I think the the main problem that people have is if you try to use an opt in, you'll put an opt in and collect name, email, phone number, then you won't fucking do anything with with with the email or the phone number. It just it just makes absolutely zero sense.
+
+If you're gonna have an opt in, you have to get to the leads within five minutes. There's literally no purpose of doing it at all unless you're doing something with the phone numbers. Right? We also send a metric shit ton of emails.
+
+So built out hello flows. So they'll get anywhere from, like, one to three broadcast emails per day in addition to what flow that they otherwise might be in from the original opt in. So they can get anywhere from, like, two to four emails a day. Shit ton of emails.
+
+Works best when you have multiple offers, as I said. Alright. This is what I see. What kind of offers are working in the market right now?
+
+Because I'm also in the info space. Right? So I wanna relate this to you guys who are primarily selling info because I help I coach people who sell info as well. You don't need to differentiate yourself by coming up with some dumbass name unique mechanism.
+
+Like, you guys ever do some shit like this triple back that whiplash sales script AI for me is just fucking stupid. Right? The unique mechanism should be self descriptive. So, like, what do I mean by that?
+
+So who remembers Cole Gordon's offer? We'll place a proven appointment center of your business guarantee. They book forty sales calls in ninety days or you don't pay. Right?
+
+What what's the mechanism here? It's placement. And you, like, pretty much own that phrase or you don't pay. Like, the shit is self descriptive.
+
+Right? It's not just some random fucking word jumble like that. Don't do that. Another one automation.
+
+I know this was a thing here. Amazon automation, Shopify automation, Walmart automation, very self descriptive. Right? Most annoying question of all time, how do I differentiate?
+
+Again, this is a self descriptive question. It's perhaps fucking be different. Right? So what is different?
+
+What I find working right now is using these very specific phrases. If you say one time payment, I shit you not. If you take whatever funnel you have right now, whatever ad script you have right now, if you say one time payment, you will cut your cost per call by, like, fucking half. I I swear.
+
+It's it's the it's like the main value proposition I see you working right now. Setup offer does the same thing. That's what the the the the highest performing funnel we have right now. It's a cold email setup offer, and we say one time payment.
+
+It actually isn't a one time payment because it get upsold into other shit, but it's just just wordplay, but gets so many people on the door. Also done for you. How who who runs the done for you service? You guys are operating under the assumption that everyone assumes you're done for you.
+
+They don't. Right? If you have it done for your service, like, what do we fucking say it's done for you? So a lot of you guys I think that it seems like the people who struggle the most is those who are trying to sell coaching to cold traffic.
+
+It it is my belief that coaching offers are a great way to make a hundred and three hundred k a month, but probably the worst possible way to make a million to three million a month. You guys know what an asymptote is? Hermosy said this. So coaching businesses, super easy to get to three hundred k a month, extremely difficult to get to a million a month plus.
+
+Service businesses, like, done for you, super hard to get to three hundred k a month. Super easy to get to a million a month. Right? And so it's just inverse.
+
+If you're trying to make a million a month and you don't have if you're not selling some kind of service on top of coaching, you're making a huge mistake. It's substantially easier to make a lot of money with a service business. You traded off easy fulfillment in exchange for three to five times harder acquisition, which is retarded considering every person here selling a demand constrained offer. Does that make sense to everyone?
+
+A coaching offer is demand constrained and not supply constrained. Everyone can make a coaching offer. Right? The hard part is making the demand for it.
+
+Right? Not a single person in here joined the mastermind because they got a cold traffic ad from Jeremy. Right? Not not not even not even fucking one of you.
+
+It was all it was all from warm. Right? So either you found his YouTube, somebody else told you about him, or years ago, you bought a low price offer from him. Because if Jeremy did wanna sell this to cold traffic, he would he'd wanna simulate the organic sales process, which is what his content based ad strategy is.
+
+Right? Yet you fail to realize that Jeremy makes most of his money from done for you services. Yeah. Right?
+
+A lot of you guys fucking forgot that part. Right? Most of it, if not probably eighty percent of it is from done for you services. Right?
+
+Everyone here not running a done for you service is severely fucking up, like, actually. Skill issue if you can't do it. Alright. So CAC on done for you offers always has, always will be one fifth to one third the CAC on done with you offers pretty much all the time.
+
+This is what I've seen personally. And why but why is that? Just done for you offers have the best value proposition baked into the very nature of what they are. Done for you.
+
+Everyone's lazy. They don't wanna do anything. Right? Simply char this is the thing. People say, well, will it cost a lot of money to do done for you?
+
+Gotta hire people to do the done for you to to to manage the done for you? Yeah. That's why it's more fucking expensive. Right?
+
+Just charge a higher amount of money to account for the logistical intensity associated with fulfilling it. Right? This is where a lot of people fuck up too. They'll they'll they some they'll they'll say something like, well, if I do the done for you offer, like, but but the profit margin will be lower.
+
+Just just make a CAC to LTGP sheet. Like, what it what what will be the cost per acquisition for a done for you offer, and what will be the gross profit? And just come up with the ratio of what the LTGP to CAC is. Compare that against your coaching, which is a more economically viable system.
+
+Right? It's really, really fucking simple. I could share I have I have an interactive Google. Shoot me this.
+
+I'm gonna put this in the group chat later. Super useful to just play around with this. But you put it if if you want this to be a six minimum. If you can't get this above a six, you you you you're not gonna scale.
+
+It's too hard. It's real it's really just too fucking difficult. One thing one other thing I wanted to point point out though, the SUS spend at the top a hundred thousand. You see at the very bottom, it says months to realize seven.
+
+So months to realize will audit will dynamically update based off what your churn is. So fifteen percent churn means that your average customer stays for seven months. Right? So what does this mean?
+
+It means that if you spent a hundred thousand dollars in month month one, you would realize nine hundred and sixty six thousand dollars in profit. If your margin was eighty percent, you were charging eight grand a month or two grand a month. You would realize nine hundred and sixty six thousand profit over the course of seven months. So what do you have to do then?
+
+You have to divide this number, nine hundred and sixty six thousand, by seven. It comes it's like a hundred and thirty thousand dollars a month. What does that tell you? Oh, fuck.
+
+Remember I told you I have a one point three x front end ROAS? You see what I mean? Cool. Main driver revenue right now is a done for you cold email setup.
+
+Every person I'm personally helping with ads who is actively just fucking tearing up is saying specifically one time payment or setup offer. A lot of you guys should just try this out. It's it's it's it retard good. It's so it's so good.
+
+It's so easy to sell it. Here's what most of your guys' businesses look like right now, done with you product. Raise your hand if this is your business. Fair bit of you.
+
+This is what it should look like. Way easier to make a shit ton of money when it's like this. You have different done with you offers. Different do it yourself offers offers done with you, done for you.
+
+Again, it's just the concept of having a bunch of different shit to sell to people. This this isn't just a SaaS business. You can do this. You can have books.
+
+You can have courses. You can have you can have a little accelerator program, a coaching program, a mastermind, and then you have done for you services for the rich people. Just sell random shit. It's like vertical scaling.
+
+Right? Anybody ever read this book? Great book. Right? What what what does this book teach us?
+
+Sell more shit. Yeah. Yeah. This is the premise of the book. It's build a product or offer, build processes to get it to a million a year, not a month.
+
+That's eighty three k a month. Hire people to manage the growth of it and make it self sustained, then repeat the process with new products. Right? This is like a this is like a core integral book in our in our sphere.
+
+Right? And it's like we all forgot about the message that this book actually teaches. Literally, it's saying, look, it's right fucking in front of you. Just make more products.
+
+It's indirectly saying increase NRR. It's just easier to do this. It's it's it's so wildly easier to make a lot more money when you just have different shit to sell as opposed to your one main core offer. You guys are all playing on hard mode by having only one or two offers.
+
+You should have, like, ten. So easy. Right? What we've learned so far, optimize NRR, multiple different kinds of offers, make done for you offers, and you set up offers and one time payments.
+
+Alright. So I'll walk you through some of my shit in my actual funnel. So has anyone ever watched one of my VSLs? I know you guys have.
+
+Brian, you have. You probably edited one. Yeah. Alright. Cool. So I one hundred percent of every VSL I make is me side by side with the gamma docs.
+
+Everyone anyone use gamma? Gamma's gamma's dope. Also, note that I have I leave the player controls on and I have the time stamps. Right?
+
+Does anyone ever look up a video on YouTube and you get pissed off when the chapters aren't there? Yes. Yeah. I want chapters on every single video, so why don't I put them on my VSL too?
+
+I don't memorize shit. You just read off the doc. Right? Really and this is like this is like thirty three percent or thirty five percent engagement rate on this.
+
+So it's like it it it it fucking cooks. Right? So what how do I script a VSL? I make a cloud project, upload a bunch of transcripts to the call, and then here's the here's the prompt I use.
+
+Can you extract the most common objections and questions to list them out for me in descending order order of the frequency with which they're asked? When I put this in for my setup offer, this is what it spits out. Expected ROI and results, how does it work? What are the typical KPIs?
+
+How many leads your clients can I get? What's included in the offer? What's the pricing? Do you have any case studies from companies like mine?
+
+That's exactly what Claude will spit out. And then if you go to my VSL, I have a table of contents, same fucking thing. You see what I mean? So what am I doing in my VSL?
+
+I'm just answering the questions and objections in the exact frequency with which they occur on the sales call. Does that make sense? Yep. So I don't script out a VSL.
+
+I just answer the questions that people ask and then answer them in order in the VSL on a fucking dock. Super easy. Easiest VSL of all time. Alright.
+
+Cool. Does this sound familiar? Yeah. Cool. Same thing. Listing out the questions in descending order of the frequency with it they're asked will mathematically always result in the uncovering of the second layer questions.
+
+I see I saw this before in the in the group chat when you first started putting the SOP in there. People were confused in how to find the second layer questions. If you use Claude and you ask you that prompt, you will just buy fucking mathematics, get the second layer of questions because it's just what people ask in the sales call. Cool.
+
+Alright. So, therefore, that practice can generate you topics for your hammer and them content, emails, pain points, concerns you need to address in your ads, structure your sales call, hooks for the ads. Cool. I also reveal prices in the VSL and the application.
+
+I will never not reveal prices ever again. And I it's not just one so this is for the cold email setup offer VSL. All of this is inside there. I list out six different packages that they can buy.
+
+Look at like like it's a fucking menu. Like, they could just, like, purchase off it. If they're below three k a month for this specific offer, they get rejected. If they select if they select less than three k a month, it just ends.
+
+I'm not I'm not I'm not I'm not downselling them anything. I'm not triaging them. It just fucking shoots them to zero. Gone.
+
+Yeah. And then if they're above three k a month, they get this question. And if even the fucking answer says no, leave this page. And if they this if if they select no, it ends.
+
+It just it just it just it just rejects them. It's it's completely gone. So if I if I go back over here to this to this right here, The reason why the close rate is thirty percent is because everyone who's coming in is above at least three k a month, knows the price, and has selected that they can, in fact, pay the price. You have you have to intentionally fuck this sales call up to not close one third of them.
+
+You see what I mean? It shoots the cost per call up. Right? If you if you if you don't have this type four filter, you might be able to pull off, like, a hundred and fifty dollars call.
+
+And I see this shit all the time. Yeah, bro. Look at me booking my hundred dollar calls, and they're all fucking poor. It's it's it's it's a complete waste of time.
+
+Right? So you double your cost per call, but your close rate shoots the fuck up. And more importantly, The problem with this is that I made a tweet about this. A lot of you guys you you you you'll have an ad you'll have an ad campaign.
+
+You're trying to scale, and you're like you you're putting your budgets up and you're like, I can't get I can't get this budget up. The cost per result keeps going up. And it's not ad fatigue because you don't even have a high budget at all. It's like, well, what the fuck is making the cost per result go up?
+
+The answer is you're trying to scale into a limited amount of availability. Right? And this this is a problem I see with a lot of people that, I help with ads at least is that you don't up ad spend and then hire a closer. You hire a closer and then increase the ad spend.
+
+You see what it means? Does this make sense to everyone? You're you there there's a finite amount of calls that can occur in in in a day. You need the closers first.
+
+The availability comes first. I actually found this. I don't have this in here, but what I found personally just based off my cost per call is that I can only spend eleven hundred dollars per day per full time closer who has nine hours of availability per day. Does that make sense?
+
+If I go past eleven hundred dollars per day per full time closer, I do not book any more calls. I book the same amount of calls, but the cost per call goes up. So result volume does not increase. You see what I mean?
+
+So it's like it's it's almost as if I can only scale in increments of eleven hundred dollars a day. You see what I mean? Closer closure leaves have to drop at eleven hundred dollars a day. If a is a closure off for a week, down eleven hundred dollars a day.
+
+You onboard a new one, up eleven hundred dollars a day. You see what I mean? That's just that that's my equilibrium I found. Cool.
+
+Actual metrics from December. Total has been a hundred ninety four k. Total new revenue, two hundred and seventy two thousand. So most of the revenue was from ad spent of previous months.
+
+Does that make sense? Total sales calls booked, four hundred and thirty seven. Total calls booked by the SDRs of the sellers, hundred and fifty three. So the sellers booked thirty five percent of the calls.
+
+Two hundred fifty three showed up. Show up rate fifty eight percent. Live call close rate is thirty three percent. High as fuck live call close rate.
+
+Right? Why? Because they rejected everyone as poor. It's super important to do this. I've seen I've seen people use a type form.
+
+Like, what's the what's the function of the type form? Right? It it's specifically to reject the poor people. Right?
+
+If you're not rejecting the poor people, the type form serves no function. It's just unnecessary friction. You see what I mean? So I see this shit all the time.
+
+You guys have type forms, and then you let the poor people through. It doesn't make any sense. Just get rid of the type form if you're gonna do that. Right?
+
+Alright. Cool. Show up. Right? The more filled your calendar, the higher the no show rate will be.
+
+Why does that make sense? Right? Alright. Imagine a constrained amount of available time of call slots.
+
+Right? Right. The more variance of call slots you have, the higher the likelihood that each person each next person who books picks a progressively more inconvenient time for themselves. Does that make sense?
+
+Like, when Jeremy was talking about show up rates earlier, we could do all this crazy fuckery about building trust and get our show rates to, like, seventy percent. It's like it's almost that as if that's the local maximum. Right? What is the other thirty percent?
+
+It's people who pick the call slot that ended up being inconvenient for themselves. What other explanation is this beyond that? It just simply the the time simply did not work. Right?
+
+It was just an inconvenient time. So I'll see this shit all the time. It's it we'll have a closer. They'll set their availability for, like, for, like, seven hours in a day or something because they wanna work nine to five with the hour lunch, and then they only get, like, three calls booked on their calendar.
+
+And they're like, bro, like, I'm just trying to get more calls, but, like, calls aren't getting calls aren't getting booked in. I'm like, you don't you don't get the luxury of choosing when people book the call. If you want seven calls a day, you need to make your availability fourteen hours a day. You see what I mean?
+
+Like, that that's that's just how it works. The the the the most efficient use of your ad spend and distribution of calls is when every closer is at eighty percent capacity fucking waste ad dollars because your no show rate is going to increase, because every single call becomes progressively more of an inconvenient time for the person who booked this. Does this make sense? Yes.
+
+Super fucking important. This is like schizo shit that you only find if you just, like, stare at it like a psychopath. Right? Cool.
+
+If you wanna scale ad spend without hiring new closers, you could just make the type four questions more aggressive. So you say, I wanna I wanna scale spend right now. You can artificially scale by increasing the revenue threshold. You reject people, and you you you can also do it with with, how much the offer cost, but that that's a little more logistically intense.
+
+So you can imagine that the close rate for somebody who makes a hundred that on a b two b offer. The close rate for somebody who makes a hundred thousand dollars a month is gonna be substantially higher than somebody who makes three thousand a month. Right? So if you just up that because my threshold is three.
+
+If I wanna scale ad spend, I can do that by spending more because I'd I'd move the threshold from three k a month to ten k a month, reject everyone below three ten k a month. Cost per call goes up, but live call close rate goes from thirty three percent to, like, forty one percent. You see what I mean? So now I can scale spend without hiring new closures.
+
+But in exchange for that, you lose volume, which is what we want because we want just shit tons of people to come in to sell a variation of all the different products too because we want NRR to go higher. This make sense to everyone? Alright. Cool.
+
+Anybody got questions? That is the end. Thank you.

@@ -1,0 +1,42 @@
+Lesson: Click Funnels Pro Tools
+Category: funnels_pages
+Duration: 4.79 minutes
+
+Summary
+Click Funnels Pro Tools (DSP, 4.79 min). A third-party add-on at cfprotools.com that unlocks ClickFunnels features you otherwise cannot do natively — notably a checkbox (terms, refund policy, etc.) and promo codes — plus a long list of conversion utilities. Most of it is footer or header code, not CSS. Master ClickFunnels first (Brunson training, Funnel U, Funnel Immersion). Free add-ons act as their lead magnet: checkbox, promo-code snippet with an ~8-minute install video (he thinks the founder is named Chris), short-date replace, and a bookmark that opens the live page straight into the ClickFunnels editor. VIP Club adds cart mode and multiple sequential one-time offers on the same order form. He cites Russell that only about 12% of users have Pro Tools (88% do not). Next DSP video after you sign up.
+
+On screen
+- 00:00: Studio talking-head in front of a Digital Marketing Manuscript / 'Got Crypto Coin?' / The Internet Earners Summit step-and-repeat.
+- 02:54: Split screen of the Pro Tools catalogue (CF URL Email Replacer, Customer Info Replacer, Cookie Timed Button, Best Seller Highlight, Rearrange Products, Add To Calendar, Remove Expiry Years, URL Keyword Replacer, Pass Product, Select Default, Bump Image, Split Full Name, 2 Step Track Lead, Member Scroll To Content) beside a YouTube walkthrough titled 'Add the Below Code Inside of the Footer Tracking Area inside of the ClickFunnels Editor,' with JavaScript that reads a promo_code and toggles order-form product blocks.
+- 04:11: Same talking-head close-up, stressing that these are conversion tactics, not novelty widgets.
+
+Do
+- Install CF Pro Tools (cfprotools.com) once you already know ClickFunnels, so you can add a terms checkbox and promo codes that stock ClickFunnels does not give you.
+- Use the free add-ons first; watch the ~8-minute install video, then spend ~20 minutes testing before you ship. The edit-page bookmark lets you jump from a live page straight into the editor.
+- In VIP: cart mode, and more than one sequential OTO on the same order form.
+
+Don't
+- Do not start here if you have not already mastered ClickFunnels itself — he sends you to Brunson, Funnel U and Funnel Immersion first.
+- Do not treat these as random widgets; each option is a conversion tactic, and most installs are footer/header code, not a dive into CSS.
+
+Visual-only (not in the spoken transcript)
+- The on-screen tool names and the exact footer-tracking promo-code snippet (atOrderProduct / promo_code) are only in this frame; the spoken list is shorter (checkbox, promo codes, short-date replace, edit bookmark, cart mode, multiple OTOs).
+
+Spoken outline
+- 00:00: CF Pro Tools (cfprotools.com) is one of the most powerful ClickFunnels add-ons; most of it is footer/header code. Master CF first. He positions himself as a top CF designer with hundreds of funnels.
+- 01:16: Free add-ons (their lead magnet): terms checkbox, promo codes (not native in CF), short-date replace, a bookmark that opens the live page in the editor. ~8-minute install video (founder may be Chris) plus ~20 minutes to test.
+- 02:58: VIP Club: cart mode and multiple sequential OTOs on the order form. Russell stat: only ~12% of users have Pro Tools. Sign up, then the next DSP video.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:16 (do-not-show)
+- 00:22 (show)
+- 00:26 (show)
+- 00:36 (show)
+- 00:58 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:24 (show)
+- 01:49 (show)
+- 02:54 (show)
+- 04:11 (show)

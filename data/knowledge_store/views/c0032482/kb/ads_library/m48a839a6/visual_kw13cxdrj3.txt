@@ -1,0 +1,28 @@
+Lesson: Ad Details: Website
+Category: funnels_pages
+Duration: 2.38 minutes
+
+Summary
+Ad Details: Website (TikTok Playbook, 2.38 min). Websites are the destination he sees most advertisers use on TikTok. The Ads Manager URL checker confirms the site is valid and that the pixel is placed so you are not sabotaging your own tracking. For ecommerce he typically sends traffic to a single-SKU page, a collection, or a sales page to catch impulse buys. For service or influencer offers with a sales team, he prefers a straight booking or application page with no opt-in — less friction, onto a call sooner — and has seen as high as 10× ROAS (a result he has seen, not a promise). Sales-team feedback on TikTok leads is mixed; on broad, creative and the landing page are the differentiators. Native lead forms as applications/opt-ins are viable but have not matched straight-to-booking in their tests. Only one screen frame survived the filter.
+
+On screen
+- 00:00: TikTok Ads Manager, website destination selected, with a URL field, a call-to-action picker, an Instant Page / dynamic-creative area, and optional tracking (TikTok Pixel, etc.). A phone preview of the ad sits on the right. A small talking-head of the instructor is in the top-left corner.
+
+Do
+- Use a website destination when that is the funnel, and let the Ads Manager URL check confirm the page and pixel before you spend.
+- For ecommerce, send TikTok traffic to a single-SKU, collection or sales page and lean into impulse buys.
+- For a service or influencer offer with a sales team, test a straight booking or application page with no opt-in so prospects get on a call sooner. He has seen as high as 10× ROAS this way, and a good follow-up plus sales conversation matters. Treat lead forms as a backup test, not the default, if booking pages are already winning.
+- On broad targeting, treat creative and the landing page as the real differentiators — sales-team opinions of TikTok lead quality will vary.
+
+Don't
+- Do not skip the URL/pixel check and sabotage your own tracking.
+- Do not assume a Facebook-style opt-in is required on TikTok, or that native lead forms will beat a straight booking page, without testing.
+
+Visual-only (not in the spoken transcript)
+- The exact Ads Manager layout (Website selected, CTA, Instant Page, tracking block and phone preview) is on screen and not fully narrated field by field.
+
+Spoken outline
+- 00:00: Website is the most common TikTok destination. Check the URL and pixel first. Ecommerce: one SKU, collection or sales page for impulse buys. Service/influencer with a sales team: straight to booking, no opt-in — he has seen as high as 10× ROAS, with mixed sales-team feedback. Lead forms are viable but have not matched booking pages in their tests. On broad, creative and the page are the differentiators.
+
+Key frames
+- 00:00 (show)

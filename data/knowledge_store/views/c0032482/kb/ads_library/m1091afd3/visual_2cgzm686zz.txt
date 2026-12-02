@@ -1,0 +1,35 @@
+Lesson: More Messaging Best Practices | 10-9-26
+Category: other
+Duration: 90.4 minutes
+
+Summary
+A second weekly messaging class: find the right people (a 70/30 unique-angle idea) by talking to customers about problems, circumstances, and desired outcomes — 'the quality of the questions you ask dictates the quality of the life you live.' Unique mechanism is drawn as your way of doing it, then a problem or circumstance introduces that mechanism, you explain the process, and you ask for the click. A worked 18–40 UK example maps who has cash and will invest versus who needs financing, with a TAM pie and majority-agreed facts (housing costs rising) turned into hooks. Competitor ads in Meta Ad Library and a messy group thread are used to show generic black-and-white ads that lack pain, character, and a clear mechanism.
+
+On screen
+- Yellow-pad 'More Messaging Best Practices': the right people 70/30, problems / circumstances / desired outcomes, ICP = talk to your customers, the quality-of-questions line, and Unique mechanism = your way of doing it, flowing problem or circumstance or outcome → introduce mechanism → explain process / playing → CTA, looping back. An 18–40 list (male/female/UK, funding crossed out, has cash, 401k) with secure job, paid income, high-risk liquid, willing to invest, second job could go away, add security, fortify, housing costs rising, and a colored TAM pie. A Messenger/iMessage-style group thread and 'The Better Man Project' link; Meta Ad Library grids of a named creator's shirtless talking-head ads with body copy. A thin Zoom participant strip down the side.
+
+Do
+- Talk to real customers and ask better questions before you write hooks. Write problem, circumstance, and desired outcome in their language, then introduce a unique mechanism and a clear process before the CTA. Study a majority-agreed fact in the market and turn it into a reason to act. Look at what everyone else is already running in Ad Library so you are not the eightieth generic black-background ad. Willful-minority hooks are useful; you do not have to speak to the whole TAM in one line.
+
+Don't
+- Don't skip customer conversations, or copy a crowded mechanism and hope tone will save it. Don't attract buyers whose funding reality you cannot actually serve, then act surprised. Don't run typography-only ads that have no pain, no character, and no process. Don't republish private threads, attendee faces, or Ad Library people. Don't present tax or income sketches as facts.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Messenger/iMessage thread, named group members, Zoom faces, or Ad Library creatives and faces. Do not copy ad stats or any income/tax figures discussed as a ledger or a promised result. Do not treat 'The Better Man Project' or High Ticket Agency marks in the thread as member-facing Haynes branding.
+
+Spoken outline
+- 00:00 more messaging best practices; 06:16 quality of questions, talk to customers, a member example; 30:33 high-friction fitness-coach case and unique mechanism; 39:55 UK 18–40 cash vs financing constraint; 44:17 TAM pie and willful-minority hooks; 49:54 how that person sees security and fortifying what they have; 56:42 housing-costs-rising as a majority-agreed fact you can leverage; 64:30 context pockets, not random one-liners; 67:28 open competitor ads and compare; 68:41 uniqueness is the mechanism, not more yapping; 76:33 critique of black-background ads and weak pages; 81:13 member Q on a tax-savings audience and pain hooks.
+
+Key frames
+- 00:00 (do-not-show)
+- 06:16 (do-not-show)
+- 30:33 (do-not-show)
+- 30:42 (do-not-show)
+- 34:09 (do-not-show)
+- 39:55 (do-not-show)
+- 40:03 (do-not-show)
+- 41:02 (do-not-show)
+- 44:17 (do-not-show)
+- 49:54 (do-not-show)
+- 56:42 (do-not-show)
+- 56:46 (do-not-show)

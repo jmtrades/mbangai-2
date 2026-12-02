@@ -1,0 +1,23 @@
+Lesson: Keywords
+Category: ads_manager
+Duration: 1.21 minutes
+
+Summary
+Chatbot Keywords: turn live-chat replies (and open-ended welcome / default-reply / main-menu answers) into keywords that route people into sequences, data-gathering questions, or unsubscribe flows. Copy simple patterns like get started, thanks, and question marks, then rewrite them in your or your client's voice.
+
+On screen
+- Relaxed recheck kept 2 of 5 extracted frames; both are talking-head only. No chatbot, keyword list, or live-chat UI appears in this lesson.
+
+Do
+- Watch the live chat and convert real replies into keywords that branch into sequences, follow-up questions, or an unsubscribe path
+- Reuse the simple keyword patterns (get started, thanks, question marks) but rewrite them in your or your client's voice
+
+Key frames
+- 00:04 (show)
+- 00:14 (show)
+- 00:24 (show)
+- 00:31 (show)
+- 00:38 (show)
+- 00:48 (show)
+- 00:58 (show)
+- 01:03 (show)

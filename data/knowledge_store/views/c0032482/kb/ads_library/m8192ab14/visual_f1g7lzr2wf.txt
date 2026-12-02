@@ -1,0 +1,35 @@
+Lesson: How to Create Extensions for Your Google Ads Account
+Category: ads_manager
+Duration: 4.44 minutes
+
+Summary
+Ad extensions (now called assets) live at the account/campaign Assets level, not only inside a single campaign's creatives. From Ads & assets > Assets you can create Business name, Business logo, Sitelink, Headline, Description, Callout, Structured snippet, Call, Lead form, Location, Price, App and Promotion. Sitelinks are recommended because they can improve CTR — this account is prompted that sitelinks are missing from 2 campaigns. Set up at least four sitelinks (description lines, final URL, plus sitelinks 2–4) so Google can rotate them; destinations can be Contact us, current promotions, or anything overarching you want to push traffic to. Location extensions hook up via Google Business Profile (he says Google My Business). Price extensions and Promotions are also available; the promotion builder supports a monetary discount, item, currency, optional occasion or date range (otherwise it shows continuously), and a final URL.
+
+On screen
+- 00:00: Google Ads Assets library, AdsRonin Instructional, custom Jan 1–May 13 2024. Asset-type chips: All, Business name, Business logo, Sitelink, Headline, Description, Callout, Structured snippet, Call, Lead form, Location, Price, App, Promotion. Empty table (No assets match your filters). Recommendation card: 'Add sitelinks to your ads. Sitelinks are missing from 2 campaigns. Recommended because sitelinks can improve your CTR.' Presenter PiP. Left nav still shows the Demo campaigns including the RLSA search campaign.
+- 01:43: Add sitelink form. Description line 1 and 2 (recommended, 0/35), Final URL, Sitelink 2 / 3 / 4 dropdowns, Add sitelink, Sitelink URL options, Advanced options, Save / Cancel. Preview: Sponsored  Headline 1 - Headline 2, Description 1. Description 2, four 'Sitelink text' slots. Highlight sitelink toggle on.
+- 03:41: Add promotion. Add to Account, Create new (vs Use existing), Occasion None (or pick an occasion / date range in Advanced options, otherwise it shows continuously), Language English, Currency USD, Promotion type Monetary discount with a $ amount, Item (0/20), Final URL, Promotion details None. Empty device preview, Highlight promotion on. Presenter PiP.
+
+Click-by-click
+- Ads & assets > Assets, then pick an asset type (start with sitelinks if the account prompt says they are missing).
+- Create at least four sitelinks with descriptions and final URLs so Google can rotate them, then Save.
+- Add Location (via Google Business Profile), Price, and Promotion assets as relevant — promotions can be a monetary discount with an optional occasion.
+
+Do
+- Set up four sitelinks so Google has enough variants to rotate.
+
+Visual-only (not in the spoken transcript)
+- The full asset-type chip set, the sitelink recommendation ('missing from 2 campaigns' / can improve CTR), the four-sitelink editor + preview, and the promotion-builder fields (monetary discount, occasion/date-range note) are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:13 (show)
+- 01:43 (show)
+- 01:49 (show)
+- 02:19 (show)
+- 02:34 (show)
+- 03:30 (show)
+- 03:41 (show)
+- 04:11 (show)
+- 04:16 (show)

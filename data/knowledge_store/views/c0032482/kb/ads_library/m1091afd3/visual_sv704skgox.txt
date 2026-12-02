@@ -1,0 +1,61 @@
+Lesson: NEW Creative Testing Best Practices Training | 8-6-25
+Category: ads_creative
+Duration: 71.98 minutes
+
+Summary
+NEW Creative Testing Best Practices Training | 8-6-25 (Inner Circle weekly call, 71.98 min). An update after about six weeks of post-Andromeda testing on Highspend clients spending roughly $500k–$1.5M each. Meta's docs say Andromeda wants diversity in themes, messaging and visuals; their Andrew Lamb / Sober Living Homes test proved only messaging matters — 15 ads, same bookshelf, same clothes, same delivery, different reasons to buy, launched 6 July. July: 673 qualified calls at $56.54. August: 931 calls, CPC barely up (calendars packed, 72-hour book window). Mid-month snapshot still ~$65 with no new ads and no fatigue. Andromeda is the retrieval step; Lattice is ranking (and ranking now matters more). Feed it a high volume of truly unique messages (they now brief 50), start on a warm stack, duplicate to cold. Always set both pixel and CAPI and dedupe; if liars pollute the results column, fire only qualified events through CAPI.
+
+On screen
+- 00:57 / 02:46: iPad notes, 'Creative Testing Best Practices For Meta / Andromeda', with bullets weekly group call, SOP, and themes / messaging / visuals (messaging is the one they keep). Jeremy in a small PiP; iOS dock visible on the first card.
+- 02:51 / 03:21: Shared doc 'Ad Ideas - Andrew Lamb - Sober Living Homes', presented by Jeremy Haynes. 'Keep all ads and content between 1-5 minutes max.' Ad 1: 'The Only Real Estate Model Where 9 People Pay You Monthly In One House' with Hook (0–10 sec), Body (11–90 sec) and CTA (90–120 sec) — sober-living strategy, not Airbnb or Section 8, 2–3 people per bedroom, government-paid rent, 13 homes. Ad 2 title starts 'The Nation Has a Drug Problem…' Grid of fifteen ad thumbnails above.
+- 03:48: Zoom gallery — Will Nelson, Nic, James, rehanmajeed, Yannick Schatz, Timothy Schucker, Jeremy Haynes and others, some tiles showing only initials.
+- 04:53: Meta Ads Manager, Sober Living Riches, 1–31 Aug 2025. Ad sets: Cold Audience Lookalike / Broad / Interest Stack and Warm Audience Stack (some duplicated; one warm set campaign-off / ad errors). Optimisation Website Schedules. Footer: 931 website schedules, 506,205 reach, frequency 2.47, $70.62 cost per result (highlighted).
+- 14:09: Whiteboard 'when is it best to test creative?' — attraction mechanism, wrong people. Highlighted 'Retrieval | Ranking'. Pie: large blue slice '1' / majority hook under Andromeda, smaller green/purple/red slices; a circle around the right-hand slices with the note 'matters way more' pointing at ranking.
+- 26:42 / 55:14 / 59:07 / 61:28 / 66:54 / 67:38: Zoom gallery (Ezra Dewolfe, Chris Arias, Eli Gracia, Timothy Schucker and others) during Q&A. No additional slides.
+- 32:27: A chat UI, 'Hello Jeremy Haynes / What can I do for you?', used while briefing scripts.
+- 40:31: Split screen — Manus task 'Ad Scripts for Real Estate Wholesaler Sales Training' on the left (pain-point research: 95% fail, 100× close rate if responding in 5 minutes, 90% of deals close in follow-up) and a doc '50 Ad Scripts for Real Estate Wholesalers' on the right, hook–body–CTA format (Ad 1 '95% of Wholesalers Fail. Here's Why.').
+- 42:30: Google Doc '50 Ad Scripts for Real Estate Wholesalers' scrolled to later ads (persistence / Multi-Channel Follow-Up Campaign, Ad 46) with a Loading… modal.
+- 43:37: Zoom 'You are sharing screen' / Share device audio / Optimize for video controls over a faint whiteboard that includes the word 'fatigue'.
+- 46:07: Whiteboard: 'Testing = 50 unique ads — they are ALL different.' Technical set up: Campaign → warm ad set / stack → 25–50 individual unique videos, same 5 headlines and 5 body copy per ad. Then 'dupe it out' to a cold campaign.
+
+Do
+- Get schooled on Andromeda first (creative-diversification SOP and the weekly Andromeda call). Meta asks for diversity in themes, messaging and visuals; their test showed only messaging moves the needle. Andrew Lamb filmed 15 ads in the same spot, same clothes, same delivery — the only change was a different reason to buy — starting 6 July, all ABO, 10 creatives per ad set, warm stack in one campaign and three cold stacks (broad / interest / lookalike) in another.
+- Expect that volume of unique messages to hold. July: 673 qualified calls at $56.54. August: 931 calls with CPC only slightly higher because calendars packed out (72-hour book window, most booked at hour 72). Into the next month, 182 calls at $65 with no new ads and no fatigue, at higher spend.
+- Treat Andromeda as retrieval and Lattice as ranking. Retrieval sifts the library; ranking decides who sees what and now 'matters way more.' Majority hooks still win the most people, but post-Andromeda some minority hooks last longer than they used to. Still hunt majority hooks; do not only scale a hook that reached a sliver.
+- Brief and film a large set of truly unique ads (they now use 50 — different reasons, not the same hook on a new body). Only splice a winning hook onto another body when the talent will not shoot volume. They used Manus (and a chat brief) to draft 50 hook–body–CTA scripts (1–5 minutes, 0–10 / 11–90 / 90–120) from real sales-objection and close-rate data, e.g. for a real-estate wholesaler trainer.
+- Technical setup: one campaign, start on a warm-stack ad set with 25–50 unique videos, the same 5 headlines and 5 bodies on every ad, then duplicate that campaign to cold (broad / interest / LLA as before). When an ad fatigues, approve the new one and turn the original off — do not keep both.
+- Pixel: always set the web pixel and Conversion API and dedupe them. If unqualified people are lying on the application and poisoning the results column, stop sending those web events and fire only closer-qualified people through CAPI. Pixel has recency bias, so bad conditioning matters more after Andromeda.
+
+Don't
+- Do not chase visual or theme variety for its own sake. Fifteen identical-looking ads with different messages beat a styled library that says the same thing.
+- Do not 'test' 50 near-duplicates or keep putting the same hook on a new body when the client can film unique ads.
+- Do not leave a fatigued ad on next to its replacement, and do not start the 25–50 unique set on cold if you can seed a warm stack and duplicate.
+- Do not run a messy pixel (web only, or no dedupe). And do not keep optimising on raw application events if liars are filling the results column — that is how the algorithm goes after more unqualified people.
+
+Visual-only (not in the spoken transcript)
+- The exact Andrew Lamb Ad 1 script (hook/body/CTA timings, '13 homes', 'not Airbnb / not Section 8') and the fifteen-thumbnail strip are on the shared doc.
+- Ads Manager account name Sober Living Riches, the Aug 2025 date range, 506,205 reach, 2.47 frequency and the $70.62 highlighted CPC are on the table; he cites 931 August calls and says the CPC 'barely went up' from July's $56.54, attributing the rise to a packed 72-hour calendar rather than reading the $70.62 aloud.
+- The retrieval/ranking pie, the highlighted 'Retrievel' typo, and the 'matters way more' arrow on the ranking half are drawn, not dictated label by label.
+- Manus stats (95% failure, 100× close rate, 90% of deals in follow-up) and the first three wholesaler script titles are on the split screen.
+- The 25–50 / 5 headlines / 5 body-copy counts and 'they are ALL different' emphasis are on the technical-setup board. Zoom names and the Sat Sep 6, 11:04 AM clock on one share are unspoken.
+
+Spoken outline
+- 00:00: Post-Andromeda creative-testing update after ~6 weeks on Highspend clients at $500k–$1.5M each. Recap Andromeda via the SOP and weekly call. Meta wants themes, messaging and visuals; only messaging mattered in the Andrew Lamb test.
+- 03:21: Fifteen unique Sober Living scripts (1–5 min, hook/body/CTA), same bookshelf and delivery, started 6 July. ABO, 10 creatives per set, warm campaign plus three cold stacks. July 673 qualified calls at $56.54; August 931, CPC barely up because of a packed 72-hour calendar; later 182 at $65 with no new ads and no fatigue.
+- 08:09: Andromeda = retrieval, Lattice = ranking. Ranking now matters more. Majority hooks still have the broadest appeal; some minority hooks now live longer than they used to, but you still do not scale a hook that only reached a sliver. Pixel conditioning and clean results-column data matter more.
+- 26:42: Do not just move a hook onto a new body unless the talent will not shoot volume. Brief ~50 truly unique reasons (they used Manus plus sales data for a wholesaler-trainer's 50 hook–body–CTA scripts). Testing = 50 unique ads, all different.
+- 46:07: Setup: campaign → warm stack → 25–50 unique videos with the same 5 headlines and 5 bodies, then duplicate to cold. When one fatigues, turn it off as the new one is approved. Pixel + CAPI, deduped; if applications are full of liars, fire only qualified events through CAPI. Q4 mastermind 11–12 October.
+
+Key frames
+- 00:00 (show): Post-Andromeda creative-testing update after ~6 weeks on Highspend clients at $500k–$1.5M each. Recap Andromeda via the SOP and weekly call. Meta wants themes, messaging and visuals; only messaging mattered in the Andrew Lamb test.
+- 04:50 (show): 04:53: Meta Ads Manager, Sober Living Riches, 1–31 Aug 2025. Ad sets: Cold Audience Lookalike / Broad / Interest Stack and Warm Audience Stack (some duplicated; one warm set campaign-off / ad errors). Optimisation Website Schedules. Footer: 931 website schedules, 506,205 reach, frequency 2.47, $70.62 cost per result (highlighted).
+- 10:05 (show): Andromeda = retrieval, Lattice = ranking. Ranking now matters more. Majority hooks still have the broadest appeal; some minority hooks now live longer than they used to, but you still do not scale a hook that only reached a sliver. Pixel conditioning and clean results-column data matter more.
+- 15:29 (show)
+- 20:39 (show)
+- 26:45 (show): 26:42 / 55:14 / 59:07 / 61:28 / 66:54 / 67:38: Zoom gallery (Ezra Dewolfe, Chris Arias, Eli Gracia, Timothy Schucker and others) during Q&A. No additional slides.
+- 35:54 (show)
+- 43:37 (show): 43:37: Zoom 'You are sharing screen' / Share device audio / Optimize for video controls over a faint whiteboard that includes the word 'fatigue'.
+- 51:22 (show)
+- 56:20 (show)
+- 63:28 (show)
+- 69:54 (show)

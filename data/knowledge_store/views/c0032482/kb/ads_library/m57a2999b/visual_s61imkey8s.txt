@@ -1,0 +1,64 @@
+Lesson: Funnels - Video Sales Letter Funnel
+Category: funnels_pages
+Duration: 31.64 minutes
+
+Summary
+Funnels - Video Sales Letter Funnel (Week 6 Master Internet Marketing, 31.64 min). Studio walkthrough of a ClickFunnels VSL funnel, using Russell Brunson's Funnel University page as the pattern: VSL (order form can sit on this page or be split out), order form, OTO, downsell, thank-you. He builds from the well-tested 'Cash Out Muy Guapo' order-form template, pulls sales copy from Funnel Scripts, and closes by pitching the finished five-step funnel to clients as a test-mode demo.
+
+On screen
+- 00:00: Studio talking-head, Master Internet Marketing bug, Megalodon Marketing / 'Got Crypto Coin?' / Digital Marketing Manuscript backdrop, boom mic, white desk.
+- 00:56: Same desk; right monitor plays a talking-head VSL (Russell Brunson) while Jeremy watches.
+- 03:31: Funnel University landing: newspaper-cover collage (Friday Funnel, Quotes, ROI, JSL, HIGH, BRIDGE, CONSULT, STACK, and a 'FUNNEL UIZ' tile). Red CTA 'Signup For The Funnel University NOW!' plus a free 14-day trial. Four bonus tiles: Labs Software, Funnel Stacking book, 108 Proven Split-Test Winners, Funnel-U Blackcard.
+- 10:15: Funnel University VSL value stack: Newsletter $9,997, Funnel Stacking book $297, 108 Split Test Winners $297, Black Card + handouts $497, Labs Software $997, CF Pro Tools $1,997, Digital Access Pass $2,997 — Total Value $17,079, Get Started Today For FREE. Brunson on stage with a mic, holding papers.
+- 11:54: ClickFunnels funnel editor. 'Video Sales Letter Page' is the current step; he is adding an 'Order Form Page'. Funnel Step URL  'Creating Page…' thumbnail.
+- 13:02 / 13:45 / 22:54 / 23:43: Talking-head close-ups; at 23:43 he turns to the right monitor while the Cash Out Muy Guapo order form is still loading, so that template is not actually visible in the selected frames.
+- 19:54: ClickFunnels page editor on a dark checkout/CTA block: yellow 'Click Here to Add to Cart Now', 30 Days Money Back Guarantee, 100% Secure Checkout with Visa/MC/Amex/PayPal, 'Large Call to Action Headline', Demo Image. Right rail typography (Open Sans, 28). Footer © 2014 ClickFunnels.com plus Terms and Privacy links.
+
+Click-by-click
+- Step 1: VSL page. Either put the order form on this page (fewer steps; he prefers this from experience) or split it like Brunson.
+- Step 2: Order Form — he uses the 'Cash Out Muy Guapo' template (copied from a personality brand that had hired Brunson).
+- Step 3: OTO that builds on the front-end offer (example: Scope Leads → Scope Leads Pro).
+- Step 4: Downsell (just another OTO after the first) so there are two extra transaction points after the purchase, whether they buy the OTO or not.
+- Step 5: Thank-you page.
+- Style the VSL like Brunson: two columns, product/bonus image, headline, divider, subhead; change text colour at the section level, then clone the first column/button for a four-column bonus row.
+- Write copy in Funnel Scripts (Russell Brunson and Jim Edwards): answer the questions, press the blue Build button, get a landing-page script or a PowerPoint. Record the deck with QuickTime 'New Screen Recording' if you do not want to be on camera.
+- SEO: title, description, keywords; the author field is what shows under the image in a social share — use the agency name on client work. Link every button to the next funnel step or the order-form URL. Domain can be last.
+- On the order form: add Terms and Privacy; Products → Add a product (customer-facing name, Stripe, price line such as '$9.99/mo', optional order-bump checkbox, one-time vs subscription — subscription plans live in Stripe). Credit-card descriptor must be recognisable. Purchase email plus email integration (Mailchimp, AWeber, Actionetics, Infusionsoft, HubSpot). Info product: attach the deliverable. Ecommerce: Kunaki / disc-delivered shipping. Affiliate flag. Repeat the same product setup on the OTO and the downsell.
+- Account → payment gateways: add Stripe (up to three per ClickFunnels account); pick the gateway on each order/OTO/downsell page and Save. Settings → payment → test mode. Scrub buttons, integrations and videos before going live.
+
+Do
+- Follow a proven layout (Brunson's Funnel-U or Cash Out Muy Guapo) rather than inventing a new checkout.
+- Stack visible bonuses and a free trial / 'total value' close on the VSL, even if you cannot match Brunson's product pile — he says you can still follow the same pattern.
+- Keep a finished five-step funnel in test mode to send prospects: he quotes $5,000 one-time to populate it, or $2,000/month for maintenance or for ads. Follow-up emails are covered in a separate ClickFunnels training video.
+
+Don't
+- Don't assume you need a close-up talking-head like Brunson — a PowerPoint screen recording read from Funnel Scripts is enough.
+- Don't leave buttons unlinked, skip test mode, or use a card descriptor the customer (or their spouse) will not recognise.
+- Don't treat the downsell as optional if you want those two extra post-purchase transaction points.
+
+Visual-only (not in the spoken transcript)
+- Exact value-stack figures ($17,079 / FREE), the newspaper-cover collage including the 'FUNNEL UIZ' tile, the four named bonus tiles, and Brunson on stage are on the Funnel-U page, not spoken in full.
+- The step URL uses theagency.localhostfunnels.com. Checkout chrome (yellow add-to-cart bar, 30-day badge, card-brand row, Open Sans 28, © 2014 footer) is on screen only.
+- Wistia captions write 'cash out movie Guapo' and, at the close, 'five step phone' — he is saying 'Muy Guapo' and 'funnel'.
+
+Spoken outline
+- 00:00: A VSL funnel sells on the first page. Two layouts: VSL+order form on one page, or a VSL then a separate order form. Next comes the OTO, then (in his build) a downsell and a thank-you. He opens calling it four pages and later sells it as a five-step funnel — the extra step is the downsell, and combining the order form with the VSL is what drops a page.
+- 02:55: He plays Brunson's Funnel University VSL: stacked product shots, a free 14-day trial, four first-month bonuses (you get three pamphlets in month one instead of one), then a value stack that closes 'get started for FREE'.
+- 08:08: For copy, log into Funnel Scripts, answer Brunson/Jim Edwards' questions, press Build, and use the script. It can also kick out a PowerPoint; record that with QuickTime if you do not want to be on camera like Brunson.
+- 10:15: From experience you can put the order form on the VSL page and cut a step; Brunson splits them. His order-form template is 'Cash Out Muy Guapo'. An OTO should build on the front-end offer — example: Scope Leads (2,000 cold emails/day plus list-building) upsells Scope Leads Pro.
+- 13:53: Add a downsell so there are two further transaction points after the purchase. A downsell is just the OTO that follows the first OTO, shown whether they bought or not.
+- 15:23: Page copy pattern: headline at the top, name the pain, then 'those problems do not have to persist — benefit 1, 2, 3 inside product X'. Recreate Brunson's four-column bonus row (image, headline, subhead, paragraph, button), set colour at the section level, and clone the first column.
+- 23:03: Once the first page's SEO is saved, check every button/link goes to the next step or the order-form URL. Domain setup can wait until the end. On the order form add Terms and Privacy, Stripe, a recognisable card descriptor, the purchase email, and the email-tool integration.
+- 28:20: Info products attach the deliverable here; ecommerce can use Kunaki / disc-delivered shipping. Repeat product setup on the OTO and downsell. Enable test mode, add Stripe at account level (up to three gateways), scrub buttons/integrations/videos, then keep a test copy to send clients ($5k one-time or $2k/month maintenance or ads).
+
+Key frames
+- 00:00 (show): 00:00: Studio talking-head, Master Internet Marketing bug, Megalodon Marketing / 'Got Crypto Coin?' / Digital Marketing Manuscript backdrop, boom mic, white desk.
+- 03:31 (show): 03:31: Funnel University landing: newspaper-cover collage (Friday Funnel, Quotes, ROI, JSL, HIGH, BRIDGE, CONSULT, STACK, and a 'FUNNEL UIZ' tile). Red CTA 'Signup For The Funnel University NOW!' plus a free 14-day trial. Four bonus tiles: Labs Software, Funnel Stacking book, 108 Proven Split-Test Winners, Funnel-U Blackcard.
+- 07:28 (show): For copy, log into Funnel Scripts, answer Brunson/Jim Edwards' questions, press Build, and use the script. It can also kick out a PowerPoint; record that with QuickTime if you do not want to be on camera like Brunson.
+- 10:15 (show): 10:15: Funnel University VSL value stack: Newsletter $9,997, Funnel Stacking book $297, 108 Split Test Winners $297, Black Card + handouts $497, Labs Software $997, CF Pro Tools $1,997, Digital Access Pass $2,997 — Total Value $17,079, Get Started Today For FREE. Brunson on stage with a mic, holding papers.
+- 13:45 (show): 13:02 / 13:45 / 22:54 / 23:43: Talking-head close-ups; at 23:43 he turns to the right monitor while the Cash Out Muy Guapo order form is still loading, so that template is not actually visible in the selected frames.
+- 18:33 (show)
+- 20:58 (show): Once the first page's SEO is saved, check every button/link goes to the next step or the order-form URL. Domain setup can wait until the end. On the order form add Terms and Privacy, Stripe, a recognisable card descriptor, the purchase email, and the email-tool integration.
+- 23:33 (show): 13:02 / 13:45 / 22:54 / 23:43: Talking-head close-ups; at 23:43 he turns to the right monitor while the Cash Out Muy Guapo order form is still loading, so that template is not actually visible in the selected frames.
+- 27:43 (show): Info products attach the deliverable here; ecommerce can use Kunaki / disc-delivered shipping. Repeat product setup on the OTO and downsell. Enable test mode, add Stripe at account level (up to three gateways), scrub buttons/integrations/videos, then keep a test copy to send clients ($5k one-time or $2k/month maintenance or ads).
+- 30:45 (show): Info products attach the deliverable here; ecommerce can use Kunaki / disc-delivered shipping. Repeat product setup on the OTO and downsell. Enable test mode, add Stripe at account level (up to three gateways), scrub buttons/integrations/videos, then keep a test copy to send clients ($5k one-time or $2k/month maintenance or ads).

@@ -1,0 +1,37 @@
+Lesson: Cyclic Campaigns
+Category: ads_manager
+Duration: 15.17 minutes
+
+Summary
+Cyclic Campaigns (DSP Digital Skill Pack, 15.17 min). Walks Events Manager on Ad Account 4 - Book / DL Backup Business Manager pixel (Feb 2–Mar 1, 2020), shows the custom-conversion list and the ViewContent pixel-code modal, then a Zoom whiteboard of two cyclic-campaign funnels: ecom vs lead.
+
+On screen
+- 00:00: Talking-head intro at the desk (laptop, metal wall art).
+- 01:48: Events Manager Overview, Ad Account 4 - Book (383010…). Pixel DL Backup Business Manager, Status Active, last received 7 minutes ago. Event totals: 83.6K PageView, 2.6K connectretarget, 22 VisitedSales (all Active pixels). Chart 2 Feb–1 Mar 2020, All available days. Buttons: Create Audience, Create Custom Conversion, Set Up, Share. Left nav: Overview, Test Events, Diagnostics, Settings, View Analytics.
+- 03:07: Custom Conversions table (business_id 519533901862733, act 383010279103618). All Active / Pixel. Visible rows (name, id, last received, conversions last 7 days): Initiate Checkout HTC Main 334052097423950, 7 min, 159; HTC Sales Page - After Webinar 274852843386815, 7 min, 356; Replay Optin 309913516516598, 17 min, 146; HTC Attended Webinar…, 21 min, 43; a …istration row, 24 min, 28; a …Book row, 52 min, 1.5K; a …optin row, 1 hour, 123. Create Custom Conversion / Create Ad.
+- 04:35: Install Pixel Code modal. Content ID and Content Type (both 'Req. for Dynamic Ads'), Add Another Parameter. Snippet fbq('track', 'ViewContent') with Copy Code to Clipboard. Instructions: paste the view-content event on the content or detail page, just below </head>, so it loads with the pixel. Test your view content event. Back / Give Feedback / Email Instructions / Done.
+- 06:53 / 07:23: Zoom whiteboard 'Cyclic Campaigns' (Facebook Scaling Strategies board, Jeremy Haynes). Two funnels. Left (ecom): View Content → add to cart → initiate Check out → purchase. Right (lead): View Content → lead → submit application → complete registration. 07:23 is a cleaner crop of the same two funnels.
+
+Click-by-click
+- Events Manager → pixel Overview, then assign standard events (ViewContent on non-action pages; AddToCart etc. on the matching buttons)
+- Optional: custom conversions for specific pages (HTC sales page after webinar, replay opt-in, attended webinar, etc.)
+- Run cyclic campaigns that step people down the same event ladder you just tagged (ecom: ViewContent → ATC → IC → Purchase; lead: ViewContent → Lead → SubmitApplication → CompleteRegistration)
+
+Visual-only (not in the spoken transcript)
+- A live custom event is literally named 'connectretarget' (2.6K) next to PageView 83.6K and VisitedSales 22 on the Feb 2020 pixel.
+- Custom conversions are HTC-webinar specific (sales page after webinar, attended webinar, replay opt-in) with 7-day counts from 28 up to 1.5K on a Book conversion.
+- The whiteboard draws two parallel funnels, not one — ecom and lead — both starting at View Content. Account act=383010279103618 / business 519533901862733.
+
+Key frames
+- 00:00 (show)
+- 00:48 (show)
+- 01:18 (show)
+- 01:48 (show)
+- 02:25 (show)
+- 02:37 (show)
+- 03:07 (show)
+- 04:05 (show)
+- 04:35 (show)
+- 05:02 (show)
+- 06:53 (do-not-show)
+- 07:23 (do-not-show)

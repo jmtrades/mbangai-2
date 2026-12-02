@@ -1,0 +1,251 @@
+What's going on in this video, I'm going to cover an ad strategy that I created in the
+heat of Q42020, one of the most chaotic times as an advertiser.
+If you lived through it, we had the elections going on, one of the most tense elections where
+there was some of the most advertising spend to ever put towards political ads.
+We had COVID-19 pandemic that year, so it led to an influx of all kinds of big retailers,
+small businesses, new business owners that were all trying to get customers during the
+Q4 holiday season.
+That all led to increased ad costs, we call that ad inflation.
+Now the forester was born with a need to lower costs substantially to fight against
+ad inflation and it goes off really one simple kind of trick.
+The trick is that when you have an ad that goes in front of somebody that's never previously
+engaged with your page, they've never engaged with whatever profile you're advertising
+from.
+They'll spend more money getting friend that person in comparison to the same exact campaign
+optimized for the same thing you're targeting those poll audiences with.
+If you target people who have previously engaged with your page, that can be watched in a video,
+messaging the page, saving a post, interacting with the page in some way, even just visiting
+the page, they'll see lower costs from that in comparison to somebody who we consider a
+coal line, somebody who's never engaged with your page or profile.
+So what I did, I created a strategy, it's a content first advertising strategy and that's
+a lot of what I'm known for, is taking content, putting it in front of people first and then
+putting direct response in front of them.
+It's worked really well, this looks just lower the cost and it's got more customers.
+So once you get the forester to be clear, take a look at it, here's a visual of what
+the process looks like.
+We take a lot of content, okay, and by a lot I mean about 10 to 15 videos is ideal, okay.
+Now these videos don't have to be too strategic, to be quite direct, most of my ad strategies
+that require content, the content is pretty strategic.
+I like to leverage biases, I like to leverage the psychology in the sales process here,
+but this in the forester, not that strategic.
+Once again, we're trying to establish to the algorithm, we're trying to tell Facebook
+and Instagram, you can do this on LinkedIn, you can do this on YouTube as well, you can
+even do this on TikTok, you're trying to tell the algorithm, look, this person has
+previously engaged with my posts, it previously watched the video, that's what we're trying
+to get the person to do first, then we target them with a direct response, because remember
+we're trying to get lower costs for the customers, our cost to get content in front
+of people, it's about a penny, okay, and it's no joke, I'll show you here as an example,
+this is a cold audience engagement campaign, okay.
+This, look at the average cost per engagement, okay, I'm targeting people who don't know
+this personal brand, this business that I'm helping right here, and it's costing 310 sub
+a penny, okay, 0.003, 0.003, 0.004, one penny, see like the most expensive one is a penny,
+and I'm getting tens of thousands of people in the month to look at this content and to become
+a re-targetable person, okay, then I take what we call warm audience campaign, we target
+the people who just interact with the social audiences, I'll show you what I mean here
+in the audience, so we're clear on what the warm audience is, but a warm audience once
+again are people who engage with the Facebook page, engage with the Instagram page, watch
+the videos, went to your website, you know, are in your email lists, so you could target
+video views between three seconds at a 95% threshold, I'd encourage that you retarget
+people who watch 10 seconds of any one of those, what we call content cycle bin one videos,
+so this first giant bar you see here in small text it says content cycle bin one, okay,
+that is just a bucket of videos, I'll explain how the campaign set up here in a minute that
+once again is intended to get people into these audiences, like the video view audience,
+the Instagram audiences, look at all the stuff that you can do here, I can do people who
+engage with the page, visited the page, messaged the page, saved the post, I can do all these
+things in combination and I can identify super fans, there's tons of cool stuff you can do,
+long story short, the way that you get these audiences set up for your warm audiences,
+just do the past 365 days, make sure that this up here is defaulted to any, just select
+all the audiences, now if you're targeting Europe, they don't let you put the message,
+like the people who messaged the page into these audiences anymore, some new regulations
+just to be clear, but anyway, look at this, so this would be called my Instagram audience,
+then I'd go do the same thing for Facebook, you know, and I would create an audience of
+people, it's the same kind of stuff who did these actions over the past 365 days, make
+sure I do the same thing for my video views, make sure I get my website traffic for the
+past 180 days, since that's a limit on that, and then that's called our warm audience, so
+the forester is a simple strategy once again, what we do, we'll walk you through the tactics
+so you understand how to set it up, we want to create an engagement campaign, okay, now
+once that engagement campaign is set up, we want to make sure we use ad set budget optimization,
+okay, and when you use ad set budget optimization, you can set your budget as low as like $5 a
+day if you wanted to, you can see here I have mine set to $10 a day, now out of all of these
+active ad sets, there's about 10 of them here that are still active and running, you can see
+throughout the month there's about 26 days of data that we're looking at hearing, most
+of these audiences at the lowest have about 60,000 people, upwards of 90,000 people that
+are now retargetable per ad set, now the way you set this up, yeah, you'd create your
+campaign, you'd create one ad set, now so you understand this while we're looking at
+the ad set level, all you're going to do is just duplicate out the ad set, it's quite
+simple, you're going to do that for however many pieces of content you want to put in
+the content segment, so as an example, if I get my first ad set setup, in this case
+I'm targeting a lookalike stack with a $10 a day budget, there's two different lookalike
+audiences and I'm targeting the top GDP countries, Canada, US, UK, and Australia, for this client
+in particular we're targeting a particular age and all I do from there is just duplicate
+that bad boy out, I have once you get 10 pieces of content, we have 10 ad sets that we would
+now have, now on the ad level, each one of these ad sets has a unique post which is what's
+important to understand about this process, so each one of these ad sets once again contains
+a unique post inside of it, now when I say it's just content, I quite literally mean
+like you're going to go to your Facebook page, you're going to go to your Instagram page
+and you're going to post the content, from there when you actually are on the ad level,
+there's an option that says to use a, do you want to create an ad or do you want to use
+a unique post, so you can use a unique post if you've posted it on your page, you can
+also just create the posts here if you want, if you don't actually want to post it on your
+profile, that's fine too, but once you get the intention of this very first step, this
+content cycle been one, okay, we're targeting the people that we want to turn into customers
+with this, so we're targeting code audiences, the same exact kind of people that you would
+target with your direct response ad, you're just going to target them with content first,
+now to be clear, let's go to the second step of this, once somebody watches that content
+or they're engaged with your social media profiles in any way, they will now be considered
+a warm audience, at which point we are going to start showing that person direct response
+ads, so I'll show you an account here that you guys can see what a warm audience would
+look like for you as an example, okay, so if I go in and I show you like what's included
+on the ad set itself, so I can give you an idea of this, you'll see it's the same stuff
+I just showed you in the audience, but we'll look at it here, so it's all the website visitors
+from the past 180 days, it's all the video views, 10 second threshold is ideal, all the
+Facebook interaction, all the Instagram interaction, and that's it, you can add your email lists
+if you want to, typically all those people are included in these, now pick your geographic
+location, define it to an age or gender if you want to, and then you're going to set up
+a standard direct response campaign, you're going to go in and create your ads, I'd like to
+do anywhere from like one to five ads or just to use dynamic creative, and you're going
+to get your warm audience campaign set up, that acts as the direct response here, that's
+going to prove whether this approach is more cost effective for you than just Monstrous
+Cold Direct Response.
+Now it's important, if you look at this, I don't want to get in the first content cycle
+but we're targeting cold traffic, then we immediately call them a warm audience, once
+they're engaged or have watched a threshold of 10 seconds of the video, we're going to
+target them with direct response, you can see here there's a second content cycle bin,
+okay, that second content cycle bin is going to act almost as a re-targeting, but it's
+not going to be driving them back to the website, it's going to be strategic content
+that you pick, that helps sell whatever it is that you're actually trying to get them
+to convert on in the direct response, so as an example, let's say you're marking from
+a personal brand, you're going to want to make sure that you pick strategic content like
+you speaking on stage, you are in like big podcasts or like talking to other authority
+figures that people will recognize, you know, good content, not just a bunch of random shit
+but like good content once again that people will look at and you know establish the right
+kind of perspectives about the brand or the business or about the personal brand or about
+what the product is, e-commerce store owners have crushed it before a store for the ones
+that I've taught this to, some of them are inter-circle students, they got to see these
+kind of strategies first, but long story short, they've also been the first to deploy
+them and get results with them, it was an e-commerce store owner selling a bunch of random
+stuff and for his re-targeting videos, he just highlighted the benefits.
+You know, it's kind of like almost
+if you were looking at a product on the Amazon,
+you typically see the last slide as like a video
+and it just kind of goes through
+some of the reasons why the product's good.
+He did that and it worked extremely well.
+I've had a lot of people who once again
+are in like the service businesses,
+personal brand industries, e-commerce,
+all these different people have used
+and deployed the Forester successfully.
+But remember, content cycle bin two
+is targeting the warm audience.
+So just as I was telling you,
+we're targeting people who are included in,
+let's look at it one more time together.
+All the website traffic,
+all the Facebook interaction for the past year,
+Instagram interaction, 10 second video I've used
+for the last year,
+that's called our warm audience just around the same page.
+Now the second content cycle bin,
+tactically it's the same kind of thing
+you're gonna go create an engagement campaign, okay?
+Inside of that engagement campaign,
+you're gonna have about nine to 10 videos.
+These are gonna be different videos
+than the ones you used in a cold content cycle bin one.
+Once you get these videos,
+I do prefer you to be strategic.
+Now you can see, I'm spending $10 a day,
+I'm getting in front of the warm audience,
+which for this guy in particular is a few million people.
+So throughout the month,
+I've only reached about 483,000 of those few million
+that are technically in his warm audience for 10 bucks a day.
+Now look at this, average cost is the same,
+to keep our content in front of 59,000 people,
+four tenths of the penny,
+in front of 51,000 people, five tenths of the penny.
+And you can look at the statistics here yourself,
+so you get an idea of how little we spent,
+how little the cost was to just keep a piece of contents
+in front of somebody,
+and how many people out of the entire warm audience
+that we were successfully able to read.
+Now, this affects your sales process.
+This will drastically impact the excitedness
+of people who are scheduling calls in your call funnels.
+This will increase your conversion rates
+across the board in all your different funnels
+that you're sending traffic to you,
+because people are actually more excited, educated,
+and aware about who you are,
+what you're trying to sell, what your brand's about,
+like how many other people you've helped.
+All kinds of stuff you can strategically pick,
+and there's tons of examples inside of the Forester.
+You can get that document right below this video
+of your inside of one of my courses.
+To be clear, you can also,
+if you're following along in the content first ad strategies,
+you can actually see a lot of the different examples here,
+and of course, if you have this digitally downloaded,
+there are links that you can click,
+for example, some different content.
+So you can get an idea of what I've used
+inside of my campaigns.
+Now, to be clear, if we look at the Forester visual
+one more time, once again, it's very simple.
+It starts with content cycle,
+then when we target cold traffic,
+the people we want to turn into customers.
+Soon as they become a warm audience,
+we pump direct response ads in front of them.
+Go get them to take in action.
+At the same time we're targeting with direct response,
+we're hitting them with content.
+Boom.
+Now, the process from there,
+you can pick whatever kind of funnel you want to send traffic to,
+it works for all different kinds of funnels.
+Not the visual that you see in the document,
+it's for an application funnel, for a call funnel.
+Okay, you can use once again any kind of funnel.
+But also one important variable that I want to point out,
+you've understood the process so far,
+there's just one more thing you need to understand.
+At the same time that you're running the Forester,
+I'd still encourage you to run standard cold direct response ads.
+I'd still encourage you to have the same targeting,
+targeting that cold audience with content.
+Go ahead and target those same people
+with your direct response ads,
+where targeting different cold audience
+with direct response ads,
+just to prove that the model works, okay?
+I don't want to be right, I want to make money.
+And when we work with our clients, that's our attitude.
+Sure, we believe the Forester is everything
+that I've made it out to before you
+in this video training.
+It's my belief system.
+I've seen it work time and time again
+to lower costs, to get more volume.
+Well, you've got to prove that in an A.B. test.
+I'm running this at the same time
+you're going to run your cold direct response ads
+to see if people are going to convert.
+Go ahead and try it out.
+Make sure that you read through the document
+just to get a more detailed perspective
+on each one of these steps outside of this video training.
+Hope you liked this video.
+And like I said, if you've got the digital version,
+you can also click through all the different examples in it.
+Looking forward to seeing you in the next video,
+be sure to check out the other content first ad strategies.
+They're here inside of this document
+that you may have access to
+and if not, the link for this is in the description
+of the video in case you want to grab yourself a physical copy.
+Enjoy.
+Heh heh.

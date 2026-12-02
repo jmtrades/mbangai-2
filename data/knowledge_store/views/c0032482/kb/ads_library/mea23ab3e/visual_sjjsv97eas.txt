@@ -1,0 +1,35 @@
+Lesson: Trading & NFT's with Zan & Hassan Shaikh
+Category: other
+Duration: 86.7 minutes
+
+Summary
+In-person mastermind talk, Trading and NFTs with Zan and Hassan Shaikh. The first half is a guest walkthrough of a simple process they call CTLST / catalyst, moving-average and TTM-squeeze style signals, a short list of tickers they like, and a 'leave a runner' habit, plus a TradingView chart used to talk about buying strength rather than timing every tick. The second half is a looser peer Q&A: bull-market timing, a Bitcoin rainbow/support-band chart, joining communities, and personal habits. The value is in the spoken process they demonstrated, not in treating any trade or income story as advice or a result.
+
+On screen
+- A standing talk at a lectern in a bright room; a laptop notes slide 'Tickers they like to trade' (LUNA, BYTES, ONE, MATIC) and a vertical CTLST letter stack; a full-screen TradingView candlestick chart with moving averages and volume; guests and audience on couches, including a split-screen of the wider room; a later presenter at a large monitor; a Bitcoin Rainbow Price Chart from blockchaincenter.net with a long-term performance disclaimer; then a stretch of two presenters talking in front of a dark TV, with the seated room and a PlayStation visible. No unique whiteboard in the selected set after the opening notes.
+
+Do
+- If you study a process like this, write it down as rules (what the letters stand for, which timeframe, when you take size vs leave a runner) and test it yourself rather than copying a ticker call. Prefer a simple, higher-timeframe plan you can actually follow over constant intraday improvisation. Treat long-term charts as context, not a timing oracle.
+
+Don't
+- Don't treat this session as financial, crypto, or NFT advice, or present anyone's seven-figure, daily-profit, or 'billionaire' remarks as facts or promises. Don't trade off a screenshot of their tickers or a single moving-average cross. Don't republish attendee faces. Don't take any casual mention of stimulants as a recommended practice.
+
+Visual-only (not in the spoken transcript)
+- Do not republish recognizable guest or audience faces, or treat Under Armour or room decor as Haynes branding. Do not copy ticker lists, chart levels, or any dollar/P&L stories as a ledger, a signal to trade, or a promised result. The rainbow chart itself is third-party and marked as not investment advice.
+
+Spoken outline
+- 00:30 casual open; 06:38 tickers they like and the CTLST process, stay calm if the rules work; 15:26 chart example, including a conservative S&P-style illustration; 31:43 moving-average cross discussion in the room; 33:29 9/21 cross and TTM squeeze setup; 41:09 take size, then leave a runner; 46:12 second speaker starts a 'top lessons' list; 65:42 bull-market timing caution; 70:36 rainbow / bull-market support band chart; 75:50 find a niche pocket and bridge it; 78:20 peer close and habit talk; 85:50 wrap and remaining questions.
+
+Key frames
+- 00:30 (show)
+- 06:38 (show)
+- 15:26 (show)
+- 31:43 (show)
+- 33:29 (show)
+- 41:09 (show)
+- 42:08 (show)
+- 42:38 (show)
+- 43:38 (show)
+- 46:12 (show)
+- 65:42 (show)
+- 70:36 (show)

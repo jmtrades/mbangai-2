@@ -1,0 +1,43 @@
+Lesson: Application Funnel Strategies - High Ticket
+Category: funnels_pages
+Duration: 18.88 minutes
+
+Summary
+Application Funnel Strategies - High Ticket (Personal Brand University, 18.88 min). For high-ticket, the best-qualified applicants at the lowest cost per applicant have come from pairing the application with a mini webinar (watch that lesson too; PBU also has harvester / Venus flytrap / reverse-flytrap ads to warm cold traffic). The funnel is usually four or five steps — optional opt-in, mini webinar, application, scheduler, confirmation — or three if the webinar and application share a page. The core strategy, which he says he found by accident with a funnel builder named Ty: do not replace a winning application funnel with a new variant. Run two, then three versions at once (horizontal scale) and raise spend on each (vertical scale). They are not a test you 'win and cut.' Typical variants: (1) simple, (2) same page plus testimonials, (3) an explainer of the process or a long-form backstory. One 31-day month of client data: version one 336 scheduled calls at $103 (a $5k product, ~30% close, ~$300–400 cost per customer, ~$9k LTV with four backend offers); version two 169 calls at $71–74, and cold traffic was about $3 cheaper than warm/retargeted; version three, started mid-month, 12 calls at $58. Accidental dual running (plain vs testimonials) doubled lead volume and the second had a lower lead cost. Examples: acquisitions.com (owner named Moran here) — five steps, $25–49 per scheduled call, ~30% close, compliance-sensitive ads; Brandon Carter, online fitness, a simple three-step (video + embedded Typeform, scheduler, confirmation) at $25–75, cheaper on warm traffic, possible because consumers do not see a competitor making the same claim (dropshipping or agency training would need a higher-standard page); Garrett J. White / Wake Up Warrior, married businessmen with kids — opt-in, mini webinar with a Jotform application under it, confirmation only (no scheduler on the page). The team texts applicants, qualifies them, and books a closer for a $10k offer. Spend was $5k–9k/day and cost per call $80–120 in a limited market, so the price has to support that. Mark Jenison (businessmen with alcohol addiction, $5k, little competition): original three-step was a simple VSL with the application on the same page; the second added a cleaner VSL and a wall of testimonials ('Yes Mark! I'm Next'); the third, copy by Peter, is long-form backstory ('Alcohol Made Everything Better…') then apply / schedule / confirm. He says Mark does not have a huge following (~4–5k Instagram) but went from about $100–200k/month to $400–600k/month. Full PBU members get ClickFunnels share URLs in the description; comment or use the Facebook group. Pairs with the mini-webinar training.
+
+On screen
+- 04:30: Talking-head in a home studio (Personal Brand University mark) explaining the accidental two-funnel test.
+- 07:03: A slide, 'Some Best Practices To Keep In Mind When Doing This': make each application funnel different (simple / testimonials / explainer); treat the data like an A/B/C test but keep all three running and scale them vertically and horizontally.
+- 11:54: Wake Up Warrior opt-in over a dark 'If the king doesn't rise, the kingdom dies' hero — full name, email, and a green Watch Instantly button.
+- 12:48 / 12:53: The mini-webinar step, 'People In Your Life Are Looking For One Thing,' with a Watch The Movie Now button and the Wake Up Warrior crest.
+- 15:31: The testimonials variant — a yellow 'Yes Mark! I'm Next — Click Here To Apply' bar over a grid of video thumbnails.
+- 16:47: The long-form third variant: photos and the copy block that ends 'Alcohol Made Everything Better…'
+
+Do
+- Pair a high-ticket application with a mini webinar. Use four or five steps (opt-in, webinar, apply, schedule, confirm) or three if the webinar and application share a page.
+- Run two, then three variants at once — simple, testimonials, and a process/backstory page — and raise spend on all of them. Do not cut the losers. Full PBU members get share URLs in the description.
+- Match complexity to competition: a unique claim can support a bare video + Typeform; a crowded market needs a higher-standard page. In a limited market (Garrett White), budget for a higher cost per call and a higher ticket, and you can qualify and book by SMS instead of an on-page scheduler.
+
+Don't
+- Do not treat the three variants as a test you win and then cut down to one, or swap a new page in place of a still-working original.
+- Do not expect a bare three-step page to hold in a crowded claim (dropshipping, agency training), or put a scheduler on the page if your model is apply-then-SMS-qualify (Wake Up Warrior).
+
+Visual-only (not in the spoken transcript)
+- The best-practices slide wording, the Wake Up Warrior opt-in and movie-page chrome, the yellow 'Yes Mark! I'm Next' bar, and the 'Alcohol Made Everything Better…' long-form block are only on screen.
+
+Spoken outline
+- 00:00: High-ticket applications work best with a mini webinar (and PBU warming ads if you have them). Four or five steps, or three if webinar and application share a page.
+- 02:09: The accident with Ty: run two, then three variants at once (simple / testimonials / explainer). One month: 336 calls at $103, 169 at $71–74 (cold slightly cheaper than warm), 12 at $58. Keep all three; scale horizontally and vertically.
+- 08:10: Examples: acquisitions.com (Moran) five steps, $25–49/call; Brandon Carter simple Typeform, $25–75; Garrett White / Wake Up Warrior, apply under the mini webinar then SMS-qualify for $10k, $80–120/call at $5–9k/day; Mark Jenison alcohol-recovery $5k, the three variants including Peter's long-form. Questions in comments or the group.
+
+Key frames
+- 00:00 (show): High-ticket applications work best with a mini webinar (and PBU warming ads if you have them). Four or five steps, or three if webinar and application share a page.
+- 03:44 (show): The accident with Ty: run two, then three variants at once (simple / testimonials / explainer). One month: 336 calls at $103, 169 at $71–74 (cold slightly cheaper than warm), 12 at $58. Keep all three; scale horizontally and vertically.
+- 05:31 (show): Examples: acquisitions.com (Moran) five steps, $25–49/call; Brandon Carter simple Typeform, $25–75; Garrett White / Wake Up Warrior, apply under the mini webinar then SMS-qualify for $10k, $80–120/call at $5–9k/day; Mark Jenison alcohol-recovery $5k, the three variants including Peter's long-form. Questions in comments or the group.
+- 06:30 (show): 07:03: A slide, 'Some Best Practices To Keep In Mind When Doing This': make each application funnel different (simple / testimonials / explainer); treat the data like an A/B/C test but keep all three running and scale them vertically and horizontally.
+- 08:20 (show): Examples: acquisitions.com (Moran) five steps, $25–49/call; Brandon Carter simple Typeform, $25–75; Garrett White / Wake Up Warrior, apply under the mini webinar then SMS-qualify for $10k, $80–120/call at $5–9k/day; Mark Jenison alcohol-recovery $5k, the three variants including Peter's long-form. Questions in comments or the group.
+- 11:12 (show): 11:54: Wake Up Warrior opt-in over a dark 'If the king doesn't rise, the kingdom dies' hero — full name, email, and a green Watch Instantly button.
+- 12:32 (show): 12:48 / 12:53: The mini-webinar step, 'People In Your Life Are Looking For One Thing,' with a Watch The Movie Now button and the Wake Up Warrior crest.
+- 13:18 (show): 12:48 / 12:53: The mini-webinar step, 'People In Your Life Are Looking For One Thing,' with a Watch The Movie Now button and the Wake Up Warrior crest.
+- 15:53 (show): 15:31: The testimonials variant — a yellow 'Yes Mark! I'm Next — Click Here To Apply' bar over a grid of video thumbnails.
+- 17:27 (show): 16:47: The long-form third variant: photos and the copy block that ends 'Alcohol Made Everything Better…'

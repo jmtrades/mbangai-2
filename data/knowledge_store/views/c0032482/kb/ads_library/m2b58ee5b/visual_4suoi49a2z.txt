@@ -1,0 +1,43 @@
+Lesson: Reverse Squeeze Page Funnel
+Category: funnels_pages
+Duration: 6.73 minutes
+
+Summary
+Reverse Squeeze Page Funnel (DSP, 6.73 min). Same teaching as the masterclass cut (erg6z68eto): clone the squeeze you just built, add a video under the sub-headline, and give before you take. 2018 onward: a 60-second-or-less, often 15-second, curiosity video that restates the Funnel Scripts killer headline and tells them to press the link below. Time-delay a capitalized headline above the email field (Advanced → Animation; he demos a 15s intent and an 18s fade) and clock page-load with Google Speed Page Tester if you need to offset autoplay vs click-to-play. This cut uniquely shows the finished page: 'Do You Have What It Takes? Take The Challenge Below,' an email field, and a green 'DOWNLOAD THE FREE REPORT TODAY' button under the video. Short video can still convert volume; a longer instructional video sends fewer, higher-quality people to the thank-you, where you deliver more of the same idea. Next: lead-magnet funnels (five page types).
+
+On screen
+- 00:18: ClickFunnels preview on a white 'Loading Funnels…' page.
+- 02:06: Studio wide shot, Jeremy at the standing desk delivering the 15-second 'two percent / 30-day sales challenge' example.
+- 02:59: Editor canvas of the finished reverse squeeze: subhead 'This Report Reveals Everything - Get Your Copy Today', a video block, the time-delayed headline 'Do You Have What It Takes? Take The Challenge Below', an email field, and a green 'DOWNLOAD THE FREE REPORT TODAY' button.
+- 05:23: Studio talking-head with the ClickFunnels 'Basic & Advanced' / @Jeremy whiteboard, closing on video gear and the next lesson.
+
+Do
+- Clone an existing squeeze funnel, drop a video under the sub-headline, and give value before you ask for the email.
+- Use a 60s-or-less, often 15s, curiosity video that repeats the Funnel Scripts headline. Fade in a capitalized headline above the email field (~15–18s); use Google Speed Page Tester if you need to offset page-load.
+- Use a short video for opt-in volume and a longer teaching video when you want a smaller, higher-quality thank-you audience, then continue the idea on the thank-you page.
+
+Don't
+- Do not take on the front page before you give, or leave the thank-you page empty of the concept you opened with.
+- Do not skip capitalizing the headline above the email field or leave loose padding around the form.
+
+Visual-only (not in the spoken transcript)
+- This cut shows the completed opt-in (the 'Do You Have What It Takes? Take The Challenge Below' headline, email field and green 'DOWNLOAD THE FREE REPORT TODAY' button) which the masterclass selected frames did not.
+
+Spoken outline
+- 00:00: Build the reverse squeeze from the squeeze you already made: two pages, video under the sub-headline, give before you take. 2018 onward: 60s or less, often 15s, restating the Funnel Scripts headline.
+- 01:17: Time-delay a fade-in headline (Advanced → Animation; 15s / 18s demo). Clock load time with Google Speed Page Tester. Example: 15s 'two percent / 30-day sales challenge' script. Capitalize the headline above the email and tighten padding.
+- 03:12: Short video can still convert volume; longer teaching yields fewer, better thank-you visitors. Clone the squeeze to start. Next: lead-magnet funnels (five page types).
+
+Key frames
+- 00:18 (show)
+- 00:26 (show)
+- 01:07 (show)
+- 01:11 (show)
+- 01:43 (show)
+- 02:06 (show)
+- 02:59 (show)
+- 03:10 (show)
+- 03:32 (show)
+- 04:02 (show)
+- 04:06 (show)
+- 05:23 (show)

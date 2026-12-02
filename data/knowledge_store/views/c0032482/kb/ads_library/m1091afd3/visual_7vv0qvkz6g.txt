@@ -1,0 +1,47 @@
+Lesson: Book Funnel Mastery | 9-13-25
+Category: funnels_pages
+Duration: 44.51 minutes
+
+Summary
+Book Funnel Mastery | 9-13-25 (Inner Circle weekly group call, 44.51 min). Refilm of a live call after his laptop died three-quarters through; prompted by Dickie Bush's book-funnel questions, plus Daniel asking which high-ticket offers this path suits. Book funnels are one of the best low-to-high-ticket ascensions across info, high-ticket services, and physical products — he has seen them sell red-light panels and hyperbaric chambers, not just courses. It does not have to be a thick traditional book: an outcome-based guide or a bundle of SOPs counts, and that framing lets you price above 'book' money (his Perfect Cold Video Pitch SOP + Value-Driven Follow-Up swipe file + lead-gen tools sold as a $197 bundle, or $150 for one SOP; contrast Eugene Schwartz's Breakthrough Advertising at $125, which feels expensive only because it is sold as a book). Put a claim on the cover, but do not slap a wild income claim on it. Hormozi's '$100M Offers / Leads / Models' is a brand name, not a promise that the reader will make $100M — same logic as Wendy's 'never frozen' beef as a product name, and now that Hormozi has actually done ~$105M on a challenge it is even less of a claim. Pick the topic for the buyer you want: people care about getting clients before fulfillment, staff or office setup, so a getting-clients / video-pitch book attracts starters, while an A-player hiring book attracts already-busy owners. To write it, dump training material (or voice-to-text into a Google Doc) and he currently prefers Manus.im in agent mode because it is credit-based rather than a flat monthly LLM; any credit-based model is fine. He shows his own 'What I Wish I Knew: Getting Started' and a sequel in progress, 'What I Wish I Knew Scaling Up.' Always give the PDF with a physical copy so they can start immediately and you can put clickable upsell links inside; print-on-demand, Amazon FBA, or (for their spiral SOP editions) print-at-FedEx-and-ship is enough. Shorter is better because people rarely buy the next thing until they feel they got the value of the book. A thick book should include a free executive summary (not an upsell). Load the book with 'moments' so that feeling hits early. Play to VAK (visual / auditory / kinesthetic, from Richard Bandler's Frogs Into Princes): give PDF plus an audio and video executive summary of each chapter by default; you can still upsell the full audiobook or chapter video course. SaaS Academy (Dan Martel's Software as a Science, which his team ran) is the cautionary free-plus-shipping case: unprofitable book AOV, $12k–$36k back-end, best-case five weeks to ~2:1, two and a half months to a minimum ~12 ROAS — because the hard copy took four weeks and there were no summaries or consumption emails. Don't use a two-step opt-in unless you can prove the opt-in-no-buy leads pay for themselves; they no longer like selling low ticket this way. On the order form, default to the highest bundle price ($197 here). First OTO acknowledges the purchase, then a simple next offer (video-explainer library, chapter lessons and workbooks, or a mastermind bundle as on their old content-first ad-strategy funnel). The last step should become a call funnel. Pixel the path: sales page → order form → Purchase; also Initiate Checkout and Add to Cart; split OTO thank-yous for bought vs not, and fire custom conversions for first-OTO, second-OTO, both, or neither. Automation's job is consumption — a 50–70% email open rate can outpace people who finish the book. Setters should reach out immediately in an accountability voice ('I'm assigned to make sure you actually read this and it doesn't sit on the shelf'); after a defined 'they should have read it' window, foot-in-the-door ('what did you pull from the book?') then offer more help and, for setters, book the closer via a masterclass or weekly webinar. Image ads have historically been the lowest cost-per-purchase on book campaigns; video is fine too. Links in the description: the video-pitch and content-first guides, the SaaS Academy funnel (he doesn't control their URL), and an Advanced Book Funnel Creative SOP. Questions via Telegram or the group chat.
+
+On screen
+- 04:20: His old Perfect Cold Video Pitch SOP page — 'The Most Effective Outbound Sales Process For Getting High Ticket Deals' with a talking-head VSL.
+- 05:36: The three-SOP 'book': Perfect Cold Video Pitch SOP, Value Driven Follow-Up Swipe File, and Lead Generation Tools.
+- 12:52 / 13:37: Amazon listing and cover for his own book, 'What I Wish I Knew: Getting Started' (eye illustration, red-and-white jacket).
+- 14:57: A Meta ad for Software as a Science — 'The Proven Formula for SaaS Success' / 'The New Bible for Top 1% SaaS Founders.'
+- 24:57–26:37: The SaaS Academy free-plus-shipping page ('27-Year Proven Blueprint… 7+ Figures in Months'), testimonials, Marketing Strategy Designer and Rocket Demo bonuses, and an Ultimate Price Increase Method bonus with Rush Me A Free Copy.
+- 27:20 / 27:50: His pitch-bundle sales page and the order form that defaults to the $197 Full Perfect Cold Video Pitch Bundle (with $150 single-SOP options).
+- 30:14: ClickFunnels map of the bundle funnel — Sales Page, Order Page, OTO 1, OTO 2, Thank You.
+- 32:26: Unique whiteboard: sales page → order form → OTO 1 / OTO 2, with the last step becoming a call funnel (yes/no branches and close rates noted).
+- 32:43 / 33:14: The post-purchase 'I Have One More Thing I'd Like To Offer You' / Add On The Video Pitch Bundle OTO.
+- 44:08: Google Doc, 'Advanced Book Funnel Creative SOP' / 'Book Funnel Best Practices,' Magnetism Marketing, for image-led book ads.
+
+Do
+- Treat an outcome-based guide or SOP bundle as the book, price it above 'book' money, and pick the topic for the buyer you want (clients before fulfillment). Always include the PDF, plus free audio and video chapter summaries, even with a physical copy; keep it short or add an executive summary so people feel 'moments' of value fast.
+- Default the order form to the highest bundle, acknowledge the purchase on OTO 1, and make the last step a call funnel. Pixel Purchase, Initiate Checkout and Add to Cart, and split bought vs not-bought OTO pages with custom conversions. Have setters open with accountability, then, after a read-window, foot-in-the-door into a closer or webinar. Prefer image ads for book CPA.
+
+Don't
+- Do not put a wild income claim on the cover just because a brand name sounds like one, wait four weeks for a hard copy with no PDF/audio/video summary, use a two-step opt-in you cannot prove pays, or let the last upsell stay a product page instead of a call funnel.
+
+Visual-only (not in the spoken transcript)
+- Selected frames uniquely show the three-SOP bundle, his Getting Started cover, the Software as a Science free-plus-shipping page and bonuses, the $197 default order form, a hand-drawn OTO-to-call-funnel map, the last-OTO video, and the Advanced Book Funnel Creative SOP doc.
+
+Spoken outline
+- 02:20: Book funnels work for info, services and physical products and need not be a thick book — SOP bundles can price above 'book' money. Put a claim on the cover, but a name like $100M Offers is a brand, not a reader income claim.
+- 16:33: Always give the PDF (and free audio/video chapter summaries) so consumption, and therefore the upsell, is not delayed. Shorter books, or a free executive summary with a thick one, create the 'moments' that let people buy the next thing.
+- 32:26: Default to the highest bundle; last OTO becomes a call funnel. Pixel purchase plus initiate-checkout/add-to-cart and split OTO thank-yous. Setters start as accountability partners, then offer more help. Image ads have been the lowest book CPA.
+
+Key frames
+- 00:00 (show): Book funnels work for info, services and physical products and need not be a thick book — SOP bundles can price above 'book' money. Put a claim on the cover, but a name like $100M Offers is a brand, not a reader income claim.
+- 04:31 (show): 04:20: His old Perfect Cold Video Pitch SOP page — 'The Most Effective Outbound Sales Process For Getting High Ticket Deals' with a talking-head VSL.
+- 09:41 (show)
+- 12:52 (show): 12:52 / 13:37: Amazon listing and cover for his own book, 'What I Wish I Knew: Getting Started' (eye illustration, red-and-white jacket).
+- 16:33 (show): Always give the PDF (and free audio/video chapter summaries) so consumption, and therefore the upsell, is not delayed. Shorter books, or a free executive summary with a thick one, create the 'moments' that let people buy the next thing.
+- 20:58 (show)
+- 25:19 (show): 24:57–26:37: The SaaS Academy free-plus-shipping page ('27-Year Proven Blueprint… 7+ Figures in Months'), testimonials, Marketing Strategy Designer and Rocket Demo bonuses, and an Ultimate Price Increase Method bonus with Rush Me A Free Copy.
+- 27:50 (show): 27:20 / 27:50: His pitch-bundle sales page and the order form that defaults to the $197 Full Perfect Cold Video Pitch Bundle (with $150 single-SOP options).
+- 31:50 (show): 32:26: Unique whiteboard: sales page → order form → OTO 1 / OTO 2, with the last step becoming a call funnel (yes/no branches and close rates noted).
+- 33:38 (show): 32:43 / 33:14: The post-purchase 'I Have One More Thing I'd Like To Offer You' / Add On The Video Pitch Bundle OTO.
+- 37:56 (show)
+- 44:08 (show): 44:08: Google Doc, 'Advanced Book Funnel Creative SOP' / 'Book Funnel Best Practices,' Magnetism Marketing, for image-led book ads.

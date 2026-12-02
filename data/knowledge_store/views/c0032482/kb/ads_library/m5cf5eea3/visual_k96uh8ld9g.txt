@@ -1,0 +1,34 @@
+Lesson: Part 12
+Category: other
+Duration: 18.3 minutes
+
+Summary
+An 18.30-minute Internet Earners Summit 2017 lesson, Part 12. Captions were empty; used speech. A speaker in a blue shirt works a pad that is not readable in these frames, then the audience, some with hands up at 17:31. Keep is empty rather than inventing unread pad text.
+
+On screen
+- 05:30, 07:48, 09:29 and 11:24: The speaker and a faint pad.
+- 08:48, 11:15 and 17:31: The audience, including a later hands-up shot.
+
+Do
+- Use the speech from this part as a live-summit talk, and do not lean on the unread pad.
+
+Don't
+- Do not invent pad typography that is not readable here.
+
+Visual-only (not in the spoken transcript)
+- No keep frames. The pad typography is not readable. Captions were empty.
+
+Spoken outline
+- 05:30: A live Internet Earners Summit 2017 talk, Part 12, with a pad that is not readable in the selected frames and a later audience hands-up. Captions were empty.
+
+Key frames
+- 00:00 (show)
+- 01:47 (show)
+- 04:28 (do-not-show): A live Internet Earners Summit 2017 talk, Part 12, with a pad that is not readable in the selected frames and a later audience hands-up. Captions were empty.
+- 05:30 (show): 05:30, 07:48, 09:29 and 11:24: The speaker and a faint pad.
+- 07:48 (show): 05:30, 07:48, 09:29 and 11:24: The speaker and a faint pad.
+- 08:48 (show): 08:48, 11:15 and 17:31: The audience, including a later hands-up shot.
+- 11:15 (show): 08:48, 11:15 and 17:31: The audience, including a later hands-up shot.
+- 11:34 (show): 05:30, 07:48, 09:29 and 11:24: The speaker and a faint pad.
+- 15:28 (show)
+- 18:09 (show): 08:48, 11:15 and 17:31: The audience, including a later hands-up shot.

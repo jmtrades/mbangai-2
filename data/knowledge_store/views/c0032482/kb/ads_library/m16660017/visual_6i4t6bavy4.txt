@@ -1,0 +1,21 @@
+Lesson: Day 6
+Category: other
+Duration: 0.11 minutes
+
+Summary
+A 0.11-minute Day 6 clip from the 30-days-challenge product. The only spoken line is Go hit your hundred. No selected screen frames survived the talking-head filter, so there is no typography to report. It is a one-line nudge, not a lesson.
+
+On screen
+- No selected screen frames (n_screen 0). The extract did not keep a still.
+
+Do
+- If this sits in a 30-day challenge sequence, treat it as a short daily push to hit a hundred (the clip itself does not define of what).
+
+Don't
+- Do not treat this bumper as a teaching module or invent a target the clip does not name.
+
+Visual-only (not in the spoken transcript)
+- No typography in view.
+
+Spoken outline
+- 00:04: Go hit your hundred.

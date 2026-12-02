@@ -1,0 +1,9 @@
+Sometimes we're going to wanna measure our ad talk performance and specifically solo out certain ad talks and see if they're suffering from creative fatigue. One of the ways that I do this is since we've imported the ads CSV file from TikTok and loaded it in correctly, we now get the ability to look at different ad talks and see which ones are potentially suffering from creative fatigue. Now, this is how I approach looking at creative fatigue. I know there are different methods out there, but this is the one that I actually have found that serves me best.
+
+So overall, I'm looking at the conversions over time. I'm looking at CPA, CPM, CTR, and frequency. And what I'm measuring here is that essentially, what I wanna be seeing is that the CPA is, of course, going lower and lower, so we're acquiring customers for cheaper. I'm looking at the CPM to see if there's anything going on where it's rising dramatically.
+
+I'm looking at CTR to make sure that it's stable or it's even rising, and then looking at frequency to see how much frequency people are seeing my ad talks. Now, I'll do a more dramatic example here where I'll showcase another ad because since everything is dynamically linked, we can change this, and then we get a whole dynamic update for another case. So here we can see that the CTR is increasing, CPA seems to be a bit lower, frequency is kind of staying the same, and so is CPM. So let's take a look at mock creative fatigue, and something that is more kind of altered a bit to emphasize the point.
+
+Here we could see that conversions over time are getting lower and lower, and then we could look at creative fatigue measurements. Here, we could see that CPA is kind of getting higher and higher. We see that CPM is starting to rise as well. CTR is getting lower, but frequency is getting higher.
+
+These are not what we want to be happening when we're looking at our ad talks and making sure that they're not suffering from creative fatigue.

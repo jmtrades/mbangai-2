@@ -1,0 +1,43 @@
+Lesson: Presale Pages 📌 Video Chapters
+Category: funnels_pages
+Duration: 31.96 minutes
+
+Summary
+Presale Pages (Funnel Building Masterclass, 31.96 min). Same teaching as the DSP cut (xlvgfjso8j). Under ClickFunnels' presale umbrella are survey pages, article pages, presale pages and click-pop pages. Never change a step's page type after the fact (for example, don't turn a webinar registration into an order form) — that wrecks the background code and the elements that type is allowed to use. Add a fresh step instead; name it and set the path carefully (the URL can be edited in more than one place, so check every step). A presale sits in front of an offer because some ad platforms will not let you send traffic straight to a sales page — Russell flagged that to him, and it saves time, energy and money. Intention of the page: qualify, maybe take a name and email, fire the Facebook pixel or Google tag, then send them on to a VSL or a product-launch sequence. His How to Level Up example is a presale opt-in, then three content videos taken from a 12-video course (Funnel Scripts curiosity or domino-effect copy, images and direction he provided, an Upwork vendor laid it out), then a fourth 'bonus' VSL that is really a sales page. If you have no designer, use the Funnel Marketplace (his shop, Magnetism Marketing, was named one of the top 30 at the Boise Designathon). With a designer, the built-in templates plus the Upwork hiring video are enough. Actionetics is ClickFunnels' automation ($97, or $297 with the Edison / Backpack affiliate suite). Always hook any input to GetResponse, AWeber, Infusionsoft or Actionetics, and fill SEO on Save. Put articles on the same domain you want to rank, and run engagement campaigns when you distribute them on Facebook or Instagram. Headline help: Funnel Scripts' Killer or Millionaire scripts, or the books Words That Sell, More Words That Sell and Phrases That Sell. For a survey funnel use the Advanced Forms survey element: one question plus email on step one, a different question plus first name on step two, a promised reward on step three; frame answers around loss aversion (people fight harder to keep what they feel they already have). Integrations, Twilio waits and tags can fire off the step. Click-pops can work as a standalone or after someone presses a button; do not hang them on exit-intent — they are invasive, take away control, and search engines dislike them, especially with no real copy on the page. Next videos in this category are about four to seven minutes each. You are only as limited as your grasp of the 37 page types and how you string them. Study live funnels, Brunson, and Funnel U. This masterclass cut uniquely keeps the 'delete this funnel step' warning, the How to Level Up Video #1 (Self Accountability) player, the '#1 Trick For Doubled Conversions' editor canvas, a phone-check presale, a name-and-email click-pop over the 11-video DMM page, and a $563k analytics 'learn where the money is' presale.
+
+On screen
+- 00:21: Unique — ClickFunnels warning, 'This will delete this funnel step and all pages/split tests within it. Are you sure?' while he clears sandbox steps rather than changing a page type.
+- 02:06 / 02:49: Office talking-head at the ClickFunnels board, introducing why some platforms will not let you send traffic straight to a sales page.
+- 04:13: Unique — How to Level Up Video #1, Self Accountability, with a four-video thumbnail row (Self Accountability, Friends and Family, Personal Cabinet, Landing-page bonus) and a Vimeo player.
+- 20:10: Editor on a 'Discover The #1 Trick For Doubled Conversions' canvas with an email field and Download The Free Report Today, as he adds a survey element.
+- 24:01 / 25:24: Over-the-shoulder of the iMac while he builds a presale / click-pop step.
+- 26:02: Unique — a presale headline, 'Americans Alone Check Their Phones 8 Billion Times a Day… Do You Know How To Make A Living From That Amount Of Opportunity?' with YouTube and Snapchat follow buttons.
+- 27:25: Unique — a click-pop, 'Enter Your Name & Email To Get Mentoring On Starting & Scaling Your Agency,' over the DMM 11-video-courses page.
+- 28:02: Unique — a graphic presale with a circled $563,848 figure, 'LEARN WHERE THE MONEY IS AND HOW TO GET IT,' and Watch the Video.
+
+Do
+- Add a fresh step of the right type (survey, article, presale or click-pop) in front of the offer — some ad platforms will not let you send traffic straight to a sales page. Qualify, capture a name or email, fire your pixels, then move them to a VSL or product-launch sequence.
+- Hook every input to your email integration, check the path on every step, and write headlines in Funnel Scripts or from Words That Sell. For surveys: one question plus email, then another question plus name, then a reward, framed around loss aversion. Use click-pops only after a clicked action, not on exit-intent.
+
+Don't
+- Do not change a step's page type after the fact (it breaks the elements that type is allowed to use), send paid traffic straight to a sales page when the platform forbids it, or fire exit-intent click-pops that take away user control.
+
+Visual-only (not in the spoken transcript)
+- This masterclass cut uniquely keeps the delete-step warning, the How to Level Up Video #1 player, the Doubled-Conversions editor canvas, the 8-billion-phone-checks presale, the mentoring click-pop over the 11-video page, and the $563k 'where the money is' graphic. The DSP cut instead keeps External/Internal Struggle copy, an article-template SEO pane, a Why Do You Like ClickFunnels survey, and a click-pop template grid.
+
+Spoken outline
+- 00:42: Never change a step's page type — it ruins the background code. Presale, survey, article and click-pop pages sit in front of an offer because some ad platforms will not let you send traffic straight to a sales page.
+- 03:49: How to Level Up is the model: presale opt-in, three content videos, then a fourth VSL. Marketplace templates if you have no designer; always connect the email integration.
+- 21:51: Survey funnels: one question plus email, then another question plus name, then a reward, framed as loss aversion. Click-pops only after a button press, never on exit-intent.
+
+Key frames
+- 00:00 (show): 00:21: Unique — ClickFunnels warning, 'This will delete this funnel step and all pages/split tests within it. Are you sure?' while he clears sandbox steps rather than changing a page type.
+- 02:34 (show): 02:06 / 02:49: Office talking-head at the ClickFunnels board, introducing why some platforms will not let you send traffic straight to a sales page.
+- 07:38 (show)
+- 11:49 (show)
+- 17:30 (show)
+- 19:30 (show): 20:10: Editor on a 'Discover The #1 Trick For Doubled Conversions' canvas with an email field and Download The Free Report Today, as he adds a survey element.
+- 22:20 (show): Survey funnels: one question plus email, then another question plus name, then a reward, framed as loss aversion. Click-pops only after a button press, never on exit-intent.
+- 25:24 (show): 24:01 / 25:24: Over-the-shoulder of the iMac while he builds a presale / click-pop step.
+- 28:30 (show): 28:02: Unique — a graphic presale with a circled $563,848 figure, 'LEARN WHERE THE MONEY IS AND HOW TO GET IT,' and Watch the Video.
+- 30:28 (show)

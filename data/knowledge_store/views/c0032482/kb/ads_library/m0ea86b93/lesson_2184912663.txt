@@ -1,0 +1,22 @@
+📌
+Video Chapters
+👉 [00:20] – Intro to the AI Avatar Course Bonus
+👉 [00:57] – What Is an AI Avatar?
+👉 [01:49] – AI Voice Detection Challenge
+👉 [04:38] – Using AI to Scale Content Creation
+👉 [06:14] – Building an AI Scriptwriter with Custom GPTs
+👉 [06:58] – Automating Tool Research with a Chrome Extension
+👉 [08:19] – Using Airtable as a Workflow Control Center
+👉 [09:50] – The Hybrid Human-AI Workflow Philosophy
+👉 [11:23] – Main Tools Used in the AI Workflow
+👉 [14:14] – Creating the AI Avatar in HeyGen
+👉 [15:12] – Automating the Video Creation Pipeline
+👉 [17:57] – Using Slack and Emojis to Trigger Workflows
+👉 [20:56] – Renting Out AI Avatars of Other People
+👉 [23:33] – Multiple Avatars and Personalized Scenes
+👉 [24:10] – Split Testing Hooks with AI Avatars
+👉 [25:04] – Comment Triggers to Boost Instagram Reach
+👉 [29:42] – Improving AI Voice Dynamics for Realism
+👉 [32:33] – Using AI to Translate and Localize Content
+👉 [33:04] – AI Avatars for LinkedIn and Niche Marketing
+👉 [34:45] – Ethical Concerns and the Future of AI Cloning

@@ -1,0 +1,775 @@
+All right, sweet. So welcome in everybody. Today we're going be doing some direct response advertising mastery. This has been a common question that's got brought up these last, I'd say like a good couple of weeks in a row now.
+
+So without further ado, we are going to begin. To be clear, we got some great wins in the chat. Good job to everybody, Sharon. We got first call from a done for you funnel, hit one million a month.
+
+Congratulations, Adrian. Signing new deals. Started a cadence of two x weekly videos on YouTube. Yeah.
+
+Smart group and good good play. Just joined this week. Welcome into the inner circle, man. Appreciate appreciate you being here with us.
+
+See, close new locations, added ten k m on Thursday. Badass. Best month last yet in December. Cool.
+
+Alright. Good wins. Sweet. So, yeah, without further ado, guys, we're gonna dive in. There's a lot of **** that we gotta talk about with this specific class.
+
+So, yeah, let's do it. For starters, we are gonna be covering everything to do with direct response today inside of this specific class. Ideally, we talk more so about all the call to action ads, and that's really all direct response is. So whenever you guys go out there and you make the ads that actually tell people to do stuff where you drive them over to a conversion mechanism, that's specifically what I'm talking about when I mentioned direct response.
+
+It's the ads that say, go do XYZ, okay? And generally these are video ads. The reason that we like video ads more than anything else is they typically get off, first of all, a little bit more reach than image ads. Image ads are easier to consume, but they're also easier to ignore and they're more rapidly the best way to kind of look at direct response is like images are easy to ignore, videos are easier to consume.
+
+So we typically defer to having videos rather than images. Keep in mind, I'm a big proponent of what's referred to as dynamic advertising. So dynamic ads, you can have up to ten different images and or videos. You can have up to five headline variations, and you can have up to five different pieces of body copy.
+
+Okay? Body copy on Facebook specifically is referred to as primary text, by the way, when you go into the ads manager and you see that. So I generally like to max these out if I am at at least five hundred a day or more. If I'm less than five hundred a day, then generally I do about half of that.
+
+Where I'll do like as an example four to five different images or videos, mainly videos, probably two to three different headlines, and maybe like two to three different pieces of body copy. Big big difference there is I don't want to load it up with too many variables. I also want you guys to ensure modern advertising requires you to think with efficiency for the platform to combine these different assets and different combinations to get the conversions. So when I create a campaign, I'm selecting what we consistently refer to as a standard event.
+
+Okay? And when you hear this word, all this means is the what this is like what I'm optimizing for. Okay? So when you hear me say things like schedule, complete registration, These are all examples of standard events.
+
+Okay? And it's important to note each standard event typically reaches a different subset of people out of everybody that we're targeting. But, anyway, I don't wanna get too far away from my point here. What I'm trying to say is is, like, the old school way of advertising is that when you go to make that direct response ad, like the copy that you use for your primary text, your video that you make, and your headline that you make, you're typically going to make it for that ad only.
+
+Okay? Meaning you're going to come up with some specific combination that you think belongs together and only belongs together. Whereas what I do and what I consider like a modern marketing technique, is you want to consider all of these same variables interchangeable with each other. That way when you go to actually create the direct response, you're not just making a single ad.
+
+You're making up to ten different images or videos, five different headlines, and five different pieces of body copy that can all interchange with one another. Okay? This is a very key point I want to make sure is really emphasized. When we use dynamic ads, we are essentially prioritizing the quantity of higher standard events at a lower cost effective rate per event compared to telling Facebook or any ad channel for that matter, I demand you force spend onto this specific combination of creative.
+
+Okay? The underlying principle to direct response advertising before we even start with all the specific tactics is you have to trust the platform. Okay? On average, I talk about this frequently as an example, Facebook alone has fifty two thousand data points per user.
+
+Okay? Do me a favor. Somebody unmute themselves and tell me in good conscious, truthful high conviction that you know fifty two thousand things about yourself. Anybody here tell me you know fifty two thousand things about yourself right now.
+
+You ******* don't. I bet you can't name like five hundred things about yourself if you were really tasked with doing it. You'd have to try super hard. Fifty two thousand things that by the way, dynamically update.
+
+Okay? So as an example, just last night, I messaged a new person on Telegram. And guess who all of a sudden is at the top of my Instagram stories that I follow, that I've never seen as the first person I could sit there and watch. It was that person I just messaged on Telegram.
+
+I remember a couple days ago before that, I was on YouTube and I clicked on a random guy that I had watched before. And I go on Facebook and like four posts into scrolling, The guy that I just watched on YouTube is now randomly getting served to me in my Facebook news feed and vice versa. All of these companies, okay, and this is critical to understand. Every big company shares data with each other.
+
+Okay? Now this is really important to understand. So you could really grasp, why you need to make ads interchangeable instead of just making static ads. Static ads are old school ****.
+
+So banks is an example, and this was back when it was transparent. You used to be able to in twenty seventeen and before literally target people by active income, net worth, and liquid assets. How the **** do you think ad platforms got that data? Somebody unmute yourself.
+
+Tell me how do you think ad channels got that data? Insurance companies. No, banks. The banks literally have contracts to share your information about your financial details to the ad channels.
+
+These are trillion dollar companies, trillion dollar organizations. These aren't like little small fry organizations. They do **** you couldn't even ******* dream of if you were like an evil villain. They listen to each other.
+
+Like Telegram as an example, every single thing we individually share, shared with every single ad channel in real time. Every single ad channel, every single social platform, all have little backdoor deals for fractions of a fraction of a penny, where they just share that detail over to each other. And again, it's a giant interchangeable backdoor set of deals where people are getting paid to essentially sell and share data with each other. Okay?
+
+So when I say these fifty two thousand data points are dynamically updating in real time, I'm not ******* around. I mean down to the literal second, Okay? These ad channels know more than you could possibly fathom about the users that you are considering to target. Okay?
+
+So back to my point. On the ad level of campaigns, there's these little options now. And when you turn on dynamic ads, there's this little toggle that comes up that says optimize creative for each person. Okay?
+
+So let's just go back to the fifty two thousand data points that it has per user. Okay? This is where we're starting to get into some tactics of direct response. Okay?
+
+So first of all, the two most common ways that I can create any one of these three variables. Okay? These three variables meaning an image or a video, headlines, and body copy. The two main ways that I can create these are long or short.
+
+Simple as that to start. I can make an ad video that's two minutes long. I can make an ad video that's thirty seconds long. I can write a piece of body copy that's like ******* several paragraphs long.
+
+I can write body copy that's literally three sentences long, a single sentence long and a link. I can write headlines that are extremely short, like a couple words max. I can write headlines that are optimized for desktop only, and that will not be legible and will get cut off on a mobile device. Okay?
+
+So the very first thing I want to think with, as simple as it sounds, is I want to go into creating my variables here with half of them being long and half of them being short. Because we're going to always flick that toggle that says optimize creative for each person. Because we are going to give the ad platform who has fifty two thousand revolving dynamic updating and real time data points on the users that we're targeting the ammo it needs to combine those different creative assets in whatever combination it deems fit to get the best cost per result for whatever we're optimizing for. Drop
+
+a one in the chat if that makes sense. Drop a two in the chat or just unmute yourself if you have a question on what I just said so far before we continue. Again, one's in the chat if that makes sense. Unmute yourself if you got questions on any of that so far.
+
+Okay, cool. Good. Okay. Now, let's kind of take a step back real quick, and let's just talk about hooks.
+
+Okay. So the flow. The flow of an actual direct response ad so like actually let's let's flip this around. So the ad flow is usually this simple.
+
+It's usually a hook, a set of reasons, and then a call to action. Okay? That's generally it. In some instances, you can vary from this, but in almost all instances, this is your flow.
+
+It starts off with a hook, a set of reasons, and then a call to action. Okay? So let's go through these categories and kind of break down what you can do for each one of these. Okay?
+
+So for starters, for hooks, we've got pain. We've got moving towards and moving away. That will separate them out. We've got motives.
+
+These could be as an example, like financial motives. These could be, I mean, to be fair, like, there's a lot of individual categories that we can list motives under, but, I mean, pain can technically be a motive. Desire can technically be a motive. You've got all the human emotions to leverage, So emotional drivers, these are some of my favorite ones, by the way.
+
+I have an entire advanced class on, emotional manipulators inside of the course library that you guys all have access to if you wanna hear me go, like, in super depth about each individual emotional manipulator. But as an example of a few of them, like, you could literally just technically list any specific emotional state like happiness, anger. Anger also pairs with rage really well. You could you could technically put, like, insecurity under here.
+
+You know, things like this. I mean, technically, you could also put, like, safety in here as an example. There are a whole bunch of individual things. You technically put lust, like slash sex drivers in here.
+
+There's plenty of individual emotional drivers that you can sit there and leverage, like, again and again and again and again. Okay? Now my point is without listing literally every single hook under the sun here, this is just a few examples that come top of mind. Hooks are generally just where we start off.
+
+Okay? And we always want to be thinking with a specific what like literally think of a fish hook. Okay? What are we casting out there that can initially get somebody to be responsive?
+
+Okay? Now I don't just want you to think on like a surface level like that. The reason I bring up all of this here where I'm talking about, you know, trusting the platform, fifty two thousand data points, all the big companies sharing data with each other. Like, you get the opportunity to leverage that **** if you're smart and you understand how the platforms work.
+
+Okay? Remember what I said. In real time, anything that they do off of the platform or on the platform is tracked and updated on their profiles. And then if there's an ad that specifically speaks to, like, the things they do, okay, they can also have a hook for the things they do.
+
+We have to speak directly to these things. I'll give you an example, okay, for something like literally super recent that I've seen a few smart people leverage. Just like two, three months ago, cryptocurrency going off the ******* chain, okay, and getting wildly popular again. Okay?
+
+And everybody starts putting a little bit of attention into it here and there, and you start to see people specifically once the Bitcoin run caps out, they call it alt season where everybody starts to participate in all the meme coins this specific go around. And people are actively transacting on platforms like just name an exchange, right? Like Coinbase, Binance, all the ******* infinite ones there are. Okay, ask yourself a simple question.
+
+If they have fifty two thousand data points on average per user and banks and social platforms share their transactional details and updating information in real time with each other to get ad profiles as accurate as possible, Do you think that somebody buying a meme coin is in real time shared to the ad channel as a transaction that somebody just made? Put a one in the chat if you agree, put a two in the chat if you disagree and you do not think that it's shared. One if you think it's shared, Two if you think it is not shared. Do you think that if somebody goes and buys a meme coin that it's shared to the ad channel in real time?
+
+One if you agree. Two if you disagree. Put it in the chat. I'll wait for your answers.
+
+Bunch of ones so far. Yeah, good. And listen, for the most part, pretty much you're all right. Okay?
+
+So if I made an ad that specifically set just as simple as it is, okay? Like my opening hook was something along the lines of, man, I can't believe you're still out here buying meme coins, banking your entire net worth on the fact that that's gonna be what makes the financial change in your life. That's what you're riding on. How contextual is that to the person who literally just bought a meme coin as an example of an opening hook?
+
+Just real quick, whatever the **** I pitch after that. If my ad literally starts with something highly invasive that they literally just did that would contextually be relevant, that the platform they bought it on is gonna share with the ad channel anyway. And I literally started off my ad hook with, I can't believe you just bought another meme coin. You're still out here banking your entire net worth on what?
+
+Pepe coin? Fart coin? That's what you're thinking you're going to get rich from? It's like, okay, again, if I start off an ad, and this is the main thing I want you guys to understand the whole point of hooks is, all hooks come down to context.
+
+Okay? We want relatability. We want to feel like we are in real time talking to them. Okay?
+
+We want real time context. We do not want something that feels like it's something they used to do. We do not want something that feels like it's old. We don't even want something that necessarily feels like it was a week or two ago.
+
+This is what is different about real life right now. Social platforms, they're constantly serving things. You have a couple trillion dollar companies that you can either play into what they provide us the opportunity to do as advertisers, or you can just be old school, outdated, and essentially just driving and inflating your costs up because you're not leveraging what's available to you from these channels. They serve things to people that they are in real time right now interested in.
+
+Reflect with me real quick. You're on TikTok. You're scrolling through the news feed. I saw this guy the other day.
+
+His whole set of videos was about going to this Asian market and just buying random foods, air frying them, and then raiding them. And it was ******* comical. It was hilarious. He got something called sea squirt and a bunch of other random **** I've never heard of.
+
+And he just tries it out. I watched the full like two something minute video. What do you think the videos are that I see next in my For You page? Okay?
+
+The next video was probably a TikTok shop post, an ad or somebody on live. But then the literal video right after that from a guy I've never seen before, all of a sudden gets served to me again with another Asian market haul, where he is demonstrating another set of nasty **** that he bought from the Asian market that he's going to air fry and try next. That's how fast TikTok as an ad platform, as an example, says, oh, this guy's now interested in Asian market food halls, let's make sure we ******* load up his news feed for the next couple scrolls with more of that content. How many of you have seen that exact thing happen on other channels like Facebook, Instagram, YouTube, TikTok, any platform you can sit there and scroll on and watch videos?
+
+If I go on YouTube during my lunchtime and I watch an episode of Shark Tank, what videos get suggested to me to watch next? Some ******* rap videos from the early 2000s? No, I get served with more Shark Tank videos right after that. Why?
+
+Because we are real time contextual in modern day advertising. On these modern day social media platforms, we are as real time as it gets. So hear me out. If I, on my Instagram feed as an example let me show you some examples so you could see what I'm talking about in real time.
+
+If I'm in my news feed, okay, and I'm just sitting there scrolling, And all buy specifically, or I should say all I follow on Instagram is, first of all, cars, houses, yachts, watches. So cars, yachts, watches, watches, Brandon Carter, because I tag Brandon and I go to Brandon's house and I talk to Brandon all the time. Watches, cars, cars. Okay, look, boom, first ad.
+
+Okay? Now this has literally nothing to do with any of those specific things, does it? There's been no cars, there's been no watches, there's been no yachts. As a matter of fact, all this guy is specifically talking about is random interests that I have that relate to marketing.
+
+So let's continue. Again, cars. In this case, have art. I have bought about thirty thousand dollars of art.
+
+We have Inner Circle member Jordan here. Cars, Circle oh I'm sorry, this is Jeremy Minor. I just went to dinner with Jeremy the other day. So notice this too.
+
+It's like the other things I'm being served are people that I'm talking to in real time. People that I'm literally in the most recent three days have seen and been with in real time. Houses, cars, watches, cars, cars, client Cody Sanchez, cars. This is James.
+
+Congratulations to James, by the way, and his team for hitting a million dollars a month last month. Inner Circle member James and a client. Cars. Cars.
+
+I have three wiener dogs. Cars. Cars. Again, Jeremy Minor just went to dinner with him.
+
+Watches. This guy stole my Louis Vuitton profile and merged it with his so he can get the Louis Vuitton shoes. His name's also Jeremy Haynes. I had a call with him and told him to never ******* do that again with any other store.
+
+He lives in Atlanta. He's an Atlanta scammer. Anyway, watches, James, cars. You see what I mean?
+
+So it's like the platform served me stuff that I give a **** about in real time. Okay? Because literally, that's all anything that I ever look at is on Instagram is the people that I talk to. Okay, you guys that I follow on these platforms.
+
+And if you look at my Explore feed, I never looked at the Explore feed on desktop, but here you go. Wiener dogs, cars, copycat, copy and paste personal brand, watches, cars. My buddy Ryan sends me stupid ******* videos sometimes. So honestly, I assume that that's something like that.
+
+Watches, watches, yachts, cars, wiener dogs, yachts, watches, cars, wiener dogs, watches, cars, watches, watches, cars, watch. You see what I mean? It's all the same, okay? Now on TikTok, my behavior is radically different.
+
+On TikTok, I watch more entertainment kind of videos and in some instances educational videos as well. My TikTok feed radically different. I use the platforms completely separately, vice versa for YouTube, vice versa for Facebook. Facebook, I only get served with content from buy and sell groups, because that's generally where I do a lot of my buying and selling for things, mainly just buying.
+
+I should probably start doing more selling. Anyway, I digress. Now here's the thing that I really want to emphasize. So when you guys think back to Tai Lopez, twenty seventeen, twenty eighteen Tai Lopez, and you think with what specifically was Tai Lopez doing best in twenty seventeen and twenty eighteen when he's making ten plus million dollars a month with his coaching program for the SMMA?
+
+Well, Tai was constantly using three main environments, okay, that related most to people like me. Okay? He was, first of all, he had five cars. If you guys remember these videos, Ty would stand in front of the cars and just spray them with the, there was like that, I don't know what it was.
+
+What do you call that thing? Pressure washer. Was like a pressure washer with soap attached to it, and he would just spray all the Supercars in the front yard. That was one of his most constant themes for an environment of ads.
+
+He had the house, he had that house that was about eighty five gs's a month in Beverly Hills there on Redford, and he would just again, when you're looking at houses all day, when you're looking at cars all day, Ty could talk about anything else. But because in the environment, he's leveraging things that people are getting served to. You saw my feed there. Okay?
+
+How integrated would a Tai Lopez ad about something to do with making money where he's wearing a nice watch, has his cars there and or his house, how integrated would that be and relatable would that be to me in real time getting served an ad like that? Versus think about that Sabri Subri ad that we watched. How foreign and benign and out of place did that ad look comparatively to the rest of my entire feed? Okay?
+
+We have to understand that what we are creating as ads, ideally, besides what we say, environmentally fits in to the news feed that people we are targeting are actively consuming, okay? We want to make sure that it doesn't look too foreign. That's one of the biggest things that makes direct response ads fail. So when you go to the Facebook ad library, which surprisingly some of you guys don't know about by the way, but I digress.
+
+I mean, for the most part, guys know about it. You just go to Google Facebook ad library, come here, select all ads in the location of the country you wanna target, and then you can type in whatever you want. In this case, I'll type in Tai Lopez. We'll click on his page, and it'll bring up all the ads that Tai Lopez is running and that in some instances that he's also historically run.
+
+By the way, guys like Tai are great to look at because again, Tai doing ten million dollars a month. Okay? Think about this. This is very important to understand.
+
+Look how many different ads Ty actively tests at one time. Just sit here and and and and look real fast. Okay? Now look at all the environments.
+
+So this one is in the house. It's a vertical video. This one is a is a landscape video. In the house, different angle of the house.
+
+Coming up from the garage. This house has a twenty car garage. Hold on. A put it in.
+
+Why would Ty waste the initial hook on saying this right here? Coming up from the garage. This house has a twenty car garage. Coming up from the garage.
+
+This house has a twenty car garage. Somebody unmute yourself and based on the logic I just articulated to you, tell me why would Ty in the first seconds of his ad talk about something like just coming up from the garage. This house has a twenty car garage. Why would he say that?
+
+Somebody unmute yourself. Tell me why. Resonate with probably young people that ******* like cars and aspire to be like that. Yeah.
+
+That's right. Anybody else have an angle? He's using the same phrase that he used in his in his OG ad, like, ten years ago, and everyone still knows that ad from ten years ago. So it creates affinity, which is emotional manipulator.
+
+Yeah. That's fair too. Anybody else? Yeah. I mean, look. Those are both great angles. But on top of that, what's Ty doing?
+
+Ty's immediate again, guys, car, car, watch, car, house, yacht. Ty Lopez ad, just walking out of my twenty car garage here. This house has a twenty car garage. It's like, again, most of peep most people think that the initial hook is to like, the the most novice people ever immediately start ads with something like, you make this much or you're doing this or this is who you are.
+
+It's better to just immediately relate to some type of characteristic identity layer or some type of just raw, broad interest that the people you're trying to talk to relate to most. Like there was a guy the other day that's in this group that's running ads for somebody right now. I think it's Bar Gob's client, where Bar Gob's client's doing something about job stacking. And at the beginning of every single ad, the guy says the same ****.
+
+Hey, if you work a job and you make more than a hundred thousand dollars a year, it's like people are ******* scrolling right past that ****. In comparison, imagine somebody said, man, you're still in that job and not getting paid nearly what you want to make. It's like, dude, that's much more relatable right away. I don't necessarily need to say, hey, you make one hundred thousand dollars a year and you're working a job.
+
+It's like those way too surface level. They come off to the human mind as a red flag. They create a barrier immediately. It's much better to dig into the circumstance.
+
+You've got to describe the circumstances of an individual. These are generally far better ways to start an ad comparatively, but we'll get into that more here shortly. I'm back in Beverly Hills, right here in my living room of my house. I'm back here in Beverly Hills, right in the living room of my house.
+
+Can't just grow business off referrals. You can't just grow business off posting to Instagram and hoping for organic content. See like why doesn't Tai Lopez, a guy who made ten million dollars a month start off his ads with hey so you're an agency owner and you're still only getting referrals. Business off referrals.
+
+You can't just grow a business off posting to Instagram and hoping for organic content, run paid ads. The bank. Video ads. If you're not running video ads and paid ads and you're an entrepreneur, what are you doing?
+
+What? Video ads, if you're not running, run ads, run ads, run ads. If you're a business owner, your income, I can bet one thing, it's gonna stop growing if you don't learn to run ads. Let me show you why some people call me the king of paid marketing.
+
+That's a little pattern interrupt right there. Switch from one view to another view. I'm back in the living room in Beverly Hills and I'm gonna show you how to spend money on ads and marketing. It's crazy that a lot of business owners I need a statue here.
+
+I just moved back into Beverly Hills. Savannah, you wanna stand there twenty four seven? You have a live human. You have to run paid ads.
+
+It's a total myth that you can just grow a business through referrals or One, two, three, four, five, six, seven, eight, nine, ten, eleven, twelve. These are twelve different opening hooks. That all pitch the exact same thing. Some of them are attention getters.
+
+Some of them are circumstantial. Some of them are interest related. Some of them are pain related. Some of them are calling out the and again this is really just a lot of pain stuff to be fair.
+
+Some of them are just calling out the pain or the circumstances or the conditions or again like the mindset. This is another great way to open a hook is by speaking directly to what the person's thinking about a particular thing and what way they're thinking about it. Every single one of these are pitching the exact same thing. You're a business owner, listen, it's crazy that business owners don't run paid ads.
+
+Savannah's over here editing a video. Video ads, if you're not running video ads and paid ads, you have to run paid ads. It's a total myth that you can, If you're a business owner, listen, it's crazy that business owners don't run paid ads. Run ads, run ads, run ads.
+
+If you're a business owner, your income, I can bet one thing. It's gonna stop growing. Same video, different captions. Let me show you why some people call me the king of paid marketing.
+
+Vertical versus landscape. Run ad. Run ad. Vertical versus landscape. You have to run paid ads.
+
+It's a total. Same thing, vertical versus landscape. So just an example of what I'm talking about, right? Let's get back to all the meat and potatoes here rather than just going into a bunch of examples.
+
+So again, the point I'm trying to emphasize is when you start off with hooks, okay, first of all, one of the best examples by the way is just go into the Facebook ad library and look up people who make an absolute metric fuckload of money from paid ads like Tai Lopez, and see how many different hooks. Okay? Remember I was talking about long versus short? Another example of this is pretty simple.
+
+It's landscape versus vertical. Okay? We don't necessarily just do one of these. We ideally do all of these.
+
+And we start off our ads with all kinds of different hooks, all kinds of different angles, all kinds of different ways to get people to come in and be responsive to what it is that we sell and what we have to offer. Okay? So when I create any kind of ad idea document, this is what I do. Okay?
+
+So first of all, this is for a guy named Jamil. Jamil has an offer for something called co living. Co living is where you take a house and instead of renting the house, you rent rooms. Instead of giving people a lease, you call it a housing club, and you call the things that like our living rooms and kitchens shared amenities.
+
+It nets on average like two to four k a month. It's really good cash flow. These are the documents that I type up and send to clients for what I want them to say inside of ads. Okay?
+
+Now in this case, this is all really big by the way because he literally used it kind of like a teleprompter. And I wanna be fair in saying a lot of the times when I type ad ideas, I'm not typing it in a way where I want them to say things like word for word. I'm giving them opportunities to kinda have some wiggle room in how they specifically articulate it. But in this case, like, client pretty much said it word for word.
+
+So okay. So the opening hook in this one. Looking to amplify your real estate income without adding new properties. K?
+
+If we go back to this doc, there's a lot of pain associated with adding a fuckload of new properties. It's complicated. Again, it can kinda be like the moving away hook. It gives opportunities for financial motives.
+
+There's some emotional drivers in there, but honestly, I mean, not much. And then things they do. They do real estate. Okay?
+
+Like I'm speaking directly to the person. I don't have to start off the ad by saying, do you already do real estate and you're looking to add new real estate income without adding new properties to your portfolio? It's like, I don't have to say that because the person I'm talking to here obviously already does real estate. So looking to amplify your real estate income without adding new properties, and I'm specifically focusing on the hooks here for these ads initially before I get into the meat and potatoes of the whole thing.
+
+K. Wanna provide affordable housing solutions while boosting your returns? Ever thought about multiplying your rental income from a single property? Tired of the unpredictability of short term rentals?
+
+Let me introduce you to coliving as a real estate investment. This one's kind of worked in here real quick. Hold on. There you go.
+
+Think managing multiple tenants is complicated. Seeking higher returns in your real estate investments? Can you make a positive impact while earning more? Is your current investment strategy delivering the returns you want?
+
+Curious about how co living transformed my investment success? These are opening hooks for a very simple real estate offer. Okay? And the point I'm trying to make is simple.
+
+Like, all I'm doing here without having to call out by the way, let me just give you some further details. The person who needs to buy this offer has to invest seventy thousand dollars minimum in order to get into the offer. Like, that's how much cash they need. They can do it through hard money lenders.
+
+They can do it through literally just having the cash. This company can technically provide them hard money lenders if they need it. We don't need to say all that right away. Because as an advertiser, it's also important to note, like, I talked to you guys about pixel conditioning all the ******* time.
+
+Okay? I will not let unqualified people report back to my pixel. Okay? I never will.
+
+So therefore, I don't have to do all that **** that sometimes I see you guys doing where you're like, hey. If you make a hundred thousand dollars, it's like what we talked about in the Message Mastery video the other day. I never ever will do callouts like that, because that's typically an indication that your pixel is getting trashed, unqualified turds that report back to it. I don't let those people hit my pixel, so I don't speak to those people.
+
+I speak to a general demographic. Let me just talk specifically on that when you look at each one of these. Looking to amplify your real estate income without adding new properties. The person I'm speaking to there is already doing real estate, already making income from real estate, already has properties, and I'm telling them, hey, do you want to amplify your real estate income without adding new properties?
+
+I'm speaking to that person already, but in a more sophisticated, indirect way. Want to provide affordable housing solutions while boosting your returns? So it's like okay, people who are in real estate, here's the real reason they want to provide affordable housing. They generally don't actually give a **** to have low income tenants because low income tenants are typically associated with low cash flow.
+
+The real reason that almost everybody in real estate does anything in affordable housing is for tax deductions. Okay? So this hook essentially speaks to the person who wants tax deductions but might not be doing affordable housing projects yet because they're afraid it's gonna **** their returns. So in this hook I'm specifically saying, hey, do you want tax deductions while also being able to make a fuckload of cash?
+
+That's what I'm really saying to the person who's already in real estate here by saying, hey, do you want to provide affordable housing solutions while boosting your returns? You get what I mean? I don't have to sound like Scrooge McDuck there and call all of that out in the beginning. Again, I'm speaking to the demographic I actually want to talk to.
+
+Ever thought about multiplying your rental income from a single property? I'm not talking to somebody who's not in real estate already. I'm not convincing somebody to ******* dish out seventy thousand dollars. The people who are already in real estate already dish out seventy thousand dollars.
+
+They're a higher probability to be an in market demographic, which we'll talk about here shortly. But to be clear, I'm speaking to the person that I want that is financially qualified that's going to relate, okay? They're going to contextually relate to what I'm communicating here. Okay let's continue on.
+
+So again, just to kind of go further into this, I've talked about this many times but I'll reiterate it again here. This is from Chet Holm's stadium selling book if you guys wanna read into it further, but it's pretty much as simple as this. At any given time, you down here pitching to people have about three to four percent of your total addressable market that's considered an in market demographic. Okay?
+
+In market demographics are who you want to ideally be communicating with the most. In my ads here, does it sound like I am trying to convince somebody to get into real estate? Or does it sound like I'm talking to somebody already in real estate to do it slightly differently? Who am I talking to?
+
+This demographic are the people that need convinced. To be fair, these people are still technically buyers, but they're gonna cost me more to convert. Okay? A needs convinced demographic, these ads that you see here would be like, hey, do you wanna get into real estate with one of the most profitable ways to do so?
+
+Like, that'd be a hook for an in market demographic. I don't want to communicate I'm sorry. That'd be a hook for the needs convinced demographic. I don't want to communicate to the needs convinced demographic first.
+
+I always, always, always wanna be communicating to the in market demographic. Okay? Generally, your in market demographic is the highest ROAS. It's the least costly to convert.
+
+Okay? And they're the most probable to buy. Like these are the people who just by default will have very high show rates to your calls, very high show rates to your webinars, very high and frequent response rates to your DM ads. Like they want to buy what you've got.
+
+They identify as buyers. Okay? They want it right now. Versus a needs convinced demographic. Like, I'll give you guys a perfect example.
+
+Throw a one in the chat if you're convinced that right now you need to hire an executive assistant. Throw a two in the chat if, you know, you could be convinced you need one, but you're not necessarily, like, hard pressed that you need one. But, like, you know, you'd be open to it if you heard the right reasons. Again, one, if you're like, dude, I need a ******* executive assistant like yesterday.
+
+Two, in the instance that you're like, you know, I think I can hear you out on why I might need one. Now look. Do you see what I'm saying? Literally just look in the chat real quick.
+
+Okay? One one two two two two one two two. You see how many more twos there are than ones? It's like it's gonna cost me more to convert the twos.
+
+It's gonna cost me less to just ******* clean up the ones and sell them a service that has an executive assistant available to them immediately. You see what I mean? If my ads just said, hey, need an executive assistant like yesterday? And then boom, I'm going to immediately transition to how my executive assistant service is the best.
+
+I'm going to ******* clean house. Versus if I say, are you kind of on the fence about needing an executive assistant? Let me give you some reasons it might be a good time to hire one. It's like that's speaking to the twos.
+
+You only speak to the needs convinced demographic when you have tapped out. You have hit the ceiling of the in market demographic comparatively. You always talk to the in market demographic first. At a later stage, you talk to the needs convinced demographic.
+
+So let me give you a good example of the differences. Jamil's ad that we just saw, that's the launch of his offer. I'm launching his ads this month. I'm never gonna go towards a demographic that I need to talk to that is in the needs convinced demographic when I'm launching an offer.
+
+One hundred percent of the time I'm gonna talk to the in market demographic. Now in this case, this is Cody Sanchez. So Cody Sanchez teaches people how to buy businesses. Okay?
+
+Now Cody has a million plus dollars a month that she already generates organically, and we've already got her to a million plus dollars a month from her paid ads. Okay? We've start to seen we we've start to witness ceilings. So you'll typically, at a certain point in any campaign, hit a wall where it just kinda plateaus, and there's just sure.
+
+I mean, to be fair, technically, there's still money up here, but it's less money. And it becomes more expensive, far more expensive to try to scale into that. Here is like this is where you have your highest ROAS. Okay?
+
+It's operating below this ceiling right here. Okay? Whereas above that ceiling, it's like this is where ROAS starts to go down dramatically if I continue to scale into that campaign. Our goal, like we've talked about on the video where we go through the spending ten thousand dollars a day, we've talked about this concept called foundational campaigns.
+
+Okay? Foundational campaigns are where you essentially are launching new campaigns with different conversion mechanisms, different hooks. Just to reiterate this briefly, in most instances, you have your majority hook. This is what converts the most people.
+
+So for Cody as an example, her majority hook is there's x amount of baby boomers that are retiring. They're gonna just literally shut down their businesses if nobody comes along and continues running them. They're also looking to retire. You have a lot of leverage right now with boomers to come in and work strategic seller financing and creative financing deals to continue running their businesses, take over the cash flow, give them a minority so they can retire off of that income and sustain a little bit of active income through retirement.
+
+And you're essentially gonna get a free business that you just get to take over because of how many boomers are retiring. That's a majority hook that she found worked extremely well. Me a favor, drop a one in the chat if you've seen that hook from Cody Sanchez. Drop a two in the chat if you have not.
+
+Nice. A little bit more than half of you guys, now about half. Okay. Majority hook is what lands the most.
+
+Then you have the second hook. Okay? Second hooks are still effective. A second hook would be rather than starting a business, let me tell you why you should buy a business instead.
+
+That hook crushes, but not nearly as much as the all these boomers are retiring hook. Okay? And then we go into some minority hooks. Okay?
+
+Minority hooks are these little smaller ones. Minority hooks could be individual reasons. As an example, she'll tell a story of a business owner who like, okay, hey, you go to your local coffee shop every single day and you spend money with them, and you're really skilled as a marketer, let me tell you how you could likely get equity in that business by helping them with marketing and scale it up and essentially earn your way in to becoming a business owner with them, from just having specific skills that can leverage you into the deal. Again, a smaller quantity of people are responsive to that comparatively to the quantity of people that are responsive to the boomer hook.
+
+The boomer hook is number one. In this case, we have that hook of creative financing, seller financing, then we have the hook of, like, earn your way in there with skills, you know, and then we just get into, like, some smaller and smaller hooks that resonate less and less and less. When you specifically so in this case, like let me give you a perspective real quick before I wrap up the point here and then we'll continue on. We also have our conversion mechanisms.
+
+Okay so for Cody as an example, we do two main conversion mechanisms. We do live webinars. We do VSL call funnels. Okay?
+
+And in addition to that, we do these little things we call them pop ups. They're essentially just smaller live webinars that are, like, very topic based. Live webinars, these are typically attached to, like, the two broader hooks. Okay?
+
+Same thing with VSLs. The pop ups, these are much more geared towards minority hooks comparatively. Okay? So, anyway, the point I'm trying to make, foundational campaigns.
+
+Okay? So as an example here, usually, you're gonna end up having, like, okay. This is a webinar campaign with hook number one. This is a webinar campaign with hook number two.
+
+This is a webinar campaign with my minority hooks. Okay. Then I just leave those in a pile, and I sustain their performance. Okay?
+
+From here, it's like, okay, well this is hook number one, but for the VSL. This is hook number two, but for the VSL. This is hook number three for the VSL. All of these are going to be my foundational campaigns that just sit there and print money.
+
+Okay? And again, they're all having maximized ROAS because we're not scaling them above the ceiling. Now just to wrap up my point I'm trying to make, when you look at these ads, these ads are specific to a needs convinced demographic. Why?
+
+Because I've run out of ways to further milk my in market customers. I've used all of my in market customer hooks. Okay? Now I have to do the same thing again, but for my needs convinced hooks.
+
+Okay? There's two different ways to think. I have my in market hooks. I have my in market conversion mechanisms.
+
+I have my needs convinced hooks. I have my needs convinced conversion mechanisms. They are completely different to think with. Okay?
+
+And the reason I bring this up, this dictates who and how we develop hooks for. Okay? So when we go back and we look at like Tai Lopez's ads, and we just sit there and we try to consider like, okay, well why the **** is he saying this random stuff? Why would he start an ad with, I just got out of my garage.
+
+This house has a twenty car garage. Who is that hook for? Is that for an in market demographic or a needs convinced demographic? Which one do you guys think?
+
+If it's for an in market demographic, put a five in the chat. If it's for a needs convinced demographic, put a six in the chat. If you think the hook of just got out of my garage, this house has a twenty car garage. Again, put a five if it's for an in market demographic, put a six if it's for a needs convinced demographic.
+
+But you guys are lighting it up with sixes. That's good to see. Hundred percent it's needs convinced. Somebody unmute yourself.
+
+Tell me why it's a needs convinced. Griffin, you put a six. Unmute yourself and tell us why you think it's a needs convinced demographic. It's a much broader topic versus all those other hooks were like, you need to run ads.
+
+This one was like cars, which is similar to his here in my garage ad from six years ago. Which was the broadest ad he's ever run-in history. Okay. Edward, unmute yourself.
+
+Tell me why Tai Lopez, when he starts off his ads that say, you need to run ads, like you're a business owner, you're not running ads, Who does that talk to specifically? Talking to a business owner that's not sure what they need to do for their next step. Simplify it down. In market, needs convinced.
+
+Needs convinced. Why do you think it's needs convinced? They're not sure whether or not they need to make the next move. Now listen to this, right?
+
+Okay, if technically to be fair, that hook could lean either way. So I don't technically agree or disagree with you. It could technically lean either way. It really depends on what he follows it up with, right?
+
+He could follow it up with something like, well, you need to be running ads and you've tried before and you failed. I know it's top of mind for you. You're trying to hire advertisers right now. You're trying to get started with this.
+
+That would then take it more towards the, okay, well they're in market and they're actively trying to do something about it. Versus if he starts it off with saying, business owners, you need to be running ads. Let me tell you why it makes sense to do it if you haven't already done it yet. And that would then lean it towards the needs convinced demographic comparatively.
+
+So again, what he follows up with there would definitely dictate which one it leans towards. But again, that could technically go either way, right? And guess what? It probably does go both ways.
+
+He probably leans towards the end market on a few of those hooks, and he probably leans towards needs convinced on using the exact same hook but with different reasons essentially that follow. So, okay, my point being, which demographic makes the most money? Which one is the easiest to convert? Generally, it's the in market demographic.
+
+But when you're Tai Lopez, okay, yes, if you got a new offer, could tap into the in market demographic straight away, but you quite rapidly, you move out of it, and then you have to start leveraging the needs convinced demographic. I just want you guys to really understand. When you come up with direct response ads I'm not harping on this for for any other reason than just as it's the most common mistake that loses people money and inflates costs and artificially lowers your returns is you speak to needs convinced demographics, and you're not actively thinking with who is my in market demographic, what are the hooks that resonate with those people most, you always start with the in market demographic.
+
+You do not want to be communicating towards needs convinced demographics until just like the Cody example I'm articulating to you, where you've maxed out the needs, you've maxed out the in market demographic. You've hit them with as many conversion mechanisms as you can. You've figured out the hooks. You've milked those hooks.
+
+You've reached a scale, by the way, that then kind of forces you to start communicating to the needs convinced crowd. And it still makes to communicate to that needs convinced crowd because, again, I can still make money off of them. It's just gonna be a lesser ROAS. That's all.
+
+You get what I mean? Okay, now here's the other creative thing that we can do, and this is also very important to understand. There's generally more than just one type of in market customer. Okay?
+
+Let's use Jamil's co living real estate investment as an example. Are the people that are already in real estate the only in market crowd that I could sell to? Think about that real quick. Are the only people that are probable to convert on an offer to start a real estate investment opportunity the people that are already in real estate?
+
+Is that really the only in market demographic I have to tap into there? No. I have plenty of others. Right?
+
+There's people right now that have a huge tax burden. Somebody guess my ******* monthly tax bill right now. I spend damn near ninety thousand dollars plus every month on taxes. You think that I don't want to throw at least a couple hundred grand at real estate to lower my ******* tax burden, I would I would jump.
+
+I would go so fast at that opportunity. And again, I'm in market, but I don't technically identify as a real estate investor. There's people right now that they look at guys like Tom Cruise, the section eight guy as an example, and they see his lifestyle and all that. And they're lot you know, again, they're not technically doing real estate already, but they see what real estate can do for somebody and they already have the thoughts in their head.
+
+Real estate can create millionaires. Real estate can create wealth. That person's in market for sure. They don't necessarily need convince, they're just looking for the right opportunity.
+
+You see what I mean? So my point being, take that circle of hooks that I talked about for in market demographics. I could technically in that example alone for that offer have three different variations of in market hooks for real estate investors, for people with a tax burden that know that real estate can get it down, and people who already are sold that real estate makes sense and are looking for which offer type makes the most sense for them. Are they looking for short term rentals, long term rentals, flips, land, commercial, Section eight, or co living?
+
+You see what I mean? I want to be very aware of my in market demographic, Okay? And I want to make sure that I exploit it to its fullest before I ever communicate beyond it. Okay?
+
+And I want to make sure, long story short, when I'm thinking with what my hooks are going to be, that that's the demographic I'm thinking with most. Does that make sense to everybody? Okay, so we always think with the in market demographic, we always think with the in market demographic, and that's what makes our hooks easy, that's the main point I'm trying to emphasize here by drilling this. Okay?
+
+That's what makes coming up with this **** so simple. It's it's it's a no brainer when I'm when I'm considering like, alright. Hook reasons call to action. Is it not?
+
+Like, if I'm just thinking, alright, the person that has the tax burden that wants to lower their tax bill through real estate, Just think with that person. Like you guys probably don't even have real estate offers. Just think about how easy it is to come up with a hook for like any one of these. Look, I know you're unhappy every time you stroke a check to Uncle Sam.
+
+Real estate can lower your tax burden. I can't imagine the look on your face every time you wire Uncle Sam money instead of getting your net worth increased, cash flow, and tax deductions from real estate instead. I can't believe you haven't taken the time yet to lower your tax bill by becoming a real estate professional. Let me show you some reasons why co living makes the most sense to get your tax bill.
+
+See what I mean? It's like I can just look at any one of these. You pay Uncle Sam how much every month? You know real estate can reduce that.
+
+Right? Okay. Let's think with anyone. Somebody just unmute yourself. Tell me about your offer. Can you hear me?
+
+Yeah. So offers for a three day event in Scottsdale for seven to nine figure entrepreneurs to come and then get introduced to potential clients, referral partners, and get feedback from experts that solve their problem that they're struggling with their biggest bottleneck in their business. We didn't describe anything about the person at all. Oh, I thought you're asking about the offer.
+
+The person is a is an entrepreneur, a business owner that's doing at least seven figures. So they're already making money, so they're looking for ways to scale. And this is getting them to come to events where they can get that feedback that clients and referral partners. Who who speaks at the events?
+
+We bring in certain experts based around the help that they need. So different nine figure founders, whether it's for different bottlenecks that they're facing in their business. Are there people there of a specific like, are they hippies? Are they regular entrepreneurs?
+
+Are they like cold plunge entrepreneurs? Are they like They're founders in digital marketing, real estate. This was for that offer we were showing you where they're more conscious aware, so they want help in scaling their business, their health, their wealth, and their relationships. Rip a few hooks for me real quick that you think are in market demographics based on what you see on the screen.
+
+No. I need to think that's there. I'm not quite sure off the top of my head. You have to answer it off the top of your head.
+
+Rip a few right now. So if you're if you're working If we got you to the revenue may last oh, ****. This is yeah. This is So I mean, think of the person.
+
+The person who's in market. So again, really just consider this, right? An in market customer would be somebody who is looking for an event that they want to go to. Just based on what you described as an example, they want to network with other people.
+
+They probably think with other people can help solve my problems. Okay? That's why I want to go to an event. Maybe the event is at a destination.
+
+I don't know where it is. I don't think you said where it is, but maybe it's not that they want don't think people really give a **** to go to Scottsdale, so you probably don't want to as a destination. But either way, story short, it's like okay, so somebody who wants to go to an event and somebody who wants to go in network and somebody who wants to that's the way they want to essentially solve the problems that they've got right now. That's how they want to learn to solve it.
+
+Pick a hook, communicate to the person. They want to do it. They wanna go to the event. Rip one off right now.
+
+If you're looking to 5X your business in twenty twenty five, the easiest way is to be in a room full of You say, don't like reiterate things to them, literally just talk to them. Just be like, you're looking for a great event to go to that has awesome people that are gonna be able to help solve your problems, scale your business, put you in front of experts that would cost you tens of thousands of dollars to hire individually, all in one great place where there's great food, great location, great networking. Let me tell you about whatever the name of the event is. Know?
+
+Like, to the person. Try it again. I'm sorry. I'm drawing blank, but that was helpful.
+
+Alright. Pick somebody else. Somebody else unmute yourself. Tell us about your offer. Yeah. So, our offer is helping people start an online, PDF business.
+
+So essentially some digital products. So the main hook we kind of been going for that's been working well is the end market of people trying physical product drop shipping, which obviously comes with a lot of headaches, supply delays and stuff. So the hook we use, and it's currently still working really well is are you tired of getting a bunch of emails from angry customers asking for refunds because the product's taking too long to arrive? We solved this with selling digital products.
+
+Here's how. So your in market demographic that you've picked is somebody who does physical products instead of digital products. Right? Yeah.
+
+Okay. Good. How's the hook working for you? What's your real edge? Really well. So we've just launched the call funnel, but on the low ticket funnel, it's around three x spending around, like, two k there.
+
+Nice. Cool. Okay. Sweet. If you had to come up with another hook for that demographic based on what we've talked about today, what would you do?
+
+So I'm currently building out like the contextual stuff like we're talking about on the first call where we had like different landing pages for each one. Another big one that we see coming through is like Amazon FBA. So it's similar, but with that is upfront cost. Amazon FBA, you obviously have to buy a bunch of products upfront, whereas this is digital.
+
+You don't. Ripple hook for me. Okay. What do you got? Okay. Have you been burned by Amazon recently, from taking the first spot on your listing after spending ten ks plus on product inventory, this is one exact problem that you don't have with a digital product business.
+
+Let me show you how this works. Yeah, it's not bad. I'd say that'd be an emotional driver one. Come up with another one.
+
+That was a good moving away from X and moving towards this, and you also leverage some emotional drivers there. But don't feel any pressure, just think with the person. I will say this, you've done good so far in articulating the different types of in market demographics that you have, which is a really strong place to start. Remember, that's where everything starts.
+
+It all starts with an in market demographic. Try to be really clear on that person. What specifically are they going through? What are they pissed off about?
+
+What are they happy with? What would they rather have? What's right now? Rip another one.
+
+Did you initially try drop shipping because you wanted to spend more time with your family, but then you've realized after doing so, you you're tied to issues such as and then it'd be like customer complaints. Now what if you simplified that down? What if you had to say it in, like, as few words as possible? I'll give you an example.
+
+Pretty much everything you just said is drop shipping sucks. Right? Yeah. Okay, so this is the next thing that you guys have to be able to master, okay?
+
+You have to be able to say things just like Ty figured out. He said, business owners, why aren't you running ads? He didn't have to describe all this extra ****. He didn't tie in like, oh, you're not spending time with your family because you're not making money on ******* paid ads.
+
+It's just like, Business owners, why aren't you running paid ads yet? Business owners, you need to run paid ads. And he's just speaking to the in market demographics. We want to be short and direct.
+
+Okay? Let me give you guys some data here on why. Okay? If we go look in the handy dandy ads manager, okay, and I show you an example here of how retention looks on average ads.
+
+Okay? So first of all, let's refresh this. Okay. So we have two sets of ads here.
+
+We have a VSL campaign and we have a webinar campaign. Both of these sets of ads are running dynamic creative. This one in particular has four different ad videos that are currently running. We're getting a cost per qualified call of sixty one dollars and thirteen cents.
+
+Okay? If we drop this down to video engagement, okay, every single time that you look at ads, they're going to look damn near this exact way. Okay? One hundred and thirty two thousand people watched three seconds of it.
+
+By the way, if we just look at this, an impression to three seconds, that means, what is this, about a fourth of the amount of people that see the ad or even giving it the attention to three seconds. Okay? From there, we lose another third essentially that get to fifteen seconds. From there, the people that get to fifteen seconds, technically, we retain quite well after that.
+
+So once they get to about fifteen seconds in this case, these are actually really sticky ass. Forty six thousand, twenty eight thousand, nineteen thousand. Remember human behavior is really simple. People are going to drop off at the point that they feel, okay this is for me or this is not for me.
+
+Once somebody makes that decision, it's over with. Twenty four seconds, thirty five seconds, forty six seconds, fifty one seconds. Short, direct, to the point. Let's see what these are.
+
+When I bought my first laundromat, I was still working a nine to five on Wall Street, and most people thought I was crazy. Actually, I didn't really tell much of anybody, because who do you know who's doing really well in finance and also running a laundromat? But I understood something, I think they didn't, that you don't need industry experience to take over a successful business, and often the sexy things don't actually make you as much money. So the previous owner had spent years building systems, training staff, creating a stable business that was running, and he needed someone to carry on his legacy, and I needed something that was already built and cash flowing, so it was a perfect match.
+
+Now I help others make similar transitions, like moving from working for somebody else into business ownership. We've helped over three thousand people learn how to find the right business, connect with retiring owners, structure deals that work for them and the owners. I only like win wins. So if you wanna learn how you can own a business while keeping your day job, book a call with our team to start your journey.
+
+You can click this button and talk to my crew. Bang. It's a perfect transition to the flow. Okay?
+
+When you look at the flow of an ad outside of the opening hook, we obviously get to the meat and potatoes in the middle. That's where a majority of the action happens. Okay? And a majority of that action, when we get back up here to our flow, is the reasons.
+
+Okay? So when we look at hook and we officially transition to reasons. Okay? Reasons can also be story, but I just want to be fair in saying it's still reasons.
+
+You're just articulating more direct reasoning through a story instead, and then it ends with a final call to action. Okay? We already talked about hooks. The reasons and the story, there's a few things specifically here that I would like to bring your attention to.
+
+Number one, these should be, first of all, believable. Okay? We're trying to build trust more than anything else when we are going through reasons. We wanna make it sound like it's realistic.
+
+We wanna make it result based in most instances, and we wanna make sure the number one thing that most human beings operate with is a why. Did anybody see those crazy terror attacks that were just happening here in the United States? There was a ******* car bomb that went off in front of a Trump hotel in Vegas in a cyber truck. There was a guy who just had a crazy Islamic name that ended up having an ISIS flag drive through Bourbon Street in New Orleans, kill ten people.
+
+People for like twenty four hours before they revealed the guy was a part of ISIS, okay, a ******* terror organization, you know how freaked out people are before they have a reason about stuff? People demand reasons. We must have a reason that somebody did something. It just doesn't make sense.
+
+That's the first question people ask when you die. Why? What happened? What went on? It's a why.
+
+The reason slash the story in the middle are the why. That's the main thing. And when we explain and articulate like the hook, and then we go through these reasons, it's all really just geared towards this is why it makes sense. Here's the hook.
+
+Here's why it makes sense for me to do and for you to do too. We want to make sure that these are really like when you just look at each one of these individually, they're geared towards essentially building up to a big why. That's it. That's really all you're trying to do in the middle.
+
+Was a great product that I mean, I'm not necessarily advocating for the product itself when I say this to be fair because I don't ******* drink it, but regardless, who here has heard of this AG One company? They they're the ******* greens. They they sell the green stuff. You see all this ****?
+
+It's like why? Why the **** do people drink greens every day? It's not for some random oh I just do it to do it, you know. People do it because they want an outcome.
+
+People are focused on taking this every single day. Who here, to be clear, put a one in the chat if you take supplements every day. Put a two in the chat if you don't take a single supplement. Look at that right away.
+
+Bam, bam, bam, bam. Griffin takes no supplements. Griffin, get your blood work done. You and you too.
+
+Okay cool. Anyway, I don't want to pressure you into taking anything but most people on earth take supplements. And they take them for specific outcomes, they take them for specific reasons, okay? That's the whole point.
+
+That's why supplements are huge as a business model. When we look at the whys, okay, and that's really what we focus on and the reasons, All we're trying to give people are justifications to do or to not do something. Remember, moving towards, moving away. We're trying to endorse a way to think.
+
+We're trying to give people opportunities to think with, Okay? So it's a bunch of justifications. Again, it's really just reasons. We're trying to encourage action.
+
+So, Griffin, why have why has not a single supplement company yet been able to convince you that taking a supplement company that taking a supplement's worth it? Unmute yourself. Let the people know. I played college sports, and so I I think I have, like, high confidence that, you know, I can get stuff for my food.
+
+Maybe I just have, like, an overinflated confidence on health in general because of that. Have you ever seen a single ad that specifically talks to you and say, you can't get everything from food? No. Okay.
+
+Great. You think you're in the minority or a majority, and maybe that's why you haven't heard it? I think I'm in the minority based on the chat. Right.
+
+So long story short, nobody's out there making ads for Griffin to convert him. Just to be clear, Chris, unmute yourself, what supplements you take and why? And by the way, if there's anything health sensitive, you know, don't feel like you need to tell me anything like that. I do a ton of vitamin d, some ashwagandha.
+
+I have How do take ashwagandha? Ashwagandha is more for being able to relax and focus, I think. I get a little high energy. You know?
+
+I just get a little too crazy. How and when did you start taking it? Like, at what stage in your life do you start taking ashwagandha? Man, that was probably about two years ago I started taking Do you remember what sold you on it?
+
+Actually, was kind of like a referral. My cousin took it and he said, hey, this has been helping me and said, yeah, I'm going to start giving it a shot. What were the reasons that he gave you? He gave me the reasons that he's like, hey, man.
+
+This helps me calm down and focus. And I said, I need I need some of that. What was the call to action? Where did he tell you to go buy it?
+
+He said, hey. Yep. Amazon. Check it out on Amazon. I said, alright. I'll do that.
+
+Thank thank you very much. Let's see. Christian, unmute yourself. What supplements you take? Yeah. I actually just started just started Brian Johnson's.
+
+I don't know if you know who he is. I I assume you do. I just started his pros and him. Forever.
+
+Yeah. The guy that wants to live forever. I I just started it a few months ago. I like his marketing in terms of how he plans to bring longevity for everyone and it's one full complete package.
+
+Which supplements from him did you start taking? It's full package. So it's vitamins, like a daily vitamin. You get the protein.
+
+You get a nighttime protein pudding as well. I actually don't know all of the stuff within it. What were the reasons that you bought it? Yeah.
+
+I liked his marketing scheme. I thought that his marketing in terms of actually sharing his blood work and how the blood work works for him was a direct correlation with how I should see the improvements of my blood work that I take. Well, what does blood work mean? Like, why care about your blood work?
+
+It's longevity. It's overall health. So it depends on what specifically in your blood work you're trying to improve. But if you can improve your overall blood work, you'll live better.
+
+You'll have an active life. You'll feel better each day. Brain fog goes away. Live longer, live better.
+
+Did you struggle with any of that or are you just trying to avoid that? Struggled a little bit a little bit of brain fog. So hoping to clear that up and honestly getting this, I think the sunshine in Miami feels good too. What's Brian's consistent hook that he uses to rope people in and then just all the reasons?
+
+Brian consistently says the hook mainly is, look, I'm trying to live forever. Another very common hook that Brian uses is, I'm the most tested man on earth. Brian's other hooks are I spend two million dollars a year on testing and monitoring and measuring my body. I'm the most measured person on earth, these are all hooks.
+
+And then all these reasons to be clear become, look, I take XYZ because it does XYZ for me. Don't do this, I do this because XYZ result. I do this, I do this. And again, it's just all justifications, reasons, whys, and again results on top of that.
+
+Notice everything that Christian just said as an example. He mentioned at first blood work, which is a result comparatively to the blood works of before and afters. All the different measurements that Brian consistently puts out are really just results before and afters. They're all realistic.
+
+I mean, to be fair, you can see what the guy does or doesn't do. Christian, I bet you don't do everything Brian does, do you? I bet there's many things that he does that you choose not to do, Yeah. There's probably a lot like spending two million a year on testing.
+
+I noticed you're in the sun right now. What's Brian not do? Doesn't get any sunshine. You disagree with the the being in the sun, don't you?
+
+I do. See? So not every reason that Brian sits there and articulates lands with Christian. It's very specific reasons that land with Christian.
+
+So after we open up with our hook, we have a few different opportunities to pepper in motives and justifications and it doesn't all have to be central around one main thing. This is what's most important to understand about this section. Ideally, all of this that you see here, there's several peppered into your ad hook. Okay?
+
+Right after your ad hook, you don't wanna just have a single reason. You wanna have a set of all of this or some of this, to be fair. We're pick between a few of these things. So it's like for Brian Johnson took as an example, let's just use the live forever.
+
+My name is Brian Johnson, I'm trying to live forever, I'm one of the most measured human beings on planet earth. Look, at the end of the day, I believe that in our current, dude, it's twenty twenty five, they used to make sci fi movies about this year. I think that with where medical technology is and where we are as a species, that it's time that somebody like me exists and tries to push human boundaries, push longevity forward. There's a graph that Brian could show of the United States life expectancy rate flatlining and declining.
+
+And that would also demonstrate why this initiative that he's taking on matters. And then he could go into details, which he does all the time by the way, of how ****** the food supply chain is and how he has taken it into his own hands to go out there and source and find the best quality olive oil, chocolate, blueberries, ******* all this random **** that he sells. And then he can talk as well about justifications, reasons, and whys for why you even take olive oil, chocolate, blueberries, greens, all these supplements that the guy takes. And then at the end of the day, all you have to do is call to action and say, I made it really easy for you by the way.
+
+I spend all this money on myself to try to create a blueprint for other people on earth to follow. That's my mission. If you're interested in any other products that I have, press the button below. I'd love for you to take a look.
+
+And they're actually really cheap and cost effective and supposedly some of the best sourced things that you can get. My point being, he doesn't just use like one thing. Okay? He literally almost every single time he talks, if you go watch any of that guy's content, peppers in several reasons, several motives, several drivers, and a lot of whys, constantly reiterating whys.
+
+He'd sound like a ******* vampire if he just said, yeah, never go in the sun. It's bad for you. Hey, will you guys all go in the sun? Have you died?
+
+No? You see, it's like you have to pepper in a bunch of whys in order to convince people to make radical change or just take any change for that matter. And the why has to resonate with the individual. If you fail in the middle part of the direct response ad and you lose a lot of people like again if we go back and we look and I want you to compare yourself to this, like you really should compare yourself to this, like these specific ads from Cody's, these are actually quite impressive.
+
+I don't want to toot my own horn here because I mean Cody filmed them. The initial drop off sucks. Honestly that's pretty usual too to be fair. You're not gonna get I'd be impressed if you showed me an ad where you reach more than twenty five percent of the people and they stick to three seconds.
+
+If that's the case, you know that you have a really strong hook. What really matters is that stickiness after the hook. So it's like, okay, we get fifty three thousand people to fifteen seconds and then we get forty six thousand people that watch to fifty percent. That's a really strong retention rate from fifteen seconds to halfway through the video.
+
+Sure, technically lose about half in the following fifteen seconds, but that's not necessarily bad. Because it's important to note, after somebody finds throughout your ad that it's for them or not for them, they leave. And they take the action or they just leave. That's how ads work.
+
+That's how anything works. That's why I always tell people, you're ******* insane if you think a hundred percent of people are ever gonna watch a hundred percent of your VSL. It's just not how human behavior works. It's not how we function.
+
+Soon as we deem that something is for us or not for us, we'll go take the action again or we'll leave, that's it. That's all it ever comes down to. That's the whole point of just chalking in a bunch of reasons and whys throughout the middle part of the ad. That's when we have the bulk of their attention after the hook and that's when we can really drive action before we get to the very end where we just make our final call to action.
+
+The final call to action at the end is always super simple. It's, hey, go do this now. Hey, if you're inspired or you wanna go do this, then this is what you gotta do next. You're just telling people literally what they have to go do, which can be as simple as press the button below if you want xyz.
+
+Press the button below so you can do xyz. Do this so you can get xyz. Really good statements for call to actions are typically so you can statements. Go take x action so you can get x y z result.
+
+Does that make sense? So as simple as direct response is, I know, look, just sitting here and talking about this for as long as we have at this point, it might seem like it's complex. It's not complex. Just to summarize everything that we just talked about, okay?
+
+Again, it's a hook, it's a bunch of reasons that are either told through a story or just directly, and then it ends with a call to action. That's all it comes down to at the end of the day. We can sit here and scientifically study all kinds of hooks. We could scientifically study all kinds of individual, add examples together and look at all the reasons that people look at.
+
+But here's the thing that I would encourage above all else, just to kind of summarize and wrap this up for us here. You got to go find people that are already rushing you in whatever it is that you specifically are advertising for or that you specifically have as an offer, and just go look at what they're doing. When you look at the Facebook ad library, one of the best parts about it is it shows how long people have been running those specific ads. So if we look up Ty's ads again, the newest ads are typically at the top.
+
+So Ty's been running these since literally today. These two specifically just turned on. These has been running since yesterday. So these are all top of the year ads.
+
+Now this one, he's been running since December fifth. These ones he's been running since late November. And it's important to note like you're gonna deal with ad fatigue. So if you're an advertiser that, you know, actually knows what you're doing, you might not have ads running for like months and months and months.
+
+Like in most instances, you're eventually gonna have to refresh your creatives. So even seeing an ad in this case that was running right before Black Friday, I mean, these are obviously pretty ******* strong ads if Ty hasn't swapped them out yet. Even though it doesn't seem like it's that long ago, I mean dude, this is a good bit of time. Like if we look up Cody's ads comparatively, I don't have a single ad for that girl that's been running besides content for longer than, you know, I think like this week.
+
+Almost everything's launched. This is all content stuff here. You see what I mean? So this is all HammerThem content that you see.
+
+Whereas these things that are for the direct response ads and keep in mind, by the way, we're running dynamic creative. That's why it says this ad has multiple versions. When you click, I love that people can't see every variation, but you can see all of the ad videos specifically that are paired with it. So if you see this, by the way, just pro tip where it says this ad has multiple variations, click on see ad details, and then you can click through all the different videos that are paired with that ad.
+
+I like that they updated that. That way you can actually see everything running on dynamic creative. It used to not be that way. Anyway, this is for a webinar, and then this is for the VSL.
+
+And literally these are the dates that I launched them. So again, these are getting really good results. These are getting really good costs. These will drive over a million dollars this month between the two of them.
+
+So just because they're new doesn't mean that they're not performing. Again, I just refreshed the creative. But again, you can see all this stuff from the Hammer them. That's what all that is, which is just content to be clear, in case somebody doesn't know what I'm talking about.
+
+Okay. So go look up competitors. Go look up people that are just doing good in different niches. Look up people who spend a fuckload of money on ads.
+
+There's always somebody that's spending a ton of money on ads. A good couple hundred thousand dollars a month, if somebody's putting up like half a million or a million dollars a month plus in ad spend, that's a great business to go look at to consider how they're following the formula for the three steps: hook, reasons, call to action hook, reasons, call to action. And it depends on what kind of business you are. Obviously most of you guys sitting here right now have some type of high ticket service or some type of high ticket product and you're the talking head for your businesses and you're gonna make video ads, go look at the big dogs.
+
+Go look at the big dogs, not necessarily exactly in your niche, but just like what we looked at with Ty And try to consider the editing style. Look at the differences between landscape, vertical, look at the differences between longer ones and shorter ones. Just look at how they start and some of the stupid **** they do. And also, take note on who they sell to.
+
+I'm going wrap it up with this, because I think there's also a huge point to consider. So I know inevitably one of you is going to go look up Alex or Mosey, okay? And if we do, we're going to see a bunch of stupid ******* ads where he's advertising for school as an example. The average person that uses school makes one thousand dollars and some change in a month.
+
+How many of you aspire to make an extra thirteen hundred dollars a month through using school? Who as a demographic identifies with that would make an actual change for them? His top, top cherry picked students and people that he can pull from are making fifty to sixty grand a month. I bet all of you here would literally cry if you made fifty thousand dollars a month.
+
+Your life would be over. And my point is, he's selling to the general public. You sell to rich people, do not use ads and model ads that are for the general public. That's a critical differentiation that you must make.
+
+The pricing of their product, what specifically they're selling, and who they are selling to have to be factored in when you're looking at inspiration. So if we go look up Hermoji real quick, emphasize my point. By the way, all Cody Sanchez's ads her products are a minimum of ten ks and we just rolled out a thirty five thousand dollars offer. Okay?
+
+Ty's ads right now are not low ticket. He's actually fully leaning into high ticket for one of the first times ever. Okay? When we look up how the **** do you spell that guy's last name?
+
+Yeah there you go. Okay. So when we look up where Mosey ads and he does these school videos, okay? Let's see if we can find one of the video ads.
+
+What page what page is this ******* dude running these things from? They're like they're like tweaker ads. Like, they they look they look comical. Maybe if I just type in school, can bring them up.
+
+It's like him, like, riding a horse, popping out of a dumpster. Like, they rotate every, like, three seconds, you know? Like, it's as if your brain is just fried and you have the shortest attention span ever and, like, that's specifically the set of ads that he's running for the school group. I saw one where he has seven people lined up and they're all holding a piece of paper with how much they made.
+
+And he's like, this person made this, this person made this, this person made this, this person made this. And then he pops out of a box with a bunch of little Styrofoam peanuts and is like, our average student though only makes like thirteen hundred dollars a month. And then the scene changes again. He speaks for like two to three seconds at a time and then the scene changes.
+
+That's for the general public. Think about this, you've been able to endure now for like an hour and a half sitting here paying attention to **** that gets you richer. Rich people are different, they can endure a little longer and they don't like the ******* rapid cuts like that. It's again a different style depending on who you're selling to.
+
+So keep that in mind as well. To be fair, if you do sell to the general public, then quicker cuts, like we call it TikTok style editing, can be great for you to convert at a higher rate than you would if you're selling to rich people. Rich people will get so turned off if you do anything like that. One of my favorite examples is one of our clients that does some capital raises, a company called LuxLocker.
+
+And LuxLocker runs ads that look like this. Okay? So long story short, this is Pete. Pete's their CFO.
+
+Okay? First of all, just look at how Pete's dressed. This is exactly what everybody on ******* earth that raises capital looks like. Okay?
+
+This big money dress right here. Some of them wear full button down shirts and jackets and blazers and things like that, but this is very common. Are you an accredited investor seeking an investment opportunity? Lux Locker invites you to explore the investment in our new developments building premium large storage for boats, cars, RVs, outdoor vehicles, any household goods that you'd like to store in your own space.
+
+If you have between fifty thousand and nine hundred thousand and you're interested in this investment opportunity with Lux Locker, click the button below and fill out the form, and somebody from our team can schedule a time to have a conversation with you. Are you an accredited Dude, that's Rich People Ads one zero one right there. We got a guy who was a billionaire that sold a company to Barclays for one point six billion dollars from ads like this. So you don't have to do anything.
+
+You just stand there and under forty five seconds, you articulate the vision for whatever you're talking about. Be super direct. You don't do a bunch of crazy **** where you pop out of boxes with Styrofoam peanuts and running around with rapid cuts. Quite the opposite.
+
+You're just being direct, looking the part with a decent tonality. At LuxLocker, we're redefining the large storage industry. With our premium units that we developed at Lux Locker, we're excited with the massive growth opportunity ahead of us. Our units feature top tier premier amenities like climate control, access doors, automatic fourteen foot high doors, and many more.
+
+And with the success over the last ten years and a great track record, that's why we want you to be a part of this journey for our continued growth. If you have fifty thousand dollars to nine hundred thousand dollars when you're accredited investor and you're looking to participate in an investment with a forward looking company that's growing extremely fast, click the button below and fill out the form and somebody from our team will read. Bang. Versus again, like when we look at Cody's ad, same thing.
+
+Like we sell to rich people. We don't make rapid cuts. Just sit down and talk. Okay?
+
+Here's the one we watch. Here's another one. Here's a hot take. You don't need to be a business genius to own a profitable business.
+
+You just need to know how to spot the right opportunity and avoid looking at mistakes. Most people think their only path to entrepreneurship is grinding it out for years, building something from scratch. But I think there's a way smarter way. Smart buyers don't start from scratch.
+
+They take over businesses that are already Take a moment real quick. Like, she runs an education company. Look what's behind her. What do you guys associate chalkboards to?
+
+Education. Think that's not intentional? The hard part's been done for you. Would you better spend years figuring out how to make a startup work or step into a business that's finally making money.
+
+That's what I hope people do every day. We've turned business acquisition into a repeatable process that works even for first time buyers. I'm not talking about theory here. Our community is full of people who have zero business ownership experience before their first deal.
+
+So let us guide you through your- See what I mean? It's like, dog, just sit down, set a camera up, be direct. Again, what's behind her here? What do people associate with chalkboards?
+
+You know? Turns out if you hang out with people who have a lot more money, you're more likely to have more money. And if you hang out in a room where other people already have the life that you have, it turns out you're more likely to have that too. So we created something called the contrarian community.
+
+And this community is a place where have a crazy idea. Buying a business seems scary. It seems like putting a lot of money on the line, doing the hard thing is kind of scary. So I created a community where we have other people all buying businesses together.
+
+Turns out if you hang out with people who have a lot more money, you're more likely to add more. See what I mean? ******* love Cody. She does great.
+
+Okay. Now this one doesn't have a chalkboard or anything. Just some notes. She was just sitting at her desk in Austin.
+
+When I bought my first laundromat, was still working a nine to five on Wall Street. That's the one we watch. This is a different one. There is a massive opportunity coming as business owners retire at record rates.
+
+Baby boomers are currently the wealthiest generation on the planet and are expected to pass on roughly eighty three trillion to the next generations in the next, let's call it thirty five years. A lot of this wealth will be passed down through one thing, the sale of their businesses. This moment in time is your opportunity to take a piece of that trillion dollar pot and buy a business. So book a call, you can click the button below to learn how you can step into the shoes of a retiring owner, take over their cash flow, and help them turn ninety percent of their net worth that's in their business into an annuity in future retirement.
+
+There is a map. Bang. Okay, questions on any of this? Feel free to unmute yourself and ask away if you got anything.
+
+Yeah. I have one question about your landing page for the inner circle. So I know you talk about conditioning the pixel a lot and making sure they're financially qualified, but on your inner circle landing page, it goes right to collecting email and name. Yeah.
+
+We try to add friction to be clear because we don't want you guys to join in at the rate you do. That's why I keep increasing the price and trying to get you guys to stop ******* buying. So you do that and then it goes to a financial qualifier after that because I don't remember what the process was after that email and name. Yeah.
+
+Yeah. So we have we have a few financial qualifiers. So number one, we say are you making this minimum? Two, can you afford this current rate?
+
+Those are two of the qualifiers in the actual application itself. We don't even allow you to schedule a call again just to create additional friction. It's just a big friction funnel. That's an example of what you would do if you literally wanna slow down the quantity of people that are trying to join in.
+
+I like to actually attempt to create friction in that. Are you doing anything with those emails then? Or are you just No, literally don't do anything yet. No, again, it's it's I'm not exaggerating any my ****, it's truly just to create friction and try to get you guys to not buy at the rate you currently do.
+
+I I would I've just failed doing that to be clear. I continue to try to add new things and pull new levers to try to get it to slow down. A good example of that, we literally just raised the price January first, ******* four of you guys joined in immediately, you know? It just baffles me.
+
+The point I'm trying to make is very simple. Will continue pulling levers until I get dude, I'll add another five questions to the application tonight now that I got some free time, and I'll just try to get it to stop going so fast. I'll have to do Q2 Mastermind in an auditorium at this pace, you know what I mean? Not a good funnel to look at for a high quantity of people coming through, quite the opposite.
+
+That's active friction. Other questions? I run a funnel similar to the locks lock locker guy Lux Locker guy for my clients as well. Is that truly the best ad style, just having them sit down, record themselves, and talk about the opportunity, or is there other static and video kind of stuff that we do?
+
+No. Always videos. Always videos. They should look the part, sound the part, and and the offer the ad itself should really talk about vision when you're raising capital.
+
+So whenever you're talking about, first of all, typically proof cash on cash returns, talk to accredited investors, like definitely call out accredited investors, and then be very direct. Like, I've never seen a raising capital ad that's indirect work. It's always extremely direct like that. I'd encourage you to go look up again, there's two different LuxLocker pages.
+
+Look up the one that says LuxLocker like storage something, just more than the word LuxLocker. That's the one that we run the Raising Capital stuff from, you could watch all those. But, yeah, know that's ripped, dude. Okay.
+
+Awesome. Thank you so much. No problem. Other questions? When you're testing on Dynamic Creative, do you still do a small testing budget of like a hundred dollars, or do raise it up since there's so many variables going into it?
+
+Generally, we run a test budget of like three hundred to five hundred a day and Okay. I I just wanna be fair in saying like respective to your budget, like, yeah, dude, one hundred a day would be the minimum we'd run it at. I'd I'd I'd still have to be running at it a hundred bucks a day if if the client was limited on budget or if it was just like a fringe test or something like that. Yeah, I'm okay with it.
+
+Other questions? Hey man, you know how you said that Cody's refreshing her ads sort of every single week and generally every like three to four weeks. Yeah. And then whereas Ty's been able to sort of run ads for months.
+
+Is that often just offer related or is it more down to the quality of the ad? A few things. So Ty's ads he really strives for a really high click through rate and Ty will run something a little longer than what it generally should be run. I press Ty many times on allowing me to refresh ad creatives far more frequently than what we otherwise do or just telling them to do it.
+
+And he'll milk something a little longer. He doesn't necessarily believe in the frequency of ad fatigue happening as often as it actually does, he'll generally convince himself that ads have fluctuations in performance and he'd rather endure through the flux as if it's going to come back down. So sometimes he'll run ads that again like should have been swapped. There's a higher probability that an ad after it's had that result volume drop and cost per result increase, again like having fatigue and not crossing back the other way.
+
+That's why we always treat it like it's ad fatigue rather than just waiting for it to come back. But to be fair, I mean, that was a you know, that example specifically, like right before Black Friday, through Christmas, and then after Christmas, I mean, right now is when he would be seeing the cross come back into his favor. So, I mean, to give Ty credit, obviously, because he makes ******* infinitely more money than me. He's not wrong in that example.
+
+He just has a lot more money than us to endure through it. It's kind of like trading as an example, Ash. Sometimes I'm in the middle of a trade and I can only endure a fifty point loss before I have to cut it and just take the loss versus a guy who has ******* five billion dollars can hold that loss like thousands of points down and literally will not close it until it swings back in his direction. So it's not like I'm wrong, it's just I have less money and I can't hold the trade as long as what that other person could in comparison.
+
+So Ty has, again, infinitely more money than all of us. So he can hold through those periods of times longer than what almost everybody on this call could in comparison. So everybody on this call is better to treat it like it's ad fatigue to maximize your cost per result rather than just enduring through that window. Got it, cheers.
+
+Other questions? Anybody? Okay, cool. Yeah, just want to be very fair in saying you could also leverage ChatGPT, Claude to take everything that we just talked about and plug your offer details into it.
+
+We have AI developers on staff now, just like we did with the Hammer Them strategy the other day. Shout out to Jelani for creating that software for us. I'll try to create something for us that can help you guys spin up some direct response ad copy if you don't just know how to go into ChatGPT or Claude and prompt it to do what we just talked about to help you with ideation. I'd really encourage you to do that.
+
+I myself go in and do that quite frequently now where I'm interacting with these LLMs and developing hooks and developing the reasons in the middle, rather than just typing it. Find like you just sitting there looking at a blank piece of paper can be quite intimidating for anybody no matter how good you are. It's good nowadays especially to leverage all these softwares that are available to us to just make this all easier. Don't feel intimidated by it, know.
+
+Go and interact with these different AIs and prompt them to help you create hooks, reasons, and call to actions that will work for your specific niche. Look up competitors. Try to make it easy for yourself. Don't copy stuff to the T.
+
+But again, there's plenty of inspiration out there from people that are already spending what you make in a year on ad spend. So feel like you need to go at it alone or reinvent the wheel, and try to practice too. One thing I love with my education company here is I can ask any one of you what your offer is and I can just start ******* ripping off ideas for what you should be saying and I've gotten really good at that over the years because I have an education company agency and clients and we do this stuff all the time. So if you can't just go as fast as what you see somebody like me do, just understand I've had a decade of experience doing it and that amplifies every year as we continue to help more people at larger scales.
+
+So practice it, just don't feel like you need to be perfect. Leverage softwares that you've got to make it easier. Go look at the Facebook ad libraries and AdSpy tools to find things that make it easier as well and go out there and make some ads. And always test.
+
+Don't feel stuck on one thing. Out of all the lessons that we talked about I really want to reiterate, I think that the in market demographic is like the number one thing to think with above damn near all else to make all the other things that we talked about easier too. Does that make sense? Thank you.
+
+Do me a favor, drop one in the chat if you found today's call valuable, and unmute yourself if you have other questions before we go. I appreciate you guys being here. I hope this was helpful for you. Excuse me for the rather long class.
+
+You know, this is a broad topic, and I wanna make sure that we covered a lot. Hey, Jeremy. I just had a quick call regarding this digital product thing. So obviously, talking about, like, looking the part and selling the part.
+
+So I have this, like, weird thing I'm thinking. Right? So I don't wanna go after, like, broke dropshippers that I've just, like, maybe started the first or, like, two weeks ago. Right?
+
+So that's kinda who wants to deter. The general look of a drop shipping guru will be someone in front of like a rental or whatever it may be. How would you say for me? Like, what would you recommend in terms of looking about?
+
+Yeah. So your your work environment will probably be a great place for you to shoot these ads from, especially since you're talking about selling digital products. That's, like, a good example, Ewan. Like, look at the environment I'm in right now.
+
+This is where I work. It's my desk. This is where I make my Internet money from. Does it look like where a poor person would work?
+
+No. You know what I mean? It's like this would be a great environment to shoot to relate to other people that make good money. Look at Edward's setup.
+
+Edward makes a fuckload more money than you, Ewan. Look at the difference in his setup, my setup, your setup, other people's setups. It's like just your setup can indicate status and financial where you're at in the ladder of things. The point I'm trying to make is really simple.
+
+You wanna be in a position where the environment is not overdone, but you pick something that resonates with people that are at or above the level or a little bit below the level that you want to speak to most or aspire to that level. That's the other way to look at it. The other main thing is just disqualifiers through the funnel. You don't have to worry about broke people coming through the funnel if you just actively deter them hitting the pixel at all.
+
+Remember pixel conditioning is a big part of who your ads go after next. So if you find yourself constantly getting brokies through the funnel, it's because you're constantly allowing them to go back to the pixel. You need to add brokie bait questions into what you do. Go and look at the there's a weekly group call we did on application questions, and in that video specifically I talk about Brokebate and adding a question to we talked about this in the pixel conditioning video on YouTube as well.
+
+Just a simple opt in form can have a question with it that routes people to a confirmation page that does not send that person back based on how they answered the question. I think that has more to do with the pixel than it does in most instances with how you present yourself in ads and things like that. Does sense? Yeah, it makes sense.
+
+Yeah. So I've got the second part. I've got that type form. Yeah, it could be very you were like you're already doing a three X right now, you know, like I'm sure you like to concern you're doing the wrong thing, you know, like you're you're doing all right.
+
+Yeah. I would just keep that up. I mean, keep in mind, you know, trying drop shipping aren't, like, balling out of ******* control. You know?
+
+It's like they're just pretty usual people. You know? You just look like a normal guy. You'll probably be fine.
+
+You know? Don't overdo it. You know? Don't go stand in front of Lambos or something.
+
+You know what I mean? Just film smads in an office. Alright. So test. Alright. Cool.
+
+Anybody got anything else? Yeah. I'm curious about we're talking about, like, pixel protection. Right? And one of the main ways I've been able to bring in some qualified leads is through the lead form.
+
+I shared that they were doing SMS verification now on some of the lead forms. I think you just have to have, like, enough spend or the accounts to be seasoned so much. But is that sufficient, quote unquote, brokibate to kind of protect the pixel or is it not sufficient? What are your thoughts?
+
+Brokibate's a conditional logic based question that routes the wrong people to a page that is not pixeled. Or if you're using a lead form as an example, soon as they answer the question a particular way, it denies them the ability to report back to the results column on Facebook by literally just kicking them out of the form. It's a conditional logic based financial qualifier question in most instances. Do you think the accredited investor question is sufficient in saying, hey.
+
+You generally not? We choose are you an accredited investor for raising capital? Then we also use the do you have this amount minimum? Because there's always a minimum that they want people to invest.
+
+When we ask what their range is, it's more like a range question. So do you have this amount to invest? Then the range is again fifty thousand or less. They're kicked out of the form seventy five thousand one hundred fifty the way up to the nine hundred in their case for the LuxLocker client.
+
+Okay. Okay. And back to the creative question real quick is you mentioned, hey, you know, getting them on video is one of the best ways. We still leverage a lot of static and videos that are, I guess, not so because a lot of times they won't don't wanna get on video.
+
+Is it still sufficient, or should I insist? Like, you gotta get on camera. This ain't gonna work. How successful are you at raising capital through what you're doing now?
+
+Not successful enough. And then I would encourage you do what makes more money then. I mean, I I I just don't take on clients that only wanna do images. We always like, if if they're if they're the wrong deal, we just don't even take them on because we know how much effective video ads are comparatively to images.
+
+Heard that. Appreciate you, Jeremy. Thanks. Yeah. No problem. Cool. Other questions? Alright, sweet. Let's go get some lunch.
+
+Talk soon, boys.

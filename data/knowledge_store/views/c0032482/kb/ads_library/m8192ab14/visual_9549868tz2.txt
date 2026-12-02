@@ -1,0 +1,39 @@
+Lesson: Creating Tag Manager Installing
+Category: other
+Duration: 3.02 minutes
+
+Summary
+A 3.02-minute Master Internet Marketing lesson, Creating Tag Manager Installing (awkward catalogue title). Google Tag Manager is a once-installed hub for site tags, used here for remarketing and tracking beyond a main tracker he will cover separately (speech: symposus). Create an account at tagmanager.google.com, name it after the store, set country, enter the URL without www or https, choose Web, then install: paste the head snippet as high in the head as possible and the noscript immediately after the opening body tag. On Shopify: Themes, three dots beside Customize, Edit code, theme.liquid, paste near the top and not inside another script, then Save. Verify with the Google Tag Assistant Chrome extension so the container ID matches. Demo store in the recording is Soundak / Soundak Instruments, a hearing-aids Shopify theme. Do not copy the snippet from the screenshot.
+
+On screen
+- 01:00: Official Install Google Tag Manager modal (head snippet as high in the head as possible, noscript after the opening body tag, optional test URL). Account sidebar shows Soundak Instr… Instructor inset lower right.
+- 01:25: Shopify Themes editor for the Soundak demo, headline Trusted Brand Name Hearing Aids Up To 70% Off Retail Prices.
+- 02:31: Live Soundak page with Google Tag Assistant Legacy: Result of Tag Analysis, 11 issues, 1 error, global site tag rows. A deprecation banner is also on screen.
+
+Do
+- Install GTM once (head plus noscript, or in Shopify theme.liquid near the top), then verify the container ID with Tag Assistant before you add remarketing or extra tags.
+
+Don't
+- Do not paste the snippet inside another script, and do not skip the Tag Assistant check.
+
+Visual-only (not in the spoken transcript)
+- Prefer 01:00 for the official install typography. Do not transcribe the JavaScript. Theme and Tag Assistant frames confirm the Soundak demo.
+
+Spoken outline
+- 00:00: Tag Manager is a once-installed hub for site tags, for remarketing and extra tracking.
+- 00:30: Create the account at tagmanager.google.com, name it, set country, URL without www or https, Web.
+- 01:00: Send the snippets to a developer, or paste them yourself: head as high as possible, noscript after body.
+- 01:20: On Shopify: Edit code, theme.liquid, paste near the top, Save, then confirm with Tag Assistant.
+
+Key frames
+- 00:00 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:19 (show)
+- 01:25 (show)
+- 01:35 (show)
+- 01:45 (show)
+- 02:05 (show)
+- 02:21 (show)
+- 02:31 (show)
+- 02:49 (show)

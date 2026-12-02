@@ -39,15 +39,41 @@ def legacy_reuse(limit=2):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--no-embed", action="store_true"); ap.add_argument("--why", default="manual"); a = ap.parse_args()
+    t0 = time.time()
     fd = kbstore.build_lock(config.DATA_DIR)
-    if fd is None: print(time.strftime("%F %T"), "kb_pack: another build holds the lock; exit"); return 0
-    t0 = time.time(); index._SIG["t"] = 0; sig = index.signature()
+    if fd is None:
+        # Do not treat a lock miss as success: ingest used to exit here and leave the live app on a stale index.
+        print(time.strftime("%F %T"), "kb_pack: another build holds the lock; waiting")
+        for i in range(60):
+            time.sleep(10)
+            index._SIG["t"] = 0
+            if kbstore.exists(config.DATA_DIR, index.signature()):
+                print(time.strftime("%F %T"), "kb_pack: current signature already packed while waiting")
+                return 0
+            fd = kbstore.build_lock(config.DATA_DIR)
+            if fd is not None:
+                break
+        else:
+            print(time.strftime("%F %T"), "kb_pack: timed out waiting for lock")
+            return 1
+    index._SIG["t"] = 0; sig = index.signature()
     print(time.strftime("%F %T"), f"kb_pack start sig={sig} why={a.why}")
-    if not kbstore.exists(config.DATA_DIR, sig):
-        ix = index._owner_index_heap(sig)
+    for attempt in (1, 2):
+        if kbstore.exists(config.DATA_DIR, sig):
+            break
+        try:
+            ix = index._owner_index_heap(sig)
+        except FileNotFoundError as e:
+            if attempt == 2:
+                raise
+            print(time.strftime("%F %T"), "kb_pack: missing file during build, retry once:", e)
+            time.sleep(2); index._SIG["t"] = 0; sig = index.signature()
+            print(time.strftime("%F %T"), f"kb_pack retry sig={sig} why={a.why}")
+            continue
         key = embeddings._key(ix.chunks)
         kbstore.write(ix, config.DATA_DIR, sig, emb_key=key); print(f"pack written: {len(ix.chunks)} chunks in {time.time()-t0:.0f}s")
         del ix; import gc; gc.collect()
+        break
     pk = kbstore.PackedIndex(kbstore.pack_dir(config.DATA_DIR, sig)); key = pk.emb_key
     out = embeddings.EMB_DIR / f"emb_{key}.npy"
     if a.no_embed or out.exists(): print("embeddings:", "skipped" if a.no_embed else "already built", out.name); return 0

@@ -1,0 +1,135 @@
+So you're building a chatbot, you're building automation, and you're not going to really
+want to talk to people after you're building this kind of stuff, especially when you build
+it to the depth that we're going to cover.
+You do need to know Facebook is going to test your ass.
+See, they send you these little sneak messages that come from deleted users.
+Look at this right here on the screen.
+It says, this is a test message from the Facebook team.
+Please respond from your app, which means right here, within two days to confirm that the integration
+is functioning.
+So you then respond from here, you can say whatever you want, and then it just says,
+you're not user-related, and it goes away.
+And so this happened to me twice now because of the volume I think I've hit in a shorter
+period of time, also just to test out the integration and see if there's a human sitting here.
+So Facebook does give a shit if you sit here in this live chat and potentially have communication
+or at least the ability to monitor it as you're starting off in my case.
+So, anyway, as you go through here, understand your greatest asset in live chat beyond looking
+at the communication that people are going through with you, okay?
+You get to see the keywords that they are responding with, yeah, look at this.
+So this guy said, thanks to the Heatman, I'll get this done today.
+Well, guess what?
+My chatbot already has a keyword created, which is under the automation section here
+on the left.
+That says if there's the word banks within their message that they send to my bot, it
+responds meaning my bot responds with this message.
+You're welcome, first name, always here to help some emojis, that's hot, that's a communication
+right there.
+It also makes it look like I'm typing for three seconds before I say thank you, how built
+is that?
+But here's the thing, the guy says legend, and I don't say anything back, what is that?
+You know, so here's the thing, if I use this word legend, all right, and I go over to my
+automation section and go down to my keywords, I can create a keyword just based on my list.
+There's a live chat audit that I was doing to try to see what people were saying or what
+they weren't.
+Check this out.
+If somebody says legend, here's the thing real quick when you're creating a keyword, I'm
+saying that if it is meaning just the word legend, that's it.
+Only that.
+No emoji, anything else, then respond with whatever I'm gonna say to respond with after
+I do this keyword with this specific condition, meaning the condition has to be met for this
+specific set of automation that I'm about to create to occur.
+Whereas if the words that they say, like the word legend in this case, is just in the message
+that they send, right, it just is contained within the message.
+So in this case, like that live chat, the message contained legend and an emoji, this
+is a case that I'd want to use that contains condition because I'm trying to create a response
+when somebody says legend, which I have had a lot of people, I've noticed specifically
+from Australia that seem to say that a lot, so shout out to all my Australians that are
+watching this, wherever else in the world that you may say legend to your legend, okay,
+type this out.
+Message begins with, so also, if they start whatever message that they say with the word
+legend, I could also have or whatever word that can be the condition that I use.
+In this case, I'm gonna say it contains, I can then select an existing set of automation
+or an existing message that I've already created or an existing set of actions that I've already
+created called a sequence or I can just set an action to occur.
+Now watch this, here's the cool part.
+When I say that if you create a flow, you get to use it in more than one place, this
+is where you get to select an existing flow if you have, let's say, a positive response
+flow created or let's say if you had a specific set of automation created that positively
+responded to somebody when they said like more slang terminology or something like that,
+or more like acknowledgement terminology, right?
+There's so much shit you can go into and it's all just based on human response.
+So I gotta read a lot of psychology books, great author on that, Daniel Goldman, read
+things like emotional intelligence, working with emotional intelligence, vital lies and
+simple truth, social intelligence, all these kinds of books are where marketing automation
+into your books come in handy, ladies and gentlemen, thought human interaction right here.
+So check this out.
+If somebody says legend, I'm gonna create a new response, watch this.
+I'm gonna start it, not with the message, right?
+I always start my responses with looking like I'm typing, especially when somebody says
+something like legend, I wanna make it look like I'm like responding, but I'm not trying
+to make it look like I'm a person, but I wanna make it feel like an interaction.
+They know damn well at the bottom, I don't wanna make it feel like an interaction, no,
+I want them to see that shit that gets an interaction, right?
+So watch this, five seconds.
+Well it's my response to if somebody says legend, check this out, I'm gonna throw some emojis
+in there right away, like ooh, they're gonna be like, I'm gonna be like thank you, you're
+flattering me, you're flattering me, and we'll throw their first name in there.
+So you're gonna click on this little icon right here, right?
+You get all this stuff that you've got, you got all the custom, the little custom fields
+that you've programmed in here, or that you've collected in their responses, which is how
+you get them populated or from uploading, or I'm just getting in this case entering that
+first name.
+So thank you, you're flattering me first name, and then I'm gonna go enter, enter, actually
+I'm gonna go like this, I'm gonna put a little delay, and then I'm gonna go with
+another text, and I'm gonna say you're a legend too, and then we'll toss, we'll go
+with a little strong man emoji, I always like to put the strong, this is a little nitpicky
+OCD right here, but you know, if the gun's on this side, we put the gun on the side where
+I'm emoji, so it looks like a person, right, so our little man over here is flexing big.
+Now we've got right now, when somebody now says legend, it looks like I'm typing for
+five seconds, so full thoughts, then I say thank you, you're flattering me first name, it
+looks like I'm typing for three seconds, and then you're a legend too, wow, what a beast,
+press publish, done, you see what I'm saying, check that out.
+Now when somebody says legend, oh my lord, that kind of response gets kicked out, do you
+see how effective that is?
+Now that's based on my ability, just audit my live chat, that came off the first message
+that we just looked at, right, so check this out, we get people that we can see all the
+response types beyond the quick replies, so sometimes people respond instead of clicking
+on your quick replies, at which point, based on when they respond, or how they respond,
+once again you can trigger automation within your sequence, or you can trigger automation
+within a keyword to build a response type back for whatever your bot needs to say to these
+people who kind of walk into a conversation.
+So as an example of that look right here, if I scroll up to the top part of this conversation
+right here, I give this guy the ability to respond, and instead he types out some shit
+instead of pressing one of the quick responses, well, Kevin, we don't want that, we want you
+to press one of the quick responses, right, but something me to go in and look at my live
+chat and be like, well, technically, Kevin doesn't know what he doesn't know, and it's
+really not his responsibility, it's my responsibility is extreme ownership would say, but look, I
+need to create a set of automation here that would enable my bot to follow up with this person
+based on the fact that they responded, right, so maybe because I can see right here, in this
+case, he's on day two of a sequence that I have created, I have about half this sequence
+created by the time you're watching this video here, so I have 30 days of a full on marketing
+automation created to walk somebody through a 30 day sales challenge for when they're launching
+their agency.
+So if I go right here into day two, which is where that person was, I can see a sentence
+in the check, and then it goes into a flow that I created for day two.
+Now if I want to edit the flow here, you can see I had a big flow, you could be the ability
+to see all this stuff, by the way, to deck this out.
+Inside of this flow, I'm asking them right here in this first message where we saw that
+Kevin did or didn't respond, he typed something back instead of pressing one of the buttons
+above.
+So we're going to say Kevin, and we're going to picture his name here, so first name,
+and then we're going to put in parentheses, be sure to press one of the options above.
+Now, why are we going to do that?
+Well, number one, he and psychology, we need to give people direction in order for them
+to take action because people don't know what to do if you don't tell them what to do and
+they're not mind readers.
+So although, yeah, there's some buttons, let me tell you how long a chat box, you know,
+are people can additionally know every single thing about chat bots?
+I don't know about you, but if I ever travel somewhere, I end up sometimes writing public
+transport depending on what country I go to or depending on where I'm at, right?
+Maybe you're getting a bike off the side of the road for one of those things you got
+to unlock with the credit card.
+I've had my girlfriend's family in Santa Monica, we were trying to get like six bikes, took
+like 30 minutes to get these things off the rack because it was hard as fuck to figure
+out the apps and like how to get all these things to work and have them more work in.
+And long story short, you know, even though it's a normalized thing to me.

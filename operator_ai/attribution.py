@@ -341,7 +341,7 @@ def _server_roots():
 # Free text: platform name, slugs, paths and outside names never reach a member (names are also handled by app._NAME_NET).
 def _ban_rx():
     _, a = _corpora()
-    parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"(?<![\w.:/-])/workspace/[\w./-]*",
+    parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bads_packs\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"(?<![\w.:/-])/workspace/[\w./-]*",
              r"\brefs/[\w./-]+", r"\b(?:kb|course|sops)/[\w./-]+\.(?:txt|md|json)\b"]
     # First, so the whole path goes and not just its tail; the install may be anywhere. Fix 13 Nov: a root counts only as a WHOLE
     # leading path segment ("/app/x.py" yes; "/s/abc/apply" and "slack.com/apps" no). Short roots like /app and /data were eating URLs.
@@ -373,7 +373,7 @@ def text_net(s):
         if "/" in t or "\\" in t:   # master prompt I-9: never "programme material"; library files read as the library, other paths as a file
             return "your programme library" if re.search(r"knowledge|sops?/|library|transcripts?|views/", t, re.I) else "a server file"
         if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
-        if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
+        if re.match(r"ads_library|ads_packs|course_library|method_internal", t, re.I): return "programme library"
         return "the programme library"
     s = rx.sub(rep, s)
     return _bc.net(s) if _bc else s   # ...and what a swap below still broke ("section on programme") is put right, phrase for phrase
@@ -414,7 +414,7 @@ def sources_table():
         rows.append({"kind": "corpus", "id": cid, "origin": o, "member_label": ORIGINS.get(o, LIB_REF), "author": meta.get("author"), "licence": meta.get("licence_status"), "basis": "corpus author"})
     return rows
 
-_HINTS = ('"file"', '"path"', '"doc_id"', '"chunk_id"', '"_origin"', '"_path"', '"quote"', '"source"', "kajabi", "workspace/", "refs/", "ads_library",
+_HINTS = ('"file"', '"path"', '"doc_id"', '"chunk_id"', '"_origin"', '"_path"', '"quote"', '"source"', "kajabi", "workspace/", "refs/", "ads_library", "ads_packs",
           "course_library", "high-ticket ads method", "method_internal", "licence")
 def needs_pass(raw):
     """Fast path: most member responses carry no citation and none of the hints."""

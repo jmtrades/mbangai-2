@@ -1,0 +1,27 @@
+Lesson: View Data: Location
+Category: ads_manager
+Duration: 1.36 minutes
+
+Summary
+Ad-group Audience > Location breakdown: use Top Countries and Top Subregions to double down on places that convert and cut places that do not. He would duplicate the ad group and target only the winning DMA zones in California, Texas and Georgia; exclude a high-CPA geo like New York even if it is not on the top list. Canada shows 0 conversions here because the ad group was denied in Canada.
+
+On screen
+- Campaign > Ad group (ID 1734449674735618, Money Group), Total Budget 10,000.00 USD, Audience tab, Metrics: Conversions. Left list: Money Group On, Total cost 8,178.66 USD, CPC 4.68 USD, CPM 20.81 USD (same totals in the footer). Audience breakdown > Location. Top Countries/Regions: 1 United States 66 conversions, 2 Canada 0. Top Subregions: 1 California 7, 2 Texas 5, 3 Georgia 4, 4 New Jersey 3, 5 Ontario 2; View more; All Countries/Regions dropdown. Side links: Age & Gender, Interest & Behavior, Device. Detailed analysis set to Age. Both selected frames show the same breakdown.
+
+Click-by-click
+- Open the ad group > Audience tab > Location
+- Read Top Countries and Top Subregions against conversions (and CPA if you add that metric)
+- Duplicate the ad group and tighten targeting to the winning states/DMA zones, or exclude geos with a high CPA and weak results
+
+Do
+- Repeat what is working in the top subregions and cut unsuccessful geos to lock in efficiency and ROAS for that ad group
+- Check CPA by state — a geo can spend a lot and still not make the top-converters list (his New York example)
+
+Visual-only (not in the spoken transcript)
+- Exact figures: budget 10,000.00, spend 8,178.66, CPC 4.68, CPM 20.81, US 66 conversions, CA 7 / TX 5 / GA 4 / NJ 3 / Ontario 2
+- Country rollup shows Canada 0 (he says the ad group is denied there) but Top Subregions still lists Ontario with 2 conversions — a mismatch worth noticing
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 01:00 (show)

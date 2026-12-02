@@ -1,0 +1,35 @@
+Lesson: Maximizing Setter & Closer Performance | 11-22-25
+Category: other
+Duration: 53.53 minutes
+
+Summary
+Weekly call on maximizing setter and closer performance through two lenses: the marketer (backend selling systems and messaging) and sales management (the education role). Jeremy argues most teams shrink 'setter' to vetting leads for closers; setters should also educate from a categorized list of sales assets, trust assets, and testimonials, and application questions should be ones the sales team actually uses. He walks a Zapier path (Typeform trigger → OpenAI reviews the answers → draft → email from the CEO or sales), then says AI should be the sales manager: auto-transcribe every call at end of day, analyze DMs and setter texts, and feed insights back into marketing. Human complement: secret-shop your own funnel with an alt identity, including no-shows. Closes on making training something reps look forward to, retraining the proven material, activating new reps faster, and adding people to the existing sales-training module.
+
+On screen
+- Zoom call with Jeremy in a small video tile and a vertical strip of member cameras along the right edge. He works almost the entire hour on a yellow lined iPad whiteboard titled 'How To Maximize Closer and Setter Performance,' split Marketer | Sales Management. Marketer side fills in 'Backend selling systems' with a blue arrow up to 'messaging.' Sales Management fills in 'education role' (categorized list of resources, sales assets/trust assets, testimonials), 'leveraging application data,' then a Zap flowchart: Typeform trigger → OpenAI review data → OpenAI create text → OpenAI create email from CEO or sales. Lower right adds 'AI sales manager — transcripts of all calls,' then 'secret shop your sales team' and 'Activation of a new rep.'
+
+Do
+- Treat setters as educators with a catalogued library of sales and trust assets, not only as qualifiers. Ask the sales team which application answers they actually use, then automate a review-and-email pass from that data. Transcribe every call daily and use AI to coach the team and to mine messaging. Secret-shop your own process, including no-shows. Make sales training habitual and inviting; put new reps through a proven library and have the owner go through it too.
+
+Don't
+- Don't publish the Zoom attendee strip. Don't assume reps already study application answers or that a sales manager can listen to every call at scale without help. Don't skip the human secret-shop step because you added AI. Don't treat the sales-training module as something only the reps need.
+
+Visual-only (not in the spoken transcript)
+- Member faces in the Zoom strip are recognizable — do not republish the gallery. The whiteboard is the teaching artifact; a few later tiles crop the title. Do not invent extra Zap steps that are not written on the board.
+
+Spoken outline
+- 00:30 Two lenses: marketer vs sales management; 04:30 education role for setters, assets already in the weekly-call library and Telegram; 09:26 content-finder bot as a stand-in educator; 13:48 ask sales which application data they actually use; 15:18 Typeform→OpenAI Zap to draft a CEO/sales email; 19:59 end-of-day call transcripts so AI can be the sales manager; 23:37 feed analysis back into marketing messaging; 24:29 also export iMessage/texts; 26:14 secret-shop with an alt Gmail, including no-shows; 37:45 time-to-payback on a new hire; 43:06 Josh Troy / Wires From Strangers 'marketing knobs'; 46:29 retrain the proven material; 48:44 send Telegram emails to be added to the sales-training module, and go through it yourself.
+
+Key frames
+- 00:30 (show)
+- 04:30 (show)
+- 14:04 (show)
+- 15:18 (show)
+- 19:29 (show)
+- 19:59 (show)
+- 23:37 (show)
+- 24:17 (show)
+- 25:29 (show)
+- 25:44 (show)
+- 26:14 (show)
+- 43:06 (show)

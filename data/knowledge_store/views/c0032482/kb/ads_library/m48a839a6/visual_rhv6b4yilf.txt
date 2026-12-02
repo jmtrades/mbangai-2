@@ -1,0 +1,29 @@
+Lesson: When There Are Not Enough Action Takers
+Category: ads_manager
+Duration: 2.29 minutes
+
+Summary
+When there are not enough action takers, raise buyer intent rather than chasing low-commitment traffic. Tactics: urgency and FOMO in copy ('running out soon', 'almost gone'); live-purchase / low-inventory social proof; expiring deals and offers. Then support and objection handling to put a human behind the screen: live chat, an FAQ that pre-handles objections, and short easy-to-read testimonials (especially photo testimonials that show the benefit). Site optimizations: clear shipping times or free shipping; he has often seen green CTA buttons on order forms convert better (still split-test); and trusted security icons at checkout so the purchase does not feel like a scam.
+
+On screen
+- Title card 'When There Are Not Enough Action Takers' (Created By: Gabe Saga), presenter in the 'Be Yourself' cap with the marble laptop.
+- Slide 'Support & Objection Handling': Make it easy for people to get in contact with you if necessary as this has been shown to increase trust — adding a live chat feature for example; have an FAQ section and use it as objection handlers; adding easy to read testimonials that are short and to the point.
+- Slide 'Optimizations': Adding clear shipping times or even free shipping on the webpage; I've seen using green buttons for CTA's on order forms works quite well; Adding trusted security icons at checkout.
+
+Do
+- Add live chat, objection-handling FAQs and short (photo) testimonials so visitors feel there is a person behind the site
+- Use urgency/FOMO copy, expiring offers and live-purchase proof to raise intent
+- Test green CTAs on order forms and show shipping/free-shipping plus security icons at checkout
+
+Don't
+- Don't leave checkout without trust cues — no shipping clarity, no security icons, no way to ask a question
+
+Visual-only (not in the spoken transcript)
+- The Support & Objection Handling and Optimizations slides list the website tactics in a tight checklist; urgency/FOMO ('running out soon', live purchase toasts, expiring offers) is spoken over the title card and does not appear on a viewed slide
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:40 (do-not-show)
+- 00:50 (do-not-show)
+- 01:30 (do-not-show)

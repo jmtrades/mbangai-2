@@ -1,0 +1,39 @@
+Lesson: Anik Singal Personal Brand Audit
+Category: other
+Duration: 7.96 minutes
+
+Summary
+A 7.96-minute Personal Brand University audit of past client Anik Singal. On-screen typography is Anik Singal; speech also says Onik, Onek and Onyx. He is framed as a long-time marketer who used to live on course-launch spikes and now runs LURN, spoken L U R N, a platform of hundreds of courses, including a Haynes Instagram-advertising programme, with a physical site in Gaithersburg, Maryland. The path is book to courses, with a LURN account created at billing, plus free and paid products. Facebook typography includes RECOGNIZED BY, BusinessWeek and Inc. 500. Course-grid typography at 02:20: FREE Digital Marketing cards such as Coaching & Consulting Bootcamp, FB Bootcamp, Influencer Bootcamp by Rosalee Maquinay, Digital Bootcamp and Digital Startup, and a PREMIUM row with Lurn Insider, Circle of Profit, Circle of Profit Classroom, Influencer Academy and Instant Impact. On-screen free-card student counts include 4,931, 16,456, 8,487, 24,492 and 9,775. Speech: about a million Facebook followers, which he flags as a vanity metric that may include cheap likes; a more corporate look than Dan Lok, Garrett White or his own all-black; Facebook and Instagram are the main traffic; a seven-figure brand doing about $1 million to $2 million a month. Keep 02:20 and 00:50. Do not invent other UI figures.
+
+On screen
+- 00:50: Facebook page typography, Anik Singal, RECOGNIZED BY, BusinessWeek, Inc. 500, and a conference cover photo.
+- 02:09 and 02:20: LURN-style course grid; 02:20 is the clearer typography, including the free-card titles and student counts.
+- 05:16: YouTube channel, ANIK SINGAL, GET MY BOOKS NOW!; do not invent video titles or counts.
+
+Do
+- Study the shift from one-off course launches to a platform with a book, free courses and a paid library, and do not treat follower count as revenue.
+
+Don't
+- Do not invent course prices or YouTube counts from the dense UIs, and do not silently replace the spoken name variants when quoting speech.
+
+Visual-only (not in the spoken transcript)
+- PERSONAL BRAND UNIVERSITY watermark on some frames. Prefer on-screen Anik Singal over the speech variants. Do not invent thumbnail titles.
+
+Spoken outline
+- 00:00: Past client Anik Singal, a long-time marketer. Old model: course-launch spikes. New model: LURN, hundreds of courses, a Haynes Instagram-ads programme, and a Gaithersburg, Maryland site.
+- 02:00: Book to courses, a LURN account at billing, free and paid products. About a million Facebook followers, flagged as a vanity metric. Corporate positioning versus other personality brands.
+- 06:00: Facebook and Instagram are the main traffic. A seven-figure brand, about $1 million to $2 million a month depending on launches, affiliates and traffic.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:50 (do-not-show)
+- 01:09 (do-not-show)
+- 01:39 (do-not-show)
+- 02:09 (do-not-show)
+- 02:20 (do-not-show)
+- 03:13 (do-not-show)
+- 04:23 (do-not-show)
+- 05:03 (do-not-show)
+- 05:16 (do-not-show)
+- 05:46 (do-not-show)
+- 07:16 (do-not-show)

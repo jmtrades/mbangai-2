@@ -1,0 +1,28 @@
+Lesson: View Data: Interest & Behavior
+Category: ads_manager
+Duration: 2.15 minutes
+
+Summary
+The Audience > Interest & Behavior view (All Categories vs Selected Categories, Tier 1–4, Total cost or CPA) is his favourite place to decide what to include or exclude. On this broad Money Group campaign, All Categories top interests (Games, News & Entertainment, Apparel, Business Services, Apps) each show ~$8,015–$8,074 of the same spend — they heavily overlap. Selected Categories is empty ('No activity during the selected date range') because no interests were pre-selected. He uses high-CPA interests (he calls out baby/pet/maternity) as exclusions from Broad or all-general stacks, and groups the lowest-CPA long-tail interests (here mostly gaming: Coloring, Avatar Life, Business Simulation Games, Other Ball Games, ARPGs, plus spoken Party Royale, Luck, Battle) into a new duplicated ad group — and may also exclude 55+ if that age was the high-CPA slice. Top Behaviors can be stacked the same way; here 15-day Lifestyle/Performance/Entertainment/Talents dominate spend, while 7- and 15-day behavior CPAs are lowest in Auto & Vehicles and Beauty & Style.
+
+On screen
+- View Data drawer, Money Group, Ad group ID 1734496714735618, Total Budget 10,000.00 USD, Audience tab. Audience breakdown: Age & Gender / All Categories (active) / Selected Categories. Left rail: Location, Interest & Behavior (active), Device. Metrics: Total cost. Top Interests Tier 1: 1 Games 8,074.26; 2 News & Entertainment 8,058.40; 3 Apparel & Accessories 8,040.83; 4 Business Services 8,033.60; 5 Apps 8,015.64 — nearly identical totals, shown as long blue bars. Top Behaviors (Video-related actions filter): 1 Lifestyle-15 days 8,046.64; 2 Performance-15 days 8,033.19; 3 Entertainment-15 days 7,969.14; 4 Talents-15 days 7,948.14.
+- Same drawer after clicking Selected Categories: Top Interests and Top Behaviors both spin/load, then 'No activity during the selected date range' with an empty illustration — this campaign had no pre-selected interest categories.
+- Scrolled All Categories, interests 6–10 (View more / Hide): 6 Coloring 660.66; 7 Avatar Life 651.77; 8 Business Simulation Games 624.94; 9 Other Ball Games 596.56; 10 ARPGs 548.45. Top Behaviors metric switched to CPA: 1 Supernatural & Horror-7 days 537.86; 2 Beauty & Style-7 days 487.44; 3 Family & Relationships-7 days 481.71; 4 Sports & Outdoors-7 days 437.25; 5 Family & Relationships-15 days 435.93; 6 Beauty & Style-15 days 433.30; 7 Auto & Vehicles-15 days 421.94; 8 Auto & Vehicles-7 days 419.82.
+
+Do
+- In View Data > Audience > Interest & Behavior, use All Categories CPA to pick exclusions from Broad or all-general stacks, and group the lowest-CPA interests/behaviors (here, gaming plus efficient behavior windows) into a duplicated test ad group
+- Switch the metric between Total cost and CPA, break out tiers, and do not expect Selected Categories to show anything on a truly broad campaign
+
+Visual-only (not in the spoken transcript)
+- Top-five interest and 15-day behavior bars are almost the same dollar amount (~$8k), which is only visible as overlapping attribution. The efficient long-tail is a very different scale ($548–$660). Selected Categories is a hard empty state on this broad group.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:50 (show)

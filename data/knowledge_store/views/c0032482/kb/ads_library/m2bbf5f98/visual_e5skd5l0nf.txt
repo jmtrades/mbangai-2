@@ -1,0 +1,42 @@
+Lesson: Resume Course
+Category: funnels_pages
+Duration: 15.17 minutes
+
+Summary
+Resume Course (Funnel Building Masterclass, 15.17 min). Despite the queue title, this is a Funnel Scripts walkthrough. History: he found ClickFunnels while at Grant Cardone, then switched to Leadpages (then the cleaner 'Apple' of the two); they also used OptiPress, a WordPress plugin. CF later became the more powerful tool and, in his agency, ~900% faster than WordPress. For copy without a senior writer he points at three books — Words That Sell, More Words That Sell, and Phrases That Sell — then at Funnel Scripts (2018). The product includes downloadable desktop wizards (Perfect Webinar, VSL, Easy Survey, Star-Story-Solution, Master Class, Podcast and Facebook Live Interview) that can take one to three hours of questions; he says every business needs a webinar. The left-hand script library is grouped (Expert Secrets, sales copy and videos, case studies/testimonials, bullets, advertising, content, email, titles, headlines, subject lines, sales letters, training). A worked Killer Headline example for a personal trainer: audience 'someone trying to get fit,' keywords around a four-week transformation, offer name '30 Day Power Cycler,' solution 'one-on-one training with custom nutrition plans.' Build produces hot/warm/cold headline sets; you must read them, fix grammar (he had to make the audience singular, then tried 'goal setters'), and rebuild. The same library writes emails (subject + body labeled), lead magnets and onboarding. funnelscripts.com, a discount link below, staff training, ClickFunnels support and Jim Edwards in the Funnel Scripts group. Comment results on the video.
+
+On screen
+- 00:22 / 01:50 / 03:19: Studio talking-head on the Digital Marketing Manuscript / 'Got Crypto Coin?' / Internet Earners Summit step-and-repeat, introducing CF vs Leadpages and the Funnel Scripts library.
+- 06:27: The Funnel Scripts questionnaire itself — sidebar of Case Study, Million Dollar Testimonial, Brunson Bullet, FBM Bullet, Curiosity Ad, Facebook Newsfeed, PPC and Stealth Close scripts (many marked V2.0) — and the form fields (audience, two keyword topics, offer name, the 'thing' that holds the solution, a curiosity description). The worked answers '4 week transformation' and a 30-day power-cycler title are visible.
+- 13:44 / 14:18: Closing talking-head: Brunson and Jim Edwards, train the whole staff, discount link below.
+
+Do
+- Use Funnel Scripts by answering the questionnaire (keep the audience singular and specific), then read the hot/warm/cold output and rebuild after you fix weak answers. Keep Words That Sell / More Words That Sell / Phrases That Sell at your desk.
+- Use the left-hand library by job (headlines, bullets, ads, emails, sales letters, etc.). Downloaded wizards (Perfect Webinar, VSL, survey, Star-Story-Solution, Master Class, podcast/Facebook Live) are longer, 1–3 hour, desktop tools.
+- Send clients a pack of generated options; use the email scripts when you need a labeled subject and body for onboarding or an upsell. funnelscripts.com, discount link in the lesson.
+
+Don't
+- Do not paste generated headlines unedited — he shows ones that do not parse until you tighten the inputs and rebuild.
+- Do not treat the downloadable wizards as five-minute tasks; they are long questionnaires on a laptop/desktop, not a phone app.
+
+Visual-only (not in the spoken transcript)
+- The exact Funnel Scripts sidebar names (including the V2.0 script titles) and the on-screen questionnaire prompts and worked answers are only in the 06:27 frame.
+
+Spoken outline
+- 00:02: From Grant Cardone: early CF, then Leadpages and OptiPress; CF later won on power and ~900% faster vs WordPress. Three books: Words / More Words / Phrases That Sell. Then Funnel Scripts.
+- 02:18: Desktop wizards (Perfect Webinar, VSL, survey, Star-Story-Solution, Master Class, podcast/FB Live), 1–3 hours. Library by category. Killer Headline + a Jim Edwards walkthrough video. Fill in, generate.
+- 05:17: Worked trainer example: 'someone trying to get fit,' 4-week transformation, 30 Day Power Cycler. Build hot/warm/cold sets, fix grammar, rebuild. Also emails, lead magnets, onboarding. funnelscripts.com, discount, comment results.
+
+Key frames
+- 00:22 (do-not-show)
+- 00:55 (show)
+- 01:13 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:21 (show)
+- 02:36 (show)
+- 02:59 (do-not-show)
+- 03:19 (do-not-show)
+- 06:27 (show)
+- 13:44 (show)
+- 14:18 (show)

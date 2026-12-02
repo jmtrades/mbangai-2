@@ -1,0 +1,35 @@
+Lesson: Micro Bidding Ad Strategies
+Category: ads_manager
+Duration: 7.33 minutes
+
+Summary
+Micro-bidding: publish a conversions campaign with a very small daily budget ($3 CAD here; he also tested $1.50), then (spoken, not shown) duplicate that ad set up to 99 times. The sheet shows the $3 Budget & Schedule setup, Use Existing Post, and the Review Before Confirming draft named 'Micro Budget Ad Set Scaling Strategy'. Confirm is blocked by one offline-event error.
+
+On screen
+- 01:00: Ads Manager (business.facebook.com), Ad Account 4 - Book…, business DL Backup Business Mana…, ad set 'CA - 18+', Budget & Schedule selected. Daily Budget $3.00 CAD, continuously starting today (not a start/end date), 'You'll spend no more than $21.00 per week.' Ad Scheduling: Run ads all the time. Delivery Type: Standard (Recommended). Audience Size fairly broad, Potential Reach 25,000,000, detailed targeting expansion on. Estimated Daily Results (7-day click and 1-day view window): Reach 148–427, Conversions < 10. Campaign/Ad Set checks: Special Ad Category, Objective; Conversion, Budget & Schedule, Dynamic Creative, Offer, Audience, Placements. Creative toggles visible and off. Presenter PiP.
+- 01:43: Select Post modal on the ad step (Ad Name: Default name - Conversions). Tabs: Facebook Page (selected), Instagram, Branded Content. Filter By: Post, image or video IDs, or other keywords — results empty. Cancel / Continue. Red warning icons on Ad Set and Ad. URL .../adsmanager/creation?act=383010279106318&business_id=519533901862733#.
+- 01:53: Use Existing Post (Create Ad / Use Existing Post / Use Mockup). Red error: must select an object to promote related to the objective (Page post, website URL, or app). Enter Post ID. Mobile News Feed preview: 'Please select a Facebook Page post to show this type of ad,' plus a placement-icon rail.
+- 01:59: Review Before Confirming, DRAFT CAMPAIGN. Campaign Name: Micro Budget Ad Set Scaling Strategy. Objective: Conversions. Ad Set Name: CA,US - 18+. Ad Placement lists Facebook Feeds, Instant Articles, In-Stream Videos, Right Column, Video Feeds, Marketplace, Stories, Search Results, Instagram Feed/Stories/Explore, Audience Network placements, Messenger Stories, etc. Budget & Schedule: $3.00 Daily, runs indefinitely. Optimize For: Conversions. Pixel: Backup Business Manager's Pixel (id 187715208063491). Bid: Lowest cost. Pay For: Impression. Footer error: will use an offline event set, 'There is 1 error.' Fix Error / Confirm. Banner: Default Offline Event Set For Moms backup business (id 211789096368191, AUTO). The 99x ad-set duplication he describes is not on this sheet.
+
+Click-by-click
+- Create a Conversions campaign, name the ad set by geo/age (CA,US - 18+), set a $3 daily continuous budget, Standard delivery, all-the-time schedule.
+- On the ad, Use Existing Post / Select Post (Facebook Page, Instagram, or Branded Content).
+- Review Before Confirming; fix any offline-event error before Confirm.
+- After it is published, duplicate the ad set many times (spoken: up to 99) — that click path is not on the sheet.
+
+Visual-only (not in the spoken transcript)
+- Exact draft name 'Micro Budget Ad Set Scaling Strategy', $3.00 CAD daily / $21 week cap, 25M potential reach with expansion on, CA,US - 18+ naming, Pay For Impression + Lowest cost, pixel and offline-event IDs, and the blocking Confirm error are on-screen only. The 99x duplicate step is spoken only.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 01:43 (show)
+- 01:53 (show)
+- 01:59 (show)
+- 02:29 (show)
+- 02:59 (show)
+- 04:29 (show)
+- 05:29 (show)
+- 05:59 (show)
+- 06:59 (show)

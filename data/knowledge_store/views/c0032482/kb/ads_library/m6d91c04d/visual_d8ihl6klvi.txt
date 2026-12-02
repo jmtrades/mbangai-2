@@ -1,0 +1,32 @@
+Lesson: Many Chat - Audience
+Category: ads_manager
+Duration: 6.01 minutes
+
+Summary
+ManyChat Audiences (week-5 / Master Internet Marketing cut). Studio talk covers matching CRM emails/names to the ManyChat export, then using list + sequence/custom-field actions. The useful UI is the Audience list with all 446 subscribers selected and the Widgets/Sequences counts.
+
+On screen
+- 00:23 and 00:42: Studio talking-head only. Jeremy in a black hoodie at a white desk, MIM / 'Got Crypto Coin?' / Digital Marketing Masterclass / The Internet Earners Summit backdrop, MASTER INTERNET MARKETING watermark. 00:42 he is at the iMac; no product UI.
+- 04:09: Tight talking-head, same set and watermark; he gestures while explaining a CRM-to-ManyChat name/email match. No UI.
+- 05:49: ManyChat → Audience. Account Jeremy Haynes. Left nav: Dashboard, Audience (selected), Live Chat (badge 12), Growth Tools, Broadcasting, Automation, Flows, Settings. Filter / Search. Banner: 446 selected of 446 total, Bulk Actions, filter 'All', 446 Subscribers. Columns: Avatar, Name, Gender, Status, Subscribed. Visible rows: Mende Kovacevski male Subscriber 3 hours ago; Omar Lopez male Subscriber 4 hours ago; Sara Stienwand female Subscriber 7 hours ago; Alejandro Moreno male Subscriber 10 hours ago; Unknown, Deleted conversation, 12 hours ago; Dobromir Velkov male Unsubscribed 12 hours ago; Sam Chandler male Subscriber 13 hours ago; Luan Zeqiri male Subscriber 14 hours ago. Right Widgets (subscriber counts): Jeremy.Expert Lead Gen 1, DMM Phase 1 Page 19, Phase 1 Opt In 26, DMM Purchased Bar 3. Sequences: 30 Day Sales Challenge 170, Landing Page DMM Before 0, Phase 1 Opt In 36, Purchased DMM Sequence 7, The Master Follow Up Seq 83.
+
+Click-by-click
+- Open ManyChat → Audience, filter/select the subscriber list (here the whole 446).
+- Use Bulk Actions (or the Widgets/Sequences panel) to tag, sequence, or set custom fields; list status already shows Subscriber vs Unsubscribed vs Deleted conversation.
+
+Visual-only (not in the spoken transcript)
+- Exact nav (including Flows), 446/446 selected, Status values (Subscriber / Unsubscribed / Deleted conversation), and the Widgets vs Sequences counts are on-screen only. Bulk Actions options are not open on this cut (see the High Ticket / DSP twins).
+
+Key frames
+- 00:23 (do-not-show)
+- 00:42 (do-not-show)
+- 01:28 (do-not-show)
+- 01:48 (do-not-show)
+- 02:17 (do-not-show)
+- 02:51 (do-not-show)
+- 03:23 (do-not-show)
+- 03:45 (do-not-show)
+- 03:57 (do-not-show)
+- 04:09 (do-not-show)
+- 04:31 (do-not-show)
+- 05:49 (do-not-show)

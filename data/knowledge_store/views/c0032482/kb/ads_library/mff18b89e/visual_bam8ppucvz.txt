@@ -1,0 +1,37 @@
+Lesson: How To Process Payments
+Category: other
+Duration: 5.16 minutes
+
+Summary
+A 5.16-minute Personal Brand University lesson, How To Process Payments. Board typography: Stripe + Paypal + backup processor = revenue security, with Paypal as written. Three ways to collect: Stripe at about 2.9 percent, easy to connect, subscriptions or one-time, a phone app for in-person charges, and he has no affiliation. PayPal is worth adding because people spend a PayPal balance more readily than a bank-linked card; he cites cases of up to a 42 percent lift just from adding it. Third, keep a backup processor so a Stripe or PayPal outage does not stop the business; he prefers Authorize.net at a similar 2.9 percent plus about $5 a month, and almost never uses it, and also mentions bank processors such as Chase, Bank of America or Wells Fargo. Prefer the clear 00:00 board; 01:30 is the same typography and 03:30 is him pointing.
+
+On screen
+- 00:00: Haynes beside the board, typography as quoted.
+- 01:30: The same typography, mid-talk.
+- 03:30: He points at Stripe + Paypal.
+
+Do
+- Offer Stripe and PayPal on the checkout, and keep a backup processor such as Authorize.net so an outage does not stop sales.
+
+Don't
+- Do not rely on a single processor, and do not silently correct Paypal on the board.
+
+Visual-only (not in the spoken transcript)
+- Exact typography is Stripe + Paypal + backup processor = revenue security, with Paypal as written. Prefer 00:00.
+
+Spoken outline
+- 00:00: Three ways to collect. Stripe, about 2.9 percent, is his main processor, with subscriptions, one-time charges and a phone app.
+- 01:20: PayPal is worth adding because people spend a PayPal balance more readily than a bank-linked card. He cites up to a 42 percent lift.
+- 02:40: Keep a backup processor. He prefers Authorize.net at a similar 2.9 percent plus about $5 a month, and almost never uses it.
+- 03:30: Bank processors such as Chase, Bank of America or Wells Fargo are another backup, especially if you sell in many countries.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 05:00 (show)

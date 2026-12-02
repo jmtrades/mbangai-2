@@ -1,0 +1,15 @@
+So here in the main overview tab for your pixel, you'll see a couple of events that I laid out. So I have a page view, click button, complete registration, and subscribe. Now, something that I did as the alias is I know that complete registration, I'm using as a book call and in click button, I'm saying they click the calendar or the button to book. And clearly, could see the subscribe has no recent activity since nobody's clicked the Facebook group button at all, last received seventy four days ago.
+
+So quite a bit, of optimization to be done for that one. However, one thing I do wanna call out here is if you look at this column of attributed events versus total events, TikTok doesn't inform the Pixel or season the Pixel unless it has attributed events. So it can gather all the total events that it wants. However, any attributed events, doesn't really have.
+
+Now, one thing to note that this is a pure funnel just for TikTok ads. However, if you're using a pixel on an organic website, let's say, you're sharing traffic, something to keep note of is if you look at the funnel dynamics between all the steps that you set up and the drop off, you can match it with the total events and see are the percentages aligned roughly from where the other traffic is coming from as opposed to what TikTok is driving. So it's a good way to gauge, are the TikTok efforts mirroring a lot of the other traffic that's landing on the website? One other thing that I do wanna call out is for gathering data.
+
+You could see that TikTok only gathers data when people are using it for the online session that they have versus what you might be used to. And there are rumors that TikTok will release more seven day, fourteen day, twenty eight day attribution windows. But for right now, keep in mind that all of the pixel data happens on a per session basis. So that is they're using TikTok right now and they are just being captured for that pixel event at that moment in time.
+
+That's it. So keep that in mind when looking at this as well. And of course, you have other test events diagnosis if you're really struggling for the pixel to not fire correctly. Keep in mind, one big thing that I had to learn the hard way was it takes a bit of time for the pixel to actually show up correctly on the website and start tracking events.
+
+So be a bit patient with it. I was super low patient and was refreshing like mad twelve times within a second saying like, where where is my data? Where's my data? I know I'm on this website.
+
+Hey, did you check your mobile phone? I checked my mobile phone. What's going on? And then eventually later that day, I don't remember how long, about like an hour or so.
+
+Then it finally showed up. So give yourself some time, test the events, make sure that everything is good and then check back in a few so that you could see if it actually was attributed properly. Now, keep in mind, once again, it's not going to be under the attributed events column. It'll be under the total events column.

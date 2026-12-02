@@ -1,0 +1,15 @@
+Lesson: Consideration: Video Views
+Category: ads_manager
+Duration: 0.87 minutes
+
+Summary
+Advertising objective > Consideration > Video views: use it to maximize AdTok views; test it against Reach and Traffic because longer viewers may be warmer before later conversion campaigns.
+
+On screen
+- TikTok Ads Manager, Campaign step 1, Create New selected, Simplified mode toggle visible. Advertising objective in three columns: Awareness (Reach — 'Show your ad to the maximum number of people'); Consideration (Traffic, App installs, Video views — 'Get more people to view your video content', Lead generation, Community interaction); Conversion (Conversions — 'Drive valuable actions on your website or app'). Pink Continue.
+
+Do
+- Test Video views as a consideration objective versus Reach and Traffic to see whether more-watched AdToks produce warmer traffic for content-first and conversion campaigns
+
+Key frames
+- 00:00 (show)

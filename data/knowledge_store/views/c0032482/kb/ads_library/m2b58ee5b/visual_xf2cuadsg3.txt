@@ -1,0 +1,26 @@
+Lesson: Display: Custom Intent Audiences
+Category: ads_manager
+Duration: 3.51 minutes
+
+Summary
+Custom Intent Audiences on the Google Display Network — people currently researching topics, products, URLs or keywords, built from competitor first-party data so you can ride traffic they already paid for, at lower Display CPMs/CPAs than bidding search against the big brands. Example: a new cat-food seller cannot profitably bid 'cat food' on search against Petco, but can put Petco (and specific SEMRush or Google top-10 cat-food URLs) into a custom intent audience and show them Display ads. You can also mix a competitor brand keyword (PETCO) with a product URL (Petco cat food) and test one custom-intent list per competitor. The legal-pad sketch is the whole lesson.
+
+On screen
+- 00:24 and 03:01: close-up of a lined pad titled 'CUSTOM INTENT AUDIENCES'. People currently researching → Topics, Products ✓, URLs ✓, KW's ✓. Then 'USE FIRST PARTY DATA': PETCO → CI → Brand Audience – Placement, URLs, KW's; two further CI → Brand Audience rows (one partly struck). 'IT'S cheaper → LOWER CPAs' over a sketch of a search-results page arrowing into a circle, with a stack of boxes also feeding that circle. 03:01 is the completed pad.
+
+Visual-only (not in the spoken transcript)
+- The pad map (research axes, Petco → CI → Brand Audience with placement/URLs/KWs, and the search-page-into-circle sketch under 'lower CPAs') is only on the notepad.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:24 (show)
+- 00:32 (show)
+- 00:42 (show)
+- 01:12 (show)
+- 01:22 (show)
+- 01:52 (show)
+- 02:22 (show)
+- 02:42 (show)
+- 02:52 (show)
+- 03:01 (show)

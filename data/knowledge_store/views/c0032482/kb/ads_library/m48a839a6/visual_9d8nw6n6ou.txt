@@ -1,0 +1,23 @@
+Lesson: Why You Haven't Missed The TikTok Boat
+Category: ads_manager
+Duration: 1.81 minutes
+
+Summary
+Most brands still under-use TikTok. BuiltWith is his gauge of tech-stack penetration: about 6.1 million sites on a Facebook pixel vs about 500k on a TikTok pixel (the page shows 545,938). The figures are not perfect; even if you give them a 40–50% error band or double/halve them, he still gets only about 10–20% TikTok pixel penetration versus Facebook. TikTok's growth is close behind Instagram, but advertiser adoption has not caught up — that gap is the arbitrage.
+
+On screen
+- 00:00 is talking-head only (the Facebook-pixel BuiltWith view is not extracted).
+- 01:00 — BuiltWith, URL trends.builtwith.com/websitelist/TikTok-Conversion-Tracking-Pixel/Historical. Headline 'Websites using TikTok Conversion Tracking Pixel …' and 'Download a list of all 545,938 TikTok Conversion Tracking Pixel Cust…', plus a 'Download Full Lead List' / create-account CTA. A table of sites with Location, Sales Revenue, Tech Spend, Social, Employees, Traffic — examples include yelp.com (US, $23m+, $5,000+, 1,000+ employees, Very High traffic), groupon.com, food52.com, wired.com, patreon.com, up.poshmark.com ($2.5m+), pbs.org ($21m+), glamour.com, forever21.com ($755k+, Medium traffic), driver.grubhub.com, wtop.com, pitchfork.com.
+
+Do
+- Use BuiltWith pixel counts as a rough penetration gauge, and treat the TikTok-vs-Facebook gap (here ~546k vs a spoken ~6.1m) as an arbitrage argument, not a precise census
+
+Visual-only (not in the spoken transcript)
+- On-screen TikTok pixel count is 545,938. The 6.1 million Facebook-pixel figure and the 10–20% penetration math are spoken; the Facebook BuiltWith page is not in the extracted frames.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)

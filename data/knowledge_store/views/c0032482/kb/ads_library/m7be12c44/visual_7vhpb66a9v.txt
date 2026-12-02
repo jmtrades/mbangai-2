@@ -1,0 +1,35 @@
+Lesson: How To Use Engagement Campaigns
+Category: ads_manager
+Duration: 29.98 minutes
+
+Summary
+How To Use Engagement Campaigns (social-media, 30.0 min). Two parallel Ads Manager walkthroughs (late 2017): Jeremy on Megalodon Marketing LLC / Ad Account 12 building a luxury-car 'cold audience - variation 1,' and a Ryan Carroll Real Estate engagement campaign (Beverly Hills +50mi, high income/net worth AND exotic-car interests). Closes on the 'use an existing Page post so comments carry over' trick. Official sheet was mostly office talking-heads; a high-white side pass recovered the UI.
+
+On screen
+- 01:01: Ad Account 12, Campaigns, This month Nov 1–Nov 25 2017 — 'No Results Found.' Empty test account.
+- 01:59: Campaign objective = Engagement (Post engagement selected; Page likes and Event responses also offered). Copy: comments, shares, likes, event responses and offer claims. Campaign Name 'Engagement - 11/25/2017 -'. Blue 'Set Up Ad Account.' Optional campaign spend limit.
+- 08:37: Ryan Carroll Real Estate ad-set Audience step, still incomplete (world map, no city pinned yet). Age 18–65+, Gender All, Languages English (US). Yellow warning: select at least one of Locations / Age / Gender / Detailed Targeting or a Custom Audience. Policy banner about social/religious/political detailed targeting taking longer to review.
+- 16:36: Ryan Carroll detailed targeting already includes high income ($150k–$249,999 up to Over $500,000) and liquid net worth ($1M–$1,999,999 up to Over $3,000,000), then MUST ALSO match Ferrari or Lamborghini. Suggestions list Porsche (hovered: 55,289,861 people), Mercedes-Benz, Bentley, Jaguar Cars, Range Rover, Audi, Aston Martin, BMW. Potential Reach 13,000; estimated daily Reach 460–1,300 / Post Engagement 10–120. Gauge is on the Specific side.
+- 19:07: Jeremy's 'cold audience - variation 1' (Ad Account 12). Interests already include Lamborghini, Maserati, Mercedes-AMG; MUST ALSO Premium credit cards. Browsing Behaviors > Travel, hovering Frequent international travelers (84,898,020 people; traveled abroad more than once in the past 6 months). Potential Reach 320,000; estimated daily Reach 740–2,400 / Post Engagement 33–190.
+- 24:16: Same ad set, MUST ALSO exotic-car interests (Aston Martin through Maserati) and EXCLUDE Behaviors > Financial > Spending methods > Primarily cash. Browse also shows Bank cards, Gas/department/retail store cards (hover 110,000,000), High-end department store cards, Premium credit cards, Primarily credit cards.
+- 24:30: Ad set 'cold audience - variation 1,' Edit Placements (not Automatic). All Devices. Facebook Feeds / Instant Articles / In-Stream Videos / Suggested Videos on; preview is a Jasper's Market pie post. Estimates unavailable.
+- 26:04–26:11: Returning to the Engagement campaign ('Here is where you left off') then 'Loading Power Editor…' to pick a Page post.
+- 27:13: Power Editor Post Details for Ryan Carroll Real Estate 'Trophy Property For Sale In California' (Laguna Beach, priced $25,900,000 / land $22,000,000, Aug 23). 12,349 people reached, 130 reactions/comments/shares, 423 post clicks (368 link), 1 hide-post. Wrong page for the ad they wanted.
+- 27:37: Switched identity to Jeremy Haynes / Instagram 'jeremy.' Ad Name 'Post: *** - Engagement.' Selected existing Page post 'Simple formula for generating energy on demand' (MOTION = EMOTION = ENERGY / HOW TO LEVEL UP whiteboard). Warning: Video views objective may perform better; optimization would change from Post Engagement to Video Views. Video Captions: Automated Review Finished. Preview shows Gina DeLuca and 29 others + 1 share already on the organic post.
+
+Visual-only (not in the spoken transcript)
+- Two accounts in one lesson: Ryan Carroll Real Estate (act 448414208831671) vs Megalodon Marketing LLC / Ad Account 12 (act 1434800593241472), dated November 2017.
+- Income+net-worth AND exotic-car interests collapses Ryan Carroll's potential reach to 13,000; Jeremy's luxury-car + premium-credit-card stack is 320,000 before travel/cash exclusions.
+- The carry-over trick is literally 'Select a Page Post' on an existing viral post so likes/comments (Gina DeLuca and 29 others) come with the ad, rather than starting a fresh creative.
+
+Key frames
+- 00:00 (show)
+- 03:39 (show)
+- 08:00 (show): 08:37: Ryan Carroll Real Estate ad-set Audience step, still incomplete (world map, no city pinned yet). Age 18–65+, Gender All, Languages English (US). Yellow warning: select at least one of Locations / Age / Gender / Detailed Targeting or a Custom Audience. Policy banner about social/religious/political detailed targeting taking longer to review.
+- 10:40 (show)
+- 14:01 (show)
+- 16:36 (show): 16:36: Ryan Carroll detailed targeting already includes high income ($150k–$249,999 up to Over $500,000) and liquid net worth ($1M–$1,999,999 up to Over $3,000,000), then MUST ALSO match Ferrari or Lamborghini. Suggestions list Porsche (hovered: 55,289,861 people), Mercedes-Benz, Bentley, Jaguar Cars, Range Rover, Audi, Aston Martin, BMW. Potential Reach 13,000; estimated daily Reach 460–1,300 / Post Engagement 10–120. Gauge is on the Specific side.
+- 22:48 (show)
+- 25:20 (show): 26:04–26:11: Returning to the Engagement campaign ('Here is where you left off') then 'Loading Power Editor…' to pick a Page post.
+- 27:08 (show): 27:13: Power Editor Post Details for Ryan Carroll Real Estate 'Trophy Property For Sale In California' (Laguna Beach, priced $25,900,000 / land $22,000,000, Aug 23). 12,349 people reached, 130 reactions/comments/shares, 423 post clicks (368 link), 1 hide-post. Wrong page for the ad they wanted.
+- 29:21 (show)

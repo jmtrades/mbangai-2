@@ -1,0 +1,42 @@
+Lesson: Video 3 Amplifying Claude Projects With Additional Context
+Category: other
+Duration: 6.42 minutes
+
+Summary
+A 6.42-minute AI Mastery lesson, Video 3 Amplifying Claude Projects With Additional Context, from the same instructor. Workflow: transcribe a video, optionally have ChatGPT o1 turn a long transcript into an SOP, then add that text to a Claude project as knowledge (he shows 1% capacity used and warns not to overload the project). Demo source: Jeremy Haynes, Don't Let FACEBOOK Ban Your Ad Account Follow These Rules, about 24:30, with a chapter on FTC compliance; an in-video teal card reads WHAT THE BUSIN, cut off, so do not invent the rest. He searches Google for youtube transcripts and uses YouTube Transcript (speech youtube transcript dot com; on-screen Get a transcript: and Add Merlin To Chrome It's Free). He then asks the Claude project for a sleep-paralysis-pills ad using Jeremy ad compliant steps (ASR also Germy / Germany). The model’s compliance list is: no specific time results or promises, no triggering language, disclaimers, no trademark terms, social proof without specific numbers, and transparent expectations — do not copy the generated ad. For non-YouTube audio he shows AssemblyAI Playground (free mp3 or mp4) and mentions Riverside as free but slow. Keep 00:00, 00:51 and 05:12. Do not copy prompts, transcripts or tab URLs.
+
+On screen
+- 00:00: YouTube player, title Don't Let FACEBOOK Ban Your Ad Account Follow These Rules, Jeremy Haynes, teal card WHAT THE BUSIN, instructor in a side pane.
+- 00:42: Google results for youtube transcripts (YouTube Transcript, Tactiq, NoteGPT, Kome AI and similar); do not invent ratings.
+- 00:51: YouTube Transcript page, Get a transcript:, enter a youtube url …, Go, Add Merlin To Chrome It's Free.
+- 05:12: AssemblyAI Playground, Try AssemblyAI's API in seconds, with a tab switcher showing Compliant Sleep Paralysis Solutions - Claude, Ad Compliance SOP Guide, and the Facebook-ban video.
+
+Do
+- Transcribe a useful video, optionally compress it into a short SOP, and add that as targeted knowledge in a Claude project so later outputs can follow it.
+
+Don't
+- Do not dump a huge transcript into the project if it may overflow, do not copy the sample ad or prompts, and do not invent the cut-off WHAT THE BUSIN card.
+
+Visual-only (not in the spoken transcript)
+- Purple studio frame around the screen share. On-screen tool names and the FACEBOOK-all-caps video title as written. Do not copy the generated ad or any transcript.
+
+Spoken outline
+- 00:00: Favourite use of a Claude project: transcribe a video and add it as context. Demo is Jeremy's ad-compliance video.
+- 00:40: Search youtube transcripts, paste the URL into YouTube Transcript, copy the transcript. For a long (~30 minute) video, have ChatGPT o1 turn it into an SOP before adding it.
+- 02:30: Add the steps as text knowledge (Jeremy ad compliant steps). He is at 1% capacity and says not to overload the project.
+- 03:20: Asks for a compliant ad for a made-up sleep-paralysis-pills offer. The model lists emotional copy with no specific time results, no triggering language, disclaimers, no trademarks, and social proof without numbers.
+- 05:00: For non-YouTube audio, AssemblyAI Playground can transcribe mp3 or mp4 for free; Riverside is another free, slower option. He also builds script-writer instructions from tutorial transcripts.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:42 (show)
+- 00:51 (show)
+- 01:02 (show)
+- 01:41 (show)
+- 02:41 (show)
+- 03:41 (show)
+- 04:41 (show)
+- 05:07 (show)
+- 05:12 (show)
+- 05:21 (show)
+- 06:02 (show)

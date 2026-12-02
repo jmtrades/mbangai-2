@@ -1,0 +1,32 @@
+Lesson: Understanding Google Demographics
+Category: other
+Duration: 4.07 minutes
+
+Summary
+A 4.07-minute Master Internet Marketing lesson, Understanding Google Demographics, a different instructor. Demographics are less automatic than on Facebook. On search, traffic is already intent-based, so do not limit age or gender unless the product truly only sells to one group; a surprising demographic may still convert because they searched. Use demographics more on YouTube, to cut groups you already know do not convert, once you have data. Age buckets include 18–24, 25–34 and so on, up to 65 plus, and you can later cut a bucket on search if cost per conversion is clearly worse. Leave demographic limits off until you have that data. Selected frames are dense Audiences UI; typography is not kept, and demo figures are zeros.
+
+On screen
+- 00:00 and 04:00: Google Ads Audiences, Demographics tabs, date range 1 Jan to 13 May 2024, instructor inset.
+- 02:00: An age-row table, 18–24 through 65+, with zeroed demo metrics.
+
+Do
+- On search, leave demographics broad until you have conversion data; on YouTube, use that data to cut groups that clearly do not convert.
+
+Don't
+- Do not layer tight age or gender limits on intent search just because you would on Facebook, unless only that group can buy.
+
+Visual-only (not in the spoken transcript)
+- Do not invent row typography or treat the zeroed demo figures as real results. keep is empty.
+
+Spoken outline
+- 00:00: Google demographics are less automatic than Facebook. Search is intent-based, so a surprising group may still convert.
+- 00:40: Do not limit search demographics unless the product only sells to one group. Use them more on YouTube, once you have data.
+- 02:00: Age buckets include 18–24, 25–34, and up to 65 plus. You can later cut a bucket if cost per conversion is clearly worse.
+- 04:00: Leave demographic targeting off until you have enough data to decide.
+
+Key frames
+- 00:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 03:30 (show)
+- 04:00 (show)

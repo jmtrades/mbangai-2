@@ -1,0 +1,22 @@
+Lesson: Bid Strategy: Lowest Cost
+Category: ads_manager
+Duration: 1.41 minutes
+
+Summary
+Lowest cost needs no bid: TikTok's auction just buys the cheapest conversions it can and tends to spend the budget more fully than a cost cap. Use it first to learn what the marketplace is charging, then tighten with a cost cap. At the time of recording it is only offered for traffic, reach, video views, app installs, conversions, lead generation and catalog sales. Watch CPA — it can come back high; improve CTR on the AdTok to help bring it down.
+
+On screen
+- Same ad-group Budget & Bidding screen as the Bid Cap lesson, account Money Group. Daily budget 100.00 USD. Schedule Time Zone UTC-05:00, 'Run ad group continuously after the scheduled start time' from 2022-06-23 05:00 (or within a date range). Dayparting All Day. Bidding & Optimization: Optimization goal = Conversion; 'The event's attribution settings are based on your settings in Attribution Manager. Edit now.' Bid strategy: Cost cap unselected ('Keep your average cost around or lower than your bid'); Lowest cost selected ('Maximize your number of results'); Advanced settings collapsed. Right rail Available audience Fairly Broad 116,409,000–162,280,000 including targeting expansion; Daily impressions Calculating…; Targeting Summary. Pink Next.
+
+Do
+- Start on Lowest cost to read the marketplace CPA before you set a Cost cap
+- If Lowest cost CPA comes back high, look at AdTok metrics such as CTR to try to bring it down
+
+Don't
+- Don't expect Lowest cost on every objective — outside that list of seven it will be missing
+
+Visual-only (not in the spoken transcript)
+- On Conversion, only Cost cap and Lowest cost appear (no Bid Cap); Fairly Broad 116,409,000–162,280,000 and the Attribution Manager note are on screen and not spoken
+
+Key frames
+- 00:00 (show)

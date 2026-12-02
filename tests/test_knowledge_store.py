@@ -12,7 +12,7 @@ FORBIDDEN = ("/workspace/course", "/workspace/sops", "/workspace/haynes", "data/
 # modules allowed to name the originals: the store's own ingester and the config that points the store at its sources
 ALLOW_LITERALS = {"knowledge_store.py": FORBIDDEN, "config.py": ("data/kb",), "kb_sources.py": ("/workspace/refs/mbang",)}   # kb_sources: provenance URL metadata only
 # config.KB_DIR is the ingestion WRITE side; only these modules may touch it (reads go through kb_sources.read_root())
-ALLOW_KB_DIR = {"kb_sources.py", "youtube_mac.py", "console.py", "config.py"}
+ALLOW_KB_DIR = {"kb_sources.py", "youtube_mac.py", "console.py", "config.py", "ingest_haynes.py"}
 
 def _strings(tree):
     doc = set()

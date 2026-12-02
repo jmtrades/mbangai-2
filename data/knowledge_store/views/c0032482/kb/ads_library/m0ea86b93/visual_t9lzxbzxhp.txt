@@ -1,0 +1,42 @@
+Lesson: Presenting Offer Details In Gamma
+Category: other
+Duration: 6.06 minutes
+
+Summary
+A 6.06-minute AI Mastery Course lesson, Presenting Offer Details In Gamma. Credit: Daniel from ListKit put the inner circle onto Gamma, a vertical AI presentation tool that can hold video and media better than a plain Google Doc. 00:39 typography, deck titled Cold Email Setup Offer V3 - ListKit: We'll Set Up an Automated Cold Email System In Your Business (Done-For-You); The Same System We Used to Take ListKit to $108k MRR in 86 Days by sending 10,000 Cold Emails Per Day; Get 20-60 additional sales calls per month for your agency or b2b business and close your next 20 clients. Finer on-screen lines about retainers and a “do not continue watching unless…” disclaimer are partly covered — do not invent them. 02:02 and 05:51 are the follow-up Google Doc email (first name, Gamma link, take a look, looking forward); do not copy the full body. 05:12 is a new blank Gamma with Title/Headline, Subheadline, and a Theme picker (Standard, Designer, and colour tiles). After a booked call, send the Gamma as the first email so they see headline, sub-headline, VSL, contents, results, testimonials, process, KPIs, onboarding, upfront pricing, FAQ and case studies before the call, then continue the earlier hamburger-then emails. Start from blank rather than AI for more control; add video via URL, Loom, YouTube, Vimeo, Wistia or TikTok (Vidlytics also mentioned); use card templates such as timelines or arrows. He will link his example and ask Daniel about linking his. Prefer 00:39, 02:02 and 05:12; skip the similar 05:51 doc.
+
+On screen
+- 00:39: ListKit Gamma offer typography as quoted.
+- 02:02: Follow-up Google Doc email with a Gamma link.
+- 05:12: New Gamma, Title/Headline and Theme picker.
+- 05:51: The same email doc again.
+
+Do
+- After a call is booked, send a Gamma overview with the VSL, proof, process, pricing and FAQ, then keep the rest of the pre-call email sequence going.
+
+Don't
+- Do not rely on a plain Google Doc as the offer leave-behind, and do not invent typography from the covered parts of the ListKit deck.
+
+Visual-only (not in the spoken transcript)
+- Exact offer typography includes $108k MRR in 86 Days and 10,000 Cold Emails Per Day, as written. Do not invent the smaller covered disclaimer lines or copy the full email. Prefer 00:39, 02:02 and 05:12.
+
+Spoken outline
+- 00:00: Daniel from ListKit put the inner circle onto Gamma, a vertical AI deck that can hold video and media better than a Google Doc.
+- 00:40: His ListKit example leads with a done-for-you cold-email system, $108k MRR in 86 days and 10,000 cold emails a day, plus a call-volume promise.
+- 02:00: After they book, send a short email with the Gamma link so they see headline, VSL, proof, process, pricing and FAQ before the call, then continue the hamburger-then emails.
+- 04:20: Start from blank for more control, pick a theme, add title and sub-headline, and embed video from Loom, YouTube, Vimeo, Wistia or similar, plus card templates.
+- 05:40: He will link his example and ask Daniel about linking his. The call then becomes a yes-or-no decision.
+
+Key frames
+- 00:39 (show)
+- 01:19 (show)
+- 01:49 (show)
+- 02:02 (show)
+- 02:17 (show)
+- 02:47 (show)
+- 03:17 (show)
+- 03:47 (show)
+- 03:54 (show)
+- 04:24 (show)
+- 05:12 (show)
+- 05:51 (show)

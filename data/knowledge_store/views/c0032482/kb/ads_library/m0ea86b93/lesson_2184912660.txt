@@ -1,0 +1,20 @@
+📌
+Video Chapters
+👉 [00:00] – Creating Your First AI Avatar with Heygen
+👉 [00:13] – Choosing the Right Heygen Plan
+👉 [00:50] – Understanding Instant Avatars
+👉 [02:03] – Still vs. Motion Avatars Explained
+👉 [03:05] – Preparing to Film Your AI Avatar Footage
+👉 [03:25] – Shooting High-Quality Avatar Footage (Studio vs. Car)
+👉 [04:56] – Filming Best Practices & Common Mistakes to Avoid
+👉 [06:08] – Uploading Footage and Giving Consent
+👉 [07:18] – Consent Example and Requirements
+👉 [07:48] – Finalizing and Reviewing Your AI Avatar
+👉 [08:20] – Creating Variations of AI Avatars
+👉 [08:52] – Generating Your First AI Video
+👉 [09:25] – Using External Voices & Integrations
+👉 [11:01] – Creating Landscape AI Videos
+👉 [11:48] – Automating AI Video Creation Using the API
+👉 [12:42] – Downloading & Sharing Your Final Video
+👉 [13:07] – Recap of the AI Avatar Creation Process
+👉 [13:31] – Student Assignment & Community Sharing

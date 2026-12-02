@@ -1,0 +1,17 @@
+[00:00:00]
+Everything that we've covered so far,000 has been about tracking leads.
+How do you track?
+Now, there's two easy ways to do this.
+In one is called dynamic call tracking.
+Dynamic call tracking is a really cool function
+where it'll put a pool of,
+on your website or your landing pages
+that's allocated to that traffic type.
+So you see who's calling and where they came from.
+And now the reason why it's a pool in this context is
+because a lot of the times if you have a website
+you're trying to track leads or phone calls, whatever it is,
+or you have marketing funnels,
+you generally have more types of traffic going through it than one.
+K
+...

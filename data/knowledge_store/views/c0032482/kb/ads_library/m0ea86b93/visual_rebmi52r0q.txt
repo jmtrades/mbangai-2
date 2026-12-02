@@ -1,0 +1,33 @@
+Lesson: Deploying ChatGPT Tasks
+Category: other
+Duration: 2.37 minutes
+
+Summary
+A 2.37-minute AI Mastery lesson, Deploying ChatGPT Tasks. Haynes walks a then-beta ChatGPT Tasks feature: a scheduled agent inside ChatGPT so you do not re-prompt the same job. Set daily, weekly, monthly, annually, custom, or one-off instructions; it can search the web. His examples: every day at 9:00 a.m. MST a list of the latest AI news with sources (headline plus source), and another task that writes an email explaining that news. Speech stumbles on the product name (Chargebee T, ChargeGPT, Chatrouppity); the lesson and feature are ChatGPT Tasks. No selected frames, so the UI path is from speech only: account, top-right icon, Tasks. Keep empty.
+
+Do
+- If the Tasks feature is available in the account, schedule repeating work (daily headlines, daily or weekly email copy) with web access and a clear instruction plus time zone.
+
+Don't
+- Do not assume you must re-prompt the same job every day, and do not invent button labels beyond what speech describes.
+
+Visual-only (not in the spoken transcript)
+- No selected frames; do not invent the Tasks UI from speech.
+
+Spoken outline
+- 00:00: ChatGPT Tasks: a scheduled agent so recurring work runs without a fresh prompt.
+- 00:30: Speech: open the account, top-right icon, Tasks. Example: AI news with sources every day at 9:00 a.m. MST.
+- 01:00: Schedule can be one-time, daily, weekly, monthly, annually or custom; it can search the web.
+- 01:50: A second task can write a daily email on the same news. Multiple tasks can run at once. Feature was in beta at recording.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:24 (show)
+- 01:34 (show)
+- 01:44 (show)
+- 01:54 (show)

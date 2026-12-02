@@ -1,0 +1,35 @@
+Lesson: Week 6 Class Recording - 6th Cohort
+Category: other
+Duration: 122.56 minutes
+
+Summary
+Week 6 of the 6th Master Internet Marketing cohort, taught on stage as conversion-rate optimization. CRO is defined as raising the share of users who take a desired action, and then split into what blocks the action (low trust, scammy or slow pages, missing social proof, no real-time help, no FAQ, too little or too much data) versus what produces it (a well-designed responsive page, clear CTAs, believable proof, fast load, live chat, and tested color and layout). Live sites (Shopify, Zillow, Amazon, Moo, Kiehl's, ColourPop, Carvana-style chat, Hotjar) are used as examples. The back half introduces a Deck Sales Letter / VSL page, horizontal funnel scaling (duplicate a proven application funnel and change the video or hook), and a preference for breaking even or better on the front end rather than starting the funnel at a loss, plus a reminder to pick a funnel your sales team can actually run.
+
+On screen
+- Stage with a gold shark-coin mark and a small 'Master Internet Marketing' footer. Slides: a CRO definition; 'What would be preventing somebody from taking the action?' as two bullet columns; 'Low trust/low believability' over competing food-product grids; a Discount Bandit-style product page; a social-proof example on a pharmacy-style site; a HubSpot-style bar chart of customer-service frustrations (waiting on hold first); 'What is going to make somebody take the action?' as a checklist; 'Well designed page' over Shopify and Zillow; Amazon as 'Encourages taking action'; Moo as high believability; a slide that says real social proof must be legit and verifiable; Kiehl's product page with a clear CTA arrow; live chat; ColourPop as color psychology; Hotjar.com; a 'DSL Deck Sales Letter' call-funnel title (Jeremy Haynes and Josh Troy); 'Horizontal Funnel Scaling' bullets; a sample application/VSL page; a break-even-on-the-front-end statement; and a closing 'Combined' line chart of stacked vs single funnels over time.
+
+Do
+- Define the desired action, then list blockers and drivers and fix the page in that order. Make the first screen clear, fast, responsive, and specific, with one obvious CTA and proof a skeptical person could verify. Offer real-time help and a useful FAQ. Study strong live sites for layout and CTA patterns. When a funnel is proven, scale it horizontally by duplicating the structure and changing the VSL or hook. Prefer a front end that breaks even or better, and choose a funnel your closers can actually sell.
+
+Don't
+- Don't ship a scammy, slow, or mute page and try to buy more traffic into it. Don't fake testimonials or unverifiable proof — the slide itself says to keep social proof legit. Don't start the funnel with a loss if you can attach value and stay near break-even. Don't pick a funnel that fights your sales team's strengths. Don't present example brands, charts, or any income aside as your result.
+
+Visual-only (not in the spoken transcript)
+- Do not treat the shark coin or Master Internet Marketing footer as member-facing Haynes title-card branding. Do not republish third-party testimonials, customer photos, or the recovery-funnel portrait as real client results. The pharmacy-style social-proof screenshot is an example of 'proof on the page,' not a store to recommend. ColourPop and other brand pages are illustrations, not an endorsement or a promised conversion rate.
+
+Spoken outline
+- 01:00 CRO definition and the three areas of focus; 03:00 what prevents the action, starting with low trust; 06:30 believability via competing product grids; 12:00 a cluttered retail page as a contrast; 28:31 social proof and 'safety in numbers,' used carefully; 32:32 frustration when there is no real-time way to get a question answered; 39:32 checklist of what makes someone act; 41:02 Shopify, Zillow, Amazon as clear, designed pages; 47:32 high believability and honest proof; 57:27 live chat; 63:06 colour and a historically strong ColourPop page; 72:37 Hotjar / behaviour tools; 82:29 deck sales letter / VSL page; 83:29 horizontal funnel scaling; 93:30 break even or better on the front end; 108:01 pick a funnel that matches the sales team, combined-line close.
+
+Key frames
+- 01:00 (do-not-show)
+- 01:30 (do-not-show)
+- 03:00 (do-not-show)
+- 06:30 (do-not-show)
+- 12:00 (do-not-show)
+- 28:31 (do-not-show)
+- 32:32 (do-not-show)
+- 39:32 (do-not-show)
+- 41:02 (do-not-show)
+- 41:32 (do-not-show)
+- 43:02 (do-not-show)
+- 46:32 (do-not-show)

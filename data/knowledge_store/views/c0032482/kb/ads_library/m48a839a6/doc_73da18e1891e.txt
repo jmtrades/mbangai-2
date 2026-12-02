@@ -1,0 +1,10 @@
+Choosing A TikTok Pixel Is For You,,,
+,Standard Pixel,Developer Mode,Shopify Pixel
+Overview,"Base code installed to site.
+Events defined in TikTok Ads Manager",Base code and event codes installed to site (either directly to site or through third party tag manager),Pixel and events are automatically set up through a one-click integration with TikTok and Shopify
+Base Code Setup,Base code placed in header of site,Base code is placed in header of site (either through direct placement or third party),Events automatically set up through Shopify
+Event Setup,"Events defined with Ads Manager.
+Rules are defined with URL criteria, click events, and pop up events",Events are set up directly on a site or through a third party tag manager,Events automatically set up through Shopify
+Events Modifiable In Ads Manager,Yes,Yes,No
+Revenue Passback,No,"Yes, after value passback is setup",Yes
+Advanced Matching Functionality,Yes,Yes,Yes

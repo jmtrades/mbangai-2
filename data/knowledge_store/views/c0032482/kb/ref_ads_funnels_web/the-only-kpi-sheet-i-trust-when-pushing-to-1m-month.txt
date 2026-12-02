@@ -1,0 +1,117 @@
+The Only KPI Sheet I Trust When Pushing To $1M Month
+Most operators I talk to are drowning in data but starving for actual insight.
+They’ve got dashboards connected to everything. Google Data Studio pulling from Meta. Looker connected to their CRM. Spreadsheets tracking 47 different metrics across six platforms.
+And they still can’t answer the most basic question: “What do I need to fix today to hit my revenue target?”
+Here’s what I’ve learned in my experience: the problem isn’t lack of data. It’s lack of decision-making infrastructure.
+You don’t need another dashboard. You need a KPI sheet that tells you exactly what lever to pull when a number moves. In my 7-week live comprehensive training , we build this exact framework, check it out when you have the time.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+Already making money? See what it takes to make a lot more.
+Why tracking too many metrics kills your ability to make fast decisions
+The average business owner tracks way too many metrics.
+They’re watching CTR , CPM, CPC , engagement rate, video view percentage, cost per landing page view, and fifteen other platform-level vanity metrics that have zero correlation to actual revenue.
+Meanwhile, they miss the three numbers that actually determine whether they’re profitable or bleeding cash.
+According to research from Harvard Business Review , most executives use only 30% of the data on their dashboards, and the abundance of metrics actually slows decision-making rather than improving it.
+The margin for misreading your data shrinks as you scale. A wrong read on your numbers can cost you serious money before you realize what happened.
+I’ve seen businesses scale ad spend thinking everything looked great because their CPL stayed flat. Then they realize their show rate collapsed, their close rate dropped, and they just burned through six figures to generate the same revenue they were making before.
+The KPI sheet I’m about to break down prevents that exact scenario.
+Let’s get clear on something first.
+A dashboard is a passive monitoring system. You log in, you look at pretty graphs, you see what happened. It’s a rearview mirror.
+A KPI sheet is an active decision-making tool. It has clear thresholds on every metric. When a number crosses into yellow or red territory, you know exactly what action to take within 24 hours.
+If a number on my sheet moves outside its acceptable range, I know exactly who to talk to, what part of the funnel to audit, and what lever to pull to fix it.
+That’s the difference between reporting and operating.
+The businesses that actually hit their targets aren’t running the most sophisticated analytics. They’re ruthlessly focused on 10 to 15 high-signal metrics and they act on them daily.
+Which metrics actually move the needle in a high-ticket business
+Here’s what actually goes on the sheet.
+Ad Spend – I track this daily, weekly, and monthly. Not just totals, but velocity. Am I pacing toward my monthly spend target or falling behind? The framework tracks whether you’re on pace or need to adjust.
+Cost Per Lead – Broken down by channel, by campaign, by offer. This is your early warning system. If CPL starts creeping up on a specific campaign, you’ve got maybe 48 hours to audit creative and targeting before it affects your front-end economics. Here’s how to diagnose and fix underperforming ads in under an hour.
+Cost Per Acquisition or Cost Per Booked Call – This is the real front-end metric. Depending on your model, this might be cost per application, cost per call booked, or cost per qualified lead. Whatever it is, this number determines whether your ad spend is sustainable.
+Show Rate – Show Rate is the most ignored metric in high-ticket funnels. I’ve worked with businesses where a 10-point drop in show rate changed everything about their monthly operations. If you’re booking 200 calls per month at a 70% show rate, that’s 140 conversations. Drop to 60% and you’re down to 120 conversations. That’s 20 fewer sales opportunities.
+Close Rate – Sales team performance. Even small swings here matter. If your close rate drops from 25% to 20%, you need to pull call recordings immediately and figure out what changed.
+Average Revenue Per Client – Also called average deal value. This tells you if you’re closing the right size deals or if your team is discounting too much to hit volume targets.
+Cash Collected vs Revenue Booked – This is critical and most people miss it entirely. Revenue booked means someone signed a contract. Cash collected means money hit your bank account. At scale, especially with payment plans, these two numbers can be wildly different.
+Profit Per Ad Dollar – Your real ROAS or ROI by channel. Not revenue per ad dollar, profit. After you account for ad spend, fulfillment costs, team costs, refunds, and chargebacks, how much profit did each channel actually generate?
+Refund Rate and Chargeback Rate – Silent profit killers. A refund rate creeping from 5% to 12% can erase your entire profit margin without you noticing until the end of the quarter.
+Lifetime Value – Especially important if you have recurring revenue, upsells, or ascension offers. LTV determines how much you can afford to spend to acquire a client. But don’t just track overall LTV. Track it by cohort. Clients acquired in January might behave differently than clients from March. That tells you whether your client quality is improving or degrading as you scale.
+Speed to Lead – Time from opt-in to first human contact. Studies from Velocify show that responding within five minutes makes you significantly more likely to convert that lead compared to waiting even an hour. If your speed to lead is creeping above 15 minutes, you’re leaving money on the table.
+Pipeline Value – Total potential revenue sitting in open proposals and pending deals. This is a leading indicator. If pipeline value is growing but close rate is steady, you know revenue is coming. If pipeline value is shrinking, you’ve got a problem brewing even if this month’s revenue looks fine.
+Fulfillment Capacity – How many more clients can your operations team handle before quality starts dropping? This is the governor on your growth. I’ve worked with businesses that could close 100 clients per month but could only properly serve 60. Guess what happens when they close 100? Refund rate spikes, reviews tank, and they spend the next quarter putting out fires.
+How leading indicators predict problems before they show up in revenue
+Here’s the framework that matters.
+Leading indicators predict future revenue. Lagging indicators confirm past performance.
+Leading indicators : ad spend velocity, CPL trends, number of booked calls, pipeline value, show rate.
+Lagging indicators : monthly revenue, close rate averages over 30 days, refund rate, LTV.
+Leading indicators matter more because you need to course-correct in real time.
+By the time revenue tells you something is wrong, you’ve already lost two to three weeks of ad spend. You’re looking at a mistake that already happened.
+Leading indicators let you see the problem while you can still fix it.
+According to McKinsey research on performance management , companies that focus on leading indicators rather than lagging metrics make faster operational adjustments and maintain more consistent performance over time.
+How often you should review each type of metric in your business
+The cadence matters as much as the metrics themselves.
+Daily review : Ad spend, CPL, number of leads, number of booked calls, cash collected. This takes 10 minutes. You’re just making sure nothing is wildly off pace.
+Weekly review : CPA, close rate, show rate, ROAS by channel, pipeline review, speed to lead. This is a 30 to 45 minute session where you’re identifying trends and making tactical adjustments.
+Monthly review : LTV, refund rate, profit margins, fulfillment capacity, team performance scorecards. This is strategic. You’re looking at whether the business model itself is healthy and where the next constraint will be.
+If you skip daily reviews, you lose the ability to catch problems early. If you skip monthly reviews, you lose the ability to see the bigger patterns that daily noise hides.
+The KPI sheet isn’t static. It evolves as you scale.
+At $50K per month, you’re mostly watching CPL and close rate. The business is simple enough that those two numbers tell you most of what you need to know.
+At $100K to $300K per month, you add show rate, speed to lead, and cash collected versus booked revenue. Operational complexity is increasing. You’ve probably got a small team now. The gaps between revenue and cash flow start to matter.
+At $300K to $1M per month, fulfillment capacity, refund rate, LTV, and team-level breakdowns become essential. You’re managing multiple people across media buying, sales, and fulfillment. You need to know which part of the machine is the constraint at any given time.
+What got you to $300K won’t get you to $1M. The sheet has to grow with the business.
+In my flagship program , we map this progression in detail.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+Setting red, yellow, and green thresholds that trigger specific actions
+Every metric on the sheet should have red, yellow, and green thresholds.
+Not just “this number is good” or “this number is bad.” Specific ranges that trigger specific actions.
+Example: If CPL rises above a certain point, pause and audit creative within 24 hours. Pull the top five ads by spend, check fatigue metrics, review comment sentiment, test new angles.
+Example: If show rate drops below your threshold, trigger a nurture sequence audit within 48 hours. Review confirmation emails, SMS reminders, and the booking process itself. Are people forgetting? Are they not clear on what the call is about? Is the perceived value too low?
+Example: If close rate drops below your baseline, pull the last 20 sales call recordings and review with the team by end of week. What objections are coming up more frequently? Is the script off? Are we attracting a different type of lead?
+The sheet should have built-in if-then decision logic. When X happens, do Y within Z timeframe.
+This removes the guesswork. You’re not sitting around wondering what to do when a number moves. You already decided what action to take when you built the sheet.
+Most media buyers optimize for platform metrics. CTR, CPC, CPM.
+Those metrics matter, but they don’t pay your bills.
+The KPI sheet bridges the gap between platform metrics and business outcomes.
+Platform metrics lead to lead metrics. Lead metrics lead to sales metrics. Sales metrics lead to profit metrics.
+This is the full-funnel view that most businesses don’t build until they’re forced to.
+At scale, attribution gets messy. People see your ad on Meta, then search your brand on Google, then watch a YouTube video, then finally book a call. Which platform gets credit?
+The answer is you track blended metrics. Total ad spend across all platforms divided by total new clients. This accounts for the multi-touch reality of how people actually buy.
+You can still track per-platform performance for optimization purposes, but your decision-making should be based on blended numbers.
+At any given time, one metric is the constraint on your growth.
+The question you should be asking every week is: “Which single number, if improved, would have the biggest revenue impact right now?”
+If you’re getting 500 leads per month but only 40% are showing up to calls, show rate is your bottleneck. Not lead volume. You don’t need more leads. You need more of the leads you’re already getting to show up.
+If you’re getting 150 sales conversations per month and closing 15%, close rate is your bottleneck. An improvement in close rate would add more clients per month.
+The KPI sheet should make the bottleneck obvious at a glance.
+That’s where you focus. Not on optimizing everything at once. On fixing the one thing that’s holding everything else back.
+Why cash collected matters more than revenue booked when scaling
+This deserves its own section because it’s where so many businesses get themselves into trouble.
+Revenue booked is a vanity metric if you’re not tracking cash collected. The KPI sheet needs both columns.
+Let’s say you close new revenue this month. Sounds great. But a majority of clients are on six-month payment plans. You’re collecting a fraction this month. Your ad spend is substantial. Team and overhead is significant. You’ve got limited cash left before accounting for refunds and chargebacks.
+On paper, you just had a strong month. In reality, you barely broke even on cash flow.
+The KPI sheet needs both columns. Revenue closed this period. Cash collected this period.
+You also need to track expected future cash from active payment plans, and discount that number by your historical default rate. If a percentage of payment plan clients default, your expected future cash is not the full contract value. It’s adjusted for reality.
+This is how you avoid the “revenue looks great but we’re broke” problem that kills businesses in growth mode.
+At certain revenue levels, you need to think in daily pacing.
+If you’re at day 10 of the month and you’re behind pace, you’re not going to make that up in the last week unless something dramatic changes.
+The same logic applies to ad spend. If you’re planning to spend a certain amount this month and you’re behind at the halfway point, either your campaigns aren’t spending or you’re being too conservative with budgets.
+Daily pacing prevents end-of-month panic.
+It also prevents the opposite problem, which is blowing your entire budget in the first two weeks because you weren’t paying attention to spend velocity.
+How to build a simple, collaborative KPI sheet your whole team can use
+You don’t need fancy software for this.
+I use Google Sheets. It’s free, it’s collaborative, it integrates with everything, and it’s fast.
+You can pull data from your ad platforms using API connectors or just manually update it daily. At scale, you should have someone on your team updating this daily anyway.
+Structure it in sections. Ad metrics at the top. Lead metrics below that. Sales metrics below that. Financial metrics at the bottom.
+Use conditional formatting for your red, yellow, green thresholds. When a number goes into yellow, the cell turns yellow. When it goes red, the cell turns red. You should be able to glance at the sheet and immediately see what needs attention.
+Each metric should have a column for target, a column for actual, and a column for variance. This makes it obvious when you’re off track.
+And every key metric should have an owner. One person whose job it is to move that number. If show rate is red, you know exactly who to talk to. If CPL is climbing, you know who owns that fix.
+This creates accountability at scale.
+7 weeks. Real frameworks. Covering copywriting, funnels, paid ads, and conversion systems.
+Who this framework is built for and when you actually need it
+Let me be clear about something.
+This isn’t for beginners. This isn’t for someone just getting started trying to figure out their first offer.
+This is for established operators who are already running ads, managing a team, and dealing with operational complexity.
+At that level, you can’t just “feel” your way through the business anymore.
+You need systems. You need clarity. You need a decision-making framework that doesn’t rely on your gut.
+The KPI sheet is that framework.
+It’s not a reporting tool. It’s a weapon. It tells you what to do next, who to hold accountable, and where to focus when everything is moving fast.
+Most business coaches will tell you to track 30 or 40 different metrics. I’m telling you the opposite.
+Track fewer metrics. Higher signal. Tighter thresholds. Faster action.
+That’s what actually works in my experience. Not more data. Better decisions.
+If you’re ready to build this kind of decision-making infrastructure in your business, my 7-week live comprehensive training walks through the entire process.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

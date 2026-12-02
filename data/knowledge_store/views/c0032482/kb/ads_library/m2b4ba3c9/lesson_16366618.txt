@@ -1,0 +1,15 @@
+📌
+Video Chapters
+👉 [00:16] – Introduction to the Audiences Section
+👉 [01:34] – Creating a Custom Audience from Customer Files
+👉 [03:17] – What Are Lookalike Audiences and How Do They Work?
+👉 [04:21] – Advanced: Using Tools Like Connect.io for Behavioral Lookalikes
+👉 [05:26] – Website Traffic Audiences: Retargeting by URL
+👉 [06:11] – Using Exclusions and Logic for Smarter Targeting
+👉 [06:37] – App Activity and Offline Activity as Custom Audience Sources
+👉 [07:40] – Engagement Audiences: Retargeting by Video Watch Time
+👉 [08:10] – The Power of Lookalikes from Engagement Data
+👉 [08:40] – Lead Form Engagement: Target Without an Opt-In
+👉 [09:50] – Facebook Page and Instagram Profile Engagement
+👉 [11:47] – Sharing Audiences Across Ad Accounts
+👉 [12:26] – Creating a Lookalike Audience: Step-by-Step Overview

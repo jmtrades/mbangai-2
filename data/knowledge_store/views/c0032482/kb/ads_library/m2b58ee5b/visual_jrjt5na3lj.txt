@@ -1,0 +1,33 @@
+Lesson: Ask Campaign Funnel
+Category: ads_manager
+Duration: 8.96 minutes
+
+Summary
+Same Ask Campaign Funnel walkthrough as L0/L1, DSP cut. Frames cover Funnel Scripts Killer Headlines V2.1, the office over-the-shoulder, the ClickFunnels template gallery, and the editor with a Demo Image + email field row.
+
+On screen
+- 01:03: Same Funnel Scripts Killer Headlines V2.1 page as L0 01:01 (no MIM bug in this frame). Cross-ref L0 for the full left-nav list.
+- 01:41: Same over-the-shoulder office shot.
+- 01:53: Same ClickFunnels TEST / Ask Campaign Email Optin Templates gallery as L1 01:54.
+- 03:40: Same editor (pages/18401618). Lorem-ipsum copy above and below a two-column row: grey 'Demo Image' placeholder + 'Enter Your Info Here…' field with red INPUT TYPE NOT SET warning. SAVE is visible in the top bar. Audio: keep it simple — three questions, maybe an image or video, prefer a text area over a bare form.
+
+Click-by-click
+- Same path as L0/L1. This cut's editor frame shows the image + form row he describes.
+
+Visual-only (not in the spoken transcript)
+- Demo Image + Enter Your Info Here row with the unset input-type warning is the clearest layout of the three cuts.
+- Cross-ref L0 for Funnel Scripts nav and L1 for the template gallery and drop-shadow menu.
+
+Key frames
+- 00:38 (show)
+- 01:03 (show)
+- 01:08 (show)
+- 01:41 (show)
+- 01:46 (show)
+- 01:53 (show)
+- 01:59 (show)
+- 02:04 (show)
+- 02:09 (show)
+- 02:14 (show)
+- 02:18 (show)
+- 03:40 (show)

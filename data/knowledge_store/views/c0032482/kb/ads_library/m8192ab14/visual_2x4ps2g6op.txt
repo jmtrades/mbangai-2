@@ -1,0 +1,37 @@
+Lesson: How to Build a Search Campaign
+Category: ads_manager
+Duration: 8.32 minutes
+
+Summary
+How to build a Google Search campaign, taught in the AdsRonin Instructional account (171-590-6549) by the Google-ads specialist (not Jeremy). Demo: Sales objective, ad group 'General Hearing Aid Terms', campaign 'Search | High intent | Cold | Hearing Aids', $50/day spoken. Publish review still blocks on a missing location; Google recommends upgrading keywords to broad match (+8.2%).
+
+On screen
+- 00:00: Google Ads All campaigns, AdsRonin Manager > AdsRonin Instructional 171-590-6549. Filters: Campaign status Enabled, Ad group status Enabled,Paused. Empty list, Total Account $0.00/day, Last 7 days May 6–12, 2024. Left nav includes Auction insights, Ad groups, Ads & assets, Landing pages, Keywords, Audiences, Settings, Change history. Reporting note GMT-07:00 Pacific Time + MRC. Presenter PiP.
+- 00:30: 'What's your campaign objective?' cards: Sales; Leads; Website traffic; App promotion; Awareness and consideration; Local store visits and promotions; Create a campaign without a goal's guidance.
+- 05:29: Keywords and ads. Ad group 'General Hearing Aid Terms', empty Keywords and Ads sections. Modal 'Get suggestions for your ad?' (Create myself / Help create my ad), powered by Google AI. Right rail: Get help creating your ad BETA, with Generative AI terms.
+- 07:29: 'Your campaign is almost ready to publish.' Issue: Locations: Select a location. Recommendations 1/4: 'Upgrade your keywords to broad match' +8.2%, View / Apply all. Overview: Campaign name 'Search | High intent | Cold | Hearing Aids', Campaign type Search, Objective Sales, Goal Purchases.
+
+Click-by-click
+- All campaigns → New campaign (big + / blue button)
+- Pick objective (Sales for online; Leads for local lead gen)
+- Name the ad group around one theme (demo: General Hearing Aid Terms) and add keywords
+- Review the pre-publish page; fix blocking Issues (here, Locations) before going live
+
+Visual-only (not in the spoken transcript)
+- Exact campaign name 'Search | High intent | Cold | Hearing Aids' and Goal Purchases are on the review screen; $50/day is spoken but not in these frames.
+- Google's pre-publish recommendation is specifically 'Upgrade your keywords to broad match' with a +8.2% estimate, and Locations is a blocking Issue.
+- Google AI 'Help create my ad' modal appears on the Keywords and ads step.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:42 (show)
+- 02:50 (show)
+- 03:20 (show)
+- 04:20 (show)
+- 04:50 (show)
+- 05:20 (show)
+- 05:29 (show)
+- 07:29 (show)

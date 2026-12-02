@@ -1,0 +1,34 @@
+Lesson: Where To Build & Host Your Funnels?
+Category: funnels_pages
+Duration: 8.16 minutes
+
+Summary
+Where To Build & Host Your Funnels? (Personal Brand University, 8.16 min). Whiteboard: they moved ClickFunnels pages off ClickFunnels/Cloudflare hosting onto AWS because slow pages get 'punished' in the data — CPA up, reach down.
+
+On screen
+- 03:45: Living-room studio (Personal Brand University bug). He starts a declining-triangle graph on a large touchscreen board.
+- 05:05 / 05:34: Board reads 'ClickFunnels → AWS Amazon Web Service', with ClickFunnels later circled.
+- 07:13: Four graphs. Top: CPA rising over time; reach falling over time. Bottom: a wiggly CPA line and a reach line that drops then flattens.
+
+Visual-only (not in the spoken transcript)
+- The ClickFunnels → AWS label and the four CPA/reach sketches are board-only. The top pair is the 'punishment' pattern (CPA up, reach down).
+
+Spoken outline
+- 00:00: Where to build funnels and where to host them, plus a few stories.
+- 02:08: They stopped letting pages sit on ClickFunnels or Cloudflare and hosted them on an AWS (Amazon) server instead.
+- 04:39: They moved all ClickFunnels pages to AWS because they saw it as the fastest option.
+- 07:13: Platforms will not warn you politely — they show it in the data (rising CPA, falling reach) and that is the signal you need to change hosting.
+
+Key frames
+- 00:30 (show)
+- 01:00 (show)
+- 01:07 (show)
+- 01:15 (show)
+- 01:45 (show)
+- 02:15 (show)
+- 02:45 (show)
+- 03:45 (show)
+- 04:15 (show)
+- 05:05 (show)
+- 05:34 (show)
+- 07:13 (show)

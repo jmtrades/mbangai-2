@@ -1,0 +1,48 @@
+Lesson: Camrin Roczey
+Category: other
+Duration: 34.88 minutes
+
+Summary
+A 34.88-minute Inner Circle mastermind talk by Camrin Roczey: a cautionary story of buying an automated-trading business in 2023 with investors plus credit stacking, nearly going bankrupt, then replacing the offer and scaling. Early slides are partly covered by his body: a house-and-baby / lost-income setup, then Found 2 investors, a purchase-price line, down-payment and working-capital language, equity, and a 1.75M seller note — do not invent the covered figures. He shows a Credit List (Free 21,600, other tradelines, a total around $244k spoken as about $240k), a trophy on stage, a credit-stack table, and CREDIT STACK LIQUIDATION key realities: hidden costs meant they needed about $800k not $750k; PayPal daily limits; $10k–$20k/day liquidation; Plastiq and Melio declined; they paid the business via custom Stripe links. He says do not copy the credit-stack path. After fake YouTube engagement, a show rate that fell under 30%, and losing months, he took a second merchant-cash advance, met a bankruptcy lawyer (slide: NO FUCKING WAY THIS HOW THIS ENDS), then built an entirely new offer in hours. A later comparison table starts at $10,000 ad spend with a worst cost-per-call of $350 and a net ROAS around -3.69; the winning side is mostly off-frame. He says once the offer was right it moved quickly to $1.4M, and that spending more on ads felt wrong until it worked. Keep 07:43, 08:30 and 18:30.
+
+On screen
+- 04:16: a dark slide about income taken away, a new house and a new baby; dollar figures are broken up by his body. Do not invent the covered amounts.
+- 06:25: Found 2 investors, purchase-price and down-payment / working-capital language, equity, and 1.75M SELLER NOTE. Several numbers are occluded.
+- 07:43: a Credit List (2:30 AM timestamp on the sheet) with tradelines such as Free 21,600 and a CL total, plus a large gold trophy on a plinth.
+- 07:56: a dense credit-product table (limits and types). Body type is tight; do not inventory unread rows.
+- 08:24 and 08:30: a Google Sheet of the credit stack (liquidated amounts) beside CREDIT STACK LIQUIDATION — KEY REALITIES: needed $800k not $750k; PayPal daily limits; $10k–$20k/day; Plastiq & Melio declined; custom Stripe links.
+- 18:30: The Bankruptcy Consultation — met a lawyer, realized they would lose everything, red line NO FUCKING WAY THIS HOW THIS ENDS.
+- 20:43 and 21:03: large type asking why they could not do it for themselves, then ONE NEW OFFER / an entire new business in hours, not the old way.
+- 23:54: a timeline (stacked credit, banned, rebuilt, merchant cash to survive, refused the ending, invented a market). Words are partly cut by his body.
+- 26:09: an ad-spend comparison table. The $10,000 column is readable (worst cost per call $350, show rates, net profit about -$36,900, net ROAS about -3.69). The stronger column is mostly off-frame.
+
+Do
+- When the existing offer and funnel are broken, replace the offer rather than only stacking more debt or traffic on a product that is not sustainable.
+- If you must liquidate unusual funding, plan for fees, processor caps and declined bill-pay rails — his slide says the cash needed was $800k, not the $750k headline price.
+
+Don't
+- Do not copy his credit-stack plus personal-loan plus PayPal-cross-pay path; he says it was the dumbest thing he has done and tells the room not to do it.
+- Do not invent occluded slide numbers, and do not treat the $1.4M close as a promise that credit-stacking is the method.
+
+Visual-only (not in the spoken transcript)
+- Prefer 08:30, 18:30 and 26:09. The liquidation bullets, bankruptcy slide and $10k table are visual-only. Do not invent occluded purchase-price figures, unread credit-table rows, or the winning-side ad metrics.
+
+Spoken outline
+- 02:30: 2023: second child, then a chance to buy the automated-trading company he was already a customer of.
+- 06:26: Two investors for the down payment and equity, plus credit stacking and loans he now tells you not to copy. Liquidation cost more than the headline price.
+- 11:38: Fake subscriber targeting, show rate under 30%, losing months, a second merchant-cash advance, then a bankruptcy consult.
+- 21:03: One new offer, built in hours. He says once it was right, results moved quickly to $1.4M, including spending more on ads when that felt insane.
+
+Key frames
+- 02:43 (show): 07:43: a Credit List (2:30 AM timestamp on the sheet) with tradelines such as Free 21,600 and a CL total, plus a large gold trophy on a plinth.
+- 04:16 (show): 04:16: a dark slide about income taken away, a new house and a new baby; dollar figures are broken up by his body. Do not invent the covered amounts.
+- 06:25 (show): Two investors for the down payment and equity, plus credit stacking and loans he now tells you not to copy. Liquidation cost more than the headline price.
+- 07:43 (show): 07:43: a Credit List (2:30 AM timestamp on the sheet) with tradelines such as Free 21,600 and a CL total, plus a large gold trophy on a plinth.
+- 07:56 (show): 07:56: a dense credit-product table (limits and types). Body type is tight; do not inventory unread rows.
+- 08:24 (show): 08:24 and 08:30: a Google Sheet of the credit stack (liquidated amounts) beside CREDIT STACK LIQUIDATION — KEY REALITIES: needed $800k not $750k; PayPal daily limits; $10k–$20k/day; Plastiq & Melio declined; custom Stripe links.
+- 08:30 (show): 08:24 and 08:30: a Google Sheet of the credit stack (liquidated amounts) beside CREDIT STACK LIQUIDATION — KEY REALITIES: needed $800k not $750k; PayPal daily limits; $10k–$20k/day; Plastiq & Melio declined; custom Stripe links.
+- 18:30 (show): 18:30: The Bankruptcy Consultation — met a lawyer, realized they would lose everything, red line NO FUCKING WAY THIS HOW THIS ENDS.
+- 20:43 (show): 20:43 and 21:03: large type asking why they could not do it for themselves, then ONE NEW OFFER / an entire new business in hours, not the old way.
+- 21:03 (show): 20:43 and 21:03: large type asking why they could not do it for themselves, then ONE NEW OFFER / an entire new business in hours, not the old way.
+- 23:54 (show): 23:54: a timeline (stacked credit, banned, rebuilt, merchant cash to survive, refused the ending, invented a market). Words are partly cut by his body.
+- 26:09 (show): 26:09: an ad-spend comparison table. The $10,000 column is readable (worst cost per call $350, show rates, net profit about -$36,900, net ROAS about -3.69). The stronger column is mostly off-frame.

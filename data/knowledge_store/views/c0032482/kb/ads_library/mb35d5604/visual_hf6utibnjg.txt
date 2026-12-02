@@ -1,0 +1,44 @@
+Lesson: IES 2018 Maxwell Finn
+Category: other
+Duration: 29.89 minutes
+
+Summary
+A 29.89-minute Internet Earners Summit 2018 talk by Maxwell Finn, the same Facebook-ads talk as L4 in this batch, with noisier auto-captions in this IES copy. It opens on the colourful-triangle IES title, then Max in a cap and dark shirt on a low stage in a bright room, a black INTERNET EARNERS SUMMIT drape, wire stools and a CryoCafe / Glow runner. The useful typography is on the side monitor: at 14:36, Leverage 3rd Party Content above an article-style page; L4's 17:54 still of the same talk is clearer for Testimonial Carousel Ads Kill It! and a UnicornIQ mark. He covers reverse targeting, Lumen5 and Sniply, entertain-and-educate cold traffic, thank-you ads, and not leading retargeting with a discount. Keep 00:05, 11:34 and 14:36.
+
+On screen
+- 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 11:34: Max seated on a stool in front of the IES drape and two wire chairs; a side monitor is on but the type is small from this angle.
+- 14:36: the side monitor typography, Leverage 3rd Party Content, over a web-article layout. Finer body type is tight.
+- 14:43: Max standing, a still of a person at a bowl or altar on the side monitor.
+
+Do
+- Reverse-target by sending people to third-party content they already want to finish, then retarget that engaged audience into the offer.
+- Entertain and educate cold traffic before the pitch, and use testimonial carousels plus thank-you ads on the back end instead of fighting only on front-end CPA.
+
+Don't
+- Do not lead retargeting with a percent-off discount, and do not ignore the buyers you already have while you fight gravity on cold CPAs.
+- Do not invent unread monitor body type in this copy; trust L4 when the two disagree.
+
+Visual-only (not in the spoken transcript)
+- Prefer 00:05 and 14:36. Use L4 for the cleaner captions and for the Testimonial Carousel Ads Kill It! still at L4 17:54, which is not in this copy's selected frames. Do not invent unread article body or tool UI cells.
+
+Spoken outline
+- 00:05: Same IES 2018 talk as L4. Traffic for influencers, 3M, Pat Flynn, Kevin Harrington; Unicorn / course business.
+- 07:31: Reverse targeting: put the ad in content the exact buyer will finish, then retarget that audience.
+- 14:36: Leverage third-party content and, in the L4 still, testimonial carousel ads. Thank-you ads and back-end LTV let you be more competitive on the front.
+- 24:00: Q&A on offline-event sets in Ads Manager, broad versus lookalikes, and listicle-style top-of-funnel videos.
+
+Key frames
+- 00:05 (do-not-show): 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11 (do-not-show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 00:24 (do-not-show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 00:31 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 00:55 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 01:26 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 11:34 (show): 11:34: Max seated on a stool in front of the IES drape and two wire chairs; a side monitor is on but the type is small from this angle.
+- 14:36 (show): 14:36: the side monitor typography, Leverage 3rd Party Content, over a web-article layout. Finer body type is tight.
+- 14:43 (show): 14:43: Max standing, a still of a person at a bowl or altar on the side monitor.
+- 18:08 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 24:26 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.
+- 24:57 (show): 00:11, 01:26, 18:08, 24:26 and 24:57: a seated IES audience, notebooks out, Max standing at the edge of the stage or among the chairs, large windows and a black drape.

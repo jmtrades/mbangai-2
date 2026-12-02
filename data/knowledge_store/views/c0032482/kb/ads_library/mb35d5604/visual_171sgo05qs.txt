@@ -1,0 +1,46 @@
+Lesson: IES 2018 Tim Burd
+Category: other
+Duration: 35.82 minutes
+
+Summary
+A 35.82-minute Internet Earners Summit 2018 talk by Tim Burd on scaling Facebook ads, the same talk as L9 in this batch, with noisier untimed auto-captions in this IES copy. It opens on the colourful-triangle IES title card, then the bright IES room: Tim in a dark jacket on the low stage, Mastership/MMM banners, and a raised-hand audience. Readable slides include Bully Method Benefits (three money bags with checks), 3 Budget Scaling Strategies (incremental bumps of 10–20% every 1–3 days; start with high budgets), Scaling with the Surfing Strategy (increase budgets during the day 50–100% per bump based on performance; Don't Gamble; Just Ride the Wave!), and a denser Shotgun Strategy slide whose body type is not fully sharp from the seat. He also talks automated rules (stop-loss, noon cutoff, safety net, trim the fat, restart). Prefer L9 for timed captions and a slightly better automated-rules frame. Keep 00:05, 11:29 and 15:42.
+
+On screen
+- 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.
+- 02:10: a side monitor with a small logo; the word is not sharp enough to quote.
+- 11:29: Bully Method Benefits — three money bags of increasing size with check marks under the first two (the third mark is a warning-style icon in this frame).
+- 13:42: 3 Budget Scaling Strategies. Readable: 1. Incremental Bumps (10–20% every 1–3 days). 2. Start with High Budgets. A third line is not fully sharp.
+- 15:42: Scaling with the Surfing Strategy, with a wave photo. Readable: Don't Gamble! Use the Surfing Strategy; increase budgets during the day incrementally based on performance (50%–100%) per bump; Surfing Strategy — Just Ride the Wave!
+- 21:20: Shotgun Strategy. Body bullets are small from this seat; do not invent unread lines.
+
+Do
+- If you are going to bid aggressively (his 'bully' idea), do it to win placement, then scale with named methods: modest daily bumps, a high starting budget, or intra-day 'surfing' only on ad sets that already have enough sales.
+- Use a daytime cutoff plus automated stop-loss, safety-net and restart rules so you are not babysitting midnight resets. L9's captions are the cleaner record of the rule thresholds.
+
+Don't
+- Do not surf a budget at 8am without the sales count he requires (he stresses 8–10 sales), and do not leave losing ad sets running all day.
+- Do not invent unread Shotgun or rules typography from this softer IES copy.
+
+Visual-only (not in the spoken transcript)
+- Prefer 00:05, 11:29 and 15:42. L9 is the same talk with timed captions and a clearer Automated Rules slide at 24:50. Do not invent unread Shotgun bullets or the third scaling-strategy line.
+
+Spoken outline
+- 00:05: IES 2018. Same talk as L9. High-end Facebook scaling; he says this is usually reserved for his mastermind.
+- 11:29: Bully-method benefits: higher newsfeed placement and, he argues, better users and more consistent conversion costs.
+- 15:42: Surfing: intra-day budget increases on already-winning ad sets, then reset toward the original budget overnight.
+- 21:20: Shotgun plus automated rules (stop-loss, noon cutoff, safety net, restart). Prefer L9 for the timed version.
+
+Key frames
+- 00:05 (do-not-show): 00:05: the colourful-triangle Internet Earners Summit title card.
+- 00:11 (do-not-show): 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.
+- 00:41 (show): 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.
+- 01:34 (show): 02:10: a side monitor with a small logo; the word is not sharp enough to quote.
+- 02:10 (show): 02:10: a side monitor with a small logo; the word is not sharp enough to quote.
+- 05:40 (show): 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.
+- 09:51 (show): 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.
+- 11:29 (show): 11:29: Bully Method Benefits — three money bags of increasing size with check marks under the first two (the third mark is a warning-style icon in this frame).
+- 13:42 (show): 13:42: 3 Budget Scaling Strategies. Readable: 1. Incremental Bumps (10–20% every 1–3 days). 2. Start with High Budgets. A third line is not fully sharp.
+- 15:42 (show): 15:42: Scaling with the Surfing Strategy, with a wave photo. Readable: Don't Gamble! Use the Surfing Strategy; increase budgets during the day incrementally based on performance (50%–100%) per bump; Surfing Strategy — Just Ride the Wave!
+- 21:20 (show): 21:20: Shotgun Strategy. Body bullets are small from this seat; do not invent unread lines.
+- 23:25 (show): 00:11, 00:41, 05:40, 09:51 and 23:25: the bright IES room and audience; at 00:41 Tim is on stage in front of Digital Marketing Mastership and MMM banners.

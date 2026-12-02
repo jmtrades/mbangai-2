@@ -1,0 +1,27 @@
+Lesson: Outro
+Category: other
+Duration: 0.66 minutes
+
+Summary
+A 0.66-minute Outro from the AI Mastery Course. No selected screen frames. A guest instructor (not Haynes) says there is much more you can do with AI than what was just taught, hopes the brief tactical masterclass showed a new way of using it, and says this will not be the last time you see them. To speak sooner, book a free call via the link below — prompts, tools for the business, or anything else. Thanks the viewer for listening to them 'nerd out,' thanks Jeremy for the chance to share with his students, and signs off peace out.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Treat this as a guest close: a free-call offer under the video for prompts or business tools, and a thank-you to Haynes's students.
+
+Don't
+- Do not attribute this outro to Haynes, or invent the booking URL that is not on a selected frame.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set; the booking link is spoken as down below, not shown in a kept still.
+
+Spoken outline
+- 00:00: Guest AI-masterclass outro: more is possible with AI than was taught; book a free call via the link below for prompts or tools; thanks Jeremy and the students; peace out.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)

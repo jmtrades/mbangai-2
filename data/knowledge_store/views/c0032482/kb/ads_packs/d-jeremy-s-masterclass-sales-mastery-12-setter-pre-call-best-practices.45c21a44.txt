@@ -1,0 +1,280 @@
+Setter Pre Call Best Practices SOP
+Presented by Jeremy Haynes
+Intro:
+First of all, the greatest sales people will read this document thoroughly and be inspired to immediately take action on what's presented to improve their odds of getting more deals, rather than being defensive.
+The best sales managers and business owners reading this will read this document in its entirety and implement it amongst their teams.
+The smart people who are leveraging AI in their sales management will throw this SOP into a tool like manus.im and every screen shot and recording transcript of the setters pre calls connections and connection attempts to see where improvement needs to be made.
+Hell - the truly best of the best amongst you reading this right now will duplicate it out and add their own best practices on top of all of this as an internal reference guide.
+Great sales people pursue leads regardless of the lack of communication from a potential deal, because great sales people know they are more interested initially in getting a deal done compared to the lead.
+Sales is a game of interest, you as the salesperson have to keep your interest at the highest in getting a deal done in order to pull your leads interest in doing a deal up to your level.
+Poor salespeople give up early on in the sales cycle down to their leads level of low interest, and therefore no deal gets done.
+When salespeople give up on a deal, it usually comes in the form of these excuses:
+* Was a bad lead (lead simply ghosted them)
+* Couldn't get a hold of them (lead simply ghosted them)
+* Person scheduled with me and never showed up (lead simply ghosted them)
+* I got them to text back but they've been ghosting me (lead simply ghosted them)
+* Etc
+As you can see there's a pattern there of the lead ghosting the rep, and the rep simply giving up rather than pivoting how they are communicating with the lead.
+It's always the worst sales people with the most excuses for why they aren't closing leads that they are claiming.
+Sure, you will get an unqualified lead here and there, and that's naturally going to happen. You and I both know though that you are lying if you are convinced that all the leads are bad.
+You have to accept responsibility and accountability around how your actions, or lack of action for that matter–lead to a deal happening or not.
+If someone is ghosting you, change how you're communicating with them so you have better odds of getting a response!
+Understanding the Interest Level Framework
+Before we dive into specific tactics, you need to understand something fundamental about how leads operate. Every lead that comes through your funnel exists somewhere on what I call the Interest Spectrum. This isn't some bullshit theory - this is how human psychology actually works when it comes to buying decisions.
+Here's the spectrum:
+1. No Interest - These people have completely checked out. They're not thinking about your solution at all.
+2. Curiosity - Something caught their attention. Maybe they saw an ad, maybe a friend mentioned something. They're curious but not committed to anything.
+3. General Interest - They've moved beyond curiosity. They're actually considering solving the problem you address, but they're not in a rush.
+4. High Interest - These are in-market buyers. They have a specific problem they need solved, and they're actively looking for solutions.
+5. Conviction - They're ready to buy. They just need a few final questions answered before they pull the trigger.
+Here's what most salespeople don't understand: Interest levels are not static. They move up and down this spectrum constantly. If you don't actively work to move someone up the spectrum, they naturally drift down.
+Think about it like this - if someone comes in at "Curiosity" level and you don't engage them properly, by the time your call happens, they're back to "No Interest" and they don't show up. If someone comes in at "General Interest" and you don't nurture them, they drop to "Curiosity" by call time.
+Every single interaction you have with a lead should be designed to move them UP this spectrum. Every email, every text, every piece of content you send should increase their interest level, not maintain it.
+Most leads come through somewhere between Curiosity and General Interest. Your job is to get them to High Interest or Conviction before that call happens. That's when deals get done - in that zone between High Interest and Conviction.
+This framework changes everything about how you approach lead nurturing, qualification, and follow-up. Instead of just trying to "stay in touch" or "check in," you're strategically moving people up the interest spectrum with every touchpoint.
+SDR Best Practices: The Make-or-Break Factor
+Let me be crystal clear about something: SDRs can make or break your entire revenue operation. They're not just schedulers. They're not just qualifiers. They are the first human impression your business makes on a potential customer, and that interaction sets the tone for everything that follows.
+Think about this scenario: You book a reservation at a fancy restaurant - maybe a Michelin star place you've been looking forward to trying. Most of us book through OpenTable or Resy or whatever. Then what happens? Someone from the restaurant calls to confirm your reservation.
+Have you ever had a bad experience with one of those confirmation calls? Maybe the person sounded like a bitch. Maybe they were pretentious. Maybe they just seemed like they didn't give a fuck about you coming in. How did that make you feel about the restaurant?
+Now think about the times when that confirmation call was amazing. The person was friendly, professional, made you feel valued and excited about your upcoming dinner. Big difference, right?
+That's exactly what's happening with your SDRs. They are the hostess confirming the reservation. They are setting the tone for the entire experience your lead is going to have with your business.
+The Comparison Bias Problem
+Here's where most businesses fuck this up completely. SDRs develop what I call "comparison bias." They start comparing leads to each other instead of evaluating each lead on their own merits.
+When an SDR talks to someone who's at High Interest or Conviction level, that person sounds excited, gives detailed answers, asks great questions. Then when they talk to someone who's at Curiosity or General Interest level, that person gives shorter answers, seems less enthusiastic, maybe asks basic questions.
+The SDR thinks, "Oh, this second person is unqualified" when in reality, they're just at a different interest level. They might be completely financially qualified and capable of buying - they just need more information to move up the spectrum.
+This is especially dangerous when you have high lead volume. When SDRs are in abundance, they start treating leads like they're not scarce. They'll cancel perfectly good leads because they seem "less qualified" compared to the higher-interest leads they just talked to.
+But here's the thing - interest level and qualification are two completely different things. A curious lead with a million dollars in the bank is still a qualified lead. They just need more nurturing than someone who's already at high interest.
+The Real Job of an SDR
+The perceived job of an SDR is to qualify and schedule. That's what most people think they're supposed to do.
+The actual job of an SDR is to:
+1. Qualify leads appropriately (not over-qualify based on interest level)
+2. Increase the probability of scheduled calls showing up
+3. Gather data for tailored communication
+4. Set a positive tone for the business relationship
+When an SDR reaches out, they should be focused on gathering information that can be used to customize the sales process for that specific lead. What are their specific challenges? What solutions have they tried before? What's their timeline? What's driving their interest right now?
+This information should go into your CRM so that both the SDR and the closer can send tailored content that actually resonates with that specific person's situation.
+Timing Matters More Than You Think
+Here's something most people don't consider: when your SDR reaches out matters a lot. If they reach out too quickly after someone books a call, they're interrupting the natural nurturing process that should be happening through your confirmation page, email sequences, and content remarketing.
+But if they wait too long, the lead's interest level starts dropping and they become harder to reach.
+The sweet spot is usually somewhere between your confirmation page experience and your value-dense email sequences. You want the SDR outreach to feel like a natural part of the process, not an interruption or an afterthought.
+Avoiding the Selfish Qualification Trap
+Most SDRs are trained to ask questions that benefit the business: "What's your budget?" "When are you looking to start?" "Have you worked with someone like us before?"
+These questions come across as selfish and one-sided. The lead immediately feels like they're being interrogated rather than helped.
+Instead, train your SDRs to ask questions that help them understand how to better serve the lead: "What's driving your interest in this right now?" "What's the biggest challenge you're facing with [problem]?" "What would an ideal solution look like for you?"
+These questions gather the same qualification information, but they do it in a way that feels consultative rather than interrogative.
+The Restaurant Analogy in Action
+Remember that fancy restaurant example? A great restaurant doesn't just call to confirm your reservation. They might ask about dietary restrictions, special occasions, seating preferences. They're gathering information to make your experience better.
+That's what your SDRs should be doing. They should be gathering information that allows your business to customize the experience for that specific lead.
+When done right, the lead hangs up that call thinking, "Wow, these people really care about helping me. I'm excited for our conversation." When done wrong, they think, "These people just want to qualify me out or sell me something. This feels pushy."
+The difference between those two outcomes is often the difference between a 35% show rate and a 65% show rate. It's the difference between leads who show up ready to buy and leads who show up skeptical and defensive.
+Manual Outreach: The 30% Show Rate Multiplier
+Here's a statistic that should blow your mind: when we can get a salesperson to successfully establish a communication line with a lead prior to their scheduled call, we see show rates improve by up to 30%.
+Thirty fucking percent. Just from getting some communication going before the call.
+Now, you might be thinking, "But Jeremy, we already have automated email sequences and remarketing campaigns and all that stuff." And you're right - those things help. But here's what you need to understand: manual outreach has infinitely higher visibility, open rates, and engagement than any automated system you can build.
+Why Manual Beats Automation Every Time
+Think about your own behavior. How easy is it to ignore an automated email? Pretty easy, right? How easy is it to ignore an automated text from a business number? Also pretty easy.
+But how easy is it to ignore a text that comes from an iPhone number from a real person who clearly took the time to write something specific to you? Much harder.
+That's the edge that manual outreach gives you. You're a human being reaching out to another human being. Automation can't replicate that, no matter how sophisticated it gets.
+The Engagement Bait Technique
+The key to successful manual outreach is something I call "engagement bait." Instead of trying to qualify someone or pitch them right away, you're trying to get them to engage with you in conversation.
+Here's how it works:
+You reach out with a text (ideally from an iPhone) that offers them two specific, valuable pieces of content related to their situation. You let them choose which one they want, and you let them choose how they want to receive it.
+Example text: "Hey [Name]! [Your name] here with [Company]. I just had some time to get back to you about our [product/service] you filled out the form for. I have two things I can send you that I think will help you a ton. I've got [specific asset #1] and I've got [specific asset #2]. Let me know which one you'd like and whether you'd want it sent here via text or email. By the way, I'm the guy you're talking to at [call time]. Excited to connect!"
+Notice what this does:
+1. It's personal and human
+2. It offers immediate value
+3. It gives them choices (which creates engagement)
+4. It establishes you as their point of contact
+5. It builds anticipation for the call
+The Power of Custom Tailored Content
+Here's why this works so much better than your automated sequences: it's tailored to what that specific person actually needs.
+Your automated email sequences are spray and pray. You're sending 5-10 emails hoping one of them resonates. Your remarketing campaigns are showing 30-50 pieces of content hoping the algorithm gets the right ones in front of them.
+But when you can successfully establish communication and find out what that person actually cares about, you can send them exactly what they need to move up the interest spectrum.
+Let me give you a real example. I was looking into offshore tax strategies (because I pay way too much in taxes). I filled out forms with several companies that claimed they could help.
+If one of those salespeople had reached out and said, "Hey Jeremy, I see you're looking to lower your tax burden legally. I've got two things that might help: a case study of 7 different US businesses that have successfully done this and maintained it for years, including their interactions with the IRS, OR a video series from our founder covering the most common questions people have about this process. Which would be more helpful for you?"
+I would have responded immediately. I would have said, "Send me both. Text them to me right now."
+Instead, none of them reached out manually. They all relied on automation. And guess what? I didn't do business with any of them because none of them seemed like they actually wanted my business.
+Video Texts: The Secret Weapon
+One of the most effective forms of manual outreach is the selfie video text. It's exactly what it sounds like - you record a quick, personal video message and send it via text.
+This works incredibly well because:
+1. It's obviously not automated
+2. It's personal and human
+3. It stands out in their text messages
+4. It shows you took extra effort
+You can even use AI tools like Descript to make this scalable. Record one video, then use AI to replace the name for each new lead. The AI will match your voice and make it sound like you recorded a custom video for each person.
+The "We're All Busy" Hook
+One of my favorite video follow-up approaches is what I call the "we're all busy" hook. It acknowledges that everyone is busy and positions your outreach as understanding and respectful of their time.
+Example script: "Hey [Name], I know we're all busy, but I wanted to reach out because I think I can help you with [specific problem]. I've got [specific solution/case study/resource] that I think would be really valuable for your situation. Would you like me to send that over?"
+This works because it:
+1. Shows empathy for their situation
+2. Positions you as helpful, not pushy
+3. Offers specific value
+4. Asks for permission (which people appreciate)
+Matching Assets to Interest Levels
+The key to successful engagement bait is matching your assets to what that person actually needs based on their interest level and situation.
+For someone at Curiosity level, you might offer:
+* Educational content about the problem
+* Case studies showing the solution works
+* FAQ videos addressing common concerns
+For someone at General Interest level, you might offer:
+* Specific implementation strategies
+* ROI calculators or assessments
+* Comparison guides between different approaches
+For someone at High Interest level, you might offer:
+* Detailed process breakdowns
+* Timeline and next steps information
+* Pricing and package comparisons
+The goal is always to move them up the interest spectrum by giving them exactly the information they need at their current level.
+Initial Communication Strategies
+Open your conversation with a lead via text with something like, "Hey XXX! [Your name] here with [your company name]. I just had some time to get back to you about our [product or service name] you filled out the form for. Would be great to get on a call to discuss. Would you be open to that?"
+And if I get no response, I'm going to pivot what I'm saying to a different style of communication, I'm going to get creative in order to get the deal.
+To be clear before I continue–none of what I'm about to say will work for you if you don't have conviction about what you're selling. If you don't genuinely believe that what you are trying to talk to them about will actually help them, and you don't deep down in your bones actually want to do a deal with that lead, there will be no deal!
+You have to actually want their business and mean it. It's so transparent to a lead when you don't give a fuck about them versus when somebody does care about getting your business.
+Anyway, back to what I was saying… let's say you sent that first text example and you called twice, and the lead ghosted you. What now?
+Now we get creative and pivot our style of communication with them!
+Selfie Videos: The Personal Touch
+Quick personable video texts work well too for getting the response rate higher and increasing the show rate. By the way, AI can make doing this really easy nowadays with tools like Descript to have 1 personalized selfie video from you or the business owner that you just edit the name of the person to your new leads name–the AI then replaces what you said in the video with the new name you've replaced it with, export the video and send it off.
+PDF of Proof: The Trust Builder
+We have a client who has 500+ Amazon stores that each have a cash flow of a few thousands dollars a month in net revenue for their clients/investors.
+This client has a profit share with each one of these clients they manage a storefront for. They have a bookkeeper and accounting team that every single month creates a profit/loss statement for the clients to receive to show what their gross and net revenues were for that month.
+This was happening every single month with hundreds of P&L (profit and loss) statements, so I advised the client to take all of those P&Ls and compress them into one giant PDF each month so sales and marketing could send that off to potential clients to increase trust and lower skepticism through extreme transparency.
+Right after they took this action and loaded up the sales people with this resource the response rate on initial new inbound leads went from 37% to 53% and their show rate on scheduled calls grew from 40% to 67%.
+Most sales people do not have enough resources at their disposal to leverage to get leads to respond and show up at higher rates. This is where the sales people need to press the business owner or sales manager for more value driven follow up assets.
+They got creative and dealt with what the lead was really thinking about! The leads were curious, but then after the initial curiosity fades away life comes back full swing on your lead and everything else that's a priority to them takes top of mind again.
+So we as great sales people have to master the art of reigniting that fire of interest in our leads mind rather than just ignoring the good leads right in front of us and giving up on them.
+Why Manual Outreach Beats Marketing Automation
+Isn't that a marketers job? To send automated emails and texts out to help warm your leads up for you so you can just sit and close mega hot deals all day long?
+NO. It's far easier to ignore automated emails and texts compared to ignoring a person.
+You as the salesperson have the edge that automation doesn't have.
+You sending texts from an iPhone has an infinite advantage over the automated texts and emails the marketing team is going to send out.
+Yes the marketing team will obviously help and will be blasting them too, but that does not permit laziness from you as the salesperson to neglect these best practices and then complain you can't get a hold of leads or get people to show up.
+It's a team effort and you make all the difference to if the person will communicate with the business or not.
+Slow Communication Loses Deals
+I own 15 acres of land in the Houston area and I want to build something called a Barndominium on it. I also want to landscape it nicely and add a pool, tennis court and indoor basketball court/gym in an attached building to the house.
+I have the financial means to do this, and I act with speed so I'm a great lead to a builder that can start the project with me this year.
+So I started the search for a construction company that can help, and I found a few solid ones. Their vetting processes were all very similar, most had me fill out an application to qualify me, and then they asked me to schedule a call or to watch a weekly Q&A live webinar to get my general questions answered.
+NONE OF THEM immediately contacted me via phone or text before my scheduled call or my webinar with them.
+I filled out the application as one of the most qualified leads that can come through their form I'm sure. I answered that I have a 750+ credit score, make hundreds of thousands each month, and described my ideal project with them in an articulate and thorough way… Yet NONE OF THEM contacted me with anything other than automation.
+As a customer, I could care less who gets my business–I'm hiring for the outcome and whoever can get me the result or solve the problem I have gets my business.
+In total, I contacted 7 different builders who could help with my project.
+* 3/7 didn't follow up or communicate with me at all via human or automation.
+* 2/7 sent me automated texts and emails reminding me of my call coming up or the Q&A webinar they had me scheduled for.
+* And the final 2/7 only sent me automated generic email reminders.
+* 0/7 sent me past project portfolios.
+* 0/7 sent me a list of general FAQ or Q&A from their most commonly asked questions.
+* 0/7 had a human call me or text me because they are LAZY. To me as the consumer this shows me none of these people actually want my business.
+The salesperson is the initial impression they have with first human contact from that business they are considering working with. As qualified as I was, I at the least expected someone in their sales teams to jump on me as a lead and get me on the phone and go back and forth with me via text.
+These salespeople are the ones that make the excuses that they are too busy on other sales activities like scheduled calls to jump on red hot leads.
+0/7 of these businesses have proper sales management or properly trained sales teams and they are losing big time money from it.
+My interest levels in doing this are at the curiosity level upon entering into their funnels. Sure I want to do it, but it's a side project. I'm totally happy with where I'm at and have a million other things I could put attention on, and that's exactly what I'll now do until one day this becomes a top interest for me again.
+I have many of those moments each week, where something comes along and piques my curiosity or interest and I might put some attention into it… and unless that attention is captured and RAISED by the business I'm considering doing a deal with, there will be no deal and that interest will soon die.
+That very cycle is what happens to a lot of the leads that you are working with. They are interested in it NOW and yet you only deal with them later, if at all.
+Contact Everyone: The Qualification Myth
+I had a client recently that we were going to implement an inbound lead generation strategy we created that leverages lead forms in the ad platforms rather than call funnels.
+I told the client that we would know if people are qualified or not based on the information that they provide to our qualifying questions like, "do you have $50k liquid?"
+The client laughed at that, and said that even if they had the money that she herself would lie and answer no.
+I countered with we had a lot of data to support that a lot of people don't lie and are qualified that say they are.
+That client, knowing she'd lie too herself, instructed her sales team to contact every lead no matter what, citing that she would lie herself as would others.
+And she was right, that clients sales team CRUSHED the numbers of other sales teams we were working with her same niche because they contacted more people compared to the other teams.
+The other sales teams were only contacting the "qualified leads" which limited their numbers.
+I asked my student group of high level agency owners and marketers how they'd answer the form and a majority voted even if they were financially qualified, that they would lie.
+You need to be contacting every lead and treating them like they are qualified until they show clear signs they are not.
+The natural thing that's likely coming to mind when prompted with this evidence is that you are now upset you have to do more work and talk to potentially unqualified leads.
+You as a sales person only want to exclusively talk to the most qualified people, so you can make the most money by limiting your exposure to unqualified leads which take time away from people that were qualified you could have been speaking with.
+That's fair. There's a very good chance though that you aren't even close to that busy though.
+Most of the sales people we work with have a majority of their day open to be texting and calling on leads they claimed today and past leads they've claimed as well.
+Only when you reach super star levels of sales in your business do you get the privilege of being the one loaded up with all the scheduled calls today on behalf of a setter who's doing that for you.
+Until then, you work in the trenches to farm leads and get them on the phone with you or in conversation via text to sell them on what you have to offer.
+Until you are actually that busy and are a top producer in your business, you do the work and stop trying to make something efficient that doesn't need to be made efficient in the first place.
+And if you are that busy, get a setter to do the trench work and lay up confirmed calls onto your calendar all day and keep cranking out deals, good for you getting into that position.
+Selling is Done Via Texting Nowadays
+I've personally bought the following high ticket products without ever speaking to someone on the phone about it:
+* 23 acres in New Mexico
+* 28 acres in upstate NY
+* A $35k LV watch (dumb purchase lol)
+* I rented one of my past homes that was 12,000 sq ft via a FaceTime call, I paid $18k/mo to live there in Miami
+* All of cars like my rolls, mclaren 750s, turbo S, turbo gt, all my past ones, etc
+* $15k masterminds
+* $25k masterminds
+* Tens of thousands in designer clothes or bags as example from Chanel
+* And much more
+My point in this list of examples is I bought many high ticket things over text message, without ever having to speak to someone on the phone.
+As a busy rich person, this scenario is extremely ideal for me and is very efficient, it is my preferred buying communication style.
+Whereas most of you are only trained to sell people over the phone and therefore all your text communication is just pushing them to a call, which they view as selfish.
+They don't want to talk to you on the phone by default, they want to talk to you via text by default and then only get on the phone if necessary or once they have vetted you out for it being worth their time or not.
+This is especially important to consider if you are selling to a busier and richer demographic of buyers. The less qualified they are, or the older they are the more they will bias towards phone calls versus text messages.
+Leverage Social Media
+Get the leads first and last name and look them up on IG. This is huge for establishing communication outside of just text and emails.
+We've had clients that this one piece of advice alone makes a 30% positive difference in getting in contact with unresponsive leads.
+It also helps if your profile is optimized for the business you are representing so they know you are a real person and work for X business you are reaching out on behalf of.
+Advanced Follow-Up Techniques
+The "We're All Busy" Hook for Increasing Response
+One of my personal favorites for a selfie video follow up is the 'we are all busy' hook. This works especially well when a lead has shown interest and then started ghosting you.
+The key is acknowledging that everyone is busy while positioning yourself as someone who understands and respects their time, but also has something genuinely valuable to offer.
+The "Red Flags" Follow Up 🚩
+This one is another one of my favorites, I use it when a lead has shown interest and started ghosting us, works every time:
+"Lmk - scares me when potential clients aren't responsive to simple questions and comes off as red flag 🚩
+Our best deals respond, are transparent with us, and get us what we need when we ask
+If we want to do a few million a month together I need you onboard fully"
+This text usually results in the real objections or stall coming out that you can deal with from there. In one example, a potential client went silent on us for about 2 weeks, then we pulled out the red flags follow up and he sent a lengthy text about essentially needing 2 extra weeks to be able to launch–and yes we did 2 weeks later close and launch that client successfully.
+Be Persistent But Not Pushy
+It's important to be persistent in following up with leads, but not to the point where you become pushy or annoying.
+Find the right balance by following up at reasonable intervals, such as every few days, and using a mix of these different value driven styles of follow up examples in your messages.
+This is why most salespeople give up. They simply run out of creative valuable follow up, and then generally revert to selfish one sided follow up or just giving up on the lead completely!
+Here's a great example of taking the same message, and adding value to what you want to help the person with to increase the chances of response:
+Selfish Follow Up Examples (What NOT to Do)
+Selfish follow up when you haven't gotten any response can include examples like:
+* "Following up on my last message"
+* "Following up"
+* "Want to jump on a quick call together?"
+* "I have 15 min free if you're available?"
+* "Haven't heard from you, are you still interested?"
+Simply put, selfish follow up that is perceived as annoying is usually one sided and only geared towards your benefit. Always go by the golden rule of earning the call with value first.
+Low Morale = No Deals
+The fastest way to get no deals is to get down on yourself, have high levels of discouragement, convince yourself the current leads suck, convince yourself the current lead gen strategy sucks, etc.
+Your morale is EVERYTHING to making sales. If you ever watch sports, it's really a game of morale. As soon as the other team or opponent thinks they are losing, they start losing way worse compared to if they keep trying their best. The opposite is also true for the team that believes they have momentum and feels like they are winning, they start to play even better and crushing even more.
+You have to at any cost make sure that you stay sold, as convicted as it gets that you are going to pull deals from this set of leads you're working.
+The moment you aren't convinced of that - PLEASE FOR THE LOVE OF GOD just quit your job or tell your sales manager that you want off that strategy and onto something else, because you are wasting the businesses money by working on leads you won't believe in closing.
+Leading With Value: The New Standard
+Essentially, you want to lead with value first. Not pitch right away.
+Because 99% of businesses are doing 1 of 2 approaches:
+1. Random conversational opener, trying to build rapport Examples: "yo, hey how's it going," "hey saw you were an [insert prospect type], would love to connect," "hey how long have you been running your xyz business?"
+2. Straight pitch Example: "hey x, saw you were an [insert prospect] and wanted to reach out. We will get you [insert outcome] in [timeframe] with [risk reversal], are you interested?"
+Now what you can do INSTEAD… is lead with value.
+Prospects don't want to be reached out to, qualified, and booked.
+They want to be educated on an inefficiency in their life… and shown a more efficient way of achieving their desired outcome.
+So lead with value first. Then ask permission if you can explain how your customers are achieving X outcome.
+Notice the difference?
+Not asking if they want X outcome outright. Instead, you're asking if you can educate them on the specific process our customers use to achieve X outcome.
+Subtle, but POWERFUL difference.
+Once they agree to learn more, that's when you can explain your offer in greater detail.
+Then invite them to a free value session.
+Micro Commitments: The Booking Secret
+Here's a big mistake A LOT of people make.
+Let's say for instance, they agree to the value session. You send them your booking link or times to talk and… crickets.
+They never book in with you. What happened?
+Even though they showed interest with you, there's still that last moment of inertia/fear/hesitancy… before committing to this action.
+So the work around is to get micro commitments from the prospect.
+Because the more times someone says yes to something, the more likely they will keep saying yes in the future.
+You've already gotten them to say "yes" 3 times at this point.
+But you can confirm one more time, get one more "yes" before you actually send the link or send times to talk if they agree to a call time.
+Example: "awesome. I'll send the link to my calendar then, ok?"
+One last micro commitment. Then you send the booking link.
+Putting It All Together: Your Action Plan
+Now, copy and paste this guide into your Google docs and add your own examples that you know work and go take some action to make it rain deals.
+Remember the key principles:
+1. Understand the Interest Spectrum - Every lead exists somewhere between No Interest and Conviction. Your job is to move them up.
+2. SDRs Set the Tone - They're not just qualifiers, they're the first impression of your business. Train them accordingly.
+3. Manual Outreach Wins - Personal, human communication beats automation every time.
+4. Engagement Bait Works - Offer specific, valuable content and let them choose what they want.
+5. Speed Matters - Slow communication loses deals. Fast, valuable communication wins them.
+6. Contact Everyone - Don't pre-qualify based on interest level. Financial qualification and interest level are different things.
+7. Text Selling is Real - Rich, busy people prefer to buy via text. Learn to sell this way.
+8. Value First, Always - Lead with value, not pitches. Earn the right to sell.
+9. Micro Commitments - Get multiple small yeses before asking for the big yes.
+10. Morale is Everything - Stay convinced you can close these leads, or get off the strategy.
+Make sure you are in my 50+ sales training video course: https://jeremywashere.com/sales-training
+Get richer,
+Jeremy Haynes
+________________
+This guide represents the latest best practices in sales, lead nurturing, and conversion optimization. Implement these strategies systematically and watch your show rates and close rates improve dramatically.

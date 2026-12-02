@@ -1,0 +1,38 @@
+Lesson: Set Up and Test Conversion Tracking
+Category: other
+Duration: 2.92 minutes
+
+Summary
+A 2.92-minute Master Internet Marketing lesson, Set Up and Test Conversion Tracking, on the Google Ads conversion settings (the event trigger is the other half). Captions were empty; speech extract used. Pad: Goal - Purch. Lead. Pick the right goal type (purchase or lead form, and so on). Primary conversions feed bidding; secondary are for observation only. Assign value when you have it (Shopify can pass it dynamically); many lead-gen accounts leave value off and just count the conversion. Count: one for lead gen, more than one when ecom buyers can purchase again. Conversion window usually 30 days. Attribution: last click or data-driven (he often uses data-driven; first click is also described). Turn on enhanced conversions so hashed data can help when cookies are weak; deeper GCLID / offline conversion work is later. Speech says Legion for lead gen.
+
+On screen
+- 00:28: Instructor at the desk. Pad: Goal - Purch. Lead.
+
+Do
+- Set the right goal, make only true goal actions primary, set value and count to match the business (one for lead gen, multiple for ecom), keep a 30-day window unless you have a reason, and use data-driven or last-click plus enhanced conversions.
+
+Don't
+- Do not let secondary or low-quality actions bid the account, and do not count repeat lead-gen conversions as if they were extra purchases.
+
+Visual-only (not in the spoken transcript)
+- Handwriting is Goal - Purch. Lead. Captions were empty. The rest of the settings are from speech.
+
+Spoken outline
+- 00:00: Ads-side conversion settings, after the event is already firing.
+- 00:10: Goal type (purchase or lead), then primary vs secondary. Only primary feeds bidding.
+- 00:42: Value if you have it; count once for lead gen, more than once for ecom; window usually 30 days.
+- 01:30: Attribution: last click or data-driven. Turn on enhanced conversions; deeper offline and GCLID work is later.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:16 (show)
+- 00:23 (show)
+- 00:28 (show)
+- 00:42 (show)
+- 00:47 (show)
+- 01:02 (show)
+- 01:06 (show)
+- 01:54 (show)
+- 01:58 (show)
+- 02:18 (show)

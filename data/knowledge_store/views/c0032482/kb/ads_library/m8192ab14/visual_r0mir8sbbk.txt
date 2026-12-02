@@ -1,0 +1,27 @@
+Lesson: Analyze and Improve Search Campaigns
+Category: ads_manager
+Duration: 3.71 minutes
+
+Summary
+How to diagnose a live Search campaign by isolating variables in order, taught on a growing overlay card. First: the search term report — not the same as keywords. Search terms are what the ads actually showed for; poor results often mean the intended keyword pulled weak terms. Fix traffic quality first (including negatives) so quality is a fixed variable. Second: CTR, an indicator of how people interact with the ad given that traffic. Healthy range is usually 3–5%; branded can need 8–12% or higher; if CTR is low with good terms, the ads are not relevant or not using language that earns the click. Third (spoken after the card only shows Search Terms → CTR): is the traffic converting? If terms and CTR are strong, Google is doing its job and the next move is often off-platform CRO, not more in-account tweaks. Captions are only partly usable; the card plus the later spoken CRO step are the method.
+
+On screen
+- 00:14: blank overlay card while he writes on the desk tablet in the blue-lit studio.
+- 00:54: card labelled 'Search Terms' with a dot under it.
+- 02:04: completed two-node sketch — 'Search Terms' with a line across to 'CTR'.
+
+Visual-only (not in the spoken transcript)
+- The handwritten Search Terms → CTR diagnostic is only on the overlay. The 3–5% (and branded 8–12%) CTR bands and the off-platform CRO third step are in the audio.
+
+Key frames
+- 00:00 (show)
+- 00:14 (show)
+- 00:34 (show)
+- 00:54 (show)
+- 01:04 (show)
+- 01:14 (show)
+- 02:04 (show)
+- 02:34 (show)
+- 02:54 (show)
+- 03:04 (show)
+- 03:24 (show)

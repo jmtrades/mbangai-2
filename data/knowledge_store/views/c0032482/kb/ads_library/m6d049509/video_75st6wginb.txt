@@ -1,0 +1,199 @@
+Alright, guys. Welcome into the v o three training. Okay. So in this training, I'm gonna show you how to create pretty much unlimited variations of hooks using v o three in order to essentially drop your ad cost and increase your return on ad spend.
+
+So below this video, you'll see two different prompts. These prompts are essentially gonna give you done for you hooks for your specific offer, and they will also give you done for you prompts for v o three, which will essentially turn the hooks into video generations. Okay? So below this video, you'll see this first prompt, which is Claude prompt number one, fifty ad hooks.
+
+Okay? So what we're gonna do is open up this specific document here. You can see it's quite long. It's nineteen pages long.
+
+It's got a bunch of different frameworks for different hooks as well as quality control instructions, etcetera. Okay. So once you've opened up this document, what you're gonna do is copy it all. So I've selected all of the text in the document, copied that, and then you're gonna head over to Claude.
+
+Okay? So if you've not got a Claude account, create one at claud dot a I. Okay? Once you've created your account, go to a brand new chat like so and paste in.
+
+Now before you do hit enter, you actually need to give Claude full context on your offer. So there's a few things that you can do here. For me, I can actually go to my sales page. You can see I've got my sales page open here.
+
+I can select all of the text on my sales page, and I can copy all of the text. I can go to Claude and then paste in. You can also get a transcript of your VSL. So you can see my VSL is here.
+
+I could transcript that into text and paste that into Claude, which I can actually do now. I've got the transcript here on my other screen. Okay. So I can just click in the chat there and then click paste.
+
+So you can see this is the actual transcript of the VSL. You can also take a transcript of your best performing ads. You can take your ad copy. You can also take transcripts of your sales calls, just as much context around your offer as possible.
+
+Okay? So you can see I've put in my sales page copy along with a transcript of my VSL here. And then, of course, the first step was to actually paste in the first Claude prompt, which again is linked below this video. Okay?
+
+So what you're gonna do once all that's inside of this Claude chat, you're gonna hit enter. Okay? So now you can actually see it's starting to generate fifty different hooks for our offer. Okay?
+
+So this whole process is taking around, like, thirty seconds, and you get fifty proven hooks for your offer. Okay. So you can see that's complete already. So what we're essentially gonna do now is open up the second document, which is also linked below this video, which is Claude prompt number two.
+
+So, again, this is quite a long document. It's twenty nine pages long. It has examples of different v o three prompts, instructions on what to do, what not to do, etcetera. So a lot of testing has gone into this, so you don't basically have to mess around generating multiple clips to try and get a good generation as it's pretty much all done for you.
+
+So all you need to do at this point is, again, just copy all of the text in this document, which is the next prompt. Okay? Go back to Claude. In the same exact chat, just click down here in the chat box, and then hit paste, and then hit enter.
+
+Okay. So you can see now it says, I'll now convert all fifty ad hocs into detailed video production specifications with v o three JSON prompts. Okay. So you can see those have been generated now for the first hook.
+
+So, essentially, what we're gonna do is click copy. Then what you're gonna do is head over to Flow. So this is Google Flow v o three, and you're gonna create a new project. Okay.
+
+So once you've created a new project, it should open up a screen like this. You wanna make sure it's set to text to video, and then where it says v o three, you wanna click that and just make sure it's set to the v o three fast model. And I'm just gonna set it to one output per prompt. Do keep in mind that each generation uses twenty credits based on your current settings.
+
+They do change this sometimes. So as of recording this video, it's twenty credits per output. So I'm just gonna keep it to one output and then use the v o three fast model. Okay?
+
+So I'm gonna click in here and paste in the first prompt. And then one thing you just wanna double check is the dialogue just to make sure it's perfect. So it says you're burning fifty k monthly on video ads while your CPMs hit forty five plus. So this should actually be dollars.
+
+Okay? So that's all good to go. I'm gonna go ahead and hit enter. Okay. And then I'm gonna go back to Claude, and then I'm gonna copy the prompt for the second clip, which is a b roll clip.
+
+Okay. Head back to Flow and paste that in there and hit enter. And then do the same for the next clip. Go back to flow.
+
+Paste that in there. Hit enter. So you can see it's very much hands off copy paste up until the point where we actually go ahead and edit the video clips together. Okay?
+
+So I'm gonna copy the next prompt, go back to flow, and paste that in there. And the same for the next b roll clip. Okay? So that is all clips for this specific hook.
+
+So you can see the first video has been generated now. Let's go ahead and play this. You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. Okay.
+
+So this is perfect. Voice quality is often quite bad. So what I generally do is this. So what I'm gonna do is go ahead and press download.
+
+So you can see this little download button here. You wanna press that. You can download the original size. It's much faster, or you can press upscale ten eighty p, which is slightly higher quality, but it does take longer to actually download and generate the video.
+
+So for me, in this example, in this training, I'm just gonna stick to original size. So I'm gonna press on original size here, and you can see that's downloaded as a video clip to my computer. Now to actually go ahead and improve the voice quality, what we're gonna use is Eleven Labs. So you wanna head over to Eleven Labs dot I o.
+
+Once you've created an account and signed up, you wanna head over to voice changer on the left hand side panel there. So you can see I'm inside of voice changer. And then what I'm gonna do is actually drag in the video clip that I've just downloaded into her. Okay?
+
+And then on the right hand side where it says voice, you can play around with this. Okay? So if you press on these voices, you can actually go ahead and just play a few of these. Let me tell you what my grandpa I just love hey.
+
+Are you looking So, obviously, for me, I want a male voice. I think this is a really nice way to So maybe something like this. Let's just choose the Brian one, for example. Okay?
+
+So once you've chosen a voice that you do like, then you're gonna go ahead and press generate speech. You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. So you can see already the quality of the audio is much better than the original audio that we got from the v o three video. Okay?
+
+So what we're gonna do now is press on download. Okay? And then we're gonna head over to CapCut. So once you've got CapCut and you've opened it on your computer, what we're essentially gonna do is drag in that first video clip that we've just downloaded from v o three, and we're also gonna drag in the audio file that we've downloaded from ElevenLabs.
+
+Okay? So you can see they're both stacked perfectly on top of each other in the timeline. And I'm just gonna increase this slightly so we can see. What I'm gonna do is actually right click the video clip here and then press on extract audio.
+
+And then you can see the audio from the original v o three clip is down here now and separated. What I'm gonna do is click on that and then press backspace to delete that. So now we have the new improved audio and the video clip burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. So that's perfect.
+
+What I'm gonna do now is merge both of these clips. So I'm gonna merge the audio with the video. So I'm gonna click on the video clip, and then I'm on Mac, so I'm gonna hold command and then press on the audio clip, and then just right click and press create compound clip. Okay?
+
+And then play it from the start. You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. Okay. So you can see there's a part at the end here where it's just, like, kind of blank space.
+
+So I want to kind of just trim this down. So what I'm gonna do is hover over the end of the video and then just drag this back slightly. Seven days. Okay.
+
+So that's fine. Now in terms of the sizing, you can see I've set this to one to one. So if you click this, it may be set to original or sixteen to nine. I prefer one to one, so let's set it like that.
+
+Now you can see there is a blank space below and above the video, so I want it to be full screen. So what I'm gonna do is click where we've got this little circle at the bottom of the clip, and and just drag that. So now it's essentially full screen. Okay?
+
+And then play it from the start. You're burning fifty k monthly on video ads. So you can see it's actually just slightly off to the right. So what I wanna do is click the clip and then just drag it slightly to the left so it's more centered.
+
+Okay. And then play it from the start. You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. Okay.
+
+That's perfect. So what I wanna do now is head over back to Google v o three and essentially look at these different video generations. Okay. So that's perfect.
+
+So I'm gonna go ahead and download that original size. Head over back to cap cup and drag in that video that I've just downloaded there. You're burning fifty So where it says you're burning, at the start, I want the face on the camera. But when he starts saying fifty k, I want to actually have this clip start here.
+
+So I know You're burning. He starts saying fifty k around here. And you can also see this by the audio wave here at the bottom. In terms of this part, I want this to be full screen here.
+
+So, again, I've just clicked this little circle at the bottom, and now I'm just gonna drag that full screen. You're burning fifty k monthly on video ads, white. Now for this specific clip, what I'm gonna do is actually speed it up. So this is a little trick I like to use on the b roll clips just to make it more engaging.
+
+So I'm gonna click on the b roll clip here and then go to the top right where it says speed. And then while we've got a speed bar here, I'm gonna click and drag and just speed this up slightly. So let's look at this clip now. You're burning fifty k monthly on video ad.
+
+Now to be clear, with this specific clip, you can also hear this audio of, like, fire in the background, which is too loud and overpowering. So I'm actually gonna do is just completely mute this track. So I've just pressed mute track here. So I'm gonna play it again from the start.
+
+You're burning fifty k monthly on video app. And you can also see at the start, there's, like, a few seconds here where it's not putting the money in the fire. So on, I kinda remove that part. So, again, I would just click and drag the start of the clip and then just drag this here and then just drag the full clip back.
+
+So it actually starts where it says fifty k. You're burning fifty k monthly on video, fifty k monthly. So fifty k monthly. That's fine.
+
+So I'm gonna trim the clip back here. So he's only saying fifty k monthly as this clip is playing. You're burning fifty k monthly on video ads. Okay.
+
+So then we're gonna go back to Google Flow and look at this next video. Okay. So that's the next clip. I'm gonna go ahead and download that original size.
+
+And let's actually go back to Claude and see at which point we should show this video. Okay? So it says you've been in fifty k monthly. Okay.
+
+That's the fire clip on video ads while your CPMs hit, and that's the next clip. Okay? So if I go back to CapCut, I'm gonna drag in the new video that I've just downloaded. Decay monthly on video ads.
+
+What Okay. While your CPMs hit. On video ads. While your CPMs hit forty five doll So, again, I'm gonna click on this new clip and speed this up.
+
+So press speed at the top right and then just drag this bar up slightly. While your CPMs hit forty five dollars. Okay. That's fine.
+
+And, again, I'm just gonna make this a full screen. So I'm gonna click and drag that. You can see there's some kind of errors with the spelling. So there are ways to kinda get around this.
+
+You can actually go ahead and click on the clip itself, press this crop button here, and then we can actually just crop that out slightly and crop this and just crop that like so, and then we can actually resize this clip here. So it's full screen. Okay. Like, so you're burning fifty ks monthly on video ads while your CPMs hit forty five dollars Okay.
+
+So that's perfect. That's why your CPMs hit forty five dollars plus. Okay. And then we're gonna head back to Claude.
+
+So this should be the next clip. Okay. So go back to flow, and let's see this next video. Okay.
+
+Go ahead and download that. Okay. So back in CapCut, I'm gonna drag in this next clip. Five dollars plus and creative dies and Okay.
+
+So for this next clip, again, I'm gonna speed this up. So I'm gonna drag that speed bar up. Dollars plus. Hit forty five dollars plus and create video ads while your CPMs hit forty five dollars plus and while your CPMs hit forty five dollars plus.
+
+Okay. And then I'm just gonna make this slightly bigger here. Five dollars plus and creative dies and set Okay. And then go back to Google Flow.
+
+Okay. So we can see the next video has been generated. So let's go ahead and play this. Okay.
+
+So I can see the start part is a little bit weird, but the end part is really good. So, essentially, what this is showing here is, like, generic UGC skincare videos from influencers dying out quick. So I think from this point, this is really good. So we can still use this.
+
+So I'm gonna go ahead and press on download, original size, and then we're gonna go back to CapCut and drag in this next clip. Creative dies. Again, I'm gonna speed this up. Okay.
+
+And then what I'm gonna do is trim the start. So I want it to start from this point here. Okay. So, again, I'm just gonna click and drag the start of the video.
+
+So just trim that down. Plus and creative dies in seven days. K. Plus plus and creative dies in seven days.
+
+So for me, I don't really want this part of the video on the left. So what I'm gonna do is click the video itself. Again, just press this crop tool here, and then just crop out the side part and maybe a bit on this side as well, and then press confirm. Okay.
+
+And then what I'm gonna do is full screen this. So again, click and drag. And creative dies in seven date. And then I'm just gonna trim this end part slightly.
+
+Okay. Click and drag. Dollars plus, and creative dies in seven days. So the very last part that we need is captions.
+
+Okay? So what we're gonna do is press text at the top left, and then press on auto captions, and then press generate. Okay? So you can see now it's generated captions.
+
+The issue right now is that it's broken up into two main captions, which means there's a lot of text on the screen, which we don't want. So we wanna break this up into multiple parts. So let's just press play from the start. You're burning fifty k.
+
+So where it says you're burning fifty k, let's just have that by itself as a caption. So I've paused it at the point where he finishes saying that part. What I'm gonna do is click the actual caption at this specific point and then press on split. So this has split this up into two.
+
+So I'm gonna select that first bit of captions here. And on the top right, you can see it brings up this text where it says basic, and we've actually got the text here. So what I'm gonna do is click and drag, remove that part. So it's just, you're burning fifty k.
+
+I'm I'm actually gonna add a dollar sign there as well. Okay? And then play this from the start. You're burning fifty k month.
+
+So this part, it still says you're burning fifty k, which I want to remove. So I've clicked this specific caption here, and I'm gonna remove the you're burning fifty k part. And it should just be monthly on video ads. Okay?
+
+T k monthly on video ads while your c p While your CPMs? PMs. So, again, he finishes saying CPMs here. So I'm gonna click exactly that.
+
+Press on split. Press this specific caption here, and then just remove this end part. So it's just while your CPMs let's play from the start. You're burning fifty k monthly on video ads while your CPMs hit And, again, if you're thinking the text is difficult to read, don't worry.
+
+We will fix that in just a moment. Okay? Hit forty five While your CPMs hit. Hit forty five dollars plus Okay.
+
+So we're gonna go ahead and split this. Okay. DMs hit forty five dollars plus while your CPMs hit while your CPMs hit four your CPMs hit forty five dollars plus and creative And creative dies. And creative dies in Okay.
+
+Split that. Okay. So if I play this from the start You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. Okay.
+
+So that's perfect. So what I'm doing now is actually change the style of the captions. So I'm just gonna click and drag and then select the captions only. Okay?
+
+And then on the right hand side, I'm gonna choose this specific preset here. Okay? And then scroll down. And then where it says background, I'm gonna choose this version.
+
+And then if I play this from the start You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. Okay. So that's a perfect hook ready to go. So what I would do at this specific point is go ahead and press on export at the top right, and then you can rename it.
+
+So I would put, hook one as the name. Okay? You can choose to put this in a specific folder on your computer. So you can create a new folder called add hooks, for example, and the name of the file will be hook one.
+
+So you can go ahead and export that. And then what you can do is essentially either just delete all of this. Don't worry because the video has already been saved to that folder. And then you can go ahead and go back to Claude, and you can do this for the next hook and the next hook and the next hook, etcetera.
+
+Okay? So in this specific Claude project here, we've got fifty different hook ideas. Okay? So you can see we've got a bunch here.
+
+Now you can also see it's only done it up to a certain point, and the reason for that is because cloud can't give this extremely long generation back to you as a user all in one go. So let's say we're up to hook number four here. Right? I would just say in the chat, please give me the full output for hooks number four two eight, for example.
+
+Okay? And then hit enter, and then you can see now it's gonna give us the full generation for hooks four to eight. Okay? So you can see it's doing that there on the side, and you can just go through and essentially do this full process for all fifty hooks.
+
+If you wanted to do fifty or if you just wanted a few hooks, that is fine. But the whole point of this is to create as many hooks as possible. So I would definitely recommend doing this with all of the hooks. Okay?
+
+So once you've actually created all of your hooks following the process that I've just shown you there, how do you actually go ahead and create your full video ads with the hooks? So what we're gonna do is open up Capricot again, and I've just got a blank project here. What I'm gonna do now is actually drag in the hook that I've just exported to my computer. Okay?
+
+So you can see this hook is here as its own video file. And then what you can do is drag in one of your actual ads. So for me, I've got this ad example here, which I'm gonna drag in. And you can see I'm just gonna click and drag that so it starts after this point.
+
+Okay? So with this video specifically, this was filmed in a different dimension. So I'm just gonna actually click and drag and then just drag that up slightly like so. Okay.
+
+And then I wanna play this from the start. You're burning fifty k monthly on video ads while your CPMs hit forty five dollars plus and creative dies in seven days. If you're a d to c brand spending fifty thousand dollars plus monthly on ads and getting crushed by high CPMs, this Okay. So that's exactly what you would do.
+
+You would have your hook at the start, and then you can go into ads that are already proven. In your account, but you just want to refresh them with new hooks, that's exactly what you would do. You would create your hooks first, then drag them into a project like this. So I've got hook one here and then the body of, let's say, a winning ad here.
+
+Then you've got a full ad ready to go. You press export at the top right, and you would name that ad one, hook one. Okay? Export.
+
+Okay? And then what you could do is remove this part. And let's say you've already got hook two that you've generated on your computer. You would go ahead and drag this in.
+
+I'm dragging in hook one because I've only generated one hook. But let's say this is hook number two. You would drag that in. Okay.
+
+And then you would press export, export, and you would name that add one hook two, etcetera. Press export. And then following this process, within an hour to two hours absolute maximum, you could have fifty new video creatives ready to launch. Okay?
+
+So I hope this is super, super useful. I know if you follow this step by step, you're gonna find a lot of winners much faster, and it will allow you to drop your ad costs and increase your return on ad spend.

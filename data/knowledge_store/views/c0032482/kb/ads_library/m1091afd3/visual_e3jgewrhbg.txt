@@ -1,0 +1,35 @@
+Lesson: Longterm Vision | 12-16-23
+Category: other
+Duration: 44.04 minutes
+
+Summary
+Weekly call 'Longterm Vision' (12-16-23). Jeremy works a long-horizon cash plan on screen: investor.gov's Compound Interest Calculator plus a 16-year spreadsheet. One visible run prints 'in 16 years, you will have $147,588,392.13' after he walks a $275k/month investing assumption ($250k plus an extra $25k). He talks tax and a prop-firm split (he says the firm takes 10%, tax ~37%, leaving about 56% of gross to invest), argues that adding a skill which deposits more investable cash is not automatically shiny-object syndrome, and later frames 2023's weak year-over-year growth as still fitting a multi-year puzzle (overfunded policy loans, real estate, not wanting heavy debt at 45). Treat the calculator output as a demo under stated assumptions, not a forecast.
+
+On screen
+- Shared browser on investor.gov Compound Interest Calculator (initial investment and monthly contribution fields visible but small); results graphic '$147,588,392.13' in 16 years; dark spreadsheet with Year 1–16 columns (Daily Avg, Daily Avg KPI, Gross Monthly, Net 56%, Total Set Aside, Total Fees, Total Tax Paid, etc.) and a large SUM row; side Zoom strip of attendees. Several near-duplicate calculator/sheet flips between 24:34 and 25:22.
+
+Do
+- Separate a yearly scorecard from a 10–16 year compounding plan. When you demo long-term math, write the monthly contribution, rate, and years on the page. Net of fees and tax before you compound. Judge a side skill by whether it adds investable cash after tax, not by novelty.
+
+Don't
+- Don't quote unread spreadsheet cells or invent the interest rate if it isn't clearly readable. Don't present $147M-in-16-years as a promise. Don't give personalized tax, prop-firm, or life-insurance advice from this walkthrough.
+
+Visual-only (not in the spoken transcript)
+- Spreadsheet cells and some calculator inputs are too small or washed to read safely. Do not transcribe unread cells. investor.gov is a public tool — fine to name; don't imply the $147M figure is Jeremy's guaranteed personal result.
+
+Spoken outline
+- 00:00–10:10 vision and lifestyle asides; 13:21 $300k/month in today's money; 17:39 current investing habit; 21:57 $275k/month for 16 years → $147M demo; 24:34 56% net after 10% + ~37%; 29:07 2023 felt weak year-over-year but still fit the long play; 36:13 trading / other skills as add-on cash, not Dave-Ramsey no-debt dogma.
+
+Key frames
+- 00:28 (show)
+- 17:39 (show)
+- 20:12 (show)
+- 21:57 (show)
+- 23:20 (show)
+- 24:34 (show)
+- 24:57 (show)
+- 25:17 (show)
+- 25:22 (show)
+- 25:26 (show)
+- 25:56 (show)
+- 43:17 (show)

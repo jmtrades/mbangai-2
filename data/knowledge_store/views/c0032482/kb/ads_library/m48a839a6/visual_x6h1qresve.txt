@@ -1,0 +1,32 @@
+Lesson: Instant Form: Question
+Category: ads_manager
+Duration: 3.21 minutes
+
+Summary
+TikTok Instant Form Questions builder (Advanced form, 'Best Money Form Copy'). Start with a Purpose Statement at the very top — why the prospect should fill this in. Then Custom Questions (short answer, multiple choice, or appointment scheduling; appointment slots at recording time are 7am–10pm, not synced to a calendar, just a data point into the lead center). Logic setting can branch later questions from earlier answers for live lead-scoring; he turns it off for this walkthrough so those branches do not interfere. Personal Information (Phone Number, Email, Name here) is auto-filled from what the user told TikTok at signup; they get an edit screen before submit, and a Review Screen appears because the form was set to higher intent — he treats that friction as a qualification filter so cheap, low-intent leads do not burn the sales team. He first says don't go much past 20 questions, then corrects: you can only set about 10. This example has four custom questions. Test multiple forms, headlines and purpose statements for CPA, and use logic to qualify.
+
+On screen
+- 00:00: Advanced form 'Best Money Form Copy'. Purpose Statement helper: 'Indicate the purpose of the form and why you're collecting users' information.' Text: 'Why We Are In A TikTok CPM Goldrush...'. Custom Questions, Logic setting toggle off. Q1 How will you take over TikTok?; Q2 Will you do what it takes to craft great AdToks?; Q3 Sample Logic 1; Q4 Sample Logic 2; + Add Category. Personal Information Q1 Phone Number, Q2 Email, Q3 Name. Privacy and Review Screen sections below. Mobile preview of the form on the right. Presenter PiP top-left; form status Ready, dated 2022.
+- 01:25 and 02:25: same builder scrolled so Purpose Statement is off-screen and Personal Information / Privacy / Review Screen plus Add Category are fully visible. 01:25 is after he has disabled Logic setting.
+
+Do
+- Lead the form with a purpose statement that tells the prospect why filling it in helps them.
+- Keep custom questions to a tight set (platform cap about 10) and use Logic setting to qualify rather than stacking volume.
+- Leave Personal Information + Review Screen on when you want higher-intent leads for a sales team.
+
+Don't
+- Don't treat appointment-scheduling as a real calendar sync — at this recording it only dumps a 7am–10pm data point into the lead center.
+- Don't max out the question cap or skip the review step if low-quality leads would waste closers' time.
+
+Visual-only (not in the spoken transcript)
+- The form name 'Best Money Form Copy', the on-screen purpose line 'Why We Are In A TikTok CPM Goldrush...', the four custom question wordings, and the Personal Information trio (Phone / Email / Name) plus Privacy and Review Screen chrome are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 00:55 (show)
+- 01:05 (show)
+- 01:15 (show)
+- 01:25 (show)
+- 01:55 (show)
+- 02:25 (show)

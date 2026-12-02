@@ -1,0 +1,38 @@
+Lesson: What Works The Best
+Category: other
+Duration: 7.04 minutes
+
+Summary
+A 7.04-minute Master Internet Marketing lesson, What Works The Best. Slide typography: Determining what works and what doesn't, with Quality ranking (how your ad's perceived quality compares with ads competing for the same audience), Engagement rate ranking (expected engagement versus the same), and Conversion rate ranking (expected conversion versus ads with the same optimization goal and audience). These replaced the old relevance score. Set great, average and poor CPA ranges, but decide from customer acquisition cost too: a $200 lead can be fine on a $3,000 product if CAC is about $400 to $500; a $100 lead is great in his example, and above about $300 may cut into margins. Scale good CPAs about 10% a day; scale great ones 20–30% a day until costs run wild and you may reset the campaign. CTR above 2% is good, above 5% is great; below 2% look at copy and creative; a healthy CTR with no conversions points at the funnel. Check comments and shares; he uses Agorapulse to auto-delete chosen words. Next: automated rules. Keep 03:00.
+
+On screen
+- 03:00: Determining what works and what doesn't slide with the three ranking bullets and a MASTER INTERNET MARKETING logo.
+
+Do
+- Set great, average and poor CPA and CAC ranges, scale winners in those bands, use the three Ads Manager rankings plus CTR to decide whether to change the creative, the audience or the funnel, and automate later.
+
+Don't
+- Do not cut a lead solely because the CPA looks high if CAC still works, and do not treat the old single relevance score as the current report.
+
+Visual-only (not in the spoken transcript)
+- MASTER INTERNET MARKETING logo. Slide typography matches the spoken ranking definitions.
+
+Spoken outline
+- 00:00: Set great, average and poor CPA ranges, but judge from CAC too. A $200 lead can be fine on a $3,000 product if CAC is about $400 to $500; a $100 lead is great; above about $300 may hurt margins.
+- 02:00: Cut poor ads, scale good CPAs about 10% a day and great ones 20–30% a day until costs run wild and you may reset.
+- 03:00: The three Ads Manager rankings replaced relevance score: quality, engagement rate and conversion rate versus competing ads. Low rankings usually travel with high costs or low reach; check the Ad Library and outcompete.
+- 05:00: CTR above 2% is good, above 5% is great; below 2% look at copy and creative. Good CTR with no conversions points at the funnel. Reply to comments, delete negatives, and he uses Agorapulse. Next is automated rules.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 04:00 (show)
+- 05:00 (show)
+- 05:30 (show)
+- 06:00 (show)
+- 06:30 (show)
+- 07:00 (show)

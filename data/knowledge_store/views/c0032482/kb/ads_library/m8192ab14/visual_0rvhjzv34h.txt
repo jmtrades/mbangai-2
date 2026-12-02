@@ -1,0 +1,42 @@
+Lesson: Build a Simple Google Ads Account Structure
+Category: ads_manager
+Duration: 2.38 minutes
+
+Summary
+Simple Google Ads account structure. Billing lives at the account level — one billing method per account — and major policies/suspensions also hit at the account level (ad-level policy issues exist, but account warnings/suspensions are the serious ones). Under the account, campaigns mainly hold budget and the ad groups. Ad groups house the creatives and the targeting; you segment ad groups by relevance so each one is a 'pot of relevancy', and you expand inside the same ad group before splitting further. Relaxed 10s recheck recovered the account-structure tree on the whiteboard PiP; the original filter had dropped all 5 frames.
+
+On screen
+- 01:00: whiteboard overlay, top-left, while he writes on the tablet: 'Ad Account' at the top, a vertical line, then 'Cam' (campaign) underneath.
+- 01:40–01:50: completed tree — 'Ad Account' → 'Campaign' → two branches labelled 'Ad groups' and 'A G' (a second ad group). 01:40 he is still writing; 01:50 he looks to camera with the stylus in hand.
+- 00:00–00:40 and 01:20 / 02:00 are talking-head only in the same blue-lit studio, tablet visible on the desk but no board overlay.
+
+Do
+- Treat the account as the billing and policy container, put budget on the campaign, and house creatives plus targeting in relevance-segmented ad groups
+- Expand inside an existing 'pot of relevancy' ad group before splitting off a new one
+
+Don't
+- Don't ignore account-level warnings/suspensions — those, not one-ad policy flags, are the serious ones
+- Don't put more than one billing method expectation on a single account (one billing method per account)
+
+Visual-only (not in the spoken transcript)
+- Three-level tree drawn as Ad Account at the top, a single Campaign under it, then two sibling branches ('Ad groups' and 'A G') — the picture of several relevance-segmented ad groups living under one campaign.
+
+Spoken outline
+- 00:00: Three levels of a Google Ads account: ad account > campaigns > ad groups.
+- 00:23: Ad account level: (1) billing lives here, one billing method per ad account; (2) major policy actions like suspensions show here (ad-level policy hits also exist). 'There's almost always a way around policies' — covered in later suspension videos.
+- 01:06: Campaign level: budget lives here and cannot be split by ad group, so segment by campaign when you need spend guaranteed on a targeting/campaign type; major settings (e.g. demographics) also sit here and arch over the ad groups.
+- 01:28: Ad group level: several ad groups per campaign; each houses the creatives and the targeting. Segment ad groups by relevancy — each ad group a 'pot of relevancy'; when expanding, add new ad groups rather than stuffing one. That segmentation is what Google rewards.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:00 (show)
+- 02:20 (show)

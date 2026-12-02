@@ -38,7 +38,8 @@ FOCUS = {"ref_sales_line": "objection objections loop looping certainty tonality
          "ref_scale": "content scale mindset habits attention",
          "ref_funnels_story": "funnel hook story offer webinar",
          "ref_direct_response": "direct response copy headline offer deadline follow-up",
-         "ads_library": "funnel ads call show rate webinar close offer"}
+         "ads_library": "funnel ads call show rate webinar close offer",
+         "ads_packs": "agency client clients standards positioning expert failure comfort brand social presence"}
 
 def focus_query(question, corp):
     rx = dict(ROUTES).get(corp)
@@ -83,17 +84,31 @@ def blend(question, res, limit=12, recall=None):
     have = {r["chunk"].id for r in res}
     if recall is None:
         from .retrieval import recall
-    for corp in info["routed"]:
-        ids = _doc_ids(corp)
+    routed = list(info["routed"])
+    if "ads_packs" not in routed:
+        routed.append("ads_packs")  # packed lessons: always try a targeted pull so course/lesson titles can compete
+    for corp in routed:
+        ids = set(_doc_ids(corp))
+        if corp == kb_sources.LIBRARY:
+            ids |= _doc_ids("ads_packs")
         if not ids: continue
         fq = focus_query(question, corp)
-        for r in recall(fq, [fq], pool=4, doc_filter=ids, dense=False)[:2]:
+        if corp == "ads_packs":
+            fq = (question or "").strip() + (" " + fq if fq else "")
+        variants = [fq] if fq else []
+        if corp == "ads_packs" and question and question not in variants:
+            variants.insert(0, question)
+        if not variants: continue
+        for r in recall(variants[0], variants, pool=4, doc_filter=ids, dense=False)[:2]:
             if r["chunk"].id not in have and r.get("score", 1) > 0:
                 enr.insert(len(info["added"]), r); have.add(r["chunk"].id); info["added"].append(r["chunk"].id)   # targeted hits lead
     routed = set(info["routed"])
     enr.sort(key=lambda r: 0 if getattr(r["chunk"], "corpus", "") in routed else 1)   # stable: routed layers first
-    lib = [r for r in enr if getattr(r["chunk"], "corpus", "") == kb_sources.LIBRARY][:2]
-    rest = [r for r in enr if getattr(r["chunk"], "corpus", "") != kb_sources.LIBRARY][:MAX_ENRICH]
+    lib_ids = set(getattr(kb_sources, "LIBRARY_CORPORA", (kb_sources.LIBRARY,)))
+    lib = [r for r in enr if getattr(r["chunk"], "corpus", "") in lib_ids]
+    lib.sort(key=lambda r: 0 if getattr(r["chunk"], "corpus", "") == "ads_packs" else 1)  # prefer packed transcripts
+    lib = lib[:2]
+    rest = [r for r in enr if getattr(r["chunk"], "corpus", "") not in lib_ids][:MAX_ENRICH]
     enr = (lib + rest)[:MAX_ENRICH_LIBRARY if lib else MAX_ENRICH]
     keep_main = max(0, limit - len(enr))
     out = (prog + ref)[:keep_main] + enr

@@ -1,0 +1,35 @@
+Lesson: Josh Troy Sales Q&A
+Category: other
+Duration: 64.06 minutes
+
+Summary
+In-person Inner Circle mastermind Q&A with Josh Troy on sales operations, almost entirely talking-head on a branded stage (gold trophy, Apple laptop, 'JEREMY'S INNER CIRCLE' on the wall). He answers a question on call-intelligence / AI call-analysis tools: out-of-the-box scorecards are useless — you need a custom configuration. Culture has to include acknowledgement, spiffs, and competitions, not only a scoreboard. The hard part of feeding call insight back into marketing is that you often cannot see the quantitative impact. He has changed his mind about simply hiring 'better people' as the fix; KPIs are often a buzzword without real ones. Other threads in the hour (from the outline) include why some competitive sales cultures over-index on pain, and earlier batches already covered his views on documentation, transferable value, and not waiting until $250–300k/month to record process. There are essentially no teaching slides in the selected frames.
+
+On screen
+- Josh in a black t-shirt and beige cap, standing with a handheld mic on a pale stage. Behind him a large circular 'JEREMY'S INNER CIRCLE' mark, a gold trophy, a laptop on a stand, a bottle, and a mic stand. Sixteen of the seventeen selected frames are this same angle at different gestures. The first tile in this block is a brief mid-shot of another speaker (Jeremy) in a dark jacket in front of a white screen from the previous lesson's last frame on the sheet.
+
+Do
+- If you use call-intelligence software, configure the scorecard to your process instead of using the default. Build acknowledgement and competition into the culture, not only dashboards. Be careful treating call-to-marketing 'insights' as proven until you can measure them. Document process while you are doing the work, not after you 'arrive.'
+
+Don't
+- Don't rely on a generic AI scorecard. Don't assume a new hire will fix a system problem you have already seen across good people. Don't use KPI language if you do not actually have operating numbers. Don't publish the branded stage photos.
+
+Visual-only (not in the spoken transcript)
+- Inner Circle stage branding, trophy, and a recognizable speaker — do not republish as a hero image. No charts or product UI. Do not invent a scorecard screenshot that was not shown.
+
+Spoken outline
+- 00:58–01:28 Q&A format, first question on call-intelligence / AI analysis tools; 04:25 custom scorecard or the tool is useless; 06:13 culture of acknowledgement, spiffs, competitions; 08:33 hard to quantify the call-to-marketing feedback loop; 10:43 some competitive sales cultures and 'pain'; 12:00 KPIs as a buzzword; 13:20 he stopped believing that just hiring better people solved it; 47:40–56:18 later Q&A, including documentation and transferable value (record calls, FAQ, build SOPs while you still own the job); 62:48 calendar/throughput and morale if you overload the board.
+
+Key frames
+- 02:00 (show)
+- 14:30 (show)
+- 15:00 (show)
+- 18:30 (show)
+- 22:00 (show)
+- 23:30 (show)
+- 25:00 (show)
+- 28:30 (show)
+- 47:40 (show)
+- 49:10 (show)
+- 50:10 (show)
+- 51:16 (show)

@@ -1,0 +1,39 @@
+Lesson: Building Your CEO Dashboard
+Category: other
+Duration: 9.67 minutes
+
+Summary
+A 9.67-minute Data Driven CEO lesson, Building Your CEO Dashboard, taught by a woman, not Jeremy. A real workflow, not a highlight reel: familiarity, not mastery. Centralise a call log in a sheet, with dates, lead name and email, setter, closer, setter and sales-call status, and amount collected, plus optional columns such as platform, funnel and ad set. Zapier, as spoken, pushes CRM bookings and status updates into the sheet so you can visualise anything you can export. The sample file is typography Marvel CEO Dashboard in Looker Studio, including a pie of setter call status. Formulas work like Excel but not exactly; reconnect the data source after you add columns. Closing typography: Real CEO Dashboards / Connect 15+ Data Sources / And blend them perfectly. Do not invent spreadsheet or chart figures. Keep 09:08.
+
+On screen
+- 00:21: A dense call-log spreadsheet; do not transcribe cells.
+- 04:21 and 08:21: Looker Studio typography, Marvel CEO Dashboard, with filters and a pie; do not invent the percentages.
+- 09:08: Real CEO Dashboards, Connect 15+ Data Sources typography.
+
+Do
+- Pipe CRM call data into a single sheet, then build Looker Studio views and KPIs from that hub, reconnecting when the columns change.
+
+Don't
+- Do not expect a useful CEO dashboard in a few hours, and do not invent figures from the sample sheet or charts.
+
+Visual-only (not in the spoken transcript)
+- Webcam inset of a woman instructor. Prefer the 09:08 typography. Do not invent dashboard numbers.
+
+Spoken outline
+- 00:00: This is the real workflow for a CEO dashboard. Start with a central call log: dates, names, emails, setter, closer, statuses and amounts, plus optional columns such as platform or funnel.
+- 00:54: If you can export it, you can visualise it. Use Zapier so a booked or updated CRM call writes itself into the sheet.
+- 03:07: Check that Looker Studio matches the sheet, add columns if you need calculated call types, and reconnect the data source. Looker formulas are like Excel but not identical. The close promises 15-plus blended sources.
+
+Key frames
+- 00:21 (show)
+- 00:51 (show)
+- 02:21 (show)
+- 02:51 (show)
+- 03:21 (show)
+- 03:51 (show)
+- 04:21 (show)
+- 04:51 (show)
+- 05:21 (show)
+- 05:51 (show)
+- 08:21 (show)
+- 09:08 (show)

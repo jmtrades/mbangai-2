@@ -1,0 +1,39 @@
+Lesson: Shopping: Bonus Tips
+Category: other
+Duration: 3.33 minutes
+
+Summary
+A 3.33-minute DSP lesson, Shopping: Bonus Tips. Pad heading GOOGLE SHOPPING, then Google Shopping Feed app, Shopify crossed out, Simprosys, a star and DEMO. Structure: NB to Single Product Adgroups NB; B to Branded Campaign (HIGH) Priority; DRM to DRM. Notes: uncheck Search Partners; Uncheck YT / Discover; Negative KW List determines profitability; Block Amazon Walmart (usually), Give Negative List; Low CTR = Low QS; Use Store heirarchy to organize campaigns (hierarchy is misspelled on the pad). Speech: uncheck partners and YouTube/Discover at launch so shopping is not a display ad; add partners later once the Google search network is profitable. You cannot bid keywords in shopping, so the feed (speech says MCO, likely SEO), structure and negatives sculpt traffic. Block Amazon and Walmart at first, then test product-name plus those terms. Very low CTR, he mentions about 0.2 percent, hurts quality score; negative those terms. Match campaign structure to the store, especially with many SKUs (speech skewes). Prefer the unobstructed 00:08 pad.
+
+On screen
+- 00:08: Full pad, typography as quoted, no hand in the way.
+- 00:45: Same pad, a Sharpie covering part of usually.
+
+Do
+- Launch shopping with partners and YouTube/Discover off, a Simprosys-style feed, single-product non-brand groups, a high-priority brand campaign, and a tight negative list, including Amazon and Walmart at first.
+
+Don't
+- Do not let shopping show as a display ad on YouTube or Discover at launch, and do not leave very low-CTR queries in the account.
+
+Visual-only (not in the spoken transcript)
+- Exact typography includes Simprosys after a crossed-out Shopify, Single Product Adgroups, (HIGH) Priority, Uncheck YT / Discover, and heirarchy. Prefer 00:08. Do not invent DRM.
+
+Spoken outline
+- 00:00: At launch, uncheck search partners and YouTube/Discover so shopping is not a display ad. Add partners later once you are profitable.
+- 00:45: Manage shopping through the feed, structure and negatives. You cannot bid keywords; groom the search-query report.
+- 01:30: Block Amazon and Walmart at first, then maybe test them later. Very low CTR, about 0.2 percent, hurts quality score.
+- 02:20: Organise campaigns to match the store hierarchy, especially with many SKUs.
+
+Key frames
+- 00:00 (show)
+- 00:08 (show)
+- 00:35 (show)
+- 00:45 (show)
+- 01:05 (show)
+- 01:25 (show)
+- 01:41 (show)
+- 01:56 (show)
+- 02:16 (show)
+- 02:36 (show)
+- 02:51 (show)
+- 03:11 (show)

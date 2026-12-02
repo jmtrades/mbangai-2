@@ -1,0 +1,20 @@
+Lesson: Newbie
+Category: ads_manager
+Duration: 1.73 minutes
+
+Summary
+Newbie is an acceptable starting point, especially on a small budget that has to focus on conversion. Typical pattern: campaigns always running, some still in learning and some out of it — efficiency improved once more ad groups cleared learning and other bid strategies became usable. The weakness is a singular transactional focus (conversion, lead gen, app installs, catalog) with no audience depth and shallow relational capital: always pitching, never offering value. The reach-over-time curve is a single shallow Conversion/BOF hump. Newbie is not 'bad'; it is just the first level before you get more sophisticated.
+
+On screen
+- Slide 'Newbie – Always Grinding'. Left: 'Campaigns Always-Running, Some Pre & Some Post Learning Phase'. Pros: 'Stable once learning phase is cleared'. Cons: 'Singular focus / No audience depth / Shallow relational capital'. Typical Advertising Objectives, all under Conversion: Lead Generation, Conversion, App Installs, Catalog (four pink boxes). A spectrum at the bottom has Newbie highlighted on the left. Created By: Gabe Saga.
+- 01:30 — same title, a single shallow pink 'Reach' vs 'Time' curve with a 'Conversion / BOF' label under the axis — reach rises and falls with no second layer.
+
+Do
+- Treat Newbie conversion-only campaigns as a valid start, but work to get ad groups out of learning before you add more bid strategies
+
+Don't
+- Don't stay in a conversion-only, always-pitching posture — he says that shallow relational capital did not serve him or his clients
+
+Key frames
+- 00:00 (show)
+- 01:20 (show)

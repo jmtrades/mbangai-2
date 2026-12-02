@@ -1,0 +1,509 @@
+I'm going to build a Squeeze page funnel first.
+You could use an array of assets here when you guys are building out a Squeeze page funnel.
+It's going to start off with wanting to collect an email though because keeping my Squeeze
+page in itself is you going after something simple, capturing one piece of data, giving
+them to answer a survey question maybe, and collecting that one piece of data.
+And then if I'm going in to create a funnel, I want to go to the opt-in page.
+I just want to collect their email first in this case.
+I'm going to use a super clean opt-in here.
+I'm going to select the funnel type, that way I create that first page.
+Now since I'm going over the funnels, I don't want to hop right into the page yet.
+I want to add another step.
+Underneath my different page tags that I want to use, maybe I want to throw them over to
+a thank you page.
+Just a basic thank you page, an offer wall, potentially a bridge page, or I want to add
+them over to, I don't know, maybe a thank you page up or I just simply want to give them
+the download, right?
+I could also take them over to a pre-sale page for another offer.
+I could also do a simple VSL here.
+So maybe I do a thank you page, and we'll just call it that, and in my head I'm thinking
+here as far as after an email, just to show you guys a different simple funnel.
+Let's just go with a basic thank you page, and then maybe I'll add a VSL to it, because
+you can keep adding in as many steps as you would like on top of these foundational elements.
+However, just cover one's going to be a squeeze page type, it's really just two steps.
+It's your opt-in, as far as we're collecting that email address, make sure that you have
+your action edX, your infusion soft, whatever it is that you are going to have connected
+and integrated into all of these different funnel types that you guys have access to,
+to collect all this information and to make all these sales with, if you want to go up
+here to accounts, you want to hover down to integration.
+Just in case you guys didn't watch this setting video, once again, quick way to cover this,
+you have the ability right up here to click on add new integration.
+If you guys want to use action edX, so you just name it whatever you'd like, you can
+select all of these different opportunities or options, that is, to add in an external
+or an action edX case, it's built in via the $297 option, wait to email people as they
+are opting into these platforms.
+Personally, I use Infusions app, as you can see I just have a bunch of different stuff
+that's connected from different clients or stuff that we've got to add onto or update
+from different passwords changing.
+If I go back to my different funnels after I've added into my integration, could require
+you to add in an API and a secret key from that specific third party organization that
+you want to integrate.
+Also could require you to just simply press one button like strike does or Infusions
+off their recent version two update for their software.
+Long story short, ladies and gentlemen, hop back on in to that first page, you're going
+to jump right on in to creating this first step.
+If you're like me, you're going to pop on over to funnel scripts, you're going to log
+in, you're going to go down to Taylor headlines, you're going to answer a few different questions
+for whatever the intention of your funnel is, you're going to try to acquire an email
+address here.
+I recommend and encourage you to use killer headline scripts for this specific page type
+and as you are going through this, so to kill headline scripts here, just think with
+the customer that you want to sell to or technically just get the email up for right now and I am
+saying customer even though I'm getting a lead because I always get my ideal future
+customers to the page with my Facebook advertising or with my advertising from YouTube, Google
+display advertising, et cetera.
+However, for this, let's say that the very first thing that I want to do is change the
+background of the page to something a little more dark, let's go with the classic, with
+a little 3D texture and I'm not going to be able to use a parallax on this because it's
+going into the basic background.
+If I added a section type and I wasn't editing for the entire page, I'd be able to do that.
+Now, check this out, let's say I don't want to change the text for each one of those individual
+things, I can just go on and do it for the universal settings right here and then I want
+to change this button to green so as I go through this, guys, the way that I'm flying
+through this stuff, I want you to know is I want you to see the speed in which you should
+be operating throughout your funnel building, if you will, apologize, you can only neurologic
+to focus on one thing at once, so I'm sure I'm sure guys, after you guys start building
+pages and you learn all the different element types and you've kind of played in the sandbox
+with it and you're just testing different stuff, should have a really easy ability to
+go in and maneuver very quickly throughout the page and get a pretty good fun about it
+relatively quickly.
+If I'm wanting to also brand this page, I would add a logo to it and after I've basically
+set myself up for success, I'd been going to my funnel script and if you notice, I already
+had it set up inside of funnel scripts because neurologically it's easier to take action
+when something's already set up for you to take the action.
+So if I'm rolling through what's called flow, I want to stay in my flow by having it set
+up so I can roll all the way through the actions that have many delays.
+So I'm going to shrink that logo up a little bit, that way it's very subliminal in the
+page there, get it up top a little more, let's go down to negative hundred, nice.
+And then simply put, I'd go to my integrations, I'd ensure that I'd already have that integrated,
+I would inside of what's called Infusionsoft, just so I can show you guys this for my specific
+use case.
+Your specific use case might be in Actionnetics MailChimp, could be inside of Infusionsoft
+like I have it here.
+But what I would do is I would go through for this specific opt-in form and I would ensure
+that I have what's called a web form accessible to me where I can pull either the HTML code
+or in this case in Infusionsoft, I can just readily have something available to me just
+by creating a task campaign here, I can go to web form and inside of this web form, I'm
+trying to teach you Infusionsoft, go too far into this, I'm going to be able to simply
+put, narrow it down to only needing an email address for this form specifically, at which
+point the thank you page URL, I'd want to go back to ClickFunnels and I'm going to grab
+my thank you page URL that's associated with my donate, I'd want to put it here and
+I'd want to go over to my settings, I'd want to change anything here that might fit your
+needs or if you want a notification for this, if you have a client that is using your Infusionsoft
+account or maybe your Actionnetics account or get a response or whatever you use in MailChimp,
+you'd want to go in for the notification email if you, for example, are running an agency
+and you're using your main hub account but your client needs a notification when they get
+a lead that comes in.
+This would be how you do that just by setting a notification, at which point if you want
+to manually integrate it and not use inside of ClickFunnels, the integration type here
+you could just use what's called an HTML form, you can grab the code unstyled in Infusionsoft,
+copy and paste it in and you simply want to remove this little JavaScript snippet I believe
+that's at the bottom of that, at which point you want to turn it on and then go back in,
+you'd want to set up what's called a sequence after this, which is where you'd have all
+of your emails going down, not any automation tool, this is what you'd be doing, so Infusionsoft
+or not, this is something you need to have as far as just general follow-up, especially
+when you're collecting an email, somebody's opting in to get a download of something,
+they need to be emailed to download in addition to being able to get an unthank you page or
+in this case for our thank you page type, that's what's going to be applicable.
+For your thank you page, maybe you're doing a VSL, of course you're going to need email,
+maybe you also want to use what's called a mini chat, which enables you to create different
+sequences where you can have somebody on the thank you page receive a specific message
+at the top, like I use here inside of my growth bar, or my growth tool for an opt-in bar that
+have a page, excuse me, to get people information after they've opted in or after they've purchased
+different products, so very applicable and if you are like me, you want to get them inside
+Infusionsoft, you want to email them, you want to get them the opportunity to go inside
+a mini chat and you definitely want to be getting in a lot more of the people that are going
+to that page too opt-in through having an incredible headline generated through funnel
+scripts.
+After you've got all the necessary elements and after you've integrated all of your settings
+here and you've made sure that you have the green check at the top here that says connected
+meaning when somebody enters in their email address, you are going to get a notification
+if you've set that up or they are going to get of course the notification and the emails
+that follow that including follow up sequences and anything else that you choose to broadcast
+with them in the future.
+I do encourage you to NLP not to use the word spam or anything like that as negatives
+don't really register with the brain, I would just simply put 100% safe and secure
+if you're ever going to put anything in between asterisks on a landing page.
+So without further ado, we have a pretty good landing page here, it's now built if I change
+this color up because it shows a little ugly.
+We can do a very good feel for how quick we can build something that's just the first step
+and a funnel type.
+Now we'd want to go over to the next step where we'd be just simply acknowledging the action
+that this person just took.
+iquid….pretorageploy
+and didnt get to know but then obviously there's a lot of
+of people who plenty of people that are going to be playing.
+But there's a lot of stuff happening in the day that they had to be playing and
+running for the summer.
+So that's hoping to Missouri isn't exactly the 92-16 four-square-jovial
+Marcin to end up hot in the morning.
+I'm filled up with dissipated food just with Eug orchestra and in the afternoon.
+So back,
+it was a celebrating emotion.
+You know what it means to be soft to it, to be close.
+It's about like a bit round.
+That doesn't do well.
+But first of all the seasons, yeah.
+Super hard to do.
+So take that tip across all different SEO tips that you're going to be able to use
+throughout building and just starting up with this stuff.
+I've actually had different people who are, you know, anchored on old data where they
+think that, you know, WordPress is more applicable for SEO-related results rather than click
+phones.
+Well, I'll tell you that you have weak skillset and that you don't want to operate off
+of anchored data or operate off of what's called cognitive dissonance, which is where
+you have all the...
+it because the new data is just as effective and more effective, it's all down to your
+ability to use the same stuff that you'd use in some plug-in and word press if you're
+familiar with that.
+If you don't have that conditioning, that's okay.
+This is the tip that you'd want to utilize.
+Add in your name for the personality brand or for the client that you're working with
+that we just search most commonly.
+Add in the title of whatever the specific thing that is being given here.
+So whatever piece of value it is, whether it's the 30-day sales challenge, in my case,
+I'd want to put that at the first thing.
+So I put 30-day sales challenge and then I'd want to put some keywords here.
+Maybe I'd put emm digital marketing manuscript.
+That way when people Google anything about the emm, the digital marketing manuscript can
+show up right here and then write in my description right away, this is what I want to put so
+I can get the name credibility as well if you're a personality brand if you're doing
+this for a client.
+You can also upload the business name so watch this.
+So right now I have the product name for the DMM digital marketing manuscript by a 30-day
+sales challenge for the main keywords that are now plugged into my title bar here and
+in my description.
+I now have my name Jeremy Haines from Megalith Narn Marketing which is my digital agency
+name which you can do as well if you ever present products like this you're giving things away
+for your digital agency.
+Jeremy Haines from Megalith Narn Marketing presents the 30-day sales challenge.
+Let's go with hosted in the DMM digital marketing manuscript at no cost to those who opt in.
+Nice.
+Now check this out.
+You want to put in my case since I'm a personality brand the name of whatever people are going
+to be searching or whatever you think people are going to be searching the most here and
+that comes from whatever you can find in Google keywords search so if you go over the
+keyword Google keyword search tool you can actually find in Google by searching different terms
+in AdWords when you have your account set up you just go and sign in different volatility
+and different consistency in certain terms that are being searched and it will tell you
+things that are relatively small as well just in case you're just starting out.
+So 30-day sales challenge Jeremy Haines, Megalith Narn Marketing and boom should be
+pretty good.
+Now here's a pro tip as well for you guys.
+Let's say that you guys ever worked with a client just in case you guys have anybody
+that has like scams or just nasty stuff right about them online from some customer that
+just had altruistic punishment and isn't even a real thing for people that actually need
+to help.
+For people that are asking and unfortunately you're going to probably have a lot of trouble
+getting that stuff away and getting that stuff down so if you're not asking them not
+in any way she performs somebody who has been an ill intention of others and somebody comes
+to you and says hey you know I need help getting my name down and what do I do.
+Inside of every single page you ever create you want to make sure that you put a column here
+in your keyword and then whatever words are being searched that would bring up those bad
+testimonials.
+That way these specific pages have the opportunity or at least an increased probability of giving
+other pages including all other search engine results for whatever else psychiating you might
+want to be pushing down.
+That could be somebody who has the same name as you you want to put your name more commonly
+or somebody who has a similar keyword you want to put that specific keyword throughout
+all of your pages more consistently and one more pro tip for you guys make sure that
+when you understand this author setting this is for example a way that you can display your
+agency names with lumenably if you're creating these things for a company because then when
+somebody shares it and excuse me inside of Google or inside of Facebook or inside of
+anywhere where the iMessage even at the very bottom is going to say bye and then this
+being read the author here always make sure you put a good image in my case maybe I put
+something generic right now 30 day sales challenge so now if I have all my CO down you get a little
+preview of it down here I want to save the page one more time and at this point I want
+to preview what the page looks like.
+Now I want to make sure you guys understood this pro tip scale your page down so you
+can see what it looks like on mobile everything looks okay in this case the button looks a
+little big feel free to create in a very easy way watch this a duplicated page that is easily
+done by clicking this desktop only or in this case we'll go all first we'll duplicate it
+and then on that first option we're going to save it to desktop only and on this option
+down here we're going to change it over to mobile only and then we're going to switch
+over to the mobile version up in the top here so we can quickly edit this up and make a little
+more special you know so after we change all this stuff up guys I'm doing this to you guys
+can see how quick and easy this stuff is to kind of mess around with feel free to create
+this stuff at the same time I also like to add icons in each one of these that way we
+get increased conversion rate for my testing that I've done as far as campaigns for different
+clients and for myself so this now is good on mobile now it's good on desktop we have
+integrated before we can even test it we of course want to make sure that we have our
+thank you page set up so to create this basic funnel once again for a squeeze page funnel
+we're doing an opt-in of some kind you can do a survey you can send people to an article
+with a basic newsletter on the side or some kind of call it action on the right hand side
+that also collect an email or some some simple piece of data it also be a simple page like
+what you guys just saw and you want to go down and select a template to give them access
+to that simple download you're going to stop them here like in this case we will or
+you want to add the steps for what they need to do in order to take action and get what
+it is that you've provided to them or in a longer case you can add what's called a
+VSL sales funnel or you can take any one of the different pages that we've covered
+as far as 37 different page types and plug them in as you guys see fit for what's more
+appropriate for you now after we select whatever thank you page we are going to utilize here
+in order to demonstrate a squeeze page funnel we're going to go in select it and then
+edit it up keep in mind we want to lay our foundation first so before anything can be
+built into a grand castle you guys always want to make sure that you have your foundation
+built so a lot of people might worry about how to get headlines perfect how to get all
+these different things perfect best way to do that number one is funnel scripts for any
+copywriting issues you have how to get all these images crazy right now if you're having
+problems launching a phone it's paying all this nature and paying how many people you're
+going to get especially if you just start off and you can't really photograph a designer
+feel free to go on here and use the different images this ClickFunnels provides them don't
+build a page that looks to outdated or too janky and make sure that you go and look at
+other pages that are on the internet out in the wild and really really set a standard
+for yourself having nice pages but it's done just doing knowing how to edit these things
+knowing how to mess with the margins and reduce padding on each side just kind of edit with
+a placement of these things guys so stand for yourself use different images that are
+available to you and then the thank you page here go ahead and add our logo that we use on
+the last page back to the top we'll reduce the padding one more time so we have a little
+last margin up here you'll see that this section type itself looks like it has a lot
+of padding we'll also come in and reduce that a little bit and it looks like the column
+oh boy so much padding you guys see all this just to bring it in a little tight looks
+great now in these specific steps you'd edit it change the policies here at the bottom so
+you guys have everything specific to your organizations and as you can see it's very easy if you guys
+have copy that already exist same thing you can do this inside of follow scripts if I was
+if I was using a specific script but this funnel based upon my experience where I'm using
+ClickFunnels I typically have existing pages that are already built that I like to go in and
+utilize I would maybe go in and just opt into other other pages that are out there you know
+when in doubt go look at the follow gods how to find different pages for example that are
+skip that you maybe purchase a product on the past that you can utilize try to find
+thingsWikipedia that are free out there like different blogs or different newsletters newsletters
+of sometimes see the the opt-ins that come after you've got something so anyway long
+story short what I'm trying to do right now is just find a basic thank you page send
+me the test check this out we got it right here we got what's called a click pop in this
+page we're going to enter in an email address to send that puppy to and then when this gets
+sent out here we get pulled right over look at that it's an eerily similar page that's
+the three-step template you can see in Russell's case looks like he used three different images
+here so he had looks to be an illustrator draw these up and on one of those little bambu
+tab here on iPad Pro or something and he has what's called a thank you offer wall here
+guys so these are these are three different links that we can go and identify that lead
+us back over to an article looks like a blog over to a free book that's a free plus shipping
+that's a two-step sales page and then right here it looks like we have a hero page check
+that out this is a hero funnel and hero funnel is a good example of what we're going to go
+through together to see the different train funnel but we'll cover that in a different section
+long story short ladies and gentlemen change up your steps whatever people got to do you
+can use mr Russell Brunson and don't you step at all you can create this into an offer
+wall instead of telling people what to do unless you do have steps that they need to
+follow oh boy oh boy add custom image right above this if you don't use the giant green
+check as you can tell a few other people out there might be doing the same thing they might
+not you never know and whatever you choose to do make sure that you have good copy writing
+from all scripts after you've saved the page and after you have gone in and made sure that
+in that last page once again you've have everything integrated right here on your
+SEO go in and you can actually set it to where you do not want to share this specific
+page you want it you want to be a no-show but we don't have any issues and you do that
+under the general tab here so you can see search engines you can have a hide which means
+that nobody's going to be able to find this specific page now that doesn't mean you want
+to skimp on the SEO though because keep in mind just like you guys see up here and all
+these little titles there at the top of the page is what you guys are going to see.
+So you can say something like, thank you.
+Check.
+Check your email.
+Okay, thank you in the company name.
+And then same thing.
+If you do want to juice anything in the search engines,
+thank you page is not really the way to do it.
+You're not gonna get a lot of people to that specific page.
+Don't think you have to do anything fancy here.
+However, also once again, don't sample the title itself.
+Still think through the psychology
+of what people may see or what they may not see.
+And if they do choose to share it with a friend,
+always make sure, just in case,
+the person who's actually on the thank you page
+that shares with himself or shares with a buddy
+or something like that, that you have covered your butt
+with having something that represents your brand
+or your company.
+Do you mind joining this?
+So you have it be the 30 day sales challenge in my case,
+or whatever the offer is,
+unless you have somewhere on this page,
+for example, like this little logo up here on the top
+that leads back to the page that is the home page itself.
+Make sure you have clear instruction that gives them
+an acknowledgement for whatever
+whether they just opted in for it.
+And in this little sub headline text here,
+make sure you tell them, hey, go out and do this,
+just like you should also do it on this.
+Hey, thanks for joining.
+Every day, we're gonna send you cool stuff.
+So hope you love them while you're waiting,
+check this stuff out.
+Same exact type of text, guys.
+Hey, thank you very much for getting this thing, XYZ.
+We just sent it to your email.
+You can go and check it, you can go and log in,
+do XYZ with it.
+We appreciate you, thank you very much.
+However, we'd also like you to check out things below
+that all relate to what it is
+that you're trying to do inside of your space right now.
+And you have one, two, three, as far as I offer, guys.
+Long story short, ladies and gentlemen,
+save the page, get on out of the funnel,
+and then you have an official funnel built.
+Now, after you've gotten to this step,
+I'm gonna go over this in the first funnel step
+for you guys, so you can see this.
+You wanna make sure that you go over
+to the overallgerald settings,
+because there's a few things you gotta do.
+You gotta make sure that you have a domain integrated.
+Of course, you wanna have all of your pixel codes.
+I like to do my Facebook pixel code.
+You can put it in the header tracking right here,
+so it puts it in the overall settings
+where the entire funnel's every page
+within the funnel itself,
+when you do it in the header tracking up here.
+Inside of the page itself, keep in mind,
+when you go and edit the page,
+you can also go into the tracking code
+and edit the header section.
+That's where you wanna put the standard event tracking code.
+If you're using Lucky Orange,
+you can also put the Lucky Orange tracking code
+inside of the header if you're using proof.
+I do like use proof.com.
+Mr. Austin is still in game.
+Dave R, camera naturalized name, babe, sorry.
+Long story short, guys.
+You guys can add everything into the header code.
+If you're using any chats like a chat bot
+from an example, I use live chat, live chatting.
+I have some support specialists that are my VAs
+that are hooked up to that.
+And in addition to that, I also have mini chat.
+So I'm a chat bot.
+Here's where you have the share funnel URL
+so you guys just can give you using it like my funnel.
+You can create the funnel here
+and then for security reasons,
+share the phone to a different account
+where you actually wanna use it
+where others don't have access to it.
+And then you can delete the funnel
+from this specific account.
+If you guys ever wanna add in a specific stripe account,
+you can only have up to three in each account.
+You can also change it into test mode here.
+You can add the affiliate type
+from having the backpack settings enabled.
+Zapier, I like to use through Zapier itself.
+I've never actually set up a Zap
+through this specific set of options on this page
+because I believe it leads you right over
+to Zapier anyway.
+Web hooks I've also never found usage for.
+However, you may wanna use these things
+for other third party softwares out there
+that are not natively integrated
+that are gonna be done through different web hooks
+that are set up which are really just
+different pieces of data that are sent through URLs to different third party applications
+that you set up manually right here underneath
+and manage your funnel web hook settings.
+You can also add PayPal Vibutans, JVuzu Vibutans,
+or your post affiliate settings
+and then click the affiliate settings here.
+You can do all types of stuff
+that own custom CSS on the funnels themselves.
+Make sure that you select whatever domain you're gonna use
+or your account right here.
+Add the path for the overall *) alleging318Reviewer戦 Canucks Hannityhref
+Funnels that you have in your account,
+you can do that here as well.
+And then the funnel name is what you're gonna find in your list here
+and this is for your organization purposes.
+This doesn't show on the front end.
+They have Fabicon URL.
+Now, this is a little icon that shows up here at the top.
+If you guys go to any of my pages,
+you're gonna see my agency Fabicon up here in the top.
+It's a little shark.
+And that represents my digital agency.
+I typically brand that in a few different places on the internet
+but having a Fabicon is pretty important inimentary.
+It's good for branding as you can see
+because it enables you to quickly identify what tabs are which.
+And in my case, I like to keep an consistency
+of a high quality brand, almost an umbrella brand
+that overlooked all my different elements and assets
+of my personality and so for my branding.
+After you guys have gone in
+and you guys have understood the general settings,
+you go down here and you click Save and Update.
+After you guys are done, go back into your specific pages
+that you have built.
+You gotta do two more things to get your domains right.
+You have these two different gears right here
+and each one of them,
+you're gonna need to click along with this publishing button.
+So you have the main domain understandings that you've just created.
+Now here is where number one,
+this edits the settings for your title.
+Whereas this path is gonna be what comes after domains.
+So if you have domain.com forward slash
+and then this could be if you're an SEO person like myself
+and you're trying to get some additional juice,
+whatever the offer is, you're trying to give away.
+So let's say 30 day sales challenge
+should be the path that you send people to.
+I always like to use shorter paths.
+However, SEO, it doesn't really skim about on paths.
+You can use different forwarding options.
+You can use different��ing masks,
+but I speak on stages, then I'm podcasting a lot
+and I like to havedozen simple links
+that kind of leave people places.
+Now right here you have this little gear
+that you're gonna need to click on.
+This is another path.
+As you can see, it's different from the path
+that I just edited under my publishing option.
+This does this and click phones
+because you can do a domain mask here
+and you can also have a few different creative ideas
+come to your head for what you can use this for
+that are not necessarily a sound film
+that aren't allowed, that are called Black Hat SEO tactics.
+Facebook should have a few different accounts down
+for these things if they don't like sending people
+to different URLs that have been changed or masked
+with the URL hidden behind it.
+So after you guys have your URL settings right,
+make sure that you go to each page in your funnel
+specifically in a squeeze page funnel
+where we have two different steps.
+We wanna have it just have a random number here
+that populates which is exactly what it's gonna do.
+I like that on my thank you pages
+that way it looks more unique
+and if I don't want the page shared, I would make it unique.
+If I do want the page shared,
+I would make it something that also follows a path
+if I wanted you to show up in SEO
+but do you mind thanking pages aren't really
+where you're gonna get SEO juice.
+Now, after your funnel is created
+and you've officially linked your two pages
+the other two in integration,
+you got your domain right,
+set up your SEO correctly,
+you got your favorite con in there.
+Just go ahead and go test it out,
+enter in whatever information you're gonna put
+into your specific squeeze page
+then just make sure it takes you over to the thank you page.
+If you've set up different links on the page,
+feel free to go through and click those
+and also make sure that you check this stuff out
+on both desktop and on mobile
+now where you guys can get a perspective
+of if it looks good or if you need to change anything
+after you guys have gone through and done your testing,
+feel free to share the URL,
+launch the meds to this puppy,
+send an email traffic to this
+because you have an official squeeze page funnel
+that's been filled.

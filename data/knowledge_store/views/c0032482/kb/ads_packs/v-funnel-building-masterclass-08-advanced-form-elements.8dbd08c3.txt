@@ -1,0 +1,102 @@
+Advanced form, keep in mind on the back end settings of the funnel itself, right here ClickFunnels gives you the natural language, the natural verbiage that needs to be said here for the CANS fam laws, which are the verbiage that goes along with any kind of opt-in for attacks.
+Mobile carriers require this, as far as the laws in the United States require this, I think the international law, depending on where your app requires this.
+But anyway, long story short, make sure you change the text to something that's visible to that specific page.
+You can edit the settings for what you'd like it to say, but keep in mind, this is what's recommended for you to type out, obviously besides the SMS.
+Notice the portion of this where you need to have this text state.
+Keep in mind, you have to disclose the actions in which people are opting in for and what you're going to do after the opt-in.
+The text is very touchy, you don't want to be too aggressive saying him, I marked the shit out of you in text message, you want to say, that's the same text, that's really reminding for this thing.
+That way, it's a look forward to it and give you the number.
+Press this right here, press this, you want that number.
+Advanced settings is pretty cool, you can use, you can have a check style, you can also go in and edit the theme settings for this by adding in your own.
+I don't give you anything specific here, check this out.
+I like to also ensure that after you've edited this, this can be cool for animation because if, for example, somebody fills out the form and then they're getting to a certain portion of the form and you don't want it to seem like it's that many questions, but it is a lot of questions
+and then you add an element like this and it's a lot, it just reduces the conversion rate by a lot.
+As they're filling out the inputs and scrolling down the page, reveal the next inputs, that way as they go, it doesn't seem as intrusive and lower your conversion rates as it could.
+If we continue on by adding in another element type underneath the advanced form section here, we also have the billing address, the shipping address.
+So it just gives you the set amount of boxes or input forms is the more technical term I should be utilizing here for, you can see here it can be the same thing as well, you can also have a check box and a two-step order form which I'd recommend if you're going to use billing and shipping for these pages.
+Give me my, this is not an order form, so I'd have no need to add this for this specific page and I would not recommend you to do the same, we're simply going over.
+For the survey option here and using all of the settings for what you can use, I believe on survey to be one of the most undermined elements inside of a funnel for what people can use.
+As you can see here, I mean it says beta for what you can use on a survey form because inside of a survey, you can see here you can add in multiple questions.
+Okay, I'm going to give you what's called conditioning options which is underneath the triggers and outcomes section which we're talking about in a second.
+But if you start off just by adding a few questions in here, obviously you can have a sequential answer question one, then I'll leave them in question two, then I'll leave them in question three.
+And then based on the answers to question one, if that's just it or whatever amount of questions you have set up, it can then lead them to a specific set of actions which is under the triggers and outcomes section.
+So the other question, you have multiple choice question and then you simply go in, add whatever the question is.
+You can have a little text underneath it to maybe describe it or give them some kind of like brief example explanation of what it could be.
+You can show specific images and then you can add images in next to your questions if you'd like.
+So your survey can be built out once again, limited by your potential for whatever you envision it to be.
+You're going to go in and mess with this stuff.
+That's why I said you really want to get in the trenches here.
+Because even if you're an expert, even if you think you're an expert, that is probably not going in here and using service under my nose.
+You can see it's still in beta.
+So based on the answer that they provide, when I told you that you can have conditions, you can then lead them to another step in your funnel based on the answer that they've given you within this element and the survey.
+Awesome.
+Underneath triggers, you can add in elements of automation.
+So after they've done this, then this occurs.
+So you can add them into a specific Facebook pixel audience.
+You can add them into a specific Google audience to retarget them contextually based upon what data they have provided to them.
+So this stuff is awesome.
+Underneath outcome, you can click into here and you can add in.
+Remember, I talked about that word conditions.
+This says that it applies to everyone.
+The condition would mean it has to meet this specific variable.
+So it's like if they take this action and then meet this criteria from taking that action, then have them do this.
+If they don't meet that criteria, then have them do this instead.
+So you can see the action itself could be loading the survey to say like, oh, thank you.
+And then taking them into a specific redirect.
+And while it's analyzing the text, you can type out what it shows and what it says underneath.
+That's pretty cool.
+You can hide the survey right after the answer form.
+You can have that survey go right into different databases or CRMs that you have integrated into the tool where you can just open a pop up right after.
+So cool stuff.
+I think that it was pretty deep depending upon how many questions that you asked, depending on what types of conditions you set for after they have an answer.
+For that specific question, what occurs or what doesn't.
+And then underneath the settings here, it's important to either show.
+I would hide the progress bar if you have more than two questions.
+But if you have less than two questions, feel free to show the progress bar that that will encourage them to answer both.
+And then make sure that you have both of your settings and follow what click follows,
+recommends here underneath your option for your Facebook and Google pixel code to be installed on your web page.
+You can have the opportunity to track everybody and add those people into specific audiences after they answered one of the questions.
+Surveys and survey elements underneath the advanced form tab and still in beta.
+And I think it's one of the best options.
+You can also edit the theme for it inside of these options.
+So long story short, guys, if you have any questions on surveys, I can point you to a few links underneath the pages section of our training, which is going to come in section two here.
+We'll also go through a few different files that have good surveys that Russell's created in the past.
+So long story short, guys, this has been the advanced form section.
+And we're going to roll into the next set of elements where we're actually going to cover down the countdown elements.
+We're going to cover the countdown block elements and then in a video after that last video in the elements section,
+we're going to cover missing any of these elements and some of the special elements.
+So we're going to wrap it up. We've got two more videos right after this.
+And we're going to dip in the pages here.
+So bear with me. Go ahead and press the next button.
+Let's get into the next section.
+And if you need a little bit of time here, don't be afraid of what's going to play in the sandbox.
+Get comfortable with this stuff. We just went over something that talked about conditionings,
+for if then logic, and what to do with somebody after something happens to them,
+if they need a specific set of criteria.
+I'll talk a little bit about being able to redirect people to different URLs based on the answers to the questions
+that they've provided in the survey itself.
+So think about that. You could have a simple page, for example,
+which we'll talk about in the pages training, which is why I'm excited to take you there.
+Same thing in the final training.
+If they answer a questionCEOBuyable, not even a need for an email or anything.
+It could be like an email and then a question.
+And then based on the answer to that question, you can then get more data from them,
+including an email and some context about your customer,
+then lead them to a second page, where it's another survey and the first name form.
+And then they answer the first name and then click on another answer to a questioner survey,
+where you get more context on this person.
+And keep in mind, you're able to update the Facebook and your Google pixel,
+which is where you're able to advertise these people to bring them back to different follow pages.
+So the more context you're able to generate on people,
+the more information you're able to generate on people and collect from them,
+and the more places that you have that data, meaning having their Facebook, having Google,
+having it in a database where you can email them.
+Have them in a chatbot subscription, right?
+Have them in the text message.
+What's happened with all of these sources?
+And you can do that creatively, especially in my opinion,
+through surveys, creating a survey, funnel,
+you click once.
+Very easy to do.
+Let's roll into the countdown elements in the next video here.
+Let's go.

@@ -1,0 +1,35 @@
+Lesson: Framing Content Ads | 8-17-24
+Category: other
+Duration: 69.16 minutes
+
+Summary
+Weekly call on framing content ads, walked through a client example (Codie Sanchez / business-acquisition content) used as 72-hour retargeting on webinar registrants. The method is to pick several types of her existing posts that handle the real objections (I already have a good job, entrepreneurship is hard, layoffs, college-vs-earnings) and run them as content, including a high frequency on a short webinar window (he cites a frequency of eleven inside 72 hours on one campaign, versus much lower on colder traffic). Polarising posts that snap people into like/hate are to be avoided. Ads Manager is opened to show placements and frequency; Instagram grids are used to pick the pieces.
+
+On screen
+- A named Zoom open (Elliot Gran, Nick Theriot, later Drew Pipkin – Amazon, Ash Golestani). Meta Ads Manager campaign tables with Amount spent, frequency, results, and 7-day click settings (line-item dollars are visible). An ad-set setup for 'WW August 28 Engagement Retargeting' / webinar registrants, with a burger creative preview. A Google Knowledge panel for Codie Sanchez, including a 'how to turn $1,000 insta $1M' thumbnail. Instagram profiles and grids of her short-form posts (captions such as YOUR PARENTS DID, YOU'RE IN, JUST GOOGLING, work-life balance). A 'Welcome! Loading your ad account' Meta splash. A second Ads Manager table at 44:28 again showing spend and frequency.
+
+Do
+- For a webinar or similar short window, retarget registrants with several types of existing content that already speak to the sales-call objections, and watch frequency over that short window rather than only three-second views. Prefer framing that builds trust and handles 'this will be hard' or 'I already have a job' without jumping to a hard pitch. On colder traffic, expect much lower frequency and judge the ads on the bottom-row metrics he points to, not on a single vanity view.
+
+Don't
+- Don't run the most polarising posts in the retargeting mix if they make people immediately disassociate. Don't copy a client's spend table, CPC, or frequency into a report or a promise. Don't republish member faces or treat the '$1M' thumbnail as a typical result. Don't load political or likely-to-be-rejected angles just because they are on the profile.
+
+Visual-only (not in the spoken transcript)
+- Do not transcribe Ads Manager spend, results, or line-item dollars, and do not republish those tables. Do not republish named Zoom tiles. The '$1,000 to $1M' thumbnail and any frequency numbers are a client example and a snapshot, not a promise. Codie Sanchez is a public figure used as a worked account, not an endorsement to paste into member-facing creative.
+
+Spoken outline
+- 00:30–01:03 this is a 72-hour content sequence at webinar registrants, with many examples to go through; 04:03–06:15 placements, including Reels cross-posted to Facebook, and the first objection set (already have a great job); 07:30–11:23 example posts, including a follower-loss warning about polarising content; 21:21 a 'do it even if it hurts' piece used as indirect framing; 24:02 a frequency of eleven inside 72 hours on the webinar campaign; 31:12–33:56 more pieces, including ones he would not use (pure curiosity, some political); 44:28–46:16 colder-traffic frequencies stay low, and a WARN Act / layoff 'just google it' frame; 54:19 college-and-earnings framing for that demographic.
+
+Key frames
+- 00:30 (show)
+- 01:03 (show)
+- 04:03 (show)
+- 05:03 (show)
+- 06:15 (show)
+- 07:30 (show)
+- 09:37 (show)
+- 11:10 (show)
+- 11:23 (show)
+- 21:21 (show)
+- 24:02 (show)
+- 31:12 (show)

@@ -1,0 +1,24 @@
+Lesson: Campaign Settings: Campaign Budget Optimization CBO
+Category: ads_manager
+Duration: 1.75 minutes
+
+Summary
+CBO puts the campaign budget in TikTok's hands and lets it shift spend toward the ad groups it thinks will perform. He almost never uses it (maybe once or twice) because he wants ad-group-level control of events, objectives, messaging and awareness. Leave budget at the ad group. If you do use CBO, do not set an extremely low campaign budget with many ad groups — the auction will be split too thin and you will run out of runway.
+
+On screen
+- Campaign Settings. Campaign name Conversions20220621042648. Special ad categories: 'No categories declared', with the housing/employment/credit certification copy. Create split test OFF. Campaign budget optimization OFF, with a 'Check the delivery performance for the current setting' link. Budget: No limit checked. Pink Continue. Lead generation and Community interaction cards are visible above the fold from the previous objective step.
+- 00:30 — CBO toggle ON. Helper text: 'Automatically optimize your budget allocation. You'll have some limitations on your bid strategy and optimization goal.' Comparison chart: Without Budget Optimization, each ad group is set to $10 — Ad Group A 20 conversions / $10, Ad Group B 10 conversions / $10, Total Conversions 30. With Budget Optimization, Campaign Budget $20 allocated automatically — Ad Group A 30 conversions, Ad Group B 5, Total Conversions 35. Legend: Your Conversions (blue), Budget Spent (red).
+
+Do
+- Keep budgets at the ad-group level when you need tight control of event, message or funnel stage
+
+Don't
+- Don't turn on CBO as a default — he almost never uses it
+- Don't pair CBO (or a campaign cap) with a very low budget and lots of ad groups, or the auction will not have enough runway
+
+Visual-only (not in the spoken transcript)
+- TikTok's own comparison chart claims 30 vs 35 conversions on a $20 example (A gets more spend under CBO, B gets less). He still declines CBO for control reasons.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

@@ -1,0 +1,29 @@
+Lesson: #8 Font Matches Feeling
+Category: other
+Duration: 0.84 minutes
+
+Summary
+A 0.84-minute DSP lesson, #8 Font Matches Feeling (ASR opens as Secret number eight). Haynes overlays a Venngage infographic, font personalities: BODY FONTS, grouping serif, sans-serif and decorative faces by feeling, and says body copy should be easy to read at 14 pt or smaller without losing personality. The font should match the feeling of the product and belong in the style guide. He cites a split test with their CRO person where changing the font of the whole page made a dramatic positive difference to conversion.
+
+On screen
+- 00:10: Haynes at a desk beside a mint card, font personalities: BODY FONTS. Intro line: The fonts you use for body copy should be easy to read at 14 pt or smaller, but that doesn't mean they can't have personality! Use the categories below to find the perfect body font for your next infographic. Categories with example faces: playful (Quicksand, Arvo, Dosis, Cabin, Varela Round, Trebuchet MS, Oxygen, Asap); professional (Arimo, Times New Roman, Verdana, EB Garamond, Arial, Merriweather); modern (Montserrat, Open Sans, Lato, Nunito, Roboto, Roboto Condensed, Source Sans Pro, News Cycle, Poppins, Abel, Dosis); sophisticated (Simonetta, Alegreya, Lora, Raleway, EB Garamond); classical (Expletus Sans, Averia Serif Libre, Overlock, Philosopher); dramatic (Roboto Condensed, Archivo Narrow); minimal (Open Sans, Source Sans Pro, Roboto); futuristic (Abel, Quicksand, News Cycle); delicate (Dosis, Simonetta, Alegreya, News Cycle, EB Garamond, Quicksand, Abel). A small VENNGAGE mark is at the bottom left.
+
+Do
+- Match body fonts to the feeling of the product, keep them readable at 14 pt or smaller, put the choice in the style guide, and be willing to test a full-page font change — he says one such test moved conversion a lot.
+
+Don't
+- Do not pick a display or decorative face that fights the product's feeling, or assume typography is too small a lever to split-test.
+
+Visual-only (not in the spoken transcript)
+- Exact Venngage typography and font lists, including the 14 pt or smaller line and the nine feeling categories. Haynes does not read every face name aloud.
+
+Spoken outline
+- 00:10: Secret eight: font matches feeling. Use the body-font personality chart (serif, sans, decorative) so type is readable at 14 pt and fits the product; put it in the style guide. A full-page font test with their CRO markedly improved conversion.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:20 (do-not-show)
+- 00:30 (do-not-show)
+- 00:40 (show)
+- 00:50 (show)

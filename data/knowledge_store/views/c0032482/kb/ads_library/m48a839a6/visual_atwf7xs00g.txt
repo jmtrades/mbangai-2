@@ -1,0 +1,25 @@
+Lesson: Placements
+Category: ads_manager
+Duration: 1.96 minutes
+
+Summary
+Do not leave Automatic Placement on. Manually select placements and keep ads on TikTok only — disable News Feed App Series (BuzzVideo/Babe) and Pangle. Advanced settings: leave User Comment on if you can manage comments (engagement signal for the algorithm, plus a feedback loop for objection AdToks; being off-trend will get you roasted; he has not seen a big performance gap on vs off, and he manages comments in Ads Manager Assets). Keep Video download off so clients' AdToks cannot be saved and reused. ACO is left off in this walkthrough.
+
+On screen
+- TikTok Ads Manager, Create New ad group (step 2 Ad group). Ad Group Name: 'Broad - Complete Registration - 1'. Promotion type: Website selected (pink), App not selected; External website ticked (TikTok Instant Page not). TikTok Pixel: 'Money Group - Main Pixel'. Optimization event: Complete Registration. Placements section still on 'Automatic Placement' (Select Placement is the empty radio below). Right rail: Available audience partially hidden by the presenter inset (Fairly Broad, ~125,424,000 visible), Daily impressions needs a budget, Targeting Summary, pink Next.
+- Same page after switching to Select Placement. TikTok is checked; 'News Feed App Series' (subtitle BuzzVideo/Babe) and 'Pangle' ('Premium global publisher network, available in some regions') are unchecked. Advanced settings expanded: User Comment toggle ON; Video download toggle OFF ('Users can download your video ads on TikTok'). Creative Type: Automated Creative Optimization toggle OFF. Back / pink Next.
+
+Do
+- Switch to Select Placement and leave only TikTok checked — turn off News Feed App Series and Pangle
+- Leave User Comments on (and manage them in Assets) for engagement and creative feedback; keep Video download off
+
+Don't
+- Don't ship Automatic Placement, and don't leave Pangle or News Feed App Series on if you want AdToks only in the TikTok app
+
+Visual-only (not in the spoken transcript)
+- News Feed App Series is labeled with BuzzVideo/Babe; Pangle is described as a premium publisher network available in some regions. The demo ad group is named 'Broad - Complete Registration - 1' and uses pixel 'Money Group - Main Pixel' with optimization event Complete Registration. ACO is visibly off on this screen.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)

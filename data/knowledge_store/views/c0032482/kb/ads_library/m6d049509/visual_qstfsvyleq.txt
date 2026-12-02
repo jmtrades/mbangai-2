@@ -1,0 +1,24 @@
+Lesson: Example: Creative Agency Hook
+Category: ads_creative
+Duration: 0.12 minutes
+
+Summary
+Veo 3 creative-agency hook targeting brands burning ad spend.
+
+On screen
+- 00:00 intense close-up of man in shirt/tie in front of trading screens; caption 'you're burning $50K'
+- 00:04 hands holding a printed sheet of many ad thumbnails; caption 'hit $45+'
+
+What good looks like
+- Numbers in captions are written as figures ($50K, $45+) not words
+- Second beat shows the wall of ad creatives = the pain (creative fatigue)
+
+Do
+- Render spoken numbers as numerals in captions for scroll-stopping
+
+Visual-only (not in the spoken transcript)
+- Spoken 'fifty k' / 'forty five dollars' rendered as '$50K' and '$45+'
+
+Key frames
+- 00:00 (show)
+- 00:04 (show)

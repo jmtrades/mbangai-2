@@ -1,0 +1,29 @@
+Lesson: Ad Compliance
+Category: ads_manager
+Duration: 1.49 minutes
+
+Summary
+TikTok ad compliance is lighter than other platforms but still enough to shut a whole Business Center if one client goes around the rules. Use the Ad Policy Starter Guide (DO/DO NOT by Videos, Caption/Text, Landing Page) and the Business Help Center Ad Review Checklist; do not try cute workarounds, because linked ad accounts in the same Business Center can all get taken down.
+
+On screen
+- TikTok For Business 'TikTok Ad Policy Starter Guide' PDF. 'How our ad review system works' (four steps: submit in Ads Manager, creative review of caption/video/audio, notification once approved or published, notify via Ad Group if changes are needed). 'Creating Policy Compliant Ads' table. Videos DO: 5–60s high-quality creative that meets image/video specs; feature the same products as the landing page; use audio accepted in the target location; include clear background audio; keep creative and display name consistent with the landing page. Videos DO NOT: unlicensed brands/hashtags/copyrighted music/replicas; tell people to swipe up or show a mouse cursor; gimmicky spelling. Caption/Text and Landing Page rows continue the same consistency, accepted-language, working-page, contact-info, privacy-policy and no-unskippable-window rules. He says he will link the PDF below.
+- TikTok Business Help Center > Ad Review Checklist (related nav: Landing Page, Ad Messaging, Ad Language, HTTPS Website Link, Common Reasons Ads Fail Review, Age Targeting Restrictions, Why Some Ads Are Rejected After They Are Approved, iOS 14 Guidance, Intellectual Property Rules). Red disclaimer: not a comprehensive list — also read the ad policy for creatives and for restricted/prohibited products by region. Checkboxes: accepted language in the target location; no symbols/incorrect/gimmicky spelling in creative, copy or display name; no unsupported actions (swipe up, mouse cursor); high-quality media meeting image and video specs; creative and display name consistent with the landing page; featured products consistent with the landing page; no unlicensed brands/hashtags/copyrighted media/replicas (upload authorization under Account Settings > Business Verification if you have it); background audio required and must be clear and coherent.
+
+Do
+- Read the Starter Guide and work through the Ad Review Checklist before you submit
+- If you use a brand, hashtag or licensed track, upload the authorization in Account Settings > Business Verification
+
+Don't
+- Don't try to circumvent compliance with tricks — one bad client can take down the whole Business Center and every ad account in it
+- Don't tell people to swipe up, show a mouse cursor, or run silent video — audio is required
+
+Visual-only (not in the spoken transcript)
+- The four-step review process, the 5–60s length rule, 'audio is required for video ads', and the exact Help Center checklist items are on screen
+- Help Center also lists HTTPS Website Link, Age Targeting Restrictions and iOS 14 Guidance in the same Advertising Policies nav
+
+Key frames
+- 00:00 (show)
+- 00:24 (show)
+- 00:28 (show)
+- 00:48 (show)
+- 01:08 (show)

@@ -1,0 +1,634 @@
+So last year in Q3 I made a presentation for Jeremy's inner circle and it talked about AI
+avatars so I wanted to just play a brief clip of that presentation just so you can see how I'm
+utilizing AI avatars but after you watch this I'm gonna give you a special bonus okay I made an
+entire AI avatar course but I never sold it so I told Jeremy I would give it to you guys completely
+for free a part of you know watching this particular video so watch the video understand how I'm using
+it and then you'll get access to the entire course totally for free. It goes into more
+depth of how I'm using it, how I create the scripts and how I automate. So you'll be
+able to see all that in detail. So watch this video and then follow me into the next one
+after you're done.
+So what I'm doing is I'm going to show you my AI avatar workflow and I'm going to show
+you how I use AI as well in some interesting ways that you probably never really thought
+of. I'm also just some tips and tricks. So let's get it. So what is an AI avatar? So
+So like Jeremy kind of said, it's a digital representation of you.
+So it can be a photo, it could be a video.
+As you can see here, I literally just replaced my face on some diaphragm of the 1960s in the
+war.
+But essentially, it mimics a person's likeness, right?
+And it allows technology, it allows businesses to really scale.
+So not only social media, but yet think about like courses and webinars and onboarding
+flows.
+There's a whole bunch of things that you can do outside of just social media, and I'm gonna talk about some of those
+things
+but it is really interesting and
+The one thing to know is like this is new technology, but it's it's rapidly
+It's rapidly getting better like from like six months ago the voices and the lip movement the hand movement the
+head movement
+I'm a little scared
+But we'll see what happens so real quick
+I want to see if you guys can tell which one of these are AI
+I imagine if you could import every single thing you've ever learned and clone yourself.
+Now with this AI tool, you can.
+You're going to load data from any source and the AI tool will learn your personality,
+how you think, what you know, and your expertise so that it can create 24-7 access to you.
+You'll be able to scale yourself infinitely and reach digital immortality with this AI
+tool.
+The tool is called Delphi.
+It's kind of weird.
+What do you think?
+So that's one, what are you guys saying?
+AI or no?
+AI?
+All right.
+All right.
+This macOS assistant will change the way you work forever.
+Watch this.
+Meet Vidix, the tool that automates your workflow with customizable AI agents.
+Activate AI agents with simple short codes in any application.
+Enhance your productivity with options like keep text, replace text,
+copy to clipboard and show in modal.
+vidix even has a spotlight feature to launch agents on the fly comment vidix if you want to try it out
+The first one was actually here you think the first one was me and then that second one
+You think the second one is there to you thought it was real. Okay, and then the third one
+Have you ever had such a two-hour spirit your girlfriend until her voice went horse
+It's f**king cool. No woman doesn't want a big f**k. If she doesn't want one, it's
+not big enough. Many people think it a bigger f**kness is impossible.
+Don't take that f**k. That must be because you have never tried bio-choice. I only
+use bio-choice for two months. My f**k grew four inches and was as thick as a baseball
+bat, regardless of who I am having f**ks with. Just a few strokes that you climax.
+And even f**king fully begged me to do it again. Having a big f**k can conquer women.
+All you need to do is put a few drops on your f**k every day. Even better, its effects
+are permanent. Say goodbye you small
+f***.
+Yeah, that was real.
+Yeah, that one was AR.
+All of them were AR.
+So I use AI let me just make this figure. So
+So my TikTok has 100k followers, a lot of those videos are AI, Instagram is 64,000,
+a lot of those videos are AI, started those pages from scratch and again, like I started
+from zero and I was the real version of me and I just got sick of fucking filming content
+and I was like, I need to remove myself immediately because what our business is just for context
+is we are an AI education company.
+So one of the main jobs is like I have to go out and research tools and going to be on
+on the top of the game of what's out there.
+And part of that is filming content, right?
+But if I'm busy researching,
+it just takes a lot of time to research, write scripts
+and all that stuff.
+So people always ask me in real life,
+like, all right, how do you actually use it guys?
+So how many people I've used, tried to be tea for everyone?
+Almost everyone?
+Mid-journey?
+Quad?
+Perplexity?
+Fuck, you guys are missing out on perplexity.
+you got to use that one. That replaces Google. I don't use Google anymore. But I so essentially
+like I use these tools in tandem see by the way all these images are AI also like she's
+AI. But I use these tools in a way that most people don't. So I'm going to share my workflow
+but before I do like I said it took like 30 minutes to an hour like a week or not even
+a week like every few days I had to write scripts or I got bored real quick. We run a
+database that has over 11,000 AI tools. So I have to be on top of all those tools. A lot of them are
+shit, but there are a lot that are really good. And it just takes a lot of time. And I'm kind of
+lazy. I don't like doing that. So I have AI do it for me. So I replaced myself. The first thing I
+did was I figured out how to build a Chrome extension using a chat GBT, right? Sorry, a custom GBT. And
+I filled that with examples. So that's the first thing I did. So essentially what I did was I built
+the script writer for me to write my scripts. That was the first way that I got replaced myself.
+So essentially, I had videos that with the real version of me, I had a million views,
+10 million views, 500k, whatever it was, and I just took all those scripts,
+it's probably like 20 of them, and I trained AI on how to essentially write those scripts.
+So now I just have to, I'll show you the process, but now I don't write scripts anymore.
+more. It's like 85% there and I have what I call a AI content
+supervisor. It's a turn my point, but essentially it's someone
+that just looks at the content and makes sure it's, you
+know, pretty good. Because I don't trust AI 100%. And AI is
+really dumb, by the way, stupid as fuck. So the next thing
+that they was I built a Chrome extension. Okay, so this is the
+part of the workflow that was really annoying was because I
+had some research tools, I had to find out what the tool
+did, like, did an overview, figured out the pricing, all this stuff, and it just took a
+lot of time.
+So I had AI build out a Chrome extension for me.
+So literally every time I find a cool tool, because I'm a newsletters, like Twitter, just
+random websites, I literally click a button and it's send it to my database, and then
+AI writes all that stuff out for me, so I don't have to do that anymore.
+And that saves me like 15 minutes, every time I have to do a tool, right?
+So I'm just like compounding my time, and I'm getting my kind back, essentially.
+And this is a way that most people don't necessarily use AI.
+It's like, if you think about a way that you can optimize your workflow,
+like think about how you can build mini tools or custom GBTs that kind of take you out of the equation.
+So for this, I built a Chrome extension that just takes that part of my workflow out.
+And now it's just really, really simple for me.
+And I don't have to worry about, you know, coming up with an overview.
+So you can see here, I found this tool and this is what the Chrome extension does.
+It literally does send it to my air table.
+And then I have AI write all that stuff out for me.
+So then once it's in my air table, I don't have to do it.
+So you can see here, it writes all this stuff out for me,
+from that, from that, like, yeah, okay.
+Air tables at that, air tables at that a day.
+So it's like Google sheets.
+So that's the thing I want to talk about later,
+but essentially it's like how you house all your information.
+So for me, I house all the tools in there.
+I house my scripts in there,
+how's all the different, like, the videos that the AI creates.
+So it's essentially like a database.
+It's just pretty easy to use.
+I like it better over Google Sheets.
+But yeah, so the Chrome extension essentially
+does all this for me.
+So I don't have to do this anymore.
+So that's the first thing.
+AI is really good at creating these little mini applications
+that you can create that will save you a lot of time.
+So instead of hiring someone or spending time looking
+for the perfect tool you can just think about
+I didn't tell you how to build it.
+It took me less than 40 minutes to build that
+and it saved me 15 minutes for a tool every time.
+So if you talk to AI and just say,
+hey, like literally I told it,
+I want to build a Chrome extension that sends the URL,
+the current page I'm on on through an area
+without the reason you can't help me build this.
+Simple as that.
+And if you talk to it that way
+and you can just kind of reiterate on what you want,
+you'll get the outcome that you want.
+So before we continue, before I show you the workflow,
+flow. Like I said, I don't trust AI yet. 100%. I really don't. It makes mistakes. It's really
+stupid. It's all about the inputs of your input shit, your output's going to be shit. And that's
+like one thing most people don't realize is it's really dumb. And it's just, yeah, it's just um,
+do you have to be really good at understanding how to talk to it? And I believe that you should
+have a hybrid approach. So rather than having AI do everything, it's like, it's a mix between you
+and AI working together to come to a final outcome versus AI doing everything.
+Now, I do believe that we will get to a point
+where there's like agents and essentially
+that's like AI doing everything for you.
+We're not there yet.
+I haven't found anything that's in my mind yet.
+I believe we will get there,
+but even then I probably wouldn't trust it.
+So that's why I said you need an AI content supervisor.
+So I have a person on my team who does all this for me.
+By the way, I don't do this anymore.
+As soon as I figured out this process
+or just handed it off to a VA.
+But yeah, so that person just follows my SOAP piece
+and they understand like, okay, this is what a good hook is.
+And then, you know, this Earth is pretty good, right?
+Based off my past success.
+So again, AI does 80% and then 20% is what humans do
+which is editing and just verifying
+that the content piece is actually good.
+And based off of what I've seen,
+like all the things I've been researching
+and all the things that I have been involved
+involved in the last year or two is we're kind of transitioning from a human capital world
+where it's just like human doing work. So human AI assistant world. And then soon we'll
+be AI only world. We're not there yet. I think probably like five years we'll have really
+autonomous agents that are just doing everything for you, replacing humans and businesses and
+CEOs, I believe, which is going to be pretty crazy. And that's what people are working towards.
+I have a buddy who's building a company that doesn't exactly that
+But again, it's not it's not there yet, but soon it will be
+All right, so let's continue. So here are the tools. I use a four tools. So the first one here where it says AI.
+That's
+Anthropic that is similar to Chad Shubiti. It's what you clawed is run on
+I used to use Chad Shubiti now use clawed mainly because it's better writer. So instead of
+of telling chat should be TA want XYZ,
+Claude kind of already does it in terms of writing.
+So I just use Claude, especially with their new release
+of 3.5 Sony, which is essentially a new AI model,
+which is really good.
+Zapier, yeah, sorry, talking about, yeah.
+So Claude, so C-L-A-U-D-E.
+And that's similar to chat should be T,
+but it's a little PC, to be honest.
+Sometimes they won't do what you want it to do.
+So you gotta be,
+that's why I like nixed between chats between a cloud,
+but cloud is just a better writer.
+So like, if you're writing content, use cloud.
+What was your opinion on?
+Po?
+I don't really use Po, to be honest.
+Po is just like a mixture,
+but for those who don't know Po is like essentially,
+you can use different AI models in one interface
+versus going to like all different websites.
+I don't really use Po that much.
+I've used it in the past. I just I just use a lot of instructions. Yeah, I
+I mean, I just yeah, you're just what I use and I have all myself like all my my
+custom GPTs and projects that I don't want to transfer it over. So I'm lazy.
+Hence why I use it. Okay, so called Zapier Hagen Airtable. So again, called is a
+good writer. Zapier is what I use to automate all this. I'm gonna show you
+agent in a second but essentially if I didn't automate this it'll be a manual
+process so I'm going to show you how I automate it and then Hagen is actually
+the tool that you use to create the AI avatars so that's what I use to create
+the AI digital version of myself and then air-table like we said before is the
+database where I house all this information and I'll show you
+what it
+So this is the real secret sauce, right?
+So Hagen allows me to duplicate myself.
+It runs off a credit system.
+So we pay like 10 to 12k for 1000 credits and outfit changes.
+So one minute equals one credit and then 30 seconds equals 0.5 credits.
+You kind of have to do some math depending on how much content that you're trying to create.
+I will say that if you become a enterprise client of Hagen, they will give you more credits.
+Actually, I want to ask you guys, how long do you think it took to create an AI model?
+Like, like, how long do you think a couple minutes, an hour, five minutes, 60 seconds?
+They're two minutes to duplicate myself.
+That includes the audio and just the duplicate of me.
+So two minutes, you have to give consent.
+So obviously, you have to be the person that you say you are.
+So, unfortunately, they probably didn't sit away.
+But that's a security risk obviously,
+but it took two minutes and then once you have
+your AI avatar, you can create video.
+So, if I come in here and then go Landscape,
+I can literally choose different AI avatars that I have,
+select the voice you want,
+and then you'll be able to add the script.
+Once you have the script, you just click on Generate
+and that's it.
+Yeah, so this is like a manual process and even this was just annoying me because I had
+to like go in here and like add the script and then select the model that I wanted to
+use, select the boys.
+Again, just taking too much of my time.
+So then I was like, okay, let's figure out how to automate this so that I can, you know,
+not have to do that.
+So really, it's, there's three steps, right?
+So the first step is using an AR tool, like call or try to repeat to write the script, okay?
+So, like I said, I use, I use Cloud, so I have a thing called projects, so I have a script
+writer that, like I said, I added all these files in here, so I have all the different scripts
+that I've had success with and some additional instructions, so literally every time I need
+to write a script, I just go to my air table, and this is what the Chrome extension did before,
+right?
+So the Chrome extension literally will add the full name, the website URL, and the overview,
+So I don't have to do any of this.
+And then once I have this overview of the tool,
+and again, this is for my use case, so you can customize it.
+But once I have this information for the tool,
+I come into Cloud, and also this can be automated as well.
+But I have my VA do this because it's
+just a more secure process.
+You just add the overview, and then it creates that script
+for you.
+So I will just have a script for me right here.
+And this is based off my stuff.
+So I say I turn one video into a thousand personalized messages in just a minute. Here's how right and then to talk
+about the tool is a game-changer platform that records a single video
+And instantly personalize it. So this is the script that I would feed into the avatar. That's going to talk about
+the tool
+All right, so I don't even have to do this part anymore. Yeah
+Yeah, so it's called projects now. They just really sit two weeks ago. I believe so you can add files
+So, when you're creating custom GPTs, it's essentially like your own database of information
+that you want the AI to reference.
+So in this case, my in clause version, which is called projects, I'm feeding it all the
+different scripts that I've had success with in the past.
+So videos that have a million views, two million views, 500k views, I feed those scripts
+into here so that it can knows what type of information to pull from to create those scripts
+is based off the new tool that I want to talk about.
+That makes that makes sense.
+So yeah, so then I have my vehicle in here.
+He knows what to do.
+And he creates these scripts for me.
+And then once I have that script,
+I will come back here and again,
+this is kind of why I have a database
+because it kind of does all automation for me
+because what I'll do or what he'll do
+is he'll trigger yes in here in this dropdown
+and that will automatically trigger
+all the automations that need to happen.
+And so it's almost like a control center, if you will.
+It's like a place where I house all my information,
+but also where the automations take place.
+So that way it's just easier for him to do.
+You can also do this on Slack through emoji.
+So what you can do, and I've done this in the past,
+as well as like, this is a little technical,
+so forgive me, but with custom GPTs,
+there's a thing in Chai Chubite called custom actions.
+And essentially you can program it
+so that Zapier is connected to chat GPT, so that you can tell it, hey, send this to Slack
+from from chat GPT, right? And then once it's in Slack, which is your control center,
+again, you need a control center, like my air table, you can use emojis to say, okay,
+this video needs to be created with AI. This video needs to go to the editor.
+You literally use emojis to automate that entire process.
+But in this case, I like airtail just because it's more visual and I can kind of see what's going
+on. But yeah, so once I have that script, that's it. I mean, it triggers the automation. This will
+be the script as soon as it's placed in here, it sends it to Zapier. And this is a little technical,
+but I'm going to show you guys straight up is known. We'll see this, but like, essentially,
+once it's added into the air table, which is what I just discussed, it's going to basically
+we continue only if that trigger is yes.
+So like if this is yes,
+it's going to trigger that automation.
+So again, this is kind of like my central hub
+of information, right?
+As soon as it says yes,
+it goes to an API for Hagen.
+So if you're not technical,
+an API is essentially like a handshake between platforms
+where it's like, okay,
+this person wants to create a video based off
+a certain amount of information, right?
+right? So Hagen allows us to automate this process via APIs.
+So you can see here that
+I tell it what I want as far as like an avatar ID, the script that I wanted to use. And I
+mean, that's pretty much it. So it's a little technical, but it's not that crazy, because
+because it's all I have to do is for right.
+for me
+And I don't have to really do anything besides
+You know, let this run so I have this automation set once as the video is done
+It pulls it and it puts it back into air table. So like I have a file here
+So I can access this and you know view it not long than so it's access tonight, but
+But and also create a folder and then so that my editor gets notified, like this is all
+out of me now.
+I don't have to do this anymore and it saves me a ton of time.
+So back to this.
+So that's kind of the workflows.
+Like I have to have a script.
+Chaching PTA or Cloud writes the script.
+I send it to AirTape, which is my central hub so I can trigger the automation and zap
+your handles, everything else.
+And I'd be happy to share this template with you guys if you want it as well. I don't care
+To do that. So if you want to let me know, but that's pretty much it. So
+So you can scale via automation, right? So what I just showed you you can also scale by renting out the likeness
+of others
+So we've rented out people's likeness
+Pay 500 bucks a month or something and just say I want to kind of need your consent to duplicate you
+It could be random. It could be a model. It could be anyone. Yeah, crazy.
+Yeah, we rented out someone's likeness and then it was a side check talk. We were testing
+this and we grew it to 17k with just AI and just rented out someone's person.
+I mean, they just have to follow the video. So let me just show you real quick, actually.
+I mean, they don't know what we're doing.
+I mean, you probably want a contract that they don't know what we're doing.
+I just say, I want to use it. If they need money, they're going to take it.
+You say what?
+No.
+Yeah, I mean, yeah, I mean, if it's like, for example, like a hot check and you just want to use her,
+You're not there to really tell her why you're using it for it.
+Just question out of curiosity about editing your avatar.
+Why would someone do that if the person is not famous versus just creating an AI algorithm
+from spacecraft?
+Because they don't know how.
+They don't know.
+It's too new.
+Like most people don't know about this stuff.
+So like there's one top still which is what I have and there's another one that they just
+release that I just got access to called motion where you can be out in like you
+can be filming outside right now and it's gonna track you so like you can be
+talking walking like this right it's gonna actually model yeah it's it it's
+available right now but and they're not really good at promoting their new
+releases I was like you guys need to fucking hire me but yeah yeah so that's
+a new one. So essentially, you just let the one you want. And then you have to give, it will tell you
+like, what you need to do. So either video or text. So just tell you like you need two to five
+minutes, high resolution camera, weld it, you know, environment, whatever. And then you just upload
+the footage. And that's it. It's it. But yeah, so you see this, he filmed in his car, he filmed it
+it is cafeteria outside, that's what I'm like,
+you need to have different types of avatars
+so that you can have multiple scenes
+and it's not always the same thing.
+For me, I kind of built a uniform where I wear a black shirt
+and I always have the same background, right?
+So it's not as noticeable, but if you're wearing
+different things, I would suggest doing
+different types of avatars.
+Another thing that they have,
+which is something again that they don't
+a hub promote right now is called Proof��.
+I don't know if this is released yet,
+but they're building something where essentially you can have,
+let's say that you have an ad, right?
+And you want to split test different hooks.
+You can essentially create an AI avatar yourself
+of that video and then basically create infinite hooks
+by replacing that line just by removing that line
+and typing in a new hook and then it'll make a new video
+so you can just keep split testing
+what I happen to film like every single time, which is pretty damn sick. If I, okay,
+with your, you could do that. Yeah. You can upload videos. You already have for that future.
+Yeah. You can upload videos where you have and then like replace the line that you want
+to slow test. And then the AI will just like create a version of it. So there's like so
+many things that you can do. It's crazy. Okay. So how do you maximize this? So again,
+Avatar mixing so like having different types of avatars again like you know if you have one walking outside one
+of your car
+One with a different shirt
+One thing that we did a lot of and we're still doing is many chat comments. So with our avatar will say you know
+comment X word
+And they will send them the link of the tool which oh, I don't know why they just want the link and even if I say
+Yeah, this tool is called Hagen
+I'll still say comment Hagen and then we'll get floods of comments saying you know
+agent and then I send it away. But that activates Instagram to be like, oh this is
+getting good engagement, let's push this out further, right? And it doesn't matter
+if it's an AI avatar or not, like if you use many try, it's just kind of
+single to IG, like, oh this is videos doing really well. And then again, split
+testing different voices to see the different dynamic ranges. Oh yeah, what's
+that, Jeremy?
+Yeah, they do.
+How much 5% plus?
+Well, so they'll comment and say, is this AI?
+Right?
+It's 50-50.
+They don't know.
+Like when I was the real version of me and I was filming actual content, they thought
+I was AI.
+Exactly.
+Yeah, exactly.
+So they're like, is this AI?
+I'm like, no, dude.
+Like, I'm actually real.
+Like, this is the real me.
+Like, no, you're not.
+I literally got a common fight with some guy.
+I was like, dude, you're idiot.
+Like, I'm real.
+They know dude, you're using some high-tech. This is AI and I'm like, okay, so that's I was like
+Yeah, probably yeah, cuz I hope my whole businesses. Yeah, right so like I only talk about it. Yeah. Yeah, so they're
+like, oh
+But if it's
+I haven't seen it and if I have so I know Hagen works he they're working with like
+Chaco Neil McDonald's
+Uh, who else have they worked here with?
+Oh, this.
+Yeah, Shaq, the shark tank hosts, they're, they're doing some crazy shit to do with a lot of big name people that
+they're about to just launch on people that don't even know.
+My ability to do this in the sense that you're going to have to label this like AI generator in one day?
+Uh, I mean Instagram wants you to, but I don't want it.
+What should you provide?
+It's not, it's not regulated. No, I never say it to AI generator.
+They can't do it.
+They can't. I mean, what are we going to do?
+I mean, so the thing I did notice like when I started using AI, my views dipped a little
+bit, but I really don't care because I'm just cared more about concept velocity and my
+time freedom.
+I'm still getting like what, 7K to 7K views, 2K views, 3K views, I'm a video.
+That's all I got.
+Right.
+And if you do that scale, does it really matter?
+So does it?
+Yeah.
+So that's why I was like, why am I filming content when I can just use AI?
+yeah my views might dip a little bit but I don't have to film content and people still
+do what I want them to do because I'm telling them to comment a word and I'm still getting
+people on my list and I'm going on my website and all that stuff. The same way as if I was
+using real version. What do you think is the main contributor to them? Is it because
+usual? No, because I always use the same thing. I think it's probably scripting, to be honest.
+So that's one factor that I'm always improving, is the project of the custom GPT that I used
+to write my scripts, like hook better hooks.
+I don't think it really matters about, I think it's more about information than the
+avatar itself, providing the information, you know what I mean?
+I can't ask the whole question, so I'm sure all of you all know that
+TQT was a certain map. How do you tackle how we pre-gut at the island?
+I tell it, so in TPT specifically, you can tell it like a system problem to say right this way,
+like right like a third grader or, you know, be simplistic,
+follow the structure, follow this format. So I literally, I haven't already pre-programmed to make sure
+that it's not adding like, you know, robotic type of manner.
+That's why you called though for all. I don't use chapter vt for scripts anymore
+It was called automatically writes better than
+chapter vt
+So it's just like it's just better
+Yeah, do you think that your views go to dick because of the metadata me like you export a video the record for
+Hey, Jen is an example
+Do you ever like as the double V dot group video or V format?
+So it's it's not like metadata avian
+No, so I send it to edit my editor. So like that automation my editor
+So that automation sends it automatically to her so I don't even have to do that and she edits and then the VA like
+when she's
+Yeah
+Yeah, yeah, yeah, it goes to editor she edits it and close back
+Yeah
+Yeah, so the one thing also I think that could have been a contributor is like the voice dynamics
+Which is something I'm working with Hagenon is it's very monotone
+So they're working with
+and I got access to it, and it's much better.
+So they're all fine-tuning that as well,
+so I know that the voice in the dynamic range
+of the voice is gonna get better.
+So I think that also plays a minor part in it,
+just because it's so flat.
+And I was like, dude, you guys just gotta get it together.
+Yeah, so hopefully that makes a difference.
+But, so they partnered with OpenAI,
+So they're using open the eyes new voice model and if yeah
+Yeah, so they partnered with them and they're fine tuning that model to have more dynamic range and inflection in
+the voice and
+And he's like he's saying he doesn't have a real person or else. It's it might as if he passed
+It ain't gonna cut off you carry over
+Um, so that's why I have to edit cuz like you know
+Yeah, yeah, yeah, yeah, she cleans up for sure
+Yeah.
+Oh, you think you have to actually edit it versus just like you come back, oh, you mean?
+So I first started using it.
+I can tell that it was AI because it's in the mouth and it was like a slight delay between
+what you're saying.
+And so that's like a key tell, like if you ever see an AI, you can tell the mouth is
+just a little weird.
+But in the recent month, it's getting much better.
+So I would say that I would say in a few months, you could probably just export and upload.
+But I think an editor right now needs to continue to kind of clean it up a bit.
+And then what's that new voice amount of drops? I think it'll be like insane
+But yeah
+so she
+She basically just like cuts b-roll from the tool
+So she'll go to the tool website and she'll just record b-roll of like what the tool after does or she'll go on
+YouTube and find the clips or whatever and then she just chops it up
+So like it's I do split so the bottom half is me or the eye avatar in the top is like the b-roll and that's all
+she does
+So she just kind of puts visuals to what I'm saying as the AI talk.
+She probably thinks she does it in the voice.
+She adds a bit of dynamic compression and then she also uses Adobe's podcast
+enhancer.
+I don't know if you ever use that, but she uses that and then just added a bit
+of dynamic compression and that's it.
+So it's not enough and crazy.
+So another opportunity that I don't think a lot of people are thinking
+about when it comes to this is translating content, so like entering new markets. So like for example
+this video I took- this is an AI version of me and this is me speaking Spanish and I do not know
+how to speak Spanish.
+Yeah so imagine taking your content and translating it into Spanish
+or Japanese
+or Chinese or Portuguese, like, it's pretty crazy.
+So you can enter new markets with this,
+and I don't think a lot of people are doing this on a, you know,
+on a mass scale.
+So that's another thing that you can definitely do.
+You do, but there's...
+I mean, you just find someone that's higher.
+Hey, there's not the only tool.
+So there's, for example, like LinkedIn,
+If you want to scale LinkedIn, there's AI
+avatars for LinkedIn automation, where they will,
+this company here, they basically create
+a photo avatar of a person that's not real.
+And you just create LinkedIn accounts with that avatar.
+And then you can do outreach that way.
+There is also this other tool called
+Guado, which is pretty freaking sick, where
+you can scale your content creation using AI creators.
+So these creators basically rented out their likeness.
+to this company, I believe, and you can essentially create content.
+Agent also has something like this where you can do a similar thing,
+where essentially you enter a URL of a product, and then it will use an AI avatar as well
+to put the person in front of the background.
+So I was going to call them, and they said the top industries right now are health and wellness
+and relatives, and I was like, that's interesting.
+Why are they doing that?
+And they said that doctors have a lot of money. They just don't have the time to create content
+so they are duplicating themselves and then essentially filming you know
+Whatever they're talking about as b-roll and then they put the AI avatar in front of that piece of content
+They also do that for real estate
+So you can imagine if I'm selling this place and I just film all this stuff and then I have my air avatar selling
+the place
+So like okay, that's interesting
+So there's a lot of different ways that you can think about this
+this. I really believe that in the time that we're in, it's the beginning stages of this
+as you brand in, you know, first hand. So to be honest, I don't really know. I think that
+it needs to be laws on it. I just don't know how they're going to stop it, especially when
+we're talking about like international. And then when AI goes on like your local computer,
+for example, versus using a company that's even ridiculous because it's going to cost
+nothing in order to duplicate eventually so yeah I don't know I don't know what
+the future holds but it's gonna be kind of scary to me on this so I'm here to
+tell you so at least you know what's coming and how to use it but yeah thanks
+for nerding out with me I know it's a little bit more technical than a normal
+speech is but I hope you guys kind of see how I'm doing this and if you have
+questions let me know yeah so so
+I I don't know because I'm on the enterprise
+plan so they just give me mass amount of credits but one it depends on how long
+the video is like how long would you say it'll cost a 0.5 credit right so let's
+see yeah so if I have like 951 credit they would just cost 0.5 of that but like I
+I don't know the price. Let's see, let's look at the pricing here. So if you go on the creator,
+you'll get 360 credit. So a year. So you have to divide that by 12. So you, you know, you do the
+math, but you, that's what I'm saying. You have to kind of do the math to figure out what plan you
+need. Very much free. Yeah, it's very cheap. It's very, very cheap. Yeah, it's cheap. Yeah.
+Yeah, if you want to revise the video, how would a good HR secret was a powerful?
+So you only get, yeah, that's a great question.
+So to revise, you're gonna have to pay again, yeah, HR trigger, yeah, every render, yeah.
+I told them, I said, if you guys are going to push, because they want to do multiple
+scenes, and I was like, if you guys want to push multi scenes, then you can't charge people
+do credits every time yeah
+yeah but like I don't want to spend three credits if
+I'm gonna make a scene then I have to redo it every time because I have to
+download each video and then in post edit all those videos they did they
+just raised 60 exactly right yeah they just raised 60 so they're I mean
+they're doing some crazy stuff I think it's the beginning stage of they're
+still early like I said though if you guys want to try it out let me give me
+Your email and then sign up and then I can double get your double credits for sure, but um, yeah
+Best of a ideally yeah
+Yeah, give me your email. Um, I got a I'll send it to Nick because the name and um, yeah, we can see what's good
+there
+where you get what you use your own faces. So many brands, that is a spagment button or that like
+say my name is a brand new one. Yeah, so for Hager specifically, you actually have to film
+yourself like giving consent. So for Brandon's, they might have used something else. There's
+Hager's just one tool, right? So, I can see this as me lol. Yeah, but then, yeah, I just don't
+see,
+Like because they were saying that his was international, right? So it's like how do you combat someone who's in
+you know
+Yeah, you really I don't know I don't think there's anything you can do
+It's kind of it's kind of messed up to be honest, but yeah, I don't know
+Correct that's true
+very true
+This is true, this is true, yeah.
+I'll show you how to see

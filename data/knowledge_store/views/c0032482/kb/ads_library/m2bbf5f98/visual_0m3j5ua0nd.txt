@@ -1,0 +1,38 @@
+Lesson: Squeeze Pages Funnel When is it best to use this kind of funnel and where do you start?
+Category: funnels_pages
+Duration: 27.13 minutes
+
+Summary
+Squeeze Pages Funnel (FBM, 27.13 min). Near-duplicate of week-6 Funnels - Squeeze Page Funnel (keu8nvtqqx, 27.08 min, 6212 words vs 6258 here) — same talk, HIGH TICKET AGENCY bug. Same Funnel Scripts webinar-registration squeeze, Russell 'Step #7 Training Programs' hero, and DMM Manuscript page as week-6. This frame set also kept the CF image library (for the SEO/link-preview thumbnail) and a live 'Submitting…' test of the #1-trick squeeze; it missed the Zapier recipes already kept on week-6.
+
+On screen
+- 00:04 / 03:08 / 13:10: Studio (burgundy jacket at the open, close mic-shot later), HIGH TICKET AGENCY bug.
+- 01:05: ClickFunnels TEST, 'NEW STEP IN FUNNEL' modal over a thin funnel (Create Funnel Step / path field).
+- 02:46: funnelscripts.com signup — red 'REGISTER YOUR SEAT NOW!!!', 'Free Webinar Demo Will Show You The NEW “Funnel Scripts” Software That Actually Writes Your Copy For You!', stick-figure script sketches, hosts Jim Edwards and Russell Brunson, Etison/ClickFunnels 2017 footer.
+- 13:45: ClickFunnels Uploaded Images library (LIBRARY / SEARCH / BACKGROUNDS / STOCK / MINE) — a dense grid of thumbnails, 'DRAG AND DROP IMAGES HERE TO UPLOAD'.
+- 18:49: 'Step #7 - Training Programs… Get coaching from Russell and his team…' with a blue 'Check Out Our Training Programs' button, plus Who Is Russell Brunson / Behind The Scenes / Work With Russell columns.
+- 23:59: DMM page — 'Already A DMM Student? Login Here.', 28 Digital Marketing Manuscript logo, nav (How To Level Up, Phase 1 Preview, 50k Agency Webinar, DSP, Connect With Jeremy), headline about starting and scaling a digital marketing agency, phone mockup, OVER +200.
+- 26:57: The dark '#1 Trick For Doubled Conversions' squeeze with jeremy@megalodon.marketing in the email field and the button mid-submit ('Submitting…').
+
+Visual-only (not in the spoken transcript)
+- The uploaded-images library grid and the live 'Submitting…' state on the #1-trick squeeze are unique to this copy's sheets. Funnel Scripts all-caps CTA / dual hosts / Meridian-style footer, the Russell training-programs hero, and the DMM student-login / OVER +200 hero match the week-6 keep set. Week-6 also kept the Zapier CF recipes, which were not selected here.
+
+Spoken outline
+- 00:04: Start a squeeze-page funnel from a simple first step (often just an offer/squeeze). You can keep adding steps — he demos adding a thank-you and maybe a VSL on top.
+- 01:23: A basic squeeze is two steps: collect the email, then thank-you. Connect Actionetics / Infusionsoft (or equivalent) at the account level so every funnel type can collect and sell.
+- 02:40: He writes the Funnel Scripts registration squeeze with Killer Headline scripts. Traffic should already be your ideal future customer (Facebook, YouTube, GDN). Then restyle (e.g. a darker 3D background).
+- 13:36: Set a good SEO / link-preview image (he grabs a '30 day sales challenge' asset from the image library) and a sensible author line, then the pro tip: scale the page down and check mobile — duplicate and use desktop-only if a button is too big.
+- 18:26: A hero-style squeeze / training-programs page (Russell example) is another pattern; you can drop the numbered steps for an offer wall. Hide the page from search engines under General if it should be a no-index.
+- 23:41: Favicon (his is a shark) is the tab-level brand mark; funnel name is internal only. Save and update, then test desktop and mobile, share the URL, and send ads or email traffic. (He also mentions Zapier for CF contacts — recipes were on the week-6 sheets, not this set.)
+
+Key frames
+- 00:00 (do-not-show): 00:04 / 03:08 / 13:10: Studio (burgundy jacket at the open, close mic-shot later), HIGH TICKET AGENCY bug.
+- 02:18 (do-not-show): He writes the Funnel Scripts registration squeeze with Killer Headline scripts. Traffic should already be your ideal future customer (Facebook, YouTube, GDN). Then restyle (e.g. a darker 3D background).
+- 03:59 (do-not-show): He writes the Funnel Scripts registration squeeze with Killer Headline scripts. Traffic should already be your ideal future customer (Facebook, YouTube, GDN). Then restyle (e.g. a darker 3D background).
+- 10:10 (do-not-show)
+- 13:10 (do-not-show): 00:04 / 03:08 / 13:10: Studio (burgundy jacket at the open, close mic-shot later), HIGH TICKET AGENCY bug.
+- 15:03 (do-not-show): Set a good SEO / link-preview image (he grabs a '30 day sales challenge' asset from the image library) and a sensible author line, then the pro tip: scale the page down and check mobile — duplicate and use desktop-only if a button is too big.
+- 18:49 (do-not-show): 18:49: 'Step #7 - Training Programs… Get coaching from Russell and his team…' with a blue 'Check Out Our Training Programs' button, plus Who Is Russell Brunson / Behind The Scenes / Work With Russell columns.
+- 20:20 (do-not-show): A hero-style squeeze / training-programs page (Russell example) is another pattern; you can drop the numbered steps for an offer wall. Hide the page from search engines under General if it should be a no-index.
+- 23:59 (do-not-show): 23:59: DMM page — 'Already A DMM Student? Login Here.', 28 Digital Marketing Manuscript logo, nav (How To Level Up, Phase 1 Preview, 50k Agency Webinar, DSP, Connect With Jeremy), headline about starting and scaling a digital marketing agency, phone mockup, OVER +200.
+- 26:57 (do-not-show): 26:57: The dark '#1 Trick For Doubled Conversions' squeeze with jeremy@megalodon.marketing in the email field and the button mid-submit ('Submitting…').

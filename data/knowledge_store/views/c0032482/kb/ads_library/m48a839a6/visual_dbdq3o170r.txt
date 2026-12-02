@@ -1,0 +1,18 @@
+Lesson: TikTok & Apple’s SKAD Network Policies
+Category: ads_manager
+Duration: 1.55 minutes
+
+Summary
+TikTok has partnered with Apple on SKAdNetwork, the privacy-centric iOS attribution API. It currently holds the largest share of SKAdNetwork attributions, i.e. it is fully integrated for advertisers after iOS 14 / App Tracking Transparency. He contrasts that with Facebook's legal/data-breach issues and says TikTok is trying to keep user trust and store data more securely. The course PDF is left as a resource; the partnership is why TikTok sessions can show a larger attribution window than Facebook.
+
+On screen
+- Browser tab 'SKAdNetwork PDF.pdf', viewer on page 1/13 at 100%, sidebar thumbnails 1–5. Title 'Executive Summary': iOS 14 (released 16 Sep 2020) changed in-app measurement; ATT became required with iOS 14.5 on 26 Apr 2021. Chart 'iOS Version Adoption' from the 14.5/ATT release through early Jan 2022, with labelled crossovers 'iOS 14.5 overtakes 14.x' and 'iOS 15 overtakes 14.5+'. Lower half: an iPhone ATT prompt ('Allow Tracking' / 'Ask App Not to Track'; sample app 'Pal About' asking permission to track across apps and websites) plus copy that with iOS 14.5 apps request IDFA consent for ad targeting and measurement.
+
+Do
+- Read the SKAdNetwork PDF (linked under the lesson) so you understand what TikTok can and cannot attribute on iOS after ATT
+
+Visual-only (not in the spoken transcript)
+- The PDF is 13 pages; this frame is only the Executive Summary (page 1) with the iOS version-adoption chart and a sample ATT prompt. No TikTok-vs-Facebook share chart or attribution-window table appears in the extracted frame.
+
+Key frames
+- 00:00 (show)

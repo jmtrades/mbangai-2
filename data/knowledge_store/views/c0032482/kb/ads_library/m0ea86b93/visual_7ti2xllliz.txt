@@ -1,0 +1,40 @@
+Lesson: Voice Cloning Using Eleven Labs
+Category: other
+Duration: 10.04 minutes
+
+Summary
+A 10.04-minute AI Mastery lesson, Voice Cloning Using Eleven Labs. When an avatar should not use your own voice, pick or design a voice in ElevenLabs, spoken as about $5 a month, and import it into HeyGen, spoken Hagen. Browse professional, gender, age and language filters, preview, and add to a library. A mid frame shows a third-party API-key dialog; do not copy any key. Keep 00:30 for the Speech Synthesis product typography, not the key dialog.
+
+On screen
+- 00:30: ElevenLabs Speech Synthesis typography.
+- 01:00: A Voice library list; do not invent the voice names.
+- 05:15: A third-party voice integration dialog with an API key field; do not copy the key.
+- 05:55: A script or avatar editor with a generated face.
+- 09:21: An ElevenLabs marketing footer; typography is small, prefer 00:30.
+
+Do
+- Pick a library or professional voice in ElevenLabs that fits the avatar, preview it, and import it into HeyGen rather than forcing your own voice onto every face.
+
+Don't
+- Do not copy API keys from the integration dialog, and do not invent names from the voice list.
+
+Visual-only (not in the spoken transcript)
+- Prefer 00:30. Do not copy the API key or invent voice-library names.
+
+Spoken outline
+- 00:00: If the avatar should not use your voice, use ElevenLabs, spoken as about $5 a month, and import the voice into HeyGen.
+- 00:32: Filter voices by style, language, gender and age, preview them, and add the ones you like. Professional English male clones are the example path.
+
+Key frames
+- 00:30 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 04:30 (show)
+- 04:46 (show)
+- 05:15 (show)
+- 05:55 (show)
+- 09:21 (show)

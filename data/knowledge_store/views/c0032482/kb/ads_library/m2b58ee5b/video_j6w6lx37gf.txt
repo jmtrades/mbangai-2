@@ -1,0 +1,33 @@
+All right, guys, I want to go over a few more advanced tips that you will like making money on Google ads. So here we go. One thing I want to talk about so is metrics for success. So this might seem like a no brainer, but having the all converge.
+
+So there's there's we're looking at rows right at the end of the day. Did our ads make money? So having the all conversion value divided by cost column in your AdWords and have it any view you're looking at? Well, that's a keyword view adverb to any audience viewer you're looking at.
+
+Always have that column front and center is your cost and you're all conversion value divided by cost. That's going to give you your your cost. And then how much money you made. And then.
+
+And then also. Yeah. I'll give you your. So it's like a one point two. If you're one point two or if you're in two rows, you know, every dollar you're spending is getting turned into two.
+
+So that's important. You know, have all conversion value and then all conversion value divided by cost is the rose. The next is I like to create a custom column called ECPA or R.P.M., somebody some people call it, but it's revenue per thousand impressions.
+
+This guy right here. And revenue per thousand impressions. Your E, C, P and. It's calculated by revenue divided by your total.
+
+Impression's. So you can do that calculation and that, and then actually you have to take this. You have to take this. And then times it by a thousand.
+
+Now give us our EPM. So what this means is like the revenue per earnings per thousand impressions. And I like this metric specifically for ads like when I'm looking at my three hundred by two fifties. I can see the revenue per thousand impressions.
+
+And that's a really easy way to sort which ad is making the most money. So you can look at conversion value. But I like EPM better. And so do a lot of other media buyers just to look at the ad revenue per thousand impressions.
+
+And that if you want to later, if you wanted to medium buys based on this CPM buys, you'll know that, you know, if you're EPM is greater than your CPM and you win, it's a profitable ad. So there's that. And then another tip that I that I like that a lot of people don't utilize is the pixel data sharing capability. If you have.
+
+If you have a an account first, you have to set up an FCC master client center with Google. But once you have Harold Djordje out here. So if you have. If you have your MSNBC right here, this is your MSNBC account and you have access to two other accounts.
+
+Maybe this is dog toys or something, and then maybe you have another account that you're either managing or you just own. You know, maybe it's dog training. I don't know. You know, just similar related product.
+
+What you can do is like you've spent all of this money gathering pixel data about dog toys. But this these people will be relevant like these. This pixel data would be relevant to these people, dog training. They might be interested.
+
+So what you can do is you can share all of your audience lists. You can share all of your pixel data. Up to the FCC and then down to the other accounts, so you can share pixel data between accounts and what that does is it allows you to leverage the audience that you've built up, the buyers, the you know, the town pays the quality visitors between accounts. So if you're managing multiple accounts, that's really valuable.
+
+And, you know, obviously, if it's not your account, you have to have permission to either share it. But if you're managing accounts for a client that are relevant, then, you know, doesn't always make sense. But it is very powerful when you when you can do that. So especially if you have like a a guru brand and they have multiple different products, rather than building a whole account of four from scratch, trying to market this new product from the same guru, you can you can share the pixel data between products.
+
+And I do I do like to divide my account. If you have a guru fear and info product or info producer that have that have multiple products and different like sub niches, then I think it's smart to divide the accounts up by the niche and the product type. OK, if you have a bunch of products around the same niche, same groups and people, then that's fine. But if they're if they're different in different niches, then definitely divide the accounts up, start a whole new account for that product if it's unrelated to the other products that they have.
+
+So Pixel. That's the point I'm trying to make.

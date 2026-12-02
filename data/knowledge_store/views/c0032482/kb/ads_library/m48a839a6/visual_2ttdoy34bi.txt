@@ -1,0 +1,32 @@
+Lesson: Assets
+Category: ads_manager
+Duration: 1.37 minutes
+
+Summary
+Business Center > Assets is where advertiser accounts, audiences and linked TikTok accounts (for Spark Ads) live. When creating an ad account, the timezone matters because new ads default to it; pick industry (he uses Consulting services), agree to the terms, and upload extra business documents only if the industry requires them. Approval is typically fast.
+
+On screen
+- TikTok Business Center, Assets > Advertiser accounts. Orange banner: 'Your Business Center has run out of balance. Add funds to avoid your ads being paused.' Left nav: Overview; Users (Members, Partners); Assets (Advertiser accounts, Audiences, TikTok accounts); Finance (Payment); Activity log; Business settings (Settings, Verification). Main: 'Add an advertiser account' with two paths — Create Now ('Create an ad account that's directly owned by your Business Center account. Your Business Center account will be able to manage all users, transactions, and ads for this account.') and Request Access ('Operate an advertiser account owned by another business… the account will still belong to the original owner. Agencies, for example, can apply for access to accounts that have been set up by clients.').
+- Create new wizard, step 2 Verification (step 1 Account info is already checked). Blue note: information is taken from the Business Center account and can be customized. Optional Business document upload — accepts Business License, Registration Certificate, or Tax Registration Certificate as JPEG/JPG/PNG/PDF ≤1000 kB. Optional Contact name, Contact email, Phone number (pre-filled from the Business Center). Checkbox to agree to the TikTok Commercial Terms of Service, TikTok Advertising Terms and TikTok Payment Terms. Back / Cancel / pink Submit.
+
+Click-by-click
+- Business Center > Assets > Advertiser accounts > Create Now
+- Name the account and set the timezone (ads will default to this zone), then pick website/industry (he chooses Consulting services)
+- On Verification, confirm the pre-filled contact fields, upload documents if the industry needs them, agree to the three TikTok terms, Submit
+
+Do
+- Set the ad-account timezone carefully — launches default to it
+- Use Request Access when you are an agency running a client's already-created account so ownership stays with them
+
+Visual-only (not in the spoken transcript)
+- The out-of-balance banner, the Create Now vs Request Access ownership copy, and the exact acceptable document types (license / registration / tax cert, image or PDF ≤1000 kB) are on screen
+- Audiences and linked TikTok accounts are in the same Assets nav; he says you can share audiences across Business Centers and use authorization-coded posts for Spark Ads — those screens are not shown here
+
+Key frames
+- 00:00 (show)
+- 00:09 (show)
+- 00:29 (show)
+- 00:39 (show)
+- 00:59 (show)
+- 01:09 (show)
+- 01:19 (show)

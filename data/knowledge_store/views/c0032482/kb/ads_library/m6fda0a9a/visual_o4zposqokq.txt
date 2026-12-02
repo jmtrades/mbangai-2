@@ -1,0 +1,39 @@
+Lesson: Using Sales Videos to Aid The Sales Process
+Category: other
+Duration: 5.8 minutes
+
+Summary
+A 5.80-minute Jeremy's Masterclass Sales Mastery lesson, Using Sales Videos to Aid The Sales Process. The only selected frame is him mid-draw on a black board, with only a partial “ser” visible and an unfinished sketch, so keep=[]. A client page got 2,000 people a day; fewer than 5 percent pressed play, and other similar funnels were at most about 9 percent, meaning play, not watch-through. The sales video is no longer the top-of-funnel entry; people will fill out a form and expect a call or text, and the video is used after contact as a sales aid. Always answer the question in text or on the call, then offer a 1–3 minute video for a longer answer; do not send only a video. Example: a $40,000 Amazon-automation offer with a buy-back guarantee after 18 months; common questions are how the guarantee works and when the store makes a profit (he says typically 3–5 months, with first-month results from a couple of hundred to a couple of thousand dollars depending on the products). Highly detailed buyers may watch every video; most will take the short written answer. Build a library of those short FAQ videos and use the longer presentation later in the process.
+
+On screen
+- 01:00: Back to a black board, only a partial “ser” and an unfinished sketch visible.
+
+Do
+- After a form fill, answer the question in text or on the call, then offer a short FAQ video as an optional longer answer, and save the main presentation for later in the process.
+
+Don't
+- Do not treat a landing-page webinar as the only entry point, and do not reply with only a video and no written answer.
+
+Visual-only (not in the spoken transcript)
+- Board typography is not readable. keep=[]
+
+Spoken outline
+- 00:00: A client page got 2,000 people a day; fewer than 5 percent pressed play, and similar funnels were at most about 9 percent, meaning play, not watch-through.
+- 01:00: The sales video is no longer the top-of-funnel entry. People will fill out a form and expect a call or text; use the video after contact as a sales aid.
+- 02:20: Example: a $40,000 Amazon-automation offer with a buy-back guarantee after 18 months. Answer how the guarantee works in text, then offer a short video.
+- 03:40: Turn the most common questions into 1–3 minute videos. He says first sales typically take 3–5 months, with first-month results from a couple of hundred to a couple of thousand dollars.
+- 04:40: Most buyers will take the short written answer; only very detailed buyers watch every video. Use the main presentation later, and do not be lazy about making the short aids.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 04:30 (show)
+- 05:00 (show)
+- 05:30 (show)

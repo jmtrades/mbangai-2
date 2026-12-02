@@ -1,0 +1,124 @@
+Why Your Sales Pipeline Is Full of Dead Deals Right Now
+Most sales pipelines are built on lies.
+Not intentional ones necessarily. But lies nonetheless.
+Reps inflate numbers to look busy. Managers want to believe the forecast. Dead deals sit there for months collecting dust. And everyone pretends the pipeline is healthier than it actually is.
+Then the quarter ends and you’re scrambling to explain the gap.
+I’ve worked with businesses that had this exact problem: pipelines full of zombie deals, forecasts that were more fiction than fact, and leadership making decisions based on data that wasn’t real. Here’s how to rebuild your sales team structure so these problems stop compounding.
+There’s one meeting that fixes this. Not a forecast call. Not a coaching session. A specific type of pipeline review that forces honesty into the system.
+And when you run it consistently, your pipeline becomes predictable. Not perfect, but predictable enough to actually run a business on.
+The difference between operators who guess and operators who know comes down to this one meeting.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+Already making money? See what it takes to make a lot more.
+Why Your Sales Pipeline Is Probably Full of Dead Deals Right Now
+This is what most sales organizations actually look like.
+Reps need to hit activity metrics, so they stuff the pipeline with anything that breathes. Someone downloaded a white paper? Opportunity. Someone took a demo but went radio silent three weeks ago? Still in the pipeline.
+It’s what I call “happy ears syndrome.” A prospect says “this looks interesting” and the rep hears “I’m definitely buying.”
+The data is consistent across every sales analysis I’ve seen: less than half of forecasted deals actually close.
+In practice, a significant portion of the average sales pipeline is dead at any given time. It’s just not labeled that way.
+Think about that. Half your pipeline might be worthless right now.
+And the damage isn’t just missed quota. It’s bad hiring decisions because you thought you needed more capacity. Bad cash flow planning because you expected revenue that never came. Bad marketing budget allocation because you’re optimizing for a forecast that isn’t real.
+The problem compounds because managers don’t want to challenge the pipeline either. They want to believe the numbers. Poking holes in deals means admitting the quarter might be at risk.
+So everyone plays along until reality hits at month end.
+What a Real Pipeline Review Meeting Actually Looks Like
+This isn’t your typical sales meeting.
+It’s a recurring, structured pipeline review. Different from a forecast call, different from a one-on-one coaching session, different from a team huddle.
+The cadence depends on your sales cycle . High-velocity sales do this weekly. Enterprise or longer cycles, bi-weekly works.
+The purpose is singular: force honest evaluation of every deal in the active pipeline using consistent criteria.
+This is not a beat-up-the-rep meeting. It’s a diagnostic session. You’re inspecting deals the same way a mechanic inspects an engine.
+Typically it runs 30-60 minutes per rep or team segment.
+And here’s the critical distinction most teams miss.
+Pipeline Review : Deal-level inspection. Is this deal real? What’s the evidence? What’s the next step?
+Forecast Meeting : Roll-up level. What are we committing to close this month or quarter?
+One-on-One Coaching : Skill development. How can I help you improve?
+Most teams mash all three into one messy meeting that accomplishes none of the objectives well.
+The pipeline review is the foundation that makes forecast meetings and coaching sessions actually useful. You can’t forecast accurately if you don’t know which deals are real. You can’t coach effectively if you’re not looking at actual deal execution.
+The Deal Interrogation Framework We Use to Separate Real Opportunities from Wishful Thinking
+Deal-by-deal interrogation using a standardized set of qualifying questions.
+The specific framework matters less than having one and using it consistently. MEDDIC, BANT, SPICED, Command of the Sale , pick one that fits your sales process.
+I’ve seen the best results with MEDDIC or MEDDPICC for complex B2B sales : Metrics, Economic Buyer, Decision Criteria, Decision Process, Identify Pain, Champion, Competition. Here’s how to hire and vet elite closers who already know how to qualify.
+Here are the questions that need answers for every deal:
+“What has changed since last week?”
+“What is the specific next step and when is it scheduled?”
+“Who is the economic buyer and have you spoken to them directly?”
+“What would cause this deal to NOT close?”
+“If this deal disappeared tomorrow, would the prospect even notice?”
+“What is the compelling event driving urgency?”
+Notice these aren’t softball questions. They’re designed to expose gaps in qualification.
+You’re also doing stage validation. Does the deal actually belong in the stage it’s in? What evidence supports that stage assignment?
+And aging analysis. How long has this deal been in this stage versus your average? If your typical deal moves from demo to proposal in 10 days and this one has been sitting there for 35, something’s wrong.
+The reps who prepare for this meeting close more deals. The ones who wing it get exposed fast.
+This is the same framework we teach in our 7-week live comprehensive training , where we break down how to build qualification systems that actually work.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+How to Keep Your Pipeline Clean with Exit Criteria and Aging Rules
+Here’s what keeps pipeline clean long-term.
+Exit criteria for each stage. Deals cannot advance without documented proof. Discovery complete requires documented pain, a stakeholder map, and a confirmed budget range. Not the rep’s opinion, actual documentation.
+Mandatory next steps with dates. No deal sits without a scheduled next action. If there’s no next step scheduled with the prospect, it’s not a real deal. Move it to nurture or closed-lost.
+Aging rules. Deals that haven’t moved in X days get flagged, downgraded, or removed. I typically use 14 days as the first flag. After 21-30 days with no movement, it goes to nurture.
+Commit categories. Reps must categorize deals: Commit, Best Case, Upside, Long Shot, and defend the categorization with evidence.
+Some organizations assign a pipeline health score to each deal based on completeness of qualification data. Green means all criteria met. Yellow means gaps exist. Red means significant risk or missing information.
+The “Prove It” rule is non-negotiable. Every deal in pipeline must have evidence supporting its current stage. Evidence means emails from the prospect, calendar invites, signed documents, recorded verbal commitments.
+If you can’t show evidence, the deal gets moved back or removed.
+This forces reps to either work the deal or let it go. No more zombie deals sitting there inflating the numbers.
+Before you run the meeting, get the attendee list right. It matters more than most people think.
+A sales manager or VP of Sales runs it.
+Individual reps present their deals.
+Optionally bring in RevOps or Sales Ops for data integrity and pattern recognition. They can spot trends across reps that might not be obvious in individual reviews.
+Optionally include Marketing for feedback on lead quality and to understand what’s converting. This creates a feedback loop that improves lead gen over time.
+Do NOT include the CEO in most cases. Their presence changes behavior. Reps perform instead of being honest.
+Keep the room small and focused. This isn’t a spectator sport.
+The Math That Makes Pipeline Actually Predictable Instead of Guesswork
+The math side matters as much as the process side.
+Pipeline coverage ratio. Most healthy organizations need multiple times pipeline coverage to hit quota. Some industries require more. If you don’t know your coverage ratio, you’re guessing.
+Stage-weighted pipeline. Assign probability percentages to each stage based on historical data, not gut feel. If historically a certain percentage of deals that reach “Proposal Sent” close, weight that stage accordingly.
+This removes subjective optimism from the forecast and gives you a math-based view.
+Velocity metrics. Track average deal cycle length, conversion rates between stages, and average deal size. Pipeline value times win rate divided by sales cycle length equals pipeline velocity .
+Velocity tells you how fast revenue is actually moving through your system.
+Leading indicators. Number of new opportunities created per week. Number of meetings set. Number of deals advancing stages. These predict future pipeline health better than lagging revenue numbers.
+If new opportunity creation drops, you’ll feel it in revenue 60–90 days later. Leading indicators give you time to fix it.
+Cohort analysis. Track deals by the week or month they entered pipeline and watch how they progress. This reveals systemic issues.
+I worked with a business where deals from inbound marketing closed faster than outbound. That insight changed their entire go-to-market strategy.
+What You’ll Actually See When You Start Running These Meetings
+The zombie deal. A rep has a deal sitting in “Proposal Sent” for 47 days. In the pipeline meeting, you ask when the prospect last responded. Answer: three weeks ago.
+The deal is functionally dead but is inflating the pipeline number. Removing it reveals a gap in the quarter.
+But now you can actually address the gap instead of pretending it doesn’t exist.
+The false forecast. A VP reports pipeline to the CEO with a projected close rate.
+But in the pipeline meeting, deal-by-deal review reveals that a portion of that pipeline has no confirmed economic buyer. Another portion has no defined timeline. Another chunk hasn’t had contact in 30+ days.
+Real weighted pipeline is different from what was reported.
+The pattern discovery. During weekly pipeline reviews, you notice that deals sourced from a specific lead magnet consistently stall at the demo stage.
+This insight gets shared with marketing, who adjusts the campaign messaging. Within six weeks, demo-to-proposal conversion from that source improves.
+The rep who learned to self-qualify. A newer rep initially brings 20+ opportunities to every pipeline meeting. After consistent deal-level questioning, they learn to disqualify early and start bringing 8-10 qualified opportunities.
+Their close rate improves and they actually close more revenue with fewer deals.
+That’s the counterintuitive insight most people miss: shrinking your pipeline often increases revenue.
+When you remove garbage deals, reps focus time on real opportunities. Managers coach on deals that matter. And forecasts become trustworthy, which improves every downstream decision.
+7 weeks. Real frameworks. Covering copywriting, funnels, paid ads, and conversion systems.
+How to Actually Start Running This Meeting Next Week
+Start with cadence. Weekly for most teams. Block the time and make it sacred.
+Build your framework. Pick MEDDIC, BANT, SPICED, or whatever fits your sales process. Document the exit criteria for each stage.
+Configure your CRM to enforce those exit criteria. If your CRM doesn’t require certain fields at each stage, reps will skip qualification steps.
+Train your team on what this meeting is and isn’t. It’s diagnostic, not punitive. The goal is accurate pipeline, not punishing people for having gaps.
+Frame it correctly from day one. Celebrate when reps proactively remove bad deals. That’s the behavior you want.
+Start simple and add rigor over time. Don’t try to implement every mechanism at once. Begin with basic deal-level questions and mandatory next steps. Add weighted pipeline and velocity metrics once the habit is established.
+The first few meetings will be rough. Reps won’t be prepared. Deals will get exposed. Pipeline numbers will drop.
+That’s normal. You’re removing the lies from the system.
+After 90 days of consistent pipeline reviews, everything changes.
+Forecasting becomes accurate. Coaching becomes effective. Marketing alignment improves because you’re giving them real feedback on what converts. New reps ramp faster because they learn qualification in real time. And leadership can actually plan growth with confidence.
+The biggest barrier isn’t process. It’s culture.
+If reps get punished for having a thin pipeline, they’ll pad it. If leadership rewards honesty and proactive disqualification, pipeline integrity improves naturally.
+You get what you incentivize. Incentivize honesty.
+Tools like Clari , Gong, and People.ai can automate some pipeline health monitoring. But they don’t replace the human conversation. The meeting is where accountability happens.
+For a team of three reps, this might be one 45-minute group session. For a team of 30, it’s individual or pod-level reviews with roll-up reporting to leadership.
+Scale the format, not the rigor.
+Run this meeting consistently for a quarter and here is what you will see happen.
+Here’s what happens when you run this meeting consistently for a quarter:
+Your forecast accuracy improves. You stop missing by large margins and start missing by smaller ones or less.
+Your coaching becomes targeted. Instead of generic advice, you’re addressing specific gaps in specific deals.
+Your marketing gets better feedback. They know which campaigns produce qualified pipeline and which produce junk.
+Your reps develop faster. They learn to self-qualify instead of relying on the manager to tell them a deal is bad.
+Your capacity planning becomes accurate. You know when you actually need to hire because you trust the pipeline numbers.
+And your entire revenue operation becomes predictable.
+That’s the difference between guessing and operating a real business.
+Most sales leaders spend their time managing activity: dials made, emails sent, meetings booked.
+The best ones manage pipeline integrity. Because that’s what actually drives revenue.
+This meeting is how you do it.
+We cover this exact meeting structure, including the CRM configuration and rep training components, inside my Inner Circle (a private, application-gated mastermind). It’s where operators go to build systems that actually work.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

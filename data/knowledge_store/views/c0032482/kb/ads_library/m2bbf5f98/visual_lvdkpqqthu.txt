@@ -1,0 +1,35 @@
+Lesson: CF Pro Tools These tools are relatively unknown and often forgotten. Use them to gain competitive advantage.
+Category: funnels_pages
+Duration: 4.79 minutes
+
+Summary
+CF Pro Tools (FBM, 4.79 min). Third-party add-on pack at cfprotools.com that unlocks ClickFunnels features the base builder does not have — promo codes, terms checkboxes, multiple OTOs, cart mode. Most installs go in header/footer code, not CSS. Free add-ons are the lead magnet; VIP club has the conversion-critical ones. He cites a Russell stat that only ~12% of CF users have it.
+
+On screen
+- 00:18 / 01:26: Studio talking-head in a black hoodie against a 'Got Crypto Coin?' / Megalodon / Internet Earners Summit step-and-repeat, HIGH TICKET AGENCY bug, salt lamp and laptop on the desk.
+- 02:13: CF Pro Tools tutorial page. Left rail of add-ons (CF Member Nav, URL Email Replacer, Customer Info Replacer, Cookie Timed Button, Best Seller Highlight, Rearrange Products, Add To Calendar, Remove Expiry Years, URL Keyword Replacer, Pass Product, Select Default, Bump Image, Split Full Name, 2 Step Track Lead). Main pane: an install video and a block titled 'Add the Below Code Inside of the Footer Tracking Area inside of the ClickFunnels Editor' with promoCodes / YOURCODE JavaScript.
+
+Visual-only (not in the spoken transcript)
+- The full free-add-on list, the footer-tracking install snippet, the 'Power couple status baby let's get it' / 'OK and Robert Joanie' footer, and the HIGH TICKET AGENCY bug are page-only. He first guesses the founder is Chris; the video intro is Jamie / James Smith.
+
+Spoken outline
+- 00:02: ClickFunnels Pro Tools complements ClickFunnels. He waves away the affiliate-pitch objection: this tool has made him some of the most money he's made online.
+- 00:22: Few people know it because it needs a little code — usually header or footer, almost never CSS. Master ClickFunnels first (Brunson / Funnel U / Funnel Immersion / his own training).
+- 01:25: Free add-ons are their lead magnet: things stock ClickFunnels does not give you, e.g. a checkbox for terms or refund policy, and promo codes (impossible in base CF).
+- 02:06: Each add-on has an install video (~8 min watch, ~20 min to test). He starts one; the presenter is Jamie / James Smith (Jeremy had guessed Chris). Also mentions year/short-date replace and a bookmarklet that opens the current CF page in the editor.
+- 02:50: VIP club add-ons include cart mode and multiple OTOs — more than one one-time offer on the actual order form. Everything on this list is something stock ClickFunnels cannot do.
+- 03:53: He quotes a Russell stat: about 88% of users do not have this; only ~12% do. These are conversion tactics, not toys. Site is cfprotools.com; the link is below the lesson.
+
+Key frames
+- 00:18 (do-not-show)
+- 00:24 (do-not-show)
+- 00:28 (do-not-show)
+- 00:37 (do-not-show)
+- 01:00 (do-not-show)
+- 01:12 (do-not-show)
+- 01:22 (do-not-show)
+- 01:26 (do-not-show)
+- 01:51 (do-not-show)
+- 02:04 (do-not-show)
+- 02:13 (do-not-show)
+- 02:36 (do-not-show)

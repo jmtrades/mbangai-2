@@ -1,0 +1,43 @@
+Lesson: Affiliate Pages
+Category: funnels_pages
+Duration: 10.5 minutes
+
+Summary
+Affiliate Pages (DSP, 10.5 min). Same teaching as the masterclass cut (yygwh3v93r): $297 Edison / Backpack only; you need both an Affiliate Access signup and an Affiliate Area login. Use ClickFunnels' official Backpack article for the backend. Write the access page as standards and a reward (Brunson's car example), not 'free money.' This cut uniquely shows a JVZoo-style sales letter ('The global technology that drives online sales') and a TrafficZion page with rotating affiliate faces (Demetrios Papadopoulos, Alek Kruzik) and the line 'Get organic targeted visitors to your websites' — the public model he wants you to copy, including honest results. Load the Area with links, the value ladder (including later upsells), 3–5 emails, banners and a Drive/Dropbox of videos; then set commission plans in Backpack and tick it on each funnel. Next: Other Pages, then settings.
+
+On screen
+- 00:00: Studio talking-head opening the affiliate-access lesson (DSP end-card later in the cut).
+- 00:05: 'Edit Settings For This Funnel' on a test funnel (domain, SMTP, tracking, share URL) with the Backpack tab in the top nav — same settings screen as the masterclass cut.
+- 03:27: A JVZoo-style page with a large dark hero and the line 'The global technology that drives online sales.'
+- 04:17: TrafficZion affiliate page: circular photos of Demetrios Papadopoulos (Affiliate Marketer / Blogger) and Alek Kruzik (Developer / Internet Marketer), then 'Introducing… TrafficZION — Get organic targeted visitors to your websites.'
+- 10:21: Closing studio close-up with a DSP logo in the corner, pointing to Other Pages and settings.
+
+Do
+- Only use this on the $297 Backpack plan, and ship both an Access page and an Area.
+- Model the access page on working JVZoo letters (faces, honest results, a clear reward) and follow CF's official Backpack setup article for the switches.
+- In the Area: affiliate IDs on the right URLs, the full value ladder, emails, banners and video assets. Then attach funnels and a manager email in Backpack.
+
+Don't
+- Do not launch this without Backpack, or an Area without an Access page, or treat affiliates as free traffic with no assets or later-commission disclosure.
+
+Visual-only (not in the spoken transcript)
+- This cut's selected frames show the JVZoo hero line and the TrafficZion faces/logo treatment, which the masterclass selected frames did not (that cut kept the TrafficZion earnings snapshot instead).
+
+Spoken outline
+- 00:00: Same as the masterclass cut: $297 Backpack required; Access + Area; use CF's official setup article.
+- 03:27: JVZoo / TrafficZion as the public model for access-page copy (faces, honest results, a dangling-carrot reward — Brunson's car example).
+- 05:45: Area: URLs, value ladder including later upsells, emails and creative. Backpack plans on each funnel. Next: Other Pages, then settings.
+
+Key frames
+- 00:00 (show)
+- 00:05 (show)
+- 00:14 (show)
+- 00:29 (show)
+- 00:41 (show)
+- 00:58 (show)
+- 01:24 (show)
+- 01:43 (show)
+- 01:55 (show)
+- 03:27 (show)
+- 04:17 (show)
+- 10:21 (show)

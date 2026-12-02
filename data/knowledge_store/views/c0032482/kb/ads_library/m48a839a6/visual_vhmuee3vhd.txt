@@ -1,0 +1,26 @@
+Lesson: Things To Consider: Ads
+Category: ads_manager
+Duration: 1.08 minutes
+
+Summary
+Checklist slide 'Things To Consider: Ads' — identity, creative count, funnel fit, copy tweaks, and landing-page match — before you decide the campaign objective.
+
+On screen
+- Black slide titled Things To Consider: Ads. Bullets: What identity do I use? TikTok Account? Custom?; How many creatives am I using / do I have?; Do my AdToks fit the funnel awareness level?; What tweak can I make to make the copy drive conversions? with sub-bullets Headline / Hook, Captions in ad, Text Description, CTA Button; What's the best landing page to utilize to drive conversions?; Are my AdToks consistent with that landing page?
+
+Click-by-click
+- Choose identity (organic TikTok account vs custom identity)
+- Count creatives and check they fit the funnel awareness level of the campaign
+- Tweak headline/hook, in-ad captions, text description and CTA
+- Pick the landing page that best converts and confirm the AdTok matches it
+
+Do
+- Ask these questions at the ad/AdTok level, then relate them back to the ad group and campaign objective
+- Match AdTok and landing page so the click is consistent
+
+Visual-only (not in the spoken transcript)
+- The slide shortens the funnel bullet to 'Do my AdToks fit the funnel awareness level?' — he adds 'for the campaign objective' only in speech
+- Copy tweaks are explicitly four lines: Headline/Hook, Captions in ad, Text Description, CTA Button
+
+Key frames
+- 00:00 (show)

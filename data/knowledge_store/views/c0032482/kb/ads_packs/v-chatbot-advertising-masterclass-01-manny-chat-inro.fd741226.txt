@@ -1,0 +1,130 @@
+the chat bot training. We're specifically going to go over mini chats today, mini chat. My specific
+pool that I utilize for my chat bot that I integrated with my page and with my clients pages. It's one
+of the most powerful tools. I'm a big goaltender marketing automation. Let's just get that clear
+right off the bat. Since the jump of my digital marketing career, let's just get that clear real
+quick for the timeline. I was selling phones in Costco, but I had three or at that time I actually
+had four failed businesses. I was trying to digital marketing on just, you know, putting really
+the money behind it to make a big impact, so all of them kind of died. First business did pretty
+well. Video production company, 16K and under three months, but no digital marketing really
+do it. Just kind of work on stuff. And then I randomly became thegradation of marketing. When
+I was selling phones to a guy in the hospital that was like, you're a bright young man. I like
+your work ethic. I'm very passionate, you're very articulate. You'd be great for my head of
+social media marketing. And then I evolved very quickly to do a head of marketing and got to
+marketing automation in a tool called Infusionsoft. Infusionsoft is the epic. That's a very powerful
+tool that for everybody doesn't know it's called CRM, customer relation management tool. Now this
+is just that database of people, but these people in this database are organized by these things
+called tags. So you categorize them and you segment these people in a different list or different
+folders in this giant database. So you can then within different databases that are out there,
+MailChimp, AWever, Content Contact, Infusionsoft, HubSpot, this is all types of shit that you can
+use for different tools that hold contacts. And then you can upload a bunch of different
+information about this contacts and you can send stuff to them. So may chat and chat
+on to the same exact thing no matter which tool that you're going to use. So just know that
+whatever we're going to talk about here, we're going to go over specifics on mini-cap once you
+get it. And this is going to be hot. This is very powerful. Now the reason I talk about Infusionsoft
+I want you to understand that the reason I was hired in the Mr. Grant Cardone's office as
+originally I was this email marketing manager and then after my first three months of my attempt
+decision got hired in full-time and became a digital marketing specialist. At which point
+got a lot more free-range activity on a lot of other digital marketing activities and then
+we'll go over a lot of that stuff in different trainings. Chatbots were not around that time.
+They actually didn't exist when I was working three years ago from Mr. Grant Cardone. However,
+they did start existing around eight months ago. This is literally recorded on
+or in the middle of December here. So long story short, this is very powerful. This reminds me
+of Infusionsoft. Infusionsoft just has if-then logic.uably very clear on vocabulary really
+quick. If then means if this happens then do that and if this does not happen then
+do this and then it's just an entire tree and if you visualize it it's like
+one originating maybe somebody opting in for a lead magnet or taking a specific action
+or expressing that they have interest in a particular product. In all trigger one specific
+action and then based upon A or B the result of what could or could not happen or how they
+could or could not interact with several different points of this specific initiation if you will
+of that sequence. So what I call marketing automation and what many different platforms
+will call as well as you'll hear specifically throughout the training a lot. A sequence is just
+a series of these marketing automation, marketing automations that are followed by one another
+separated by time in between. The time is defined by you to action defined for what happens after
+this happens or if this happens also defined by you all limited by your creative potential for
+what you know about marketing automation. So in this specific tool you can use this this mindset
+I'm going to give you in many different tools that are marketing automation oriented. Long story short
+I'm giving you the opportunity below if you'd like to sign up for mini chat they do have a
+really good free option. So on the actual landing page I'll sign up real quick and I'll show you
+guys this stuff on my screen. They do a pretty good job with their free offer to really truly
+page you into this thing. This is their page here is minichat.com and as soon as you go to the page
+it explains a little bit about what bots are. It gives you some of the elements that you can see
+for what you can send inside of these different chats and it gives you a bunch of different statistics
+for explaining some of the functions and features along testimonials on the page. But long story short
+as soon as you go to the pricing section their free version offers these things called unlimited
+broadcasts. We're going to go into the detail on what all this stuff means but just a lightly
+go over it so you understand like what this is and you know you just don't think I'm pitching like
+you want to chat bots and get you into this thing. Shit is powerful broadcast long story short
+are like email blasts so or text blasts or voicemail blasts which we'll go over as well.
+You get the opportunity for whoever's your subscribers based on whatever tag or segment of your listening
+want to broadcast to at one time or the entire list at one time and coopooosh get sent a massive
+set of communications these people whatever rate you want. Pretty awesome you can also trigger
+into sequences. You get to broadcast sequences which means you can opt people into a series
+of communications once you get separated by time and entire marketing automation rather than just
+a singular broadcast. Broadcast like a billboard sequences like contextual communication more than
+one communication happening rather than just a billboard like a wall. Growth tools so growth
+tools just do so you understand what that means. Little bars at the top of the page pop-ups on the
+page which you want to avoid at all costs. SEO, Google in 2018, Facebook they're all punishing
+people who have pop-ups and auto play videos on their website to take those down. That's right
+you heard it right take that shit down. You also get the opportunity and growth tools to do things
+like when people comment on a particular post with a particular saying or just comment and
+curious that you can trigger a message to be autonomously send to them from your page
+you get 10 different tags which means you can separate up to 10 different audiences and segment
+your database a little bit and then you get three different custom fields. So custom fields
+you can have people reply to a question that you ask and that information that they reply with
+and you get put into a field that you can then later use in your automation so you can use their
+answer in a specific message you reply back like hey that's great enter their name. I would
+love to help you out with whatever their answer was to the question you used to ask like 10 messages
+ago so you can do a lot of that. The free version long story short really powerful you know don't
+necessarily need a pro version to start if you want to you know if you want to dip your tone
+in the water people however you're like a boy you want to dive right in this shit you want to
+get a pro version. I'm a teacher about the pro version unlimited broadcast this is if you're
+an agency owner you're going to need the same way because you can have a lot of clients even
+you can hook up unlimited pages as well through this thing amongst every short pretty effective
+just to slant a bunch of broadcasts especially if you have more than one top page and more than
+one client in here unlimited broadcast sequences you understand that right you could send out
+unlimited amounts of full-on just hooking people up in the different sequences as long
+as they're contextual I'm a marketer that believes in contextual marketing that it's also ethical
+marketing you're not just spamming the shit out of people and using this tool against them
+unlimited growth tools and you also get additional API access and then unlimited tags on unlimited
+custom fields and then it says mini chat branding on growth tools only I actually found a way through
+and chat bot Academy I don't know the guy's name so excuse me if this video is ever ripped off
+my program on the internet somewhere that guy you know I don't acknowledge his name I have no
+idea what his name is I just know his website chat bot Academy he has some piece of code
+that I'm going to show you guys I'll give you guys access to it in this specific training going
+over how to remove the mini chat branding from your growth tools so the pro version is still very
+effective long story short ladies and gentlemen seven one you sign up for go ahead and get signed
+up right now all right the link below if you want to discount this thing hook it up your Facebook
+account and then you're going to land here on the dashboard you know ask you you know whatever
+page you want to connect as soon as you sign in once you're signed in and you're on your dashboard
+go ahead and go over to the next video we're going to go over step by step what each one of these
+components are from audience the live chat to growth tools to broadcasting the difference between
+a broadcast and the auto post all the way over to automation and everything out of that folder baby
+from main menu to the default replies welcome message is more important to your keywords because
+that's where the real conversations happen with your bot itself is the marketing automation of
+the content you can create from going into things like your live chat and just thinking through
+general responses people are going to have to your automation that you're not going to have
+automation for unless you have a keyword that triggers a message to go to them um sequences
+which are a series of messages or whatever specific marketing automation actions you want
+to take that client customer prospect whoever it is through separated by time that you are going
+to create flows or series of automations that are not separated by too much time very very small
+amount of time i think you can do minutes or seconds up up to a couple minutes you know through
+just kind of stacking on my guess on top of each other but long story short flows are very
+effective they're the sequences of marketing automation and once you get not separated by too
+much time inside of a sequence you'll see when we do that specific training you can separate
+these things by days um down to hours and minutes same thing but in flows flows you can then create
+and use it in several sequences or several replies for example to different keyword responses or
+you can even use a different flow for a welcome message if you wanted to or a flow for a growth
+tool response or flows the moral of the story are you're going to be able to take those specific
+sequences that you build within a flow keep in mind shorter sequences when i reference that word
+and be able to use them wherever you'd like within mini chats whereas if you build a flow even
+though you can inside of a sequence message or inside the welcome message you would not be able
+use that outside of wherever you built it into if that makes sense and we'll go into more detail
+with that means just in case you got a lot there lost there we'll go into the settings and then
+when we're covering settings the reason that's going to be an important video you definitely
+don't want to watch that we're going to go into the Facebook page settings and i'm going to show
+you inside of the Facebook page a few tricks that you can use to optimize your bot a little further
+to get a better response rate and we're going to make sure that this thing is really humanized
+we're not going to try to fool people we're not going to try to make them feel like this
+is a human however they're going to have a very humanized communication with these
+bots that you're going to create here in these different chat sequences but we're going to go
+into detail also long story short get signed up

@@ -1,0 +1,31 @@
+Lesson: Leveraging Automated Rules To Scale
+Category: ads_manager
+Duration: 8.04 minutes
+
+Summary
+Leveraging Ads Manager automated rules (week-3 MIM cut). Studio intro, then a DSP/Keynote deck and a Megalodon Marketing PDF of rule recipes, then the Create Rule UI on Mark Jennison's ad account (tabs: Wealth Factory, Sopaneis, Digit, TillyPay).
+
+On screen
+- 00:00: Talking-head studio intro, MASTER INTERNET MARKETING watermark.
+- 00:49: Overlapped Keynote slides (Instagram Advertising - DSP, slide 33 of 35): 'Leveraging automated rules to scale faster and with more profit.' Visible lines: consider when rules run and whether they conflict; new users begin with pause rules (easiest, first to bring value).
+- 01:56: Ads Manager Create Rule (business.facebook.com/adsmanager/rules/management, act=10641768970). Apply Rule To: All active ad sets. Action menu: Turn off ad sets (selected), Turn on ad sets, Send notification only, Adjust budget, Adjust manual bid. Schedule: Continuously (usually every 30 minutes) / Daily at 12:00AM Central Time / Custom. Email notification on, subscriber Jeremy Haynes. Behind the modal, existing rules (Created By Kevin Garay or Leighton Bingham, Sep 9, 2019): 'Scale ads 20% if CPA is less tha…' (42 ad sets), 'Turn back on if CPA less than…' (42), 'Turn back on if CPR is less than…' (11), 'Turn off is CPR is above $120' (11), 'Turn off if CPA is above $200' (42).
+- 06:18: Same Megalodon Marketing PDF as L1 01:22 (page about pause rules). Readable here: pause too early is as bad as too late; scenario 'spent enough money but didn't bring a single conversion'; tip to also pause on high CPC or expensive AddToCart; 'Pause ad set if Spend > $200 and Purchases > 0 and Cost per Purchase > $50'; tip to set rules on different timeframes (Cost per Purchase last 7 days and last 3 days including today); can use Click, Lead, Install, Checkout Initiated, Custom Events; Use ROAS when prices vary or for subscription apps; ROAS = Purchase Revenue / Spend.
+
+Visual-only (not in the spoken transcript)
+- The live rule list already has scale-up and pause/turn-back-on recipes (20% scale, CPA/CPR thresholds $120/$200) dated Sep 9, 2019, created by Kevin Garay and Leighton Bingham — not spoken.
+- Written pause recipe and ROAS formula are in the PDF, not the transcript window.
+- Rule actions include Send notification only and Adjust manual bid; schedule defaults to every ~30 minutes or daily midnight Central.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:30 (do-not-show)
+- 00:49 (do-not-show)
+- 01:19 (do-not-show)
+- 01:26 (do-not-show)
+- 01:56 (do-not-show)
+- 03:26 (do-not-show)
+- 04:56 (do-not-show)
+- 05:48 (do-not-show)
+- 06:18 (do-not-show)
+- 06:37 (do-not-show)
+- 07:07 (do-not-show)

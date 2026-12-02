@@ -1,0 +1,34 @@
+Lesson: Landing Page Compliance Audit 3
+Category: funnels_pages
+Duration: 3.72 minutes
+
+Summary
+Landing Page Compliance Audit 3 (Personal Brand University, 3.72 min). A ClickFunnels audit of a Dan Lok High Income Copywriter mini-webinar opt-in. He strips income language from the 'You'll Discover' bullets and keeps a 48-hour free-pass CTA.
+
+On screen
+- 00:00: ClickFunnels map MAIN_HIC_FUNNEL_FB. Launch checklist and steps: Optin (selected), Webinar, Sales Page, Order Page, HIC Plus - Upsell, Confirmation Page, Application, plus checkout pages. Canvas shows the opt-in with a Dan Lok still, a 'Start Split Test / Create Variation' chip, and a small video player.
+- 00:05: blank ClickFunnels front-end, 'Loading featured…'.
+- 02:20: Editor on 'In This FREE On-Demand Training You'll Discover:'. Bullets: avoid the Big-Bad-3 (50–90% of jobs/retirement plans) and 'how to get results from these trends TODAY'; 'double your client volume' without doubling work; 'How to create “Generous-Recurring Income” on command' with '$1k a month' paycheques (he wipes this); shovel-seller vs gold-miners / social-media influencers; become a 'highly-respected, well-connected business-growth catalyst' (not Facebook Ads or looking good on IG); how Dan Lok 'ACTUALLY built his YouTube to 2-million+ followers from the ground up'. Two down-arrows into a dark CTA: 'Claim Your 48-Hour FREE Pass Now'.
+
+Visual-only (not in the spoken transcript)
+- The full funnel step list (opt-in through application/checkout) and the exact 'Generous-Recurring Income' / $1k-a-month and 2-million-follower bullets are on the page. He says he will wipe the income lines.
+- The 48-hour free-pass CTA and split-test chip are UI-only.
+
+Spoken outline
+- 00:00: Third compliance-audit video: a Dan Lok High Income Copywriter mini-webinar landing page.
+- 00:40: Reread the headline and make sure it still makes sense after edits.
+- 02:20: Wipes the 'generous recurring income on command' / income bullets altogether and moves on.
+
+Key frames
+- 00:00 (show)
+- 00:05 (show)
+- 00:15 (show)
+- 01:25 (show)
+- 01:40 (show)
+- 02:20 (show)
+- 02:30 (show)
+- 02:57 (show)
+- 03:07 (show)
+- 03:24 (show)
+- 03:32 (show)
+- 03:36 (show)

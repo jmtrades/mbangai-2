@@ -1,0 +1,197 @@
+Form the elements. If you'd like, just because you're playing in the sandbox here, you can just delete whatever
+it is that you were messing around with in the last media section, or the meme that it cleaned up here.
+Now that I've wiped this stuff out, let's focus on the form stuff, whether you're building on blank canvas, or if
+you already have something there, you can just hover over the current elements anywhere on the page, and you can
+just press on the orange Iterate below it, or if it's blank, because you can just press on the add new element.
+Now we're going down to third section, we're going down to form.
+So we have button, we have input, we have select box, and we have text
+area.
+It's going to be something that people press that then takes in action, whether it be opening
+a pop-up, could be taking them to another URL, could be taking them to the next step in the
+funnel that ClickFunnels has pre-configured and set up based on some options they have available
+I'm going to give this a room here and I'm going to add in some top more, very effective
+way to visualize how that works, and I'm going to add in the text area.
+So through all these different elements that you guys have accessible here, it's very important
+to understand that forms and input types are connected to something, okay.
+So if you're using ClickFunnels as your CRM, okay, customer relation, it's this database
+of people and the data that you have people, these are ideal customers, these are people,
+and how they've been interacting with your brain, right?
+So if you have not the $97 version of ClickFunnels,
+but the $297 version of ClickFunnels,
+you have this tool called Actionetics Online,
+inside of this tool.
+You can integrate Actionetics,
+because it's already a part of the ClickFunnels,
+right into this.
+So when people give you information in these forms,
+it gets put into the database
+of Actionetics inside of ClickFunnels.
+And then through another video that we're gonna train on,
+you can set up a code in SMTP,
+Which is just some email settings to send an email to the different people that are filling out this form to say
+hey
+Thank you for filling out the form. We appreciate it
+Very simply put let's get this button dragged down here
+We get a natural layout for this form
+I mean like I said, you know the margins and all stuff
+You don't play around they just get a better perspective
+But as as I'm going through this here
+You see this little red thing going on left and sideways is warning input type not set that's that's click on
+don't tell you right here, hey, even if somebody fills out
+this data right here, I have nothing to do with it.
+I don't know where it's
+gonna go.
+If you're like me, you integrate with a tool called
+Infusionsoft, which is a CRM.
+I'm not an affiliate or a partner with Infusionsoft,
+maybe the time to watch this, I am.
+But hear me out, Infusionsoft's been an incredible tool
+for me over the last six years,
+cognitive circumcludable bias pciosure,
+I've been using it for six years.
+I understand it, it's not confusing for me.
+I'm an advanced marketing automation expert,
+and I like to make a lot of money,
+So I like to use tools that are confusing the others that aka are just challenges in roadblocks for softies that
+I can get around
+So infusions also be powerful. It's also similar tools that I've heard are simpler like active campaign mail chimp
+aweber
+There's a lot of stuff and you can just use action edits
+But more of the story is when you have integrated one of those CRM's or databases into clickfunnels
+Through the main integration setting in the main settings that are that are under the integrate
+integrations tab, you can just go and add an account, add it via API, typically, or an
+API secret key in an API phrase, or you can just add it right in via a one-click
+button if you're logged into both softwares. Without going into too much detail on
+that, if one software is not accessible to another software, Zapier is a good option,
+but the data here has to be collected. So if I go in my form type, and in this
+specific form type, you can see it says, add your email address here, but it's not
+just for email address, and change it to whatever I want. I can say, you know, your
+your first name here, whatever it is, whatever you want to do, always make sure you capitalize
+this stuff, understand that you have to change it to required or not required depending on
+if you wanted or not.
+You can obviously change the file size here, I'm sorry, the font size here.
+And then right here, input type.
+That's what it's talking about.
+It says input type not set.
+So you have to set it for what data you're collecting and then based on what data you're
+collecting, it's still worthless if you don't have an integration, right?
+So as soon as you add a form on the page make sure that you go up here the integration setting and that you you
+check this out
+Like is it say not connected or does it have a green checkbox that's connected because?
+As soon as it's connected to something you're gonna see a green check and you're gonna see that everything that's
+going on
+Oh, I'm sorry about that. I gotta get up to the API and where that one was
+It's got to be
+To the t selected and then and then show this green box right here to say that that's good to go
+If not, you don't want to add that specific one, you can always click Remove and then do
+it all again.
+You can also add via an HTML form, so HTML forms are cool because, let's say, whatever
+software you're trying to integrate, click files for your form settings themselves just
+aren't working.
+You can go and just get the straight up raw HTML code unstyled and then add it right
+in here.
+And then when you're in click files, they won't let you save it and parse the data.
+If you have JavaScript within that HTML code, so if you ever get an error, for example,
+If you're in Infusions, I am, or different tools out there that give you on-site HTML
+code to put into tools like this, if you'd like, as an option thatdden the auto integration
+tools, or when the auto integrations aren't working, it may include a little bit of Java
+code.
+And that Java code means that it's some kind of dynamic data that needs to be passed back
+and forth between one tool and another wherever it's integrated from and going to inflow.
+However, you know, good phones won't allow that.
+So pro tip, well, that's a Java script, but you ever have something more safe in part
+have to add a null HTML form. However, once you're integrated, once you get the
+green check, I want you to go easy way to go ahead and create multiple inputs. You
+don't have to go here and click on add new element and go to input each time
+you want to add in your element. I mean, that's pretty effective. What I like to
+do is I like to just click clone and clone, you know, so maybe I want my first name,
+last name, I want to email or something like that, right? Pro tip, if you're
+collecting anything on a page which will go over inside the page section inside
+inside of the funnel sections for way more pro tips.
+Just get a first name in an email.
+Sometimes most people even go for just emails.
+I don't like to do that.
+Those people I think are naive
+because especially in emails nowadays,
+you have a first email.
+If you have a first name and an email,
+you have a call merge field opportunity,
+which means you could say, hey, first name
+because you have the first name collected.
+You're not one of those people out there
+just skimp on it.
+To increase your conversion rate in basically 5%.
+Hear me out.
+We're about to learn how the training's gonna increase
+you're converging a lot more past these other jokers. Long story short guys, right now if you
+just wipe out that and you want to do it the easy way, click on clone, pro tip on the
+input section here. After you've edited whatever the input type is and you've changed whatever
+the text is and you've of course made it required, you can go through the different themes. Maybe
+you want to change it so you have a more modern look or whatever, something to fit the page.
+I'm at the advanced tab. I love to do an icon
+Specifically for whatever it isn't asking for so if I want to name I want to put a little face over here
+Also, no the input type
+Maybe you do first name and you do an email. I'll show you what that looks like
+Google Safari
+Firefox didn't play into your favor because they already have the data of those people if they're logging into their
+browsers
+Which majority people are nowadays?
+is you get that data popular right into that without having to add the person type
+just by setting the input type but you have to do anyway you can collect the
+data but you get the idea so if you guys are testing this you can mess around
+with this change the icons you can see that there's a lot of different inputs
+and then underneath this for your drop-down sections you get the
+opportunity to say what country they're coming from, you can do custom. I like to
+do custom myself, of course, unless you're just going for straight countries, which
+you know, very common for me. And these are multiple options once again. So it's
+like first name, email, and then maybe right above this box, you add a little
+sub headline that asks a question, or maybe within this box for what you want to
+type that you need from them, you ask when did you last do X. And then that is what appears
+in the box here. And then the options when they click on the box that then show up are
+what you type here. So this would be option number one, and then this would be option
+number two. And then when you guys are selecting these, having somebody select these, and this
+drop down shows up here.
+I would like you guys to understand that
+this has to be a custom value
+that is added into whatever database
+you're transferring this information to and fro.
+Because whatever information you type into custom type in
+is what is going to be the custom value
+for when click funnels is transferring that data
+through your integration to whatever you have integrated
+that's collecting the data.
+So pro tip, make sure that you guys are focused on that.
+Now underneath theme, same thing, you guys can add theme up,
+make sure you match it to whatever
+whatever it was, you put the other themes here, pretty cool.
+And then underneath advanced,
+nor is you the animations,
+basic stuff is been talked about, time delays,
+and basic stuff, you're nothing serious.
+This can obviously be used for longer form answers.
+Easiest way I can tell you to edit this
+under the placeholder text.
+When was this happening?
+Just describe it.
+Maybe it's like an application form, a consulting form,
+a strategy call, a lead generation form.
+Just know that the more input forms you add,
+the less conversions you are going to get. I do agree with simplicity. I do agree
+with adding the first name in the email and if you want to leave it at that, that's
+going to be the most effective and highest-inverting. However, if you want to extract
+more information, maybe you have a very qualified person, maybe you have an
+existing customer who's going to this. Maybe you have somebody who's showing up
+at an office and they need to go online and fill out this online question
+or anything like they're going for an appointment so they're going to fill out
+like 40 questions. You don't even want to add it here and then send all that data
+to some third-party database like Infusionsoft or Connect2Actionetics and then
+walk-in through email campaigns.
+that has a button or a box widget that then takes them over to a sequence inside a MiniChat.
+So now you've collected their emails and clickfalls, and then on the thank you page you've now sent
+them over to a MiniChat sequence, and then on the thank you page you've sent them over to a different
+follow. People looped on it. This is a long process that you're going to be able to condense
+Into this little training you're going to do right now sequentially walk them through what you're covering
+We're going to go into the next section of elements and after you get through the elements
+We're then going to cover the pages so through our next elements that we're going to cover guys
+We're going to do some of the advanced form stuff. So advanced forms or SMS sign up
+Building addresses shipping addresses and surveys

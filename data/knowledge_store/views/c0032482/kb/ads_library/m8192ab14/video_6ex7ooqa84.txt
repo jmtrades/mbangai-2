@@ -1,0 +1,43 @@
+Google Tag Manager is a very handy platform that Google has. And, essentially, what it does is it replaces the need to have a developer always putting codes into a website. What you're gonna do is you're gonna install one code to your funnels or website. If you're doing local business or even if you're doing an online business, if you're doing lead gen, this is the the same process.
+
+What it's gonna allow you to do is it's gonna allow you to use tag manager at that point to install codes into wherever that tag origin is placed whenever you want without having to involve a developer or go into the back end. Makes things a lot easier. So what you're gonna do first is go to tag manager dot Google dot com. If you ever used Google Tag Manager before, it'll likely populate this page.
+
+If not, it could be the home page, but same thing, you're gonna end up by creating an account. Once you create an account, you're gonna name the account whatever you'd like to. Most of the time, it's gonna be name your business. Put it instructional here.
+
+You're gonna use the country that you're located in. All countries have different, data laws. United States is gonna be for most people watching these videos, but make sure to select the right country. And then you're gonna wanna put your your website.
+
+So we'll put our agency website here, and then you'll click on web. Once you have this done, click create. You can click, no yes here. I've never seen any negative or positive to this.
+
+This just allows more data to flow between the account and Google. Generally, more data with Google, the better. So we click yes. Once you have this populate, this is what's gonna be needed to actually install Google Tag Manager into your website or funnel.
+
+We're not gonna do a video for every single installation method because everybody uses a different website CMS or or funnel builder. So I highly recommend going to the funnel builder or website CMS you're using. Go to Google, search how to install Google Tag Manager. Every single one of them will have an instructional how to do it.
+
+Very, very simple. I'll show you really quick on WordPress because WordPress can be a little complicated, but we have a shortcut to make your life easier. So this will be the same process for each. You're gonna copy and paste the the header and the body tag where necessary in the site.
+
+In the WordPress side, if you're not using WordPress, you can skip this part of the video. Probably be about twenty to thirty seconds. You're gonna go to the the back end of your website. You're gonna go to plugins.
+
+You're gonna click upload plugin, and you're gonna download global header and footer as a plugin. Once you have global and header in the in the, WordPress back end, you go to settings, and then you'll click on header and footer, which is where it'll populate. This is where you'll copy and paste the header code, and then this is where you can copy and paste the the body code. So on, you don't have to click anything outside of that.
+
+But once this is in, you click save changes and it'll be active. Whether you've installed this with WordPress or another, you know, funnel builder on the site, one of the things you can do is have this tool, Google Tag Helper, which is a Google Chrome extension. And this will actually show you if there's a tag manager active on the website you're currently on. So once you're, activated, you've put the code in.
+
+Great way to check is use this tool. Make sure the code lines up with the, the code of the actual account you're using. And then if it is, then you're good to go. So moving on from there, once you have Google Tag Manager installed, there's a couple different tags we're gonna wanna install that are always gonna be necessary depending on whatever tracking you're gonna be using.
+
+So we're gonna click on new here. In this first one, we're gonna call conversion linker. This is allows the, data to link with the actual conversion actions. So you'll click on conversion linker here.
+
+You can click on enable linking across domains, and then click on all pages. The trigger is gonna be what the actual code triggers on. So in most cases, we'll use all pages. If you have conversion actions, we'll we'll talk about how that will only trigger on the specific page we want them to.
+
+And then you can click you can click save. Once this is in place, the other thing you're gonna wanna do for your Google Ads account is link in your, global site tag, which is not now called the Google tag. So you're gonna go to the actual Google Ads account you've opened. You're gonna go to tools and settings.
+
+We're gonna go to data manager under setup. Once we have data manager, you'll see your Google tag here. Click manage, and then you can go ahead and click installation instructions. Here, we're gonna click install manually.
+
+You can use an integration. This is pretty easy as well if you're already on the tag manager setup. So we're gonna copy this tag. We're gonna go back to Google Tag Manager setup.
+
+We're gonna click new. We can call this, Google Tag global. This is basically the essentially parallel of a Facebook pixel, kind of the Google pixel. Click tag configuration.
+
+In this case, we're gonna use custom HTML. This is what you'll use anytime you wanna put in a code that's not relative to Google in the site. Make sure to have good naming conventions because it is important to know what's what, and you can get confused very easily. But, if you have custom code, you'll put it into here.
+
+And then same thing, we're gonna go all pages so it's active on every page of your website and funnel. Once you have this set up, you're good to click submit on the top right. Very important. Anytime you use Google Tag Manager, if you create something but don't click submit, it's not actually gonna be active on the website.
+
+You wanna click submit here, and this is actually gonna publish the changes. If you really wanna document your changes, you can label this whatever you'd like to. We'll just call this tracking changes and then click publish. Once this is published successfully, then the tags are active, and anything you've built up to that point is gonna be active on the website.
+
+At this point, you have Google Tag Manager set up, you have the base codes in, and you're ready to get into the actual tracking setup.

@@ -1,0 +1,39 @@
+Lesson: All Possible Ways To Use Facebook
+Category: other
+Duration: 8.44 minutes
+
+Summary
+An 8.44-minute social-media lesson, All Possible Ways To Use Facebook, walking the Ads Manager campaign-objective chooser, with a HIGH TICKET AGENCY logo. On-screen columns: Awareness (Brand awareness, Reach), Consideration (Traffic, Engagement, App installs, Video views, Lead generation, Messages), Conversion (Conversions, Product catalog sales or Catalog sales, Store visits). Brand awareness is spoken as roughly two to three impressions and ad-recall lift; reach just finds more people. Traffic gets more clicks, including some poor or bot clicks, and is not always as useful as conversions. Engagement is one of his favourites. Conversion campaigns are a learning algorithm; give them a few days unless the targeting or ads are clearly bad. Catalog sales and store visits sit under conversion, useful for ecommerce, B2B bulk catalogue orders, and physical locations. Messages, as spoken, can see about 95% open rates on chatbots and click-through in the high 80s. The algorithm optimises to the objective you pick; retarget across objectives through the sales process. Do not copy account IDs. Keep 03:00 and 05:08.
+
+On screen
+- 03:00: Campaign objective chooser, Lead generation highlighted under Consideration.
+- 05:08: The same chooser, Store visits visible under Conversion; an ad-account number is in the chrome, do not copy it.
+
+Do
+- Pick the Facebook objective that matches the real job, give conversion campaigns time to learn, and retarget people through later objectives in the sales process.
+
+Don't
+- Do not assume traffic clicks are quality, do not kill a conversion campaign in a day, and do not copy account IDs from the chrome.
+
+Visual-only (not in the spoken transcript)
+- HIGH TICKET AGENCY logo. Prefer the two chooser frames. Do not invent every label beyond the readable columns.
+
+Spoken outline
+- 00:00: Facebook campaign objectives: Awareness, Consideration and Conversion. Brand awareness aims at a few impressions and recall; reach just covers more of the audience.
+- 01:00: Traffic sends clicks off-platform, including some poor ones. Engagement is one of his favourites. Lead generation and messages sit under Consideration.
+- 02:57: Conversion campaigns learn over time; give them a few days unless the ads or targeting are clearly bad. Catalog sales and store visits also sit here, including for B2B catalogues and physical stores.
+- 07:16: Message campaigns, as spoken, can see about 95% chatbot open rates and high-80s click-through. The algorithm optimises to the objective you choose; retarget through the sales process.
+
+Key frames
+- 00:16 (do-not-show)
+- 01:27 (do-not-show)
+- 02:03 (do-not-show)
+- 02:51 (do-not-show)
+- 03:00 (do-not-show)
+- 04:10 (do-not-show)
+- 04:28 (do-not-show)
+- 05:08 (do-not-show)
+- 05:39 (do-not-show)
+- 06:31 (do-not-show)
+- 07:43 (do-not-show)
+- 08:22 (do-not-show)

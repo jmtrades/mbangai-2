@@ -1,0 +1,442 @@
+So, this entire time, I've been teaching you all about prompting, and how to use
+pause and chat should be to create content for your business, specifically marketing,
+and direct response marketing content. However, that is just the tip of the iceberg when it comes
+to AI. In the future, it's going to be AI agents that's going to be doing all that work. However,
+you still need to know those foundational principles before you can deploy AI agents to do work in
+your business. I spoke at Jeremy's mastermind Q1 in 25 to discuss this the future like what
+does this actually need for everyone and how can you capitalizeexcluding. So I want you to watch
+that presentation in an entirety because after that I'm going to show you how you can build your
+own AI tools using AI agents that do all of the coding for you. And that will allow you to increase
+your enterprise value and just take it to another level. You can start building tools and assets
+sets that you can provide your clients or your customers or upsell them, right?
+There's all the different things that you can do.
+But first, watch that presentation and then follow me into the next video.
+I'm the one in all of you, Mr.
+Thank you.
+What's going on?
+I see so today we're talking about how you can make more money and scale with
+AI in 2025 and beyond.
+But before I do that, I just want to give you a brief timeline of where we are today.
+So I have a show of hands. How many people use Chad JPT every single day?
+That's a good number. Good. That's great. So Chad JPT grew to 150 million users in two months making it the fastest
+growing consumer app ever.
+Which is shows how valuable AI is, right?
+And of course, there's some people who will say it uses too much water or, you know,
+we're using too much energy, but the efficiency gains
+that you're going to get by using AI,
+I think is way more impactful than what those people are saying.
+So in 2023 and 2024, which was kind of where we're at,
+we started to use multiple prompts together, right?
+Everyone knows what prompting is, I'm assuming.
+Yes, yeah, okay.
+Then what happened is AI started to become integrated
+in other tools.
+So you'll start to see, you know, AI in Google Docs
+or Google Gemini slides, right?
+Like AI is pretty much everywhere now,
+meaning that we can use AI outside of Chad Shubeti, right?
+Like we can use it for our benefit and our date.
+So obviously we have cloud projects, right?
+We have Hagen and that's this is an example
+of like my avatar could talk to watch
+if you want to learn more about how you can automate that
+and just create content at scale.
+A lot of people are doing that now.
+There's also captions app, there's arcades,
+And these are AI avatar specifically for e-commerce, for example, so that you can create content
+without having to actually duplicate yourself, right?
+Now you can use other people who duplicate themselves to scale your ads if you want to.
+There's 11 labs, right, where we can duplicate our voice, and we can, for example, a really
+good use case of this, and I do it all the time, is if I have a VSL or like an ad, right,
+and
+I just duplicate my voice with eight level labs
+and boot quickly change that out.
+And I don't have to like go back in the studio,
+especially with H░░, I just use my AI avatar
+and people can't tell the difference.
+So you essentially can turn your knowledge into assets.
+And that's kind of the premise of this talk today.
+Not necessarily talking about how to use AI avatars.
+Again, go check out that talk.
+If you wanna learn more about that.
+But I won't talk about how you can turn AI
+into something that will increase your impact price value.
+And that, I think, is really powerful in today's age.
+So it all starts with knowledge.
+So, obviously, Jeremy created the hand rhythm strategy, right?
+And it's an SOP that I'm sure everyone here has reviewed,
+or I hope you did. And
+it's really in detail, right? I
+guess it's in depth. And
+this is something that if you don't do, you
+definitely should have some kind of SOP for the things
+that you do, not only because it's going to make your company run more smoothly, but it'll also just
+if you've ever wanted to exit, for example, you have operations in place that the new owner can
+follow. But really, what you want to do is accumulate all of your information into an SOP, just like
+Jeremy does with all his VSLs or all his SOPs, like the VSL, SOP, the webinar SOP, and all the other
+ones. Within those SOPs, right, there are, and this will make more sense in a moment, but there
+There are so many different aspects to the hair of the SOP, right, like you have to set
+care paid objectives, you have to define target audience, so on and so forth.
+There's a lot of different things that you have to do.
+However, within that SOP, there are so many opportunities that you can capitalize on,
+which is why you want to really want to create these SOPs because you'll find information
+or things that you can turn into assets that you can turn into opportunities, right?
+So it all starts there.
+So how do you actually collect knowledge quickly? I don't know your your
+process Jeremy but you can do something like Loom. Loom has an AI SOP
+generator you can just record and then turn into an SOP you can use scribe how
+you can use guide these are all tools I've tested and they're pretty good at what
+they do they just transcribe your content and then turn it into an SOP right
+and that's the quickest way to create these SOPs and really collect your
+knowledge and your knowledge your internal knowledge is bad like that is
+gold right now. You'll be able to utilize that not only for yourself internally, but you'll be able
+to use it externally as well, which I'll talk about in a moment. So once you collect your
+data or like your knowledge, you want to transform that into prompts. So real quick,
+the anatomy of a prompt is, it's pretty simple. You want to stay a goal. You want to basically
+define the output that you want. You want to give it constraints of things you don't want to happen.
+So for example, I shared and I see like a whole list of words that I will I don't want chat to be to your call to
+ever use because it sounds like AI
+All right, you want to say stuff like that and you want to get a context?
+It's very simple
+But like I get on calls all the time like consulting AI consulting the number one thing they ask me is like
+How do I get AI to sound more human like and it's because you're not following a structure
+You're probably just entering the sentence and expecting that it's going to you know, have a magic, right?
+right? And what I mean by this is like this, this is a five page prompt. Does anyone like
+has anyone created a five page prompt before? Yeah,
+I create a five page prompt for this
+is our generator, actually, that sounds really human. So five pages, I upload this into a
+cloud project. Now I have an engineer that I can use over and over again. Like this is
+the level of detail that you should be looking to do when it comes to prompting, not necessarily
+necessarily just like a paragraph and or sentence and
+expecting it to output like, you know, something that you can
+start running. You can honestly, someone posted a, they
+posted an ad and I see a trap. I can tell it's written by AI
+just based off the words like in, if you're doing, if they're
+doing that, everyone else is doing that. And then it's just
+like you, the marketplace is going to know that AI wrote that
+just based off the words. All right, so you have to give, you
+have to give a lot of context, a lot of examples, which is
+is probably the number one thing I tell people to,
+is provide examples, AI is really good at replicating things,
+and if you're able to provide really good examples,
+Yiannopoulos is gonna be way better.
+So for the hand of them,
+I took the knowledge that Jeremy gave us,
+and I turned it into a prompt.
+So this is an example.
+This is not a super long prompt.
+Some prompts don't have to be super long,
+depending on what you're trying to do.
+But to be clear, this prompt starts with the context, right?
+So you can't really see yourself kind of read it out to you.
+So basically, you're saying you're an expert in the handwritten ad strategy.
+Your goal is to generate comprehensive strategy based on the provided inputs, okay?
+So provided inputs is the questions or your audience or offer stuff like that, right?
+And then you must provide exactly 10 items for each section formatted as questions
+where appropriate.
+So I give it context immediately.
+I describe what the four pillars are that Jeremy describes.
+And by the way, you could turn other aspects of the handwritten strategy into these like
+different prompts, right? I'm just focusing on the four pillars for now. But the whole point is like,
+if you have the SOP, you can really dive deep. Then you provide the SOP. So in Claude, I actually
+did this before I turned into what I'm about to show you. But I uploaded this provided Jeremy's
+SOP, the prompt, context requirements of what I want that output to be. And then I have really good
+questions that could be used for hearing them, right? And it just makes your life easier.
+easier. Once you have the knowledge collected, once you have the prompts, you can then turn
+those into AI tools that you own. So it then turns into an asset that you can use internally,
+but most likely you want to use it externally, meaning you want to use it as a lead generator
+or a revenue driver. And it's a simple tool, but it's really impactful. So for example,
+I did literally what I'm telling you right now. It's with SOP, turn it into a prompt,
+turned into a tool that drew me now and I pasted it inside of I see and now it's something that
+is valuable like people found value in it right and these are part of messages from people in an
+I see that said thanks a ton man for the hammer them I was really scrambling to write389 everything
+today for a client it came at the right time right so like immediately found value hey man just
+give me some feedback it took me almost 1.5 months to actually get this going I couldn't figure it
+this just made
+it
+so much
+and now you have different tools
+and now you're starting to build a tool ecosystem.
+And I'll share some tools with you,
+AI tools that you can turn these SOPs into tools in a moment.
+But the whole point is you wanna collect your knowledge
+like SOPs, resources, frameworks, examples,
+and then turn these things that can be used
+as tools and assets that you now own.
+And you might've heard the term like AI wrapper, right?
+This is essentially what it is, but it's your data.
+It's your information, right?
+And it allows you to create these assets
+that increase your enterprise value.
+And not to mention that these tools can turn
+into full-blown software if you want it to.
+Like you can turn, you can turn these micro tools
+as I like to call them into full-blown software.
+This is another tool I built for another client,
+I'm not going to say their name, but they own an Amazon offer and he had all of his course
+content, transcribed it, uploaded into, we uploaded into a system that now his students can ask
+questions about Amazon and it's valuable, right?
+Like now they don't have to ask customer support and through reducing the amount of time that
+they can find value.
+So having like custom chatbots like that is really powerful and it's not just a micro
+level, like Reddit answers just released, it's in beta, and this is very similar to what I just showed
+you. It's a chat interface where they uploaded all their data sets and their databases into something
+that can be discoverable through a chat interface similar to chat GPT. And this is most likely
+providing a lot of value for people who use Reddit to find information, right? So it's bigger
+companies are doing the same thing, and you have the opportunity now to do similar things at the
+the bigger companies are doing by using AI
+and using your data as the sources for that tool.
+Neil Patel, so I really like Neil Patel.
+I'm sure everyone knows.
+Do you guys know who Neil Patel is?
+Yeah?
+Okay, cool.
+He has a hundred million dollars in AR.
+And what's interesting is,
+out of all the things that he-does,
+tools have the highest ROI potential,
+which I found really interesting.
+So webinars know, case studies know,
+livestreams, podcasts, white papers, no, it's tools.
+And if you were to go, it's interesting
+because even for like payback period,
+he determined that tools were the highest ROI
+or payback period versus the cost.
+If you were to go to Neil Patel's website right now
+and he has on his website, he has on the navigation,
+a dropdown that just says tools.
+He has SEO analyzers, his answer to the public,
+has AV testing, calculator, rubis address,
+administrator, mail grader, baffling checker,
+AI rider like is all these tools. A lot of them are free. And he uses them to attract leads into his
+ecosystem, which I think is really interesting. And I'm pretty sure all of you guys who have
+offers can think about like what tools you can potentially create to attract leads and prospects
+into your ecosystem, just like Neil Patel is doing. So the whole goal really is to like
+think about these tools and how they play into your ecosystem or into your offer into your business
+and how you can capitalize on them by, you know,
+capturing your knowledge, turning it into a prompt,
+and turning it to a potential AI tool.
+And like Jeremy says, you should be leveraging AI
+anyway, shape or form, right?
+So the time is now to do that.
+So if you're thinking about what to make, right?
+Like these are some ideas that you can do automated ad creation,
+dynamic content, SD optimization,
+you can do chatbots, knowledge bases,
+content re-writers, which is a hot topic actually.
+Actually, data analysis, content ideation, fulfillment,
+lead opposition, there's a lot of things that you can do,
+and these are just some ideas.
+I'm curious to know though,
+do you guys know how Amazon AWS got started?
+No?
+So what happened was,
+they were spending a lot of money on their infrastructure,
+and Jeff was like,
+like, we should not be spending all this money.
+We should be doing it ourselves.
+So what he did was he turned his call center
+into a profit center.
+He took the idea of like,
+why are we paying some other company
+and spending all this money?
+And we could just do it ourselves
+and then create an asset that we own.
+And now I think AWS does like,
+I don't know the exact number,
+so I'm not gonna make up one, but it's a lot.
+But you turn your call centers into profit centers, right?
+How do you do this?
+One idea, all your Zapier automations,
+all your make automations, those can be AI tools.
+And''; you might be thinking, well,
+why would I turn that into a tool
+if it's just like an automation?
+Again, you have a front facing user interface
+or something that can be utilized outside
+of just internal, your internal operations.
+You can then sell this,
+you can turn this into a lead generation mechanism.
+There's a lot of things that you can do.
+And I'm sure you guys have created these really complex
+are really awesome automations that can be used as tools for yourself or for your
+customers and clients. So how do you do this? So there Scientools right now, there
+are similar to TatchUBT, where you just talk to a natural language. So both
+dot new, lovable dot dev, and cursor. So I'm not a dev per se. I would
+say I'm
+natural language and then create these assets.
+Like, for example, the Hammer the Strategy tool that I showed before,
+I just had a conversation with Bolt and I created this tool.
+Now, I will say that姫 there is some friction there.
+You will have to understand a little bit of software development because there's
+authentication, there's data pipelines and architecture and stuff like that.
+But the point is you can start to really conceptualize these ideas using AI to get
+those ideas in the forefront and just have conversations and again,
+an AI doesn't judge. It doesn't really care if you ask it a quote unquote dumb question.
+It's going to answer you with the best possible answer. And you can just burn that way, which
+I think is really powerful. So for example, a content rewriter, so this is a client that
+came to me wanting to take a YouTube link, right? And this started as a make automation
+that I already had using for my own internal, internal business. And then I just basically
+basically built this for him using bold.new.
+It took two days to do.
+And then I sold it to him, all right?
+And this is a powerful asset that he intends to use
+for his clients, for his customers.
+And it's a value add-on to now his offer,
+which I EVENT forget what it is now,
+but he has an offer and this is like a value add basically.
+So really, when I think about tasks that cost money,
+any process that takes the most time,
+roles that are, you know, hardest to hire or train.
+And that's kind of where you will start, right?Prosecuting
+your data, turning that data into prompts, testing and,
+you know, just seeing if you can make something out of your
+data using both that new levelable or cursor, and seeing if
+you can get it to a place where it's usable. And if you
+get the initial idea, you can always hire dev to finish it
+off for you. But honestly,
+this is just the beginning.
+getting, and today and beyond, like I said, AI works like this.
+You give it information and it applies, OK?
+But soon, what we're going to have is AI helpers,
+aka AI agents, that will work non-self,
+and they will do actions on your behalf, utilizing your information,
+utilizing the tools that you create.
+So it's beneficial that you actually create these tools now,
+because when we have the ability to create these agents,
+it's going to get pretty nutty.
+And why it's so powerful is an AI agent
+it will work with itself.
+So imagine having an AI tool, right?
+That can create new AI tools to accomplish a task, right?
+So it's like autonomous, meaning that it will literally
+do whatever it needs to do to get to that outcome
+that you define.
+And that's really, really powerful
+because <!-- it's improving all the time,
+it's optimizing all the time, and it doesn't take off days.
+So the CEO of Goldman Sachs recently
+I recently said that it used to take a team of six
+and it used to take multiple weeks
+to basically do like IPL paperwork, right?
+Now we just use the AI.
+Like that's like tremendous deduction
+and like the time it takes to get to an outcome.
+And with AI and AI agents, you can do,
+you can really like revolutionize your operations
+at a like crazy scale.
+And the reality is teams that are equipped with AI
+I will outperform those that are that's just like the truth and
+again, here's why
+Agents may work on a bowl controlling your computer the web and data that you own and act on its own without the
+help from me
+Are you so like chat to chat GPT? You have to talk to it right like it's a conversational thing, right?
+Like you're going back and forth whereas an AI agent
+You don't have to be in the loop
+you just do, you define what you want done and that AI agent is going to go and do it for you.
+And so I think about the next step to figure out the goal. So what's interesting is like these
+are already being deployed. Mark Andreessen, who is a VC and like one of the top VCs in the world,
+he deployed $50,000 to an AI agent called Truth Terminal. And what happened was Truth Terminal
+you know, decided to take that 50,000 and browse this new coin and then basically create
+content around this main coin to get the value to skyrocket automatically.
+hundred million within
+Four days of launch and then later reached six hundred sixty million market cap with the all-thon price of
+67 cents and that all have an automatic so if you go out truth terminals Twitter right now has like
+Two hundred and something thousand followers and it started from zero and it was just an AI agent like
+like eating the followers, right?
+And like, doesn't stop 24 seven.
+And then it started
+automatically so
+you
+define outcome and then it's going to go do it and you can just like
+do whatever you want and come back and then that will be done.
+But this is an AI agent that I actuallyuel used myself,
+where, where if I get an email, it's going to,
+you can't really see it, but I'll explain it to you.
+So if I get an email, it's going to check
+if it's an inquiry of like a promotional email,
+because my company, I get a lot of sponsor requests.
+And then it's going to check my knowledge base.
+So I upload all this information.
+It's going to negotiate on my behalf.
+So I don't actually have togdala intervene
+with this lead or this prospect, this AI agent is going to negotiate and be like, actually,
+it's cost this much for a sponsor post. If you don't like this, I'm sorry, I can't work
+with you or, yeah, let's do it, right? And then I have another AI agent that once it loops
+me back into the loop, I just say, hey, Wendy, this one's called, sorry, I didn't say the
+name of it, lindy.ai. I just say, Wendy, go find a time on my calendar to book this call,
+like literally and then it will confirm the call
+Well, it came for me and then it will reply back at say hey John this time has been confirmed all right
+So like now I'm just like minimizing and removing myself from these operations that don't necessarily require me
+But it's what it's what's talking about earlier
+So we built an a agent tool for him that monitors the telegram chat will be releasing this soon
+But essentially it all it does is we define the insights that we want to find from the telegram channel
+So it will look at the videos
+It will look at the voice recordings all the text that's happening in the chat
+And then it pulls out insights or any other information that we want to
+Turn into a PDF. So it's gonna turn that to a PDF and then you guys can you know read it
+That's another example of an AI agent
+If you want to you can start building these yourself
+you can go to agent.ai.
+This is Barmesh, the CTO of HubSpot.
+Cool, that's trying to build a professional network.
+So instead of hiring employees, you start hiring agents.
+So he's building our agent marketplace,
+which is going to be insane as well.
+You can also check out agent recipes.
+This is a bit more technical.
+So agentrecipes.com.
+But again, it's the same notion of creating these agents
+and really defining them and customizing them
+to your specific business.
+So what does this all mean?
+So unlike traditional employees, AI agents,
+they are 10 times smarter and they get cheaper every year.
+So the thing about AI is it's exponential,
+meaning that not only is it like growing crazily
+like a hyper growth, but it also is getting cheaper
+as the technology gets better,
+which means that there's gonna be a point
+where we'll be able, all of us will be able
+to deploy AI agents for like dollars
+and they are doing like really hyper productive things.
+They don't ask for a raise and you don't have to pay taxes.
+You don't have to deal with their emotional trauma, right?
+They just work for you non-stop and they just get things done.
+So at this point, I mean, you don't really have
+to hire a copywriter and pay them $50,000 or $70,000 a year.
+You could pay an agent for $10, right?
+And then, you know, based off your free mercy
+and your recipes, it's writing non-stop for you.
+And that's where you should be.
+is like collecting that information is the first point to turningbestos into prompts,
+turning that into real tools and ideas that can be capitalized on, which ultimately means
+more cash in yourPandot because you don't have as much human capital or employees or overhead,
+really, to depend on. You just depend on your AI agents that's using tools based off your knowledge,
+your frameworks, your SOPs, et cetera.
+So I like to call this a knowledge to value cycle.
+So, like I just said, you're converting your knowledge to prompts.
+You're developing tools.
+You are using those tools either internally or externally.
+And eventually you're using AI agents to also use the tools that you create
+and you're maximizing value through using those tools either internally,
+externally, selling them,
+adding it as a value on to your offer, to your business, et cetera.
+So I'll leave you this.
+What tools do you think you can build to the AI handle the work for you?
+I'm sure there are so many ideas.
+There are so many concepts that you can come up with from your SOP,
+from your knowledges and resources that you can then add on as a value add
+and say, hey, like I have this AI tool that does this 10 times faster
+and it comes with XYZ, right?
+that's how I think about it right now. So if you guys want a 30-minute console
+with me you can scan this QR code and I will just give you 30 minutes of my time
+for free because I love talking about this and also just give you guys some
+game about AI tools or ideas that you can come up with for your particular
+offer or your business. Me and my technical partner Ted who runs a company
+called Agent Desk AI.
+He is a way beyond like AI discussion
+that I can even have sometimes.
+But yeah, we would love to talk with you.
+And that's it.
+Thank you guys so much for your time.

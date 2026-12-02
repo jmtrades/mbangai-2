@@ -1,0 +1,31 @@
+Lesson: How Performance Max Behaves: Scale, Warm Traffic and Attribution
+Category: ads_manager
+Duration: 2.67 minutes
+
+Summary
+How Performance Max behaves around scale, warm traffic and attribution (week-4 studio). Wistia captions are missing and the local transcript is only a short, mid-sentence fragment: you want to control that process — if you don't, it will spend into trash traffic; if you do, scale is a little slower, but incremental budget increases produce more consistent scale. All 8 frames from a 10s-floor extract (including those the main filter dropped) are talking-head only in the blue-lit studio; no PMax UI, budget ladder, attribution diagram or other slides appear. Marked talking_head_only. Spoken coverage is incomplete because the local transcript is truncated.
+
+On screen
+- All 8 extracted 10s-floor frames (00:00–02:30) are talking-head only: black tee, glasses, blue chair, lamp, plant, blinds, mountain print, microphone on the desk. No PMax campaign, budget or attribution graphics appear.
+
+Do
+- Control PMax's spending process and raise budget incrementally for more consistent scale, rather than letting it run into trash traffic
+
+Spoken outline
+- 00:00: PMax goes after the highest-converting traffic first — warm and branded — and no setting fully stops that.
+- 00:21: Warm conversions average with cold, so early KPIs/return look great; scaling then hits a plateau when warm traffic is exhausted and it must learn on cold only.
+- 00:45: At the plateau slow down and let it learn; if you keep feeding money PMax spends it into junk traffic pockets.
+- 01:10: Budget rule: increase every 2–3 days at most (1–2 if it's 'shredding'); default '72-hour rule' — increase, let it neutralise ~3 days, then increase again. Increases of 10–50%.
+- 01:30: Every budget increase drops ROAS/ROI while it learns; size the increase to your headroom (e.g. at 4x vs a 2x target you have room; at 2.5x vs 2x, go smaller).
+- 01:51: Settings: brand exclusions and new-customers-only/exclude existing customers. Use them mainly with a big existing brand (e.g. already spending ~$100k/mo on Facebook); skip when starting fresh on Google, because extra settings skew how the campaign runs.
+- 02:34: Remember: if warm traffic exists PMax scales into it first and inflates results until the plateau.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:10 (show)
+- 02:30 (show)

@@ -1,0 +1,43 @@
+Lesson: Membership Pages 📌 Video Chapters
+Category: funnels_pages
+Duration: 9.47 minutes
+
+Summary
+Membership Pages (Funnel Building Masterclass, 9.47 min). After someone buys an info product — or when an agency is tired of answering the same client questions — build a members area plus a Member Access (login) page; ClickFunnels will warn if the access page is missing and the two only work together. Disclaimer: he personally hosts this course on Kajabi, but still walks the CF templates. Start with a simple access page (logo, clear 'what you're logging into'; skip a top video for load speed). Memberships get separate URLs, not one shared login. Edit the already-logged-in / login state, SEO and domain. The members-area URL structure is different (like affiliate pages): a normal URL, a login URL and a secret signup URL. Templates typically put categories on the left and the lesson/video on the right. In the members editor the rail moves to the right — that is the classic editor. Two buttons: add a lesson section (a category, e.g. 'creating content') and add a lesson (e.g. 'hiring the dream team or doing it alone') assigned to that section; upload files at the lesson level, not the section. Gate a category by products from any funnel in the account — ClickFunnels is the validation hub. You can drip lessons by setting days between videos. You can also send people to sign up if a purchase validates. Monitor members and extra options under the Publishing tab. Next: affiliate pages, then other/special pages, then how pages become funnels.
+
+On screen
+- 01:11: Funnel steps with the Membership tab open and Member Access Templates (Simple Member Access, Simple Membership Access, Video Explainer Login, Gradient Member Access, Simple Flat Login, Narrow Photo BG Access).
+- 01:51: Editor of a 'Create Your Account' access page (logo, email, confirm password, CREATE YOUR ACCOUNT) with the Member Access settings rail (password, confirm, sign-up button, login, forgot password, etc.).
+- 04:21: Members-area lesson template: Your Logo, category nav, 'Example of Lesson Headline', a video player, helper text about adding lessons on the Funnel overview, and a Download MP4 / Download Worksheet link.
+- 07:02: Classic / Backpack-style editor with an Add New Lesson control while he covers drip and per-lesson styling.
+
+Do
+- Always ship both a members area and a Member Access login page; keep the access page simple (logo + clarity, no top video) for load speed, and set SEO plus the already-logged-in state.
+- Add lesson sections (categories) first, then add lessons into them and upload files at the lesson level. Gate a category by the ClickFunnels products that should unlock it. Drip by setting days between videos if you want one per day.
+- Use the three URLs — normal, login, and secret signup — in emails after purchase. Expect the classic (right-rail) editor in the members templates.
+
+Don't
+- Do not launch a members area without the access page (ClickFunnels will flag it, and login will not work), or try to share one URL across separate memberships.
+- Do not upload lesson files on the section/category, or get stuck because the members editor looks different — it is the classic editor with the rail on the right.
+
+Visual-only (not in the spoken transcript)
+- The six Member Access template names, the Create-Your-Account field list and right-hand settings, and the 'Example of Lesson Headline' lesson-page chrome (including Download MP4 / Worksheet) are only on screen.
+
+Spoken outline
+- 00:02: Members area + Member Access login, for an info product or to stop repeating client FAQs. He personally uses Kajabi for this course, but CF templates still work. Keep access simple (no top video); memberships are separate URLs.
+- 02:09: Members-area URLs differ (normal, login, secret signup), like affiliate pages. Typical layout: categories left, lesson/video right. After purchase, send them to log in. Classic editor = right-hand rail.
+- 04:48: Add a lesson section (category), then lessons under it; upload files at the lesson level. Gate a category by products from any funnel. Drip by days between videos. Both pages are required. Publishing tab to monitor members. Next: affiliate pages.
+
+Key frames
+- 00:21 (show)
+- 01:11 (show)
+- 01:15 (show)
+- 01:51 (show)
+- 01:55 (show)
+- 02:53 (show)
+- 03:05 (show)
+- 03:35 (show)
+- 03:51 (show)
+- 04:21 (show)
+- 04:30 (show)
+- 07:02 (show)

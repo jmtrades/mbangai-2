@@ -58,6 +58,14 @@ CORPORA = {
     "ads_library": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="course_library",
                            method_internal="Haynes paid course library (member access)", method_label="High-ticket ads method",
                            urls=["https://jeremy-haynes.mykajabi.com/library"]),
+    # Packed, watched lessons from the private Haynes course packs (read-only). Distinct source from the crawler
+    # library above: better 1x transcripts with timestamps. Cited by course, lesson number, title and timestamp
+    # (Junior, 29 Nov 2026). Author name stays in author/method_internal; student titles do not include it.
+    # Ingested by `python -m operator_ai.ingest_haynes` / scripts/ingest_haynes.sh, then shipped in the knowledge store.
+    "ads_packs": dict(author="Jeremy Haynes", licence_status=PUBLIC_UNLICENSED, source="course_packs",
+                      method_internal="Haynes packed course library (watched lessons, Junior's member access)",
+                      method_label="High-ticket ads method",
+                      urls=["https://jeremy-haynes.mykajabi.com/library"]),
     "ref_webinars": dict(author="Jason Fladlien", licence_status=PUBLIC_UNLICENSED, source="youtube",
                          method_internal="Fladlien webinar method", method_label="Webinar method",
                          urls=["https://www.youtube.com/channel/UCP6_pxA7BZ0h3vn39syGzAQ/videos"]),
@@ -126,8 +134,9 @@ CORPORA = {
                                 method_label="Direct-response method", layer="direct_response",
                                 urls=["https://rss.libsyn.com/shows/385907/destinations/3173804.xml", "https://magneticmarketing.com/sitemap.xml"]),
 }
-TOPNAMES = ("ref_sales_line", "ref_agency", "ref_scale", "ref_offers", "ref_funnels_story", "ref_direct_response", "ads_library")
+TOPNAMES = ("ref_sales_line", "ref_agency", "ref_scale", "ref_offers", "ref_funnels_story", "ref_direct_response", "ads_library", "ads_packs")
 LIBRARY = "ads_library"   # the paid high-ticket ads library: enrichment in answers, and also allowed to ground builders (mbang.ground)
+LIBRARY_CORPORA = (LIBRARY, "ads_packs")   # paid library + packed watched lessons; same enrichment layer and licence switch
 
 def enabled(licence_status, third_party=None):
     if licence_status == PENDING: return False
@@ -199,24 +208,45 @@ def active_ids():
     except (OSError, ValueError): return {}
 
 OWNER_ONLY = "owner_only"
+
+def _pack_post_ids():
+    """Post ids already covered by a packed watched lesson: the pack transcript supersedes the older crawler copy."""
+    posts = set()
+    act = active_ids().get("ads_packs", {})
+    for m in read_manifest("ads_packs"):
+        if m.get("status") == "ok" and m.get("post_id") and m["id"] in act:
+            posts.add(str(m["post_id"]))
+    return posts
+
+def _library_post_id(m):
+    pid = str(m.get("post_id") or m.get("lesson_id") or "")
+    if pid.isdigit():
+        return pid
+    hit = re.search(r"/posts/(\d+)", m.get("url") or "")
+    return hit.group(1) if hit else ""
+
 def list_documents(third_party=None, include_owner_only=False):
     """Promoted KB documents that are switched on. Each dict matches corpus.list_documents() plus the metadata fields.
     visibility=owner_only docs (e.g. the private 1-1 call notes) are NEVER returned here unless include_owner_only=True, which only
     the owner-only endpoint uses. So they are never in the student/coach index, retrieval, citations or /api/source."""
     docs = []; act = active_ids()
+    pack_posts = _pack_post_ids() if enabled(PUBLIC_UNLICENSED, third_party) else set()
     for cid, meta in CORPORA.items():
         if not enabled(meta["licence_status"], third_party): continue
         n = 0
         for m in read_manifest(cid):
             if m.get("status") != "ok" or m["id"] not in act.get(cid, {}): continue
             if m.get("visibility") == OWNER_ONLY and not include_owner_only: continue
+            # a packed lesson supersedes the crawler's text copy of the same Kajabi post (visual notes are kept: no post id)
+            if cid == LIBRARY and pack_posts and m.get("doc_type") in ("video", "lesson") and _library_post_id(m) in pack_posts: continue
             # pinned file: a promoted snapshot never changes under a running app, even when incremental ingest rewrites a doc
             p = read_root() / cid / (act[cid][m["id"]] or m["file"])
             if not p.exists(): continue
             n += 1
             third = is_third_party(meta["licence_status"])
             # Student-facing title: owner's own titles are fine (provider name is scrubbed anyway); third-party titles are replaced.
-            title = f"{meta['method_label']} · reference {n:03d}" if third else m.get("title", m["id"])
+            # ads_packs (cite_title): course, lesson number and title, no author name (Junior, 29 Nov 2026)
+            title = (m.get("title") or m["id"]) if (not third or cid == "ads_packs" or m.get("cite_title")) else f"{meta['method_label']} · reference {n:03d}"
             kind = "transcript" if meta["source"] == "youtube" and m.get("doc_type") != "show_notes" or m.get("doc_type") == "video" else "sop" if m.get("doc_type") == "sop" \
                 else "visual" if m.get("doc_type") == "visual" else "article"   # visual: the library's key-frame notes (visual_knowledge.py)
             docs.append(dict(doc_id=f"{cid}:{m['id']}", kind=kind,

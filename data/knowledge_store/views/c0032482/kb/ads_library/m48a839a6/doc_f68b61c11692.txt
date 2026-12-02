@@ -1,0 +1,16 @@
+Standard Events Allocation,
+Standard Event,Funnel
+View Content,Top Of Funnel (TOF)
+Add To Cart,
+Add To Wishlist,
+Click Button,Middle Of Funnel (MOF)
+Search,
+Subscribe,
+Contact,
+Download,
+Initiate Checkout,
+Add Payment Info,
+Place an Order,Bottom Of Funnel (BOF)
+Complete Payment,
+Complete Registration,
+Submit Form,

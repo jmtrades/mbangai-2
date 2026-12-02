@@ -1,0 +1,20 @@
+Lesson: When There Are Low Conversions
+Category: ads_manager
+Duration: 1.52 minutes
+
+Summary
+When conversions are low, find the funnel bottleneck first (traffic, CTR, conversions and drop-off at each step), then ask what the quickest needle-movers are at that step. Changing headlines on AdToks or on the site/funnel is his most common quick win; social proof or a colour test can also be the fix. Rinse and repeat until you hit the KPIs.
+
+On screen
+- Title card 'When There Are Low Conversions' on a black slide with the course's pink/teal corner marks.
+- Slide 'What Can Be Improved?': 'What are the quickest needle movers I can do to drive the most impact?' and 'For example, Changing out Headlines both on AdToks or Websites / Sales Funnels are one of the biggest needle movers. What can you do to convert more people at that step?'
+
+Do
+- Diagnose the step with the steepest drop-off before you change anything
+- Start with a fast operational fix (headline, social proof, colour test) and then rinse and repeat against your KPIs
+
+Key frames
+- 00:00 (do-not-show)
+- 00:20 (do-not-show)
+- 00:40 (do-not-show)
+- 01:20 (do-not-show)

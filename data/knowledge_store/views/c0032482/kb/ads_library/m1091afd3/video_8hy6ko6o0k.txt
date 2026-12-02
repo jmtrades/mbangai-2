@@ -1,0 +1,455 @@
+Okay. So just yesterday, Pasha had shared something in the inner circle that clearly all of us are very interested in, which is what used to be called Clogbot, then got changed to Motebot, and then now I think it's just called OpenClaw. Main mainly, everybody still refers to it as Clawbot to be clear. That's where it initially got popularized.
+
+It's essentially an open source. I don't even know if you wanna call it an LLM, but I guess just open source AI that sits on your local computer or whatever the **** *** host it on. And it's cool and different compared to most of the LLMs that have existed up to this point mainly due to the fact that it's got hardware access and admin level permissions on your actual device itself. So it can access files, access applications, access APIs, browser data.
+
+It's pretty sick. It's an Ingenetic AI that operates on your actual hardware, and clearly there's a whole bunch of us that are actively interested in this. So long story short, what I'm gonna do at this point, I made Pasha the cohost. We're recording this call.
+
+We'll throw it into the weekly group call library. Pasha's gonna go through essentially the technical setup and give some data on OpenCLaw. So, Pasha, I'll let you take it over from here. Perfect.
+
+Thank you. So I just wanna, like, start up. I didn't expect this to get as big as it got. I just kinda texted in the group chat, and my DM started flooding.
+
+Got, like, twenty, thirty people hitting me up. So I thought we just kinda do it all in one. I thought it would just kinda be more of a technical setup call, but I know a lot of people are in a lot of different situations and a lot of people just got their Mac minis. I've recorded I've taken the initiative.
+
+I've recorded some, like, modules that'll help everybody in the inner circle with. We'll just drop it in the chat, which will basically go through the setup, how we get things set up. It's gotten really easy now because you can effectively use Claude code to just plug it in and set it up so you don't need to go through the bugs. When I set it up on, like, the first day Claude Bot came out, it literally took me a full ******* weekend to figure anything out, pulling my hair out.
+
+I was reading the dev docs. It was a pain in the ass. I couldn't even talk to any chatty PT, Claude. Nobody knew what the **** Claude Bot was.
+
+So I just went really deep into it, and I started to accidentally stumble upon the capabilities of it. Just to give everybody a little bit of context, about a year and a half, two years ago, I started building AirClinic, which was an AI receptionist in dental offices. We had a we grew up to, like, a forty k a month dev team. Within four months, we were scaling pretty quickly, and I kinda saw the landscape of how AI was going, and I didn't wanna keep paying devs.
+
+I thought everything would just become easier and cheaper to build. So we shut down that project, and from there, kind of my theories and my hypothesis is with AI have just been coming true. I'm not an AI expert in any means. I'm just the guy in the same as you guys in the ******* group that's just geeking out over this ****.
+
+I just hate my ******* donkey employees, and I wanted to replace all of them. So ever since the last October mastermind, I've just been diving in deeper. So before I just jump in and, like, kinda wanted to keep this more of like an open dialogue and just have a conversation with everyone here. How many people have this set up currently and how many people don't?
+
+Just feel free to mute your mic, unmute your mic, like just jump in, just have, like, an open dialogue conversation with me. It'll be a lot easier. Bro, I'm gonna set it up, man. ASAP.
+
+You know, just got a bill. Obviously, passed, you helped me build it. Yeah. No. We're set up as well.
+
+So I would say, like, most of the call has it kinda set up. Is anyone using it for anything kinda crazy other than anything like email related, personal assistant tasks? Is anyone trying to automate their employees or just doing anything big with it yet? We had it replaced our billing VA.
+
+We pretty much got rid of that now. Okay. Nice. And then project management. Yeah. We're using big for project management, like, on top of all the offers we run.
+
+Yeah. You know, like, processes where I would have to step in and yell at, like, key players or remind them to do **** where, like, my my my body is doing all that right now. Got you. So for everyone that hasn't set it up yet, I won't walk through the setup just because you guys don't miss the mark and it's just gonna everyone's just gonna keep hitting me up.
+
+I'm gonna record a really easy way for you guys to set up with Cloud Code. So Cloud Code is Anthropics, one of their their models effectively just controls your terminal. You can just paste the website of OpenCLI into it and it'll go handle all the nonsense. So you don't have to go through all the pain.
+
+I had my friend Armin, Armin if you wanna just quickly unmute, he was recording for you guys just the setup and he was going through it. So we're just gonna make it as simple as possible for you guys to set everything up and get the ball rolling. Yeah. But in regards to what I'm doing, so I kind of stumbled upon the kind of use cases of AI a few weeks ago as an accident.
+
+As soon as Claude Cowork came out, I was kind of starting to geek out over it. I just texted it. I didn't even know people were using it for like desktop management, all nonsense. Usually on Twitter, if you go on it, most people are using it for ******* stupid things.
+
+Oh, I wanna, like, automate my inbox or, like, scheduling it. You know, these AI tools are meant to do so much more, and there's a lot more applicable use cases to do it. The first thing I texted my cloud coworker was to go build a lovable go do competitive analysis research in my niche, go build a landing page, optimize it for top conversion rate. I gave it access to like Jeremy's course materials that we had.
+
+It learned off Jeremy really quickly and it ******* one shotted everything. Then it went into my Facebook pixel. It pulled the proper pixel. I was watching it do it.
+
+It was really slow at the time, but it was pulling the pixel. It went into Lovable. It set up the pixel for me and then it went into my go high level and pulled my calendar API and just set everything up. One shot at, like, twelve in the morning.
+
+I was like, ****. This is insane. So that's when I started taking it seriously a few weeks ago. And from there, I've just like I don't tolerate anything at my company anymore.
+
+I think I can really automate as many people as possible. We're pretty like small company. I'm one of the smaller guys in the inner circle. We do a few hundred thousand per month, close to five hundred ks.
+
+We did last month. Join I joined, you know, I think October, November I joined in, kinda around there. Groups are ******* incredible, so anybody who's not in and I'd highly recommend it. It changed my life, but I need to get there.
+
+And I think a lot of the problems that I have is a lot of employee problems. So I've just been automating as much VA **** as possible, and it's just gone into this perpetual cycle loop of me going in deeper. So first thing that I've been doing is removing all VAs from my company. So anybody who's doing any task for fulfillment, to give you guys context, I run a pay per lead company.
+
+So we sell leads to home service companies, insurance, debt relief, all that ****. It's not super complex what we're doing and we don't have like crazy fulfillment managers on the back end. It's just a team full of VAs from the Philippines. We pay them pretty well.
+
+They're getting paid like three thousand per month each. We pay them commission, pretty high level individuals that we're working with, but still they're ******* VAs in the Philippines. Yeah, I can chat about the employee push but I just started automating it. So I started talking to my agent, I started giving it context on my air table, my high level.
+
+It started going through all my chats, learning about my clients and just started combining all these context loops together and building like this CEO manager role for me. And then from there I was like, can we just automate this? So it took a lot of back and forth and that's when I started dealing with a lot of the AI agent issues that a lot of people would deal with on this call where your AI just becomes ******* retarded. It goes brain dead.
+
+It doesn't work properly, and most people just end up using it for nonsense **** in general. Right now, what I'm doing is I have a Mac Studio. I have three Mac Minis set up, and I'm using two of the Mac Minis currently to sandbox environments of businesses that I'm building. So for example, what I look at is like is like, if I'm gonna automate all of my VAs, this thing needs to be ******* bulletproof.
+
+Right? If it's gonna be running my business for me, everything needs to be bulletproof as far as like having an external battery pack, having, you know, a Starlink in case my internet goes out, buying my computer its own cellular data plan, everything like this will be able to just automate things and like slowly add it over time. I know a lot of people have asked about Mac minis and like if there's a use and if we can host this local, like online and like through a VPS and stuff like that. But I just wanna house it and I don't wanna take any ******* risks.
+
+So I've just been doing it internally so we can sandbox the environments. And it's really gotten to the point where I'm just all my VAs are done. So today's payroll, nobody tell my ******* team, but I've been waiting. Three people are getting fired today.
+
+And then within the next two weeks, another three people will be fired on the back end, just making sure. If progress halts, then we'll just wait another few weeks, but it's gotten really insane to that point. Let me just quickly jump in the chat here. I'm gonna talk about the points of giving push on AI integration.
+
+When I did integrate into my Slack channels so right now, I have Cloudbot in my Slack in every single Slack channel, and not all my employees can speak to it directly. So the first thing that I did was automate their positions, but add that ability for them to text the agent and speak to them directly via Slack and help them out substantially. So all of our workflows have gotten faster and I now have no need for me to go into any Slack channels or anything to check anything. So project management, making sure end of days are filled out.
+
+All reporting is done. That's been done for a while. And now it's just monitoring my employees to make sure. So if anybody's dropping the loop, it's texting them.
+
+Why isn't this set up? What's going on here? Why is this happening? It's flagging things internally for me.
+
+And this is all part of the sandbox environment that I'm building because AI is only as good as like there's the nuances of you being able to be like, okay, we're going from point a to point b, right? But what happens in the middle of it that the human brain is thinking about? And that's the issue is a lot of people wanna quickly automate and quickly remove a lot of employees that I think is really important for people to take a step back and, like, chill and just think about this. I just think the tech is getting insane.
+
+I think what's going on in the future is that it's gonna be able to I'm training currently in AI to think like me, and then autonomously drop and run businesses for me. That's my goal here, is to launch like a telemedicine brand with it, take the pay per lead offer and drop more verticals, more industries, more niches, automate the ads running. So there's a lot of big moves in this space that are happening right now, and it's moving really, really quickly in the space because of how fast everything's moving in the agentic scene. So that's just a little bit of context here.
+
+I'll kinda keep it open dialogue now. So if anybody has any questions or they wanna go dive deeper into any use cases, we can. Yeah. Yeah.
+
+Real quick quick question, bro. Sorry. Dude, I have I have not been active in, like, the Telegram. I'm, like, so *******, like, lost.
+
+Where do I start with, like, building this **** out? Because I'm already looking at, like, the the history. I'm like, holy ****. This is badass.
+
+Yeah. Do you have a do you have a Mac Mini setup? I don't, bro. I don't.
+
+What do you use right now? Just a laptop? I have my MacBook. It's a MacBook Pro.
+
+Yeah. But, yeah, you you need, like, something like that, right, to be able to set this up? I mean, you could do it on your laptop. I ended up just ******* giving it.
+
+I wouldn't if I was you. I made sure I logged out of my Robinhood, my Coinbase, my Chase bank accounts, and like that, dude. I was really scared at the beginning and I was waking up at like five, six AM because I have security checkers and even Armin can speak on this. We chat about this like eight hours a day.
+
+So we've, like, we flagged people trying to get into our systems and hack us. This is a real possibility just because of how much access you're giving to it. But it becomes an opportunity to cost after about a while. So at that two week mark of me building this out, I'm like, it.
+
+I gave it full access. Right now the **** that I'm doing is I've given it like there's a company called ScreenPipe where you can terminally give it access to your computer and it's screenshotting your screen every like second and it's housing it and it's it's monitoring your clicks. It's monitoring your movements and I'm trying to figure out where my time is being spent that can be SOP ed and documented and automated and my ClodBot is reviewing everything at the end of the day and improving on itself. So it's a self improvement loop that we're building right now.
+
+So like a lot of people would be kind of scared and they wanna like, wait a little bit bro, I'm at this point bro, I don't wanna say it and knock on wood bro, but like it's an opportunity cost not to have it doing these things for me. I take a lot of security measures to try and you know not have things happen. I think about every day I at least spend twenty thirty minutes going on Twitter and just looking through things, reading out different stuff, listening to the founder of OpenClot talk about this. There's a lot of resources out there where people are helping each other out.
+
+Twitter is by far the best ******* space ever. Delete Instagram. Just go on Twitter. Optimize your ******* your your thread to be, you know, full with this ****.
+
+As Jeremy pointed out before, a lot of it is fear mongering, and there's a lot of nonsense in the space. And you do have to be really careful. What I do is I grab tweets and I throw it into my telegram chat with my OpenClaw, and I it it's knows to do security checks. Because what will happen is these ******* will come in.
+
+They'll be like, oh, like we've automated this, this, and that. You know, you're going through this very long tweet and it's like, paste this and give it to your open claw. And then it's it's like trying to trick your OpenClot to buy a cryptocurrency coin and rugging. Right?
+
+Or it's trying to get on your ******* computer and rug you. So there's just there's a lot of, like, these security issues that people have, and that's why I don't wanna do it in internally on my laptop and just have that happen. Because the worst case scenario right now for me is I get hacked and they get access to my CRMs and stuff. Yeah.
+
+I would I'm definitely gonna buy the the Mac mini for sure. So, like, just to point me in the right direction after this call, I saw that you have a group chat. I I'm guessing I just joined that up. Is there, like, a, like, a guide on, like, how to start building this out and stuff like that?
+
+Yeah. We'll drop one. Armen built one out, so he'll drop it in the chat. It'll go through, like Armen, what what did you build out, like, for the courses?
+
+Yeah. So just what's up, guys? I I set up a a module on my head. I actually set the bot up what all the files are, so user files, pretty much how to give your bot skills, how to set up recurring tasks, security scans.
+
+And then what me and Pasha did is we set up multi agent directories. Mac Studio I think someone in the chat asked why Mac Studio plus three minutei setup. Our main studio is managing the three minis. And so in the videos, I'll show how to SSH into it, which is basically giving your main computer access to bots and then just having it being able to completely handle computers on its own.
+
+And that's what we're doing. So yeah, have a little course built on that. It'll show all those videos in there. Yeah.
+
+We'll also break down, like, kinda what skills are. So there's skills for OpenCLaw if anybody's not familiar. So it's kinda like a bare bones AI that's really smart, but just as ******* retarded, and you have to teach it. It's kinda like what I think about is, like, going through, like, third grade mathematics and trying to graduate.
+
+The issue with open claw and why a lot of people have problems with it, it's very, very ******* frustrating. So from Saturday of last week till Tuesday of this week, all I was doing was fixing issues just because I went so deep. And if if you imagine like imagine you just come to United States like from a third world country and they throw you in like a master's degree, right? Like here it is.
+
+The first week you're cool. The second week you're cool. By week three, you're ******* like, dude, I can't keep up. Like these guys are running circles around me and everything's breaking.
+
+My grades are falling. The same thing that's happening with OpenClaw. So if you're not understanding how the how the tech is, running on the back end, I'm not saying we all need to go to San Francisco and ******* become Sam Altman, but just like a little bit of understanding how computer technology works. I don't even know what the **** terminal was before.
+
+I'd never even used it. So just going in deeper and understanding these will really put you at the edge on this technology over the other people because your ****** gonna break constantly. So like me even being able to help people out one on one is impossible because over a period of time, if I duplicate my computer and I just give my open call to everyone, by tomorrow half of your guys' **** will break. You won't even know how to use it.
+
+My ****** breaking every day, right? But I'm just getting better and better at it over time and just improving these flows. There's gonna be tools that are easier to use. I know Manus is building one.
+
+Probably every AI company is building one in general. I've just gone really deep in my OpenClaw. I'm sure there's gonna be better tools that are coming out in the future. In regards to people's questions on my Mac Studio, on my Mac Mini, I don't wanna be a poor ****, *** know, and just miss that opportunity cost.
+
+When I bought my Mac Minis, I didn't even know what I was gonna do with it and I didn't even turn it on for the first week and a half that I bought the Mac Minis until I figured out, okay, like I can start using it for sandboxing. They're like six, dollars seven hundred each. The worst case scenario is I don't end up using it and whatever. But I'm just sandboxing environments on it.
+
+You don't need to do it. It's quite overkill. I think having like one or two I think having a Mac Studio is really important. I tried to build a so what I'm doing right now with my CSM is I'm trying to automate all texts and all calls.
+
+It's very simple. So I'm building the voice language model on my computer and even my Mac Studio is running into limitations with its current GPU and my ability to really take it further and like really compete at very very high levels. But for the low level **** that like you know your Slackbot you know stuff like that automating you know VA tasks, definitely Mac minis like a base Mac mini with an M4 chip can handle all that stuff for you. I also do think computing cost is going to be going up.
+
+Know just imagine there's sixty people now in this open claw group, Jeremy just bought like ten. He's probably gonna buy another ten. I'm sure there's a bunch of other people in here that have bought a bunch. I have four myself.
+
+Armin has four. Cam has three. My brother has four. So it's just there's a lot of people yeah, bro.
+
+You have ten, dude. Like, I'm **** I gotta go to Apple after this, bro. You know? You know, I'm actually a little bit confused on that because I was speaking, extensively with my Claude bot, and it was saying there is no need to have any more.
+
+So I wanna like because it basically said that it's all done through Claude. It has nothing to do with the computing power. So, Cameron, I'll tell you what I how how I have mine set up, and and this was gonna actually something I was gonna bring up, Pasha. So, like, I think that, one, before I get into how mine are set up, a lot of people are, like, on x and ****.
+
+Like, oh, I'm gonna make a Polymarket bot. I'm gonna have a trade stocks. Like, you can do that. But, like, how I've used it over the last, like, month or, like, three weeks is to just, like, automate a lot of the **** that I was doing in the day to day or that I have, like, ten thousand dollar a month employees in the US doing.
+
+I'm like, bro, like, this guy's a ******* bonehead, but I need someone to do this. Right? So, like I have four set up right now. One is, like, strictly, like, doing, like, low lever tasks for me that that are, like, in the Slack.
+
+Right? Like, so he goes through all my sales team's EOD reports, all the marketing reports, all the metrics, and says, hey. Like, you know, these three ad sets are ******* cooked. Like, you need to cut spend to this.
+
+Right? Like, that's something I paid. You a buyer to do. They're usually nearly as good.
+
+And then I have one that is running our like, we we run a ton of telehealth stuff. I'm not trusting you with, like, **** that's, like, actual GLP ones because there's a ton of compliance and you'll you'll get ****** by the FDA. But, like, it's running its own brand, and I had that completely separated. Right?
+
+So, like, I don't want the low lever guy doing all my, like, offer info **** to be also running my peptide brand because then **** gets crossed or emailing the wrong people. Again, it's it's still very, like, new technology. So I've kinda segmented, like, high level task into little funnels or, like, little silos of **** that I wanted to do. So that that's why I have multiple, and then I have the studio set up running two main comp like, midis for for more high level stuff within my info product offer.
+
+Piggyback off that, you know, just, like, that that's how I'm thinking about it too. And I'll I'll just add, guys, at the end of the day, this is ******* computers, and we're living in the real life. You know? You have all these employees that you're dealing with, and you have a ton of payroll.
+
+Like for me, automating six VAs is ten to fifteen k biweekly in payroll. ****** gonna go wrong, **** ******* turns off, power goes out, right? Your computer bugs out. I don't wanna have to deal with that if I'm actually gonna be firing this many people.
+
+That's why I have the external battery pack. I'm gonna get a Starlink. I'm gonna get its own cellular thing. I have ether ethernet connected and backup on Wi Fi.
+
+Over time, if this is really gonna take over my business and I'm gonna be left with, a few employees, a handful of employees, bro, this thing needs to be as secure as possible. If one computer goes down and it's running everything and I'm in ******* I'm in another country traveling, I'm ******. Right? And there's things you can do.
+
+You can download Tailscale. It's really easy to have your Mac studio or, like, your main, like, CEO Mac managing the rest. It's so simple. All it takes is five minutes for me now.
+
+I plug a computer in, I turn it on, I go to remote sharing, I turn all the settings on in my computer and I'll share the video on this on that setup as well. I set it up with Tailscale, I just send it to my Mac studio and tell it to set it up and handle it, and then it's now an employee. So it's very, very simple to do, and it's really more for a peace of mind on my perspective as of this moment. But, Cam, to also mention your point there in regards to, like, your your Claude bot telling you that it doesn't need anything else.
+
+I found it telling me **** too, and then I go deeper and it's just pushing back on it. At the end of the day, this tech is crazy, but it's not perfect as Jeremy was saying, and it's not like it's not there right now where it's taking over the world, everyone's ******, you're all screwed, but we wanna be ahead of it as a group and we wanna be in front of everything. And you guys are putting yourself at crazy edge right now doing this technology and getting involved, learning it for what's coming in the future. Yeah.
+
+And to be clear, I've got three. I'm just like, you can make separate agents on the same account, And the the computing power of one can handle a lot. Like, it can handle ridiculous amount of ****. You say more of, like, I'm gonna have some backups just in case **** goes sideways in the event this is gonna be something that's gonna replace It's the same as ******* key man risk.
+
+You don't want you don't want one CSM like you've been ****** over. Yeah. Key mini risk is what we're calling it now. Like, I wouldn't want one ******* sales rep, you know, and he leaves and I'm ******.
+
+Right? Or the same situation with the CSM, right? I wanna decrease my risk as much as possible and make sure I'm as safe as possible. Even if I need to held another Mac mini at my mom's house or my brother's house or whatever.
+
+I'm I now can manage my brother's Mac mini. I'm in Toronto. He's in LA. You know, I have him set up on tail scale.
+
+So, like, I'm just I'm just managing this risk right now and I'm sure there's going to be tech coming out of the next seven days that will just on all of this stuff and like change the whole game altogether But I'm just trying to get involved in it and get proactive and get in front of it. It's really not a substantial investment for anybody in this group. I'm sure everybody can afford at least ten of these really comfortably. I know, obviously, this is all very new and the security you know, it's all happening very fast.
+
+But the security things you talked about, will you have modules that cover that? Obviously, it's super powerful. Nobody wants their **** broken, like, day one. Yeah.
+
+Yeah. I'll I'll give a little bit of touch point on that. Like I said before, I know a lot of people have joined since. I'm not a I'm not a complete I'm not an expert in this space.
+
+I've just been doing this. Like, I'm sleeping five to six hours a night just trying to get involved with it as much as possible. I think I'm just ahead of some people in this ******* group right now and taking it more seriously. In regards to security risk, so when I was building Air Clinic, which was by AI receptionist dentistry, we were the first ones in the space building it.
+
+So it was a lot of dev costs, there was a lot of **** that was going on. And we partnered with our CTO. His name's Reza. He has a degree in AI and built a lot of different **** in this space.
+
+He's gotten offers from Meta in Germany and stuff like that. Just not a super money hungry guy in general. Just likes to work with cool people. Really crazy geek.
+
+So I work with him directly with all these issues and like security stuff. He helps me out. We fix these issues together, but we try and fix it as much as possible and like I think we're pretty secure right now, but again like you just want to take those precautionary risks, That's why you get the extra Mac Mini, you don't put it on your laptop just in case things do happen, But you know if anybody's interested I can like plug you guys in with my CTO and like we can have a conversation if like whatever something makes sense. If somebody's interested in having that conversation further just shoot me a text because there will be like ongoing need.
+
+I'm sure a lot of people are just gonna continue to hit me up as these as you guys set it up, as you progress, you know, Cam hit me up, like, a few days ago. Like, it's probably hit me up, like, four times. Like, yo, is my ******* agent retarded? Right?
+
+Just it it'll, like you know, Cam, like, can you talk about, like, a little bit of, like, when you first set it up, it's, like, crazy. Then the next day it breaks, you know, then you fix it. Honestly, like, I think once you get past, like, day ****. Am I muted now?
+
+I think once you get past day one, it gets a lot easier. A lot like, so much easier. When I first went into this ****, was like, what the **** is a terminal? I've never heard of that before.
+
+And, like, you just work with Claude Claude coworker and you tell it, like, give me the idiot steps of how to plug this thing in. And then you get it connected to everything. You get it connected to Slack. Get it connected to your API, to your Grain or your Fathom, and you have it going through loops of auditing your calls and giving you feedback autonomously.
+
+I think after, like, two days of, like, focusing four or five hours a day on it, it got so much easier. And then it's just limited to the confinement of the ideas you can feed it. Yeah. But at that day fourteen mark, you know, I feel like everybody that I've talked to that hits that fourteen day mark, just because if you think about it as like a cobweb, right?
+
+And you don't build it correctly or like you just throw yourself into a master's degree and you have no elementary school like knowledge or even high school. It's just gonna start breaking more on you and that's why this week it took me four days to go back and fix it. I was pulling my hair out every night. It was like eighteen hour workdays, no sleep.
+
+I was so pissed off. Abusing the Daffinol like crazy until I was like, yo, this is this is not working what I'm doing. I need to go back and just start figuring out exactly what this technology is, why it's happening. I think the coolest thing that the most important thing that I did was actually when I built it, I started looking into the dev docs that OpenCLOB provides and just understanding like, okay, it's simpler than people are making it out to be.
+
+Okay, it's complex here. Where things are breaking, here's what it can't do. I feel like people forget and they think it should be doing everything. It's also supposed to be utilizing other agent tools.
+
+So I plugged Manus in a few days ago, and it's now also using Manus's AI agentic browser too for it. So we're we're combining different AI tools and housing it in one environment. The coolest thing is that you're pulling everything in one ecosystem, kinda like you do with the CRM. You don't want everything housed in different environments and you're just plugging everything in.
+
+So you're giving it as much API access as possible. Emails. Right? All this ****. And just to touch upon Ryan's question here in regards to my VAs.
+
+Bro, whatever you think any Filipino VA or anything overseas is done. Like, it's super done. It's all over. They're I was I was having a Zoom meeting with Cam the other day and his his personal assistant will listen to all the Fathom recording and he's like, yeah, she's gone, bro.
+
+She's fired. And he like, she texted she texted him the next day. Hey, Cam. Like, I just wanted to ask you about Claude Bot.
+
+Like, are you replacing me? So, it it's unfortunate but it, bro. Like, it just is what it more productive the last forty eight hours. I know.
+
+They pick up. Once they start seeing AIs coming for them, they start working ******* harder. That's for sure. Yeah.
+
+That that's one thing too. I think I brought up, Pasha, is like your employees, like, a lot of your low level employees are gonna start freaking out, and there's gonna be pushback. Because, like, I mean, I've replaced two guys and and really not low level. I mean, I'm in Miami, so my my payroll is a little bit higher, but I probably replaced twenty three, twenty four thousand dollars a month in payroll for just like not even my bot just outperforms them.
+
+Makes better decisions. It's faster. And how I see it, like, depending on what you were talking to, it's it's kinda like a Jarvis. Like, what you would think about Ironman.
+
+It's your little *******, like, you, and you can train it and you can teach it to be like you. And as an entrepreneur, my largest struggle over the last decade is, ****, I wish I had ten more Dawson Gants, and now I do. And it can think like you, and another thing is like, I push back when it says, hey, this is a solution. I say, okay, like, explain why you're choosing this route.
+
+And sometimes it'll say, oh, you know what? We should go this direction. It's a little bit smarter. So also you need to push back a little bit like you would any employee.
+
+But, like, I mean, this is single handedly the scariest and most, like, enthralling thing I've ever had. And, like, you know, we've done a lot of really cool **** in the last two like, eight to ten years, but, like, this is scary as **** and, like, really exciting at the same time. Yeah. I don't think there's ever ever been a point in history where you can just start firing ******* employees.
+
+Like, I want everyone just to understand. He's just saved twenty three thousand dollars in payroll. I don't even think this has been out for a full month. I think it's two weeks.
+
+My buddy went on vacation last week, and I saw him yesterday for the first time. And I was like, yo, I don't even know where to start of what happened in the last week. It feels like I've lived ten years and I don't even know what to say it's over like you're you're too far back just start figuring it out from scratch you know. Question can you can you go a little bit more specific?
+
+So I know well, you you installed this, what, a week and a half ago. Right? The day opens the day Claude bought release. So whatever day that was.
+
+So when it got released, it was four point five. Right? Then it got upgraded to four point six. Do you know if that's automatically updated or everyone needs to update that?
+
+No. It's on the Sorry? Anyone that anyone that sets up now, it's automatically gonna be on four point six as long as But then you have token optimization issues. Like, you can't just use four point six.
+
+I had an issue on Monday where it was just ******* ****** me, and it was charging me, like, fifty bucks every, like, twenty minutes. So I ended up spending, like, a thousand dollars that day literally just to figure out how to fix that issue. I know, Dustin, I was kinda helping you out a little bit yesterday with, like, the API thing. So did you get it did you get it solved where you got it fixed and switched over?
+
+Yep. And and and, literally, I ******* had my club my my bot tell me how to do it. Like, we were Very simple. And I was like, yo.
+
+I'm gonna disappear for thirty seconds. Click this button. We did it, and bang. Done. So And it's as simple as that, but those things will cost you that extra money in having that optimization.
+
+So I have one agent that is on Opus four point six at this current moment, and then everything else is you know either on Sonnet, either on Haiku. I don't really use Haiku that much. I use Kimi. There's a new model mini max two point five that just came out that's like on par ish with Opus four point five.
+
+But, again, a lot of this **** on ******* Twitter is, like, fear mongering nonsense too. Right? I saw, like, just this morning, like, Polymarket was released, you know, that five minute I don't know if everybody saw, like, there's a five minute, like, Bitcoin thing. Yeah.
+
+And everyone's like, my Twitter is full of how I made a million dollars in ******* twenty four hours and all this ****. I'm like, alright, bro. So there's a lot of made a **** ton of money. Just use it to what you're good at.
+
+You don't need to be a polymarket expert. And that's where you win. It's not where like, I got distracted last week where I was like, yo, I'm gonna build all these ******* businesses, and this is what it's gonna do. And I'm like, where you win and where you have the competitive edge over everyone else is your domain expertise and building on top of what you're doing right now to help you out further.
+
+Everybody here is gonna get distracted building other businesses. I'm doing it, you know. Shardashin is doing it, but I think the first things first is making sure that you're optimizing your business and what you're doing as much as possible. So right now, like for the last three days, I've been literally shutting my computer off and trying to see, like, all the issues that will come in on my business through the day, And it's been pretty chill now, so the Cloudbot is handling everything.
+
+Yeah. I'll give some perspective on my installation. Pasha helped me out. Pasha actually brought this to me right when it came out, and, I went ahead and got my Mac Mac Mini.
+
+And at the time, was much harder to install. I'm I'm glad that Pasha made a module, but I'll speak on some of the hurdles that I went through. So you guys are gonna probably feel the same way. So so the Cloudbot has a memory issue.
+
+So at the beginning you gotta be very on top of it. What's gonna happen is that you're gonna think that it's working. So it'll do like a whole funnel for uploading an ad for example. Right?
+
+But then the next time you go do it or if you wanted to tweak it, it says that it's doing it. Right? It'll give the check boxes and the protocols and processes, but it'll make errors. So one big important prompt is to make sure that you talk to it about memory and having foundational rules of not forgetting.
+
+So basically one foundational rule could be if you face an obstacle, you have to overcome it yourself. Not having the user or the human help you out. So that's one thing I was personally facing. And at the beginning, like I was saying, it's it, it seems like it's working perfectly, but it's not.
+
+So you gotta be really on top of it. Another thing I would recommend is do one thing at a time, because it's so powerful, like, okay, like I can do a lot, but, it does have a memory issue and a processing issue, and that's why a lot of people were getting MacBooks and separating the bots. So, those are some of my feedbacks on this. Yeah.
+
+And a lot of this is manageable and fixed. I'll I'll speak on, like, the crazy I know, like, a lot of people will be like, what's the craziest use case? I still think the VAs are the craziest one. Just saving that amount of payroll has paid everything what I've paid for the Mac Studio and the Mac Minis and all my setup combined for the first two weeks.
+
+But the craziest thing I did was some of the tools that my company uses to operate doesn't have public API keys, and I've been going back and forth with the ******* CEO for literally I mean, how long? Like, nine months? Like, ten months? Seven, eight months.
+
+Yeah. Yeah. Like, he wants us to pay. He's, like, bullshitting. It's just it's just pissing me the **** ***.
+
+And my my smarter con like, my my bot basically just hacked into it within I think it took two hours to do it. Cracked by the firewall and literally ******* figured out what it needed to do on its own. Yeah. It it just kinda cracked into it and figured out.
+
+If anyone's more interested on that privately, I'll DM you. I don't wanna speak on too much of that in a recorded call here just because of liability issues. I'm sure everyone kinda understands that, but I can send some documentation over. And then I just started doing it for other ****.
+
+So you gotta be really careful. There's a lot of, like, hacks. There's a lot of ****, like security issues. If I probably, if I really wanted to, I can start hacking into firewalls on on different people's stuff.
+
+And even my agent was telling me to be aware of other cloud bots and, like, you know, you know, what they're going through. So it's a lot of scary stuff in this space that I'm trying to navigate and figure out what's going on, what's happening. And the opportunity cost there again is like, if I'm not giving it full access to everything and it's not monitoring my screen for like three days, I had it. I have a mic here and I had it listening to me twenty fourseven and when I would say something I would like about the ClockBot, I would leave the room.
+
+I shut that off for now just because that was excessive, and I was kind of scared what it was doing there. But, man, it's just moving very, very fast. So there's there's tons of things that are happening at this moment here. Yeah.
+
+I think to touch touch up on that, it's really just like a creativity game at this point. It's like, how how much can you delegate to this bot? How creative can you be, and how well can you set this up? And I think the people that are gonna win is the ones that can leverage that creativity and use it to their advantage.
+
+Like for me, myself, I have like six bots set up just for my personal life. One of like the most random ones that I have is like one that's trained on pretty much everything I do on a day to day basis. What I eat, like supplements I take, food, workouts, sets, and how much my strength is going up over time. And then I hook that up to an Airtable or a super base, and it pretty much logs in within the Airtable every time I tell it.
+
+So it's like an infinite memory that it can always check whenever it needs to. It's not going to lose any context ever. I can ask you questions over the last week or the last couple of weeks of how am I doing? Am I on track to hit my goals?
+
+And it'll tell me what to improve on, where I'm slacking. Random example of how it can help you in your personal life. Whereas before doing something like that, you just really couldn't do it. It's not as easy as just opening Telegram mid gym and sending a voicemail of everything you did.
+
+Yeah. It really does become a creativity issue. Ryan, to answer your question here really quickly regarding the ads, yeah, we are. We built an app.
+
+So it's, like, called an app in Meta. So if you go to developers and you build an app, if you just tell your your AI to go on Meta and, like, start trying to click buttons and ****, this is why, like, you have to, like, read into this stuff. My buddy got his ad account banned just because Meta doesn't like bots going on your stuff. But if you go get it approved first, you have no problem.
+
+So first thing first we're doing is like teaching it data, automating the reporting, UTM tracking, right? Syncing it up with GoHighLevel. So now we have all that stuff synced up. We're getting daily reports in.
+
+My media buyer, all she does all day, it shouldn't even bother me anymore. We have a Slack channel with the Cloudbot. It knows everything about everything and she just talks to it. If she needs to build like I saw her yesterday, she's like, go build a lovable landing page with this, this and that.
+
+And it just ******* did it. It sent it back to her, connected it with the pixel. So just stuff like that is being automated. I don't wanna take it too fast, too quick where I'm like, run my ads, figure it the **** out, do it.
+
+Just one step at a time figuring out the issues and trying to solve it before it does too much and it ***** things over because at the end of the day, it's only as good as you're training it out to be and it's only as good as how creative you are and what you're understanding you can do with the flow process of it. I urge everyone to push this thing as much as possible. Have you used it to have you used it to analyze out of town data and, like, report back what accounts are Of course. Above KPI?
+
+Very simple. That's the simplest ****. You can actually even hook it up. Like, same thing if you have an app set up.
+
+I'll have something like this too, where every thirty minutes, I have, like, a recurring task. Just check all the ads. And then, again, in, Narrative table, it tracks all of this. It'll track every single metric that there is and then just pretty much tell you, like, what the problem is that should be solved at the current moment.
+
+There there's a lot that you can do with, like, the whole reporting is ******* done. Anything reporting that you think and analyzing data is over. You have to think about, I'm automating humans that are pressing buttons out and thinking through critical things. Right now, our next step is automating our CSM.
+
+I actually think it's gonna be easier for me to help my sales rep and automate his role. Our offer is really ******* stupidly easy. It's just a dollar sign up. So it's not like a super big piff that I know a lot of you guys are doing or big stuff like that.
+
+That's still a long ways away. But if you make your offer as stupid as possible, it just becomes a conversational flow. And as long as your AI is doing conversational flows, like, I'll share something in the chat here. Nvidia dropped a a new language model.
+
+I don't know if anybody saw it, Dustin. Did you see that one? When did they drop it? It's like Which one?
+
+Three weeks ago. Maybe. Bro. Yeah. It's ******* I'm sure I've seen it. Look. I ******* you know?
+
+So I'll just I'll just share my screen quickly here. Zero lag. Second. Oh, I've never really used Zoom, but I'll drop it in the chat.
+
+I gotta like quit and restart it just for screen recording on this, but I'll drop it in chat here if everybody wants to just go and listen to this. So this is what I was building on my Mac studio, just because it's not out yet. So it's just open source right now. It's not perfect.
+
+I need a better GPU to be able to do these things, but this is like how far it is in advance. Like, none of you guys would be able to tell. If I had this call you and it pretended and had like an Indian accent on, you would just think you're being scammed like by like some air duct cleaning service there. How much Peter asked, how much do you save using Claude versus VAs?
+
+Well, my six of my VAs are about ten to fifteen k biweekly in payroll, so that's how much. Did you say you can automate this with the go high level? And so essentially, I close I have never done a sales call. My team has never done a sales call.
+
+We're doing roughly about I think last year, did twelve million profit, and we've never done a sales call. Everything is by check. And so I have about eighty thousand total conversations that have happened in last twelve months and about six thousand buyers from that eighty thousand and three thousand a product. So what I was thinking of is I wanted to go through every single chat, see the people who have bought, what are the languages that they're using, and then pretty much automate the whole sales team Yeah.
+
+Or essentially start with the, you know Well, is it just conversations that are happening? Like, me and you just testing? Bro, like, I could I could do that for you within the next five hours. Yep.
+
+Very easy. And and the cool thing for me with go high level and thing that was frustrating, I just get really ******* frustrated, you know? It's like, how how are you making this mistake over and over again? And so, like, I was like, okay.
+
+First things first, I'm just going to help my CSMs out. And I'm just going to draft up responses, right? So it's going to go into go high level anytime somebody pings a new message in our channel, it'll go in, it'll go through all the logs, it'll listen to all the calls, it'll create, it'll have a full understanding, it'll draft their response based on how critical it is, it'll tag it in our Slack channel, and if my CSM doesn't respond, it texts him that he's gonna come to his house if he doesn't ******* respond, you know, like ASAP. So I'm sandboxing with that and, like, testing that where I'm, like, client drafting it and then he approves it and he just copy and paste it out.
+
+And then within the next few weeks, once I get that more data, that's when I'm just gonna press the button and make it fully autonomous. It's as simple as it me just telling you to go do it then and making sure that it's texting it out there. Do you reckon that it'll be able to go through the whole every single ******* chat, eighty thousand chats if we because we have tags for everything. These are the buyers.
+
+These are the people that were like You have the house hundred percent, bro. If you have the data there, it just becomes a token optimization issue. Right? If you go do that with four point six, you're gonna run out of credits pretty quickly.
+
+Right? Text me after on Telegram. I'll I'll show you a little bit more on like what we're doing there specifically for that use case. I'll help you up on that.
+
+But yeah, dude, definitely. Hundred percent. Appreciate you. Don't have to touch up on that. The cool thing with the Go high level is that every time it it actually reads, like, a user's conversation context, it'll save a profile for them.
+
+So the next time that it wants to text that person, it can just get the difference of the context. Like if there's any new messages, it doesn't need to read the whole thing top to bottom again. And over time, you'll have like a database of all your clients. Wow.
+
+Insane. Yeah, so everyone's business is gonna be very but like if you if you think it can't do something, unmute your mic and have a conversation with me about it like for the first week, Armen like with pushing back like can't do this, can't do that and I'm like, bro, just shut the up and just do it and push back on it And like, it is a painful process as everything is. I know it sounds really simple and really stupidly easy, but this is the most I've worked ever in my entire life in such a condensed period of time with the most frustrating **** that I've dealt with. But on the other side of it, it's not dealing with ******* donkeys anymore, and removing all that **** altogether.
+
+So I think it's worth it. And I think you just have to push back on it. I think the thought process needs to change from everyone. I push back on everyone here.
+
+Don't think can it do this? Just try as much as possible. You'll hit the limitations, right? Like what I hit.
+
+The issue was the API key, right? And then I'm like, yo, what the **** can we do? And then it just figured it out and did it. Right?
+
+And it broke into it and it just made its own version of that where we now kind of are in the firewall and are monitoring what we need to do for our specific use case. But in in my wildest imagination dream, I didn't think I'd be able to do any of that. And I'll go into what you asked me a little bit. So, like, again, I think it's really important not to get, like, shiny object syndrome in this situation.
+
+Right? Like, because I I know I mentioned I have one running an offer. That's just because, like, I my girlfriend went to Egypt for ******* fourteen days. I'm really bored, and I'm working, like, all the time.
+
+So we I have an e comm background, like, stuffs background, neutral stuff. So I basically told her, I said, hey. And, again, it's using me. It's working with me.
+
+It's not doing this fully autonomously. But I said, hey. I wanna launch, you know, GLPs are super, super popular right now. Retrutide is a really big peptide that everybody's taking.
+
+They have a protein deficiency, right, because you're not eating enough. So I wanna launch, a protein supplement brand to market to people that are already on GLP ones, **** like that, to, you know, take more protein to fix the deficiency. Right? So it went it called or sorry.
+
+It called email fifteen different suppliers, booked calls on my calendars with those suppliers with my, like, criteria, which is my, like, minimum order quantity, the shipping, the brands they carry, the flavors they carry, etcetera, etcetera. It built a landing page. It was probably better than most of my website guys to build even when they're using, like, cursor lovable. It set up checkout.
+
+It set up with our payment processor. I already told them who we use, so we emailed them. And then we picked two suppliers that would drop ship just to test this. It made AI video ads that were kind of dog ****, but then it made statics.
+
+And for like our metrics, why I think it's profitable, we're acquiring a customer on about a hundred and seven dollar AOV, which means average order volume or or value. So about a hundred and seven dollars, we're acquiring them for, like, eighteen to twenty six, and then our cost of goods is, like, another fifteen to twenty dollars with shipping. So we're making like a fifty percent margin on that. Now, I gave him like a five hundred dollar budget a day.
+
+So we haven't scaled it, but we we built that out in like five days. So we we launched ads two days ago and he's spending five hundred bucks a day profitably. And yeah, mean, like, obviously, I use my knowledge from the Neutra and the subspace to build it out, but he did a lot of the heavy heavy work, the heavy lifting or it. I don't know what you guys call these things, but he did a lot of heavy lifting and all the suppliers I spoke with thought that it was my assistant.
+
+They're like, oh, yeah. Like, Orion was super helpful. Like, he asked a lot of good questions. This is the easiest meeting we've taken.
+
+He negotiated with three PL for me, you know, for in the future when we wanna, like, buy in bulk. So that's how I've done it. But, again, I think it's really important to say don't get shiny object syndrome and say, hey, bot. Print cash because, like, that's not gonna work.
+
+But if you have a an expertise or or skill set, it can multiply. Like, that would take my team from like ideation to like launching a brand, it would take three weeks. Like on our products, have a thirty day launch protocol and it would take my team three weeks and it took him like three and a half days. So that's what I'm using it for.
+
+It was just like as a an experiment. One hundred percent, bro. You're you're killing it there. Like, for for my brother, like, what we're doing right now with him is, like, I'm mainly handling all the business stuff here and he's, trying to create a trading bot, Polymarket, you know, all that ****.
+
+It's so much like it there's a lot of domain expertise that's needed there and like we're partnering with different people that are like getting one hundred to like you know sixty to eighty percent year over year returns and trying to learn off them and how their research flow is going. A lot of people will look at the poly market and be like yo I'm trying to you know take advantage of like the weather stuff or like this bitcoin and that's what everybody's kind of doing and I think it's just doing what you are doing now at such a better degree and so much more efficiently. And if you can do that and you can think through it like that, that's where you get the most value of technology like this.
+
+I don't know if I missed any questions or I just like everybody can just kind of fire it at me if they have any questions there for this. How many of these minis do you actually need? So you just answered Nick's question. You're saying he asked like, hey, different types of businesses.
+
+You're saying, hey, one can handle it. When do you start to be like, hey, I'm gonna need another I'm gonna need another and another and another. It's a good question. When do I need another?
+
+When you feel like your your your agent is at that point where you're gonna start sandboxing environments and, like, really starting to automate, like, positions, I would feel like that's when you bring in other Mac minis. But, again, there's, like, new tech that's just coming out all the time. Like, me and Armin stumbled upon a company called Orgo. Armin, do wanna just touch up on Orgo here?
+
+Yeah. It pretty much just gives, like, each one of your so your bots can spawn sub agents to do the work for you. So they're actually delegating their own work. Sometimes the bot doesn't even do itself.
+
+And so what Orgo does is it gives each bot its own computer screen that you can visually look at and you can watch sub agents doing work on computer screens. It's kind of cool visually just to watch it do. Yeah, it's crazy. It's ******.
+
+But yeah, space is changing every single day. There's a new platform that we stumble upon every day and then we just go down a rabbit hole for a couple hours until we find the next one. It's it's ******* retarded. But Yeah.
+
+Just start with one. Like, I just bought them just in case. Like, I'm thinking about I want a robot, not because I know what I'm gonna do with it, just because eventually, like, if if Tesla's changing their manufacturing factories, you know, from these cars and they're gonna be pushing out these robots at at such a fast rate now, they're trying to do one to one with the amount of humans on planet Earth. I think it'd be ******* sick to have it and just start getting exposed to the technology.
+
+Like, last week, I had my bot while I was sleeping just go in, understand the tech, build it out, code himself out, you know, just for when we do get one eventually. Right? I'm sure by ******* June, I'm gonna have a robot in my house. I have no doubt in my mind.
+
+Just doing all the **** that my maid does. Won't need a I hopefully, I won't need a life manager cleaning my ****, folding my clothes, you know, maybe picking up food. Who the **** knows how fast these things are gonna be be changing and, like, how how it how it's gonna be adopting moving forward? Also, you should choose be Telegram, not WhatsApp.
+
+Yeah. We use Telegram too. Yeah. Use Telegram and then integrate it with Slack after or Discord after.
+
+You'll start to understand why after you do that, but Telegram's native bot father is really, really good, and it's, like, optimized for stuff like this. Building out agents When you do it through Slack, if you want faster responses, make make your bot an app. So you go through, you give it all the access and the permissions. Don't just, like, make an email for your bot and then put them in your Slacks.
+
+Like, you have to make it as an app because then he can refresh, respond, and do a lot of things much quicker. I ran into that. I had him as just like a normal user, and it was taking, like, two, three minutes for responses. Now it's down to, like, milliseconds.
+
+And my team's using it too. So, like, they'll have an objection like, hey. Orion is what I named it. You know, how can I give this person, like, evidence, right, for one of our info products?
+
+And it sends links like, I'm live on the call. They're asking him questions to provide, you know, proof points or concepts to their their their consumers, their prospects. So it's pretty cool. Yeah.
+
+I'm sure everyone knows the guy. His name is Chris in the group. He he owns the company Simple Talk. I remember, like, six months ago or something like that, he was talking about how, like, his his sales team is posting on Instagram, how his sales team has this AI agent in his Slack that like they can handle objections live on the call.
+
+So like if it's a very technical product that's being sold like an AI you know caller or dialer, I mean I thought that was the coolest thing right five six months ago. That is like a three minute, like it's like a twenty minute project for me now. It's like one voice memo that I'm sending. I don't even type I just use whisper flow.
+
+So it's just like that right that it's like, yo, this was so insane five months ago. It's such a norm and a basic now that's being built. So it's like how creative can you be and how much can you push it is really the capabilities of what your agent is going be doing versus mine. Daniel, what are you what are you referring to?
+
+Which one is what? For the sales calls? He just built one natively in Slack, but I'm just saying like my Cloudbot will now that it has all context of all of our clients, knows, you know, it has billing. Like for example, like one of the cool things I did was like, I don't give my sales team access to our our payment processors.
+
+And so he would text me, okay, like bill this guy five hundred bucks or bill this guy a thousand bucks, know, outstanding balances that we just needed to pick up and like that was in front of my computer or whatever I do it for him or sometimes I'd miss a message if I was in deep flow and like, you know, you're just going back and forth and now he can just text directly in Slack and it'll bill on my WAP's API or on my Stripe. Big big thing guys, don't ******* throw your API keys in Telegram. I know a lot of you guys will probably do that. Ask your bot when you're doing this how to set it up in your terminal in case anything does ever happen.
+
+It's not just has I do still do it in my Telegram too, but just API keys that I don't really care about, like free Gemini ****, you know, stuff like that. But anything that's, like, important like a Stripe API key or a WAP or, like, full access to everything in Slack, I'll throw it into the terminal directly. And it's very simple. I know it sounds complex, but it's just ask ChatGPT or ask your bot how to do it, and they'll just tell you how to do it.
+
+Is there an AI that does that for lifetime reps like Fathom but in real time? I'm sure you can. I do my calls on go high level, so I can't unless I have like an agent. But I'm I'm honestly sure I can even do this myself.
+
+A hundred percent. Yeah. There's Yeah. I think you just put some sort of recorder in there that that's actually listening.
+
+My for for what I build, Daniel, I just have, like, my my bots in the sales team, and they'll ask questions or, like, if they want, like, quick facts. You know? Like, I mean, anything literally you can get, and then he reviews or it reviews all my fathoms on a daily basis, compares it to my EODs and tells me, you know, like, Matt got ****** today. He got no good leads.
+
+We need to look at that. Or was it, you know, just kind of a bad day in general, etcetera, etcetera? Or, hey, the team's getting a **** ton of objections on this one one talking point. We should make ads about this.
+
+We should make retargeting ads about this so that they you know, the consumer feels talk to. So we do stuff like that. A lot of these other side programs are mentioned. Like, obviously, ClawdBot is part of this open claw thing, Orgo, and a tail kale, whatever.
+
+Are these things that'll be covered in maybe some future modules or some things we'll discuss like, hey, these are the kind of ancillary programs you'll need? I don't know. At the end of the day, it was like it was a very accident that this all happened. I was just responding to a message on on Telegram yesterday.
+
+I'm usually just in my room, like, fifteen hours a day. I don't really talk to a lot of people. My brother handles all that ****. So I was just like I just wanted there was so many people that flooded me, and I was like, yo, transparently building a relationship with you guys.
+
+A lot of people in the group that I haven't met, like Dawson or whatever, just trying to help everyone for free as much as possible just to build a goodwill with you guys. That's really it. As tran transparent as possible, I don't sell anything to anyone. If people do want to speak to my CTO, like, more of a one on one basis, it's something that I could have a conversation some conversation with as long as it's cool with Jeremy.
+
+But, again, I'm not really incentivized to do this. There's there's big plays and, a lot more money that's being made versus then taking a little bit of money from you guys, a few thousand bucks just to help you guys out there. There's a lot more value that you guys can provide to me when we jump in the next event or just having a conversation in general that would be much more valuable to me. So I don't really have super plans.
+
+I just thought it would be a lot easier just to build like a module just because people I know people will be asking me those questions. So I just wanted to equip people with it. But again, feel free to hit me up, feel free to reach out. Want to build a relationship with all you guys.
+
+So just reach out to me if you guys need help, and I'll try and help out as much as possible. Cool. I know we've been going for like an hour. Again, I just wanted to keep this call like really open dialogue.
+
+If we do need to have like a call with this more frequently, I'm happy to do that. We would move way faster if we all had calls like this, and we're all collaborating on what we were doing, what other people are doing, how we can improve our flow. It's just a force multiplier. There's people that have companies that are doing all this ****, you know, with ten, twenty, thirty, forty people.
+
+So I think us kind of treating that like an internal little mastermind and just helping each other out building on top of the use cases is going to help us all out farther. So I'm I'm one hundred percent happy to continue doing that. We have the open cloud group. So just keeping that ******* going, having those conversations there, I'll drop **** in there.
+
+As long as you guys keep that **** alive, we'll keep it going there. On my end, I got I got fifteen of the Mac minis that we're gonna set up fifteen of the individual Cloudbot instances on, and we'll create, like, a whole agentic AI team out of that. And we'll have them networked on a switch in the office, and we plan on having, like, our sales rep have access to one. We'll plan on having my marketing helper have access to one, and then I'll have some that are dedicated just as, like, independent teams that work together as as individual instances.
+
+And we'll document our IT guys, like, doing all the technical setup as well that we can contribute to that mod that module that Pasha's talking about. And then if we obviously have any cool use cases, we'll just ******* vlog it, and we'll make some, like, course content, I guess, for that module too that that he's talking about. Yeah. Whatever Jeremy needs, it's just an ask away.
+
+Always happy to help. I think our next event will be a lot centered on on tools like this and just having more conversations like this. So as long as we're just ahead on this and we're working together, we're gonna we're gonna all crush it. Yeah.
+
+Sounds good. You got anything else, Basher? You wanna wrap it up? I'm good. People can just keep texting me in in the group.
+
+I know a lot of people would just, like, at different spots, so just hit me up. And then if if you wanna make this into, like, a weekly thing or whatever flow, just hit me up. You got me on Telegram. Oh, cool.
+
+Great job, guys. Alright. Thank you, bro. Bye.

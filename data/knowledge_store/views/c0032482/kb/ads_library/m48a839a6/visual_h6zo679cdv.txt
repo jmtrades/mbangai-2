@@ -1,0 +1,23 @@
+Lesson: Typical Ways To Handle Scaling Budgets - Horizontal Scaling
+Category: ads_manager
+Duration: 0.91 minutes
+
+Summary
+Horizontal scaling: duplicate a winning ad group but change audience attributes or targeting to hunt additional winners, then you can also scale those new groups vertically. Unlike vertical scaling, settings are not kept the same.
+
+On screen
+- Blank white annotation canvas with a left tool rail (text, list, shape, line, undo/redo, etc.) beside the presenter; no Ads Manager duplicate-ad-group UI is shown.
+
+Do
+- Find a winning ad group, duplicate it two or three times, and vary audience/targeting correlations to find more winning groups
+- Once you have multiple winning groups, scale each of them vertically — that is horizontal then vertical scale
+
+Don't
+- Don't keep every setting identical when duplicating for horizontal scale — that is vertical scaling
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)

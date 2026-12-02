@@ -1,0 +1,708 @@
+All right. Welcome to the weekly group call. You guys know what it is. This week, we got a request from Brooke.
+Brooke, you want to articulate yourself with the people or would you like me to articulate it for you?
+Yeah, I can give a brief overview. So essentially, what's happening is we have like, what was that pretty low publications on our sales calls just to minimize the
+my captioning left. So a lot of what's happening now is their SDRs were canceling time calls of 30, 30% of the calls we booked were being canceled.
+And essentially, now we've been putting a lot of work into hammer them. So to improve our pre-call process, but what I was worried about happening is like,
+we're very quick. So like someone books in the call or SDRs call them within a minute or two. So it's simply someone books to call
+SDR calls them. But then before hammer them even has a chance to take effect for early canceling the call.
+So essentially, they're canceling them for weird reasons that seem to me like should be handled on a sales call, like lead people in the call.
+But indeed, leads worried about it being a bad time or lead is worried about lead wants to follow up on this in a month or something like that.
+Like to me, that should seem to be all addressed on the sales call. So have now kind of qualified patients.
+We're getting way more qualified calls and not canceling them. But now our cost per calls, like nearly double.
+So just trying to find healthy balance, we've been like allowing them all through and not not letting shit on the calendar.
+But still, and yeah, essentially having a healthy balance between the two sounds fair to me.
+So that rolls into our topic for today, which is going to be SDR best practices.
+Okay, we're going to make sure that we cover in depth, what a center's job is.
+Okay, centers can really make a great revenue if you have them involved.
+Period. Just like what Brooke was just saying, they are responsible for qualifying in most instances.
+Okay, so generally the perceived job of a center, okay, the perceived job is for them to qualify and schedule.
+Okay, in some instances, centers are intended to qualify and increase the probability of a schedule called showing up.
+So they'll kind of reach out prematurely. So at Brooke's point, they like when they reach out matters a lot.
+Okay, we talked about this on last week's call where I talked about just some of the pre called best practices that the sales team should be implementing.
+And I talked about this concept of creating prioritization in the leads mind.
+And we generally accomplished that through tailored communication, okay, tailored communication can be all kinds of things.
+We can send somebody sales assets and trust assets that are specific to things that the lead is actually going to give a fuck about while we do the same thing of attempting to qualify.
+Okay, this is really important to understand this.
+When a set of reaches out prematurely is actually just talking about this in a YouTube video, I was filming on this jet where I said, usually as an example of a call funnel, what happens is you have the ad is the first step.
+You know, obviously they go through the process of the VSL page applying and booking a call from there with this backend selling system that I encourage everybody to implement.
+We have our confirmation page best practices.
+We have our value dense email sequences and then simultaneously we have our setters and our closers doing manual outreach and our hammer them campaign.
+Okay, what's important to understand is this specific action can generally happen give or take somewhere in between confirmation page and the value dense email sequences.
+This step of the setters generally reaches people in one of the first things.
+Okay, it's like one of the first interactions that they're going to have as a representation of what your business is like.
+I'll give you guys a quick, you know, like pullback example of how important this interaction is.
+If you go online and you book a reservation at a fancy restaurant, alright, something that you genuinely look forward to going and eating at.
+Maybe it's a Michelin restaurant or just whatever it is.
+Most of us, if not all of us are literally just going to book through some software like open table, resi, top tip, tip, whatever the fuck it is.
+More of the story is what then generally happens is one of the hostess or the reservation management team is going to reach out either the day of or sometimes days before and just confirm that you're actually going to show up.
+Has anybody here put in the chat ever had a bad experience with one of those people that reach out to confirm a reservation?
+It could be as simple as they just sound like a bitch.
+It could be that they sound pretentious and you therefore interpreted it as a shitty experience.
+Whereas every time you've ever booked at a fancy restaurant somewhere and those reservation people reach out to you and they confirm your reservation, they've done a great job.
+And they've left a very positive impression with you in comparison.
+That initial interaction is very overlooked by most people in the internet marketing space.
+What I've noticed is like a fancy restaurant that has a Michelin start, they know what I just said is true.
+Not only do they know it, they build the experience around that principle that this interaction,
+even just down to the reservation booking experience, is a part of the experience you have with interacting with their business.
+And so they want it to be a great experience.
+From what I've seen specifically in like this internet money space is setters are perceived for very selfish intentions,
+which are I want to get shitty leads off my calendar to free up my closers and I only want them to reach out to people to qualify.
+And when you have that intent, it shines through clear as day to the lead, and it starts the experience off a violent way.
+So as an example, like Brooklyn, someone reaches out on behalf of your business and they're in the setters having that conversation right away after a lead comes in.
+What's the conversation usually look like?
+Usually asked like why they want to start the business.
+Great.
+And then usually trying to assess what sort of budget they have set aside to do so.
+And they're like, Hey, Brooke, what's going on?
+Jeremy over here with a Brooks team wanted to touch base, ask you a few questions.
+You got two minutes for me.
+Why do you want to start this business up?
+And then you give me some answer and then I follow up with and get what my asking, what budget do you have to actually commit to this thing
+to make it work?
+That's the same question.
+Maybe not exactly that, but we more try and ask indirectly.
+How does that sound?
+Something along lines of have you started an online business before?
+Have you joined the program before? What was your experience like?
+Okay.
+You want to start a business?
+What types of businesses do you want to start?
+Do you have something set aside to do so?
+You run them through an AI to assess the questions that are asked and like, how often they're asked?
+Working on that right now with gone, but having tech issues.
+Understood.
+I mean, you could do something as simple as just export the transcripts to each one of these calls, import them into chat.
+You can do a general assessment.
+And it's really easy to do once you get them in there.
+You can go back to that same threat and just upload the calls for that day.
+So it's a repetitive task for it.
+I'm sure you can automate it too with something like an N8N, but more or less.
+You essentially want to know, like you want to train one of these L LMs to be able to assess for you like a sales manager would.
+Whether these conversations on a scale of like zero to a hundred are coming off wildly selfish and one sided for your organization,
+or whether these questions are as you intend them to be asked in more of like a, I don't know, just less direct,
+more friendly way, I guess we could put it, right?
+The other, and this is really important to understand.
+Like when the center is getting those questions, right?
+In most instances, businesses are simply asking these questions to get to the point where they can ask the qualification questions that relate to finances.
+Okay.
+When the center's asked these questions, what they're doing is, is they're accumulating data that should be encoded into a CRM.
+That way, the closer to the leads being handed off to and the center who's getting that information can then tailor communication that is going to help aid that lead closing in the sales process.
+Okay.
+That is like the ultimate intention of a setter.
+Okay.
+Absolutely.
+They talked to a fucking good lead, cancel them off the calendar, remove them off the calendar.
+But what we always have to remember is, is the interest scale.
+Okay.
+So if this represents interest, and this just simply represents the lead.
+All right.
+We have essentially a few different levels of interest.
+We've got to live yet.
+First of all, we have curiosity.
+Then we have general interest.
+Then we have high interest.
+Then we have conviction and generally between conviction and soul.
+This is like the money zone at this range.
+This is where deals get done.
+Okay.
+Anything below this, there is no money collected.
+Okay.
+Okay.
+Okay.
+Okay.
+Okay.
+So.
+Okay.
+Okay.
+Okay.
+Five.
+Okay.
+Okay.
+Thank you.
+Okay.
+I'm.
+Yeah.
+Okay.
+Okay.
+Okay.
+Okay?
+So, as an example, for Brooks Business, some of them way off here, somebody who's already
+sold on the idea, they want to start an e-comm store, they want to leverage AI to be able
+to help them do it.
+They maybe have already fucked up a few times with e-comm and they know that they have a
+shitty teacher and they look up to you already.
+This person's like, I love Brooks, I love what he can teach and help me do.
+I already have these problems and I'm ready to give him money to solve them.
+But they might have a handful of questions that need answered in order to still get them
+to the point where they're at high interest to getting into the conviction or sold category.
+How rare does that happen?
+Yeah, and that's, I would say most people think about this, right?
+It's like, if that's what most people are coming in at, that's what you're saying a majority
+of your leads are at?
+Most people are like, have some questions, they know who I am, they've watched very cool
+content, but they have objections either around trust, around how the business model works.
+They have a high, they're like 20, 25 minute forced VSL, so they have a decent idea of who
+I am and how everything works.
+So it's not like they have no clue.
+There's a big difference between high and general.
+What you describe there sounds more general to me in comparison to high.
+High would be like, I'm already ready to give you money, like I'm like fully willing to
+give you money.
+However, if these few questions don't get answered, like I'm not going to give them up.
+If they do get answered, then again, all you got to do is kick up one interest level and
+I'm there.
+If you see that, like right now is the end level, what's your closing rate?
+On show calls about 35%.
+Yeah, pretty good.
+So I would say most of the people coming through for you have a high probability to be by the
+time they reach the closers, they're realistically within these two categories here, somewhere
+between general and high interest, which is great.
+That represents that your pre-call information is doing awesome.
+Like confirmation page best practices, value density, mail sequences, hammer them, putting
+them through the BSL, whatever the setters and or closers might be getting to them and
+information.
+That's all solid.
+What sounds to be the disconnect here, and this happens for a lot of businesses, is it
+sounds like you have setters that are talking to people that are at a lower interest level
+in direct comparison to the two higher interest level types of leads, and they might be interpreting
+those people as unqualified as a result of lower interest.
+Does that make sense in a line or no?
+That's exactly what I feel like the problem is.
+I feel like there's a whole bunch of people who are on the line who could close, who are
+just being dequeued, because we almost have an overabundance of calls.
+So there's just so many calls that we can book in that the bottom 30% just can't, even
+though there's a lot of cash there.
+When we're in abundance, right, like, look, you make a lot of money.
+What do you take about like 50 bucks, 10 bucks?
+Okay.
+I know people that like, they come to my building where they have a valet, and they'll try.
+They'll try to take them like five bucks or 10 bucks.
+Like, why do you and I, like, I just came out of this furniture van.
+I gave the guy 140 bucks.
+Why do you and I give people 50, 100 bucks?
+Why do you think that is?
+Because we have, it means less to us than someone who says, it's just excess abundance
+and excess.
+When we're in abundance and excess, we'll naturally treat the resources that we have
+available to us as, you know, they're not scarce.
+They're not scarce.
+Which obviously changes the behavior dramatically that we're going to have and follow through
+with, correct?
+Correct.
+Yeah.
+Okay.
+So watch this.
+There's a few very important things to understand here.
+So number one, SDRs, okay, when they deal, because think about this guys, like, they deal
+with every one of these ranges.
+And let's label these types of people.
+Let's label them person type number one, person type number two, and person type number three.
+Whether they have a fuckload of leads or whether they have very few leads, human beings
+develop a bias, okay?
+And the biases that we have and that we act through, in this case, come down to comparison
+bias more than anything else.
+If I compare leads and I'm trying to think with who's qualified and who's unqualified,
+and I'm taking people who are at an interest level that's already high, or even an interest
+level that's already at general, I'm naturally going to consider those much more qualified
+leads.
+But that doesn't necessarily actually mean that they're qualified or not.
+It's just an interest level that I'm gauging more so than anything else.
+And then when somebody comes along who has a qualified level of interest that's only curious,
+they think, oh, this person, like, they'll give shorter answers.
+Think about this.
+So you're curious, are they going to give as good of answers?
+Are they going to sound as enthusiastic about the opportunity, right?
+Are they going to come through, excited?
+I'm thinking, well, no, these traits might not be there.
+They might not exist, right?
+That doesn't mean that they're not financially qualified.
+That doesn't mean that they can't be sold.
+It might just mean they need more information in comparison to the leads that are already
+at a higher interest level.
+Information is what gets people to act, okay?
+Information leads to action, okay?
+This is where most people really fuck up with their setters, okay?
+They'll train their setters and let the setters develop those comparison biases.
+And through time, financially qualified leads at lower interest levels aren't allowed through.
+Yeah, that's kind of a comparison.
+Over time, yes, there's like, we've had the same phone, but our cancellation percentage
+just slowly creeped up over time because of exactly that, I think.
+And think about this, broken everybody else listen, okay?
+This is really important to understand this.
+In that specific scenario where the person's financially qualified, capable of purchasing
+can technically be deemed a good lead, and whether there's abundance or excess or just
+a normal daily lead flow that they're working with, if I allow
+comparison bias to creep into my closer psyches, I am fucked, okay?
+Because in that scenario, the setters job is not to dequeue the lead and get them off
+the books.
+The setters job becomes, I need to get this person tailored information that increases
+their interest level, which is going to lead to action, okay?
+It's an information gap that creates lower interest levels, you understand?
+So what we have to do, what we have to train our setters to do, and think about this.
+This is also when you talk about comparison bias, like the setters argument is going to
+be, well, I can do far less work if I'm just talking to leads that don't need information
+and I let those people through.
+The people who are technically qualified with just at lower interest levels, they are going
+to have to do some work, they're going to have to help see what information is necessary
+for that person to get that's going to lead to action.
+Let me give you a great example of this, okay?
+If I told anyone of you right now, hey man, you got a little spot on your arm there, I
+don't want to freak out or anything, but I think that might be skin cancer.
+Like my mom, she had skin cancer and to her, I mean, before she even knew she had something
+on her arm that looked just like that, I mean, dude, what you got there is, I'm not joking,
+I'm going to try to freak out or anything, I mean, it's pretty fucking similar, dude.
+You know, I would go get a scan if I were you versus, if I just said, hey guys, apparently
+men have a 50% higher chance of getting skin cancer because next to none of us ever wear
+fucking sunscreen when we go outside, so it's like I'm rolling around top down in my cars
+all day, just ripping around in the Miami Sun shine out of here and joining the heck out
+of the sun makes me feel great.
+I'm not taking the skin cancer.
+I don't even give a fuck about that statistic that 50% of the status, 50% higher from men
+getting skin cancer than women, that doesn't lead me to action.
+You see, but if somebody, let me, let me amplify it further, if a fucking dermatologist was
+the one that pointed out that first scenario where a dermatologist that I just coincidentally
+run into while I'm at a restaurant or some shit is like sitting next to me and goes,
+hey, man, just wanted to point out to you, I think you got something on your arm that
+should get checked out there.
+I'm not sure I freaked out, but you know, my mom said something very similar and I had
+a few patients recently, some dermatologist, I didn't even, patients recently had that same
+thing and there was, they actually ended up being a little melanoma.
+Maybe you want to go get a scan and get a checked out.
+I was like, can you see how the difference is and information there would lead to action?
+You understand?
+So I was like, think about this, when, when as marketers, we attempts to get people information,
+it's like a fucking spray and pray.
+It's like when you look at all these steps up here, it's like the confirmation page has
+15 to 20 videos on it, like five to 20 videos on it because we have no fucking clue which
+one of the videos that specific person needs, that's going to increase their interest level
+and inspire action.
+So we put as many as we can.
+It's like, it's the same thing with emails, it's like, why the fuck can we send in six a
+day?
+It's like, I have no clue which one's going to lead to the action.
+I have like a general idea, but I mean, that's why I have all the emails.
+I have a general idea that all of them will technically do something, so I got to send
+all of them.
+I don't know which one's going to have the impact.
+It's the same thing with my hand rhythm strategy as like, why do I have to put 30 to 50 short
+form pieces of content and 15 to 30 long form pieces of content?
+It's like for a majority of you sitting here.
+I don't even know which fucking YouTube video specifically inspires you to take action.
+I just know in general that YouTube helps.
+You know, I don't know if it was one video or a combination of videos.
+I have no fucking clue.
+But that's why I have to keep churning out more videos because it can't just be a one and
+done thing.
+Whereas when you look at a setter specifically, you look at a setter and a closer specifically,
+what they can do is based on the conversation that they're having.
+They can collect information about what that person's needs are.
+And they can judge where they're at on the interest spectrum.
+And then your job as the business owner in this case is to have a monster list of well
+organized information that can be sent to leads categorically based on what that lead
+needs in order to get their interest levels up.
+Those who are most people fuck up.
+So as an example of Brooks getting questions about the business model, why wouldn't Brooke
+have a massive list inside of Google Doc of every sales asset and trust asset and piece
+of information he's got that relates to how the business model works?
+Why wouldn't he have that?
+You understand?
+And why wouldn't the setter say, hey Brooke, I actually really appreciate you asking that
+question about the business model.
+I can do two things, man.
+First of all, I can explain it to you right now, but second of all, generally what people
+like you need in order to make this a priority and like actually take action on starting this
+whole thing, you just need information.
+I have a handful of things I can send to you.
+I have SOPs that explain how the business model works.
+Like I have essentially like written FAQ things that I can send to you.
+I have a handful of videos I can send you as a matter of fact, I even have like a longer
+podcast if you prefer it broke down that way explaining how the business model works.
+I also have some testimonials and case types that outside of the results that they're
+articulating, they also articulate how the business model works.
+Any one of those sounds like a good preference for you for which one you might want to buy
+us towards?
+And what is the person?
+Oh, I don't know.
+I don't know, Jeremy.
+You just send me whatever.
+You know, I'm saying, all right, no problem.
+And my goal from there as the setter would be to ensure I get that person the information
+they need.
+Yeah, if you want to really amplify this and make the setters job easier, because here's
+the thing that I hate about giving this advice.
+Humans are naturally and inherently lazy, okay?
+We always bias towards energy conservation.
+So it's like when I am a setter and a closer, why wouldn't I bias towards the people that
+are already at higher levels of interest that are more probable to close?
+That's what I get paid on, right?
+It's like I have to either have an incentive and or an easy way to be able to take action
+on what I just articulated to you.
+So let's make the setters job easy, okay?
+So as marketers, what we can do is we can create in the CRMs, we can create, I always
+fuck this word up, by the way, I always forget what it is.
+I always call it the dispositions, but I honestly don't think that's the word.
+Just what I'm trying to articulate is it's like inside of the CRM, you have a little drop
+down field that has what the reasons are that the person has a low interest level, and they
+just all the setter has to do is select that specific box, and that applies it to the
+contact record and the CRM.
+We can then as marketers set up contextual marketing automation that sends tailored communication
+to that individual about what they specifically needed to get their interest levels higher.
+And we would want to do that in conjunction, ideally, with the setters or the closers just
+manually sending some stuff prior to the call, okay?
+This joint strategy of manual outreach, in addition to the automated contextual outreach,
+makes it so one or the other happens either way, which dramatically increases the probability
+that we get that interest level up prior to the call, okay, because that's really all
+that matters.
+When closers get on calls with people that have low interest levels, they're going to
+say that they're too early in the sales process, they're going to bitch about lead quality,
+and they're not wrong technically because they're not talking to people who are there
+to have a sales conversation, they're talking to people who are there to have an education
+based call.
+So the setters, their job and their eyes is trying to tee people up on the calendar that
+levisionoples close.
+Talk about your setters real quick, how do you pay your setters?
+So the ones who do the downlink of the calls just get, I believe, two or three came on base,
+and then they get paid commission based on other things like our DMs that are get to commission
+if deal closes.
+If they call a webinar buyer and the webinar buyer closes, they get a commission, but they're
+not actually getting paid commission off of these because every single one is called
+within a minute.
+So that's more the base, okay?
+Yeah, so I think about that, right?
+It's like there's not even an incentive that you have to pass through calls.
+It's just a part of their base pay.
+It's just like a function of their job.
+The calling the book calls from the VSL, yes.
+Okay, now watch this, right?
+What's an ideal timeframe that a lead would close for you, bro?
+Two or three days ideally, usually within four or five.
+Okay, so watch this.
+So as an example of setter incentives, right?
+What if I paid the setters for two things?
+Number one, I can pay the setters when somebody closes that they set within a tighter timeframe.
+So it's like pay based on ideal sales cycle and then pay a little less if the sales cycle
+is longer.
+And what am I fucking dislikes it over here, Jesus, if the sales cycle is longer.
+So as an example, right?
+We have a base pay in bro's case.
+What if we added like a $50 or $100 bonus if the person closed within two to three days?
+What if that dropped 50% if they closed within seven days, right?
+And what if it was a meaningful amount of money to the point where the setters have several
+thousand dollars extra that they can make in a month as a result of this incentive program,
+right?
+What would the intention of that incentive be?
+Wouldn't this just make them focus on the higher quality is more?
+Now, so think about this, right?
+To your point, they will absolutely push through more people realistically, but it's
+also very important to understand for this lower interest level lead right here, this
+person will now be prioritized at a greater rate to actually send this person information
+to get the person the information they need to actually do that function we just talked
+about because to your point, there's always a finite amount of these people coming through.
+Do you understand?
+So the financial opportunity, and this is important you framed it this way to broke when you introduced
+the incentive.
+The financial opportunity is going to absolutely help them get paid off these people, right?
+But technically, and this is very important to understand, a lot of businesses, they have
+more of those person type number ones than they do person type number two or three.
+And so at the end of the day, mathematically, right, if mathematically you say your cancellation
+right continues to creep up, that's okay if they're the wrong people.
+We always want to keep the wrong people off-counting, right?
+And you got to reiterate to them what the wrong people are defined to be.
+It has the biggest thing with SDRs that most people lack.
+Here's one thing I've learned about salespeople through time.
+They have to have the same lessons reiterated to them again and again and again.
+Okay?
+A good example of this, you know, here in America, a lot of people like to complain about
+the polarization that we experience.
+And the polarization comes from the lack of cultural leadership.
+Cultural leadership is really just somebody preaching all day about the beliefs we all
+collectively hold.
+And as a result of nobody constantly preaching collective beliefs that we all hold true
+to ourselves collectively, we individually started to find our beliefs instead, okay?
+So our jobs where we manage salespeople and setters in this case is to ensure that
+we constantly reiterate the beliefs that we have as an organization because beliefs
+control and dictate how we behave, okay?
+So as an example, like if my cancellation rate's creeping up, it's like I could just have more
+shitty leads coming through to be fair.
+But it's like at the same time, I might also have setters that are starting to have their
+own beliefs that are different than the organization's beliefs that have historically allowed more
+people to go through, right?
+If I, as an organization, judge things solely based on money, okay?
+What happens is like the setters lose their responsibility of what they're actually doing.
+Like they're helping people.
+Like think about it, Brooke, what are you really doing when you sell somebody something?
+What's the outcomes you're actually helping people with?
+to accomplish whatever goals they have more than that.
+They're successful with that.
+Like how the fuck does that impact that person's life?
+Huge.
+So really think about it, right?
+It's like, yeah, sure, we're obviously
+trying to close as many people as we can,
+scale them up over a month, get filthy fucking rich, right?
+But we're also trying to remember,
+like we're making a substantial impact on the lives
+of the people that we're helping.
+Every time that one of those centers
+doesn't take on the individual responsibility
+of sending tailored information that
+can lead to a higher interest level
+and therefore lead to action, that's another person
+to this organization failed to help, right?
+There's another person left in the dust
+that's going to maintain a shit quality of life
+all because some dickhead center determined
+that they weren't good enough to get
+onto the closures calendar.
+And why?
+It's like in most instances, it's not
+because they weren't financially qualified.
+It was because they had an interest level lower
+than the compared leads that have interest levels
+that were high, right?
+So again, it's an info gap, you understand?
+That's what has to be resolved.
+That's how we attack it.
+That's how we justify leads having higher prioritization
+on what we need to get them, right?
+It has to remember, it has to be good info,
+like the skin cancer thing I told you.
+I can't just tell y'all statistics,
+like, amen, men have 50% greater cancers
+than skin cancer than women.
+And expect y'all to go get fucking skin cancer tests.
+You know, think about it guys,
+it's like if I literally am a doctor and I approach you
+and I like look at you intently for a few seconds
+and then I tell you that same information,
+dude, what's the difference?
+It's substantial.
+One leads to action and one doesn't.
+You get what I'm saying?
+This is a very simple concept, very simple,
+very easy to execute, but routinely,
+routinely gets to the point where this exact scenario
+that Brooks experiencing occurs.
+Centers develop their own inherent beliefs,
+set up, centers develop biases from qualified,
+higher interest leads, comparatively to lower interest leads
+and rather than basing it off of actual qualification,
+like, dude, does this person have the money?
+Does this person have any level of interest?
+They fail to recognize their job,
+which is to get necessary information that leads to action,
+to the lead to inspire action.
+It's like, as an example, Brooke, what about this?
+They obviously just want to do a one call
+and then just fucking what, leave the lead in the dust?
+Like, it's like do or die in your business at this point?
+Is there any follow up with these people?
+Usually on the SDR call, do or die,
+if it's canceled, there's definitely no follow up.
+And think about that.
+It's like, it's just fucking do or die and that's it.
+You know, it's like, you have a system set up
+that's inherently gonna ignore everything that I just said.
+So it's like, you realistically have to create
+some type of instead of vacation to fix this, right?
+Think about how much like, really think about it.
+All the time and money that you spend
+to generate the amount of leads you do.
+And you're just fucking one and done in people.
+I thought about just like not having a SDR
+because it seems like an easier solution
+than trying to manage their biases and things like this
+and handling it through automation,
+contextual automation like you said.
+Do you think they provide that much of an upside
+if it's done right?
+You're not wrong in thinking that
+but it doesn't have to be a game of either or.
+It can definitely be a game of both.
+That's just to be really clear
+also relatively a comparison bias.
+It's like, yeah, we have all kinds of shit.
+We can do this economists and that's easy
+and that makes a high impact.
+But at the same time that there's a reason
+that people are involved
+and there's a reason you've gotten to the revenue
+that you're at now because of the people being involved.
+It's really easy to abandon people.
+Systems and automation and computers like dude,
+that's always going to be easy and logical
+and straightforward and it's not going to have emotion
+and it's not going to have biases
+and it's just going to do what we needed to do.
+But at the same time, it's very important to note,
+I want to be really clear when I say this.
+There's a lot of technology now.
+Like one of the guys in this call Chris Gordon,
+he runs the simple AI team with Michael.
+It's like Aztec continues to evolve.
+We might be able to replace these setters
+with AI tech completely.
+And they have a lot of success
+in case studies relative to that.
+But my point being is like, dude,
+if you're one and done people,
+why not have like a fail-safe system like that instead?
+So it's like if you have the people do the first step
+and then you have like an AI setter system that follows,
+that could also be a great alternative
+in comparison to just cutting it all out.
+I will say this, I'll close it with this for you.
+We always want to repeat successful actions.
+So to a degree, it's actually very bad advice for me
+to tell you to cut out what you're currently doing
+because that's what got you here.
+It's what's worked to a degree.
+Big system changes are good if you're going to test them
+and then roll it out.
+But don't go all in on that in the instant
+you're going to choose to do it.
+Does that make sense?
+Yeah.
+We actually just introduced them a couple months ago.
+So we did get very close to where we are
+without any SDRs calling.
+That's phenomenal.
+I just want to be clear, right?
+It's going, it's nuanced, it's repetitive to have to say
+the same things to these people
+and get them to do what they need to do.
+Ultimately, that doesn't have to be your job.
+It can also be a sales manager's job
+or a setter manager's job.
+But you're still inherently deal with the same stuff
+even at the management level.
+You still have to as, I mean, I do want to be fair
+in saying that there's plenty of really small staff
+multi-million dollar businesses
+that I'm aware of at this point.
+And they do operate with very subtle or small sales
+teams at that.
+It's a numbers game with people, man.
+I mean, you got to be willing to churn through the bad ones
+to get to the good ones.
+But through the process of that, typically most big businesses
+that do like multi-eight figures a year
+and hit million dollar months and like scale up
+dramatically from there.
+They are just, the best word to describe this is like,
+they're like these charismatic leaders
+is the word I always use.
+They're constantly just preaching what people need
+to be thinking because they recognize
+that beliefs drive all behavior.
+It's like when you're dealing with the people,
+the reason that I cover a lot of things in this call
+is an example that are belief oriented
+that then turn into action is because those are the things
+that you have to preach from the hilltop
+to the organization collectively on a day by day
+or like every few day basis.
+That's generally what leads to the outcomes
+that you're looking for in this case.
+And it's not that crazy.
+Like being a charismatic leader is arguably
+one of the easiest things to do in business.
+You just have to step up and be able to recognize like,
+it's my job to project these beliefs on to my people
+because those are the beliefs that are gonna benefit
+the organization from a revenue perspective
+and help the people we're trying to sell to.
+You understand?
+It's really not that bad, you know.
+It's just a handful of meetings that you're just preaching
+from the hilltop about what you want people to think.
+You know what I'm saying?
+Okay, very good.
+Anybody have any questions on this?
+Chris, do you want to add anything?
+Maybe pitch something with your AI stuff
+about how this solves this?
+I'm sure you've been holding your tongue.
+Yeah, I won't make it a page.
+I'll just be getting more of an information I guess
+because I know that we have a lot of technically
+and net people in here.
+And there's a lot of platforms as a service
+that allow you to go in and have someone pumped it
+for yourself, et cetera.
+But from when you're running ads,
+people are already familiar with your brand
+and they've already seen your VSL
+and they kind of already have that smooth component to it.
+So when running ads specifically,
+having the AI reach out with the speed to lead,
+you know, probably to answer those Q&A's
+and to kind of get the lead over the threshold of that one
+or two or maybe even three questions
+that it needs to know to make them more comfortable to show up.
+It has very good at that.
+And Jeremy's right when he said the technology
+will continue to get better
+and it will become more and distinguishable from a human.
+But the main benefit of it is just to get the process,
+those answers to those questions
+or even send out those trust assets.
+I can also do that as well.
+So just think of it like that
+and not a human replacement more of like addition
+to your setters that have right now
+to kind of automate that follow-up process
+and work hand in hand with the humans.
+Yeah, it makes sense.
+All right, very good.
+Anybody else have any questions or anything
+you want to meet yourself and ask away?
+Anything we need to address to help you guys
+turn this into action?
+Go at once.
+Broke any final thoughts on this?
+You want to share with the people
+so we should deal with this problem?
+Anything you want to have to do?
+No, I think, yeah, I've done this kind of stuff
+through the limit.
+The other thing I was thinking,
+I'm not sure if this is what you're cool with those cress
+or if we do the solves.
+I wonder if there's a way to like
+export the transcripts on these calls
+and then based on the transcript,
+have AI analyze it and then do contextual automation
+that way instead of like the mass approach.
+I still have the mass assets we make now,
+but sending them specific things
+based upon the call automatically,
+I just think it would be at scale
+simpler than a team of six setters
+doing whatever main calls today.
+Very good question.
+I would imagine that there is through
+luckily something with NADM
+and tying that into call analysis and your CRM
+and then doing what I articulated
+to fire off those new textual communications.
+I'm not sure if, as an example,
+like Christian's technology with SimpleA,
+I has that ability to do so too
+with tying into NADM to do something similar above.
+Yeah, I mean, that'd be pretty sick.
+It makes a lot of sense
+and I feel like we're there with technology
+to be more than capable of doing that.
+So if you end up trying something like that,
+have you sick to hear about it?
+Yeah, of course.
+All right, cool.
+Anybody else got anything?
+Shorter call today. Appreciate youisites being here. Upcoming Q3, Mastermind July 12th and 13th.
+We got a lot of people coming. Normally, I would set the expectation Q3, Masterminds are generally
+a little lighter. We are not shaping up for that at all. This seems to be a very normal
+Mastermind in terms of attendance comparatively. So, looking forward to seeing everybody who's
+going to make it out. You have any questions about anything. Let me know all the details for
+the Mastermind at the top of the group chat. Be sure to take a look at that and then let me know
+after. All right, cool. Talk to you, everybody.

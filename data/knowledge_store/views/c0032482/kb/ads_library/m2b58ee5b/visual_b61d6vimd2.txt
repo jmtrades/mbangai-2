@@ -1,0 +1,33 @@
+Lesson: Bonus Conversion Elements
+Category: other
+Duration: 2.0 minutes
+
+Summary
+A 2.00-minute DSP lesson, Bonus Conversion Elements, extra tests after the main landing-page secrets. Ideas: a share button; showing that each purchase supports a cause (a makeup client donated a portion of each sale and saw a lift; he cites Customer Thermometer: 13% of consumers would pay 31–50% more if they believe the business has a positive impact); putting the end-result benefit in the URL; an FAQ whose job is to resolve concerns; and a hero video instead of a hero image. Video evidence is mixed — he mentions a Forbes-quoted study of up to an 80% lift, and Wistia seeing conversions rise when they removed a conversion video — so test it.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Test a few extra conversion elements: share button, a genuine cause tied to each sale, a benefit in the URL, an FAQ that resolves concerns, and a hero video versus a still. Do not assume the video will win.
+
+Don't
+- Do not add a fake cause, or put a hero video on every lander because of one study — Wistia also saw a lift after removing one.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set. The 13% / 31–50% figures and the Forbes / Wistia contrast are spoken.
+
+Spoken outline
+- 00:00: Bonus lander tests: share button, a real cause on each sale (he cites a Customer Thermometer range), benefit in the URL, FAQ to resolve concerns, and hero video versus image. Video results go both ways, so test.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 02:00 (show)

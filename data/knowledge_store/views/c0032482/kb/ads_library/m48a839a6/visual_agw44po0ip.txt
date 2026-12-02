@@ -1,0 +1,27 @@
+Lesson: Comments
+Category: ads_manager
+Duration: 1.44 minutes
+
+Summary
+Ads Manager > Assets > TikTok Comments: reply from here only if the ad is synced to the organic profile, use Blocked Words/Users, and filter by status, type, your response, sentiment or whether it contains a question. If you cannot engage, turn comments off when you create the ad — the wrong demographic commenting can cause the algorithm to serve the AdTok to them because engagement is a ranking signal. Good comment threads can later be spun into new videos.
+
+On screen
+- Assets > TikTok Comments (left nav also has Blocked Words, Blocked Users, Replies). + Filters and a Select an ad group dropdown. Selected chips: Status All, Type Comment, Your Response All, Sentiment All, Contains Question All, Clear All. Pink New comment, Sort By: Recommended, date range 2022-06-14 to 2022-06-21, Export. Empty state 'No data'. Both selected frames show this empty inbox.
+
+Click-by-click
+- Assets > TikTok Comments, pick an ad group, filter by Status / Type / Your Response / Sentiment / Contains Question
+- Reply in Ads Manager if the Spark/organic profile is synced; otherwise use Blocked Words or turn comments off at ad creation
+
+Do
+- Keep comments on when you can engage — answers in the thread can become later AdToks
+- Turn comments off if you will not be able to moderate them
+
+Don't
+- Don't leave comments on for the wrong audience — he says engagement is a For You signal and can start serving the ad to that demographic
+
+Visual-only (not in the spoken transcript)
+- The filter chips (Status, Type, Your Response, Sentiment, Contains Question), New comment, Sort By Recommended and Export are on the empty Comments inbox and only partly spoken
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

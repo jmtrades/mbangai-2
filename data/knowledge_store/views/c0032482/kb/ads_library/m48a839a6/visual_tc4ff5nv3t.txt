@@ -1,0 +1,19 @@
+Lesson: Instant Form: Customize
+Category: ads_manager
+Duration: 0.82 minutes
+
+Summary
+Instant Form Customize (bottom of the form): add Image, text blocks or carousels — used in the voiceover for testimonials.
+
+On screen
+- Advanced form 'Best Money Form Copy', Customize expanded with a pink + Add control and an Image block already added (Update, 'Recommended image size: 1080 pixels'). Other Settings sections are collapsed; Thank You Screen is next. Mobile Preview 1/4 shows intro/question screens and Next. Save / Complete.
+
+Click-by-click
+- Scroll to Customize at the bottom of the instant form > + Add > Image, text block or carousel > Update the asset > Save / Complete
+
+Do
+- Put testimonials (especially) in the Customize block at the bottom of the instant form
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

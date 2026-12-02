@@ -1,0 +1,857 @@
+And on this call, I'm super enthusiastic about this technical, it's a bunch of if this then
+that marketing best practices.
+So there are so many different specific nuanced problems that people face when you're actively
+out there in the field taking action.
+And I want to go through and make a call specifically just a giant compilation of a bunch
+of very specific, very common scenarios and problems that you guys come across and just
+compile it on to one call because again, this is going to be super dense with a bunch of
+really good situations that you guys are going to come across.
+So first things first, these are going to be categorically broke down.
+Let's start off with funnels.
+So some of the initial things that you're going to come across with funnels is, okay remember
+how this is going to be formatted is if this is happening then do this is the solution.
+And sometimes there may be more than one solution.
+So if let's use the example you have an opt-in page.
+So if opt-in rate is low, then what you want to do, there's a few things that you can do
+in this situation.
+And we've done this on our review calls where I have you guys jump on to the weekly group
+call and we just treat it as a show them your funnels and add them let's review them
+together.
+Let's try to come to a conclusion about how they can be improved.
+You really break down those actions for what they are.
+Here's one of the first one is do close eye test, okay.
+Where you close your eyes, you can't do three, your intention when you open them is to look
+at where your attention immediately goes, okay.
+As an example of this, sometimes the words on the page are all really small, they're barely
+broken out, the padding is too little so the words are all really tight together and you realize
+when you open your eyes, your eyes go nowhere, they just kind of scramble on the page and
+you don't actually consume anything.
+Another time you open your eyes and you realize, oh my gosh, eyes are going right towards
+this section of the page.
+I don't even really want people to pay attention or, oh my gosh, my eyes are going straight
+to this part of the page that actually has way more emphasis than I thought it would.
+The close eye test, the phenomenal test when it comes to improving conversion rates gives
+you an idea of the dental design flaws, okay, from there if again, if you're opt-in rate
+is low, then go to Jeremy AI and have Jeremy AI, you're an assessment, and then we throw
+your page in there and ask it, like as an example, I'll show you this in the chat that we have.
+This is the active group chat as of today, Lewis, so we put, hey, here's the call time
+and then Jacob here, he's like, hey, wondering if anybody could put their eye on this page,
+he ain't going to get any feedback on that from y'all, y'all too busy and rich, no one's
+just actively putting their time and attention on some other dude's phone, what he needs to
+do is get immediate feedback on it, right, so many people operate with a delay-based
+mindset, they don't try to get things done as fast as possible because they don't put
+in that kind of constraint, they don't put that type of time constraint on themselves.
+Jeremy AI, you throw a URL into it, you can immediately do an assessment, it can do exactly
+what we otherwise do on a marketing review call and give practical feedback of what can
+be done.
+In addition to that, this one's going to come up commonly, believe it or not, as a bin scenario
+for a solution, so if your opt-in rate is low, then remind yourself of what your leads
+actually want and then on that same note, if your opt-in rate is low, do the German test,
+okay, so these were really good, first one here, when I say remind yourself of what your
+leads actually want, we had a guy in the inner circle just the other day, his name is Peter,
+and Peter actively is saying that he has like a lead quality issue, he's getting the wrong
+types of people showing up, and this happens all the time, if you have a lead quality issue,
+you have to remind yourself of what your people actually want, if you're talking to
+the problems that are all outdated things they don't give a fuck about, they're not
+going to show up with any enthusiasm, you're going to deter the right people, you're going
+to attract the wrong people, the German test, for those who don't remember, there's a movie
+called Inglorious Bastards, and in the movie Inglorious Bastards, it's about Americans
+in World War II that are actively in Germany hunting Nazis, and they're in Germany, okay,
+and they find themselves in a bar, and in this bar, it's a German bar, they all these
+Americans, they speak German, and they're hanging out in German, so in one of these German
+guys, he walks in, he's a German captain in the Nazi army, and he sits down with the
+Americans, and he might waste pretty suspicious, and he's talking to them, and he can't really
+determine if they're American or not, or if they're spies, so you know, the German captain
+is just kind of going along with it, until one of the American soldiers goes to order
+three more beers, the American soldier holds up this, he says to the bartender, three more
+beers in German, and right away, the German captain just starts shooting them, instantaneously
+why? Because Germans, when they want to hold up the number three, they hold it up like this,
+they don't hold it up like this, so as some of you guys, you don't actually understand your
+leads, when you look at these two specifically for why an opt-in rate would be low, you have
+to understand, you may be signaling something to the German people right now when you're trying
+to target Germans, that signals you're not one of them, and they know immediately in such a
+small little thing like that, the German test is a way to scan your page and ask yourself,
+so anything here in particular that's revealing me as I'm an outsider, I don't actually understand
+these folks, because you have to remember, one of the core best practices of messaging
+is to be able to actively communicate in a way to our people, that lets them know we understand
+them deeply, we understand how they talk in their head, we understand their problems,
+their circumstances, their outcomes, and you may ask yourself, like you may find this challenging
+to just guess, but you're not going to remember a few things, you have the master messaging SOP,
+and you have AI, you have the end with super intelligent Sega fingertips nowadays to overcome
+these problems, although Reddit over the last year has obviously been manipulated by people like us,
+and it's not necessarily as valuable as it once was, it's still a place where human beings actively
+talk transparently, and the AI models, major AI labs, all have deals with to allow agents to access
+for research purposes, you can actively ask an AI model like Flaud in Agentic Mode,
+say, hey, go scan Reddit, for this is who I think I'm targeting, and see if you can find real
+conversations about whether they're bitching or not, whether active problems are what's the most
+up voted comments, you know, you can actively do the same thing by doing a little research yourself
+on places like Twitter, on places like TikTok and IG, you know, as an example, one hilarious problem
+that's massive is every single person, no matter what industry or niche they come from,
+when they're doing lead gen, absolutely hate when Indian leads come through their funnels.
+There's not a single person, I've literally ever met that's come through this group that's actively
+bitched about something and found more commonality amongst each other, where it's like,
+oh shit, we don't want that as an outcome in our funnels. Now, imagine on my page, right,
+and I can't do this for you, they're funny though, if I had an entire page that spoke
+actively to that problem, and like what the experience
+is like on a sales call when it happens, right, it's so common that they ask for such extreme
+discounts and then still walk either way, it's like my point is there are similarities at a
+third broad base of business owners at one time, find immediate, immediate relatability too,
+and when I understand that, okay, when I just want to be really clear, when I actually understand
+there's a business owner, all I'm doing is, is actively speaking with things that people may
+occasionally see out and out to each other, but more importantly is they're in a dialogue,
+and when I have a low opt-in rate, I have to remind myself, like what am I need to actually want,
+like I have to do the German test to try to see if I'm appearing as an outsider when I'm communicating
+with them. So messaging is always a core fundamental on any page, but again, another thing that could
+be the case is so if your opt-in rate is low, then what you want to do is check for incongruency,
+so this one is also very common as something that comes up. Let's use the example that you're
+running 10 different ads, just to keep it simple, and let's say those 10 different ads
+actively speak the truly different reason somebody would convert in life, okay, and that example,
+what I'd want to actively consider is, are all my ads getting distribution, or is only maybe one
+to three of those ads getting distribution, and it obviously depends. If I set up the Thunderdome,
+I'm technically putting dollars towards every creative at once, but they're still winners,
+and there's still a lot of obvious losers, so you'll still end up even in a Thunderdome strategy,
+cutting a majority of the ads and putting spend towards the winners. In a standard setup where
+you load up, let's say those same 10 ads, in one ad set, the platform is going to determine
+losers right away, may not even put dollars towards them, and will buy towards at most like
+one to five ads, and almost all instances, it puts all the spend towards maybe one to three,
+okay, and it's rarely symmetric. It's usually very asymmetric towards one specific ad getting
+on a majority of the dollars. Sometimes you'll have a page that's written for message type A,
+and in reality you have an ad that has no alignment or congruency at all, so what's written on your
+page, it's like a message type C. As an example of that, let's say that I'm selling something related
+to giving in shape, okay, and in my ad I specifically say, you don't need to cut out the cake,
+you just need to eat less calories in a day, and hit at least this many steps. You know, losing
+way is a lot easier than you may consider, and we have a system we can plug you into that helps,
+and then if they click to my page, and my page is like, oh, about lifting weights,
+and having an extremely active lifestyle, that's extreme and congruency, okay, and that example,
+it's extreme, it doesn't always have to be extreme to cause a huge opt-in rate issue, okay,
+be very considerate of congruency, go back, especially when you're doing ad testing at whatever frequency
+you are, that should be the frequency that you check for congruency issues. After you launch
+fresh creatives, give it a few days, so you can see which ads getting all the distribution,
+and then go back to your page, you want to damn your overnight lift like a significant lift,
+not even generally a couple of low percentage points, like that was like 10 to 15% lift an opt-in
+rate, wherever ads have got the most reach and most spend for it, make your page as congruent as
+possible, make it parrot the messaging of the ad, okay, an incredible way to drive your opt-in
+rate up, okay, even opt-in rate is low, then what you're going to want to do is check for page speed
+issues, nowadays one of the most common things that we see is people using go line level, go line
+level is a cheap software, but you'll commonly hear me joke that it's an absolute fucking junker
+of a software, okay, they speed through development over there, they don't ever double check their work,
+they push things to production, it seems like without thoroughly testing them, and at the end of
+the day a lot of people suffer because of that, now as an example of this, bull high level is
+kind of like Facebook, a really low level, they just copy and paste other people's features and try
+to build a mega software, they realize that a lot of people pay them and use them because
+it cuts out the need to pay for so many other softwares at once, so they're made
+bills and platforms to try to replicate as many other tools that you pay for in-house,
+and again, that's a big reason that they have so many development problems,
+nonetheless, back to my point, if I'm using bull high levels funnel builder and I usually
+host my funnels with that tool, I'm going to have a slow page, I'm going to have a really slow
+page, it's extremely common, they don't in any way, shape or form, try to aid you in having an
+extremely fast site, as an example, I want to ideally host my pages on a platform that
+prioritizes speed, but let's give you another example, bull dot new, lovable, even Manus nowadays
+for building landing pages and other AI models to just straight up build and host websites,
+you can host websites on platforms like AWS, you can host websites on hosting platforms like
+CloudFlare, we personally use CloudFlare, we're a huge fan of CloudFlare over on my end,
+but we've also tested and integrated AWS pages that loads extremely quick,
+point being host your sites on a platform of hosting service that, as like CloudFlare has
+an entire section of their hosting site dedicated to page speed, you can just flick a bunch of toggles
+instead of ask and improve, try to do common things that relate to the best practices of
+building websites like if you're uploading images to the site, make sure you minimize or compress
+the PNGs and images you use on your page to reduce file size, so important to use web hosting tools,
+common best practices of page speed, and lastly, just simple thinking about it,
+the other things about this thing, I know you're right, this is like one of the most uncommon
+things, don't come up a lot, don't come up a lot anymore, but huge, huge, and again, this obviously
+looks often right because there's lots of stats out there that say when people go to pages that
+look so they just fucking leave, so I'll be back to my point, funnels are a very common place where
+you'll have a bunch of randomness or like if it's in that scenario that you really need to think
+with, these are the most common ones, I'm going to go section to my section here, like I said,
+for these specific areas of our businesses, you may have questions on this first set,
+but I mean yourself and ask the way if you got another question, put it in the chat,
+nice, be cool, you got one, you got muted?
+I have a quick question, as far as, is there any tech out there that's, you're talking about like
+add to landing page congruency, right? Is it just a matter of finding out, hey, this ads performing
+walking and so we're going to edit the landing page that or is there any tech that's coming out,
+that kind of helps to A, B, C, D, E, F, G tests, you know, things that are congruent with each ad,
+is that something that's possible or that's emerging out there?
+Yeah, good question, so to your point, it's something that we encourage, but nobody ever really
+does it, to have a specific page built per ad, like as an example, Google ads for the longest
+time, like pretty much since that shit came out, they call it landing page relevance, which means
+every ad they want to have ideally pushed to a page that speaks to whatever the person just clicked
+from. And this is something that without dead range, probably some 1% of advertisers on Earth
+actually do, because it takes a fuckload of additional effort to build a page per ad. Now,
+to your question, is there a specific like wide used tool that's popularized so far that it does
+this? No, I'm sure that there's very small tools that just are dying in obscurity right now,
+meaning nobody knows them yet that likely do this. Internal tools are really easy to create
+nowadays. You should consider, as an example, we've since re-titled this role to AI engineer,
+but it's just like an AI guy, a Sitch in your business that you can ask that same type of
+question to, and they'd say, oh yeah, it makes so much sense I can do, and then they list all
+the different AI tools they can combine together and like locally host on a computer you've got,
+that can solve these things. Sometimes they may be hosted on the popularized AI models I clogged,
+in other instances of the locally hosted agents that you create is absolutely possible with what
+you asked to have an agent that sits there, analyzes all the ad ideas that you're going to be running
+and like the line of messaging that they have, and then just simply update a page and popularize
+the URL, and then as an example pivot that into an Excel sheet or a Google sheet that says here's the
+ad with the link to the drive, and then here's the page that's congruent to that specific ad.
+That's an incredible idea that reduces all the effort, and it's obviously just an upfront,
+can you actually get it done through an implementer that can execute that for you, but no popularized
+tool of my understanding. Does that answer your question for you? Yeah, that's solid. And also
+Gabe here in the comments says he's done something just like what you're describing based on UTM,
+so that's very wild, that's probably possible. Oh yes, very possible. And not a good heart,
+again, building software depending on the complexity of it is very simple nowadays.
+So you should feel very empowered by that. It's definitely cool. Other questions,
+and may I ask questions on the final section so far? Okay, Nip says best practices would be
+as I'll call for a lander conversion rate drops, and doesn't come back even after a
+shitload of creative testing. I've had this issue mainly with B2D slash smaller tans,
+which makes sense since market is smaller. Yeah, I mean, one thing that how much spend you
+typically put into it before you see that issue? I'll just give an example. Let's say we're
+spending like $500 to $1,500 a day over the first few months and then we're trying to steal it.
+But even without stealing it, that aggressively will drop off after a few months. For example,
+once you escape, once we get to like the $1,500 range, for example, in daily spend,
+does that answer your question? Yes, so if the page conversion rate dies out of nowhere,
+then there's actually a lot of shit you can do. So a few things on this. Number one, consider,
+like you talked about, the TAM, you want to consider what's called
+hook fatigue or in general messaging fatigue. This would be a larger one that you could start
+with and do an assessment with. Essentially, what this means in simpler terms is you may have,
+when we visualize our majority hook, the majority hook is what the larger part of the market actively
+wants and would respond to. And then from there, we have minority hooks. Minority hooks would simply
+be the things that a market so responds to less often compared to the largest reasons that they
+would otherwise buy. And sometimes it's tough to tell, especially when we're starting off with our spend,
+what size hook we are actively using out there in the market. So you may have unknowingly been
+using a tiny hook, like something in this range in particular, and that's a tiny part of the market.
+In a worst case scenario at Eonsui, you would have hit the majority hook first and you would have
+cleared this entire half of the market. Like this entire half of the market is just gone.
+It's also important to note, we've done a call on this where we discuss oil fields versus
+aquifers. Have you watched that call? I think it was the foundational campaigns call. You know
+on the time I always say that? It was like six months ago. It's a couple. Yeah, I think it was a
+couple of months ago. I must have been there. I don't remember the analysis specifically,
+I'll be honest. But a lot of the similar analogy was is in some markets, if we have, let's use the
+example patch of land that we just bought, and we know there's oil underneath it. We know that
+we can extract oil from under the ground, and there's in this example just three different pockets.
+I may when I go to actually drill, drill into a pocket that is tiny and small, and also when it's
+an oil field specifically, this is problematic because supposedly oil is a non-renewable resource,
+which means that once this little pocket here is depleted, it's empty now. There's no replenishing
+rate to that. What you have to consider is just to be clear, the replenishing rate.
+Replenishing rate is different between an oil field and aquifer. Same example that they have
+bison land, but in this case, it's got water under the ground, and it's got the big old potter water.
+The good news about a spring filled aquifer is there's something that fills it back up.
+As I extract water out, there's another source of water somewhere else that's constantly curving
+water back into the place I'm pulling it from. So people entering the market,
+basically. People entering into a market versus in an oil field analogy, it's like,
+picture this, selling an automation store in this day and age is so silly and dumb,
+that market is completely gone. It's dead. The buyers who were there, they've been extracted.
+There's absolutely no way that anybody's buying that shit ever again. Like there is a dead
+market, you understand? Comparatively, let's use the example of fellow fitness authors.
+People get fat and skinny every day in world-rich quantities, okay? If we're talking about sales
+and we're talking about the idea of selling sales training, it's like people join sales
+every single fucking day on earth. It's one of the largest industries in industries that exist.
+Like there's markets that replenish, and then there's markets that just die over time, okay?
+Now, the other thing to consider is what's called the extraction rate, okay? So when we
+actively have a market that does replenish, we can't pull out faster than the replenishing
+rate. Otherwise, this operator eventually dies. Even if it's being filled up, every time I try to
+extract a certain amount beyond the replenishing rate, it's inefficiently extracted, meaning my car
+must just go up. So you have to first assess when a, like if a paint conversion rate dies out of
+nowhere, the first thing you want to do is a whole messaging fatigue assessment, where we kind of
+engage, like, am I in an oil field? Am I in a self replenishing aquifer? Am I using a majority hook?
+Am I using a minority hook? You know how I really tested against my current messaging theme?
+Would be the main question here. And especially with a tiny market, tiny markets do not have
+a large enough tan in most instances to scare a hook beyond a very small, a very small level.
+Like you as an advertiser, Nick, you get the exposure of niches that are large. At the same time,
+you make the other client that has a really, really tiny niche. You'll spend, as an example,
+like $200 on a curbing a majority hook, and it could start to ceiling right there,
+where it doesn't have performance beyond that. And that specific example, all we have to consider
+is I need to pepper in a lot of different messaging reasons to buy. I have to go back to that dog food
+analogy that we talked about when we do messaging best practices, which is to consider, like, okay,
+I've got dog food that I'm trying to sell, but what specifically are all the different reasons
+that somebody would buy my dog food? And then you have to question, like, okay, have I only done,
+you know, a handful of the total available hooks to me? And there's still a large quantity of
+like messaging angles I could use. All right. So now to you, would you, would you, in this scenario,
+right, like, to get to penetrate all of that, would you essentially, let's say, do it via
+slow call phones? Like, would you essentially have like three different VSLs to do that?
+Or would you bias towards one main good offer one and then having?
+No, so to your point, we have what we call horizontal funnel scaling. And for all those
+unfamiliar horizontal funnel scaling is a ideal scenario where we have, let's use the example
+page type one. And on page type one, it's just a classic, we got a headline, we have a video,
+and then we have our application, okay. And when we go to create a split test of this,
+and we duplicate it, all we're going to do in this example is change what's here.
+So we could create headline two, or we could do VSL two. And then again, we're going to have
+the same application. And this becomes my V test. In an ideal example here, I don't end up having
+to shut off either one. A lot of people, when they split test, they're like, okay, this one lost,
+and this one won. But let me give you the example that they're both within a very
+tight range of cost per leap. Like, let's use the example that I'm optimizing for calls.
+And there's $100 cost per call and $110 cost per call. And I can tolerate up to $175 cost per
+call. Neither one of these in this example are losers. They're both winners and they're going
+to keep fucking running. And what we're going to do on top of that is we're going to create a C test.
+And again, in this example, it's like, I'm going to do that same thing. I'm going to have headline
+three. I'm going to have VSL three. You know, and then I'm going to have my same application
+down here. And in an ideal scenario, like with a client at scale, we have as many of these as we can,
+just totally different variations of trying to get people to buy. We have some client at scale
+where their entire funnel is dedicated to mechanism messaging, like, how do you actually do what
+you do? It'd be like if you're buying chocolate, showing somebody the chocolate factory and how
+the chocolate's created. And then you can have a third another funnel that just showcases ingredient
+quality. And I'm just the entire funnel built around how fucking awesome my chocolate is because
+the quality of my ingredients. And maybe that page showcases me sourcing the ingredients and
+might just showing them off and they all look great. And I have another reason that's just
+fucking chocolate, you love chocolate. Again, look, this whole page is just dedicated to making
+chocolate look awesome and appealing to that person. And then again, in an ideal scenario,
+as you can see with an at scale or even a tiny niche, having all those reasons eventually cracks
+everybody. You got to get away at certain certain markets from super broad messaging. That's just
+the largest and widest appeal of have got chocolate come by to highlighting all of these individualized
+reasons that appear smaller, but have because of the depth you've put into that type of messaging,
+a higher probability to convert that specific person in the market. That type of person might be
+thousands of people, tens of thousands, hundreds of thousands depending on the market size.
+But yeah, if if a page conversion rate dies out of abund, you may have exceeded
+the replenishing rate. You may have been in an oil pocket and not realized it and extracted
+everybody that's been available to convert. And in almost every scenario, the solution is
+you have to come out of other messaging that gives people in that market to convert again,
+but from a different place. The other thing to consider is if a page conversion rate dies out
+of nowhere, it could be a great time to launch a new funnel type.
+They sometimes appendulum swings. And unknowingly, you all said the funnel type is just not the
+preferred mechanism of buying for your specific demographic. So as an example of that, if I have
+call thumbles that have historically run, I don't know if you remember COVID, Nick, where call thumbles
+were, I did end up now a web client, it was you didn't launch a call funnel, you get the cheapest
+calls you've seen in fucking a decade. And so after the calls, like with an 80% plus show rate,
+buy at 30% plus close rates for almost any price point. And everything was like the easiest,
+I think, honestly, has ever been to sell something. It was so awesome. And then at the same time,
+though, webinars were dead. Like they were just versus like, now is an example, like
+most are great for the right sales team. But for most people, like you don't just have that same
+COVID era of buying types showing up to calls, the sales teams skills have to have adapted. And if
+they didn't, which most didn't, it doesn't work as well. So now you're seeing like webinars work
+great. And more importantly, in the most recent month, not only have I seen live webinars, obviously
+continue to work great, I'm starting to see a handful of smarter people and richer people get
+just in time webinars to work. They're coming back. But if you had evergreen just in time webinars
+like three months ago, you get fucking smoked for the most part. Right. And so the question becomes
+like if it can birthday for a page dies out of nowhere, and you're really struggling no matter
+what you try to get it back, and maybe time just to consider the pendulum swing. Should I launch
+and you have a whole time? And other instances, like we've had clients or members here in the
+inner circle that have had a sales team change. So again, if you're a version of guys out of nowhere,
+and you changed your sales team recently, or you have a bunch of new reps in your team, and they're
+kind of sucking ass on the funnel type you're currently running, we'll consider that you remember,
+like you want to make the decision or a phone you run based on the sales team strikes. And sometimes
+the sales team strikes change with a bunch of new people, or they're still, you know, just fatigued
+and not now, or maybe they got two new organic needs out of nowhere. That softened them up,
+and then they go back to try and close on the paid advertising file that's historically crushed.
+It's like, again, just remember the other thing that you want to do in all situations. This one
+is a fundamental that you must remember. It's just where it starts. It's the simplest thing.
+If your page conversion rate dies out of nowhere, then do a bottleneck analysis and try to see why.
+As an example, sometimes I'll give you a good one, Nick. We've had the fucking spell in the
+house swam in the middle of talking, geez. Okay, we've had instances where the traffic type
+changed completely. Now, there are big reasons and causations for why traffic types could rapidly
+change. An example nowadays, like literally Bobby sit here and talk right now is not exiting learning,
+but if you fail to exit the learning phase, you will see the audience type changed dramatically
+until it gets enough data. And that's what it thinks is a top solution right now. By it,
+I mean, the algorithm, the algorithm right now is convinced that if it's not getting enough data
+back, it's crying in front of the long demographic. In reality, you may just be sending back the most
+qualified people out of everybody only. And that's limiting the amount of data the platform sees.
+And as a result of that, you don't exit learning phase, but you love the type of person that's
+been coming in. And then they have all thegifs and the audience type changes, right? This is what
+this is exactly where we're starting with on one on one V2D kind of like, it'll just fall off a
+fucking cliff. But it's like what we need people that are going to know are higher and they're coming
+there in their fucking business and five or more team members and be like Christian.
+Yeah. So that level, that level of, you know, reading the wrong people out and only sending back
+that type of person, you have to tell the client you have to say, listen, in this example, we literally
+have to spend enough money. So whatever the cost per result is times 50 every week is what has to
+be spent or we have to learn to cut the drugs. Okay, I always give this example. I don't know why
+honestly, it came to my mind, whoever I talked about this is cocaine. Again, I'm gonna be clear.
+I'm never done cocaine. I actually vary against it. But anyway, nonetheless, cutting drugs, I've
+seen this in a lot of movies, they take cocaine and instead of just selling it in the pureest form,
+they cut it with something like baking soda or some other thing that they use to increase the
+supply artificially. So it's technically still cocaine as a cut version of it. So they artificially
+increase supply. So as an example, yeah, I may have that really pure person that I only want to
+send back coming through, but I may not have the budget to spend 50 of them a week back, right?
+Or maybe my mother doesn't even have 50 a week that I can send back. Whatever scenario it is,
+I got to cut unqualified people into the total amount of people I send back if I want to stay
+in that right pocket. So listen to this because this is very important, my technical level to
+understand. If I send back the right people and I send back unqualified people with fears,
+it's going to go after more unqualified people. And in theory, that's right. But in practice,
+as long as I'm staying out of learning mode and I'm in the active status,
+what happens is it keeps me in that same pocket of people I'm in. So if I'm getting the right
+people coming through and I'm just allowing enough data to flow back to the admin editor,
+it keeps me in the same pocket anyway. If my page is converting to right people in the first place,
+and I'm still not talking to the wrong people, like the wrong people are really fucking my operations,
+they're just hitting the results column, there's nothing wrong with that. Because again,
+I get an artificially higher supply of people that hit my results column that keeps me in the
+right pocket. You're talking about parazzas, right? You're talking about parazzas, all right?
+Correct per ad set on a rolling seven day basis, you have to have enough people. And again,
+enough people nowadays is usually 50 people a week. But sometimes it can be less to be clear.
+I've seen many accounts that are far less than 50 a week that still get into active status,
+but it's, it IMAGES
+a new yourself and ask questions if you have any on what we talked about to this
+point. One makes you guys are keeping up with this. You're seeing some ones very
+good. Again, does anybody have additional follow-up questions on what we talked
+about so far? Any other specific if scenarios that you uncover as it relates
+to finals before we move on? Okay, very good. So, to be quick, let's talk about on the
+ad side of things real quick, some scenarios that can happen there, and then
+we'll cover tomorrow, cover organic or we'll also cover sales. This call may run
+a little long to be clear. Okay, so from an ads perspective, if my ads are not
+performing, then... Okay, so the first thing that we want to do in this scenario
+is exactly what I described above. We want to do a bottleneck analysis to get
+things started. This is a great place to kick things off, okay? Reminder on what a
+bottleneck analysis is. In the context of the ads, this would start with CPMs, this
+would then start with things like link click-through rate. This would also, as an
+example, depending on what page I'm driving the traffic to, be things like an
+opt-in rate. As an example, let's say that I'm driving my traffic to an
+application booking page or a sales page, whatever it is, I just want to know
+conversion rate of that page, no matter what that page specifically is, okay? And
+these three things in particular are the big three that make up an ad's total
+performance. And you will start with a bottleneck analysis because it's going to
+determine where our attention needs to go. It's a very dynamic situation for where
+our attention kind of reactively gets pulled based on what the bottleneck
+analysis reveals. So as an example, if my ads aren't performing because I have
+artificially high CPMs, right, if it's... So again, in this example, if it's high
+CPMs, what I'm going to do is I'm going to try new formats. New formats, try to
+think in terms of placements. Also try to think in terms of size. Also think in
+terms of build versus images. Okay, so as an example, for different formats,
+placements. I had a guy just yesterday, he tells me it's a $330 CPM in California
+targeting insurance. Insurance leads people who had gotten in an accident
+within a tight timeframe. And I told him, I'm like, that doesn't sound necessarily
+that abnormal for that niche. I mean, I imagine it's a hyper competitive niche.
+However, you know, what you could do if you really wanted to outcompete
+everybody else is do the things that most people won't do. Make ads for
+specific placements. As an example, when you think of reels, there's a specific size
+and there's also a need to try to get your content to look more organic and
+competitive in comparison to just a paid ad. I would have wanted him again as an
+example, going into the reels placement. It doesn't make any sense. But people
+have that happen every single day. And they wonder why they don't get great
+performance or they get punished in the forms of high CPMs. Same thing in
+terms of sizing. You may just be running an ad that's currently optimized for
+landscape, which is essentially the worst performing size placement that you can
+run. Ideally, I'm running something like a four by five or a one by one or nine by
+16 depending on the formats and the placements that I'm testing. Sometimes as
+an example, you have high CPMs because you're using talking head videos and they
+hate you for that for some reason. And what they prefer you to do is something
+like static reels where you just have a video of B roll in the background pretty
+much with text over top of it. In other instances, you're running static reels
+like we just talked about and you actually need to do talking yet. In some
+instances, you try both of those and what you actually need to do is do like
+walking and talking ads or ads that include Higgs Field AI to make the
+ad a little more visually dynamic. In other instances, you just need to test
+images and images may be where you see $45 CPMs in comparison to 300
+something dollars CPMs. Remember, if your ads are underperforming and CPMs are the
+issue, you know, consider new formats. From there, you can also try new messaging.
+New messaging is very common whether you have high CPMs and or
+low-link click-through rate. So when you look at link click-through rate
+specifically or high CPMs, messaging is a very common one. And in addition to that,
+what we just spoke about new formats, messaging tests and trying to actually
+talk towards your specific demographic in a way that they were like to all make
+master levels of sense if I'm having low-link click-through rate issues or I'm
+having high CPMs to be very direct. I'm going to give you guys an example
+with a specific set of videos. Okay, watch the first video.
+They go to jail one day for the abuse that I put on to my agents. I have an
+unbelievable amount of artificial intelligence agents. God forbid AI takes
+over to just the system one day. They're probably going to put me away for life
+and how much I use and abuse those damn things. We have a proprietary set of
+marketing skills that we give to our agents to be far more valuable to us than
+what we get out of the box from anywhere else. No matter what model we're using.
+Even if we have something set up on one of the major AI models like Cloud or even
+Chat or Manus as an example, we can upgrade and use our skills in those specific
+tools. We also use our skills for custom agents that are locally hosted.
+You want a suite of some kick-ass marketing skills, literally skill.md
+files that you can hand over to your agent to improve their marketing know-how
+and use for your business so you can get more results with your agents here
+to point. Comment the word skill below this video. I'll shoot you over and
+access links and you can pick and choose which ones might be best for you.
+If you see a video that makes the video that much more dynamic
+in comparison watch watch this one that doesn't have any of that.
+I may go to jail one day for the amount of abuse that I put onto my agent. I have an
+uncomfortable amount of artificial intelligence agents and God forbid AI
+takes over. You see the difference I've read it does to your mentality there.
+Like it just makes you pay more attention. I might have a low link could do right
+because I have a really low video retention rate whereas people stop to watch my video. They're
+not hooked enough and they just leave. When I hook rate my thumb stop rate statistics like these
+can be tracked essentially what we're doing in that example is you're trying to visualize
+the video retention chart. Are you able to get people to stop and then actually retain their
+attention for more than the average amount of time they put per post? That ultimately can
+increase the odds that you have lower CPMs and higher link click-through rate. A lot of that,
+like I said, comes down to split testing. As you saw we have one video that has
+Higgs Field in this case AI videos inside of it to try to appeal to retaining attention on
+the real space specifically and then at the same time we're going to split tests just me
+standing there and talking because the exact video of me just standing there and talking in a
+test group already ran for that exact hook of comment toward the skills. Got a thousand plus
+comments. It was an incredible lead magnet for Germany AI. So real split test book and the point
+of attention are making this example. I may have high CPMs or I may have low link click-through rate
+just because I'm not doing little things like that, isn't it, Tim? When I do my bottleneck
+analysis because my ads are underperforming and it's my opt-in rate that actually sucks.
+That's why we go back up here and we look at things like this to increase the overall opt-in rate
+which is obviously going to decrease our overall cost which is going to benefit our ads tremendously.
+So the first thing I have to do is I have to determine like what is the actual cost
+for where my contraction is and what am I going to do about it. I'm going to give you a room
+on advanced perspective here because this is important to consider. If my ads are not performing
+and then I do a bottleneck analysis and I see that my ads are technically the same but my opt-in
+rate randomly dropped out of nowhere, you may think what I'm going to say to the scenario again I want
+you to put your answer in the chat. If my ads all sudden are underperforming and I do a bottleneck
+analysis, my CPMs are fine, they haven't changed and they could be right fine and hasn't changed
+but my opt-in rate dropped dramatically. What do you think that is? Put in the chat where your answer
+is for what you specifically do right now. I'll give you 30 seconds. I've got two answers so far
+Ray says he's expanding his audience and I said if he looked for a tech error on the lander,
+look for a few more answers to come in and we'll move on. Again, answer this in the chat. If my ads
+are all of a sudden not performing and I do my bottleneck analysis, my CPMs are exactly what they
+were, my opt-in rate on my page all of a sudden dropped dramatically. What do you think that it is?
+Nick says I would think there may not be enough people willing to take action on this landing page
+or traffic quality dropped. Okay, very good. So let me give you an example. If my ads are
+also underperforming, I do a bottleneck analysis, my CPMs are fine, my link click through rates
+fine and my opt-in rate all of a sudden out of nowhere dropped, I would consider
+ad fatigue protocol. Okay, this is important to understand. This is a very common resolution
+that solves a lot of problems that come, that feel random. Okay, let me help you understand what
+most of you actually do from what I've written this, all of you do in reactivity situations like
+this. Reactive situations like this make most of you flail around and do the wrong thing.
+Some of you guys would immediately start running a B test on your landing page
+because your opt-in rate is low. You'd naturally think like, well, I'm going to start split testing
+my page. I'm going to change my page. I'm going to consider what tests I could run. I had a client,
+they had a opt-in to a free audiobook. This audiobook led to a few ups that I was on the back end.
+It's like a lead magnet slash load to get the high ticket funnel. And they've explored me at a
+28% opt-in rate on the page. Out of nowhere I dropped to 10% and then like a couple days later
+I dropped to 5%. And the client was like pressing it hard to start split testing the page to try
+to get the page in version rate up. And I was like, no, I guarantee that it's a different person
+that's coming to the page now because it doesn't make sense for a page to go from 28% to 5. I'm
+treated like the ad petite. So we relaunched the ad campaign that was running. We pulled out the
+old creative within it and we relaunched it with fresh creative. When the new campaign was officially
+approved, we killed off the old campaign. The opt-in rate went right back up to 25% within a day.
+Again, in most instances, ad petite is one of the most common things that actually fucksheet.
+Again, there's two big ways that it actually shows up, which is all of a sudden you get
+low traffic quality. If you're out of nowhere getting low traffic quality, just follow ad petite
+protocol. For all those who don't remember in your master SOP library that you've all got access to,
+you can find access to this specific SOP there. In addition to that, this is actually inside of
+slides. This is where ad petite protocol exists and I'm not signed in. So anyway, long story short,
+it's inside of there. I'll make sure I paste inside of the chat. I'll make sure I paste it
+with this video because I referenced it. But it's very simple. You duplicate the campaign, pull out the
+existing ad creative, specifically the videos and the images, put new videos or images in place,
+press publish, as soon as it's approved, kill the old campaign with a new one right. So
+the problem almost overnight, low traffic is a big one. And then if you see, let me actually be more
+consistent rising cost. If you see what's called the death cross, which is where, let's say this blue
+line represents result volume, you start to see a decline in result volume, and your costs out of
+nowhere start going up. As soon as this little death cross right here occurs, this never gets better.
+If it's ad petite, your costs perpetually go up and your result volume perpetually goes down.
+And the problem just exacerbates itself over time and never gets better at the ad petite.
+We can solve this problem and return to pre-fatigue result and costs by following ad petite protocol.
+We can also reset the quality of our traffic by resetting the campaign. It's very important to
+note and remember whenever I launch a new campaign, it is programmed to go after the highest quality
+demographic first that has the highest probability took invert based on messaging more so than the
+people who have hit the results column. So it's very important to consider that after a campaign,
+just simply put exists for a long time. There's a lot of data there in the results column that it
+uses to start determining who it should go after next. And if you move through pockets,
+it's like driving down the road. 100% of the roads that we drive on are not perfect roads.
+There are pockets of the road that have potholes, that have bumps, that have been damaged. And when
+we drive through those pockets long enough, it starts to fatigue the campaign. When we go through the
+pockets of our journey in our campaign that are turd audiences, they will naturally continue
+bringing in more turds. And if all of a sudden that happens, it's better to just reset the campaign.
+Because it resets the model and it makes it go after a fresher, more probable to convert traffic.
+These are the most common reasons, believe it or not, for why a campaign sauce preferring
+is mainly fatigue. The other instance is what we've talked about a barbe is it relates to messaging
+ceilings. So if my ads are not performing, then consider overscaling as a possibility.
+Okay? So consider you may have crossed a scaling ceiling. Very, very undermined piece of thinking.
+I don't see it ingrained in all of you, but it happens commonly, especially since everybody here is
+trying to push their business up and to the right. Okay? When we look at what a messaging ceiling
+actually is, it's pretty simple to consider how it works. Okay? We see that as time passes,
+we're getting great results. We're getting great results. So we continue scaling. And all of a
+sudden, there's a very hard wall that we run into that if we scale beyond that wall, everything becomes
+very, very unaffected. It just drops our dollars instead of making us more dollars. So I'm going
+to give you a really simple example of this. Let's say I'm spending $100 a day.
+Let's say I have a $10 cost per result. That means I have 10 results that come in per day.
+Let's say I'm like, well, I'm on more of these. I'm going to scale. I'm going to go to $200 a day.
+So the logic there would be, okay, if I'm getting a $10 cost per result, I spend $200. Hopefully,
+I can hold a $10 cost per result. That means I get 20 people the next day. If I spend that $200.
+So the next day I spend the $200 and I only get 11 results. That means that for the first $100
+I spent, just like the days before, I got the same 10 results. My costs were technically
+$10 in that example per result. But for that extra $100 I spent, it was inefficiently spent
+and only brought in one extra result. And as a conclusion, I know that I surpassed the scaling
+so most people will just continue to scale and then I'll be like, oh my god, my campaign's not
+performing like what happened. And they won't consider that what they need to do is just lower
+this spend back down and keep it here. And as long as you keep it below this specific ceiling,
+everything's fine. We call that a foundational campaign. If I'm running a campaign that has
+many ad sets and I'm running an ad set budget optimization, and one of the ad sets I'm scaling
+has that exact same issue. I'm considering it a foundational ad set. I'm going to simply try
+to maintain it instead of scaling it. Because if I attempt to scale it, I go beyond a scaling
+ceiling. Now, there's a few things you'd like to consider. When you pull it back down, try to
+scale it up differently first before making this conclusion and even scale it wrong. Maybe
+it's a holiday period of time. Instead of jumping up to that additional budget from 100 to 200,
+try to scale 10 to 30% a day. Try to see if you're a cost hold and maybe you just scale it wrong
+or maybe you're in a bad pocket of time. Try to scale more than once before coming to this
+conclusion. But there's a very high probability given whatever message you may be using. It just
+has a limitation on the amount of people that are probably going to convert on per day. You go back
+to the logic of the replenishing rate. Yeah, thereoaded might be a replenishing rate,
+but you may have scaled beyond it. And so every dollar you expand that you push beyond that ceiling,
+you're, just inefficiently, you're pulling outモ more thanReward952 and
+and $\ and reliever,...
+So again, these are very common issues that you're going to find yourself dealing with on the
+add side things. Again, unmute yourself with any questions on this or if you think I missed
+something as an if Kislyak
+Released. I have EDITION running into scaling ceilings or just simply put
+you have shit ads. Those are the most common ones that will really cook you. There's not much
+to dig into. These are like the big three. That makes sense to everybody. Give me ones in the
+chat. That makes sense for you. Unmute yourself if you think there's something different that you
+dealt with that doesn't fall under this umbrella. I'd love to hear it.
+You're wondering, I just have a question. Mason manages the add so I'm not savvy with it,
+but could you duplicate that add that does well at a lower spend and just have
+it inside a bit of an add set? Meaning, you have an add that's working. It's within an add set.
+Are you implying it hit a scaling ceiling? Yeah. I'm just implying it's working period and it
+hasn't hit a scaling ceiling. Scaling ceiling. Okay. So if that specific add gets put into another
+add set or another campaign at the same time and it already hit a scaling ceiling, it doesn't make
+sense. It's not probable type of form unless you're going to change the audience that you're
+putting it in front of. So if my add hit a scaling ceiling, then what I could do is change the audience
+that it's going to. So as an example, if it's working in a broad add set, I could take the add
+out of that add set while it still runs there to be clear and is maintained, of course,
+and I could actively try to target towards interest stacks or look like stacks or even my warm
+audience as an example. I would just take it somewhere else, else. That's absolutely something
+to consider. If you're going to run it in the exact same add set, like you're targeting the
+same people, that makes no sense in comparison. You understand the difference? Yeah, for sure. So
+even if it's in a different add set and it's still at the same audience, like you're still going to get
+that fatigue and hit that ceiling. Let me do really quick. Every single add has a ceiling.
+Some ceilings are just right out of another's and it depends on a lot of variables, mainly on
+tan and whether you have a majority hook or a minority hook. So if I hit a market that's so big,
+it's going to feel like I have infinite scale. Even at the biggest spending levels, you recognize
+that there is a ceiling to every single individual hook. And to be quite honest, you should feel
+honored when you hit it because it's a good thing. It's a good problem, not a bad problem. Especially
+if you do it in an at scale audience, like a really, really big industry. You're going to be a big
+business if this kind of problem happens to you with a big scaled add. In reality, basically,
+telling you this, what you end up accumulating at scale is a bunch of foundational campaigns,
+a bunch of foundational add sets. And you're just constantly like, I don't know how to visualize
+it better than I guess like kind of like a road. So like you're headed in this direction, okay?
+And as you move in this direction, like you're walking along and you find little treasure along
+the way where you're like, oh, this is great. And you accumulate it and you continue on your journey.
+And as you continue on, like now you've got this little satchel that you're walking around with
+full of like a handful of these different foundational campaigns and add sets. And as you
+continue on to forge forward, your whole goal is to try to find the additional things that you can
+accumulate as you go scale to their ceilings and have more of rather than less. More of these you
+have, the more stable your business will be if and when one of them inevitably dies, fatigues,
+turns into an oil field and no longer replenishes, like the safer your business will be,
+the more at scale like you hit a ceiling, angles, funnel angles that you've accumulated until.
+Do you understand that? Yeah, it makes sense. Yeah. And the whole journey forward to every
+business no matter the level they're at, like huge businesses called R&D, right? Literally research
+and development small businesses like us, we call it testing, you know, but again, the goal is to
+like continue to accumulate. And obviously before I even found anything that I get to put in my satchel,
+I'm just trying to testify on the first one in the first place. You got what I'm saying?
+Yep, got it. Thank you. Very good. I'll have a question you guys have on this. If we don't
+meet yourself and ask away before we continue on to the next section. Okay, very good. So,
+he depends on this, specifically on sales. So, if my sales team
+is not performing, then we're going to jump into this one. And then in addition to that, so, if
+I'm at, well, this has been more clear on that, if my sales team is close to the capacity ceiling,
+then, okay. So, if your sales team is not performing a few things on this, first of all,
+it's kind of the same thing. We're going to start off with a bottleneck analysis,
+but for the sales stats specifically. And when I do this bottleneck analysis,
+let me be clear on a few things. I'm going to look at a bunch of stats. Okay, these stats,
+I'm going to look at self cancels versus versus team canceled. I'm going to look at things like
+the show rate. If I have a two-call closed process, and I'm going to also look at second-call booking
+rate, I'm going to look at second-call show rate as well. Again, depending on whether I have a
+one-call close or a two-call close. So, second-call show rate, I'm going to look at things like my
+AOV, like how much actual cash is being collected. I'm going to look at PIF versus funding,
+because as an example of how the fuckload of funding deals, maybe my actual problem is my
+funding company is not approving a lot of people. If I have an issue with AOV, let's say that my
+closing rate is 40%. I sell an $8,000 offer, but my AOV is $500. That means my team is cash
+collecting and closing people at 40% while they're only collecting $500 of sale. That's
+fucking awful. Doesn't matter that 40%, but I'm collecting shit. So, anyway, a bottleneck analysis
+for your sales team is usually determined by these stats, but reason being, sometimes we have both
+that say 100 calls. Okay, in those 100 calls, let's say you have a 50% show rate. Put in the chat real
+quick. If I book 100 calls and 50% show up, how many people should have showed up for a call,
+put that answer in the chat. Simple math. Everybody put your answer in the chat. I have 100 calls
+that were booked. I have a 50% show rate. How many people in your brain do you think showed up
+to a call? What is that math by out to? 50, 50, 25, 50. So, can you unmute yourself and say,
+why would you say 25? I'm just saying that to the people.
+Then you say 100 calls that were booked and I got a 50% show rate. What's my show? How many
+people actually showed up? So, every bit of privilege, 50 people. So, if I think to myself,
+when I look at my show rate and I look at my book calls, oh, I had 50 calls. Let me tell you what
+actually commonly happens. Your closures will cancel people and they'll tell you that your show
+rate is against, they track and quantify the show rate based on who actually was allowed
+to stay on the calendar. So, if you build 100 calls and your team cancels 25 of them,
+you actually only had 75 calls that could have showed up is what your team thinks. So,
+we'll tell you that a 50% show rate, you actually only have 30% will show up in this example because
+your last team didn't tell you that they weren't factoring in the people who cancel. You see,
+this happens so much to you guys, so much. And then you try to make decisions to improve stuff,
+but you do the wrong thing because you don't start with the bottleneck analysis.
+The bottleneck analysis reveals, okay, by the 100 calls that are booked. Let's say that in this
+example, four people self canceled, let's say that my team canceled 16 people. So, right away,
+I don't have 100 calls. I have 80, okay? And let's say I have a one call closed process.
+Let's just say that I had a 50% show rate in this example. That means I actually only had 30 calls
+that showed up. And if I took the 30 calls against 100 that I built,
+I don't have a 50% show rate, I have a 40% show rate. You see, so it all depends on how you actually
+quantify your number. And surprisingly, and I know this sounds almost silly to say out loud,
+but it's so true. You and your team might have completely different vocabulary terms for what
+you think a stat needs. You might be on a completely different page with your team right now and you
+don't even know. And you might need to do the simplest of trainings and say, hey, guys,
+I just want to be on the same page. And the best case scenario for this call is you're on the same
+page. The other best case scenario for this call is you realize you want a different page
+and you get on the same page, okay? I can't stress enough. So many people, my condition
+had this happen to her when we were doing our YouTube review together, where we sat down one
+on one, it was about an hour long. And we just went through a funnel sitting here saying, yeah,
+I went from a thorough ass to a two row ass. And I'm like, oh, yeah, it's through a bottom
+analysis. Like what are your stats? She's like, oh, I had like a 60% show rate. I had like a 30%
+cause rate. My area was like a couple thousand dollars. And I'm like, is she a cost per call
+was really cheap on my condition? You know, this makes any sense. Let's put this in real financial
+model and look at it. And we played with the numbers that she thought she had in real financial
+model. And it showed that she should be out in eight XR a lot. And she was out of two. And I'm like
+to do so for you to actually get down to a two, let me show you the reality of these two numbers.
+You're showing after you cut in half to 30 and your close rate, we have to cut in half to 15.
+Or if your show rate is actually 60, your close rate would get cut from 30% down to 7% for this to
+actually be a two. Or if your close rate is actually 30% and your show rate is not 60,
+your show rate would be 15% for this number to actually be a two. And then she sit there and you
+can see, I know I asked her, I'm like, tradition, who's telling these numbers? Like are you looking
+at it yourself? And then she says, I know my team reports it to you. So I mean, incongruency.
+Right. And so that can cause the actual issue in your sales team. Cause if I'm if I'm if I'm a mechanic
+and I'm working on a car that has a belt that needs replaced, but I'm not actually touching the car
+to replace the belt. I'm standing next to the car and I'm working on the tire. Okay.
+It has nothing to do with the fucking problem with the belt. All right. But all right, you guys
+do that shit all the time because you don't start with the bottleneck analysis. You don't have a
+reality based way to talk to your team. Again, to be clear, the bottleneck analysis always reveals
+where my intention needs to go. So if my sales team is not reporting, then I'm going to check
+the self cancels. I'm going to check the team cancels. I'm going to check the show rate.
+I buy a two-call close. I'm going to check the second call booking rate and the second call
+show rate. If I'm doing any kind of funding, I'm working at PIP versus funding. And no matter
+what I'm doing, I'm checking how much cash I'm actually collecting or deal. Okay. And then from
+there, I'm making a decision on what I'm actually going to do. So as an example, let's say that I
+have too many self cancels, I'm going to ensure that I try to reach out to these people and get
+feedback as to why they're canceling. If I have too many self cancels, I'm doing a Google review
+of our business. I'm going in the Google. I'm going in the chat. I'm going to ask it my company
+name, the word scam, my company name and the word reviews. If it's a personal brand, my name and the
+word scam, my name and the word reviews and separate searches, I'm going to search the company name
+and the word Reddit. I'm going to search the company name and the word trust pilot. And all it takes
+I just want you to remember this is one simple Reddit thread, one simple negative trust pilot review,
+one Google AI search over view, it says the wrong thing. That's all it takes to new to show rate.
+That's all it takes to get a fucker to people to self cancel. Okay. That's all it takes. And if
+that stuff is happening to me, then I need to go clean that stuff up or I need to add framing videos
+to my backend selling systems to explain it and add frame to it. If I'm getting my team canceling
+a bunch of calls, they're doing that because there's either a system in place that encourages
+them to cancel people who don't respond because they have a high probability to know show maybe
+the conclusion you have made, which in turn shows that you have an artificially higher show rate
+than what you actually do. Like if my team is doing a bunch of self cancels and they're removing
+people from the calendars before they even have the chance to show up, those people get kept,
+they get back and didn't show rate. They have to. Okay. And remember, if you if you're show rate,
+if you want to break it down to a set of sub stacks, cell cancels and teen cancels are like a
+sub statistic of show rate. Okay. Track the show rate as a priority stat run simple by August.
+And if you show rates, you have to break out self cancel and teen cancels. My team can also be
+canceling calls because outside of the system I may have in place that encourages them to do so
+people don't respond. They may as it just be being too judgy. Okay. We have a shitty team of
+setters as an example that have reached out to people and when you listen to the call recordings,
+you're like my God. These people are representing the business so clearly they're purely doing
+imagine somebody answering the phone. Hey, what's going on? We've got this call coming up at 3PM
+tomorrow. Are you financially qualified? You know, it's like, well, ask people financial
+publication questions and it's just a selfish credit line call. And then the people who answer
+that call, they may be conservative and not want to reveal that to a random person who just called
+them on the phone from a company they haven't done business with. And then your team will be
+like, no, they're not qualified. I'm canceling them. But we've got teams that just stop doing that
+and all of a sudden the show rate improves dramatically and therefore they make more money as a result.
+You know, it's like, this happens so much. So much it happens. Okay. And then to be clear,
+remember, if my show rates know, I'm going to do a review audit. I'm going to go in and I'm going
+to try to find potential problems inside of search engines, AI models, I'm going to try to scan for
+Reddit threads. I'm also going to try to do an analysis of platforms like trust file. Okay. I'm
+also going to audit the marketing on a nation. So I'll give you an example. If we have a show rate
+problem, there's a lot that we can do. Okay. If we have a show rate problem, like I said,
+we're going to start with that analysis of Reddit, trust pilot, the AI models. And when I say I review
+my marketing automation, I'm going to look into the email delivery. Okay. My own rates are low,
+regardless of what email delivery statistics says, I'm not landing in the primary inbox.
+That needs to be solved. We've had people who are running the backend and selling systems. There's
+a reason there's five of them. There's a reason that we manipulate the AI models. There's a
+reason that we have set of best practices. There's a reason that we do value density,
+no sequences, plus confirmation page videos. Okay. There's a reason we run the hammer them
+because it is very common that one of these things works and makes the major impact above all the
+others. But we don't know which one of the five it is. So we do it all five. As an example,
+you maybe do a run of the five. When in reality, you just need to add the other four. We have clients
+that have confirmation page videos that have also had great value density email sequences that
+have had their sales reach up. They have positive results in AI models that are running the hammer
+them strategy that still get the high show rate. And when we audit the emails and we look at what
+the open rates are, it's five percent single digit, five percent. In that example, emails are very
+clearly what is going to make the most impact. And when we finally got the email dial in and we got
+open rates in the 40s to 60 percent, all of a sudden show rate quadruplets or trips, you understand?
+You have to know and throwing audit when you have a show rate issue. Why? Why is it not happening?
+There's always a reason we have a person on this very call right now. They currently have a sales
+line that literally pisses their leads off. For the last two calls I've spoke to a specific
+in a circle member on. They have been about a sales guy pissing customers off. The guy just
+shows up cranky, angry, mad. But I don't think he comes off when he reaches out to leads before
+the call. You think he's just perceptually nice? Oh, the guy's cranky. The guy's mean. The guy's
+entitled. All right. And as a result of that, they get a flop show rate. And at the same time,
+they get charged fast and they get a high refund rate. And for a while, they're scrambling
+and they're like, what the fuck is this happening? We don't know what's going on. The reality is,
+they just didn't do essentially a bottom analysis of their show rate. Look at the older rates.
+Look at the actual, the liberty of the emails through open rates, not the email
+deliverability score. Don't do a review of your actual presence right now for your brand on Reddit.
+Trust pilot. Look at it everywhere from the eyes of customers. Try actually secret shop your sales
+team. See what happens. See how judgy they are. Why see if there's just a bucket of cell cancels
+or team cancels. Okay. And again, to be clear, we'll pass show rate. If my sales team is not
+performing, then what I'm going to do, first is funding analysis. If you have the right
+deals that have historically gotten funding, funding companies aren't stable. I'll tell you over
+a decade career now that I've seen at least three dozen funding companies. Okay. Three dozen,
+at least in my career so far, they come and go, they come and go, let's come and go, right?
+The guys that we worked with over the years that can unmute Instagram band or undo account
+bands and in an account or do whatever the hell you pay cards offer, they change dozens of times.
+They come and go. Funding companies, if you rely heavily on funding, may all of a sudden be
+mass disapproving your customer base. You need new funding companies in that example.
+If I am seeing that a lot of people who show up that are technically the right people are
+in a financial constraint and I'm not seeing a lot of piffs and I don't have funding,
+Mike, with this thing, that scenario might be give a bunch of funding companies. So I can try
+to help people get the money they need, right? If my sales team is not performing because
+of a very specific common objection I have, I'm going to try to pre-frame that objection in my
+backend selling systems before they show up to the call. You understand? Please remember,
+when you have a specific problem, I think in respect of, okay, this is happening and just come back
+to this call, it's looking with what you can do. Put it in a chat or a large record that you can
+do. There's always something to do and the very step is identify, wow, what is the specific reason
+that it's no longer working? Because that's what unlocks the creative ideation of how to solve for
+it. There's always 100% of the time when I talk to you guys, a complete confused stance that most
+of you take. You'reOSP, you're dealing with a categorical issue of like, oh, my ad stop working,
+oh, my sales stop. And then I just have to walk you guys through this every time. Let's do a bottleneck
+analysis. Let's do a step by step of the process and try to find the constraint. Up there it is,
+okay, now what are we going to do about a creative ideas? All right, so just remember that. As you sit
+here and you listen to this, it's the fundamental step that you lack is the analysis step, okay?
+So if my sales team is close to the capacity ceiling, okay, you ideally, we're going to start
+higher weeks in advance. Now, now when you guys specifically look at your actual capacity
+ceiling, okay, where if you ran into this, you can't book any more calls beyond it. Okay,
+in an ideal scenario, your team, right, your actual sales team, that's how much total capacity
+they have. The total amount of leaves that you broke into it per day is ideally always a little
+bit below your actual ceiling, okay? I want there to be a gap in capacity. Some of you,
+you do the opposite, where what you'll do instead is you will run into the ceiling. And then what
+happens in that scenario is you then have to go out and you have to recruit, you have to hire,
+and you have to train, you have to place them onto the calendars, and then you have to fill
+the calendars. The people who run into the ceiling over the course of a year, okay, if there's a
+one-year timeline, their scaling looks like this in terms of dollars, if there's a graph,
+their scaling looks like this, it's like a stepping stone, where they have periods at times,
+and these periods can be long and drawn out, where they're at capacity, okay? And in these
+situations, where they're at capacity,
+unless, they stay sideways, there is no additional revenue that comes beyond the ceiling of your capacity,
+unless you start focusing on LTVachine maximizing back-end revenue that comes from the existing customer base you've got. That will allow you in the periods of times when you're at capacity to still
+continue to go up and to the right instead of sideways, okay? Now, the same exact company is to not operate
+at capacity, they always stay with a little bit of gap between it. They just go up and to the right
+smoothly in comparison, because what they do is they understand that there's just too close,
+and it's the simplest set of problems that exist. You need to fill the calendars and then hire
+additional closers, and then you fill those closers, and then you hire additional closers,
+and when you don't actually hit the capacity ceiling, what you're enabled to do is perpetually scale.
+Now, perpetual scale is a very underutilized thing by you guys. Perpetual scale means that
+every time I want to, I can go into the ad account and book more calls into my calendars. Perpetual scale,
+when I have a ceiling of my capacity, I literally cannot stand beyond it into my
+increasing capacity. So logically, I would learn much to be at capacity. Logically, I would always
+want this to be my scenario, where I have a capacity buffer, not an artificial one,
+but a perpetual desire to the other scale. I can continue to fill my closers' calendars every
+time I hire new closers. I can fill them up, and if I can do that confidently, I need to
+perpetually hire. I wanted, I wanted to be so direct to you, because it's so important for you to
+understand. If you have the confidence, and you have to fill those calendars, and you've done that
+repeatedly, you should perpetually hire more closers. If it takes a two to six week delay to get a new
+closure onto your account, and every time you scale, you've managed to fill the
+closers' calendars, there shouldn't be a fear to continue on how to get additional closers.
+At a certain point, the fear has to be removed at a perpetually scale. What most people do,
+and I want to be very clear, when I say most people will start here, okay, because the fear,
+the goal is to move to this, okay, where you perpetually scale instead. So if my sales
+takes close to the capacity scale, I'm going to start hiring weeks in advance,
+so I remain with my capacity buffers, so I can eventually perpetually scale.
+If you are still dealing with the fear of men, you know, Jeremy, every time I go to scale,
+some fuck that thing happens. I'm not able to honestly confidently fill their calendars every
+time I go to hire more closers, and you know, that's why I haven't done it yet.
+Aggressively solve that problem. Aggressively put your intention on the ability to solve that
+problem, because the speed in which you move between these two categories of the problems
+is the speed in which you scale. That is, the only difference between the people who started
+this group and the people who were so consistently, is the people who are consistently in perpetual
+scale mode because they've overcome the issue of, you know, perpetual generate additional lead
+volume. That's what determines this. To get into perpetual scale of closing team, I mean
+perpetual scale ability to further calendars, and then I can cyclically move between these two
+things rapidly, and the more rapidly I move in, the more rapidly I scale. So the easiest thing,
+easiest thing, okay, I want to be fancy. There's actually one more category I want to cover,
+which is organic. I think I may need to just do a separate call on that or add a separate section
+of this. I got to go to an ultra sound now. So I got two minutes back to sitting here,
+I can answer any questions you guys have on this last part that we've covered together,
+and I got to jump. Can't miss this. Does anybody have any questions on the sales section or
+for that matter of the ads or the funnel section of what we talked about here together? Feel free
+to unmute yourself and ask away if you do. If you have anything you want to add that has worked
+well for you in any of these categories, feel free to drop it in the chat. Feel free to unmute
+yourself. We'd love to hear it going plus. All right, cool. We got our next mastermind coming up
+July 18th and 19th. We've got four total trophy winners so far that are getting a million dollar
+month trophies. We'll be hearing from three out of four of them, and we've got a great,
+great event for you. We've also overhauled the catering. We've added a new cater for this event
+specifically. We're really excited for that. We've ramped up the breakfast. Super pumped.
+We usually want to run the tad lighter. It's not like it's going to be small. Usually it's
+around like 80 to 120 people. But nonetheless, it's an opportunity to be a little more intimate
+and an opportunity to connect. We're really excited to see everybody who manages to come out
+and per usual, if y'all got any questions on anything, feel free to let me know.
+That's it. We'll get rich. Peace.

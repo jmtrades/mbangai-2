@@ -1,0 +1,35 @@
+Lesson: How FB relies on artificial intelligence and what it means for us
+Category: other
+Duration: 50.59 minutes
+
+Summary
+Queued as 'How FB relies on artificial intelligence and what it means for us,' but the selected frames and most of the talk are only partly about Facebook. It opens with the idea that Business Managers and ad accounts will keep going down, and the spoken first act is account-resilience and tracking workarounds (backup assets, a 'Turbo Ad Finder' extension, pixel/Zapier comments). Those tactics are not shown as clean how-to slides and should not be copied as policy advice. The visible lesson then shifts to inflation and investing: if your income stays flat, he argues buying power falls sharply over decades (cards use a 70% / 40-year illustration and '$100M will only be worth $30M…'); invest sooner rather than later; grow active income so the amount you can invest grows; a compound-interest input table (25 years, 15% return, $10,000 initial, $5,000/month, 3% inflation, 15% tax, 9.8% net after tax and inflation) is an illustration, not advice. The recording ends on an Inner Circle bumper and live mansion hangout.
+
+On screen
+- Produced overlays: 'Business Managers Will Likely Go Down More Often' on the orange-Lambo B-roll; 'I Want To Recap Some Of What I Recently Covered In A Presentation I Shared With Inner Circle Students Recently'; two inflation cards about 70% less buying power over 40 years; a Vegas-stage card '$100M Will Only Be Worth $30M In Todays Buying Power In 40 Years If You Had $100M In Active Income'; 'It's Also Important To Invest The Most Now…'; bookstore card 'You Should Have A Solid Goal To Grow The Hell Out Of Your Active Income.' A grey 'Input Summary' table with the 25-year compound assumptions. Then a Jeremy's Inner Circle seal, a night-landscape bumper, mansion multi-cam of people standing around, and a camera-off icon at 50:17. Zoom PIP on the produced section.
+
+Do
+- Plan for ad-account and Business Manager disruption as a normal risk, with clean, policy-safe backups you actually control. Treat inflation as a reason to grow income and to invest on a long horizon, not as a reason to day-trade. If you run a compound model, label the rate, inflation, and tax assumptions as yours.
+
+Don't
+- Don't republish branding or the room. Don't recommend unofficial ad-scraping extensions, factory-reset phone tests, or pixel/account-linking workarounds. Don't present the 15% return or 70% buying-power cards as facts. Don't invent Facebook AI architecture diagrams — they were not on these frames.
+
+Visual-only (not in the spoken transcript)
+- Do not show the Inner Circle seal, sponsor stage, Zoom tiles, or attendee faces. The 70%/40-year and $100M-to-$30M figures, and the 15% return table, are rhetoric and a toy model — not forecasts or financial advice. Don't turn the early spoken workarounds into a screenshot tutorial that was not on screen.
+
+Spoken outline
+- 01:05 Business Managers and ad accounts likely to go down more often; 03:28–12:38 spoken ban-resilience and tracking comments (not demonstrated cleanly — do not copy as a playbook); 15:52 recap of an Inner Circle inflation presentation; 19:38–25:06 70% buying-power / $100M-to-$30M cards; 28:25 invest sooner; 28:32 grow active income so you can invest more; 31:00 25-year input table; 47:01 Inner Circle bumper; 47:59 live room.
+
+Key frames
+- 01:05 (show)
+- 15:52 (show)
+- 19:38 (show)
+- 19:45 (show)
+- 25:06 (show)
+- 28:25 (show)
+- 28:32 (show)
+- 31:00 (show)
+- 47:01 (show)
+- 47:35 (show)
+- 47:59 (show)
+- 48:08 (show)

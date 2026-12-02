@@ -1,0 +1,5 @@
+Quickly going over the test events, you actually should be installing the TikTok Pixel Helper. Now, you can Google just TikTok Pixel Helper for Chrome, and once you install this, you'll get an icon on the top right very similar to this, and then you can see throughout your website if your pixel events are firing correctly or not by using the pixel helper. You also can generate a QR code and mobilely open the TikTok app, scan it, and when you do that, you can click around your website and theoretically, the event data and activity will appear here. Now, I personally have tried this.
+
+I haven't seen the most success with it even though I drove myself crazy trying to make it work. Usually, what I end up doing is clicking around, making sure that the Google Chrome extension for the Pixel Helper tracks the event. And I have the little green checkmark that you can see right here. And then I just wait a little bit and then go back into the events manager and check to see in the overview tab whether the total event was logged or not.
+
+And then I know it's working.

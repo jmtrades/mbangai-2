@@ -1,0 +1,43 @@
+Lesson: Survey Panel The survey funnel allows you to collect data. You can then split prospects into different funnels...
+Category: funnels_pages
+Duration: 16.62 minutes
+
+Summary
+Survey Panel / Survey Funnel (Funnel Building Masterclass, 16.62 min). A survey funnel collects data and routes people to different funnels, pages or later questions from their answers. He frames each answer as a micro-commitment (time, energy and a real-world action) that builds a little trust before a later checkout. You can start with no email and add contact details on later steps, or capture a name/email early. A worked idea: route visual / auditory / kinesthetic people (VAK) to a page that matches how they learn — images and video, sound and long-form copy, or action-oriented verbs. The native survey element (under advanced forms) is still in beta; it broke during this lesson (triggers would not show, so he could not set the Facebook/Google event or the URL redirect). Workaround he builds live: delete the broken widget, keep a headline and sub-headline, add a progress bar, then icon-plus-text rows that look like answers, each hyperlinked to the right next URL, with the link color set to white so they do not look like default blue links. Add a logo and a top nav — he says those outbound links also help SEO / reciprocal backlinks if the survey sits on its own domain. For a second question, clone the funnel step and point each first-page answer at that next URL. If the beta survey does work: write the question on the element, optional images, then Triggers (instant actions, including pixel events named to match Ads Manager / Google Tag Manager) and answer redirects. He also shows an earlier 'Do You Have What It Takes?' challenge-style page as a survey-shaped opt-in. Close: do not stop because the software glitched — 'don't be softer than the computer,' work around it.
+
+On screen
+- 00:13: ClickFunnels steps for a test survey funnel (a 'Discover the #1 Trick…' page, a Start Split Test card, thank-you and a Reverse Squeeze Page).
+- 02:19: Editor of a 'Do You Have What It Takes? Take The Challenge Below… Why Do You Like ClickFunnels?' page with two checkbox answers, an email field, 'Download The Free Report Today,' and the Add Element rail open on form items.
+- 03:46: Studio talking-head (whiteboard behind him) on VAK routing — send visual, auditory and kinesthetic people to different page types.
+- 06:20: A black preview while a destination page loads.
+- 06:28: A DSP destination page: 'Already A DSP Student? Login Here,' support@megalodon.marketing, and a pitch for Jeremy's over-the-shoulder mentoring courses.
+- 12:42: The live workaround survey: 'How Can Jeremy Help You Today?' with three icon-bullet answers (start/scale an agency, build digital-marketing skills, learn to think with the right data), leftover CTA headlines, and the same green download button.
+
+Do
+- Use a survey funnel to collect answers and route people to different URLs, later questions, or pixel audiences. Micro-commitments (even before an email) can precede a heavier ask.
+- If the beta survey element works, set Triggers (Facebook/Google events that match the names in Ads Manager / GTM) and per-answer redirects. If it breaks, rebuild the look with a headline, progress bar and hyperlinked icon-rows (white link color), and clone the funnel step for a second question.
+- Match the next page to the answer — including a VAK split (images/video vs audio/long-form vs action verbs). Add a logo and nav; he also treats those links as SEO backlinks. Change SEO when you duplicate a page.
+
+Don't
+- Do not rely on the beta survey element without a fallback — it failed mid-lesson when he tried to add triggers.
+- Do not leave hyperlinked answers in the default blue, or quit because the software glitched; he tells you to work around it.
+
+Visual-only (not in the spoken transcript)
+- The 'Do You Have What It Takes?' checkbox survey layout, the DSP login/mentoring destination, and the finished 'How Can Jeremy Help You Today?' workaround (three icon answers) are only on screen.
+
+Spoken outline
+- 00:02: Survey funnels collect data and route people by answer (or to a later question). Micro-commitments spend energy and build a little trust. Optional VAK split to matched page types.
+- 02:27: Demo question: 'How can Jeremy help you today?' with gain-framed answers (start/scale an agency, build skills, think with the right data). The beta survey's triggers (pixel events, URL redirects) would not load.
+- 08:34: Workaround: headline + progress bar + icon rows hyperlinked (white) to the next URL; clone the funnel step for question two; nav/logo for branding and SEO. Don't be softer than the computer.
+
+Key frames
+- 00:00 (show): Survey funnels collect data and route people by answer (or to a later question). Micro-commitments spend energy and build a little trust. Optional VAK split to matched page types.
+- 00:41 (show): 00:13: ClickFunnels steps for a test survey funnel (a 'Discover the #1 Trick…' page, a Start Split Test card, thank-you and a Reverse Squeeze Page).
+- 02:19 (show): 02:19: Editor of a 'Do You Have What It Takes? Take The Challenge Below… Why Do You Like ClickFunnels?' page with two checkbox answers, an email field, 'Download The Free Report Today,' and the Add Element rail open on form items.
+- 04:11 (show): 03:46: Studio talking-head (whiteboard behind him) on VAK routing — send visual, auditory and kinesthetic people to different page types.
+- 05:50 (show): 06:20: A black preview while a destination page loads.
+- 07:10 (show): 06:28: A DSP destination page: 'Already A DSP Student? Login Here,' support@megalodon.marketing, and a pitch for Jeremy's over-the-shoulder mentoring courses.
+- 09:27 (show): Workaround: headline + progress bar + icon rows hyperlinked (white) to the next URL; clone the funnel step for question two; nav/logo for branding and SEO. Don't be softer than the computer.
+- 11:56 (show)
+- 12:42 (show): 12:42: The live workaround survey: 'How Can Jeremy Help You Today?' with three icon-bullet answers (start/scale an agency, build digital-marketing skills, learn to think with the right data), leftover CTA headlines, and the same green download button.
+- 15:42 (show)

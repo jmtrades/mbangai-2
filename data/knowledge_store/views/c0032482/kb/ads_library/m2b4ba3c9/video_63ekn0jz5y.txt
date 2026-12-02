@@ -1,0 +1,55 @@
+So what is going on everybody? We are officially gonna go over pixels, custom conversions, and go over where personally believe the money is as the money's in the follow-up. This is the best way to digitize the sales process. You can send as much traffic as you want wherever you want.
+
+You can run as many engagement campaigns as you want. Dynamic retargeting. However, you can't do any dynamic retargeting or retargeting or any kind of follow-up without placing a pixel on the different page. So on my screen, this is what it's gonna look like if you haven't created anything yet.
+
+It's a brand new ad account. Whereas in Ryan's screen, you're gonna be able to view, what a Pixel already looks like. Now let's go ahead and let's show them the code. But let's first of all, just from your viewpoint, explain what Pixel is.
+
+Yeah. So Pixel, like we explained earlier, is a piece of coding that goes into a website. You can then retarget everyone that's opted into a specific page like an e comm store, someone who's added to cart, someone who's purchased, someone who's initiated checkout, went on a landing page as well where they enter their email address. Correct.
+
+Yep. So pretty cool stuff. And then from there, you can just retarget them. That's the main reason of Pixels.
+
+Yeah. Really really anything online. I mean, because anything placed on a website can be tracked based on the URL. So anything that you have online creatively that we didn't just name, you can also track, but it's just based on specific URL parameters being met.
+
+And then Facebook's also gonna be in the future upgrading. This comes from them already having marketing partners that are doing these things, so Facebook typically integrates it into their tools after their marketing partners do well with it. Yeah. Where they're gonna integrate time spent on the page, dates on the page specifically, which is great for sales and great for retargeting campaigns.
+
+However, there's also tools now that you can utilize also just in case you wanna create tools and and create a power pixel rather than just a regular Facebook pixel. Connect I o dot I o forward slash retarget. This tool specifically is the most powerful tool that I think I've ever seen when it comes to retargeting because it places a pixel, not a pixel, a Facebook power pixel on the website, which gives you the opportunity to target people right now, not in the future, but right now based on time spent on the page, based on individual dates that the people visited the page, based on scroll length, which is one of my favorites, All of this accessible right inside of this tool.
+
+One time payment, you can buy the entire suite. A lot of stuff inside of here that I think can because before I knew Jeremy was using this, I was on his megalodon dot marketing. And if I come up to my my Facebook pixel, I was like, look at all of these these retargeting things that are firing off right now. Yeah.
+
+So the Facebook Pixel Helper on Google Chrome's Chrome extension you can download free. Yeah. Most websites don't have this many, and this is huge for actually being able to retarget your customers. Yeah.
+
+And so so let's look at it right here. So this is a brand new ad account. If I click on create a pixel, this is gonna generate a pixel for us in real time. So if I if I named the pixel, I would name it, you know, whatever the name of my specific entity is.
+
+Keep in mind, this is this is one pixel per ad account. So this would be like the generic name for it. Yep. And then it's okay for it to be generic and for it to be used because anywhere you put it, once again, you're defining what you're able to follow-up with and where your audiences are coming from within the audiences section.
+
+So right here, I like to personally manually install the code. You can also right away if if you don't wanna install it yourself. You have a developer. Someone you outsource into, go ahead and email the instructions to them.
+
+However, once you manually install the code, pretty simple. This is your Facebook code. So this specific set of code right here, if I would copy it, I would go over to the header section of any website, whether it be WordPress, ClickFunnels, Leadpages, anything like that, OptiPress, and you would put this inside of the header of those different views and on those different pages. Now from here, I think what's pretty cool for it is it allows you to test now in real time.
+
+So Yeah. Based on activity that you use. And then you can also email it to yourself for instructions in the future. Now to that same note.
+
+It's cool to test it because you can see it start firing off. Yeah. Absolutely. So I always do that just to see, you know, make sure my add to carts and whatnot are are going off.
+
+And he was saying he actually installs his pixel, which is cool. On Shopify, you can actually just import that little pixel ID into the settings, and they do it all manually for you. So literally, it's just copy and pasting. Super simple.
+
+Very effective. And then right here, I actually brought up in the Facebook Business Manager, Facebook has one of the greatest resources you can use nowadays. They updated it to compete with ad experts that were doing their own Facebook courses. It's called Facebook blueprint where it gives a lot of data on policy and a lot of data on how tos and things like that.
+
+Helpful. This is standard events. So this is viewing content. This what he was referring to when he says add to cart.
+
+These little pieces of code right here are actually inside the Facebook Pixel. I'll show you guys. Right here, it says FBQ and then and then parentheses. This is page view.
+
+You would actually swap that out. For example, if you wanna put it on your add to cart page to track a specific event, you would put the add to cart link. If you wanted to initiate a checkout, for example, add payment info or, you know, track a purchase occurring, and then more importantly, the value of that purchase and that transaction that occurred into the code itself to enable real time reporting to you in the ads manager. To also enable Facebook to have more data to find more relevant potential shoppers for your lookalike audiences to help it optimize its, you know, distribution in a sense for your ads.
+
+And then this is what all those standard events are and what they mean in the code for them. The pixel kind of plays back to our, previous video talking about custom audiences because you need this Pixel to actually create all of these custom audiences, which we were talking about. Specifically for the website activity and the app installs. Anything off of Facebook, this is what you have to use.
+
+This is like Facebook's extension. Yeah. Cool cool data about this in the Facebook developer conference. They actually recently discovered the fact that if you install the Facebook pixel code like anybody does when they go to any website, it installs it onto the hard drive motherboard itself nowadays.
+
+And even if you did a hard boot, it does not get rid of the Facebook Pixel anymore. So Facebook Pixel is very effective. Anyway, good good data. When it comes to Facebook pixels, that also kinda leads us to our next section, which we're gonna cover in the same video, which is after a pixel is placed underneath your ads manager section here in the measurement and reporting Underneath pixels, you have offline events, which you can track for real businesses in real life.
+
+You have custom conversions, which is which is what we're gonna cover at this point in time. After you have a pixel placed, when you go to the custom conversion settings, much what you're doing when you create a custom conversion is you're saying based on wherever your pixel's placed, whatever URL parameters you want to put in place and then name that a specific conversion occurs, this is where you set the conversions that you are able to target as conversions in your conversion campaigns and objectives that you run. Right here is where you set that up. Yeah.
+
+Simply put, that's all you can do in this section, and then, obviously, comes back into your audiences. You get to track some conversions. You get to look at some general data here. I mean, you you get to see, like, just general number of conversions.
+
+I mean, you know, it's always about the data. So It doesn't lie. This this is the, the the specifics on, you know, pixels, custom conversions, how you guys can use those, how they integrate, and what you guys can do in order to track everything that's going on inside and outside of Facebook. Yeah.
+
+Conversions, website traffic, whatever.

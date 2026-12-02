@@ -1,0 +1,35 @@
+Lesson: Scaling Social Media with Ai Avatars with Jelani
+Category: ads_manager
+Duration: 38.13 minutes
+
+Summary
+Scaling Social Media with Ai Avatars with Jelani (Inner Circle mastermind, 38.1 min). Stage deck plus a few live screen-shares: what an AI avatar is, Best of AI social proof (TikTok 100.8K / IG 64.2K), a Claude 3.5 'Internal Script Creator,' Airtable tool records, the four-tool stack (Anthropic, HeyGen, Zapier, Airtable), and a HeyGen/API automation on the room display.
+
+On screen
+- 00:19: Slide 'What is an AI Avatar?' plus a photorealistic portrait (the face-swap example he says is him on someone else's body).
+- 01:50 / 01:58: Live demo clip branded BEST@AI / 'This MacOS' / 'Activate' (Vidics-style Mac assistant he uses as an 'AI or not?' quiz).
+- 03:34: 'Who Am I?' Co-Founder of Best of AI, 100k on TikTok, 64k on IG. TikTok card bestofaidaily: 100.8K Followers, 384.4K Likes, 36 Following, mail.bestofai.com/subscribe. IG card: 228 posts, 64.2K followers, 25 following. 'When I started building Best of AI with the real version of myself people thought I was AI when I was real.'
+- 05:16: 'So I used AI to replace myself.' Built a customGPT, now Claude 3.5 sonnet/projects, filled with past viral scripts; output ~85% complete, VA adds finishing touches. Right pane: Bestofai.com - Internal Script Creator custom GPT with prompt 'Give me some viral hooks?'
+- 07:23: Slide 'The Tool URL Goes To AirTable' (AI auto-populates overview + highlights, then that overview goes into the customGPT). The screenshot on the right is actually a Gmail inbox (1,241) showing a 'TOP TOOLS' newsletter (Zapier ZAP AI in a Can, Storm, VideoRecorder by Gan AI, Teleuse, KushuAI, Dropbase, etc.) and a day calendar — the source the Chrome extension is sending over.
+- 07:51: Airtable record 'Gan AI Video Recorder,' URL  Status Todo. Overview: video personalization platform, clone voices/lip movements from a single video. Highlights include unlimited videos, 30-minute length, up to 4K on Enterprise, AI voice cloning & lip sync accurate to 99.9%, in-video text, dynamic visuals, custom branding.
+- 10:37: 'Here are the tools I use to create & automate my AI Avatar' — four logos: Anthropic (gold AI badge), HeyGen, Zapier, Airtable.
+- 10:45 / 15:57: Stage talking-head (striped shirt, lectern, second laptop, salon speaker). Transcript is still on the tool stack / script-to-avatar step; no extra UI on these two frames.
+- 18:57: Live automation on the room display — a 'Custom Request' / HeyGen-style form (avatar / script fields) on a Make/Zapier-like canvas. Spoken as the HeyGen API step (avatar ID + script in, video file back to Airtable).
+- 19:26: Same display, a nearly blank white window (he says the file is access-denied when he tries to preview it).
+
+Visual-only (not in the spoken transcript)
+- On-screen social proof is slightly more precise than the spoken '100k / 64k': TikTok 100.8K followers and 384.4K likes; IG 64.2K followers and 228 posts.
+- The Airtable 'Gan AI Video Recorder' card is a real tool-research record (Todo, 99.9% lip-sync claim, 30-min cap) — the same stack he then automates into avatar scripts.
+- The 18:57 projector is readable as a no-code 'Custom Request' form, but individual field values are not sharp enough to transcribe from the room camera.
+
+Key frames
+- 00:00 (show): 00:19: Slide 'What is an AI Avatar?' plus a photorealistic portrait (the face-swap example he says is him on someone else's body).
+- 03:03 (show): 03:34: 'Who Am I?' Co-Founder of Best of AI, 100k on TikTok, 64k on IG. TikTok card bestofaidaily: 100.8K Followers, 384.4K Likes, 36 Following, mail.bestofai.com/subscribe. IG card: 228 posts, 64.2K followers, 25 following. 'When I started building Best of AI with the real version of myself people thought I was AI when I was real.'
+- 06:50 (show): 07:23: Slide 'The Tool URL Goes To AirTable' (AI auto-populates overview + highlights, then that overview goes into the customGPT). The screenshot on the right is actually a Gmail inbox (1,241) showing a 'TOP TOOLS' newsletter (Zapier ZAP AI in a Can, Storm, VideoRecorder by Gan AI, Teleuse, KushuAI, Dropbase, etc.) and a day calendar — the source the Chrome extension is sending over.
+- 09:00 (show)
+- 12:19 (show)
+- 18:57 (show): 18:57: Live automation on the room display — a 'Custom Request' / HeyGen-style form (avatar / script fields) on a Make/Zapier-like canvas. Spoken as the HeyGen API step (avatar ID + script in, video file back to Airtable).
+- 22:46 (show)
+- 27:21 (show)
+- 31:57 (show)
+- 36:09 (show)

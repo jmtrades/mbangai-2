@@ -1,0 +1,155 @@
+All right, so if anybody ever tries to tell you, did they know anything about Facebook advertising, you merely ask them, hey, do you know what Connect Retarget is? Have you ever heard of Connect audience by chance, you use that for your cold targeting so you could see who's clicking on each audience or each interest or each behavior, a demographic that you've decided to target out of everything that you've decided to target in those cold audience camp? Are you using these tools that let you retarget people based on the scroll length on their Web sites? Are you retargeting people based on the time they've spent on your page?
+
+Are you creating lookalike audiences off of high quality traffic that's spent? I don't know. More than 20 seconds and scrolled 50 percent on your pages. Are you creating lookalike audiences off of everybody who hits your pages, including the people who just hit it and bounce bots included?
+
+Who are you really creating or look like audiences off of? Who are you really retargeting? Did you know the statistics behind Facebook ad traffic? It's not like Google or over 44 percent of its back traffic, but it is about 17 percent.
+
+Does go up. It does go down. You may find a different number depending on where you look, because the more the story, ladies and gentlemen, you want to mitigate that traffic, do you want to increase your probability of finding the right people? More importantly, especially if you're create looks like audiences and Facebook advertising, you absolutely, absolutely need to be creating people based upon the most desirable actions.
+
+Right. Why would you if you're selling an information product, retarget or create lookalike audiences off of people who get your product and don't log into it? You'd want to create look like audiences of people who log in train and who actively engage the most out of everybody. Right.
+
+That would be a more desirable person to go and tell Facebook, hey, I want you to find two point one million people at the most concentrated point that matched these demographic interests and behavioral traits. Can you do that for me? Facebook, because Facebook will do a lookalike audience. However, they will create an absolute dog shit look alike audience.
+
+If you give it dog, you feed a dog shit going to kick out dog shit. Guys feel me. So here's the moral. The story.
+
+Connect Dial not only has that tool called Connect Retarget, I highly encourage the entire suite which I have myself Jumma log into here on my computer. So I to show you guys directly but connect io dot io's the web site and then you guys want to log into its app dot connect IOI. Now here are the different tools that come with this thing called Connect Suite. So then what I was just referencing was called Connect Retarget, which will jump in to first connect.
+
+Explore is my second favorite tool out of all of the tools that are available in here next to connect video, because Connect Explore lets you when you're targeting interest behaviors or demographics, when you're doing those things inside of code audiences. It enables you to literally see the exact clicks from each specific interest savings if you're targeting this many people and Facebook. That means it's going to tell you a hundred people click from this one. Three hundred people click from this one or it's going to say this.
+
+Many people converted from this one. This many people can learn from this one. Whereas in Facebook it just gives you the lump-sum number for how many people converted out of all of your targeting. It doesn't tell you the specifics out of each individual targeting set for where the person came from.
+
+So you know how to once again further optimize those campaigns. Ladies and gentlemen, it's what it's all about. You want to be able to whittle these things down to the most perfect points and those perfect targeting. So connecting Spore enables you to do that now connect video.
+
+It's my third favorite option now. I've been doing a lot of video sequences. What they're called for. Longtime video sequences in Facebook used to be done by going into the audience section back back in the day, actually, if I take it way back.
+
+Right. It used to be done inside of I was doing this at Grant's office, so I worked for Mrs. Digital Marketer at this tool called Infusionsoft, which was a CRM customer relation manager. And it's this middleware that was called plus this, which did everything Infusionsoft didn't, but it was developed by Infusionsoft developer.
+
+And long story short, we then would integrate with Facebook so we'd have a database full of people that would be getting marketed contextually based on where they were stopped at with our marketing automation, getting emails for whatever it was that they were doing or not doing. Just a bunch if then logic and then plus this was a middleware software that would take the contact information from Infusionsoft, would kick it through. Plus this over to Facebook, you know, an update in the audience. And at the time, it would just be a custom audience based on like one person being updated, added or removed at a time.
+
+And then that audience would be added to an ad set, at which point you would include and exclude which ads you wanted people to see versus didn't want people to see. So back in the days was know three, three, four years ago. This video recorded at the end of twenty, seventeen, seems like 2014, 2015, those happened and it was pretty cool. I mean, what we were doing was wherever people were getting marketed to with emails, they were also seeing like those types of ads.
+
+So it became a very contextual omni present marketing system in that we would use other tools. And I would tell you, talking nerd to you guys to along the lines you're going to do about the video that we could do that same thing with YouTube group paper clip, Google display targeting. It was pretty aggressive. So long story short, it became easier when Facebook enabled the audiences section to have the ability to.
+
+Create audiences from engagement. So used to be able to. And you still are unable able to it today on all account levels. To go into audiences, click on create custom audience.
+
+Go down to the engagement section and then create an audience based on how far into a video somebody's watched or did not watch. So the logic of this is that if you want to have people watch, let's say, ten videos, but they have to start at one and then see two in order to get to three and then see three in order to get to four, etc. all the way through ten. You would have to do a bunch of include and exclude options from audiences that you created based upon how far in to each video people got or did not get.
+
+So you would include, for example, in video two people who watched more than 50 percent or whatever your desirable target was, if you will. And then you would exclude anybody who watch less than 50 percent. That way, the people who watch less than 50 percent of video, one would still get targeted with video. One, people watch more than 50 percent of video.
+
+One would then get targeted by video, too. And then you would do that onward once again all the way through video ten. So it's a pretty easy way. Once again, became easier anyway from not having to use a big CRM and not have and use a middleware software and then having to figure out all that stuff that I to figure out.
+
+And then it became easier, like I said, by Facebook, updating their audiences and what you could create now. Now, ladies and gentlemen, once again, technology has outdone itself and you get to out pace me by a lot with using tools like connected video, which are the same exact thing as what I just described, but without the need to put all the thought that people like me put into it in order to figure it out before you did. And getting access to a tool like this. Connect video is sweet.
+
+I'll go into some detail on this. You guys can see how to actually use these things set into some Pitchford steps or really connect. Retarget. Let's jump right into it.
+
+As you can see, I create a lot. It's all based on this thing called a power pixel. So just like a Facebook pixel, when you put it on your page, you actually get to create a pixel. But in side of Kinect retarget, they create this thing called a power pixel.
+
+And so power pixel, if I show you guys one here is literally just your Facebook pixel put inside of Kinect Io's code. And so Kinect also is a Facebook marketing partner. So these audiences that they create, they are not exclusively inside of this tool. OK.
+
+It's very important, understand? You create them within this tool and then you edit them within this tool if you want to make any changes to them. And then inside of Facebook audiences, you can go and you can see the list of all the audiences you create within Connectome Target. And so this specific tool, when you guys are using this, after you've created your your power pixel for whatever ad account that you have linked it up to, you, then go and you place this power pixel onto a Web page like you would any other regular Facebook pixel.
+
+So you can click photos, you go and you put it in the header code, use WordPress, anything, you put it in the header code, whatever you're using, you put into the header code. Now, after you have placed including Shopify, you drop your little. Not just the power, not just the pixel idelalisib gem. If you only use this in Shopify, which I highly encourage, you do.
+
+You need to understand. You can go. Don't think that this is as simple as what some of these other course providers made it out to be. You can use powerful shit like this, which is highly encouraged.
+
+Obviously, if you want to make more money than what you're making now using your e-commerce store. If you can actually go in and edit the CSX, go into the header code and drop a power pixel in there instead of being soft and only putting the pixel idea into the little box that they give you, and then the option of press the save button back in the day, you start to do a low coding, ladies and gentlemen. So take your code, put it in the header shape. Even if you have Shopify, don't bitch.
+
+And then after you've created that and you have officially added it to your site underneath the connect retarget setting, you're gonna wanna click on manage audiences right here. This is pretty sweet. You can just go to audience templates just to get a perspective that's visual right away, which will look at it'll give you the opportunity, of course, to retarget based on the length that people have spent on the page being the time based on the scroll length, based on the source in which they came from, based on the date that they visited. So let's say that Black Friday and Cyber Monday just occurred.
+
+Well, maybe you want to retarget the traffic to came to your site exclusively on Black Friday and Cyber Monday and took advantage of your deals so you can follow up with people and create looking like audiences off of people who like deals more than they like your normal stuff that you're going to try to sell. Wouldn't that be neat and pretty useful as a business owner that you could use connect IO in their connector target to gives you the opportunity to do so? However, let's just go in and click on create an audience here so we can select our own stuff. We name it whatever we'd like.
+
+Typically for organization purposes and site all my audiences because I create a ton like a metric. Excuse my language. You're a metric ton. And as some guys watch these videos with kids in your house, so be respectful of that.
+
+So we'll name this one. How to Love a Love Example and then time plus scroll or something like that. So check this out. Whatever you are, all you want to use.
+
+BOP it on in there. And then here is where it gets cool. You say the days in which you want to retain people within this particular audience. So 30 days back and then you retain people for 30 days.
+
+And then here's where it gets cool. Because you can use and or logic here. The time spent on the site is at least 20 seconds. And you obviously you can go way down to up to 3000 seconds if you'd like.
+
+This is sensational for creating look like audiences off of qualified traffic instead of the dog poop traffic that you guys get. When I'm trying to watch my words, when skinks and you guys got kids. I'd like to make the law more punctual. But Glenn kind of blocked my cousin anyway.
+
+Twenty seconds or more. How much more qualified is that to create a look like audience off of you? Tell me come Embla. How about this though.
+
+Let's say they scrolled at least 50 percent on your page. How much more worthwhile are those people to retarget and follow up with instead of other people? Well, I'll tell you what. How about people who scored 50 percent and people who spent at least 20 seconds on the page?
+
+That way it's not people who just straight up flashed up and down the page and then left. It's people who genuinely took their time and took in the content. Oh, jeez. I know.
+
+I know. There's so much more. And then let's just go through the other ones while we're here. Browser, language, referral source and typical bloodmobile number of visits.
+
+Wow. That's important. Can you imagine being able to follow up with people and say in your ad out of context, hey, I know that you visited our site more than five times, you've still yet to buy. I'm going to give you the five time visitor, 30 percent one time discount only available to you because you're literally seeing this ad if you share with your friends.
+
+This ad's going to blow up. Don't do it. But go ahead and go to the page by pressing the button in the bottom corner. And using that, you visited my site five times, 30 percent discount right now, type in promo code five times.
+
+How worth it is that to your business to be able to use all because you have the data. That's what tools like this nobody uses have the data date. A visit is what I was describing. If you want to create some context for some sales, Black Friday, Cyber Monday, holiday ads, you know, you get the idea even to specific sales that your e-commerce store that your business is running on, your clients are running some pretty powerful stuff.
+
+Visiting device can be powerful because you can also retarget people with specific ads based on what kind of devices that they came to your site on. That can be pretty powerful. And then if you guys are using UTM codes, pretty powerful as well, then you can use any combination of these. And as soon as you click on Create Audience, it will instantaneously become accessible to you within your audiences for targeting in your Facebook ad manager wherever you have defined it, to go based on whatever pixel you have selected and based on whatever ad account that pixel is a Sociedad with.
+
+You can also, just in case you're still a noob and do not know this, you can go into audiences inside of whatever Facebook account you have besides a personal account and share those audiences into any other ad account. So highly encourage that. I have had an account shut down in the past. I have had those same out accounts turned back on.
+
+But holy shit, is it scary when you have all your audiences and just one ad account and then that account gets shut down and even things like this go away? These are assets. Don't look at them as anything else as you create retargeting audiences. Just remember these things are like your email lists, but inside of Facebook and Instagram and much more cost effective because you're getting thousands of leads, depending on how much traffic you're sending to whatever it is you're sending it to in order to follow up with them, just as an email list would so treated as such.
+
+Because these are more important. So if we go over, I believe once again, it's Connect explores specifically what I'm looking for. And I want to go to my audience search. This is where I get the opportunity to use the search criteria of interest, demographic or behavior.
+
+I get to create an audience at the point I create a targetable audience. I am then either going to get suggestions from their audience, which I'll show you here, at which point once I get the foundational targetable criteria that I desire to go and create my assets with, I'm then going to be able to come back into connect explore, which we're not going to be able to do in the specific training. And look at each individual interest, demographic or behavior that we have targeted through Connect, Explore and the clicks or conversions that came from the individual interest, demographic or behavior itself, rather than just the lump sum that you normally target.
+
+And Facebook into Lake shows you that got 10 conversions for that one campaign. Well, it doesn't show you that one of your interests got nine of those conversions. This tool would so connect, explore once again, extremely powerful. You go in like any other stuff.
+
+Let's just say you Amirli want to start, I don't know, targeting some random stuff. Dentists', maybe you can obviously go here and click on the extensions to see you guys can get a viewpoint on all of the different ways that you can target people. It's just gonna pretty much add the word. Do you guys see here the end of whatever you guys searched up here?
+
+Now, this is going to be a powerful search as it is going to bring back much more than just Dentists' is going to bring back every. And show us the audience size and show us where it is categorized under now all simple stuff aside. You guys are prai right here, like, okay with Jeremy. No.
+
+One, I can do that. Inside of the Facebook ads, manager wises to a different just in case you forgot, you get the option to see that the clicks and the conversions to each one of these individual interest behaviors and demographics. You guys are targeting. It's fucking nuts.
+
+So check this out. Click on one 800 Dentists'. I like that. We'll go here to Angela.
+
+Real Dent is OK. We'll pretend we're in California here. And we're also able to see just in case you guys normally are inside of Facebook, you guys get pissed. You guys have to hover over each one or that you guys get pissed when you click on one and you have to go back down and drill down, out instead of being able to click it like a checklist like we are right here.
+
+Well, let's go. Dental degree, family dentist, general dentists. Now, if we go over here to show selected and we select all of them here. I want to show you guys this.
+
+We can merely just apply them to an existing ad set. That's pretty handy, but we can also click shows suggestions. So out of the entire list that are already suggested. Obvious that a needle this.
+
+Not what I need. It didn't have applicability, right? However, based on the ones I did mean. Well, now I wanted to show me suggestions based on those.
+
+So when I go here, it's like, OK, well, the Academy of General Dentistry, I mean, yet all this stuff seems pretty, pretty relevant. I mean, we have all types of different associations now that are coming up. And we have we have many different search criteria that we can utilize. And let's just say that all of these were actually applicable, give or take, some random ones that we don't know just based on looking real quick together.
+
+So if we're scrolling through and we've officially said, perfect, this is it. Now I have my selected well, I would select all number one, I can just click on save projects so I can at this point have my targeting setup that I can go and I can create a campaign. I can create pretty much an empty ad set and I can create the ads, at which point once my campaigns launch, I can then use this saved project of search criteria and implement that as my ad set targeting and then I could build around it when it comes to age, location and all that fun stuff within the Facebook ads manager. However, this pretty much just plants that within there because it's giving me the capability after I apply it to an ad set in order to go into this tool again and be able to see specifics on where the clicks and the conversions are coming from for each one of these specifics.
+
+So that means if there's ten conversions coming from this and five conversions come from this and six coming from this. But in Facebook, you just show me that all of them come from this. That one campaign or that one ad set will come here to show me once again on the individual level which ones they come from. So incredible tool.
+
+I would even take it further based on ones that you've selected out of the show, selections to even click. So selection's one more time just to get even more powerful and even more refined because you guys would be kind of shocked. Sometimes you do get some additional ones on top of what you've already got after you guys have officially imported it. And you guys officially gone in and utilized connect explore to its truest potential.
+
+I mean, you never gonna go back to the regular Facebook ads. Managers plan random interest behaviors and demographics. And because you're gonna have tools like this that once again enable you to be more efficient, more effective and more productive, which is whatever billionaire seeks an entire world to down to connect video, connect videos, pretty powerful. How to immediately tell you go into the learning center.
+
+Don't just watch my videos specifically because you got my man here. He's got a little dequeue. Deke swirl on his head, just Kreen powerful software like this all day. He in in this little campaign that he did in this specific video course, I think does a great job of breaking it down for you guys when it comes to specifics.
+
+But long story short, when you go to create a sequence, it's pretty simple. You name the sequence, you name the Facebook page that you want to put it on. And then any specific video that you already have out there, you can list right here and just select them. And then you can say, well, I want this these four videos to be a part of my sequence.
+
+Okay. And then after I've selected my four videos, well, I can go in and I can say I want to. I want to go in and select the following video right now after I've gone and done this and I've entered a sequence where it looks like goes missing and goes missing something right here, we select the ad account, we select the campaign that we want to put it within and we select the audience to include from previous videos. So remember earlier I was talking you guys back in the day when I had to do all this funky include an X good step.
+
+What it's saying right here is that based on what video they watch last, how much of it did they have to watch in order to see the next video in the sequence that you set up right here? So pretty simple. Guys, go in. Let's say that they have to watch 50 percent to 100 percent of the video in order to see the next video.
+
+And they have to have done it in the last 30 days, otherwise would have stopped targeting them with that same first video. Now, let's say maybe you want to give them seven days in order to watch it. That might be more effective for you. Hey, this is the first video of ten if you guys watch this within the next seven days, but watch at least half of it.
+
+I'll get you guys into video number two. Right. Stay with me for at least half, though, I promise. I got a ton of value for you.
+
+But if you don't watch his video in the next seven days now going to be available to you anymore. And then after seven days, that video that they're first seeing would go away. If they do watch 50 percent of the first video, you'd say right here by rules that they would then be able to watch the second video, so on and so forth for every video you put within the sequence. Now, prevent showing the multiple site, prevent showing the video multiple times.
+
+This is where you limit the targeting frequency to only one. I don't encourage that. As most people, you know, they see the ad at different times. There are different places.
+
+Most people have intentions to do things, but there it is at the wrong place at the wrong time. So it's not the time to act on those things. She had to kind of know how to play with some of these settings. But once you guys save in a plaque, you can just go in and you select the sequence order that you guys desire.
+
+And at the point that you guys select the sequence order that you desire and you select what adds at one campaign you wanted to go into. Pretty simple to just go in, create an ad set to run a PPC campaign, which is a paper engagement, a.k.a. an engagement objective, slike the targeting that you want and then create the campaign. You can create it without an ad or just an empty ad pretty much, and then this can swap it out. So long story short, guys, this is this is one of the most effective tools.
+
+It. It's efficiency and productivity wrapped into one. I've already evolved mice, my very system you've heard me from having to send people from a CRM to a middleware software, then updating audiences in real time with custom audiences, with customers. And it would include and exclude all the way over to now being able to create audiences based on engagement, based on video of you link to even now having an even simpler all within one to connect video from the Connect IO series.
+
+So connect I odai oh. You can also click on the link blog discounts for you guys. You guys already know what's up. Get the whole suite.
+
+Don't just get one unless you only want one. However, if these are all effective, you guys try to close clients man to be able to walk in somewhere and say you have this level of power with the tools that you can bring to the table. Magic being able to go over the features of what some of this stuff's gonna be able to do. What what case studies and examples can you consider exist from this level of power right here?
+
+This increased my conversion 60 percent within a cold conversion campaign the very first day that I ran it, because I was creating look like audiences that were higher quality than I've ever created before, because I didn't even consider that that three seconds or less traffic is garbage. I didn't even consider that the traffic that the scrolls up and down is garbage. I. I now know that when somebody spends a certain amount of time on the page and they scroll a certain length, that becomes targetable.
+
+I now know that if they visit the page a certain amount of times, you can have extreme context in your retargeting that creates more sales. This is very effective once again. And Connect video suite enables me once again to have the efficiency and productivity of speeding up a system that I've already built in over the last three and a half years to my marketing. I've been consistent with driving millions of dollars and returns for clients.
+
+Unfortunate stoner myself. And at the same time with Connect Explore, being able to go in and step by step, see who's converting, who's clicking, which specific interest behaviors or demographics are coming from all within your code, targeting, rewarm, targeting, if you're using things like that as well. That's absolutely crazy. Click link below.
+
+After you guys get into the suite, guys know what to do. Go watch the next train. See you in the next video on the DSP.

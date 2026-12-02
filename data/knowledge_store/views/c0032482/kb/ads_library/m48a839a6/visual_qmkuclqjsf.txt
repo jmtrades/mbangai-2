@@ -1,0 +1,27 @@
+Lesson: Understanding Which TikTok Pixel Is For You
+Category: ads_manager
+Duration: 2.29 minutes
+
+Summary
+Three TikTok pixel options, because the pixel is what you optimize standard events around. Standard: base code in the site header, events and rules (URL criteria, clicks, pop-ups) defined in Ads Manager; events are editable there; no true revenue passback (you can attach a value to an event, but he treats that more as a timestamp than a live sales link); advanced matching yes. Developer Mode: base code plus event codes installed on-site or via a tag manager such as GTM; events still editable in Ads Manager; revenue passback yes once value passback is set up (TikTok has docs); advanced matching yes. Shopify: one-click TikTok–Shopify integration auto-creates pixel and events; events are not editable in Ads Manager because they were created in Shopify; revenue passback and advanced matching both yes. Pick the one that actually fits the business.
+
+On screen
+- Opening talking-head: presenter in a navy suit with a black marble laptop, neon chevron lights and a gold YouTube Play Button in the background (no UI yet).
+- Google Sheet 'Choosing A TikTok Pixel Is For You' comparing Standard Pixel / Developer Mode / Shopify Pixel across Overview, Base Code Setup, Event Setup, Events Modifiable In Ads Manager (Yes / Yes / No), Revenue Passback (No / Yes, after value passback is setup / Yes), and Advanced Matching Functionality (Yes / Yes / Yes). Overview and setup cells match the spoken definitions (Standard: base code on site, events in Ads Manager; Developer: base+event codes on site or via third-party tag manager; Shopify: one-click auto setup).
+
+What good looks like
+- Developer Mode or Shopify when you need real revenue passback; Standard only when you can define events in Ads Manager and do not need a live sales-value link
+
+What bad looks like
+- Choosing Shopify if you will need to edit events later in Ads Manager — those events are locked
+- Treating a Standard-pixel event value as true revenue passback — he says it is more like a timestamp
+
+Do
+- Choose the pixel that matches how the site is built (custom + GTM → Developer Mode; Shopify store → Shopify pixel; simple rule-based events → Standard)
+
+Visual-only (not in the spoken transcript)
+- The six-row comparison grid is the only place the three pixels are lined up side by side; Shopify is the only 'Events Modifiable = No', Standard is the only 'Revenue Passback = No'
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

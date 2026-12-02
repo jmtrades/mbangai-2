@@ -1,0 +1,25 @@
+Lesson: Overview & Users
+Category: ads_manager
+Duration: 0.83 minutes
+
+Summary
+TikTok Business Center Overview (account-level trends and ad-account data) and Users > Invite member with Admin vs Standard access.
+
+On screen
+- Overview: red banner 'Your Business Center has run out of balance. Add funds to avoid your ads being paused.' Account type All accounts. Trends tiles for Impressions, CTR (%) and Clicks (all '-' on this empty demo) and an empty chart. Ad account data empty state 'Add your first ad account!' with Compare. Left nav: Overview (current), Users (Members, Partners), Assets, Finance, Activity log, Business settings.
+- Users > Members > Invite member modal 'Invite new member': email-address field (multiple emails, Enter after each). Access Settings: Admin ('full access to all features in Business Center' — Manage ad accounts, Manage members, Change business info) vs Standard (selected; 'can only work on accounts they've been assigned to' — Access assigned advertiser accounts, View business info). Cancel / Invite.
+
+Click-by-click
+- Business Center > Overview to see impressions, CTR and spend across all ad accounts
+- Users > Members > Invite member > enter email > choose Admin or Standard access > Invite
+
+Do
+- Invite members with the access level that matches the ad accounts they should work in
+
+Visual-only (not in the spoken transcript)
+- Demo Overview is empty (metrics are dashes) and still shows the out-of-balance red banner
+
+Key frames
+- 00:00 (show)
+- 00:28 (show)
+- 00:38 (show)

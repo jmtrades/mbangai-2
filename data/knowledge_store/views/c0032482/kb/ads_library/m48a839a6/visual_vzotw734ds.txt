@@ -1,0 +1,28 @@
+Lesson: The Operations Behind How Audiences Are Targeted
+Category: ads_manager
+Duration: 3.1 minutes
+
+Summary
+How TikTok (and auction-house media buying in general) actually targets audiences, drawn live on an iPad overlay. A 'Broad' circle is the advertised audience; curved marks and two small rings at the top-right are the auction-house receiving a conversion-objective signal; arrows from a centre square search every area of the circle; a hash-marked radius is labelled CPM (cost to reach the fringes). Pockets inside the circle are tested independently — some convert, some do not, and CPMs can be high in one pocket and low in another, but TikTok does not name the pockets. A fully scribbled-out left pocket is an exclusion (the auction can no longer ping it). He then strikes through 'Broad', writes 'Int.' above it (the same circle could be an interest stack, hashtag or behaviour target), and hangs a second, larger circle of nested bubbles underneath — that smaller-looking circle is part of a bigger TikTok-wide audience environment with further targetable layers. Relaxed 10s recheck recovered the tablet drawing the main filter had dropped (0/10).
+
+On screen
+- 00:00: talking-head only (suit, neon chevron lights, YouTube plaque, marble laptop). No diagram yet.
+- 00:20–00:40: iPad canvas, left of frame. 00:20 is a plain circle labelled Broad; 00:30 adds radiating arcs and two small rings at the top-right; 00:40 puts a filled square in the centre with one line out.
+- 01:00: Broad circle with a centre square, three arrows to the rim, and a hash-marked radius labelled CPM, plus the auction-house arcs/rings.
+- 02:00–02:30: same Broad diagram plus a fully scribbled exclusion pocket on the left, two open pockets with arrows, and a CPM line. 02:20–02:30 he starts a second empty circle below.
+- 02:40–03:00: 'Int.' written above a struck-through 'Broad'; the lower circle is filled with nested bubbles and joined to the main circle by a line. 03:00 is the complete teaching drawing.
+
+Visual-only (not in the spoken transcript)
+- The full iPad diagram — Broad circle, auction-house arcs, centre-square arrows, hash-marked CPM radius, scribbled exclusion pocket, 'Int.' over struck-through Broad, and the nested-bubble lower circle — is only on the tablet overlay.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:20 (show)
+- 02:30 (show)
+- 02:40 (show)
+- 03:00 (show)

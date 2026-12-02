@@ -1,0 +1,33 @@
+Lesson: Market Research
+Category: other
+Duration: 3.28 minutes
+
+Summary
+A 3.28-minute Master Internet Marketing lesson, Market Research, a different instructor. Start with Keyword Planner for volume and related terms, then SpyFu (speech: about $15–20 a month) to see competitors' search terms and similar advertisers, and Google Ads Transparency Center for their search, YouTube and display ads. Use all of that as an indicator, not as blind truth; competitors often spend on unprofitable terms. Before you bid, work the math backwards: if the page converts at 5 percent you need 20 visits per conversion, so a $5 CPC is a $100 cost per conversion; if that, or a $500 example, is not profitable, do not buy the traffic. Do this on the front end. No selected frames.
+
+Do
+- Research with Keyword Planner, SpyFu and the Ads Transparency Center, then work CPC and conversion rate backwards to see if the traffic can be profitable before you bid.
+
+Don't
+- Do not copy a competitor's keywords or ads blindly, and do not buy traffic whose cost per conversion cannot work for your numbers.
+
+Visual-only (not in the spoken transcript)
+- No selected typography; the $15–20 SpyFu price and the 5 percent / $5 CPC example are from speech only.
+
+Spoken outline
+- 00:00: Market research gives you a head start on what to target and what it might cost to convert.
+- 00:30: Keyword Planner for volume and related terms. SpyFu, about $15–20 a month, for competitors' search terms.
+- 01:30: Ads Transparency Center shows their search, YouTube and display ads. Use all of this as an indicator, not as truth.
+- 02:20: Work the math backwards: 5 percent conversion and a $5 CPC is $100 per conversion. If that cannot be profitable, do not bid.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:50 (show)
+- 02:30 (show)
+- 02:40 (show)
+- 02:50 (show)
+- 03:00 (show)
+- 03:10 (show)

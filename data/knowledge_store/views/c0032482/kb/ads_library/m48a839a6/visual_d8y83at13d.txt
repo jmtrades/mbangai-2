@@ -1,0 +1,29 @@
+Lesson: View Data: Ad (Ad Group Level)
+Category: ads_manager
+Duration: 1.99 minutes
+
+Summary
+From an ad group, the Ads tab shows how each AdTok is taking spend, conversions and results over time. In this Money Group example he points at a Spark ad that started to pick up after they made a variation of it. Clicking a row opens that single ad's Overall trends and Detailed analysis (day or hour), which is more granular than the group roll-up and is the place to decide when to refresh creative — especially the ad TikTok is already putting the most spend behind. Hovering the chart shows the per-day (or per-hour) breakdown; use the X to return to the ad-group Ads list.
+
+On screen
+- TikTok Ads Manager, Campaign. Left: ad-group list with Money Group on (Total cost 8,178.66 USD, CPC 4.68, CPM 20.61). Right drawer 'Campaign / Ad group', Ad group ID 1734496714735618, Total Budget 10,000.00 USD, Daily/Audience tabs. Headline metrics (Complete Registration): Total results 67, Cost per result 122.10, Total cost 8,180.77 USD, Impressions 396,922, Clicks 1,748, CPC 4.68, CTR 0.44%, Conversions 67, CPA 122.10 USD, CVR 3.83%. Tabs: Overall trends (active), Placements, Ads. Chart: Total cost (blue) vs Total results (teal), Day selected, 2022-06-02 to 2022-07-01, with a late-June results spike. Detailed analysis table (Time, Total cost, Cost per result, CPC, Impressions, CTR, Clicks) dated descending from 2022-07-01.
+- Same shell after clicking into a single ad. Group list still shows Money Group at 8,178.66, but the drawer metrics drop to this ad: Total results 31, Cost per result 102.65, Total cost 3,182.27 USD, Impressions 171,387, Clicks 454 (Complete Registration). Chart is a tighter total-cost vs total-results series over the same June window. Detailed analysis now shows smaller daily rows (e.g. 2022-07-01 Total cost 11.06, 0 results, 419 impressions; several mid/late-June days with 0–3 clicks).
+
+Do
+- Use the ad-group Ads tab to see which AdToks are taking spend and conversions, then click into a single ad's day-by-day (or hourly) trends to decide when to iterate
+- Pay special attention to the creative TikTok is already spending the most on, and test a variation when a Spark/ad starts to work — as they did here
+
+Visual-only (not in the spoken transcript)
+- The demo group is Money Group, $10,000 total budget, 67 Complete Registrations at $122.10 and 0.44% CTR (below the 1% CTR benchmark from the previous lesson, but converting). The clicked-in ad is a subset: 31 results, $3,182.27, $102.65 CPR.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)

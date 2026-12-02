@@ -1,0 +1,10 @@
+https://docs.google.com/document/d/1U1Zd214SIbAZs1gn3yXFZmZ0XgX8jgUEOY4XcpVhfPE/edit?usp=drive_link
+📌
+Video Chapters
+👉 [00:00] – Creating Claude Artifacts (Mini Web Apps)
+👉 [00:25] – Turning a Prompt Into a Web App
+👉 [02:45] – Using the Artifact to Analyze Ad Copy
+👉 [03:32] – Debugging the Artifact Interaction
+👉 [04:27] – Real-Time Compliance Analysis Example
+👉 [05:26] – Publishing and Sharing Artifacts
+👉 [05:48] – Why Claude Artifacts Are a Game-Changer

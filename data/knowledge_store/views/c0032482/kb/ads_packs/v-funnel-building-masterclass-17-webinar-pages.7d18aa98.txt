@@ -1,0 +1,278 @@
+And so ladies and gentlemen welcome to the webinar umbrella section for all the different page types that are available
+There's four different types of pages that are inside of the click file section here when you go in and you're building out a page
+You have webinar registration pages webinar confirmation pages webinar broadcast rooms and webinar replay rooms
+So that's right. You can build an entire section of a webinar and Russell
+I believe also has free training on the perfect webinar
+I believe what we call it if you google like the perfect webinar Russell Brunson
+I'll try to put a link forward below if I can find one but I'm sure sure ladies and gentlemen Russell
+Preaches a high heavens about webinar. So when I actually had my team my agency go out to his Boise headquarters there and
+I love
+Where is that and boys long story short he had
+Told my team when he was going through some of our funnels that he noticed we didn't have a webinar
+And he was like you know do this and he was a three-hour video teaching how to create a webinar exactly step by step
+What did you want to do it specifically for us built on our funnel? So it's cool. I'm not sure short
+This was a result specifically in the funnel that I'm going to go over with you guys
+Example of a webinar registration an example of a webinar confirmation Russell in his
+Funnels that he recommends that we're actually going to go over in the indoctrination training in number three here
+We go through some funnel types. He recommends having three different videos
+Which you're going to see on the webinar registration page
+Which is why I mentioned that you're going to see them here as pages in this funnel as well
+And then we also have the webinar broadcast room that is outside of my clip runs account. I use
+Ever webinar which is webinar gem you get both of them when you sign up for their software
+It is awesome because it integrates with infusions off and once again do my I'm trying to do advanced marketing automation
+So when people are inside of my products or their inside my webinars is a better way to say it based upon like how long
+They watch it is based upon like when they're marketed to next and I have an entire sequence of marketing automation inside of my infusion socks account
+That runs pretty deep based upon the context of where they're stopped out within the webinar process itself
+So I know personally that Russell has given points used webinar gem dependent upon
+his own
+His own template builder's capabilities. However, I knew know now that he uses his own software
+Of course, and I would encourage you use wherever you're comfortable with and use whatever is more beneficial and powerful for you
+I found the inside of my training specifically
+But what I like to use once again inside of mine
+I like to use webinar registration pages the webinar confirmation pages and then pretty much the webinar broadcast room
+I like to run through every webinar for automation purposes and then also for the evergreen webinar automation purposes in addition to its
+integration right here
+Inside of what's called infusions offices. This is just an advanced marketing automation tool
+It's also CRM which is a customer relation manager, which is a database that holds as much contact info
+Well, I'm trying to show you here as a visual example of the campaign which is a sequence of
+Actions that are taken depending upon where the person's at so once they register on my page here
+For the webinar itself they this page is integrated with ever webinar
+So if I would go log in to webinar gem
+I actually you have an entire contact list inside of there for everybody who's registered for this or if they fill out the form on the page
+Either way, I didn't have them go into this this sequence is what it's called where I tag them for the fact that they registered
+I send them an email through this system webinar gem or ever webinar
+Also sends them an email confirming and then check this out
+So ever webinar is really cool because it kicks back tags
+Two infusions soft automatically since infusions off now have that contact record and
+Every webinar now has that contract records so they can communicate with one another through HTTP posts and just pass and get it through API calls
+So long through a short based upon whether they miss the webinar or whether they attended the webinar
+Right away is going to market to them can textually in their emails and through ads
+I have I have literal advertising videos built for them saying oh, I can't believe I'm a missile webinar
+Do you like what's up? Listen press the button in the bottom corner here. I'll take into the emergency webinar link room
+I can't believe in this scene. Let's go. Come. I got the replay going
+Um back type of webinars. It's really cool. So that's what this HTTPorry does through a tool called plus this
+Um, it does everything that infusions off can't do or doesn't you?
+Um through HTTP posts typically and just third-party integration software kind of like Xavier
+But for infusions off and everything else out there in the world
+This right here sends all of the data in infusions off for that contact record
+That's going through this particular step in the sequence at that given time
+To a facebook audience where in a facebook audience that's in a part of an ad set that's being targeted with a particular ad
+That has a video in it. We're on advertising them on facebook now that they missed a webinar
+While i'm then sending them in their email to the fact that I know they missed the webinar
+So i'm omnipresent with the fact that they missed the webinar and that's how i'm talking to them on the internet
+All from the integrations that i'm able to get
+With things like infusions off and with things like every webinar
+But you can see this is a little more advanced and it's it's all contextual based upon how far into the webinar
+They went if they watched the replay afterwards
+Depending upon what they do or what they don't do i'm either trying to push them back to go and watch it
+If they didn't watch it for long enough and then i'm trying to trigger a 24 hours sales for these people
+Once the sales over same thing there's videos marketing to them each step along the way for facebook advertising here
+And there's also some cheap dot emails
+Um some sequences built out inside of here and whenever they become student
+I actually am going to take them into a congratulation sequence and also believe i take them into a transition campaign
+Right educate them more push them into different content campaigns and of course there's an entire sequence built out
+Um marketing to them
+But not going too far attractive to explain to you like a little bit behind the scenes on how i'm using webinar sequences myself
+And then how many teach you about this stuff because i've built this stuff
+Four clients from a transferred shareable URLs to different clients with the funnels types that we built inside of our accounts here
+Um and all that stuff has been very effective for us all through the webinar account
+So long story short guys, this is an example of a webinar registration page. However, um, this is just the first step
+It's literally just like an opt-in page
+However, it has that background coding foundation necessary to pass the information along
+For example, do every webinar or webinar jam to those third-party integrations that you may be using stealth webinar or stealth seminar
+Is another option. I actually use that in my original head of marketing job after i was a
+Cell phone specialist at Costco when i was selling phone
+I didn't got to uh integrate infusion so often stealth seminar for one of my first jobs
+It was pretty fun, but long story short guys
+Um, you can also through creating a webinar registration page then take people to what's called a webinar confirmation page
+Where it displays the time like a countdown timer that's dynamically rotating to whenever the time you have set in the funnel is
+So webinar registration plums are cool because when you sequentially create all these pages just those four page types of registration page
+The confirmation page if you what Russell says pro tip you do three indoctrination pages
+Which are really just product launch vsl's and then you're you're taking them
+Um over to the webinar broadcast room at the time that though the webinar actually starts
+So once you get in a position where you want to start up your webinar
+Um, you want to send them over to the webinar broadcast room once again just to be clear
+at which point
+Uh once the webinar is started and technically over with you're going to send them over to a webinar replay
+At which point during the webinar you're hoping that they're either going to a link or going to a button that you've presented below
+Or just going to one of the simple checkout options that click portal provides is a uh temple for you guys
+um this page will load up you
+um
+With the opportunity for you to collect paying the information from the different people that have just watched the webinar and are probably eager to
+Buy now the big intention of webinars is that you're trying to disclose the information of your product give people some buying examples
+Walk people through some case studies
+More importantly, you want to tell stories if you follow Russell Brunson's perfect webinar process
+Or if you're actually a phonoscape member
+If software here at the top where you can use this perfect webinar wizard, it gives you all of the op
+copy
+Including headlines, sub headlines
+Uh, uh, encourage one two and three indoctrination video copy
+And then in addition to that it gives you emails
+Uh, as far as the copy that comes with that to be able to send out and, uh, create inaction editor
+Whatever other email provider that you use and it all comes in a downloadable software on pc and mac
+Uh just from hand-turning the series by believe 72 questions
+So it's a little steep um any amount of stuff that you really have to answer
+But you know long story short it's still pretty effective depending upon what you're doing
+Um, it looks like this thing's finally going to load us a load up force here
+I apologize to the delay ladies and gentlemen though
+Long story short guys, once you get to the point of having those 40 from phone types
+Maybe I was chopped as part of the video to like, you know, path forward and she's actually here and just listening to me around while i'm just waiting now
+Oh, all right. So here we are. It's visually loaded up
+Now underneath the webinar section, which is the third tab. You got the three sections
+You got registration. Thank you and broadcast room now depending upon
+What type of webinar you are going to build whether it's automated or whether it's going to be a real webinar
+And you do a live webinar
+But also actually increases when you do some of his webinar trainings for the perfect webinar stuff
+To do a live webinar literally every single week until you hit 10
+Once you hit 10% in your
+Conversion rate on your webinar. That's when you can create a evergreen webinar and then you can
+Automize it or autonomous it
+Make it evergreen if you will that we don't have to do it again
+If you go in here and you select one of the different webinar types and the registration page for a template easily easily done
+Especially if you have fun scripts once again because you answer the 72 questions and it kicks you back an entire series of
+headline copy
+Button copies going to give you a vsl script that way you can go in and just record a video for the home page here for the hop in
+It also gives you your literal presentation
+Template in order to go in and present and record your webinar and do it live if you
+It's all the perfect webinar and once again you download the software script we go into that. It's a training
+But very simply put guys the webinar broadcast room
+Is only going to come after they've opted in and after they've seen this thing called a confirmation page
+So to go a little faster here, maybe I just go to my own pages and flip phones wants to be a little slow
+I want you guys to really get the experience of
+Going through some of these things a lot of the big personality grant
+Especially the two comic club members if you guys ever want to go through a lot of different webinars and see the flows for these things
+Because they can be very effective for your business
+Make sure that you try to go through these different webinars that people have because all the way from the opt-in page
+Check this out
+We're going over it up looks like the webinar ended so this this replay itself is actually done
+It's fording me over to a potential replay and like I said mine is now going to take me directly because this is this is ever webinar
+Right on into something that says it's right here
+So unfortunately when people go to that webinar, we're not giving me the ability to watch it
+We typically for the people over this thing called a 50k agency
+So if somebody wants doing the opt-in here
+They think there's series of emails. It's gonna lead them over to the webinar
+I'm trying to show you guys step-by-step once again inside of ClickFunnels
+The different pages and I'll do it once you can be my funnel type from confirmation
+That comes after that registration form there if we don't take people outside of every webinar as you can see inside of mine
+All right, so once I'm inside
+The do the do of my funnel that I'm looking for here
+I'll probably just make some cuts in this video that we you guys don't have to see all this little loading in between
+We can jump right to the point. All right, so now that we have this opt-in page here
+Let's also go over to the confirmation page
+This provides a dynamic countdown the countdown itself is edited in the settings that you provide on the registration page and on the
+countdown page depending on the integration type that you have
+You do have something integrated it is autonomous meaning that it's gonna pull it from whatever data source that you provided
+I need you to know inside of Vimeo which I have open over here the amount of information. I've created
+Specifically for this funnel is immense. I
+At one point marketed to ten different demographics of customer profiles and I created a video for each one of those people
+You can see here look digital marketers copyright is fun
+I've got exactly web developers nine to five jobs social media experts SEO expert sales professionals
+And then these are the three different secrets that I provided
+Those indoctrination videos along with a recap of the sales
+Offer that I provided and then several different videos as you can see all this stuff's the advertising for it and then
+Different screen recording for the webinar itself. So all this stuff is pretty critical in putting the webinar
+Fauna itself together. So when we go through the webinar funnel and in the training
+I want you to know it's gonna be a little intensive for you when it comes to videos
+They're gonna be required. However
+CreatingFlority is pretty well worth it because it educates all of your consumers for yourself and through your clients
+This is an example of the confirmation page here
+You do want to have the video autoplay on a confirmation page as it dis acknowledges the action that they took nothing crazy
+I always like to push people
+To my social media profiles that I have that I can keep people engaged at which point you have a dynamic countdown time here
+So if this was for example my information was put in here
+And then I was led over this page we would actually be seeing the time and the date of the video
+Dynamically populated based upon wherever we need to register if we want to have them opt back in to this
+This is where we can do so right here
+We're gonna pop up this show up and we can have them opt back in now
+When you see these indoctrination page type Russell does talk about having three different videos that are quote-unquote secrets
+These secrets just you understand them in a quick way are essentially videos that are showing them not selling them
+Real value that's essentially priming them for a perspective of beliefs that they might have now and a new perspective
+They can have on those beliefs that might prime them to be more open to whatever you're gonna talk about in your webinar
+The webinar is gonna be pretty long
+It's gonna be about an hour to an hour and 30 minutes depending on how long you do it and your pages need to really be built
+So you can provide value before the webinar and make people want to go
+So you can get your attendance really up the more people that show up your webinar the better because
+You're increasing your conversion probability by increasing the numbers of people that are there to actively potentially by that product
+So you see at the bottom of my page
+I have this button says click through to re-register
+This is an option as Russell talks about inside his trainings one of the things that he recommended to us after we came back from the designathon
+Was to get people to have those micro commitments have them re-register the webinar when you send them to these indoctrination pages
+Because then it doesn't do anything really for your system in their minds of the psychology of this stuff is pretty immense because they're now
+Beable opt and even something that they know they already opted in for just another option for them to take the affirmation
+Around your brand and build trust with you now when you get people to the point where they go to the broadcast room
+You can build a new funnel step. We'll just call this one broadcast test
+I want you guys to be able to see how you guys can build this up
+So I'll build one along with you guys the broadcast room that you're gonna build here also becomes their replay room the action edicts
+Or the different link that's gonna be provided to you in a broadcast room setting
+Can be used to send people back to you after they've missed it
+So when you click on broadcast room here, you can preview all the different examples
+You do have the ability to have live chat inside of these things through different
+integrations click phones does offer one through the Facebook social plug-in if you were running these things of Facebook live as well
+Pro tip if you are using a device like a me though
+You do have the ability to run a Facebook live
+Do a device which you've been just be hooked up through the embed code on a page like click phones here for the video type
+All this stuff that you guys are seeing is a preview of what's called a webinar broadcast room
+This is where the video that somebody's registered for would be hosted either live
+Which could be done to a YouTube video of being embedded right here
+Then just having a live stream plugged in to whatever came device introducing that for we're about them
+Google Hangouts would be plugged in right here. You could do what Russell president calls an online seminar, which is using the webinar registration
+podcast
+Room in the entire settings for this process and countdown to bring other people in from around the internet
+On to a platform that you're just sitting there preaching about one particular topic throughout the day
+Interviewing other experts throughout the day taking breaks throughout the day
+Just as if it was a seminar in real life for a summit call an online summit you get more effective is that way?
+When you go in here these broadcast rooms or make sure you understand the elements that you get to mess around with in the
+webinar registration the webinar confirmation and in the settings of these because
+Inside of the general settingsDouge you're not going to find much but editing the elements inside of the webinar settings pretty important
+Building and a time is webinar inside of click funnels
+Comes with you knowing what you need to edit. So I'd like you to see first of all
+Difference in what you can use here is none no different as far as the elements available or the elements that are stripped from your ability to use
+What you're doing here once again in this case is being a broadcast room is plugging in a live video
+So this is the point where you can use the same exact
+Room if you will for your live and you can just duplicate this funnel step right here by cloning it
+And then801 a replay room and you can plug the video link and then change the text up talk about being a replay
+And then you can anonymize your webinar just by sending traffic after they opt into the form by going into the general settings
+Of your confirmation page just by in the top there clicking settings going to general and where it says where do they go after?
+They opt into this form you could then for the URL for where they go after they register over to
+The replay room instead of the live room depending on how you want to run it if you're doing it every week live
+Obviously you want to change drops in copy to be live if you're doing it on a time is level
+Don't try to lie and say that it's life
+Just say that it's a replay and that you're running the replay at a particular time
+If you do you want to say anything about being live long?
+Sure sure ladies and gentlemen
+It's a simple pages and a simple breakdown how you can use webinar pages
+Pretty effectively. I would go tell you I would tell you to go and train on some of Russell Bunsel's content
+He is free often. I'm not mistaken on them called perfect webinar
+We give you some of this content if you guys do have phone scripts one skin great opportunity to go
+What's we call the perfect webinar wizard and when you go to this it is a software download?
+Included with the program. They have a video on how to use it. It's really cool
+It's a series of questions same exact way that you're answering questions and phone scripts is built on a software it's a little more
+You know intensive computing power intensive as it requires a little more as it's a lot of questions
+So they don't want to have that long of a questionnaire on on a web page
+Is this a little unstable if your web browser would crash a software could at least autosave and have a little more function on you?
+That's why they do that for you guys. It's available on Windows available on PC
+Just come to phone scripts on this one. We're not mistaking this one's 70 questions. So this this can get a little
+You know time intensive depending on how well you can answer these different questions
+If you're trying to answer for yourself versus a client that can slow you down cognitively of course
+I would like for you to consider the 25 fiber
+Which is where you work for 25 minutes and stop for five and work for 25 minutes and stop for five
+We're doing some these softwares
+Especially building out a webinar make sure that you train on some of Russell's stuff
+Is it you are training a lot of content?
+Because he believes that this is how people get into that you common clubs do webinar
+So without further ado guys, let's go into the next training where you can cover some of the membershipAssuming
+I do use good jobbing for what it is in my membership areas
+Versus ClickFunnels for my specific needs
+However, there are a lot of people who use membership pages and ClickFunnels including Russell for all this product
+So we can take a deep dive through a few of the ones that I have access to that
+You guys can get a perspective of that and we'll go over the access pages and membership areas
+You guys can see the difference in how they can be designed and how they can be mocked up
+And how you can hire people outside of that as well, then cover affiliate page
+up this section and roll right into the phone section and you can see how all these different
+page types that we're wrapping up here are going to tie together with the actions in between
+them or micro commitments in between them to get people to a lead, a customer, a higher
+paying customer with upsells and downsells to the point where they may rotate into different
+funnels or flow to different social channels that we push them to.
+All based upon your ability to wrap all these pages up together inside of the phone.
+So ladies and gentlemen, let's keep moving, let's understand a few more of these page types.
+Press the button in the next video in the next video.

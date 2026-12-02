@@ -1,0 +1,15 @@
+Secret number 17 is speed and load times. There is many stats on this. Google recommends your site loads less than five seconds or less. And they actually do reward you in MCO.
+
+And a lot of ways, if your pages load fast, but it's crazy how many people drop off your page every single second. It takes longer to load. So you'll see from the graphs that. Like, if you look at the all the studies that have been done, it exponentially increases the more each second person.
+
+It takes each second. It takes for the page to load for the person. There's a stat that said, thirty seven percent of your visitors leave your site. If you're if your site takes longer than five seconds to load.
+
+So page speed is superimportant. You can use Google's page speed test. It's free. A recommendation I have is using a CDM like CloudFlare.
+
+They they take your information and cache it on a lot of different servers around the world and it makes it so your landing pages load faster across the country, across the world by having your information kind of cached in other places. So utilize the CDM. That will help your page speed. And yeah, just make make your if if you go to Google's site speed test, they'll tell you like you need these images need to be smaller.
+
+Which is another tip. There's a plug in or an app called Image Optum Image Optum. And you can take normal images, shrink their site the size of them down without losing quality. So you want to optimize all your images.
+
+Minify Your CSF, there's a lot of little stuff. You have a developer do. But to speed your pages up and faster page is a higher converting page. So that's a secret.
+
+Number 17 is speed and load times. Make sure it's NIRS pages are lightning fast.

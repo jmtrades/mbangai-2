@@ -1,0 +1,15 @@
+Audience Rubric,,
+Ad Group / Include,Targeting,Location
+Broad,None,
+Interest Stack,"• All General Interests
+• Grouped Interests
+• Single Interest",Ad Group
+Behavior Stack,"• Video Interactions
+• Creator Interactions
+• Hashtag Interactions",Ad Group
+Lookalike / Lookalike Stack (LAL or LL),"A) LAL audience based on Prospecting advertising objective
+B) LAL audience based on existing custom audience",Lookalike Audience
+Remarketing,"A) X-Day Page Views
+B) MOF Standard Events
+C) X-Day Advertising Objective (Based off Prospecting)",Custom Audience
+Retention,• X-Day BOF Standard Events,Custom Audience

@@ -1,0 +1,37 @@
+Lesson: Video 2 Using Claude Projects For Content Creation
+Category: other
+Duration: 6.94 minutes
+
+Summary
+A 6.94-minute AI Mastery lesson, Video 2 Using Claude Projects For Content Creation, from the same instructor as the ChatGPT and transcript videos. He prefers Claude for content because it sounds more human, and ChatGPT for data analysis. A Claude project is like a custom GPT: name it, add project instructions, and optionally add knowledge, watching the capacity bar (he shows a prompt using 2%). Keep the knowledge tight. Demo: paste a Facebook-ad mega-prompt into a project named m I m test, then ask it to improve an Ad Library ad into five versions on different angles. Tip: hit retry, because the second or third pass is often better. Next video is adding YouTube transcripts into a project. The Google Doc on screen is titled Jeremy Talk Ad Strategy Prompt Breakdown, with a CONTEXT heading, a FaceBook typo, and a THE ONE / Rule of One block (One Reader, One Idea, One Offer, One Action). Do not copy the prompt or the generated ads. Keep 02:26 only as a record of that title typography.
+
+On screen
+- 02:26: Google Doc titled Jeremy Talk Ad Strategy Prompt Breakdown, CONTEXT heading, a FaceBook typo, and the Rule of One headings. Do not copy the prompt body.
+- 02:34: A tab switcher over the same doc; do not invent the other tab names beyond what is clearly a project or video list.
+
+Do
+- Put a finished prompt into a Claude project with only the knowledge it needs, reuse it in ordinary chats, and retry outputs rather than taking the first pass.
+
+Don't
+- Do not overload the project's knowledge capacity, and do not copy the on-screen prompt or the sample ads.
+
+Visual-only (not in the spoken transcript)
+- Purple studio frame and a webcam inset. Prefer the document title typography. Do not transcribe or reuse the prompt.
+
+Spoken outline
+- 00:00: Claude for content, ChatGPT for data analysis. Projects are like custom GPTs so you do not have to paste the same brief every time.
+- 01:20: Create a project, add instructions and optional knowledge, and watch the capacity bar. He adds one prompt and sees 2% used; keep the knowledge tight.
+- 03:20: Chat as normal: give it an Ad Library example and ask for five improved versions. Retry, because later passes are often better. Next video is YouTube transcripts in a project.
+
+Key frames
+- 00:00 (show)
+- 01:00 (show)
+- 02:00 (show)
+- 02:26 (show)
+- 02:34 (show)
+- 03:04 (show)
+- 03:34 (show)
+- 04:34 (show)
+- 05:04 (show)
+- 05:34 (show)
+- 06:04 (show)

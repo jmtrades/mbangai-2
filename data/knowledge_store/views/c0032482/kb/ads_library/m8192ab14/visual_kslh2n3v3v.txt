@@ -1,0 +1,40 @@
+Lesson: How to Use Keyword Tools for E-commerce
+Category: other
+Duration: 6.06 minutes
+
+Summary
+A 6.06-minute Master Internet Marketing lesson, catalogue title How to Use Keyword Tools for E-commerce. The screens are an e-commerce demo: Keyword Planner (including a United States location and later pet-store / dog-product ideas) and a SpyFu overlap around chewy.com, hillspet.com and petco.com. The captions and extract speech on this cut, though, are essentially the same local-business script as L6, still opening with “especially for local businesses,” using landscaper near me, a Los Angeles location, the $4–$16 CPC example, the $100 lead-cost math, and even “eighty two keywords,” which matches the lawnstarter core-keyword count on L6, not the denser Chewy table. Do not invent an e-commerce-only voiceover that is not on this extract, and do not invent volumes or CPC from the pet-store or Chewy tables. Prefer 02:04 and 05:30 to show the ecom UI, plus 00:00 for the shared Keyword Planner home; skip the 00:41 location modal.
+
+On screen
+- 00:00: Keyword Planner home, same layout as L6, plus Organize keywords into ad groups.
+- 00:41: Location targeting modal, United States country.
+- 02:04: Keyword ideas for pet-store / dog-product terms, figures not transcribed.
+- 05:30: SpyFu overlap around chewy.com and other pet domains, figures not transcribed.
+
+Do
+- Use Keyword Planner and a competitor tool on e-commerce domains the same way, but treat this cut’s voiceover as the shared local script and read the Chewy / pet-store UI from the stills, not from invented numbers.
+
+Don't
+- Do not invent an e-commerce-only voiceover, and do not copy volumes or CPC from the dense tables.
+
+Visual-only (not in the spoken transcript)
+- Screens are a Chewy / pet-store e-commerce demo. Speech and captions on this cut still follow the L6 local-business script, including an 82-keyword line that matches the other lesson’s lawnstarter table. Do not invent table figures. Prefer 00:00, 02:04 and 05:30.
+
+Spoken outline
+- 00:00: The voiceover on this cut opens the same way as L6: keyword research, especially for local businesses, then Keyword Planner as the source feed behind SEMrush and Ahrefs.
+- 01:20: It still walks landscaper near me, a real target location, and the same CPC-range and cost-per-lead math as L6, while the later stills show pet-store keyword ideas.
+- 03:40: Same warning not to dump every keyword idea into a campaign.
+- 05:00: Same competitor-tool close, including an 82-keyword line, while the SpyFu still is a Chewy / pet-domain overlap. Pick from intent in the next video.
+
+Key frames
+- 00:00 (show)
+- 00:41 (show)
+- 01:04 (show)
+- 01:34 (show)
+- 02:04 (show)
+- 02:34 (show)
+- 03:34 (show)
+- 04:04 (show)
+- 04:09 (show)
+- 05:30 (show)
+- 05:51 (show)

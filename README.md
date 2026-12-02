@@ -114,3 +114,11 @@ UI flows for these screens: `.venv/bin/python scripts/web_flows.py` (clicks thro
 **Safety properties (enforced in code and tested):** nothing is sent. Approval only marks an item "approved" for the owner to send manually. Guardrail-blocked items can't be approved until they're edited clean. The course provider's personal name is scrubbed from all output and the UI. There's no pricing or fee wording, and in prospect-facing copy the only dollar figure allowed is the fixed, figure-first income-added range "$50k-$100k a month" ("Let me make [Brand] $50k-$100k a month through ..."). Any other amount (including a per-lead "~$X a month"), or definitive wording ("we're going to add", "adds", "will add"), is blocked. DEMO data is labelled everywhere. Corpus folders are only ever read; `/api/source` serves only indexed corpus files.
 
 **Corpus:** 100 transcripts (≈528k words; 12 badly garbled + 15 partial per `course/course_digest.md`, down-weighted and flagged in citations), 33 SOP docs (29 in `/workspace/sops` + 4 course-PDF texts; ≈174k words). Not indexed: `sops/INDEX.md` (Junior's notes), `.bak`/`.rejected` transcripts, link-only PDFs (`Agency_math`, `Financial_model_sheet`, `MGO_Master_SOP_Index`).
+
+**Haynes course packs:** packed, watched lessons at `/workspace/haynes-course-packs` (read-only; this repo never writes there) are ingested as the distinct `ads_packs` corpus, layered with the paid ads library. After each newly packed lesson, run:
+
+```
+scripts/ingest_haynes.sh
+```
+
+or `PYTHONPATH=. .venv/bin/python -m operator_ai.ingest_haynes`. The command is incremental (course + lesson + content hash): unchanged packs are skipped, changed ones are updated, then the live snapshot and retrieval pack are promoted. Citations look like `Agency Owners Blueprint Accelerator, Lesson 15 "Anatomy Of A Perfect Client" at 12:40`. The coach cites the lessons as sources; it does not speak as the course author or as MBang. Audio and frames are not copied into the app. Kajabi lesson URLs stay in internal metadata; the private packs repo is never stored as a URL.

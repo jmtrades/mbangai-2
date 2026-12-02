@@ -1,0 +1,35 @@
+Lesson: Low Ticket To High Ticket Mastery | 5-10-25
+Category: other
+Duration: 70.39 minutes
+
+Summary
+Low-ticket-to-high-ticket mastery: a cheap front end is a buying-signal, not the destination. Price and frame have to support a later ascent (the wristband / $10 vs $5k / $60k-year sketch), upsells must be congruent with what was just bought, and you only pitch the next step after the buyer has crossed a 'result bridge.' A live content-first book funnel (three strategies, order page, one-click upsell, explainer-video bump) and a later board of value-dense email + Hammer Them + setter dialing show the post-purchase machine that keeps people moving toward the call.
+
+On screen
+- Named Zoom galleries. A price/frame board: $10 vs $60k/year and $5k one-time, framed as a jar of wristbands vs single wristbands. Live funnel pages — a 'three original content-first advertising strategies' sales page, a 'Get The Strategy Document' landing page, and a simple order form (physical $197 / digital $100 / both $197) with FAQ. A congruence mind-map around a 'main thing' (content-ad strategies, call-funnel mastery, challenge funnel, explainer vids, motivational bundle, low-ticket to high-ticket). ClickFunnels thank-you / explainer-video bump, a ClickFunnels+Stripe+Avalara checkout backend, then handwritten $ → $$ → $$$ → call plus envelope / Hammer Them / value-dense email / setters-dialing, and a 'result bridge' from the dollar to a circled result with a 30-day note.
+
+Do
+- Price and frame the front end so it is a believable first step toward a later, congruent ascent. Keep upsells close to what was just purchased (or use a small order bump / one-click upsell). Wait until the buyer has a result — the far side of the result bridge — before you ascend them. After the purchase, run value-dense email, Hammer Them, and setter dialing to raise the odds they show up for the next step.
+
+Don't
+- Don't stack incongruent upsells that have nothing to do with the front end. Don't try to ascend someone while they are still on the result bridge. Don't muddy a live pixel or leave checkout credentials on screen, and don't republish attendee faces or treat sketched dollars as a promise.
+
+Visual-only (not in the spoken transcript)
+- Do not republish named Zoom faces or any checkout-backend emails, pixels, or account fields. Order-page prices and the result-bridge story are teaching examples, not a promised P&L. Do not present funnel title cards as member-facing Haynes branding.
+
+Spoken outline
+- 00:30 tens-of-dollars front end with upsells ending in a book-a-call; 10:16 a small purchase is a buying signal for a much larger one; 15:32 three-strategy book funnel example; 26:04 first upsell should be congruent (audio after a book); 31:16 congruence mind-map; 39:16 short explainer-video bump, under an hour of recording; 43:19 envelope + Hammer Them + setters; 59:31 ascend after a banging result; 62:15 the result bridge — don't pitch mid-crossing; 67:01 the same three transitions apply even if they only buy once.
+
+Key frames
+- 00:30 (show)
+- 10:16 (show)
+- 15:32 (show)
+- 16:53 (show)
+- 17:03 (show)
+- 19:33 (show)
+- 31:16 (show)
+- 33:28 (show)
+- 39:16 (show)
+- 40:03 (show)
+- 43:19 (show)
+- 44:19 (show)

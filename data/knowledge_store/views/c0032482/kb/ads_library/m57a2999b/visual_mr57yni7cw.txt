@@ -1,0 +1,36 @@
+Lesson: Elements - Content Blocks
+Category: other
+Duration: 2.09 minutes
+
+Summary
+A 2.09-minute Week-6 MIM lesson, Elements - Content Blocks, inside ClickFunnels. Under the Elements tab, below the countdown-timer section, are content blocks. The first is an icon: pick from ClickFunnels' symbol list, then set position, colour and type (he reminds you of changing a checkbox bullet to an anchor). He finds an icon next to text more effective than icons alone, including in a column. Image features combine an image, a headline and paragraph text; three stacked under a main headline, maybe with a video above or to the side, make a strong content section. Below that you can add Facebook comments from the Miscellaneous tab, using a URL from a Facebook page that already has comments. The clip cuts as he explains grabbing that URL.
+
+On screen
+- 01:15: ClickFunnels editor, Master Internet Marketing bug, Elements / content-blocks panel visible (icons, image features and similar).
+- 01:29: Side view of the studio, laptop and lights, less typography.
+- 01:39: The canvas with Featured Image Headline blocks stacked.
+
+Do
+- In ClickFunnels, use content blocks under Elements: icons beside text, stacked image-plus-headline-plus-paragraph features, and, if it fits, Facebook comments under that section from the Miscellaneous tab.
+
+Don't
+- Do not dump unstyled icons or empty image-feature stacks, or skip the comments block if social proof under the content is the point.
+
+Visual-only (not in the spoken transcript)
+- ClickFunnels UI typography, including Featured Image Headline placeholders. Prefer 01:15 and 01:39 for the element types. The Facebook-comments step is spoken.
+
+Spoken outline
+- 01:15: ClickFunnels content blocks, under Elements below the countdown: icons (he prefers them next to text), image features (image, headline, paragraph — stack them), and Facebook comments from Miscellaneous using a page URL.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:48 (show)
+- 00:55 (show)
+- 01:15 (show)
+- 01:21 (show)
+- 01:29 (show)
+- 01:39 (show)
+- 01:49 (show)
+- 02:03 (show)

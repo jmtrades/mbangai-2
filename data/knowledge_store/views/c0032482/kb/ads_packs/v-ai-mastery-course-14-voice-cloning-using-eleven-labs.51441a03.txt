@@ -1,0 +1,163 @@
+Hey, there may be a time where you don't want to use your voice for your AI avatar
+If you're scaling and you want to use different avatars and maybe your voice doesn't match the AI avatar
+You're gonna have to find a voice. So a tool to do that is called ElevenLabs
+So if you go to ElevenLabs, I'll put a link down below
+It's like five bucks a month or something like that and I think that's way more than generous
+And you can actually import these voices into Hagen as we discussed earlier
+So as you find voices that you like you can add them and I'll show you how to do that
+So what you want to do once you sign up is you want to look for voices
+So you're gonna go to voices and there's tons and tons and tons of7601 that you can choose from
+You can also select by different styles, right?
+So actually i'm just gonna go to exit speech really quickly and then go here and then find more voices
+So i like the way this looks okay
+So you can look at all narrative
+conversational characters social media entertainment advertisement informational educational
+You can also look by language and you can also look by trending as well. You can feel through it by categories
+So high quality professional voice design any gender that you want as well as any age
+So typically I would just go down here
+But because I know that I want a specific categories
+I want a professional voice clone these are the the top top notch ones that are really really good and then also
+I want a male and
+I don't really care about the age so we can just find different ages
+is also I want English.
+So let's just put English here
+and then we should be good to go.
+So all you really have to do is just press play
+and then listen to the ones that you want
+to add to your library.
+So I'll just click play on a few of them
+and then we can kind of get the idea.
+You can also, before I click play,
+you can also look at the amount of people
+that have actually used it.
+So obviously if you see that's 10.3 people use this one,
+it's probably a bit fun.
+So you can click on play.
+way. Well, the gun is half done. So I mean, that one's, that was like an older guy, right?Says
+grandpa, right? But if you're doing like an narration or you're doing a type
+I
+channel
+What I'm really looking for just to give you more context is the dynamic range of the
+voice so that doesn't sound straight monotlehem.
+I'm looking for reflections in the voice, my fluctuations and just a bit more human
+elements to the voice versus having something that sounds robotic notor because that's really
+what makes a key difference in how the Rove avatar is come across to your audience right
+is that voice.
+Now if you are just replicating yourself then you don't have to do this process because
+just going to use your own voice but if you're creating an image a avatar you
+want to get a voice that matches that image a avatar then this is the process
+that you would want to go through. Hey friend, homie stan stan. This is the
+most of time man getting reservations at White Castle for a Valentine's Day is
+really hard. Changing all things. Hi dreams come true. Hi my little human. Hi
+my name is Bobby. I'm glad that you enjoyed your resort in Mexico tell me
+a little bit more up the trip so like that was like mmm right like it doesn't really sound that
+good like I want trust yourself you know more than you think you do work while you have the light
+all our dreams can come true we have our own fortune Kelly is the best ever and I love working
+with her even though she can't hear me anymore that one's okay there was pauses it was a little
+too dark for me, but you can see how that sound more real than some of the other ones.
+One of the advantages that we all know do not follow where the heart has eyes which the
+if one is lucky looking for a new dining experience you wake up in the middle of the
+less effort the faster hi there the name is john gratitude is not only the greatest
+my name is Jason pike let's collaborate to bring your project to life this one isn't bad so
+So let's just add that one, and maybe we'll add one more.
+Hi, I'm Drew Motak.
+You can find me on LinkedIn, Mastodon, or email, prismatsartmail.com.
+I'd love to know what you're using my voice for.
+Experience is not what happens to women.
+To reach true success, you need to learn how to make your mind work for you.
+Not against you.
+This one's really good.
+So I'm going to add that one.
+That one's good because there was dynamics that it pulls.
+You can hear a little bit of like crackling in the background, which is good.
+So those two I'm going to add.
+So now that I have some voices, I'm going to go to text to speech, and now what we can
+do is we can literally just input our text into here, or you can use that voice into
+Hagen.
+So if you go to Hagen, you can obviously create a video, and then once you create that video,
+you can actually add that video to the avatar.
+So I'm going to go to just to show you this process really quickly, I'm just going to
+go to create and sorry, I'm going to go to my avatars, and then I'm going to go to,
+Let's just say
+this one real quick, create with AI studio, and then we'll go to script,
+and I'm just going to select the voice, and then I'm going to integrate third party voice.
+And what you would do, if you don't have this integrated, all you would have to do is go
+into ElevenLabs, and then go to my account, and then go to API keys, and then you'll be able
+to grab the API key for your account.
+And then you will click on manage once you add the API key, and you can literally just
+toggle on any of the ones.
+So I think the ones that we added were,
+I can't remember the names now,
+let's see, what was the guy's name?
+I think his name was Armando, I like that one a lot.
+So let's see if he can, is he not imported?
+And yeah, so it's down here,
+so it says professional Armando, yeah.
+So that one, I like, so I'm gonna talk about that one on.
+Perfect.
+So now we have Armando in our count,
+and then we could use Armando, right, inside of Hagen.
+So we can just see where they go or momma boom so we could use this one if we wanted to but let's go back
+To 11 lives so that I can show you this process
+So inside of 11 lives you can add in a script now
+What I like to do is if I'm recording a video for example
+And I mess up and I don't feel like re-recording a whole thing
+I could just go into 11 lives and use my recorded voice that I have right you can also train 11 lives on your voice
+I forgot to mention that but you can actually like just like agent trains their AI avatar and on your voice
+When you upload the video a lot of apps can do the same thing
+So you can actually train and create your own voice model within here as well
+I can show you that just I want to go through this first and then we can talk about that
+But essentially what you're doing is you're just adding the script right and then you can select the different voices
+So if you want to use Armando we can go and find him, which is right here, right?
+You can also change some of the settings, but to be honest, I would just leave it as
+is because you don't really need to.
+And then once you have your script in here, you just click on Generate Speech and then
+boom.
+Hey hustling bosses.
+We're wasting too much time on repetitive admin tasks.
+Instead of scaling your empire, we feel you.
+Hiring full-time assistance is pricey.
+And those freelance sites, forget about it.
+Unreliable people who boast on you, mid-project.
+There's finally an easier way for savvy business owners like you too, slash overhead costs,
+reclaim 20 plus hours a week, skyrocketed productivity without dealing with flaky freelancers
+or overpaying for full-time help, behold, the game-changing virtual assistance service
+trusted by thousands of thriving businesses, with industry-trained assistance, your beck
+and call, you can offload tedious tasks and grow on autopilot while they handle, scheduling,
+usually, email management, data entry, document formatting, appointment setting, and any other
+admin work, just tap a few buttons and your to-do list disappears.
+Freeing you to work on higher leverage activities that rapidly scale your profits, no more
+soul-sucking, daily grind.
+Studies-proof businesses leveraging virtual assistance are more productive and profitable.
+This service allowed me to save 20 hours a week in hyper-focus on growth, so ditch the
+full-time overhead and those sketchy freelancers hire a virtual assistant
+army that's reliable secure cost-effective and ready to scale with you it's the
+flexible affordable solution for dominating your market while working
+smarter not harder tap the link to get started so that sounded pretty real I'm
+not gonna lie that that was pretty good and obviously if you match it with the
+boys and you know you have editing and all that stuff it looks it's gonna look
+really nice. So this is super powerful because like I said, you sometimes don't like some of the
+voices that Hager improvise. You can come into a level map and just find one that matches the
+avatar that you're trying to create. You can also, like I said, you can duplicate your voice. So
+if you go to, so if you go to voices and then you go to add new voice, you can see here it says
+voice design, instant voice cloning, voice library or professional voice cloning. So you can actually
+visually designed or sorry, a voice clone, your own voice.
+So all you have to do is give it a name, insert some samples, so you can upload up to 25 samples,
+and then you can give it a description as well, and then it's going to do that process duplicating
+your voice.
+If you want it to be more professional, you can also do professional voice cloning.
+I believe this is a pro feature, and it has a bit more of like a degree of technicality
+as far as what you have to provide and see all these things you have to do, so you have
+to have professional vandalism.
+voice recording equipment, pop filter, microphone distancing.
+So you have to follow some rules, right?
+To get that professional voice over.
+But you can obviously do that.
+And another cool thing about this is when people use your
+voice for, I believe if they use a professional voice,
+it actually can make money from this.
+I know they get a lot, but the point is
+.
+point is you can come in here use ElevenLabs to create voices find voices
+for your avatars and then use those voices for the things that you're trying
+to do

@@ -1,0 +1,122 @@
+Different element types. We'll see in this the orange section here inside the clickfalls you click onitual element
+You, you'll follow along here you have text
+Inside of text you have headline subheadlines paragraph bullet lists. You have then have media sections
+You have you have images you have image pop-up which means you have an image on the page
+You can display one image when it's clicked it can show another image or obviously you can just enlarge the image
+I was already there video video pop-up seeing explanation as the image pop-up
+You can display a video and they click on it pops up so you can have little little video sections when you click
+on it is bigger
+Audio player as well. There's also a cool section from Pat Flynn
+He actually just came out with something cool software
+You can add into different websites including click follows to integrate with a podcast player that he's used for
+his number one podcast
+Well, Pat Flynn came out with so I think it's a cool option
+I would use that but same thing natively built into click phones
+You have an audio player so mitigates the need to have to add in additional software cost
+under the form section you have buttons so button they're awesome you can change
+these button beams which I'll show you guys how to use when we cover that
+specific element and then also we have the input section this is incredible the
+input is we capture the data so we can have the emails the names the phone numbers
+the credit cards if you want to but there's another page type where you're
+gonna get the option to add things like credit cards order bumps one click
+like upsell buttons, things like that.
+But that and those elements are revealed to you once again
+when you use that particular page.
+You might have used an opt-in page,
+you should be seeing that.
+If you use the sales page for an order page
+or an order form specifically,
+you're gonna be seeing those options.
+You have select box cell,
+you can give people options, drop down text area
+so you can add more than just an input,
+a little sliver, you can add a whole box.
+Advanced form, so you can do an SMS signup
+that's hooked up to, what's it called?
+So, for the T, interesting tech service, I personally use Infusionsoft for my marketing
+automation with text just because I have that integrated to several different softwares.
+That's not telling you to go and sign up for Infusionsoft specifically, that's just telling
+you how you can advise Infusionsoft because a lot of people call it Infusionsoft, it does
+integrate with ClickFunnels, it does have additional marketing automation, the ClickFunnels does
+it, and it is a little easier to use when it comes to sending out emails, text messages,
+and sending out what's called an HTTP post,
+I'm gonna talk near to you real quick,
+which is sending contact data through a URL
+through a different database.
+So from one database to another,
+transferring that data through a URL,
+got an HTTP post, and then that gives me
+some additional context, advertising capabilities
+that others don't have,
+and I can send data in real time,
+based on the customer's interactions.
+However, Clickphones does have action edicts
+installed, same thing, it doesn't mitigate
+some of that cost.
+If you want some simpler marketing automation,
+you're not as advanced and thought it goes high,
+And maybe you don't have the funds to have marketing automation experts on your team
+If you don't have to scale yourself, whatever it might be back to business billing ad shipping ad survey questions
+You got under the countdown section you got countdown minutes timer and a daytime
+So these things are recurring timers and that's why it has a little repetition arrow under the minute and the daytimeers
+So a minute timer pretty simple. It's just you're counting down minutes hours
+Maybe compared to the day time we were counting down multiple days and the countdown timer is just a one-time timer
+that stops after it's an encounter will not reset that you can have settings for
+you forting somebody to a different URL or for kicking somebody to the same exact
+page that they're currently on but with some elements hidden and some elements
+that pop up or are shown after that countdown timer ends. Underneath the
+content blocks you got the icon section, you got image feature, you got navigation,
+FAQ, divider bars, bars which are those little anime bars that look like they're
+Where they stop at in the percentage field you got an image list you got pricing table section underneath the miscellaneous
+elements
+You have social sharing Facebook comments
+Which enables you to pull from a specific thread of aka post of the comments
+They're on that post pull them on to a page and enable other people to comment on that post
+Technically John the page is well pulling from the comments from that secret post. That's already on Facebook
+You got text block as well, you got custom JS, I mean JavaScript and HTML.
+So if you're ever adding things like maybe a bit, hey, bio Bitcoin button, you would use
+the custom JS HTML option.
+We're adding something in from whatever other tool that requires you to put in some code
+on the front end of the page of PayPal button, maybe you can also use that right there.
+JVuzu can give you some code that you can put to their affiliate buy buttons that you can
+use to this kind of stuff.
+But anyway, there's 50 different elements in total.
+There's a lot of stuff that you guys can use here.
+They break them down in a little section.
+I think it's pretty easy just to scroll through them.
+You're gonna get pretty familiar with it.
+If you like to scroll, you can just go in,
+click on add element.
+You're gonna have to click.
+Boom, element and then type what you want.
+So you can immediately just type headline, click error,
+and you've got an end and you're gonna have to use your mouse.
+It was actually one of the people that I worked with
+and Mr. Grant Carlin's office back in the day.
+His name is Paulie.
+Shout out to him if you ever see this video.
+Yeah, he's crazy. He's like a musician with a keyboard. It was credible. So I know some of you keyboarders are out
+there
+It's effective for that as well
+once again, whatever element you guys want to add in if we just kind of go through it and
+Break it down by category here. I'm gonna show you guys section by section
+So we're gonna go text andWikipedia then we're gonna go form advanced form countdown
+Content blocks, then we're gonna go missing these elements
+I'm just gonna kind of mess around some of them Adam into this blank form
+you are too and you're just gonna kind of get familiar with all of the different
+elements by using them. Just take actions with these things, understand that the
+more that you just play around with these and the more hacks and efficiencies and
+productivity tips that you take from this training and add into your daily
+regimen or your staff's regimen or whoever's executing this. Even if you're an
+agent sinner or just a business owner and you know that you're gonna hire other
+people for click balls in the future, learn what I'm about to teach you. So you
+can tell somebody in an educated articulate way what you need done, how
+you need it done, what type of element you need added where, you know, you need to reference
+how you're going to be able to use this tool or how others could use it for you when you
+hire them.
+You've got to be educated on this stuff.
+Press the button over here.
+Let's go into text.
+We're going to cover headline, sub-in-line, paragraph, and bold list first, ladies and
+Let's go.
+No.

@@ -1,0 +1,38 @@
+Lesson: When The CPA Cost Is Too High
+Category: ads_manager
+Duration: 2.4 minutes
+
+Summary
+When CPA is too high to be profitable, first test new audiences: the current one may be too narrow — widen it — and look for related/associated interests around the same demographic that you can scale into. If you are in a highly competitive audience (many advertisers bidding on the same traffic), run his Testing Reach breakdown: starting daily budget = target bid × 4 (e.g. $50 bid → $200/day); monitor reach every 2–3 hours; if reach is not there, bump the bid 20% every 2–3 hours; after each 24 hours, raise the daily budget by the first conversion amount (e.g. a $50 conversion takes $200 to $250/day). That shows where reach throttles so you can inch into the winning spend level. If you scaled an ad group by more than 20–30% you may have tripped learning — duplicate the ad group and put the larger budget on the copy. Finally use ADA as an objective read of AdTok performance to find cuts that drop CPA.
+
+On screen
+- Title card 'When The CPA Cost Is Too High' (Created By: Gabe Saga), presenter in the 'Be Yourself' cap.
+- Slide 'Test New Audiences': It could just be that the audience is too narrow which is what is driving up the cost; Easiest fix is to widen the amount of people being targeted; Test and see if other audiences in the target demographic produce the same type of CPA.
+- Slide 'Highly Competitive Audience Testing Reach Campaign Breakdown': flowchart Bid (×4) → Daily Budget → clock 2–3 Hours → Bid +20% → clock 24 Hours → Conversion $# , with a return arrow from Conversion $# back to Daily Budget. Bullets: Take your target bid and multiply that by 4 and that's your starting daily budget (i.e. $200/day with a $50 bid); Then monitor your reach every 2–3 hours; If the desired reach is not achieved, bump up the bid by 20% every 2–3 hours; Finally after every 24 hours, increase the daily budget for this ad group by the first conversion amount (so if you were able to get a conversion for $50, increase the budget per day by $50).
+
+What good looks like
+- The bid×4 daily budget, 2–3h reach checks with +20% bid bumps, and +first-conversion daily-budget bump every 24 hours — a controlled way to find where reach throttles in a competitive auction
+
+What bad looks like
+- Scaling a single ad group by more than 20–30% and tripping machine learning instead of duplicating into the new budget
+
+Do
+- Widen or adjacent-interest test the audience before assuming the offer is the problem
+- If you need a large budget jump, duplicate the ad group rather than raising the original past the 20–30% threshold
+- Use ADA to judge which AdToks can be optimized or cut to lower CPA
+
+Don't
+- Don't leave a too-narrow or hyper-competitive audience running at a painful CPA without testing wider or adjacent stacks
+
+Visual-only (not in the spoken transcript)
+- The Testing Reach flowchart (Bid×4 → Daily Budget → 2–3h → Bid+20% → 24h → Conversion $#, looping back to Daily Budget) and the $50/$200/$250 worked example appear only on the slide; the 20–30% scale cap, duplicate-to-scale rule and ADA close are spoken and were not on a viewed slide
+
+Key frames
+- 00:00 (do-not-show)
+- 00:20 (do-not-show)
+- 00:30 (do-not-show)
+- 00:40 (do-not-show)
+- 00:50 (do-not-show)
+- 01:40 (do-not-show)
+- 02:00 (do-not-show)
+- 02:20 (do-not-show)

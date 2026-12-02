@@ -1,0 +1,306 @@
+on a
+a
+c
+y
+your bill and from scratch weather bill and from the day that this is typically
+someone covered in the budget just because the system stuff we want to be
+aofficia
+this
+you little orange box is a new huddle is a mess of
+this example of the
+sub button on
+so that's how you can click into it is that the text right here
+change where you want the lead me bold underline you tell us as you strike through you
+You can do whatever you like inside of text element.
+This looks like a headline text element specifically.
+This is a timer.
+There's different types of timers as an example.
+There's minutes count down timers which reset themselves.
+There's daily count down timers which are set
+to a particular day and count down to that day.
+And then you can forward somebody to a different URL
+or you can hide the different elements on the page
+and show other elements when the timer runs out.
+There's all Adinida, you can also do recurring options
+for your timers themselves.
+One of the specific options that I would just call it
+calendar option or calendar count down or something like that.
+This is also the headline.
+You can see here that there's different text,
+all types of stuff.
+You can change it to the left, center, hyperlink.
+When you click on the settings options for all these,
+we're going to drill down on each particular element
+and show you guys some of what you're seeing here.
+But real quick once again,
+this is what those orange boxes are.
+The blue box, if you kind of hover a little bit outside
+of all the orange you see where they end here.
+So they have a little bit of a buffer
+in between that orange and the blue there.
+Hover your mouse right in between there.
+Let this sit.
+You have the option here, it's called a row.
+Okay, a row, this is a singular row, okay?
+Rows can be divvied up into two, three, four.
+You can add a row by clicking the blue button here.
+Okay, so one column is what you're seeing here.
+Just one thing right in the middle, two columns
+and splitting it, right down the middle.
+Giving you the ability to build on the left
+and the right of the screen.
+Three columns, pretty self-explanatory here and here,
+as well as four columns being pretty self-explanatory
+up to the six columns.
+Now you also have a left sidebar and a right sidebar
+which enables you to put content all the way
+to the right hand side, great for blogs,
+great for articles, great for web pages.
+Long story short guys, that is what a row is.
+Now the green section outside of the blue, okay?
+That's called a section.
+Now a section, these can be as slim as you're seeing it here.
+That's why you see it as a small section
+with in the settings, it can be extra small.
+These can be medium, they can be wide.
+It can also be a full page, which means it just goes
+all the way out to the sides.
+Now this, in my opinion, is a section
+because it has a solid area background to it
+and you typically add content into these.
+Now that does not exclude the fact that you can be limited
+by your own creative potential depending on what you want
+to build, how you want to build it,
+and just how you want to think of this stuff
+as we start to go a little deeper on the sections
+that you are going to be able to add on this page
+as well as the rows, and then what you're going to be able
+to add in that right now.
+We are covering elements in this first step, okay?
+So we're going to delete everything off the page,
+that way we can go through some of the different elements
+together and just rip right through them.
+So go through a list with you, as we're deleting them here,
+we're just pressing the trash can in the top right corner,
+we're hovering our mouse over the element, deleting it.
+We're hovering our mouse over the row,
+we're going the trash can, pressing delete,
+we're hovering our mouse over the section,
+go to the trash can, pressing delete.
+Once we see that all of our sections
+and it's all the content is deleted,
+you're left with just a blank canvas here.
+Yeah, if I give you some quick instruction
+on what you're seeing here,
+if you just have a flat out blank canvas,
+is in the top, you have your ClickFunnels logo,
+that's very simply going to take you to the landing page.
+This arrow says exit if you hover over,
+it just takes you back to your funnel steps
+for this particular funnel that you're editing
+in this particular page.
+Desktop, you have a mobile button as well,
+so you have two different versions that you can create here.
+You can make the elements, rows and sections
+that you add into a ClickFunnels page
+for desktop and for mobile.
+And then you can edit the desktop
+and mobile version just by clicking
+between those coggles up there in the top.
+Up here you have apps, if you click on apps,
+you can add in what's called editor apps.
+You can search for different photos,
+you can add in different font themes,
+preview different things.
+I've also added them to API,
+some different opportunities, I'm sorry,
+some different applications in here that aren't really
+out there unless you have a developer to be able
+to do that kind of stuff.
+You can have the settings button settings,
+you have integrations.
+If you are using integrations,
+this is not where you add them.
+You add the integrations themselves
+to your ClickFunnels account if they're not connected yet
+in the settings of ClickFunnels.
+You can get there in the top right of ClickFunnels.
+We'll cover that in another video,
+literally just covering all the settings
+inside of the ClickFunnels application.
+So not on the page level.
+However, if you've already integrated some different
+integrations, you can see I have some infusion
+so often, actually NetX account, Salesforce,
+Aweber, Mailchimp, Gate Response,
+every web and all types of stuff in here
+that we're gonna be able to go through in this training.
+And then from here, you can add a bit of action
+in any specific variable from that integration
+that you wanna use.
+You have SEO meta data, very important.
+People have no time about SEO.
+This is where you have to have a little bit of know-how
+on some of the SEO knowledge out there,
+just on the description level
+for how to plug keywords into a title, a description,
+and some of the keywords you get out of here.
+We'll cover that and you will cover some of the SEO tips
+that I have to have brief way in this training as well.
+It's also where you add your social image,
+which is where you can populate a photo
+that is the shareable photo that gets distributed
+when somebody presses share on a social network,
+for example, or sends an email
+or sends a text message and a sign message.
+You also have tracking code here,
+which gives the header in the footer code
+and an open box a quick way for you to add something in,
+like for example, a Facebook event code,
+all the way over to a mini chat growth tool code
+for a job assistant that you need to add in.
+You use lucky orange, like I recommend,
+for an analytics tool you can add in
+right here in the header code for a specific page,
+for a lucky orange tracking code as well.
+You can also add that stuff in on the settings level.
+They add into all steps in the funnel itself
+for the funnel type that we're gonna go over
+as well in the settings.
+You can do custom CSS.
+So if you guys are going to edit the page type,
+you can, and we will go through
+some specific examples in the advanced trainings
+later on in the funnels going over
+some of the CSS opportunities that you have.
+The background.
+So let's say that I don't like this background here.
+I can go in, change the image
+or whatever I'd like inside of ClickFunnels.
+Once again, the easy way I got your settings,
+I clicked on background,
+and then the option here on the right side opened up.
+So I see BG image.
+I can click on this little option here on the right.
+It's gonna open up my photo editor.
+I can drag and drop photos into ClickFunnels.
+Just by clicking on this button in the top here,
+I can drag and drop here.
+I also have every photo that I've uploaded into this tool
+for what people, or in my organization,
+my agency, or myself, I'm imported in.
+You can also search different things.
+They have three different searchable options.
+Pixel Bay Icon Finder and Unsplash.com.
+Unsplash, not only a free stock image.
+Same Pixel Bay, just with general photos.
+Icon Finder can be cool, but they're a little generic.
+Kinda like Clickbark 97 if you remember that.
+Backgrounds, this is where you get some good backgrounds.
+This is one of the images that you see
+that's a little bit textured.
+These are general, but still very effective.
+I use them very commonly myself.
+You'll subgrade stock images,
+including ClickFunnels for different payment gateways.
+You can add those things in as well
+as for custom options you can find off Google
+or different websites that you may be exploring.
+You also have the ability to search these things
+under the tab just in case none of these meet your interest.
+You can add maps as well,
+just like you may want to add in a photo section
+to be clean on certain websites
+you may rebuild for a client or for yourself.
+But I don't want to edit anything
+or maybe I want to change it to a parallike option here.
+That's what the image type can.
+Maybe I just want to change it to a video.
+That is what can be done and edited
+under the background settings.
+Now, underneath that I have typography.
+This is different fonts that you can select.
+ClickFunnels does have a plugin for Google fonts.
+I personally love Roberto.
+That is a great font and a robot.
+It's another great font that I use.
+Sans, whatever it is, even though the popular one.
+All these can be edited for the universal fonts
+and you Yamato themes that are already out there\).
+You don't have to think about it
+if you don't know how to think,
+just repeat successful actions.
+You can also save your page as a template here.
+Let's say you build a beautiful page.
+You can save the entire thing as a template here.
+This is also something pretty important to know.
+You want to hide that affiliate badge that shows up
+on the bottom right for a specific page
+but you can show it on others.
+You can edit it right here.
+You can add that button.
+That way when people click on it,
+they add you in as an affiliate,
+or I'm sorry, they add themself into ClickFunnels.
+cyclopedia you're an affiliate.
+You're getting paid off of what they just signed up
+for inside of ClickFunnels.
+If you have that little affiliate badge
+and they happen to click on it.
+I don't really show the affiliate badge on my sites.
+I don't really like to promote
+like that on the front end.
+I don't really do that as an affiliate.
+I just train people like I am here.
+Digital assets, you can also add……
+things to the form of myself that you may need.
+Maybe you're adding a PDF that they're downloading,
+a video of a digital domain,
+whatever that is.
+You can add it right here.
+Also, somebody pressed the button in here
+and it's a form, purchases a product.
+You can export that customer data
+and forward the customer to a URL
+just by saying on submit go to this URL.
+That can be edited as a universal setting here
+into the general type.
+You have your sections.
+So keep in mind sections of the green sections.
+They go on the outside that are filled with a row
+that are then added is a column.
+It could be one, it could be two, it could be three.
+And then you have your elements inside
+of the section inside of a row.
+You have the ability now to add in
+all of the different options.
+Now, I'm going to go through some different examples here.
+I'm just going to separate the video
+that way this isn't too long for me.
+I want to keep them short and actionable for you guys.
+So just in case you haven't edited anything on the page,
+you haven't done anything, you're worried about losing this,
+you can always preview, you can always just press save as well.
+Just make it blank.
+Go ahead and add a section, add a row
+and then just get ready to add some elements.
+Easy way to do that once again.
+just in case you're brand new and you're a beginner.
+You've deleted everything on the page.
+You now just add a section.
+You can go full with why medium doesn't even matter.
+You don't wanna click on add a row.
+You wanna do one column here just to keep it simple
+and then you're gonna add some elements.
+Right in this next video,
+we're just gonna start adding some different elements,
+adding some changes to these variables
+that we can play with in all the settings
+for all types of stuff.
+I'm gonna break it down to a few different sections
+for you guys.
+I'm gonna do headlines with the media types,
+with the navigation bars,
+show you guys some cool stuff that Clickphones already provides,
+go through some different options
+that the marketplace also shows.

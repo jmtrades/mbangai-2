@@ -1,0 +1,45 @@
+Lesson: Funnels - Survey Funnel
+Category: funnels_pages
+Duration: 16.58 minutes
+
+Summary
+Funnels - Survey Funnel (Week 6 MIM, 16.58 min). Live build: a survey page routes people to different funnels by answer. The ClickFunnels survey element is still in beta and his Triggers would not save, so he builds a manual fallback — headline, radio-style options, a progress bar that will not move, and a report-download CTA — and says you can clone the funnel step to add a second question.
+
+On screen
+- 00:00: ClickFunnels TEST funnel (digitalagency.clickfunnels.com/30-day-sales-challenge). Steps: other-page (Optin, dark 'Discover The #1 Trick For Doubled Conversions' thumb) and Thank You Page. Start Split Test / + Create Variation empty. MASTER INTERNET MARKETING bug.
+- 00:04 / 03:44: Talking-head; 03:44 also shows a ClickFunnels whiteboard ('Basic & Advanced / Step-By-Step / @Jeremy') and book stack.
+- 06:26: Destination example he is collecting links from — DSP page, 'Already A DSP Student? Login Here', support@megalodon.marketing, 'Want To Have Access To All Of Jeremy's Over The Shoulder…' with a DSP logo on a mountain photo.
+- 08:46: Survey editor Settings (SURVEY AWESOME). Tabs: Questions, Triggers, Outcomes, Settings. Progress Bar visibility 'Show Progress Bar'; Next Button help text says the user cannot advance until they click, and the button/image must use the URL #survey-next. Style Options live under Themes & Advance; Facebook Pixel & Google Tag Manager must be pasted in the page tracking footer.
+- 12:40: Dark survey/offer page in the editor. 'How Can Jeremy Help You Today?' plus three radio options (Start or Scale A Digital Marketing Agency / Build My Digital Marketing Skills / Learn How To Think The Right Way With The Right Data). A 'Large / Small Call to Action Headline' pair, an 'Almost Complete…' progress bar that he notes will not move, the same three options repeated, and a green 'DOWNLOAD THE FREE REPORT TODAY' button with a 100% safe-and-secure note.
+
+Do
+- Route each answer to a different URL or funnel (or to a V/A/K-matched page: more video vs long copy vs action).
+- If Triggers fail in the beta survey widget, build the question with ordinary headlines/icons and clone the funnel step for question two.
+- Name the Facebook/Google event to match Ads Manager / GTM, and install the pixel in the page footer.
+
+Don't
+- Don't rely on the progress bar moving when you fake the question with ordinary elements — it only advances inside the survey widget.
+- Don't leave answer text untyped before testing; he hit beta glitches mid-build.
+
+Visual-only (not in the spoken transcript)
+- The TEST funnel map, 30-day-sales-challenge URL, #survey-next requirement, and the exact three radio options / green report CTA are on screen.
+- The DSP login/offer page is a live destination he is harvesting a URL from, not the survey UI itself.
+
+Spoken outline
+- 00:00: A survey funnel collects data and forwards people to different funnel types from their answers. Start with a survey page, then optionally more information steps.
+- 02:39: Questions can be direct (male/female) or subliminal VAK (visual / auditory / kinesthetic) so the next page matches how they learn — more images/video, more audio/long copy, or more action verbs.
+- 06:26: Demo question 'How can Jeremy help you today?' with three gain-framed answers, each meant to go to a different sales or lead page. He gathers live DSP/product URLs for those destinations.
+- 08:46: Settings: show a progress bar, next-button URL #survey-next, and Facebook/Google tags in the footer. His Triggers panel would not let him attach a redirect — the survey element is still in beta.
+- 12:40: Fallback layout: same question as radios, a decorative 'Almost Complete' bar that will not move, and a report CTA. Clone the funnel step to add a second question. A top nav can add SEO backlinks. Don't get stuck if the software fights you.
+
+Key frames
+- 00:00 (show): 00:00: ClickFunnels TEST funnel (digitalagency.clickfunnels.com/30-day-sales-challenge). Steps: other-page (Optin, dark 'Discover The #1 Trick For Doubled Conversions' thumb) and Thank You Page. Start Split Test / + Create Variation empty. MASTER INTERNET MARKETING bug.
+- 01:06 (show): A survey funnel collects data and forwards people to different funnel types from their answers. Start with a survey page, then optionally more information steps.
+- 03:44 (show): 00:04 / 03:44: Talking-head; 03:44 also shows a ClickFunnels whiteboard ('Basic & Advanced / Step-By-Step / @Jeremy') and book stack.
+- 05:25 (show): Demo question 'How can Jeremy help you today?' with three gain-framed answers, each meant to go to a different sales or lead page. He gathers live DSP/product URLs for those destinations.
+- 07:07 (show): 06:26: Destination example he is collecting links from — DSP page, 'Already A DSP Student? Login Here', support@megalodon.marketing, 'Want To Have Access To All Of Jeremy's Over The Shoulder…' with a DSP logo on a mountain photo.
+- 08:03 (show): 08:46: Survey editor Settings (SURVEY AWESOME). Tabs: Questions, Triggers, Outcomes, Settings. Progress Bar visibility 'Show Progress Bar'; Next Button help text says the user cannot advance until they click, and the button/image must use the URL #survey-next. Style Options live under Themes & Advance; Facebook Pixel & Google Tag Manager must be pasted in the page tracking footer.
+- 10:20 (show): Settings: show a progress bar, next-button URL #survey-next, and Facebook/Google tags in the footer. His Triggers panel would not let him attach a redirect — the survey element is still in beta.
+- 11:53 (show): Fallback layout: same question as radios, a decorative 'Almost Complete' bar that will not move, and a report CTA. Clone the funnel step to add a second question. A top nav can add SEO backlinks. Don't get stuck if the software fights you.
+- 12:40 (show): 12:40: Dark survey/offer page in the editor. 'How Can Jeremy Help You Today?' plus three radio options (Start or Scale A Digital Marketing Agency / Build My Digital Marketing Skills / Learn How To Think The Right Way With The Right Data). A 'Large / Small Call to Action Headline' pair, an 'Almost Complete…' progress bar that he notes will not move, the same three options repeated, and a green 'DOWNLOAD THE FREE REPORT TODAY' button with a 100% safe-and-secure note.
+- 16:26 (show)

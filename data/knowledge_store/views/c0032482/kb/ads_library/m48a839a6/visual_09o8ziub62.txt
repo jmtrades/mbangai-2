@@ -1,0 +1,22 @@
+Lesson: Ad Details: Ad Format Ad Creative
+Category: ads_creative
+Duration: 1.29 minutes
+
+Summary
+TikTok ad-level Ad Details: format, creative, text, destination, CTA, with live phone preview.
+
+On screen
+- Ad format radio: 'TikTok post or single video' (selected) vs 'Collection ads'; Ad creative: Post (+TikTok post / +Video with Upload, From library, Create); Text field; Interactive add-on (optional) Create / From library; Destination page: Website vs TikTok Instant Page; URL; Call to action: Dynamic; right side phone preview of For You feed
+
+Click-by-click
+- Ad group > Ad > Ad details > Ad format: single video > Ad creative: +Video > Upload / From library / Create > Text > Destination: Website > URL > CTA Dynamic > Submit
+
+Do
+- Default to single video format; check the phone preview before submitting
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:10 (show)

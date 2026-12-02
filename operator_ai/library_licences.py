@@ -19,7 +19,7 @@ GRANTED_ON = "2026-11-14"
 SOURCES = {
     "mbang": {"label": "MBang programme: course transcripts, SOPs and course portal modules", "kb": ("kajabi",), "course": True},
     "haynes": {"label": "High-ticket ads library: licensed expert transcripts and course modules",
-               "kb": ("ads_library", "ref_ads_funnels", "ref_ads_funnels_clips", "ref_ads_funnels_guest"), "course": False},
+               "kb": ("ads_library", "ads_packs", "ref_ads_funnels", "ref_ads_funnels_clips", "ref_ads_funnels_guest"), "course": False},
 }
 CACHE_S = 5
 _cache = {"at": 0.0, "rows": None}

@@ -1,0 +1,39 @@
+Lesson: Search: Organizing AdGroups and Keywords
+Category: other
+Duration: 8.63 minutes
+
+Summary
+An 8.63-minute DSP lesson, Search: Organizing AdGroups and Keywords, again in the notebook style. Do not dump 20, 30 or 100 keywords into one ad group. For high-volume terms he uses SKAGs, spoken as single keyword ad groups and also as SCAG. Pad typography: DOG TRAINING, ADGROUP DOG TRAINING, then bracket and quote match-type lines for Dog Training, and an unfinished +DO. Start exact, then expand to phrase, mine the search-query report, and add negatives such as free dog training course. Aim ads and landing pages at that one term for a 10 out of 10 quality score. Longer-tail terms can be themed together. Make core terms work first unless they are too expensive, then branch out. Keep 05:27.
+
+On screen
+- 03:13: Almost blank pad.
+- 03:43 and 04:32: DOG TRAINING and the ad group, then the first match-type line.
+- 05:27: Finished pad, exact and phrase lines plus the start of +DO.
+
+Do
+- Give high-volume keywords their own ad group, start on exact match, expand to phrase, and sculpt traffic with negatives, while grouping only the longer-tail themes.
+
+Don't
+- Do not shove every keyword into one ad group, and do not skip query-report negatives once you open phrase match.
+
+Visual-only (not in the spoken transcript)
+- Quote the pad as written. +DO is only started, not a full modified-broad example.
+
+Spoken outline
+- 00:00: Two schools: a big pile of keywords in one ad group, or more granular control. Keywords are the lifeblood of the account.
+- 01:10: For high-volume terms such as dog training he uses single-keyword ad groups, with ads and a landing page aimed at that term, so quality scores can hit 10 out of 10. Longer-tail terms can be themed.
+- 03:43: Name the ad group after the term, start exact, expand to phrase, then use the search-query report and negatives, such as free dog training course. Make core terms work first, then branch out, or start on cheaper long-tail if the head terms are too expensive.
+
+Key frames
+- 00:00 (show)
+- 02:00 (show)
+- 03:00 (show)
+- 03:13 (show)
+- 03:43 (show)
+- 04:32 (show)
+- 04:47 (show)
+- 05:15 (show)
+- 05:27 (show)
+- 06:12 (show)
+- 07:12 (show)
+- 08:12 (show)

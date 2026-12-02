@@ -1,0 +1,40 @@
+Lesson: Display: 5x5 method
+Category: other
+Duration: 8.21 minutes
+
+Summary
+An 8.21-minute DSP lesson, Display: 5x5 method, taught by Josiah, not Jeremy, from a notebook. Keep display tests narrow: 25 ads at 300×250, from five headlines and five hero images, then split-test before building the rest of the IAB sizes. Finished pad typography: 5 x 5 METHOD, AUDIENCE with a keyword funnel marked 5-10, ANGLE EXERCISE, 20 HEADLINES then 5 HEADLINES, 5 HERO IMAGES, 25 v 300x250, then KW, ADGROUP 5-10, START, MANUAL CPC .60, NO Enhanced CPC, Negative No Mobile Apps, and Create rules if 0 conv than @ 2x CPA, with than as written. Speech: start with an in-market or affinity audience, 5 to 10 granular keywords, an angle-exercise spreadsheet, a headline analyzer, desktop first with mobile and tablet at −100, about 60-cent manual CPC, no enhanced CPC or reach expansion, one country per campaign, and a no-mobile-apps negative list. Pause a test at about 2× target CPA if there are zero conversions. Judge winners on revenue as well as CTR, then reuse the method for remarketing, similar audiences and funnel stages. Keep 07:47.
+
+On screen
+- 01:53 and 02:24: Early 5 x 5 METHOD pad, audience and angle exercise, still being written.
+- 04:35: Mid pad, headlines and 25 of 300×250 added.
+- 07:47: Finished pad, including manual CPC .60, no enhanced CPC, no mobile apps, and the 0-conversion rule.
+
+Do
+- Test display narrowly with 25 rectangle ads from five headlines and five images, start desktop-only on manual CPC, and only build the other IAB sizes once a winner is clear.
+
+Don't
+- Do not turn on enhanced CPC or mobile apps at the start, and do not pick a winner on click-through rate alone if another ad makes more revenue.
+
+Visual-only (not in the spoken transcript)
+- A faint previous-page heading sits at the top of the pad; do not invent it. Create rules line uses than, not then.
+
+Spoken outline
+- 00:00: Josiah’s 5×5 method: keep display narrow and targeted. Make 25 ads at 300×250 from five headlines and five hero images, then split-test before building other IAB sizes.
+- 01:53: Pick an in-market or affinity audience, then 5 to 10 granular keywords. Run an angle exercise, write about 20 headlines, cut to five, optionally use a headline analyzer, and match five hero images.
+- 04:36: Keyword ad group of 5 to 10 terms. Start desktop only, mobile and tablet at −100, manual CPC around 60 cents, no enhanced CPC, one country per campaign, and a negative list with no mobile apps. A pause rule: zero conversions at about 2× CPA.
+- 07:08: Once a winner is clear on revenue and CTR, build the standard IAB sizes. The same method works for remarketing, similar audiences and funnel stages.
+
+Key frames
+- 00:00 (show)
+- 01:53 (show)
+- 02:24 (show)
+- 02:28 (show)
+- 03:27 (show)
+- 03:57 (show)
+- 04:35 (show)
+- 04:56 (show)
+- 05:04 (show)
+- 06:13 (show)
+- 07:23 (show)
+- 07:47 (show)

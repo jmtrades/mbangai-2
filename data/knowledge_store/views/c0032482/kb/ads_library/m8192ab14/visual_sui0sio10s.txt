@@ -1,0 +1,32 @@
+Lesson: On Platform Vs Off Platform
+Category: other
+Duration: 1.84 minutes
+
+Summary
+A 1.84-minute Week-4 MIM lesson, On Platform Vs Off Platform. After campaigns and KPIs, the last piece is off-platform. Google's superpower is relatively fixed traffic quality: if someone is searching the right term, they should convert. If they do not, the problem is usually off-platform — the product, the offer, CRO, or page structure — not something to blame on the ads platform. When search-term and audience reports show you are already getting the right intent, take time and money off the platform work and put it on the assets. That is different from Facebook, Instagram or TikTok, where you are interrupting people and intent is less clear. Fixing the off-platform side is what gets you a profitable, scalable funnel.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- When Google traffic quality is already right and conversion is not, move attention to the offer, product and CRO rather than more on-platform tweaks. Use that fixed intent as the reason you can diagnose off-platform.
+
+Don't
+- Do not blame Google when the search terms are right and the page is not converting, or treat interruptive social traffic as if it had the same fixed intent.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: On-platform versus off: Google's edge is fixed search intent. If the right people still do not convert, the work is off-platform (offer, product, CRO), not more ads-platform tinkering. Social interruptive traffic is different.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:40 (show)

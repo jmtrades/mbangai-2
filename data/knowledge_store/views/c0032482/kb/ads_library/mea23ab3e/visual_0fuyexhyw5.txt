@@ -1,0 +1,35 @@
+Lesson: Jeremy Haynes
+Category: other
+Duration: 55.57 minutes
+
+Summary
+In-person mastermind talk, 'How Your Identity Shapes Your Potential.' Jeremy's argument is that hitting the next level usually requires dropping an old identity — routines, beliefs, environment, even an offer that has peaked — like Tarzan letting go of one vine to grab the next. He has the room write a 'You 2.0' character with new traits, and uses live examples (a member who went from near-bankruptcy to a million-a-month trophy in months; another who moved from roughly $250k to $650k after two offer changes) to show how fast an identity lag shows up in the numbers. Later he shows a subscriber/MRR chart for Utari, his sales-specialized AI-agent product (about $20 / $50 / $200 tiers, described as a specialized cousin of Manus-style agent mode), including the dips that appear when he stops promoting it. The practical ask is to compare your current behavior with the person who could actually hit the outcome, and change the traits that would block it.
+
+On screen
+- Warehouse-style event space with a large 'JEREMY'S INNER CIRCLE' circular sign, a money-print podium, exposed ducting, and a seated audience. Title slide: 'How Your Identity Shapes Your Potential.' Other slides and cutaways: a street-fashion photo on the LED wall; a jungle/Tarzan illustration behind him; a wide shot of the packed room; a slide starting 'God W… You We…'; 'You 2.0' with a stick-figure outline and a list of 'New Characterisitc' [sic] lines; a look at the other half of the office/event floor; a vertical axis chart (hundreds, down to a small '26') while he discusses the product; a line-chart of subscribers/MRR on the big screen (a peak near the $10k region is visible on the display) next to the Inner Circle sign; a close-up of him by the sign at the end.
+
+Do
+- When you are stuck at a ceiling, write down the traits, routines, beliefs, and environments of the person who would already be at the next outcome, and look for what you still have to drop — including an offer that has died. Use a concrete identity artifact (a written You 2.0 list) and check daily behavior against it. If you launch a product that only grows when you personally promote it, plan for that dependency.
+
+Don't
+- Don't assume more of the current identity will produce a different result. Don't treat room examples, trophies, or the on-screen MRR chart as promises. Don't publish attendee faces or Jeremy's Inner Circle stage branding.
+
+Visual-only (not in the spoken transcript)
+- The Inner Circle sign, money podium, and a room full of recognizable attendees are branding and faces — do not republish the galleries or the logo. The You 2.0 slide has the typo 'Characterisitc' on screen. The Utari chart is a snapshot he says he took the night before; do not present the MRR figure as a current or guaranteed number. Personal stories of other people in the room are not member-facing testimonials.
+
+Spoken outline
+- 00:32 some people take less risk after a life change; he argues this room should often take more; 01:00–01:13 Cam's near-bankruptcy to a trophy in months; 05:25 identity is often copied from environment (fashion example); 08:50 Tarzan / letting go of a vine that already got you to $1M/month; 10:46 member example: ~$250k to ~$650k after two offer changes; 17:45 swinging vines changes routines and beliefs; 21:33–22:09 write You 2.0 traits; he used a written 'I love to pitch' note on early cold-email calls; 23:10 this half of the office is for events, the other half is for work / a future dev team; 28:59 what has to change for the next level; 35:23 honest math vs identity stories; 40:05–41:04 Utari subscriber/MRR snapshot and the dips when promotion stops; 51:49 identity gets challenged by circumstances, then restates Utari's intent.
+
+Key frames
+- 01:00 (show)
+- 01:13 (show)
+- 05:25 (show)
+- 08:50 (show)
+- 10:46 (show)
+- 17:45 (show)
+- 21:33 (show)
+- 22:09 (show)
+- 23:10 (show)
+- 25:40 (show)
+- 26:10 (show)
+- 28:59 (show)

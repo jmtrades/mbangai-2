@@ -1,0 +1,31 @@
+Lesson: TipTop TikTok Metrics: Measuring Creative Fatigue
+Category: ads_creative
+Duration: 1.96 minutes
+
+Summary
+Google Sheet 'TipTop TikTok Metrics - Measuring Creative Fatigue' per ad.
+
+On screen
+- Sheet header: Ad Group Name 'Conversion - Stacked Interest Campaign', Ad Name 'Ad 2'/'Ad 4'; daily columns Date | Conversions | CPA (green) | CPM (blue) | CTR (blue) | Frequency (yellow)
+- Charts: 'Conversions Over Time' bar chart with trendline; 'Creative Fatigue Measurements' line chart of CPA, CPM, CTR, Frequency
+- Tabs: Import - Ad Groups, Import - Ads, Heatmaps For Ad Groups, Measuring Creative Fatigue, Mock Creative Fatigue, AIDA
+
+What good looks like
+- Healthy ad: conversions trend flat/up, CPA lower, frequency and CPM steady
+
+What bad looks like
+- Fatigue: conversions trending down while frequency climbs and CPA/CPM rise
+
+Click-by-click
+- Export ads CSV from TikTok Ads Manager > paste into Import - Ads tab > filter one ad > read the Conversions Over Time and fatigue line chart
+
+Do
+- Chart CPA, CPM, CTR and frequency per ad daily to spot fatigue before replacing creative
+
+Visual-only (not in the spoken transcript)
+- Exact sheet structure: colour-coded metric columns + two charts + import tabs
+
+Key frames
+- 00:00 (show)
+- 01:20 (show)
+- 01:40 (show)

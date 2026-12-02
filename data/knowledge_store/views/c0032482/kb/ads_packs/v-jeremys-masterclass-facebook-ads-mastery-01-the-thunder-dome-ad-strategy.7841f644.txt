@@ -1,0 +1,651 @@
+All right, welcome to everybody today. We're gonna be going through a new ad strategy that I've got
+I refer to it as the Thunderdome, which I have spelled wrong so
+Allow me to fix my mistakes there
+Anyway long story short just to be extremely direct what today's entire lesson is gonna be centered around is a new ad strategy that we have
+It's really good for that scale creative testing. So when you guys are attempting to
+Put a lot of spend towards something and you feel like that spend is being
+Inefficiency spent when you are advertising in a traditional way traditional meaning
+You're loading up an ad set with a bunch of individual ads
+You're seeing like one to three of all those ads get all the region spend
+Technically not a bad thing
+But if you want to ensure with the highest of probabilities that every ad that you actually create get spend then you have to do things different
+There's a very specific way that we've been doing that and I refer to that strategy as the Thunderdome
+So to be clear
+This is the main thing that you have to instead understand with a strategy first
+Which is the intent like why do this instead of something else? This is for high volume
+creative testing
+This also is a strategy that we brought in the past under different names and different conditions
+For like parts of it. So as an example one part of it that we
+Consistently like using is exclusions. So we always set up in things like my content ad strategies
+Things like three second exclusions
+So these are specific to like a video view and when we put one ad inside of one ad set and we
+Exclude anybody who watched three seconds of that ad from that ad set what that does is soon as many sees it
+They never see it again
+This is really good
+If you want to also ensure that you have a high quantity of creatives giving in front of people and you want to ensure that they don't see the same
+Repeatedly now there's both pros and cons to this just to disclose the pros being you're obviously going to put a higher volume of unique
+Creative in front of the people that you're actively targeting the cons are sometimes seeing the same creative is what actually converts somebody so
+You know keep that in mind. I need you to run this strategy
+This does ensure that in a short duration of time. Let's say you have 30 creatives all 30 would actually get spend all 30
+Would have unique stats that you can view
+That's a probe this another con is that you may see some inflation as a result of this strategy
+Meaning some artificial inflation
+Your cost per result, maybe it's had higher than what it normally could be if everything was
+Consolidated into a singular ad set with like the literal best creatives
+Running but one thing that I also want to disclose before we go through this just for framing purposes is be considerate of
+of
+scale
+Okay
+Yeah, it was something that's never really considered when you look at paid advertising
+An individual creatives most advertisers that I've seen they make a very unfortunate mistake of thinking that hey
+This ad creative had a lower cost per result and this ad creative at a higher cost per result
+Why is the ad platform putting more spend for is the higher cost creative and it does that because that higher cost creative might have a higher
+Quantity of people that can convert compared to the one that's getting a lower cost per result
+So you gotta also keep in mind like these ad platforms
+They don't think like you where at a small level when you're first testing something out that it deserves to be the one that scales
+you will have some
+Smaller ceilings you can run into when you go to scale during this strategy that is very important to consider so all that being said
+Let's jump into the actual strategy itself. So here is how it works in terms of structure
+This is a very simple campaign setup and might come off as complex because there's a lot of variables
+But it's really simple the campaign again. You can name it whatever you want
+This is typically going to be cold audiences. It can be warm audiences if you want it to you could have one campaign
+Honestly, you can also have two variations of the same campaign running one for cold one for a warm
+Doesn't matter
+Ideally on the ad set level
+First of all, we are running ABO which for everybody you don't doesn't know that's ad set budget optimization
+That means that our budgets are controlled on the ad set level aka the targeting level in an ideal scenario
+You just have one audience
+Inside of this which is cold broad
+Cold broad is best for this if you want to just to be clear
+You can limit that further based on age and gender if applicable
+Obviously geo targeting is factored into all this with like where you're actually going to target
+That's what I mean by cold broad just just for clarity when you run this strategy
+You are going to have one creative per ad set
+Okay, so that's all you're going to have is one singular creative
+So when we look at the individual ads
+Inside of each one of these ad sets again, we just have one video or
+one image
+It is okay to have
+Up to the max amount of copy variations that you want
+So if you want you can have the five headlines that you type you can even if you want to have the other five headlines selected from
+The recommendations of the AI you also want to make sure that you have the five body copy variations
+With these five body copy and five headline variations that just gives us more individual, you know, testing that's happening
+But here's how this all works simply, but yeah
+campaign
+I have the first ad set I created which is my cold broad potential age gender and geo location
+Bizing I didn't have one ad inside of that ad set. Okay. Now. This is a very important consideration
+For again why we're doing this just to reiterate we are trying to test as many total creatives as
+We can
+There's a very important note
+Which I will just close real quick the total budget that you have so let's use the example that you have
+$500 a day to like test
+Okay, this gets divided
+by the total number of ad sets and that's what equals the ABO budget so as an example if I have
+10 total
+Ad sets that I want to target aka I just have 10 ads that I want to distribute
+I'd take that $500 day and I'll divide it by the 10 total ads that I'm going to have so I'd have a $50 a day budget per
+Ad set
+So keep that in mind however many total ads you end up having
+That's going to essentially shrink the total budget per ad
+Against your test budget one thing to consider
+So okay, just to simplify all this just now that I articulated the structure with detail
+Again, I'm gonna have a campaign
+I'm gonna have that let's say cold broad ad set and then I'm gonna have ad number one inside it. Okay
+Okay, that's not that's my layers there and then what I'm gonna do is I'm going to duplicate this ad set
+And so now I've got ad set two and with ad set number two. I've now got add two
+Okay, and then again just for clarity. We're gonna dupe this and then now I've got ad set three
+Just a few little nuanced questions that maybe pop it into your brain
+No, I am not
+Going to change anything
+with the ad set I
+Have to publish this first
+Once I publish it which I'll talk about here towards the end of all this
+I need to go back into the ad sets and I need to create a three second exclusion or the ads
+That are within that particular ad set that way they don't ever see that ad in you
+But I can't do that until I actually publish so anyway long story short
+Make sure that you have a good naming scheme of her this
+You need to have something that makes it really easy for you to reference like which ad is in that ad set
+That way you can mitigate some of the time that it's gonna take otherwise go through all this and you know
+Clean it up and create those exclusion audiences. So anyway, let's use the example that I have
+ten total creatives
+That I want to test
+Okay, so within that ten I'm gonna end up having
+ten total ad sets with
+one ad one unique ad
+Her ad set
+Okay, so now I got add four and again, let's just use this etcetera through ten
+Okay, so what ends up happening is I have one campaign
+Oh, I
+Have ten total ad sets and I have ten unique ads
+Just one ad inside of each ad set but one in the chat that all makes sense so far before I continue
+So I want to make sure you guys are with me
+If anybody has any questions so far feel free to own yourself and ask a way please keep your questions isolated below
+You've already talked about
+Are we doing the same headlines and body copy for each ads?
+Yes, sir. Yeah, you want to keep a copy the same if you choose to bury it honestly, that's fine
+I don't really have any issues with that in terms of constants and variables
+I keep the copy as a constant that way
+I know that I'm testing the videos and the images
+But some people make creatives in a way where it would make sense to have a contextual copy prepared with that creative
+And that's fine if you choose to change that cool other questions on any of this looks like you got a bunch of ones in the chat
+Thank you guys for keeping up with this
+Okay, cool carry on so just a reminder up to this point
+I just want to be extremely clear the reason that we set up a campaign this way although it is inefficient
+It is in unconsolidated right it's the opposite of consolidation. It's sprawled out all over the place
+It puts things fully in our control. The reason for this is you know, just be clear
+We brought a creative
+Test inside of one ad set and we put the same can creatives in that one ad set
+We all know we're not going to get distribution on those ten ads and sometimes you guys get really frustrated by that
+So as a result of that, you might see one to three total ads get all your region
+all your spend in a consolidated single ad set with ten ads in it and what ends up happening is
+Facebook picked the winners sometimes they don't even give it spend and
+You know, you're technically right to get frustrated by that
+It makes you think that the other ones didn't even get a chance, you know to really get tested
+So in this example the reason you choose this campaign to be clear is you want to have spend go out on every creative
+The reason that you do this you still get the opportunity to scale these ads sets
+You still get the opportunity to you know, turn these test ads sets into scaling opportunities
+But you also get the opportunity to see which creatives are shit and which one they're technically good
+There's a few things I want to make really clear on a technical level with a campaign structure real quick
+And we'll go into some of the nuances
+But I just want to kind of add some framing as we continue through all this so what I then have to do
+Actions, okay, once I actually get the campaign right now
+Let's assume that this is in draft mode like all of this again one campaign can add sets one ad per ad set
+So 10 total ads. I'm then going to publish
+Okay, and once I publish it's gonna go through a few phases. It's gonna go through processing
+And then it's gonna ideally go into active or it's gonna go into learning
+And either one of these scenarios that's good once this happens
+There's a very important step that you have to do next. Okay, so the next step is we want to go to audiences
+Okay, so in the ads platform we go to audiences
+And when we press on that new audience button and we get all those options for the things that we can select
+What we're gonna specifically pick is we're gonna pick
+video views
+We want to select a video views audience and once we select video views
+What we're gonna get is a little drop-down
+Preferably select. I want to be really close. It's just on a technical level
+Ideally the Instagram account that you used for targeting
+Should be connected to whatever Facebook page you're running the ads from
+Okay
+This is important
+Because it makes it easier to create all these video view audiences. Otherwise you got to do two separate selections
+So let me be clear
+There's a little column inside of the audiences section when you select video views that has a little icon next to it
+It says Facebook and Instagram is the icon
+It only says one or the other that means you're only selecting the video viewers of that single platform
+So when I go here in the top it gives me a drop-down. It says Facebook or IG page
+And it's a little drop-down like this and in that little drop-down box
+I select the page. Okay, and then what happens is it shows me a few columns. It shows me the actual videos and
+in addition to showing the videos it shows the views and
+then over here this column is the one that I'm talking about it either says just Facebook or it'll say Facebook slash
+IG with a little icons and an ideal scenario you're able to select the ones
+that have
+Facebook and IG selected that means that when you select these single videos
+You're getting the one for Facebook and Instagram just to be clear
+I know it's a little nuance bullshit thing
+But honestly it makes such a big difference because otherwise what you got to do you got to select the Facebook version of the video
+And then you have to press this little drop-down button here
+And you have to change it to the Instagram page and then this little icon down here is gonna say IG
+And then you have to go and select that one too
+So a little bit of a pain in the ass to be clear if the Facebook and Instagram page aren't connected
+That's just so pro tip. So anyway
+Long story short
+This is going to be the ads. So what you're gonna try to select here
+One video at a time. Okay, just like the hammer them strategy
+If you've ever set up a hammer them strategy we have in there to create a three-second video view exclusion
+per
+Individual ad that we throw into that individual ad set that contains that ad so here
+we're just going to simply put we're going to have a video view audience that gets created for ad number one and
+Then we're going to go back to the campaign and we're going to add the exclusion
+Okay, so when we come back to the campaign we add
+The exclusion audience that we just created for that three-second video view
+Okay, and then we go back to the audiences and now we're going to make another audience
+That's three-second video viewers of ad number two
+Name it and then I'm go back to my campaign
+And I'm going to go to ad set number two and I'm going to add my exclusion of
+three-second video viewers
+For ad number two, right? And then I'm go back to the audiences and I'm going to select add number three
+Okay, and I create a three-second video view audience for that for that video
+And then I go back to my campaign and I add the exclusion
+To add set number three for the three-second video view of that particular app
+Right, and then again
+I do that ten times over if I have ten different video ads and I end up having this campaign back into drafts mode after all ten are updated
+Press publish and then now what you've just done to be clear is you've made an awesome scenario
+So let's use the example that you are a potential lead for your business
+Okay, and this little guy is scrolling on his phone and he's getting targeted by
+Facebook and Instagram that and Facebook says hey, this guy would be perfect to convert for this dude's offer
+Let's let's serve that person up
+Bam and this lead they watch
+You know three seconds at least of consumption
+And then what happens is they'll never see that one weekend
+Okay, let me give you another scenario
+This lead sitting there scrolling
+They get served by Facebook Facebook's like hey, this lead would be awesome to serve this ad to but the lead
+they're in the middle of driving and
+they only watch one point in seconds and
+Then they go back to driving again
+And then this lead when they jump back on Facebook or Instagram again later
+Add number one is still determined to be the best ad for that user Facebook still thinks they're confident that you can
+Birth this person so they put the ad back in front of this person again
+Well the second time around this person consumed 4.2 seconds of the video and so now
+That lead will never see that added you right and then the lead is scrolling along
+You know they didn't convert yet and add number seven is
+It's determined by Facebook to be the next one up and this in this example gets consumed for nine seconds
+That nine second view means the da da da da that ad number seven is never seen by the lead again
+Okay, and this goes on and on and on for the up to ten different videos that we have that could target this lead
+Until the lead either converts or until they watch at least three seconds of all ten of these random video ads that you put in here in this example
+And this is why we call this shit that thunderdumb to this little lead
+They're getting fucking clapped with a shitload of unique ad creatives
+It gives them a really cool mental impression
+If your ads are created in a way where you're covering a diverse set of reasons to convert
+You have an awesome opportunity here to actually convert this person because here's the thing that I like to consider and we talked about this a lot
+There's the majority hook and then there's the secondary hook and then there's all these little tiny hooks that exist
+And the thing is is like, you know, when only one to three of our total ads get reach
+Uh, we're you know assuming that hopefully that's the majority hook and that's why Facebook picked it
+But you know sometimes it's not to be fair
+Sometimes it's you know, the minority hook that they picked or an even smaller like really tiny hook that they picked that got all the reach initially
+Uh, the ideal scenario here is is that we see a bunch of different ads get distributed
+That's the most ideal scenario in gold
+with this campaign
+And because we don't know what reason all these leads would convert
+When we load up a campaign with all of the different reasons
+Right in this case, let's say that we loaded it up with 10 different unique ads like we talked about in our example above
+You know, we have we have 10
+unique reasons
+Right 10 unique sets of messaging or 10 different ways we say the same messaging
+And we put that in front of this lead in this example and anytime they watch three seconds of it
+They never see it again. Now the good news that exists is you know, this lead right here
+They may actually be
+One of those tiny hooks so they may be one of these
+Like this I may be this one right here
+Right and the first three ads that they got served were something else
+Other than that reason
+And then eventually because they kept watching three seconds of the other ads they get served a different one
+They get served a different one they get served a different one
+uh, the other really interesting thing about this strategy from what we've seen so far
+is
+When the lead
+Is in a cold broad audience
+Okay, remember cold broad targeting if you're not familiar with this also does warm targeting
+Okay, it will it will retarget for you
+And the cool part about this strategy and this is really interesting if you choose to try this
+You can load up in terms of the actual ads
+Like what should you do on the ad level with the thunder dumb
+Okay, a classic way of thinking is top of funnel
+middle of funnel and bottom of funnel
+And so remember if cold broad targeting does remarketing for us
+Didn't make a shitload of sense to have some bottom of funnel and middle of funnel ads as well as top of funnel
+Because yeah, although we're reaching cold broad audiences
+As soon as three seconds of those ads are consumed and they don't see him anymore and they still didn't convert yet
+Well, then you know guess what's up next
+Middle of funnel and bottom of funnel reasons to convert
+That's a great way to think in terms of ads and the ideation
+Another great way to think about this is with everything we've discussed related to the dog food example
+of coming up with
+All the different individual reasons that somebody could and should convert
+And naming those reasons and then making ads for each one of those reasons
+That's another phenomenal way to come up with a bunch of different unique diversified creative ideas for this
+And you can approach it from both angles by the way
+To be very direct with you
+When you are doing this
+Uh, just remember
+Because you have a three second exclusion setup on videos specifically I typically bias towards videos
+You know over images
+For this specific strategy
+Otherwise, if I load up one image per ad set
+I am technically going to ensure that I get reach on every image ad that I test
+I just don't get an exclusion in that example. So if you are going to use an image
+Um, just keep in mind pro tip on images here folks
+Is turn it into a video
+And this is simple
+Just literally make the image into a five second clip of an mp4
+You don't have to even you don't have to animate it. You don't have to turn it into a gift
+You don't have to use that function the facebook gives you this has turned it into a video
+You can literally just
+Convert the image file into an mp4 that lasts five seconds in length and upload it as a video instead
+That way you can still benefit from as soon as somebody sits there and stares at it for three seconds
+They won't get hit with that image ad again. It's a great way to get around that as a pro tip
+So anyway, just to reiterate
+You know all the technical stuff aside
+The reason that we do this the main intent we have a high volume of creative that we want to test
+Okay, we want to ensure that they all actually get reach
+Okay, so we're going to make sure we have an exclusion set up
+We're going to make sure we put one of those videos or images inside of each ad set that we run only one
+And with that exclusion we set up soon as somebody watches it they're gonna see another now a few little technicalities here, okay
+I'm not going to happen in terms of questions that you're likely going to have next
+So how to manage it
+There's a few things related to managing it that you have to consider so number one
+When do you cut it off?
+So if
+You're running this example that are articulated above like it's easy example that you have a 500 a day test budget
+Okay, let's say that you have 10 ads
+to test
+Okay, that equates to $50
+per ad set
+For that ado budget, okay that ad set budget that's $50 per ad set
+Now you may have a cost let's say let's say that you average a cost of like a hundred dollars
+uh per call booked
+Well, that means that because you're spending 50 bucks a day that you know, it's going to take about two days
+To get one call booked
+If you may maintain that same cost per call when running this strategy
+Okay, there's going to be some illusions that happen with this strategy
+They're important to point out because some of you guys you guys are going to flip out when you see how low some of your costs are on these
+But it's low because you have an artificially lower budget. Okay, so let me be clear in my $50 a day ad set
+The reality is I'm probable to get less
+than a hundred dollar cost per call
+Okay, I might get let's use the example of fucking $25
+um cost per call
+And then you're going to look at this and you're going to be like wow, this is fucking awesome
+Like damn Jeremy this strategy is killing it
+I'm getting some scanty lower cost per calls that I ever had before
+And you got to remember
+This is something that is very very
+Undermind in how Facebook selects what creatives
+Actually get spend and reach when you do put them all in one consolidated ad set
+They are looking for which ads are actually probable to have scaled results
+Not just like, you know, one or two results at 25 bucks
+But like as an example, maybe that one that's getting a hundred dollar cost per result
+And this is still within your kpi
+But it's 75 more expensive than the cheapest one you're going to see out of these 10 ad sets
+You're going to be like, well, I'm going to scale the shit out of the one that's 25 bucks
+And to be clear, you should try
+You definitely should try
+Okay, I'm not trying to discourage that
+But I am just trying to tell you that when you go to scale the $25 cost per call one
+And all of a sudden it like rapidly inflates
+Don't fucking hit me up
+And say hey, Jeremy
+Uh, I had a $25 cost per call of fucking 50 bucks a day and after I went to like 200 bucks a day
+Now it's like $40 or $50
+I'm seeing huge inflation should fuck up with that. It is highly probable to inflate
+Okay, it is extremely probable to inflate
+When you get above the really tiny daily budgets that you're going to likely set these things to
+Okay, when you get to a normal daily budget
+Being spent like thousands of dollars a day as an example on these ad sets
+That's when the true cost per call is going to reveal itself in this example
+Okay, so remember all of the logic that I've taught in past calls related to concepts like foundational campaigns
+You take that scene concept and you apply it to the ad set level in a campaign like this
+So just for all those unfamiliar foundational campaigns is the concept that when we are scaling up
+Okay, there's eventually a performance ceiling
+Where anything above this ceiling is just yucky or what it does to our dollars spent and the efficiency of those dollars returning to us
+It's like everything down here is awesome
+Okay, and we can maintain profitability at these lower levels
+But once we hit a certain ceiling
+We start to notice right around here
+That it just doesn't make sense to spend above a certain threshold per day
+On a combination of a few things
+Okay
+On whatever we've actually optimized for
+So this is your standard event in this example that calls like schedule submit application purchase etc
+On the specific set of messaging and on that funnel type
+Okay, so with these three variables factored in every single campaign
+In this case every single ad set since we're doing an ad set budget optimization
+Has a ceiling 100 percent of the time that has a ceiling. Okay, we just may not know what that ceiling is
+Hey, do I freeze? Can you see me? Can you hear me? I'm like good. I think I'm good. Okay
+Anyway, we're okay long story short remember these three things
+What we've selected as a standard event the messaging that we've used and the funnel type that we have
+Okay, that always 100 percent of the time creates a ceiling for us now when we found the ceiling
+All we have to do is pull back to spend a little bit
+That makes sense you guys give me a two in the chat if you're picking up what i'm putting down
+Yes choosing the chat
+On glitching my apologies
+Where did I drop off guys? Give me a favor and just tell me where I last had had a full sentence structure so I can make sure I reiterate it
+Anybody
+Moving above the red line. Okay, cool. Can you guys put a one in the chat when I'm putting the smooth right now?
+All right, cool. Sorry about that. Let's continue on so
+Let me be clear
+When we are scaling okay, these three things they always have some type of scale ceiling 100 percent of the time
+There's going to be a limitation based on those three variables
+Where every time we try to spend above that it just erodes the efficiency of our dollar spent
+It just literally doesn't make sense to spend above that so what we do in that example
+We just pull down the spend and we try to coast just below that ceiling in terms of daily ad spend so in this example
+The daily ad spend that we can put out that makes sense
+This same logic applies to every ad set that we're going to run inside of the thunder dome strategy
+Okay, so as an example
+I might start at that $50 a day
+And I might likely I'm very probable to see my best cost per call in that range
+Because it's fucking no money per day
+And then when I get up to here let's say over here. I'm at $500 a day
+You know my cost per call may have gone from 25 bucks
+So let's call it $90
+Okay, but that's still below
+The cost per call I can tolerate. Let's just in this example say that anything above $100
+I don't want to tolerate
+Okay, as long as I can scale up to that threshold every ad set can be pushed up
+But not every ad set is going to have like real scale to it when you run a strategy like this
+So when you run the thunder dome strategy the idea is is that there's power in numbers
+Okay, when you let me let me compare this in a simple way
+If you ran a consolidated campaign where you have a campaign of one ad set and let's say like 20 ads in that ad set
+That would be the equivalent of like a goliath where like it's a huge fucking monster like it's just massive
+When we run the thunder dome and we have however many ad sets we end up having with a bunch of tiny ad set judges
+And we go to try to scale all those ad set budgets. It's like having an army of regular people
+Okay, regular people all have a smaller potential limit than a fucking purebred gladiator monster
+Okay
+Comparatively all these smaller regular people army people that we have in this example
+They just all have smaller limits, but collectively they're still powerful as a unit. You understand that difference
+So the long story short just to be extremely clear with you
+You're going to see inflation when you go to scale. You're going to likely see smaller scale caps
+When you go to push these up
+Okay, a few other questions in regards to managing it. Should you run cost caps?
+Should you run automated bidding?
+I still love to run cost caps on this strategy
+Cost per result goal for all those unfamiliar you have a great call on cost per result goals
+If you guys need it in the weekly group call library to get caught up on that
+You can run this with auto bidding as well. There's nothing wrong in this example with running it with auto bidding
+To be clear in terms of how long we tolerate something before we cut it off
+ideally at least
+Whatever your average cost per result spin let's use example. I have a hundred dollar cost per call
+I'd let it spend at least a hundred dollars before I choose to cut something off prematurely
+um, keep in mind
+Because you're choosing to force spend onto a bunch of ads
+That really shouldn't get spend you're going to have a lot more losers here
+Like you might have some instances where you see more winners than you regularly have that should be the case
+Okay, however, you'll also see more losers as a result
+So you will need to manage cutting things off as costs get out of whack
+There's a few things that you can compare to
+so
+You know what what decides
+What decides being cut
+Okay to me it's simple. It's it's really three things cpm's the link click-through rate
+my cost
+per result
+Those are the three things that are going to determine because what you're going to see as an example if you have 10 total ads
+You have 10 different unique data points here that you can compare it to
+So, you know as an example, you may have some they're like $40 cpm's
+You may see some they're all the way up to like 220
+Obviously if my cost per result is also high on the ones that have really high cpm's i'm gonna cut this
+Yeah, uh, you may have some that have like 0.4
+Percent link click-through rate. You may have some to have like 3.48
+Right, it's like to be clear
+Don't just judge it off of one of these by itself
+You know you may have some that are like a $10 cost per result. You may have some that are 300
+Right, it's like use a combination of these three analytics to determine what you ultimately cut off
+These are simply leading indicators. You gotta keep that in mind
+now
+Leading indicators can be trusted to make decisions, but they can sometimes have
+Ball whip effects that make you want to turn them back on later
+So it's okay to also turn something back on later if you choose to do it if the stats end up getting better
+Keep in mind
+Everything at the beginning of a campaign is typically like this and then as a campaign goes on
+It dials in its performance
+So this is when we have loose performance
+And this over here. This is when things are officially dialed in
+And this separation here that determines how long this takes this is a timeline
+And time has to pass the amount of time can dictate
+I'm excuse me the amount of time can vary per account
+The amount of time as an example sometimes it's like three days
+We've seen accounts that can take upwards of like 10 days sometimes a little longer than that
+Before they're actually dialed in
+So if you've noticed let me be clear on this if you've noticed that it takes
+Seven to ten days before you really see like what the true cost and performance is
+I'd encourage you to wait that period of time before you cut shit off
+Okay, if you have no idea what the pattern of your account is
+Then judge it based on leading indicators, but don't just judge one don't just love your cpms
+And be like oh I cut that one off is this high
+You know give it a little bit of time
+Give it at least two to three days then judge these steps
+And again, if you know the pattern of your account give it a little longer than that before you choose to make a choice
+And just remember
+When it goes to scaling right so once something is dialed in
+And you want to officially push it up
+Okay, this is very important to consider the same scaling best practices apply
+There are actually not much difference in terms of how you choose to scale these
+So you can do the 10 to 30 percent a day. You can even do 10 to 30 percent
+multiple times
+per day if you choose to do so
+This would be also very direct you can choose to use the cost per x strategy
+Which is a strategy that we teach that relates to scale. Let's use the example. I have a hundred dollar cost per call
+I want 10 results
+And me there I spend $1,000 a day
+I
+Can if I want to
+Try to do that within the existing ad set even if I start at 50
+It's very aggressive
+And it's probable to throw my cost out of whack or at very least throw it back into learning mode
+But I can also choose to do P ad set that's working and relaunch it with this ads this ad buddy at that higher level
+And I can do that
+There's all kinds of ways to scale watch our scaling weekly group calls if you need further help on that
+But nonetheless when you go to scale up these ad sets, I typically encourage
+That you're a little more aggressive at the beginning and a little less aggressive once you once you reach a few hundred bucks per ad set
+So as an example from a $50 a day, I might just jump it up a 400
+I might just jump it up another 50 bucks a day is my initial scale point if I'm at 100 bucks a day
+I might jump it up to like 200 bucks a day and not really give a fuck
+If I'm at like two to 500 bucks a day
+I'm probably gonna start respecting the 10 to 30 percent a day rule
+And I'm gonna try to be a little more conservative with how I choose to scale it
+Just to be extremely direct. There's not much else to it besides that you now know how to cut off
+Uh an ad set and win inside of the Thunderdome. You know how to scale these individual ad sets in the Thunderdome
+There is one more little nuance thing. I want to cover which sometimes comes up when I teach anything
+Um, which is the idea that you take something out of this campaign and move it into a winner's campaign
+Uh if I had like some kind of siren like a
+I'd be like retarded alert retarded alert. That's dumb. Don't do that. Okay. If something's working within this campaign
+It's an ad set budget
+An ad set budget means you can just keep it right there
+Like if something that you consider testing in this campaign, right?
+There's no fucking reason to move it out of that campaign just as it's labeled as testing
+Into a winner's campaign, okay
+You can just keep it right fucking there inside of the campaign that it's in right now and just start scaling it
+Well, what you're going to end up having here is there is a few things
+You're going to likely as time goes on
+Have initially when you first launch it. Let's use this example 10 ad sets with 10 unique ads in it
+right and
+Four of those end up being fucking bangers and you go to scale them and six of them suck ass and you cut them off
+And then you end up going and filming another 10 creatives, right?
+You're probably going to ask me. Well, what the fuck do I do then Jeremy? Do I launch them in another new test campaign?
+Uh, no, I mean you can go into that exact same campaign that had 10 historically
+Launch another new 10 because it's ad set budget optimized
+uh, there's a really important thing here which is
+The compounding value of a campaign's data. So remember this is very important to note
+Um, when you go to launch something it is in facebook's eyes just a machine learning model
+And all machine learning models are a line graph and they start down here at zero, okay?
+And when the performance starts, it's like the ideal scenario is that the performance just simply continues to go up into the right
+This is the most ideal scenario possible in the eyes of a machine learning model
+Um, here is what you don't want to have occur. So again, it starts here
+Right and this is with your initial 10 ad sets, okay, and then you go to cut some of them off
+But your performance is still working, right? And then you go launch
+10 new ad sets within that campaign if all of those performed like shit and
+flattened out or even declined your model
+If this is so important understand i'm trying not to make this too complex i'm trying to actually make this as simple as i can for you guys
+If you see a decline in performance
+on the
+campaign level
+at that point
+I would consider abandoning this campaign and doing a relaunch of the campaign
+And starting over again
+If I am seeing
+On the campaign level when I go launch new ad sets if I go launch 10 new tests and I cut off four of them
+And I want 10 new tests and I cut off seven of them and I cut I go launch 10 new tests and cut off three of them
+If my campaign is continuing to accumulate ad sets
+That's not bad
+As long as my campaign's performance continues to go up into the right and trend in a positive direction
+I need to see consistency in performance literally on the campaign level like when I look at the actual campaign
+I just need to judge the performance there
+If i'm trying to make the decision of whether I let it ride and continue to just load it up with more ad sets
+Or whether i've officially started to see how to decline or a plateau a plateau
+Would be the early indication you're likely going to need to relaunch the campaign
+If you choose to suffer and see a decline in performance on the campaign level
+There's no such thing as a machine learning model that didn't flattens out and goes back up into the right again
+It's just not how machine learning works
+So without getting in all the highly technical shit related to machine learning
+When you see a decline in performance on the campaign level on a thunder dome campaign relaunch of campaign
+And you can relaunch it with past wing ad sets if you want with those individual ads in it and you can launch it with new tests too
+Treat it like
+It's ad fatigue, but you can roll over some winners if you want because they're individually controlled within a single ad set
+This is the cool part about the thunder dome is you have the ability
+Because you are in full control when you run the thunder dome. This is a full control strategy
+Every individual ad is within one ad set so one ad per ad set if it performs like shit
+You can cut it off if it performs like shit, but it did all right at one point
+You can turn it down a little bit if it's doing well, you can scale it right then in there
+Right, it's like the overall goal is to maintain the integrity of the campaign going up into the right end performance and having consistency and cost per result
+And result volume if you see a decline in result volume and an increase in result cost
+That typically sustains itself but never actually gets better
+Again, this would be the time to relaunch instead of just letting it ride if you see that specific cross occur
+That's bad. It generally doesn't ever come back unless it's like a holiday period
+Okay, cool. So that's the thunder dome strategy
+I'm happy to hear other nuanced questions you may have and answer them
+After this call gets done
+We'll get an SOP developed for y'all and we'll send it off later
+But for now this is the extent of the training that we have in the thunder dome strategy
+I'm happy to hear out questions and answers for all those who are new to the inner circle. You guys are the ones that
+Get put on game like this. We don't do this with anybody else
+To be clear we
+Test things in our agency. We see those things work
+We usually leak them out to a few of you guys on one-on-one calls and see how you do with it
+In this case, I'm seeing about two or three of you guys do great with this
+So we tested it with and then we roll it out on a weekly group called like this for the rest of you guys
+You go and try if you if you can and then from there we roll out an SOP with
+A fully dialed in strategy after you guys ask more nuanced questions and bring more data to me on the field
+So that's the process here. Let's see how these things roll
+Rather than just rolling it out to you all at once you guys are truly on the cutting edge here
+We try to treat you that way rather than just treating you like a product
+So, okay, I can try it out and get some phenomenal results for the two this thing bangs patrick asks might have missed this
+But if you always keep it broad on the ad set level, I would imagine it gets more complex with audience testing. Yes
+Yes, it does patrick
+There's a limitation as I'm sure you're aware of how many ad sets you can have within an account given the level of spend that the accounts app
+If you took the same strategy and you also tried to add in audience testing
+Simply put you just get to test less creatives because you'll likely run into that ceiling of how many ad sets
+So just keep that in mind
+Uh, that's the only real complexity to all that other than that
+Just create your cold broad ad sets get the exclusions in them
+And then you could do them all out and test a different ad set
+Audience if you'd like inside of those newly duped ad sets
+You can definitely do that just make sure you're aware of the ad set ceiling per account
+Cool other questions you guys have on this strategy feel free to unmute yourself and ask the way i'm happy to answer anything you guys got
+Want to make sure you guys are clear on this you can take away and action it
+Yes, so when you do the campaign, I assume you uncheck all of the
+recommendations for
+Advantage for less than things like that. Is that currently what you do?
+Are you talking about in the ad set level?
+On the campaign level in this case. Oh, correct. Yeah, we do not want cvo turned on
+Yeah, correct. We do not want campaign budget turned on you want to make sure that the ad budget is on the ad set level
+Yes, sir, that's correct. Now you can yeah, but you also have this
+good
+You also have these like AI recommendations like personalized buyer journey advantage plus for budget
+You know and they have all these like lower cost per conversion. You know what I mean?
+That's what i'm asking about. Do you uncheck those recommendations?
+Yeah, those things are usually all horseshit
+You can do that across all three levels of a campaign campaign ad set and ad ad level
+The good one to turn on in this case like you can run advantage plus creative targeting because that's just broad
+But again, if you have some kind of age
+gender
+Even sometimes it's geographic restriction. Just make sure that you
+Have that turned off. So you actually have those restrictions divided by
+And on the ad level
+Just to reiterate all those creative advantage toggles on the ad level are in almost all instances horseshit
+I think the only cool one is relevant comments. I think that one's actually pretty cool is a creative toggle
+The rest of them are super whack
+Make sure to turn those off
+and done
+Well, let's see ball
+Um par and says does this a strategy you can follow as you launch and validate a completely new offer
+Would you recommend?
+To amplify existing working offer with that?
+I think I just know you you could try to remember the main intent behind this strategy is high volume creative testing
+So if you wanted to get a high volume of creative tests for a new offer out of the way
+That sounds smart to me
+And obviously if you wanted to get a high volume of creative testing done on an existing offer again
+That sounds smart to me. So and I just know I think it worked for you
+Other tests you guys got again feel free to unmute yourself and ask for way you can drop them in the chat if you prefer
+Great
+All right, cool. Remember if you use the Thunderdome strategy the emoji on this one's a little rain cloud with the fucking lightning strike in it
+Uh, we're dropping that so pee on you guys here later today. I decided to see you guys keep me patient on your results
+Keep me patient on your questions. You guys have his follow-ups
+And again more so than anything else. I'll get richer with this the strategy is fucking awesome. Talk soon

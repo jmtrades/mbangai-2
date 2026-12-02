@@ -1,0 +1,37 @@
+Lesson: Creating Ads With ChatGPT
+Category: other
+Duration: 14.83 minutes
+
+Summary
+A 14.83-minute AI Mastery lesson, Creating Ads With ChatGPT. Selected frames are a ChatGPT thread, Midjourney image grids, typography such as PINK PLANET and I'M JUST HERE FOR THE COMMERCIALS and the FOOD, and Google Docs of ad copy. Do not copy prompts, chat output or doc body, and do not invent unread grid titles. Keep is empty for that reason.
+
+On screen
+- 02:30: A ChatGPT thread; do not copy the prompt or output.
+- 09:23, 10:30 and 12:28: Midjourney image grids; do not invent titles.
+- 13:58 and 14:42: Google Docs with an image or ad copy; do not copy the text.
+
+Do
+- Use a chat model and an image tool to draft ad concepts, then move the keepers into a doc, without pasting the demo prompts.
+
+Don't
+- Do not copy on-screen prompts, chat replies or ad-copy documents, and do not invent Midjourney titles.
+
+Visual-only (not in the spoken transcript)
+- No keep frames, because the selected frames are prompts, image grids or copy docs. Do not copy any of that text, and do not invent grid titles.
+
+Spoken outline
+- 02:30: A ChatGPT walk for creating ads, then Midjourney boards for visual concepts, then a doc to hold the selected work. Do not copy the prompts or the images' titles.
+
+Key frames
+- 02:30 (show)
+- 06:30 (show)
+- 07:00 (show)
+- 07:30 (show)
+- 08:44 (show)
+- 09:23 (show)
+- 10:02 (show)
+- 10:11 (show)
+- 10:30 (show)
+- 12:28 (show)
+- 13:58 (show)
+- 14:42 (show)

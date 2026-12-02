@@ -1,0 +1,35 @@
+Lesson: How To Deal With The Ad Rejections & "Ban Waves" On Meta | 9-25-26
+Category: other
+Duration: 64.96 minutes
+
+Summary
+Weekly call on Meta ad rejections and 'ban waves,' framed as a recurring political/compliance cycle rather than a random attack. A 'The Game' board ties 2020 (covid, elections, Trump vs Biden) to Facebook under pressure and tighter compliance because the platform is audited. An election-year wave diagram (2018 midterm, 2022 midterms, 2024 pre-election, 2026 midterm, with a late-August trigger) is used to explain when enforcement tightens. The practical stack on the pad is: (1) how to say non-compliant things in a compliant way (infer, don't state), (2) Fox / plug tags, (3) pay-to-get-ads-approved 'plus' services, and (4) a 'friends and family insurance' SOP for standing up a fresh business manager. The call also walks a Business Manager setup doc.
+
+On screen
+- Opening board: 'How To Avoid The Ban Wave + Mass Rejections — The Game,' with 2020 covid / elections / Trump vs Biden, then 'FB under insane pressure → tighter on compliance, why? = audited.' A wave diagram across 2018–2026 election cycles, later with a 'users' graph and '1) how to say non compliant things.' Numbered tactics: '2) Fox tag — plug; 3) pay + get ads approved — plus; 4) Friends & family insurance plan.' Google midterm-election results and a 'how to infer' SERP. A William Rivera / ClarityPay tweet about disputes. iMessage/Telegram with 'Jeremy's Inner Circle Group' and named chats. A written Business Manager setup/instruction page. Zuckerberg-in-Congress photo grids and a WIRED hearing still.
+
+Do
+- Read ban waves as cyclical enforcement around elections and audits, not as a personal vendetta, and plan creative and account structure for tighter compliance in those windows. Prefer inferred, policy-safe claims over direct prohibited claims in ads and funnels. Keep a clean Business Manager / pixel / ad-account setup so you can keep advertising inside the rules if an account is restricted.
+
+Don't
+- Don't treat 'how to say non-compliant things compliantly,' paid 'get ads approved' plugs, or a friends-and-family Business Manager SOP as a recommended way to evade Meta policy — document that this was taught, but do not advise fabricating relationships, buying shady account access, or running ads you know violate the rules. Don't republish the hearing photos, chat threads, or dispute tweets, and don't present a $25B fine or a $200k dispute story as something the member should expect.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Congress photo grids, the tweet, the iMessage/Telegram thread (names and group title), or the Inner Circle chat list. The Business Manager instructions are a shared how-to, not a credential. The election-wave sketch is a teaching diagram, not a prediction to present as fact.
+
+Spoken outline
+- 00:00 weekly open; 01:38–03:13 Zuckerberg/Congress pressure and 'when a system can be gamed, it will be gamed'; 04:08 the game board — FB under pressure, tighter compliance, audited; 06:04 dispute-tweet aside vs platform-scale fines; 25:03–25:46 election-cycle wave, midterms, late August complaints; 42:55 infer rather than state non-compliant claims; 47:14–49:41 users graph plus the four tactics including Fox tags, paid approval, and the friends-and-family SOP; 50:22–51:20 new Business Manager as a last-resort clean start, and that prior behaviour will still get you shut down; 54:23 funnel/VSL compliance follows the same rules.
+
+Key frames
+- 01:38 (show)
+- 01:54 (show)
+- 02:00 (show)
+- 03:13 (show)
+- 04:08 (show)
+- 04:38 (show)
+- 06:04 (show)
+- 06:15 (show)
+- 25:03 (show)
+- 25:46 (show)
+- 42:55 (show)
+- 47:14 (show)

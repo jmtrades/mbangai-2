@@ -1,0 +1,45 @@
+Lesson: 1 Text Elements In this live demo Jeremy shows you all the text elements included in Clickfunnels.\
+Category: funnels_pages
+Duration: 15.48 minutes
+
+Summary
+Text Elements (Funnel Building Masterclass, 15.48 min). A live demo of the four text elements: headline, sub-headline, paragraph and bullet list. Headline: click to type, then the usual typography plus top margin, a separate mobile font size, a distinct 'bold color' (he uses a money green or blue on only the bold words), opacity, hex, a border or divider, and typography role (headline vs content). He prefers to set the page-level font once rather than change family on one headline. For mobile he often finishes the whole section, duplicates it, and sets one copy to desktop-only and the other to mobile-only so he is not flipping the view toggle. Advanced: line height, text-transform (uppercase / lowercase / capitalize — useful after a paste or Funnel Scripts dump), letter spacing, text shadow for depth over a parallax background, text columns, and an icon (left or right; the icon color control only works once an icon is added in Advanced). You can paste an emoji into a headline. Padding sits inside the border-radius; the element itself can also have a shadow. Animations: a time-delay fade-in on page load or when they reach the section (scroll reveal), which can also be set on a column or section. A sub-headline is the same element, just pre-styled smaller and softer — or clone a headline and shrink it. It should summarize the headline and often add a CTA, as on his example page: '$800 Billion Dollars Was Spent In 2015 On Advertising Online… It's Gone Up 2X Since 👍 That's An Opportunity' plus 'Watch The Video For Details.' He warns that autoplay is banned on Safari and that Google will penalize autoplay and unsolicited pop-ups in SEO. He dislikes the Paragraph element because it lands too wide and can only be edited inside the paragraph editor; he would rather shrink a cloned headline, unless he is dropping Lorem Ipsum to block out a layout. Bullet lists: Themes look fancier; you can also pick custom icons in Advanced (he demos swapping them). Next: media, including compressing PNGs and other image dos and don'ts.
+
+On screen
+- 02:29: Editor of a mostly empty section with the right-hand Settings / Clone / Advanced rail (top margin, background, width, typography) while he explains desktop-only vs mobile-only duplicates.
+- 07:50: A live DMM opt-in / presale page: '$800 Billion Dollars Was Spent In 2015 On Advertising Online… It's Gone Up 2X Since' with an emoji, 'That's An Opportunity,' and the sub-headline CTA to watch the video.
+- 08:31: Studio monitor showing 'For This Example Headline.' in the editor.
+- 12:31: The typography stack on a dark canvas — a large headline, a smaller sub-headline, and a Lorem Ipsum paragraph.
+- 12:56: Over-the-shoulder of the same editor as he types the paragraph.
+- 14:53: Icon bullet list in a themed layout (green checks with Benefit / Feature / Icon lines) versus a simpler custom-icon list, with the Icon Bullet List settings open.
+
+Do
+- Edit headlines with margin, a separate mobile size (or a desktop-only / mobile-only section duplicate), a distinct bold color, text-transform after a paste, and a text shadow if you want the type to sit in front of a background or video.
+- Use a sub-headline to summarize the headline and add a CTA. Paste emojis if they fit. Animate a fade-in on page load or when the section is reached.
+- For body copy, either use Paragraph (or Lorem Ipsum to block a layout) or clone and shrink a headline — he prefers the latter for speed. For bullets, try Themes first, then custom icons in Advanced.
+
+Don't
+- Do not autoplay video or fire a pop-up without a user action — he says Safari blocks autoplay and Google will penalize it, and unsolicited pop-ups, in SEO.
+- Do not change a single headline's font family if you meant to change the page-level font, or expect the icon-color control to do anything before you have added an icon in Advanced.
+
+Visual-only (not in the spoken transcript)
+- The live '$800 Billion… That's An Opportunity' headline with emoji, the stacked 'For This Example Headline' typography, and the Benefit/Feature/Icon bullet theme are only on screen.
+
+Spoken outline
+- 00:02: Headline first: type, typography, margins, mobile size or a desktop-only / mobile-only section duplicate, separate bold color, opacity, borders, typography role.
+- 03:36: Advanced: icon then icon color, line height, text-transform (great after Funnel Scripts or a paste), letter spacing, text shadow for depth, columns, emoji, padding, element shadow. Time-delay animation on load or on scroll, also on a column or section.
+- 09:06: Sub-headline is the same element, pre-softened, and should summarize plus a CTA (his $800B 'That's An Opportunity' page). No autoplay / unsolicited pop-ups. He skips Paragraph when he can (too wide) unless blocking with Lorem Ipsum. Bullet themes vs custom icons. Next: media and PNG compression.
+
+Key frames
+- 00:04 (show)
+- 00:34 (show)
+- 00:39 (show)
+- 00:45 (show)
+- 00:57 (show)
+- 01:03 (show)
+- 02:29 (show)
+- 07:50 (show)
+- 08:31 (show)
+- 12:31 (show)
+- 12:56 (show)
+- 14:53 (show)

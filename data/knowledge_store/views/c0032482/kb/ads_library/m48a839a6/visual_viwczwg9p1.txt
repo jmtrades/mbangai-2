@@ -1,0 +1,22 @@
+Lesson: Scheduling & Dayparting
+Category: ads_manager
+Duration: 3.65 minutes
+
+Summary
+TikTok ad-group scheduling and a hot take against dayparting, on the same Budget & Schedule UI. Default is 'Run ad group continuously after the scheduled start time' — new ad groups often inherit a start time already in the past, so they launch almost immediately; if they do not deliver at first, wait and confirm you are past that start. If you build at 2:30am, consider a morning start so you get a full day of delivery. Date-range scheduling is for bounded tests. Dayparting ('Select Specific Time' opens an hours × days grid): he does not believe in it. Dayparting blasts the whole budget through the allowed window instead of locking in efficiency by lowering budget (or using rules) at weak hours; it also breaks 24-hour trend comparability across ad groups. He wants to stay 'captain of the ship' — e.g. turn spend down on weekends rather than let TikTok dump the budget in the weekday slots. TikTok's delivery already tends not to serve late at night unless the offer needs it (his example: insomnia cookies). Bigger levers than dayparting exist; don't let it drive you crazy.
+
+On screen
+- 00:00: Budget & Schedule with Daily budget, 'Run ad group continuously after the scheduled start time' (2023-04-23 00:00), Dayparting All Day selected, Optimization goal Conversion, Cost cap / Lowest cost.
+- 01:10: same screen after 'Select Specific Time' is chosen — a dayparting grid appears (hours across the top, days Sun–Sat down the side, empty cells). All Day is no longer the selected dayparting mode.
+
+Don't
+- Don't rely on dayparting to create efficiency — it tends to dump the whole budget into the open window and muddies trend data.
+- Don't panic if a newly launched ad group does not deliver in the first moments; confirm the scheduled start has actually passed.
+
+Visual-only (not in the spoken transcript)
+- The dayparting hours × days grid that appears when Select Specific Time is chosen is on-screen only.
+
+Key frames
+- 00:00 (show)
+- 01:10 (show)
+- 01:30 (show)

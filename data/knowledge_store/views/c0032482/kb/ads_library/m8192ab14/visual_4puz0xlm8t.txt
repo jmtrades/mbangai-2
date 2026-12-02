@@ -1,0 +1,24 @@
+Lesson: Campaign Types
+Category: ads_manager
+Duration: 1.59 minutes
+
+Summary
+A Google campaign houses the marketing job you are going after. The four types he focuses on: Search (traditional PPC — keyword, headline + description text ads at the top of Google); Display (image/banner ads on the Display Network); YouTube (the pre-roll before a video, with a few seconds to earn the click, often before a skip, sometimes for free); and PMax (relatively new, omnipresent — Search + Display + YouTube + PMax channels, driven by the assets you give the algorithm). For ecom and local clients, PMax often takes about half the budget once an account is scaling, because it can put the assets everywhere that makes sense. Relaxed recheck confirmed talking-head only; no campaign-type UI or diagram appears.
+
+On screen
+- Relaxed recheck kept 3/3 extracted frames and selected 2 (00:00 hands clasped at desk; 01:00 gesturing). Both are talking-head only in the same studio (black tee, lamp, keyboard, landscape painting, bookshelf, closed MacBook). No Google Ads campaign-type picker, network diagram, or slides appear.
+
+Do
+- Prioritise Search, Display, YouTube and PMax — he calls these the four that drive the most revenue
+- Expect PMax to take a large share (around half) of a scaling ecom or local budget because it is omnipresent
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)

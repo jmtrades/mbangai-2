@@ -1,0 +1,575 @@
+So a lot's changed with the meta andromeda update, and that directly correlates to creative testing best practices. We've kinda held back a little bit on updating this specific class for a little over a month and a half now while we work through how some of the creative best practices are on our end with our clients at Highspend. We have a handful of clients that, all in all, were about five hundred to one point five million ad spend each over the last month and a half. We have a substantial amount of creative testing that we've done for them, and the process has changed rather dramatically.
+
+So long story short, without further ado, we're gonna dive into it. First of all, you obviously wanna be familiar with Andromeda and all of what we've already talked about related to that. So to be clear, if for some reason this is your first time hearing about Andromeda, then go get schooled up on that. Inside of our, SOP master list and everything that you guys get access to, we have what we call the ad diversification mastery, SOP.
+
+This is essentially going through Andromeda. We also have a weekly group call on Andromeda, so keep that in mind. There's two different resources on this. Again, weekly group call and then the creative diversification SOP.
+
+Simply put in a nutshell, Andromeda does extremely well when you load up a bunch of creative into it, but the creative needs to be very well diversified. What they mean by that is they have three things specifically that they look for, and they call it themes, messaging, and the visuals. These are the three things that they talk extensively about in all the documentation that they released related to Andromeda that they claimed that they want. What we found is two out of the three don't actually mean anything.
+
+The only one that actually matters is messaging. So we proved this through our Andrew Lamb client test, who's also here in the inner circle with us. We had Andrew stand in front of a bookshelf. Andrew you know, no offense to Andrew when I say this.
+
+So a pretty, like, neutral like, like, emotionally neutral guy when he films his ads. It doesn't come off as very exciting. It doesn't come off as, like, he's, like, you know, one of those try hard guys that's like, stop. You know?
+
+And, like, has some weird fucking personality when he films his stuff. It's just a normal looking dude filming normal looking ads. Okay? And he shot a total of fifteen creatives standing in the exact same spot, the exact same clothes, the exact same facial expressions.
+
+Literally, the only difference in what he did was say things differently. Okay? And we've already shared this before, but just to reiterate, also, inside of all the resources that we give you guys access to, we shared this, which were which were those fifteen different ads and the exact scripts that we wrote for those. So long story short, we have, again, a total of fifteen of the exact scripts that were used.
+
+And we went through this on one of our previous calls, and we'll kinda reference it a little bit on this. But just so we're all on the same page to start, every single one of these creatives is unique through and through. Like, the only words that are shared are a handful. The main reasons to buy are completely different.
+
+Okay? And long story short, again, as it relates to messaging, we proved that we had the best cost that we could get on that specific account. We've had ads running, just to put it in perspective, since July, okay, since the very beginning of July. It was it was July sixth, specifically, that we started those specific ads.
+
+And let me just show you so you could see what I'm talking about for reference, truly how impactful this is. So if we if we look at the account here let me just grab, all the campaigns specifically that we ran for this. So let's look at these stats here. Okay?
+
+So here's here's the July numbers. Look at the cost per call. Okay? This is a cost per qualified call, fifty six dollars and fifty four cents.
+
+Okay? Six hundred and seventy three total calls, and you can see how it's broke down, the warm audience stack and then three different cold ad sets. This is two campaigns here that we're looking at. The warm is in one campaign and the colder in one campaign.
+
+These are all ABO, and each one in this case contains ten total creatives. Okay? This was the account that we wanted to test on specifically to see if we could maintain with dynamic creative because this account didn't have all those stupid toggles turned on. So, anyway, long story short, here's August.
+
+August, we had a little bit more spend, not by much. We had nine hundred and thirty one total calls. Cost per call barely went up. Okay?
+
+Just to be clear, a lot of the reason this was inflated because the calendars were being too packed out. K? And he had about a seventy two hour window that you could book. Most of those calls were being booked on the seventy second hour on that third day, So just a slightly higher cost due to limitations.
+
+And then, again, look at this specific month so far, hundred and eighty two calls, sixty five dollars. That is without a single fucking change inside of the ads. Okay? There was no new ads launched.
+
+There was no fatigue. Okay? And there was higher levels of spend throughout that duration of time. There's no sign at all that we are in the middle of fatiguing.
+
+And, again, the literal only time that I've had an increase in cost was specifically during the period of time that I had no availability to book into. Okay? And then Andrew would open up the availability and try to hire more closers. So, again, here's my point.
+
+Here's, like, the whole thing that I'm trying to emphasize. Okay? Through diversified messaging specifically, okay, we have a lot of longevity in our creatives. We're seeing cheaper costs across the board when we have these best practices in place, but we still obviously wanna learn about how to go about our new creative testing in this post Andromeda world.
+
+So in that scenario, we essentially got it right immediately. Right? There really was no creative testing that was necessary. We got instantly good feedback from the sales team.
+
+They liked the lead quality. We We had consistency in our cost per call and the total quantity of calls that we were able to produce. Again, there's no real issues there comparatively. Okay?
+
+Now the opposite can also be true, which is, obviously, you're gonna need to creatively test in in order to get things right in the instance that something on the front end is going wrong. So let me be clear. I wanna make this this very, very known. Okay?
+
+When is it best to test on the creative side? Okay? There's very specific circumstances that you wanna follow. So first of all, the front end is your attraction mechanism.
+
+Okay? So if you are attracting the wrong people, then, again, that nowadays, especially, is a messaging problem. K? So on the front end, if you're attracting the wrong people, the main thing that we're seeing is that your messaging is off because it's very important you understand how Andromeda functionally works.
+
+Okay? There's a great class. We literally just filmed it this last Tuesday. Every year, for all those who are unaware still inside of this group, we have our master Internet marketing class.
+
+And our master Internet marketing class is seven individual weeks of, like, three to five hour classes. They're extensive. This year, in particular, I literally rebuilt the class from the entire ground up. Not a single slide was shared from the previous classes.
+
+We had, for week three, specifically, gone through Facebook and Instagram, and, obviously, I had to talk about Meta. And and what I did in that class to, like, open the class for probably the first half of it was I explained how the algorithm works, and I I just talked about Andromeda as, like, one step of this algorithm. And simply put, the way that it works is essentially a two step process. It's retrieval and then ranking.
+
+Okay? And just to summarize it so you don't have to sit there and watch upwards of a three and a half, almost four hour class, the retrieval step specifically, like this this first step here, how it works is really simple to understand. The retrieval step is Andromeda, just to be clear. Okay?
+
+So those two are directly correlated. Long story short, due to generative AI, there was so many more creatives than there's ever been before for that first retrieval step of the algorithm to sift through. K? So they designed Andromeda so their initial retrieval step wouldn't fail.
+
+Okay? So they were they were required essentially to rebuild it. That's where Andromeda comes in. All it does is sift through tens of millions, sometimes upwards of hundreds of millions of individual ads that are available in a given moment to target some users with, and it whittled us all down to only a few thousand ads.
+
+After it takes out of the tens of millions of ads and it narrows it down to only a few thousand, all it does is just hand it off to the ranking process, which is a different AI system that Facebook created called MetaLattice, and they've been using that since twenty twenty three. We'll talk about that here in a moment. Long story short, Andromeda, simply put, all you really gotta understand is is how does the retrieval process work? When it's sifting through tens of millions of total creatives, how specifically is it going about finding creatives to pull together and narrow down to those few thousand that it's gonna hand off to the ranking system?
+
+What we have found, just to be clear, is it's messaging. The words that you say, they matter so much more than damn near anything else. I've been saying this for years since Facebook started introducing broad targeting as a major targeting component. Initially, I don't think broad targeting, even by myself, was necessarily understood to the extent of what it actually means nowadays.
+
+You used to be able to just based on the word alone, broad targeting would make you think that you're literally just targeting, like, anybody and everybody, and you're not actually getting in front of your ideal demographic. Right? But what it actually means is, hey. Leave your targeting open because we have officially designed a system that is damn near perfect at taking what you're talking about and what you're optimizing for and what a user wants and pairing those three together in damn near perfect unison.
+
+Okay? So a user's real time wants and needs, they are in real time by this platform known. What you're optimizing your campaign for is obviously known. This is as simple as literally picking the right standard event and campaign objective.
+
+K? Pixel conditioning best practices. The other half of the equation, right, that other third, which is a huge part of it, is the ad itself. And the ad itself, I just want you to remember this, all it really means is what you say in the ads has everything to do with who that ad is probable to get in front of, especially when you first launch and you don't have any pixel data sending back to the results column.
+
+The messaging in the creative is what matters. So when we talk about creative testing specifically in the world of post Andromeda, how we wanna frame it is I wanna make sure that I have as many individual messaging components that I can worked into my creatives. Okay? I wanna I wanna really just take a moment and branch off real fast and do a different tangent, and then we'll get back to that main one.
+
+So you guys have heard me talk extensively before about this concept called majority hooks. Okay? And majority hooks are pretty simple to understand. They're historically the ads that would get the most reach and appeal to the most people.
+
+Okay? So whatever people like a majority of the time, that's historically what would mean you've gotta talk about that frequently. Okay? And this, in in its history of the platform, has been one of, like, the number one things that you'd wanna figure out.
+
+K? This mattered solely because we did not have this system that now exists. K? We didn't have Andromeda and Lattice working together in this retrieval ranking system to the level of fucking perfection that it is now.
+
+So we had to influence it by trying to test hundreds and hundreds of creatives at high levels of spend to eventually and, like, pattern match ourselves which ones were doing the best and which ones were doing the worst and, like, slowly work our way through creative testing to the point where we found the ultimate holy grail of ad messaging, a majority hook. The hook that we could say again and again and again and again and again, and it would fucking run for years. Okay? And it would appeal to the most people out of everybody that we were targeting and getting in front of.
+
+Now to be clear, is it still beneficial to find majority hooks? Yeah. But to be clear, does it have nearly as much influence as what it used to? No.
+
+And that's the most interesting part of this whole thing. What we have found is these little minority hooks that we've previously kinda demonized to a degree as, like, stay away from minority hooks. You know? Like, don't don't try to talk to the smaller portions of your audiences because that's exactly what they are.
+
+You know? They're the smaller portion of your audience, and, therefore, it's not gonna have as much appeal in comparison to talking to the larger part of your audiences. And, therefore, you should, you know, try to cut those ads off and stay clear of them. Now it's now it's like the exact fucking opposite is true.
+
+Now this half of the pie specifically, this actually matters way more than what it ever has before. Okay? And here's why. It's that ranking system.
+
+So the whole second half of the process after Andromeda goes and matches a bunch of individual creatives that are perfect for a specific user at a given time and highly probable to help you achieve your advertising outcome that you're optimizing for, Andromeda hands it off to Lattice, which is the ranking part of the algorithm. The second half of the algorithm, it takes those couple thousand ads that it got, and it literally just ranks them. It ranks them on what's called the estimated action rate. So all the users that could be targeted by those couple thousand ads, it then just simply put puts a percentage.
+
+It's a prediction machine. Lattice is the prediction machine. So what Lattice does, that whole ranking system, super simple. It just puts a percentile probability to the creative, the advertiser's outcome that they're optimizing those campaigns for, and that user's intent for what they likely want as a need or a want.
+
+Okay? And whoever has the highest probability, whoever has the highest estimated action rate to pair with those creatives, that's who gets served those creatives. Right? And so think about this.
+
+K? A majority hook technically appeals to the most people. Right? A minority hook appeals specifically to an individual more than the majority.
+
+You understand? Like, let me just put this in perspective with a completely different context. When you hear anybody in your entire life ever talk about something political, it's usually, like, super broad topics. Like, oh, we don't like abortion or, like, oh, we we wanna, you know, kill drug dealers.
+
+You know? Like, give them all the death penalty. You know? It's like they're super broad statements that if you individualize those statements, somebody might say something more along the lines of, like, you know, I agree with abortion in this context, and I disagree with it in these contexts.
+
+The ad that would be probable to actually serve to that user nowadays would not be the ad that says abortion's bad. Like, we don't like abortion. The ad that would get served to that person in this context would be, we don't like abortion unless it's like this. Right?
+
+But if it's like this, then we do like abortion. You see what I mean? That little, like, context minority hook is what's the that's what this technology is capable of doing now, and that's why the minority hook matters so much more than it ever has before. Okay?
+
+Now here's the interesting thing. The way that the distribution of creative has always been is still technically the same. If I load up a hundred creatives, I'm probable to only see a very small like, maybe one to three creatives out of a hundred actually get, like, a majority of the reach. But out of those few that we see get the reach, they're the minority hooks now instead of the majority hooks.
+
+Okay? So that means when I go look in the algorithm, right, and I look at the actual ads dashboard for, like, what the algorithm chose to distribute, I'm still gonna see the same thing I always have. There's gonna be, like, one to three creatives that are just absolutely fucking ripping, and everything else is getting snuffed. Okay?
+
+But here's the thing. It's like throughout that entire duration of time, we're seeing a very consistent cost per result. Historically, what would happen is, like, the exact opposite. A minority hook getting distribution in a very, like, this is the ad that gets the most reach kind of way, That used to be a terrible thing.
+
+I used to die extremely quick. I used to fatigue rapidly. Okay? The majority hooks, those would be the ones that had the longest fatigue cycles that could have legs the longest.
+
+K? Again, complete opposite now. The minority hooks that are getting all the reach, they're lasting way fucking longer than the majority hooks ever had previously. So, again, if we go to the ad level of these campaigns, okay, and we look at it and we break it down specifically for what creatives are getting the reach here.
+
+Look at look at reach specifically. Okay? Because, unfortunately, this is dynamic creative, and it does that stupid glitch shit where you can't actually see the result. But look at the reach comms specifically.
+
+Okay? Ad ten, fifteen thousand. Okay? Ad four, seven thousand. Let's go to the next ad set.
+
+Ad ten, only thirty eight hundred, ninety six hundred for ad nine, and sixty three hundred for ad four. Okay? So ad four so far has gotten relative reach in second place. Okay?
+
+We go to this ad set, ad ten, twenty one thousand people, ad eleven. And the other ones have, like, single digit or double digit numbers, so pretty much no reach. In this ad set, add ten. Right?
+
+And, again, another random one, add five. Add four here got a little bit of reach too. It came in third in this ad set. Okay?
+
+Here, ad fourteen got all the reach in the distribution. Okay? Look at ad ten in this ad set. Got fucking fifty people reached.
+
+Didn't even serve it. Ad six, right, which I don't even think we've seen as a number so far get come in second place. Right? Okay.
+
+You come down here. Ad six. That one got all the reach in that one. And ad fourteen okay?
+
+And then, again, look at ad ten, which came in first place by a lot, thirty eight reach. Right? And so the pattern I'm trying to show you with this, just to be extremely clear, is is, like, in this case, I have maybe three or four total creatives across all these ad sets that got a majority to reach ad ten, ad four, ad six, and then occasionally in fourth place, ad fourteen. Okay?
+
+And when we watch these creatives, like, I just want you to be extremely clear. These are these are what I'm about to show you. These are all minority hooks. Okay?
+
+These are hooks that, like, historically would not have appealed to a wide range of people. Okay? So, again, add ten. Let's start with that.
+
+Let me show it to you so you could literally watch it and understand We don't force structure on people. They ask for it and they sign up for it. Everyone who moves into one of our sober living homes agrees to the rules in writing. No drugs, no alcohol, random drug testing, curfews, chores, cameras and shared spaces live in leadership.
+
+You're not hoping they behave. You're giving them exactly what they need to stay clean and they want that. That's why we've had residents cry when they're accepted. It's more than housing.
+
+It's hope with a plan. Click the button below, and I'll show you how to set up rules that protect the home, support the residents, and keep your investment safe. See, it's like that doesn't even say like, most of you guys when you hear this offer, right, what it does, just to be clear and give you a quick background on it, it's on this offer called sober living homes, which is a real estate investment opportunity to help people do exactly what you just heard, who have previously been on drugs and alcohol related issues that essentially, like, have come from rehab. They go into a home because most of the time when you have, like, a serious drug or alcohol problem, your family kinda, like, disassociates from you, and you have nowhere to go.
+
+So instead of being homeless, you sign up for, like, essentially a shared roommate situation in a sober living home. Okay? You pay rent, except you're renting a room, and you're, like, sharing the amenities, like the living room, the kitchen, the backyard. Like, those become shared amenities in this context.
+
+Now notice, to be clear, if I told you as an advertiser that you were to market that, you'd probably make a bunch of ads pitching sober living homes. That specific ad is much more of, like, an objection handler ad. If you watch it again, think of it in the context of, like, how specific you'd probably already have to be thinking about sober living homes to even, like, give a fuck about hearing that. Watch it again from that perspective and really try to consider what I just said.
+
+Okay? Here we go. By the way, thirty second ad. We don't force structure on people.
+
+They ask for it, and they sign up for it. Everyone who moves into one of our sober living homes agrees to the rules in writing. No drugs, no alcohol, random drug testing, curfews, chores, cameras, and shared spaces live in leadership. We're not hoping they behave.
+
+You're giving them exactly what they need to stay clean. And they Yeah. So you see what I mean? It's like that's not a majority hook.
+
+Alright. Let's watch ad six. Ad six came in second place across all these different ad sets. I've seen sober living homes outperform ten unit apartment buildings.
+
+Let me explain. In multifamily, every unit has its own kitchen, bathrooms, HVAC system. It's expensive to maintain, and the rent per door capped. In sober living, you have one home, shared rooms, shared utilities, shared kitchen, nine residents, each paying roughly eight hundred dollars a month.
+
+That's seventy two hundred dollars a month gross on a single family home, all while making a difference. Lower overhead, higher density, and most of the time, the rent's covered by third party programs. It's simpler, it's more protected, and it's scalable. Click below to see the numbers.
+
+I'll break it down step by step and show you how to start your first sober living home that cash flows like this. Yeah. And so, like, this is what we have all clients do now. So, like, for this specific client, this is Jamil.
+
+He filmed fifty ads. Okay? And all fifty of these ads, same kind of concept. Wanna know why I lost five hundred thousand dollars flipping houses?
+
+Yeah. It looks sexy on HGTV, but they don't want you to know the truth. The reality is it's full of risk. Airbnb, fixing and flipping, wholesaling, it's all chasing the same truly needed right now by taking truly needed right now.
+
+By taking one single family home and turning it into multiple income streams, I turned seventy thousand dollars into five thousand dollars a month in income. What would five thousand dollars a month do for you? Wanna learn how to do it? Well, then click the link below and join me for my free training where I show you you how to get started in coliving today.
+
+See, like, every single one of them is so different. Listen to the difference in the next ad. Flips, burrs, Airbnbs, all oversaturated. Wanna know what's not?
+
+Coliving. This strategy takes one prop flips, burrs, Airbnbs, all oversaturated. Wanna know what's not? Co living.
+
+This strategy takes Sorry. I didn't change it. Here's the next one. Would you rather collect one rent check or six?
+
+That's the fundamental difference between traditional rentals and coliving. In a traditional model, you're depending on one tenant. Anything changes in their life, and you're done. In coliving, you rent by the Excellent.
+
+If your real estate strategy relies on home prices going up, then you're a dumbass because you're gamble. That's the reality with flipping. Flipping. That's the reality with burr deals.
+
+Your or By the way, just to be clear, we have a we have a the Fox tag on this account so, like, none of the ads get disapproved. The day to day operations. If you got around wanna triple your rentals potential without buying more houses, well, then here's the secret. Rent by the room.
+
+That's the essence of coliving. Instead of one tenant paying you twenty four She's like, that's what we have people do now. We have them filming, like, through and through completely different creatives. Right?
+
+And then what the ad platform will do and by the way, let's just watch ad four for Andrew since that one also got some good reach across a handful of these ad sets. Here it is. Do you know how many seniors we've housed who were literally sleeping in Walmart parking lots? We get peep Like, dude, just imagine that fucking ad.
+
+Okay? I started the hook by talking about people sleeping in Walmart parking lots. Like, how unappealing does that sound as a real estate strategy? But this ad fucking ripped.
+
+Do you know how many seniors we've housed who were literally sleeping in Walmart parking lots? We get people at their lowest point, recovering addicts sometimes, but also veterans, seniors, and anyone without a place to go. They don't qualify for traditional housing. No credit, no family, no chance, but they still need a place to live.
+
+We provide that. Our sober living homes are clean, safe, and affordable. Each resident agrees in writing. No drugs, no alcohol, and they're tested.
+
+We have leadership in the home, curfews, indoor cameras, and structure. This isn't a free for all. It's real community. And the best part, we get to help them stabilize, and many graduate into income based senior housing.
+
+Yeah. So here's my point. Right? It's like all of the all of the testing that we're doing currently is a bunch of these, like, thoroughly unique creatives.
+
+Okay? We have not a single fucking time gone through and, like, chopped the hook from one hat and threw it onto the body of another. Like, right now, we're just doing, like, totally unique message. The only time that we have to take a hook and, like, put it onto another body is when we have a client that just won't film unique ads at a high volume to help feed Andromeda.
+
+Okay? The cool part is we don't have to do this at a high frequency. We're doing this at a rather low frequency. As I mentioned, like, we set up a campaign and it hits.
+
+We don't have to fucking change anything. We get a phenomenal cost per result, historically low, okay, comparatively to what it used to be pre Andromeda because this technology is so good when you actually understand and play into it. Okay? So our our creative testing is let's load up.
+
+And most of the time, I just wanna be really clear. We don't get the opportunity like you saw in Andrew's account to use dynamic ads. That was at the very beginning of July prior to all those stupid advantage toggles being turned on, which, by the way, one of the master Internet marketing students pointed something out, which was really cool. I want you guys to check this out.
+
+If you go to the advertiser settings, you click down here in the bottom left. Once this loads up, it'll show you a little thing for the, advantage toggles on the ad level that you can flick on and off. So you you press here on the advantage creative button, and then you uncheck this, and and then you go here and you press edit tests, and you uncheck each one of these boxes. And tell them tell them they're super stupid too, and they give you this feedback.
+
+That way, they, turn this shit off. This this shit sucks. Bang. Yeah. Get fucked. So, anyway, you go here and you untoggle all of these.
+
+And when you do that, you can run dynamic again from what we've seen, or the account itself, like Andrew's account in this particular case, just doesn't actually have these toggles turned on when we're running dynamic. On accounts like Cody Sanchez is in comparison, like, oh my god. The dumbest advantage creative toggles are turned on. So then, anyway, it should look like this simply put after you're actually done with it, and then none of those advantage creative toggles will be turned on when you go create a fuckload of individual ads.
+
+Shout out to Malachi and Master Internet Marketing for putting us on game to that. So, anyway, here's my point. Okay? Just to get back to the emphasis that I'm really trying to make here.
+
+When you go about your creative testing nowadays, film fifty unique ads, like, totally unique ads. Okay? So simply put, when you actually go to do your testing, okay, film fifty unique ads. Okay?
+
+Now, again, when I say unique, I just really wanna emphasize what I mean. Okay? I mean, they are all different. Okay?
+
+Totally different hooks, totally different bodies. There can be a little bit of a little bit of overlap between them, but, again, they should overall sound completely different from one another. Now coming up with fifty individual reasons is not that tough in the world of AI. Okay?
+
+What we typically do and, again, allow me to just show you this as an example. Okay? So we'll go over here to handy dandy Manus. Okay?
+
+And we'll get a new task started. And, remember, with Manus, you wanna throw it into agent mode. Okay? And take that doc that I've shared with you guys for as an example, like Andrew's ads, and download it.
+
+And then one thing I'll also do for you guys here in the inner circle, the I showed you guys Jamil, who's one of our deals. And Jamil's ads, specifically I sent him over fifty. Okay? Forty six.
+
+And then there's a few from one of the salespeople totaling the fifty. Okay? So I'll send you guys this too. And we go over here to Manus, okay, and we take those ad ideas, and we drop them in there because they're the right formatting.
+
+Okay? And once we have those two documents in there, all we wanna do is just prompt Manus to go create ads following this style of hook, body, CTA, trying to keep the ads to about a minute in length. Somebody in the chat real quick, just throw out what your offer is. I'll prompt it right now with whatever it is that you do, and I'll try to I'll try to literally, like, write ad ideas with you right now.
+
+Okay. Amazon FBA is way too broad. That doesn't mean anything. Sales training for real estate investors.
+
+Okay. That's very specific. Let's do that one. So we got sales training for real estate invest.
+
+Alright. So CTA, trying to keep the ads to about a minute in length, I want you to write fifty total ads ad scripts for the client to go film. This client does sales training for real estate investors. He's specifically focused on wholesalers who are who have already done at least one deal and take the business seriously.
+
+And this is where you could also write, like, ideal demographic, you know, so so it has some information if you wanted to. But even that little sentence is actually good enough. Go do some research on, like, real world data for why wholesalers could benefit from sales training. Only talk about things in the scripts that wholesalers will relate to.
+
+Okay. That's it. Super simple prompt. We upload those two ad idea documents into it so it has a general idea of, like, what specifically we wanted to do.
+
+And keep in mind, these ad ideas are they all look like this. Okay? Hook, body, CTA. Hook, body, CTA.
+
+Hook, body, CTA. Okay? And what we're trying to get out of it is we're trying to get some length. Okay?
+
+And then what Manus is gonna do, it's gonna read the entire why why we like Manus, by the way? Daniel Fazio here in the inner circle put us onto this. All it does is because it's a credit based LLM. It goes out, and it actually reads whatever the fuck you upload into it, like, in its entirety.
+
+And in its agent mode specifically, which is that little button down there at the bottom, it goes and it finds real world data by doing, like, agent research in this case. L and agent does, long story short, just, like, actually go out and do functional tasks outside of its own LLM and really good really good use case. So here it is doing the research in real time as you could see. Over on the right hand side, this is what they call Manus's computer.
+
+So we have visibility into, like, the research that it's doing and where it's pulling information from. Long story short, we're then gonna see it actually write up a lot of the ad ideas here. And then we'll scrub those ad ideas afterwards, but this will take it to, like, the ninety percent mark nowadays. Okay?
+
+And you can you can get it pretty far. The, the moral of the story is is after it actually kicks out the ad ideas, okay, we then hand them off to the client. All our clients nowadays have really just been doing, like, teleprompter stuff. That's why you saw, like, Jamil as an example and Andrew just sitting in the same spot.
+
+The visuals, like, they don't mean much anymore. You know? Like, just the standard, like, sit down talking head ads are absolutely fucking banging right now. It's a completely different game than it's ever been.
+
+Okay. There's a few questions in the chat. I'm gonna answer these while we sit here and watch Manus do its thing. So Max says, probably super basic question, but if an ad account's pixel is conditioned the wrong way, it was fed unqualified leads because of because of bad segmentation in lead gen.
+
+Can I reset it or is a new campaign enough? Yeah. I mean, look, pixels operate off recency bias. So to be clear, like, you absolutely can go out and just start a new pixel if you wanted to, but you could also use the same pixel.
+
+It's really up to you. I mean, honestly, either one can be a good answer. There's there's not really, like, a right or wrong in that situation. Just kinda I'd I'd focus on using the same pixel and really just dial in more of the messaging to try to attract more of the right people.
+
+But remember, pixel conditioning will bias a little bit, especially if there's already a high quantity of people that have hit that specific standard event you're optimizing for historically. It will bias towards that type of person initially. But the messaging from what we've seen, especially in a new campaign launching, will triumph that. Timothy says, did you learn the specifics from reading Meadows articles?
+
+Timothy, we spend per account hundreds of thousands of dollars a month. Some of our accounts spend millions of dollars a month. Okay? We learn, like, base level information from the meta articles.
+
+Like, as an example, if you go to the meta engineering article, you can learn the functional like, how Andromeda is supposed to set up and work. But, again, like, they'll tell you shit like, oh, you need to focus on the themes and the visuals. When in reality, in testing with, again, hundreds of thousands of fucking dollars per account, we find that it has nothing to do with themes. It has nothing to do with visuals.
+
+We can have a guy fucking stand there in the exact same T shirt with a neutral facial expression and just talk about completely different things to get a far better result. So, no, our experience always triumphs whatever the fuck we can find from Facebook. Is there a way to match your landing page slash other funnel messaging to have more congruency since we'd be testing so many angles? No.
+
+So we haven't had to do that at all, to be clear. While Manas is doing its thing hold on one sec. Let me grab the, let me grab the landing page so you can see, like, where we drove the traffic to for that Andrew offer as an example. Because, no, we aren't we aren't having to do a bunch of, like, individual pages that are paired with each one of these.
+
+That'd be a huge pain in the ass. So here's here's what the page looks like to be clear. Right? It's just a podcast that is, like, an hour long for the VSL, and it's got a little bit of a sales it's got, like, excuse me.
+
+This current version doesn't have anything below it. It's just this. And then this takes him over to an application. And this was built by Andrew's team.
+
+We never changed this. This is something that his team built that we just initially tested with, and it got great results. And we got great feedback from the sales team, so we never changed anything. So, yeah, long story short, this is where we're driving the traffic to.
+
+And as you can imagine, like, the fucking play rate and the retention on a fucking hour long video is gonna be super low. So a lot of the selling is done via the, the ads. Keep in mind, front end scanner mode. The back end is where a majority of the consumption occurs.
+
+Christian says, in week three, you recommended non dynamic, three cold, one warm ad set, twenty five creatives, but Andrew's on dynamic. Yeah. Krishna, I explained that. That was prior to this is, again, just at the very beginning of July when we have Andrew's account without all those stupid advantage creative creative toggles turned on.
+
+Every account that we're launching with currently, we launch with twenty five to thirty individual creatives, per ad set, and we launch with that exact structure. And that that structure is in that account to be clear. We have three cold, ad sets, one warm ad set. They're within two campaigns, one for the warm, one for the cold.
+
+And then the only difference there is we just have the dynamic creative toggles turned on. And the dynamic in that case would just create more total ads. Okay. Cool.
+
+Charles says, are these all the same creatives per ad set? Yes. They're all the exact same creatives per ad set, Charles. Timothy says, do you no longer recommend filming multiple hooks per angle?
+
+Timothy, can you unmute yourself? If you can you can you ask that in a different way or, like, explain a little further what you're trying to ask? Yeah. So with the ads that you're doing here, it's just, like, one hook per body or per angle.
+
+Yeah. Whereas, like, generally, from what you've heard up until this point from like, basically, everyone is filming a shit ton of hooks through each body. Are you saying that with Andromeda, it's more to more about just having, like, more volumes of ads than more hooks per ad? So when you say hooks per ad so let's use the example like this ad right here that Mattis has typed up for ad thirteen.
+
+Are you saying that you would just film a lot of different hooks and then pair it with this exact same body in CTA? Is that what you're asking? Yeah. Like, when I film, it's, like, fifteen hooks per body usually, and then just test a ton of those.
+
+Or is that is that overkillable? Bodies in CTAs would you have? Yesterday, I think I filmed, like, fifteen. Yeah.
+
+So listen. If you did fifteen total unique bodies and CTAs, and then you filmed, like, how many hooks per body and CTA combo? Ten to fifteen each. Yeah.
+
+Got it. I mean, dude, that's still that's still good for sure. Because, technically, you're still gonna have a lot of total creative volume for Andromeda to work with there, and you're still gonna have, in that case, about fifteen unique creatives. But But you're also I mean, just to be fair in that example, you're still gonna have a lot of unique ads when you pair different hooks with the body and the CTA.
+
+Here's my concern with what you're saying, though. Usually, when people do what you just said, they make the most negligible changes to the hook, and they think that it's a change. And and that's not gonna fly with Andromeda. What you wanna do is you wanna have, like, a completely unique hook.
+
+So you wouldn't just wanna change, like, one thing. Like, you wouldn't wanna say here, like, oh, you've done a deal or two, so you've proven the concept. You wouldn't wanna say, like, you've done more than a deal, so you've proven the concept and count that as a different hook. That would be interpreted as the same hook.
+
+Does that make sense? Yeah. A hundred percent. The point with Andromeda is, and this is really important to understand, is when they when they harp on this whole, like, creative diversification shit that they talk about, What they're telling you to do is all these individual reasons that somebody could convert is what you wanna make into ads.
+
+Like, the tiniest little reasons that historically you'd likely never even test because of how tiny they seem, that's specifically what you wanna make entire ads about now. Does that make sense? Yeah. And it seems like it's also more like, I guess, you could say, like, middle of funnel, bottom of funnel, like, most aware top of ads where you're you're basically speaking to people that are already considering the sober living, whereas in general, that would only be, like, a small retargeting ad that you were running?
+
+Yeah. That's that's one way to interpret what I'm saying. Yeah. Got it. Okay. So here's here we There's still definitely a benefit of doing multiple hooks, but it's more about Yeah.
+
+But they have to be totally unique. Long story short, it's super easy to understand what I'm saying. They have to be totally unique, individual reasons. The more individual and thorough that you make an entire ad geared towards one specific reason, the better off you are.
+
+Okay? You're in a world with unlimited calories. There is no reason to ever bias toward laziness nowadays. If you the more unique ads that you film, the higher the probability you're gonna have success with Andromeda.
+
+If you try to just film a different hook and then leave the body in the CTA the exact same, you're gonna have a bad time in comparison to doing a totally unique ad through and through. You can do just the hook, but the hook better be completely fucking different than whatever you previously just filmed. And you gotta realize you're lowering your probability to play into the best practices of Andromeda when you don't do the entire thing unique through and through. Does that make sense?
+
+You could do what you're saying, but we're not telling our clients to do that. We're telling our clients, hey. Here's fifty fucking ad ideas that are unique through and through. Go film them.
+
+You understand? Hundred percent. Got it. Got it. So, yeah, moral of the story, again, this is what we then get kicked out from Manus.
+
+Okay? So we got our total of fifty. We got our total of fifty here. And, again, you could see, like, each one of these, it's a brutal truth, but ninety five percent.
+
+You're a hundred times more likely. You see? And, like, every single one of them is totally different than the last. And the bodies and the CTAs match with whatever the hook is.
+
+Okay? And so now, in this case, John's got fifty total ads he can go out and film. Okay? And all of these are likely under a minute long.
+
+Some of them are, like, upwards of thirty seconds long. Okay? And, again, I'll throw this into the chat just so everybody can have it. And then, obviously, John, you can have it go film.
+
+But, yeah, my point is that's how simple this shit is to do. Like, it's not tough. We just go into Manus, and we just tell Manus, like, we can also, by the way, pro tip, which one thing I didn't do to be fair, you can take the creative diversification best practice SOP, and you can upload it into that as well with the ad ideas. So Manus, like, further understands what true creative diversification looks like.
+
+But I wanna be fair in saying, like, when I upload it with the ad ideas that are, like, totally unique through and through and I literally just tell it, like, I want fifty unique ads, it kicks out fifty unique ads. You know? But you can upload it with the the creative diversification best practice SOP, and it does help it a little bit in the instance that you're seeing too much similarity between your different creatives that you're testing. So moral of the story is and just to reiterate.
+
+Okay? Creative testing nowadays on, like, a technical level let me just explain, like, some of the technicalities of it. You are likely still gonna be in this frame. I hear this all the fucking time, and it's one of the funniest things that I consistently hear about is, like, the technical side of it.
+
+So when you look at how to actually test all this okay? So we do a campaign. If we do our warm ad set, which is typically what we'll set up first, this is just a stack of all the warm stuff like our three hundred and sixty five day Facebook and Instagram interaction audiences, which includes all five of the things just to be clear, save to post, message to post, visited the page, clicked an adder button, interacted with content, consumed content, etcetera. Video view audiences for three hundred and sixty five days, fifteen plus second video viewers from one year ago through today.
+
+You gotta go through and check all the boxes. Hundred and eighty day website visitors, ninety day lead forms, and then just exclude people who converted for whatever you're optimizing for in customers. Okay? And then on the ad set level, again, typically, what we're doing is the individual ads.
+
+So so, again, individual ads are not dynamic. K? And we'll have a total of twenty five to thirty. Now if we have a client film fifty, then we'll fucking use fifty.
+
+Okay? But here's the thing. Like, most of our clients, like, they won't film fifty. We'll tell them to film fifty, and they might film us, like, half.
+
+You know? But a lot of them, to be fair, they will actually film fifty. So, anyway, it depends on who it is. Either way, we typically launch a twenty five to thirty unique ads.
+
+And, again, these are unique. Ideally, they're videos. Okay? Sometimes we'll pepper in images just to be fair, but we like the videos a lot better for the creative diversification best practices.
+
+And then what we'll do, even though they're individual ads, individual ads still give you the ability to use dynamic text. Okay? So we'll have five headlines and five pieces of body copy. These are all the same per ad.
+
+Meaning, we'll have one video that's let's call it video one. It'll have the same five headlines and five pieces of body copy that the different video two will have. So, again, it will have a different video two with the same five headlines, same piece of body copy. Different video three, same five headlines, same piece of body copy.
+
+Okay? Now once that campaign is set up, we'll dupe it out. Okay? And then we'll convert that dupe that one to our cold campaign.
+
+And our cold campaign this is for easy use, by the way. So that'll have three ad sets. Unless we're in a restricted category to be fair, if we're in a restricted category, we'll pretty much only do broad and an interest stack. If we're in any regular category or, like, simply put just where you're not in a special ad category, then we'll also add a look alike stack for our three ad sets.
+
+Okay. So broad the only things we'll restrict on broad are age and geographic location. So, like, we'll do, like, US ages twenty five to fifty, let's say, right, if that's the specific demographic we wanna go after. An interest stack, just a fuckload of interest, demographic traits, behavior traits, whatever just stacked into one ad set.
+
+And then the third ad set is a lookalike ad set. Usually, we'll do a bunch of one percent lookalike audiences just stacked on top of each other. Same thing. The more the merrier.
+
+There really is no, like, right answer besides just add a fuckload more. Okay? And long story short, the ads that we set up up here are the same ones that are in here, in here, and in here. Okay?
+
+The only difference on the ad set level here is besides just excluding the customers and the people who converted on that specific objective we're optimizing for, like scheduled calls, we're also excluding the warm audiences. That way, it's true cold. Okay? So it's the same ads in every single one of these fucking ad sets that I'm sitting here talking about.
+
+And then, typically, we're doing ABO nowadays. Doesn't matter. I wanna be fair in saying, like, you can still do CBO. I really got nothing against it.
+
+We're just doing ABO right now. We find it to be working a little bit better when we split test against CBO. Not sure why. I really have a lot of assumptions or, like, things to tell you about for why one works better than the other.
+
+But, anyway, long story short, here's the point I'm trying to make. That's the setup that we'll use, and then here's what's naturally gonna happen. Okay? This is the part that I always think is pretty funny.
+
+You always get somebody who has no idea how the fuck these platforms work that is like, oh, they're not distributing all my ads. Like, oh, they're not distributing all my creatives. Like, what a fucking waste of time. It's like, no retard.
+
+Okay? That's how it's always gonna work. That's how it's always worked. That's how it's always gonna work.
+
+Okay? You're not ever gonna see fucking equal reach on all your creatives. K? You're not going to ever.
+
+Okay? So here's the thing. Let me be extremely clear when I say this so you can see literally what I'm saying inside of the ad account in real time. Okay?
+
+So when I go look at this specific breakdown of all the ads and, like, what got reached and what didn't, I don't give a fuck at all that that got no reach. I don't give a fuck at all. Do you know what I give a fuck about? I give a fuck about the fact that over the course of these campaigns, I've gotten one thousand seven hundred and eighty nine fucking calls that have been a four x plus ROAS with a sixty four dollar cost per call.
+
+I don't give a shit or a fuck that this ad has two hundred and sixty five thousand people that it reached, and this one has three hundred and seventy eight. Okay? You shouldn't give a fuck about that either. Okay?
+
+But to be clear, let me explain one technical side that I do wanna make clear for how cool it is for the ones that don't get reach against the ones that did. Okay? So to be clear, when, not if, when fatigue sets in okay? And just remember, fatigue is really simple to understand.
+
+Two things happen at once. Okay? Your result volume declines and your cost per result increases. Okay?
+
+And then when that sustains itself for seventy two hours, what we do is we dupe the campaign. K? And I wanna be really clear when I say this. If you're doing ABO, you can dupe the ad set.
+
+If if let me use the example in that setup I articulated up here. Okay? Let's just say that one fatigues, but the other two and three are are still okay. Right?
+
+But this one fatigues. It's like, I'm not gonna dupe the whole campaign when these ones are doing totally fine, and I don't wanna fuck with what's going on. I'm just gonna dupe that specific ad set. Okay?
+
+So to be clear, if I'm doing CBO, I'm gonna dupe the campaign. If I'm doing ABO, then I'm gonna dupe the ad set. Okay? Now when I dupe it, okay, do I have to load totally new creatives into it?
+
+Well, here's the cool part. Right? If I have the twenty five to thirty unique ads, I'm gonna see that let's use the example I have twenty five. Okay?
+
+I'm gonna see that, like, twenty two or twenty three didn't get reach. Okay? So when I dupe it, I'm just gonna pull the two that got reach, and then I'm gonna see this is a if this, then that scenario. Okay?
+
+So if the results are good after doing that, then I let it ride. Okay? Then we let it ride. If the results do not pull back down to what they were pre fatigue, meaning, if my result volume doesn't go back to where it was and my cost per result doesn't go back down to where it was, that means the if of it did not work.
+
+Okay? So if the results are bad, then I pull all creative, specifically the images or videos. Okay? I'm gonna leave the copy the same no matter what because the copy doesn't fucking mean anything anymore.
+
+Then I pull all creatives and launch with new ones. Okay? That's what we're doing right now. And to be honest with you, this scenario right here that you see, this is a true fifty fifty.
+
+Like, fifty percent of the time when we do see fatigue, which is, believe it or not, a lot less frequently than what it ever was in the past, especially at these higher spend accounts. We're seeing fatigue in much longer cycles, whereas, like, previously, with a couple hundred thousand dollars being spent in in a month, we would have to relaunch creatives, like, a handful of times within that month from how fast fatigue could occur. Nowadays, like I just showed you with Andrew's accounts, like, we're not seeing fatigue for literally we're going on almost two two we are two months in officially.
+
+We're in month three now is where we're, like, pushing into. Okay? So the moral of the story is it's a fifty fifty where, like, half the time we could relaunch it and just pull the ads out that got all the distribution and relaunch with everything that didn't, and and everything's fine. It pulls back down to what it was pre pre fatigue.
+
+If we do that, okay, which we'll do that first all the time, if we do that and we still see inflated costs, then we'll relaunch that campaign or we'll relaunch that ad set again. We'll pull every single video and image out of it. We'll relaunch it with totally new videos or images, which is the original ad fatigue protocol. So this is the original OG ad fatigue protocol.
+
+Okay? Now we just added a step to it before we do that original ad fatigue protocol. Does that make sense to everybody? Do me a favor.
+
+Throw one in the chat if you understand what I'm saying. Wanna make sure you guys really picking up what I'm putting down here. Okay? Okay.
+
+Yeah. Very good. Okay. Let me answer some questions. I I think we got, I think we got a few here in the chat.
+
+Let me make sure I didn't miss anything up top real quick. Timothy says, do you no longer film multiple? Who answered that? Chris says, is the ten hooks to one body strategy dot I answered that as well.
+
+Vlad says, is one minute ads the magic spot, or can I do a little longer? Yeah. You can do a little longer, Vlad. There's nothing wrong with a little longer.
+
+Keep in mind, the longer you technically make it, I guess, the more contextual it can be for an individual. We just find the minute spot to be an easy way. Because keep in mind, like, if we tell a client to film fifty ads, like, we work with busy rich people for a living. Right?
+
+So if they film fifty ads, I mean, we're pretty much asking them to give us a full hour just for filming right there, assuming they literally just go back to back to back to back to back. You know what I mean? We so, therefore, we just like to stick between a minute. Gabe says, are you also finding the best thing is launching twenty five to fifty images in different ad sets?
+
+Yeah. So when we no. We we put them all within the same ad set, kid. If you wanna separate your images and videos, we do that occasionally too.
+
+Nothing wrong with split testing it. If you have, like, one campaign for images and one campaign for videos, one ad separate videos, one ad separate images, however you choose to set it up, we've done that too. We we're we're not really biased towards one or the other, to be honest with you. John says, do I need to still put my financial disqualifier and the entire message doesn't resonate?
+
+John, can you articulate what you mean? Yeah. So we're gonna put, wholesales and Flippers doing at least twenty thousand dollars a month. Do I need to put that in every single ad if I'm talking about you know, like, one of my ad angles is talking about, hey.
+
+If your sales team is dealing with these objections, like, an you're not you're not doing twenty thousand dollars or less a month and have a sales team. You know what I mean? Well, look look in this example. So, like, essentially, what you just said is, hey.
+
+Do I have to always say that at the beginning of the ad? But, like, here's here's the thing. Okay? Mhmm.
+
+These ads all say, like, you've done a deal, so you're not a beginner. Right? Or these ads say, you're a hundred times more likely to close a lead if you call them within the first five minutes. Let's be honest.
+
+Are you really doing that? So that one doesn't have anything at the beginning that implies that they've already done a deal. Right? And so the thing is is, like, you could launch with these and kinda see who you get.
+
+Remember the very first part about what I said in all the notes, which is very important to understand. When is it best to test creatives is when you have an attraction problem. Okay? So once once I start attracting the right people, there's really not a big need to focus on the creative testing side of things.
+
+I ideally like to stick in that, like, vein of messaging. Right? So if I'm attracting the right types of people, I'm gonna make that very clear if I have a tool like Manus write me a bunch of ad creatives. I'm gonna give it the scripts that I've already used in the specific lessons of, like, this is what works extremely well, and it's really important for you to continue saying inside of all these these these video scripts you're gonna provide to me.
+
+This attracts the right types of people, Vice versa, if you've learned a lot about what doesn't attract the right types of people, make sure that you give it that as well and say, this line of messaging does not attract the right types of people, and then work that into all the scripts on an ongoing basis. That way, when fatigue eventually comes around, your next set of scripts that you're gonna launch with for your creatives work in all those best practices. Now if you haven't figured out the front end attraction yet, meaning you still struggle with messaging, then long story short, yeah, you wanna continue testing until you crack getting the right people to consistently come through.
+
+Does that make sense? It does. What happened to us is we were getting the right people with, a specific type of messaging. Uh-huh.
+
+And for some reason, our quality has just been, like, spiraling down. So it's it's It's usually a fatigue done. Fatigue can happen when your cost per result starts to climb and your volume declines, but fatigue can also be symptomatic when you just see, like, a wildly different audience being reached. Okay.
+
+Seeing any differences in costs. That goes with our new ads? Because we just launched the fifteen, like, fifteen to twenty new completely new ads, and it's like every even if we're talking to the much richer demographic, we're still saying the twenty thousand dollar a month qualifier. We're just seeing, like, for some reason, just a spiral down in, the the amount of newbies that are coming on to our offer.
+
+Yeah. So those people are hitting the pixel then. Right? Yeah. For sure. Yeah. So that that's just a pixel conditioning lesson.
+
+When you allow those types of people to hit the pixel, regardless of what your messaging is, once people start rolling into the results column, that's still wildly influences who you're probable to go after next. That's when I say that's a pixel conditioning lesson, remember, the pixel conditioning video that we have here in the weekly group call library is still the utmost beneficial to consume in case. You would do as an example in that particular instance, a withholding of the data. Because remember, as soon as data stops coming into the pixel, it starts trying to find people who are it's gonna change who it goes after to try to get different people to hit the pixel.
+
+So when you withhold people from hitting that pixel, what it does is it changes the audience types it goes after. And then once you see the right types of people coming in, immediately unleash the floodgates and let the data start to hit the pixel again so it reinforces that that's the right pocket audience. Does that make sense? Okay.
+
+Yeah. A hundred percent. Thank you. Yeah. No problem. So to be clear, in that example, you can have the right messaging, but if you have the wrong people coming through and hitting the the results column, then, again, pixel conditioning lesson rather than a messaging change.
+
+That make sense? Okay. Cool. Yannick says, do you have a new testing setup slash campaign structure?
+
+Yannick, answer that question. Timothy says, I bought some dude's random lead magnet online. It has a shit ton of hook templates and variations from viral piece of content. I found that outputs are really solid when you upload this nice.
+
+Gabe says, would you ever exclude your lookalike audience stack from broad? No. I don't. I don't exclude anything like that.
+
+Charles says ABO multiple ads versus dynamic. Yeah. The only reason we don't like dynamic right now, Charles, is because all the advantage creative toggles are turned on. And in addition to that, they haven't fixed that stupid glitch with the reporting for, like, a fucking year and a half now.
+
+So long story short, just running individual ads, the final straw was the, the like, we could tolerate the glitch because there's still ways to be able to see the data through, like, exporting the data into a sheet, which is also still a little ridiculous, but we tolerated it. But the, yeah, the fucking little advantage creative toggles, just the devil. You know? So we switched over to individual ads.
+
+Also, with Andromeda, we were under the impression we needed to launch more creatives at one time anyway, so it also plays into the best practices of that. Chris says, is there a process to continue testing creatives that did not receive reach? Yeah. So long story short, I articulated that as well, Chris.
+
+Did you understand what I said when I explained that? Yeah. I think I I got what you're saying there. What did I say?
+
+I think you're mentioning that. Like, hey. If these don't reach you don't really give a fuck about the ones that didn't get reached yet. There's winners on the board.
+
+But then, you know, as it starts to experience fatigue, then you start to make moves on those those other creatives or kinda, like, pushing them to the front. Let me know if I didn't understand that correctly. How how did I say I would do that? You broke it out into a different well, it depends on the structure.
+
+Right? So we're talking about ABO. You have that, you have that illustration. I can see it in my mind, but, essentially, there's a hey.
+
+If let's say there's interests and broad and another, look alike or something like that. Right? If two of them are okay, but one is failing, then you go ahead and dupe that one out, and then you start to structure structure it with the the creative that didn't receive reach. Yeah.
+
+So I'm just gonna turn off or pull out the creative that did get reached, which is gonna be, like, you know, one to three ads, and then I'm just gonna let all those other, like, you know, twenty one or twenty three I'm gonna leave those on. I'm a be those those are the ones I'm gonna publish with. So I'm just gonna pull out the ones that did get reached and are technically the ones that fatigue, and then I'm gonna let the ones that did get In the duped one. In the duped one, though.
+
+Right? Yep. Because we never once once it fatigues, the new one gets approved. We're turning off the original one.
+
+Got it. Cool. Alright. Sir. Alright. Cool. Does anybody else have questions on this? Is there anything that I left out that you guys feel like I should cover?
+
+Anything you guys wanna contribute that you've seen out there in the field or just any questions on this in general? Feel free to unmute yourself and fire away if you do. Drop it in the chat. Thank you, Britney.
+
+Appreciate that. Anybody? Alright. Cool. So listen. I view what I articulated to you guys as, like, a pretty straightforward approach.
+
+If you guys go out in the field and, you know, of course, you find any issues with it or you just are struggling to execute on it, make sure you make me alert to that so I can help you and, you know, hold your hand through the process. I wanna make sure you guys take action on this. Just to be clear, my advertising career, I've seen a lot of different algorithm changes. And Andromeda, I think, to be fair, was a little demonized at first, due to the effort that it requires to, like, just put out this many more creatives comparatively to what we used to be able to accomplish.
+
+And a lot of the historical things that we could get away with, we just don't really have the opportunity to get away with anymore. As an example, like, the multiple hooks on the same exact body and CTA kinda thing is just not working that well anymore. So, anyway, the efficiency's kinda been removed. But, I mean, dude, these little minority hooks being paired with random people and converting in real time, fuck so hard.
+
+Like, it's so awesome. And we've seen a reduction in our cost per result across the board and, like, the fatigue cycles are a lot longer. So the trade off has been, like, pretty equal. You know?
+
+Because we used to have to make a fewer amount of creatives at a higher frequency to overcome ad fatigue more often. Now we make a lot more creatives, but a lot less often because the fatigue cycles are a lot longer. So so far, it actually feels pretty equal now that a little bit of time has passed. And, again, we're seeing a lot of the benefits of these minority hooks.
+
+Like, again, guys, just imagine filming the most random ad where you're like, this kinda sounds like a retargeting ad. You know? Like, this doesn't even make sense to put on the front end, and it just is the ad that absolutely rips now and gets you banger deals coming through the door. It's been super cool to see, to be rather direct, and I'm a big fan of Andromeda.
+
+I've I've tried to break it down in a way that is geared towards you guys as people that I'm not trying to say, hey. Go watch this, like, like, four hour class for master Internet marketing. But if you do want extensive, you know, conversation points on what I just talked about at far greater lengths, then week three for the fifth cohort recording of the master Internet marketing class is extensive on what I just talked about. I wanna be very fair in saying what I've covered here with you is, perfect for what you specifically need to know, and I pulled out a majority of the stuff that I could just otherwise explain in much further detail here in order to make it efficient for you to be able to consume.
+
+So if you do want more extended training on this, the week three fifth cohort master Internet marketing class would be where you'd wanna go. It's inside of all your training modules. Just navigate to week three of the master Internet marketing class, and you'll see the fifth cohort recording. Watch that.
+
+Alright. Cool. Follow-up. Hey, Jerry? Yeah. Sure. What do you got? Hello? Sorry. Last quest so so I did watch your week three cohort.
+
+We you've talked about a pixeling. Can you hear me? Yeah. I can hear you. Alright.
+
+Perfect. So you talked about pixeling. I was just a little, I guess, I didn't know which way to go. You mentioned conversion API.
+
+You can you mentioned the pixeling on the website. So my situation is, you know, I I wanna be able to pixel people for, like, a six figure income based on the survey, but I also like the idea of the closer. My question is, should I do either or or maybe combine them a little bit of a both where we get those people, but then the closer based on what they think of them, They could also put them through go high level or or or, like, add them a certain way to conversion API. We just always tell you to set up both, Vlad, just like I said in that class.
+
+Don't overcomplicate it. Just set up the fucking web pixel, set up the conversion API, make sure you dedupe it. Long story short, if you're getting the right people through, you got no issues. If you're getting unqualified people to fill out your applications and they're lying and saying they're qualified, then stop using the WebPixel and just use the conversion API and fire off the people who are qualified.
+
+Does That make sense? And it doesn't yeah. I guess my concern was only be the the amount of people coming in. So as a closer, it's gonna be less people, obviously.
+
+But from what you're saying, it's dynamic anyway. So well, how are you proving it's gonna be less people? What are you talking about? So if if if we do it through the survey, there's gonna be a certain amount of people coming in.
+
+But then if the closer now gets those people, it's gonna be way less people. They're gonna be more picky with it, who they're gonna put through the conversion API. No. I think you're I think you're wildly misunderstanding what what that means.
+
+So long story short, let's just let's just the simplest way I can articulate it to you. You ready? Yeah. You have an application call funnel.
+
+Yep. People fill out the application. If you are getting people that tell the truth that they're qualified, then you can use the web pixel Mhmm. That data pack to Facebook.
+
+Okay? You with me? Yep. Yeah. Yeah. Now let's say people lie and they're not qualified, but they're saying they are.
+
+If we send those people back to the pixel, it's gonna hit the results column and go after more unqualified people who lie. Therefore, I would not wanna use the web pixel. I would wanna use the conversion API because through the conversion API, I can choose who I send back to the pixel. Does that make sense?
+
+Yeah. That makes sense. Again, so my question was, if we get to choose now, because I'm not running, you know, ten thousand dollars a day, it's gonna be less people because we're choosing them. Right?
+
+No. No. Okay. No. But It it doesn't matter. Just do it that way. Ready? Here you go.
+
+You ready? So from that specific point that you're trying to make, the pixel sees less people. Correct. That's the only thing that sees less people.
+
+The same amount of people are gonna come through. Yeah. That's what I was saying. The pixel will see less people.
+
+Is that okay? You said it's a less quantity of people for the pixel. Will it still condition just as fast? Correct.
+
+So the way you framed it, just to be clear, is you said my closer is gonna see less people. Oh, my apologies. I didn't mean that. The closer is gonna see the same amount of people.
+
+The pixel is gonna see less people, but it's gonna be the right people, which is Correct. Condition. So at the very beginning of the pixel conditioning cycle, even though I might see less people, that's still better than seeing a bunch of the wrong people. Right?
+
+Okay. That was my question. Yeah. Yeah. Yeah. I'm sorry. I I misspoke. I apologize. Oh, it's okay, bud.
+
+I'm just I'm not trying to talk to you like you're a fucking retard. You know? I'm just trying to slow down to make sure you understand. So more of the story is, yeah, your closers gonna see the same amount of peep the pixel's gonna see a little bit of the less people when you fire it off to the conversion API.
+
+That's called a delayed firing event because, again, you're gonna have however much time it takes to determine if someone's qualified or not before you fire it back. And, yeah, the more people you send back, the better. But to be clear, still only sending the right people back is still a good best practice rather than just sending a bunch of donkeys at it. You know what I mean?
+
+Yep. Perfect. Okay. I'm totally clear. Thank you, Jim. Cool. Okay, man. Alright. Sweet. Anybody else got anything?
+
+Feel free to unmute yourself and fire away. I should, a question. So we're, we're kind of, like, expanding and going after a little bit of, like, a different market segment. Uh-huh.
+
+Would you set up, like, a new pixel and new events for that new market? Yeah. So are you intending to use the same standard event for whatever that new market is? So we have, that was the that was the idea.
+
+So we have a it's, like, through. It's a qualified call. We base it off of the survey questions, send it back via the conversion API. So long story short, we have financial advisors.
+
+I was thinking about doing a different pixel. Super simple answer. Yes or no. Is it the same standard event you would optimize for in the campaign?
+
+Yes. K. Different pixel. If it's a different demographic and you're gonna use the same standard event, don't mix the two.
+
+Just use a different pixel for that use case. Got it. Cool. Makes sense. That make sense why?
+
+Yeah. Because you would basically muddy the data. It would just get confused. Yeah. Yeah. Exactly.
+
+Yeah. That's really all that's really all it is. Would it I'm just thinking in terms of, like, complexity. Would it make more sense to just use a different standard event on the same pixel, or is it the same thing you No.
+
+It's not. What you're saying is not complex at all. It's just fucking spinning up a new that's why they allow you to create more than one pixel in an account. You know?
+
+Okay. So if you wanted to use the same pixel and you wanted to use a different standard event, like, yeah, you could. But keep in mind, like, if that other standard event you're gonna pick isn't what you actually want, then just create a new pixel and use the actual standard event you want. Does that make sense?
+
+Got it. Yeah. It makes sense. So just it could just be optimized for schedule or whatever, and then we wouldn't even have to have, like, a custom event, like, qualified caller.
+
+Yeah. That's exactly right. Cool. Makes sense. Charles says, when you muddy the pixel with low quality people, make new pixel, or retrain existing either one, Charles.
+
+I mean, honestly, you you could do you could do both. There's really not like a right or wrong answer there. It can you you you can go through the recondition I I mean, to be rather direct, like, it's pretty much the same in either scenario. That's why I say it didn't really matter.
+
+If you retrain a pixel, it's pretty much the same exact process as training a new pixel. You know? So at least at least with your existing pixel, it might have, like, somewhat of an idea of who to go after. With a new pixel, the the benefit of the new pixel in that scenario is it would rely more on the messaging of your creatives and your outcome you're optimizing for rather than the pixel data.
+
+So if you believe that the pixel data on the old one is ruining your probability of reaching the right people faster, then, yeah, a new pixel could be great because it removes the pixel conditioning aspect of who it goes after, and it solely relies on the messaging and what you're optimizing for. So it can be good. One or the other, again, it's just more of like a situational thing for what you're gonna pick and how fast you wanna get through it. Alright.
+
+Cool. Any other questions, guys? Sweet. It was great talking with y'all. Again, if you got follow-up questions on this, feel free to let me know.
+
+We got our q four mastermind coming up. Looking forward to seeing everybody October eleventh and twelfth. Ping them if you guys have questions. Talk soon.

@@ -1,0 +1,33 @@
+Lesson: Search: Keyword Match Types
+Category: other
+Duration: 4.92 minutes
+
+Summary
+A 4.92-minute Digital Skill Pack lesson, Search: Keyword Match Types, a different instructor, on an older AdWords slide. Title typography: AdWords KeyWord Match Types. Columns: MATCH TYPE, SPECIAL SYMBOL, EXAMPLE KEYWORD, ADS MAY SHOW ON SEARCHES THAT, EXAMPLE SEARCHES. Broad Match, none, women's hats, includes misspellings, synonyms, related searches, and other relevant variations, example buy ladies hats. Broad Match Modifier, +keyword, +women's +hats, contain the modified term or close variations, but not synonyms, in any order, example hats for women. Phrase Match, "keyword", "women's hats", are a phrase, and close variations of that phrase, example buy women's hats. Exact Match, [keyword], [women's hats], are an exact term and close variations of that exact term, example women's hats. Footer: TryAdHawk.com, Source: Google. Broad match is the wild west and can show unrelated queries; modifier broad is his preferred way to expand without synonyms. Prefer the full 00:30 table; 03:00 crops Broad Match off the top.
+
+On screen
+- 00:30: The full four-row table, typography as quoted, instructor inset.
+- 03:00: A cropped later view, Broad Match off the top.
+
+Do
+- Know the four match types, and use modifier broad or phrase when you want related queries without the wild-west reach of plain broad.
+
+Don't
+- Do not start on plain broad if you cannot stand unrelated queries, and do not invent typography from the cropped later slide.
+
+Visual-only (not in the spoken transcript)
+- Exact title typography is AdWords KeyWord Match Types, with that capital W. Prefer 00:30.
+
+Spoken outline
+- 00:00: Match types decide which queries your ads can show for.
+- 00:20: Exact is brackets, the term and close variations. Phrase is quotes, and other words can sit around the phrase.
+- 01:20: Broad match modifier puts a plus before each word: the modified terms or close variations, but not synonyms, in any order.
+- 02:20: Plain broad has no symbol and can match synonyms. He calls it the wild west, and has seen completely unrelated queries.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)
+- 04:30 (show)

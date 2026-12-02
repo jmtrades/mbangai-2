@@ -1,0 +1,14 @@
+Live Chat
+Course Contents
+📌 Video Chapters
+👉 [00:02] – Why Live Chat Still Matters in Automation-Heavy Bots
+👉 [00:19] – Facebook’s Sneaky Integration Tests
+👉 [00:53] – Live Chat as a Tool for Discovering Real User Language
+👉 [01:44] – Creating Keywords Based on Real Messages
+👉 [02:08] – Understanding Keyword Matching Logic (Is, Contains, Begins With)
+👉 [04:09] – Building Flows That Feel Human—with Delays and Personalization
+👉 [04:23] – The Psychology of Response Timing and Wording
+👉 [06:04] – Auditing Live Chat to Catch Missed Opportunities
+👉 [06:17] – Handling Custom User Input Outside Quick Replies
+👉 [06:55] – Responsibility for User Confusion Lies with the Bot Builder
+👉 [07:53] – Clarifying Expectations with Visual and Text Cues

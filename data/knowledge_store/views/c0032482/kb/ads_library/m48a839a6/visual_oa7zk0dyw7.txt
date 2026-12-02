@@ -1,0 +1,20 @@
+Lesson: Instant Form: Privacy
+Category: ads_manager
+Duration: 0.73 minutes
+
+Summary
+Instant Form builder, Privacy section: a privacy policy, optional custom disclaimer and terms are required for compliance, with a live mobile preview.
+
+On screen
+- Advanced form 'Best Money Form Copy' (Best practice badge), Privacy section. Helper: to collect user information you must provide a company privacy-policy description, shown together with TikTok's User Privacy Policy. Fields: Company Name (Gabe Saga), Link to Privacy Policy (a /privacy URL). Custom Disclaimer toggle on, for extra statements such as marketing opt-ins and legal disclaimers. Terms and Conditions text box (demo copy about 'the bold and people willing to put in the work'). + Add Consent (users must agree before submit). Collapsed Review Screen and Customize. Save / Complete.
+- Mobile Preview (3/4): Terms and Conditions, Disclaimer, Privacy Notice ('By submitting this form, you agree to share your information with [company]… View TikTok's user Privacy Policy. View [company]'s Privacy Policy.') and Submit. Behind the modal, a forms list shows 'Best Money Form', type Instant form, status Ready.
+
+Click-by-click
+- Open the instant form > Privacy > enter Company Name and Link to Privacy Policy
+- Optionally turn on Custom Disclaimer and add Terms and Conditions / consents, then check the Mobile Preview before Save / Complete
+
+Do
+- Include the privacy policy on instant forms so the lead form stays compliant with TikTok and privacy rules
+
+Key frames
+- 00:00 (show)

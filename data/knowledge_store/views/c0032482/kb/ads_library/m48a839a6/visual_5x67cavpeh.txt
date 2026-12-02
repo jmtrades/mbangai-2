@@ -1,0 +1,24 @@
+Lesson: Pixel Dashboard: Diagnostics
+Category: ads_manager
+Duration: 0.46 minutes
+
+Summary
+TikTok Events Manager pixel Diagnostics tab for Money Group - Main Pixel, shown in a clean 'No active issues' state.
+
+On screen
+- Ads Manager > Assets. Pixel 'Money Group - Main Pixel', ID C8G24CL9481MCTU3PK70, Creation Time 2022-03-02 21:04:34, Setup Method Standard.
+- Tabs: Overview, Test Events, Diagnostics (selected), Change Log, Settings. Sub-tabs Active (selected) | Dismissed. Copy: 'Active Issues: If an issue has been detected in the past 24 hours, it will be displayed here.' Empty state: 'No active issues.'
+
+Click-by-click
+- Assets > pixel detail > Diagnostics > Active (or Dismissed) to see issues from the last 24 hours
+
+Do
+- Use Diagnostics to catch problems such as a new domain change, an invalid event name, or a missing event rule (he lists these; they are not on screen because this demo pixel is clean)
+
+Visual-only (not in the spoken transcript)
+- The demo pixel has no active issues, so the actual warning cards are not shown
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

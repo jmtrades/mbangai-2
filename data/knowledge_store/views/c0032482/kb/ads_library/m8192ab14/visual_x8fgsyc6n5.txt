@@ -1,0 +1,29 @@
+Lesson: How to Navigate This Course
+Category: other
+Duration: 1.32 minutes
+
+Summary
+A 1.32-minute Week-4 MIM lesson, How to Navigate This Course. If you already know advertising from Facebook and the basics, you do not need every video — skip the introductory ones and go to the core of how Google Ads works, then the industry extensions. If you are new, watch even the familiar terms as a refresher. How-to videos will say exactly what to do and not do, which settings to use, and come with a downloadable SOP that shows how that part of the platform looks, because the UI keeps changing. Take notes on key points so you have reminders when you set something up, instead of rewatching the course every time.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- If you already know ads, skip the intros and go to the Google Ads core and industry extensions. If you are new, watch through. Use the SOP with each how-to video, and keep notes of the key setup points.
+
+Don't
+- Do not skip the how-to and SOP if you are new, or rely on memory instead of notes when the platform has changed.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: How to use this Google Ads course: experienced advertisers can skip intros and go to the core plus industry extensions; newcomers should watch through. How-to videos include a downloadable SOP because the UI changes. Take notes so you are not rewatching every setup.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)

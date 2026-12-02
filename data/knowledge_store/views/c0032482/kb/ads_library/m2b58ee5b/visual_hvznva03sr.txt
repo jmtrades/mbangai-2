@@ -1,0 +1,35 @@
+Lesson: Trust Funnel Vs Webinars
+Category: funnels_pages
+Duration: 17.17 minutes
+
+Summary
+Trust Funnel Vs Webinars (DSP, 17.17 min). No screen frames were selected (talking-head / off-screen filter), so these notes are from captions only. A trust funnel is an opt-in into a short video training series — typically four parts, each about 8–12 minutes, sometimes up to 20, sometimes four-to-seven videos — that then goes to a phone-call application or a sales page, or both. You can build it on ClickFunnels, Webflow or Kajabi. He argues webinars are saturated (a 1–2 hour ask from a stranger, and 'everybody has a webinar') and frames this as a 'horizontal webinar': real teaching in each episode, a soft CTA at the end of every video ('schedule a call' or 'skip the line and buy online'), and the hardest CTA after the last video. Drip versus all-at-once depends on the audience: busy seven-figure owners he worked with at Burn the Ships wanted every video unlocked at once; Garrett White, targeting men with marriage or self-worth struggles, drips up to seven (many drop after video two or three, which is why every video needs a CTA); a retired baby-boomer audience with more time can be dripped to build curiosity, with email and SMS in between. Worked example: John Williams (IJI, real estate) teaching homeowners who already have equity to pull money from the house, buy rentals, and use the rent to pay the mortgage. Opt-in for the four-part series (ViewContent on the opt-in, Lead on the first video page); they get video one immediately. Each lesson page describes this video, recaps the last ('previously on…'), has comments, and previews the next (not clickable if you are dripping; clickable if all are unlocked). A form can pop mid-video to book a call. Drip on a 24-hour clock from the opt-in time, or a fixed time of day. After video four, recap emails (even if they did not watch) push the signup. Booking page (Calendly in the example; he prefers ScheduleOnce) should be loaded with testimonials, then a confirmation video that explains what happens next to lift show rate. Closers take the card on a dedicated checkout, or send that page if the prospect needs to think; he credits a freelancer who formerly designed Unlock funnels. Also run a long-form sales-page path in email (a 'success story' / retargeting squeeze, built here by Ty) because closers often do not follow up. Duplicate the checkout onto a second URL so you can attribute closer sales versus sales-page sales. He says trust funnels are not saturated yet and, in his account, are winning cheaper opt-ins, applications and sales than webinars. Comment below and post yours in the Facebook group. No keep frames.
+
+Do
+- Build a 4-part (or 4–7) short-video series instead of a 1–2 hour webinar. Teach something usable in each 8–12 minute episode and put a soft CTA (book a call or skip-the-line checkout) on every video, with the hardest ask after the last one.
+- Choose drip vs all-at-once from the audience: busy high-earners often want everything at once; a time-rich audience can be dripped on a 24-hour clock with email/SMS and a 'previously on' recap. Give video one immediately after opt-in. Fire ViewContent on the opt-in and Lead on the first video page.
+- Load the booking page with testimonials, use a confirmation video to lift show rate, and keep a sales-page path in email with a separate checkout URL so you can see whether the closer or the page closed the deal.
+
+Don't
+- Do not run a 1–2 hour webinar as the default when a short series will get watched, or withhold a CTA until the last video — many people drop after episode two or three.
+- Do not delay the first video after opt-in, or use one checkout URL for both closers and the self-serve sales page if you need to attribute who closed.
+
+Visual-only (not in the spoken transcript)
+- No screen frames were selected for this lesson; the page layouts (opt-in, lesson template, Calendly booking, confirmation, dual checkout URLs) are described in captions only.
+
+Spoken outline
+- 00:00: A trust funnel is an opt-in to a short training series, then a call or a sales page (or both). Build it on CF, Webflow or Kajabi. He says webinars are saturated and too long; this is a 'horizontal webinar' of 8–12 minute value videos.
+- 04:10: Soft CTA on every video; hardest CTA after the last. Drip vs all-at-once depends on the audience (Burn the Ships owners wanted everything at once; Garrett White drips up to seven). Email/SMS between dripped episodes.
+- 07:49: John Williams / IJI example: equity homeowners, four-part series, ViewContent then Lead, video one immediately, mid-video book-a-call popup, 24-hour drip, Calendly (he prefers ScheduleOnce), confirmation video, closer checkout plus a Ty sales-page path with a duplicate checkout URL. Post yours in the group.
+
+Key frames
+- 00:00 (do-not-show): A trust funnel is an opt-in to a short training series, then a call or a sales page (or both). Build it on CF, Webflow or Kajabi. He says webinars are saturated and too long; this is a 'horizontal webinar' of 8–12 minute value videos.
+- 03:17 (show): Soft CTA on every video; hardest CTA after the last. Drip vs all-at-once depends on the audience (Burn the Ships owners wanted everything at once; Garrett White drips up to seven). Email/SMS between dripped episodes.
+- 03:40 (show): Soft CTA on every video; hardest CTA after the last. Drip vs all-at-once depends on the audience (Burn the Ships owners wanted everything at once; Garrett White drips up to seven). Email/SMS between dripped episodes.
+- 05:12 (show): Soft CTA on every video; hardest CTA after the last. Drip vs all-at-once depends on the audience (Burn the Ships owners wanted everything at once; Garrett White drips up to seven). Email/SMS between dripped episodes.
+- 06:50 (show): John Williams / IJI example: equity homeowners, four-part series, ViewContent then Lead, video one immediately, mid-video book-a-call popup, 24-hour drip, Calendly (he prefers ScheduleOnce), confirmation video, closer checkout plus a Ty sales-page path with a duplicate checkout URL. Post yours in the group.
+- 07:49 (show): John Williams / IJI example: equity homeowners, four-part series, ViewContent then Lead, video one immediately, mid-video book-a-call popup, 24-hour drip, Calendly (he prefers ScheduleOnce), confirmation video, closer checkout plus a Ty sales-page path with a duplicate checkout URL. Post yours in the group.
+- 09:12 (show): John Williams / IJI example: equity homeowners, four-part series, ViewContent then Lead, video one immediately, mid-video book-a-call popup, 24-hour drip, Calendly (he prefers ScheduleOnce), confirmation video, closer checkout plus a Ty sales-page path with a duplicate checkout URL. Post yours in the group.
+- 11:08 (show)
+- 12:50 (show)
+- 17:03 (show)

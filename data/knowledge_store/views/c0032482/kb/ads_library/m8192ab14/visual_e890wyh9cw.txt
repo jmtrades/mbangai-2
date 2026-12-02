@@ -1,0 +1,38 @@
+Lesson: How Google Ads, GA4 and Tag Manager Work Together
+Category: ads_manager
+Duration: 2.44 minutes
+
+Summary
+How Google Ads, GA4 and Tag Manager work together. Historically it was just Google Ads + Analytics: Analytics stored the data and sent conversion triggers back, and Ads displayed those conversion actions on campaigns. Tag Manager now sits in the middle. For beginners he would first get solid on Google Ads and Tag Manager (as taught in this course), and only later go deeper into offline conversion tracking and other methods that let you trust the data enough to scale confidently. Relaxed 10s recheck recovered the handwritten relationship diagram as a live whiteboard PiP — the original 30s + talking-head filter had dropped all 5 frames.
+
+On screen
+- 00:19–00:29: white whiteboard overlay, top-left, while he writes on a desk tablet. Handwritten headers: 'G Ads' on the left and 'Analytics' on the right. Same blue-lit studio (black tee, lamp, plant, blinds, mountain print).
+- 01:24: same board updated — 'TM' written under G Ads and circled, with a line down from G Ads; a star marked next to Analytics (the later/deeper path). He holds the stylus and talks to camera.
+- 00:00 and 02:10 are talking-head only in the same studio (no board overlay); 02:10 he is writing on the tablet after the overlay is gone.
+
+Do
+- Get solid on Google Ads and Tag Manager first, then add deeper measurement (offline conversion tracking) once you can trust the data enough to scale
+
+Don't
+- Don't jump first to advanced measurement setups before the basic Ads + Tag Manager loop is working
+
+Visual-only (not in the spoken transcript)
+- Handwritten relationship diagram: 'G Ads' left, 'Analytics' right; Tag Manager appears as circled 'TM' directly under G Ads, i.e. in the middle of the Ads↔Analytics path; a star sits beside Analytics for the later/deeper work (offline conversion tracking, etc.).
+
+Spoken outline
+- 00:00: History: originally Google Ads + Analytics; Analytics stored data and fed conversion triggers back to Ads (overcomplicated).
+- 00:21: Tag Manager was created to keep tracking in one ecosystem; with Ads + Tag Manager alone you can set up full conversion tracking for most conversions — Analytics not required.
+- 00:41: Rule: always install GA4 anyway so data is captured, even if conversions are tracked via Ads + GTM.
+- 01:03: Analytics shines at high spend, many funnels and many tests: deeper data, more conversion levels, organisation, UTMs.
+- 01:24: UTM parameters = 'receipts' of where people came from (page, asset, ad) appended after the URL slug.
+- 01:46: Path: start with Google Ads + Tag Manager tracking; later add offline conversion tracking, UTM conversion tracking and GCLID capture to trust data at item level and scale confidently.
+
+Key frames
+- 00:00 (show)
+- 00:09 (show)
+- 00:19 (show)
+- 00:29 (show)
+- 00:54 (show)
+- 01:14 (show)
+- 01:24 (show)
+- 02:10 (show)

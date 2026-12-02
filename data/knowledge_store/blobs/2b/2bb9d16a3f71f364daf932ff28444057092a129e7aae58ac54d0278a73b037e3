@@ -1,0 +1,111 @@
+All right, so in the last video, we covered a CBO-based scaling strategy, campaign budget
+optimization scaling.
+In this video, we're going to cover, I think it's a lesser-known strategy, but nonetheless,
+this deals with ad set level optimization, so we're going to optimize our budgets for
+the day on the ad set level.
+We're not going to use CBO for this one, but we're going to do some micro-bidding, okay?
+So what I want you to understand about this specific strategy, it is going to scale quite
+well horizontally, which we'll cover in a little bit in the video once we get there.
+But the logic of it is that we're going to optimize the campaign for conversions.
+Let's say that we're optimizing it for purchase, okay?
+And I'm going to go after whatever audience I think is most probable to convert.
+My daily budget, though, is going to be set for only $3.
+I've also tested this at $1.50 a day, and I found that it works quite well there.
+But let's use the example that it's $3, okay?
+I can have dynamic creative set up, I can have two to eight individual ad set up if I want
+to.
+It doesn't really matter from that perspective.
+And let's use the example that I'm going to target the US and Canada, and you can target
+wherever you want.
+It doesn't necessarily matter.
+Let's use the example, I'm going to use this here, look Hait like audience, one from the
+US and one from Canada, just as examples, okay?
+So what I'm going to do, after I've got my targeting complete, after I have my ad selected
+or my ads created, and I've got my campaigns published, I'm going to go back and duplicate
+the ad set a total of 99 times, I want 99 total individual ad sets, okay?
+So let's use the example, I select my ad, you know, I've officially got it published,
+and I'm going back to my campaign level.
+All I'm going to do is I'm going to take my ad setWER and I'm going to duplicate it 99
+times.
+So I'm going to end up with a campaign with 99 total ad sets in it, and each one is optimized
+for $3, in other instances you can also test into $1.50 in it.
+The logic of doing this is that Facebook is disclosed to us as advertisers, that those
+initial impressions that we get on our ads are optimized to go after the people who are
+literally the most probable to convert based on our objectives that we're optimizing our
+campaigns for.
+So if I'm optimizing a campaign for purchase, and I have this look like audience set up
+with 2.4 million people in it as Leilan, out of each one of these individual ad sets, they
+are going to go after the people who are most probable to convert, that are most probable
+to purchase.
+Now with this type of campaign and this many ad sets, just to be clear, you can automate
+this quite easily with automated rules, but I would initially encourage you to do it manually
+so you can get a feel for how it works and then automated rules from there.
+What you're going to want to do is you're going to want to be mindful of every couple
+hours, usually every 2 to 3 hours I like to go in, and I like to cut a majority, meaning
+more than half of the ad sets that it's still not going to purchase, after about 2 to 3
+hours from the campaign launch you can see some reach start getting distributed on the
+ad sets themselves.
+You're going to go in and you're going to cut more than 50 of them.
+So after it gets to a certain level of reach, still you can get any purchases, just going
+and cut more than half.
+So you're going to be left roughly 49 to 48 different ad sets, you can cut more than
+that if you wanted to.
+A few of them should have already gotten some purchases, because keep in mind, they're going
+after the people who resilkok will convert first.
+So what's going to end up happening is, on a day-to-day basis, you might end up going
+in every 2 to 3 hours if you launch it in the morning or you launch it at midnight, you wake
+up and you check it first thing, what you're going to see is that a few of these ad sets
+will have gotten purchases and they'll be really low cost per purchase, like literally
+a dollar or two.
+And accumitively, meaning after you looked at all 99 of them, your cost per purchase, your
+return on ad spend, should be significantly higher than if you just had a singular ad set
+by itself optimized for all of that daily budget just inside of one ad set.
+So what you can do to scale these throughout the day is you can go from $3 up to $20, you
+can go from $20 up to $50, and then at the end of each day, you go back and you reset
+all 99 of your ad sets to $3 and you turn them all back on and you start to test it again
+at midnight.
+So this is a very consistent way to get really profitable sales, it's a really consistent
+way to go after one specific audience quite aggressively to get in front of the people
+who are most probably most convert for really cheap and to get really cheap cost per purchase
+is your return on ad spend should be through the roof in this method and the coolest part
+about it, in my opinion, for what I like is just the fact that you reset it all at midnight
+and you get to start again from the beginning.
+So I mentioned at the beginning of this video that it's a great strategy to scale horizontally
+as well, meaning in this scenario, I'm targeting a specific set of look like audiences.
+So let's say I have five different look like audiences that I want to go after.
+Well, what am I going to do?
+I'm going to duplicate the campaign that has my 99 different ad sets in it and I'm just
+simply going to change what audiences I'm targeting in those ad sets to a new audience, it might
+be a new look alike, you know.
+And all I'm doing when I try this, when I scale horizontally is I'm just enabling the same
+strategy of 99 different ad sets optimized for $3 a day, the same ads just optimized for
+a different audience.
+And so I can do that for however many different audiences that I have to test.
+So you might end up with, let's say, five different campaigns, each one with 99 different
+ad sets in it and you're going to have one audience tested in each one of these campaigns
+throughout your 99 ad sets.
+So it's a really great strategy to scale horizontally.
+So rather than starting off the daily budget at $6 the next day or, you know, at $20 the
+next day, that would go against the micro bidding.
+What you're going to do instead is scale horizontally.
+So you're just going to attempt to add more audiences when you want to scale the strategy
+up and get more customers each day.
+And you're going to still use the micro ad sets.
+You're still going to use the $3 a day in order to get your results.
+Try this out.
+It works wonders.
+And depending on what products you have or what you optimize your campaigns for, it might
+be applicableormons.
+But I always encourage this is a test.
+It's really cool.
+It's really great on your return on ad spend.
+You're going to get customers for really cheap.
+And you just want to make sure that you're monitoring it throughout the day.
+So every two to three hours or so is going to be account, check it, cut the purge.
+You can let the winners ride or you can scale the winners up a little bit and then see
+how it works for you.
+And just remember at the end, make sure that you reset everything back to what you started
+at at $3 a day or $1.50 days in an example and make sure that you turn all of them back
+on.
+That way, it's a day by day test.
+And when you want to scale, scale horizontally and I'll see you guys in the next video.

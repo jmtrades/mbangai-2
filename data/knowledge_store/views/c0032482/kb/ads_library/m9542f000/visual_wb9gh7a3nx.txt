@@ -1,0 +1,35 @@
+Lesson: Week 1 Live Class Recording - 6th Cohort
+Category: other
+Duration: 184.65 minutes
+
+Summary
+Week 1 live open for the sixth cohort: the seven-week map is recapped (week 4 is now AI marketing best practices; week 7 is sales, because marketing without sales skill leaves revenue on the table), then the class is a metrics and decision-making workshop. A handwritten board walks ROAS and cost-per-booked-call down through CPM, LCTR, opt-in, webinar show, retention-to-pitch, booking, call-show, close rate, and AOV, with example percentages filled in so you can see which lever is actually off. A call-funnel financial model is worked in the open. Later segments cover an Email Matrix SOP, why a high-friction opt-in before a pitch often fails with a wealthy buyer, awareness (completely unaware), and how you choose a path (call funnel versus one-to-many) from the education the buyer still needs.
+
+On screen
+- Opening MASTER INTERNET MARKETING title. A WEEK 4 IS AI MARKETING BEST PRACTICES board, then a WEEK 7 IS OUR FINAL WEEK / sales-skills board. A handwritten ROAS and COPBC (cost per booked call) pad listing CPM, LCTR, show rate, close rate, AOV, hook/play/open rates, engagement, frequency, impressions, and clicks. A process chain: CPM to LCTR to opt-in rate, then webinar show to retention to pitch to booking rate to call show to close rate to AOV, ending in COPBC + ROAS; later frames fill example numbers (including a CPM, percentages down the chain, a $5,000 AOV, and a 2.1x ROAS). A call-funnel model table with total calls, show percentages, a $3,000 per-sale example, and a CPA figure. A Google Doc, The Email Matrix SOP – Get More Revenue From Email. A typography fragment about rich people and giving information before a pitch. A brief nearly-black frame, an Apple Music sidebar, a phone-in-hand mid-shot, a COMPLETELY UNAWARE board, a shark-logo wide shot, a pinball-room cutaway, a completed-the-week-1-live-class congratulations board (several takes), a nearly-blank web page of a writing-grader tool, and a landscape close-shot.
+
+Do
+- Map the full metric chain from CPM through close rate and AOV so you can tell which step is actually broken, and compare each number to a stated should-be range before you scale. Work a call-funnel model in writing (calls, show, close, average order, cost per acquisition) instead of guessing at ROAS. Match the ask to the buyer: a heavy opt-in before the pitch is often the wrong first step for a wealthy or low-intent visitor, and a completely unaware audience needs a different path than an in-market one. Keep the email follow-up as a written SOP, not an ad-hoc sequence.
+
+Don't
+- Don't scale a 2.1x sketch, a $5,000 AOV, or a $3,000-per-sale model as if they were your results or a guarantee. Don't front-load a high-friction opt-in on an audience that will leave before they hear the pitch. Don't ignore a broken show rate or close rate and try to fix it only with more spend. Don't republish the title-card branding, and don't present any lead-form test as a promised booking or close rate.
+
+Visual-only (not in the spoken transcript)
+- Every CPM, rate, AOV, ROAS, per-sale, and CPA number on the pads and in the financial model is a teaching sketch, not an account export or a promised return. Do not republish MASTER INTERNET MARKETING / shark title-card branding as product chrome. The music-app screen, pinball room, and presenter close-ups are incidental. Do not treat any spoken test of a lead form (show-rate drops, booking rates) as a universal benchmark.
+
+Spoken outline
+- 00:00 welcome to the sixth cohort; 01:13 week four is now AI marketing best practices, not Google Ads; 02:37 week seven is sales, because marketing skill alone does not collect the revenue; 41:02 ROAS and cost-per-booked-call at the top of the metric map; 42:53 the chain from CPM and LCTR through webinar and call rates to AOV; 46:40-54:58 example numbers filled in so you can see which lever is off, including a 2.1x ROAS sketch; 61:12 live call-funnel financial model; 94:00 Email Matrix SOP; 98:22 rich buyers often will not give information before they have heard the pitch; 109:50 a lead-form test and the show-rate tradeoff (teaching example only); 111:52 completely unaware audiences; 143:55 an aquifer metaphor for not extracting demand faster than it replenishes; 150:56 creative format and page speed as CPM inputs; 157:24 a writing-grader sidebar; 165:50 pick the path (call funnel versus one-to-many) from the education the buyer still needs, then close.
+
+Key frames
+- 00:00 (do-not-show)
+- 01:13 (do-not-show)
+- 02:37 (do-not-show)
+- 41:02 (do-not-show)
+- 42:53 (do-not-show)
+- 46:40 (do-not-show)
+- 52:07 (do-not-show)
+- 52:37 (do-not-show)
+- 54:58 (do-not-show)
+- 61:12 (do-not-show)
+- 94:00 (do-not-show)
+- 98:22 (do-not-show)

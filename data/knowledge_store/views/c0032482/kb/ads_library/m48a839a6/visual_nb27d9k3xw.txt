@@ -1,0 +1,18 @@
+Lesson: Improving AIDA
+Category: ads_manager
+Duration: 0.89 minutes
+
+Summary
+Improving AIDA: judge AdToks against your own baselines, not external benchmarks you cannot control. Use AIDA to raise attention, interest, average watch time and desire/CTAs — optimize the viewer experience, not only ROAS.
+
+On screen
+- Talking-head lesson only; no slides or Ads Manager UI in the selected frame.
+
+Do
+- Compete with your own prior AIDA metrics (attention, interest, average watch time, CTA desire) instead of chasing industry benchmarks
+
+Don't
+- Don't treat ROAS as the only score — Haynes says focus on the user experience the framework describes, not just the byproduct
+
+Key frames
+- 00:00 (show)

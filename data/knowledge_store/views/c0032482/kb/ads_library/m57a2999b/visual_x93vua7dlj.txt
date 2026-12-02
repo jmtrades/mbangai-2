@@ -1,0 +1,40 @@
+Lesson: Elements - Text Elements
+Category: other
+Duration: 15.51 minutes
+
+Summary
+A 15.51-minute Master Internet Marketing lesson, Elements - Text Elements, with a MASTER INTERNET MARKETING bug. ClickFunnels typography for text, including an H heading control, a delete-element dialog, then a sample headline, $600 Billion Dollars Was Spent In 2015 On Advertising Online... It's Gone Up 2X Since, That's An Opportunity, and a later For This Example Headline block with Benefit, Feature and Icon lines. Keep 10:40 and 15:12.
+
+On screen
+- 00:00: A sparse editor with the text palette typography, H and A.
+- 02:46: A delete-element dialog typography.
+- 08:58 and 12:58: Angled monitor shots, typography hard to read.
+- 10:40: The $600 billion headline typography.
+- 15:12: For This Example Headline typography, Benefit, Feature and Icon.
+
+Do
+- Set ClickFunnels text as a real headline, and use structured Benefit, Feature and Icon lines rather than leaving placeholder copy.
+
+Don't
+- Do not invent typography from the angled monitor shots, and do not leave example Benefit and Feature lines unpublished as-is if they are placeholders.
+
+Visual-only (not in the spoken transcript)
+- MASTER INTERNET MARKETING bug. Prefer 10:40 and 15:12. Do not copy the editor URL.
+
+Spoken outline
+- 00:00: Text elements in the ClickFunnels builder, starting from the heading and typography controls in the palette.
+- 10:40: A sample headline typography about $600 billion spent on advertising online in 2015, gone up 2x, framed as an opportunity, then a Benefit, Feature and Icon example block.
+
+Key frames
+- 00:00 (show)
+- 00:08 (show)
+- 00:47 (show)
+- 00:58 (show)
+- 01:04 (show)
+- 02:00 (show)
+- 02:09 (show)
+- 02:46 (show)
+- 08:58 (show)
+- 10:40 (show)
+- 12:58 (show)
+- 15:12 (show)

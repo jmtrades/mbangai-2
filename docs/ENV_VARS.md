@@ -196,6 +196,8 @@ How to read the tables:
 | Variable | Default | Purpose |
 |---|---|---|
 | `OPERATOR_KB_DIR` | `<data>/kb` | Ingestion write side of the extended knowledge base. Set explicitly, it is also read as-is instead of the store's view. |
+| `OPERATOR_HAYNES_PACKS` | `/workspace/haynes-course-packs/packs` | Packed Haynes lessons read by `operator_ai/ingest_haynes.py` (`scripts/ingest_haynes.sh`) for the `ads_packs` corpus. Read-only. |
+| `OPERATOR_HAYNES_QUEUE` | `/workspace/course-visual/queue.tsv` | Pack queue (`queue.tsv`) `ingest_haynes.py` reads to find recorded packs. Read-only. |
 | `OPERATOR_KB_THIRD_PARTY_PUBLIC` | `1` | `0` switches third-party public material (licence pending) off. |
 | `OPERATOR_TRANSCRIPTS` | the store view's `course/transcripts` | Course transcripts directory (read-only). |
 | `OPERATOR_SOPS` | the store view's `sops` | SOP directory (read-only). |

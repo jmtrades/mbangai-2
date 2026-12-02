@@ -1,0 +1,39 @@
+Lesson: Search: Quick ROI Boosting Wins
+Category: other
+Duration: 8.48 minutes
+
+Summary
+An 8.48-minute DSP lesson, Search: Quick ROI Boosting Wins, almost certainly Josiah again, on quick wins when taking over a search account that is already spending. First: expand branded terms, not just the core name. Pad typography uses a Bob’s Dogs example: Bobsdogs, Bob dogs, www bobsdogs com, a messy https line, misspellings such as bobs doo and bobs dgs, plus a misspelled domain line, then dog training in quotes, impression share report, and 50%, 20%, 10%. Brand terms are the highest ROAS keywords; include www, .com, https and misspellings. Second: on already-converting terms, open the impression-share report; if you only have 50%, 20% or 10% share, raise quality, build a dedicated landing page, or split match types. Also use careful CPA rules to pause or negate keywords that spend with no conversions, and check Search Partners, which in one account wasted $60,000 over six months. Keep 05:02.
+
+On screen
+- 00:40: Almost blank pad, marker in frame.
+- 02:12 and 03:12: Branded-term list being written.
+- 05:02: Finished pad, branded variants, dog training, and impression-share percentages.
+
+Do
+- Maximise brand coverage including misspellings and URL variants, then close impression-share gaps on already-converting keywords, and audit Search Partners.
+
+Don't
+- Do not leave a brand campaign on only the core name, and do not set pause rules so loosely that they cut winning terms.
+
+Visual-only (not in the spoken transcript)
+- Handwritten URLs are messy; quote the clear brand variants and do not invent a clean domain from the misspelled last line.
+
+Spoken outline
+- 00:00: Quick wins in an account that is already spending. First, expand branded keywords, the highest-ROAS terms, including www, .com, https and misspellings, not just the core name.
+- 03:08: On a converting term such as dog training, check impression share. 50%, 20% or 10% means most searches are missed. Raise quality, build a landing page, or break out match types.
+- 06:55: Careful CPA rules can pause or negate keywords that spend with no conversions. Also split out Search Partners; one account wasted $60,000 over six months there.
+
+Key frames
+- 00:00 (show)
+- 00:40 (show)
+- 01:12 (show)
+- 01:42 (show)
+- 02:12 (show)
+- 02:53 (show)
+- 03:12 (show)
+- 03:42 (show)
+- 04:12 (show)
+- 05:02 (show)
+- 05:42 (show)
+- 07:42 (show)

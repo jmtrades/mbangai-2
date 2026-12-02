@@ -1,0 +1,41 @@
+Lesson: Shopping: More Important Tips
+Category: other
+Duration: 5.6 minutes
+
+Summary
+A 5.60-minute Digital Skill Pack lesson, Shopping: More Important Tips. Desk pad at 02:27: Branded Campaign → Negative Everything But brand terms.; → SMART CAMPAIGNS; → More impression share, low budget or low ad rank; → Feed Optimization → Keyword in title / - SEO title full of KW's; → Solid SEO optimized product description; → Run Both SEARCH & SHOPPING, as written. 00:05 is unfinished with a hand in the way; 03:31 adds a short arrow annotation beside impression share that is not clearly readable, so prefer 02:27. Speech is messy in places (MCO / Schadt / roast). Clearer points: in branded campaigns, negative out everything except brand terms and set priority high. Google’s stated minimum is about 30 conversions a month before Smart Shopping can optimise; he would wait for at least 100. Smart Shopping can show large gains but cannibalises display and other shopping, then hits a ceiling where ROAS falls off (he mentions daily spend in the roughly $1,000 / $1,500 / $1,700 range — messy, so do not treat those as exact). Raise impression share by budget or ad rank / quality score, including feed titles. Put keywords in the SEO / merchant title that the feed reads, while the public title stays clean, plus a solid SEO product description and LSI / secondary keywords. Run search and shopping together to take more real estate. If you do not have a huge number of SKUs, he likes single-product ad groups named after the product, excluding everything else.
+
+On screen
+- 00:05: Pad still being written, hand covering the lower lines.
+- 02:27: Finished list, typography as quoted.
+- 03:31: The same list plus a short arrow annotation beside impression share.
+
+Do
+- Negative out non-brand terms on branded campaigns, optimise the shopping feed title and description, run search and shopping together, and treat Smart Shopping as something that can cannibalise other campaigns and hit a ROAS ceiling.
+
+Don't
+- Do not treat Google’s 30-conversion minimum as enough if you want more data, and do not invent the daily-spend figures from the messy extract.
+
+Visual-only (not in the spoken transcript)
+- Exact typography includes SMART CAMPAIGNS, KW's and Run Both SEARCH & SHOPPING, as written. Prefer 02:27. Do not invent the 03:31 annotation.
+
+Spoken outline
+- 00:00: On branded campaigns, negative out everything except brand terms and set priority high, separate from non-brand.
+- 00:40: Google’s stated minimum is about 30 conversions a month before Smart Shopping can optimise; he would wait for at least 100. It can show large gains but cannibalises other campaigns and can hit a ROAS ceiling as spend rises.
+- 02:20: Low impression share is usually low budget or low ad rank. Improve quality score, including the feed title.
+- 03:00: Put keywords in the SEO / merchant title the feed reads, keep the public title clean, and write a solid SEO product description with secondary keywords.
+- 04:20: Run search and shopping together. If you do not have a huge number of SKUs, he likes single-product ad groups named after the product, excluding everything else.
+
+Key frames
+- 00:00 (show)
+- 00:05 (show)
+- 00:17 (show)
+- 01:17 (show)
+- 01:47 (show)
+- 02:27 (show)
+- 02:52 (show)
+- 03:22 (show)
+- 03:31 (show)
+- 04:00 (show)
+- 05:00 (show)
+- 05:31 (show)

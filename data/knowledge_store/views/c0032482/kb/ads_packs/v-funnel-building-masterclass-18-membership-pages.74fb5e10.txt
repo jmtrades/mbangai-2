@@ -1,0 +1,143 @@
+You officially signed somebody up for some kind of information product and you're an
+agent so you want to educate the different people that sign up as clients and you
+know you're kind of answering the same questions again and again and again and
+again and you need to scale as an agency. Well systems save lives. An example of
+that could be a member access page where you send your clients the login because
+that's where an access page is literally just a login and a password where they
+go to login once again or whatever membership that they have acquired do
+you whether it be a free membership or given them a preview of something that
+you created in here or whether it be a foreign membership that you're giving them
+access to a paid subscription of some kind on a month basis or you know you
+get the idea. Big disclaimer I personally use Kijabi which is a
+membership platform in order to upload all of my content and all the videos
+it's actually where you're watching this right now. E-mail, password, protected
+database, I'm able to e-mail out and in and I'm also able to have a lot more
+customization for my specific needs of my staff's needs for how we create things
+so just just claim it there but this is still incredible as far as how it's
+built what you can do with it and the templates that are provided. So let's
+create a member access point as                 to start this being lapt that where we have a
+place where people can log in. If you don't have a video at the top you can for
+page loads, feed how you would and that would be very simple. Go to the Simple
+Membership page, add a logo to the top, simply put, add it in you know what they're
+logging into, give them some direction. You can do this for all of the different
+membership sites. Clickphones will make them separate, will not make them one URL
+so this is where they will create it and then when you click on edit settings
+here it also shows what happens if they already have an account. So if they are
+logged in what does that look like when they click on login because as soon as they
+click this the page itself is just gonna refresh and then it's gonna it's gonna
+have whatever you've typed out here or whatever's already pre-configured to be
+typed out so they can log in by the way. So make sure you change the general stuff
+SEO setting, save it up and then the URL that you have here for whatever domain
+you've integrated into this specific funnel and we'll go over that in another
+section that we guys have the settings once again all universal including all the
+stuff that you're gonna see up here into the account tab we cover and that's
+after you go through the pages once again right before we go through the
+funnel stream. Right here at this particular step the member access point
+whatever your domain is when you go to the members area okay this is gonna be a
+little different the same thing with affiliate pages you can see there's a few
+different URL placements and it's gonna be a little it's gonna be built a little
+different as far as how you're about to see the structure 529 compared to a few
+of the different things that you've already gone through. Now if I want to go
+and I want to preview some of these to get an idea of you know the sections if you
+will for how these things are structured it looks like the sections of
+whatever's in my content is gonna be on the left of these ones and it looks like
+the lessons themselves in the videos of each one of those lessons when clicked
+are gonna show on the right hand side it looks like for this specific preview that
+it includes some images showing whoever the course instructor is and it would be
+the same general type of layout that could also be a mini course this has some
+text link on the left hand side as you can see in the preview maybe I want to
+have one of these options selected over the other ones where I'm just gonna go and
+click on one of the simpler ones for the black design specifically and as I
+go in here now look at the difference okay look at the login URL this is where
+people are gonna go after I have my member access page set up okay so whatever
+domain I've integrated into this account this is what you are going to edit when
+you are changing the domain in the URL for this specific step this is where you
+send people to after they purchase the product need to log in on this is where
+they can sign up for a membership if they have a valid purchase and you're able to
+validate that through the system this is also just where you can send people to
+sign up if you'd like to now edit the member design obviously justSHARE this
+button here inerto to go into the template itself if we'll get a visual for a
+really fast and you guys can see what we're populating in with these other
+settings here but it's very important to understand the functionality for how you
+lay this out you can see here this is an example of one of the lessons and how
+it's gonna show up this is an example of the lesson categories so there's two
+different buttons that you see on the last page when we're right before the
+editor and those two buttons work for you in a lesson section which is what we
+show up here is a category and then the lessons that we assigned that lesson
+section would show up when that section is clicked here in a list and so if we
+go in and we edit the details up here for the nav we can also dictate where they
+go maybe we maybe we add a community button up here maybe the support button
+takes them over to you know our resources page and also notice that
+editor changes the style of it if you notice that is no longer at the top it's
+actually going down the right hand side which means that you're in the classic
+editor whenashington inside of the ClickFunnels template that are here for
+members areas long story short guys this is the two buttons that I was talking
+about when it comes to adding a new lesson section and adding a new lesson
+check this out if I add a new lesson section that means like a category so
+let's say I'm training people on how to create social media content when I add a
+new lesson section I'm going to name it maybe creating content okay and then
+underneath this specific lesson section let's say that they have to have access
+to whatever product from all the different funnels ClickFunnels obviously
+since I'm building a membership site this is the validation system is ClickFunnels
+itself like your central hub to do everything and validate everything
+without having to do all the development of API calls and validating
+against servers and databases and all that fun stuff developers you said you
+back in the day long story short guys here it is in a nutshell you can name
+whatever lesson category you would like and then whatever products you have
+throughout all the different funnels in your account that you have set up you can
+select those different products to then say they have to have those specific
+products in order to get access to this specific lesson category now you can
+add a new lesson and then you can assign it to whichever one of the lesson
+categories that you have so underneath those lesson sections here that are
+also known as categories when you're editing it I would assign it to that and
+then I would name it hiring the dream team or doing it alone you know that might
+be the first video lesson that I have underneath that content section now when
+you see this underneath the page template area you can always click on the
+question mark if you don't know what you're doing this specific step is referring
+to this editor right here the little words but you can see back here you can
+actually edit the specific setting for the page for what it looks like when
+they're on that one specific video versus all the other videos and then you
+can drip it out so let's say that you have ten different videos and you want them
+to watch one per day right here you can actually delay it out by spacing the
+amount of days that you want in between the video lessons themselves so pretty
+effective if you want to do it that way and then you can always click on the open
+editor button for that specific category and for the lesson and you're able to
+edit the images you're able to edit whatever style that you'd like for this
+doesn't have to stay like this and keep in mind this is the classic editor here
+that you're seeing so make sure that you press save and also make sure that you
+guys are going in and adding the elements by hovering over it and making sure
+you're looking through this it's a little different it's like I once again don't
+be don't be confused by this one's the instance the classic editor get
+comfortable with it's how it used to be close it out once you've done editing
+everything and make sure that you guys add lesson sections okay confused you can't
+upload a file to that because you have to add a new lesson and then assign it to
+a lesson section and then categorize all the lessons you want to that specific
+section and that's where you upload the file types is on the lesson level make
+sure that you go through each specific step to edit the specific category and
+then the lesson for how it looks in editor and then look at the overall page
+make sure that you do everything done here make you have a member access page
+clear the phone is actually showing the bottom right corner if you only create a
+member's area that you're missing the members access page and the functionality
+won't be there keep in mind you got to have both of these in order for these
+assets to work you can actively monitor members and you can see all the different
+usage that they have and you do have a few different setting options and
+alternatives here underneath the publishing tab beyond which you normally
+have underneath your settings so I would like you guys to be able to explore this
+but this isn't for everybody it's not necessary for everybody to create it's
+just important to understand and if you do ever stumble into this area it is
+built a little differently than what you're used to and there's several
+different editing layers there's a main editing layer there's a category or
+what's known as the lesson section level of editing and then there's also the
+editor for this specific lesson that goes underneath the lesson section of
+lesson category all of that being said great tool make sure you have the members
+access page or system for login which covers creating the account and it covers
+logging into the account so you can you can use that URL once again in your
+different emails you can also grab that URL on the members area section because
+you have the normal URL you have the login URL and you also have the secret
+URL I hope this helps you guys create some membership pages we're going to jump
+over now to the affiliate pages and then we're going to wrap it up with some of
+the other kind of miscellaneous stuff and special pages and then we're going to
+jump on over into how all these different pages tie together and wrap
+into what's called a funnel which is a sequential series of steps with
+actions in between them that create a funnel so without further delays in the
+personal button let's learn about some affiliates

@@ -1,0 +1,27 @@
+Lesson: Negative Keywords
+Category: other
+Duration: 1.21 minutes
+
+Summary
+A 1.21-minute Week-4 MIM lesson on negative keywords: the inverse of keyword targeting, so you can stop Google showing you on junk terms that look related but do not convert. Add them to the campaign or a negative-keyword list, and you can still use match types. Broad if you never want to show for that term or its variations; phrase if it sits close to a converting term; exact if you want to be very careful. Be careful: a negative can interfere with a working keyword and impressions can drop. Add them tightly enough that they only cut waste, not the terms you actually want.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Add non-converting junk terms as negatives, scaling the match type with how sure you are you never want that term, and check that impressions on your real keywords do not drop.
+
+Don't
+- Do not add broad negatives that collide with converting keywords, then wonder why impressions fell.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Negative keywords are inverse targeting for junk terms that do not convert. Use broad, phrase or exact depending on how close the term is to a winner. Watch for interference and wasted spend on terms that will not convert.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)

@@ -1,0 +1,33 @@
+Lesson: From Reactive to Predictive When the Business Tells You First
+Category: other
+Duration: 2.31 minutes
+
+Summary
+A 2.31-minute Data-Driven CEO Mini Course lesson, From Reactive to Predictive: When the Business Tells You First, from a different instructor (a presenter inset on the slides). The dashboard is not something you open when something is already wrong; it is the first thing you check every day, your daily operating system, and it should take ten minutes or less. If it takes longer and you still cannot see where to focus, that is a system failure, not a workload problem. Goal: orientation and pattern recognition, movement not perfection, so you catch KPI drift and revenue risk before a crash, tell the team what to fix, and coach the right rep without micromanaging. Firefighting is a visibility problem. Slides: From Reactive to Predictive: When the Business Tells You First; The New Operating System / The dashboard becomes your daily OS; From Firefighting → Leading with Direction.
+
+On screen
+- 00:00: Title slide From Reactive to Predictive: When the Business Tells You First, presenter inset.
+- 00:20: The New Operating System. The dashboard becomes your daily OS. Photo of a meeting around laptops.
+- 00:29: From Firefighting, blue down-arrow, Leading with Direction.
+
+Do
+- Make a ten-minute-or-less daily dashboard review your operating system, look for movement and early KPI drift, and direct the day's conversations from that, rather than waiting to be told something broke.
+
+Don't
+- Do not treat the dashboard as an emergency-only report, or spend so long in the numbers that you still cannot see the day's priority.
+
+Visual-only (not in the spoken transcript)
+- Exact title typography, including the colon and When the Business Tells You First as a subtitle. Daily OS and From Firefighting / Leading with Direction as written.
+
+Spoken outline
+- 00:00: From firefighting to predictive: the dashboard is the daily OS, first check, ten minutes or less. Orientation and pattern recognition, not deep analysis, so you catch drift and lead with direction before the crash.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:29 (show)
+- 00:39 (show)
+- 01:09 (show)
+- 01:13 (show)
+- 01:33 (show)
+- 01:53 (show)

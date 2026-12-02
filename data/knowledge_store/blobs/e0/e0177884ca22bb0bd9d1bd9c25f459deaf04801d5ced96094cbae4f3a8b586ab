@@ -1,0 +1,352 @@
+Wipe these things out what we're going to cover in this particular section media what that means photos
+Media image pop-ups videos video pop-ups
+We're going to be able to cover some of the different elements within this category. So if you go to add a new element
+Audio player as well. I'm not hard for you. So clearly I've really been on
+Few if you know on some of the VAK comment below show us some love
+No, I'm not.
+All right, check this out.
+You go into the media section which is right below text, you click on Add in the Element,
+you can do image.
+Go ahead and click on that.
+I'm also going to add in right below that the image pop up right below that.
+I'm going to add in the video that we can just go through these sections together.
+We can see what each one looks like.
+And then also I'm going to go to the video pop up here.
+I'm going to go to the last one for audio player.
+Now I have my five different element types underneath the media section here.
+Okay, so when they just plop right down, this is what they look like.
+The demo, all this stuff is obviously just a placeholder.
+So when you click on this, the way that you edit it, right away, top margin,
+keep in mind just getting a little bit of space on top, bottom of it.
+The image is editable right here.
+I've also found if you're hosting these images elsewhere, it's a pro tip, okay?
+If you're hosting these images elsewhere and own server, for example,
+example, where you are, for example, in CloudFlare running
+minified JavaScript, you're minifying CSS, and you're
+minifying images, and you're delivering your images over
+Web iOS or Web IPOS, and you have these opportunities in
+CloudFlare, which I'm going to show you guys in the media
+section here, some different ways that you guys can
+optimize your page to be a little faster.
+Because when you guys add in different images, especially when you host different videos on some places, like Vimeo
+or YouTube, you'd sometimes be a little heavy.
+Sometimes you might want to purposely lower the quality for the specific embed type that you use for a Vimeo video,
+for example.
+I'm going to show you what I'm talking about. So this is some of the settings that you guys can recreate for yourselves
+inside CloudFlare.
+There's actually going to be a tutorial video inside of this very training, not this specific
+video, but towards the end and the advanced settings.
+I'm going to show you guys exactly how to go in here and speed up some of these settings
+through page rules and the Cloudflow recommends that I've seen success with some of these
+different things and what they mean in greater detail the moment over here.
+If you just want to quickly recreate this, you already know what I'm talking about.
+You YORK can auto-minify JavaScript CSS, HTML, you can polish the page, which just means
+It delivers the page as somebody's scrolling down it and you can do web key, which is what that is with a lossy
+setting.
+You can also understand what all of these are, just by clicking Help and then quickly going through and reading
+on what technical detail.
+If you have a server, you can install this thing called Railgun.
+Some of these things are on the paid business setting.
+It's about $200 a month.
+It's a specific website in order to do some of these functionality settings that you guys have seen.
+You can just have a lot.
+Anyway, long story short, back over to click models.
+I don't know what you can do in the answer you get here.
+Let's simplify this one more time.
+If you are hosting images, you can place the URL here.
+If you're not, you can click right here, and it's going to take you to this giant thing
+that opens up that either has all of the current images that you've already uploaded.
+Maybe you have, maybe it's a brand new account.
+You can quickly upload a big file, a big batch of them.
+So let's say you have a big set of files on your computer.
+You can select them and just drag them all over right here to the top to let them go
+Sit back for a second depending on how large these files are, but hear me out real quick. Okay. Well, once you guys
+You have a go to Google type in PNG compressor and you guys need to be able to compress your PNGs
+Okay, so all these different photos
+You're gonna get from graphic designers to the outsourced work to you from your graphics team internally
+These graphic designers I've hired over the last few years
+you seem to forget to optimize every single image for it and prepping the G size.
+You can export it from Photoshop absolutely for a rendered type for web effect, okay?
+Run this thing to the tiny key and gene identifier as well because it still significantly shrinks
+the file size.
+It can also go to a Google website speed tester and you can run your URL through the testing
+that Google has developed for you to see how fast your website is,
+and it will give you actionable data points that you can use right away inside of your hosting settings.
+Like in CloudFlare, for example, to have different page rules set up to make it go faster.
+But one of the number one things that's going to get returned to you,
+especially on the ClickFunnels page, it can be very image heavy,
+especially for the different pages that you're going to see me going over,
+for what we've built internally and what got us into one of the top 30 ClickFun designers in the world
+was following these actionable points and compressing our PNGs.
+So there's a number one recommended tip by Russell as well.
+Just go Google PNG in that fire.
+Hey, go like PNGs.
+Just do a drag and drop.
+Upload it in here.
+I have no association with these companies I'm showing you right now.
+I'm just going to give you some ideas for you to go Google.
+And all these, all you just do it for free.
+So you can upload a massive just shot into Grant Cardo popping up.
+As he knows about omnipresence.
+Okay.
+So long story short, you just simply upload all your file types.
+And I mean, you upload any, you're going
+to get back a compressed file of that image. That is what you want to upload into here.
+And trust me on使 that is a big page speed pro tip. Now after you have your images uploaded
+to you guys, you just go"},{" and select whatever you want. Maybe I select the specific images.
+This is our Facebook group. It's a free group. Psychology, neurology, marketing goes over
+a lot of information every day. I just consistently distribute information. Once my file is selected,
+maybe I would like to type in the alt it's called alt text okay and this is
+also SEO alt text is what you need to understand which means that if you have
+an image right and you want to show up in Google let's say when somebody searches
+that particular set of keywords well this is how you do it ladies and gentlemen you
+type right here into your alt text because this was picked up by Google so
+it's picked up by a little bot or a little crawler so they're what they're
+call. There's no variety is. These little crawlers, little robots, they go out, they crawl the
+code of your website. They can see the website, they can see it, they can go through the code
+to visualize themselves. The real smart and robots, typically AI, especially if they come from Google.
+And they just read through these texts and you know, Google's just going out and just categorizing
+and organizing information. So based upon what you put in your alt text for our keywords,
+it's going to be based upon what and where off you show up when somebody searches what.
+Maybe this is too big. I'm like, oh my god, this image is so big.
+Right here, I can change it. I'm like, oh, it's so small.
+Maybe a little bigger. Boom. Looks great.
+Maybe I need to edit the image side a little bit.
+And maybe I don't need the idea.
+The job he offers of, in my case, I have an integration with the job.
+Depending on what integration types you have in the job, he is just a massive place.
+We are actually watching this video right now.
+If you're watching in the right place, now watching somewhere was pirated.
+You have the ability to build and upload all your content, have a membership portal and use all of that.
+And then right here you can just integrate it.
+That means if somebody maybe clicks that image, it automatically has an individual to Javi offer.
+For example, you'd use a one-click-up sale and you're using an image instead of a button.
+You can also have the image itself linked to somewhere.
+So maybe this is the top of my page that I just added with you.
+This little image isn't like the top left corner or whatever.
+whatever, in the footer or something like that.
+It's just on the page when you need to have a link.
+You get the idea.
+You can add it.
+All of these that you're seeing here are actions
+that can be taken on the funnel itself.
+So you can open up a pop-up just by clicking an image.
+You can do all these actions you can see here listed.
+I always do a new tab because I'm never
+somebody clicks something on my websites.
+You're gonna stay entangled in my portion
+of the inner webs, right?
+And so I look at it like if you're on one of my pages,
+it's like you're playing Spider-Man.
+Okay, we click on one of my links on the pages.
+you're over here now you're still connected over here and your browser is
+gonna open up that tab you know if you're over here you click on another thing it's
+gonna open up another tab that's cool no it's gonna open up see what I'm saying
+now all three of those are connected we got a little triangle going all based on
+the fact that you run in selected the option open up and you have when somebody
+clicks on you are you can do that in the images and also have themes to your
+images which means you can have different borders around and as you can
+see here it's gonna be effective for testimonial images click phones does a
+great job of showing this on their website actually for their homepage and
+in the testimonial section, they use some of these images
+to hold their video pop-ups.
+So it's gonna be cool for the thumbnails.
+Same thing under advanced settings.
+You always have the animation option,
+which means you can have these in the load
+as somebody is scrolling through that particular portion
+of the page, or just upon the page loading up itself
+to reduce the file, not having to be the right way.
+I never do that, so not necessarily a speed tip is right.
+What I've just mentioned is something you can do.
+So you can understand it.
+Aligning it, you can do the left, you can do center,
+you can do right, pretty simple to understand.
+radius reduces its border. Shadow gives it a little pop behind it, but not to the
+image, to the element itself. So keep that in mind. You know, passing
+reduces the overall layer itself down to a less visible layer, and then you have
+the gray scale fixed, which includes just the natural color or straight up
+just black and white. You guys won't have a little filter effect too quickly once
+once again, just kind of switch to your things.
+That's just basic image, basic settings
+that you guys can go through
+and some of the advanced stuff as well.
+If you guys go to an image thumbnail,
+you'll have two different sections
+you can add images for,
+and then, basically, having from there
+for what we just described.
+Now, when I say this, it's like,
+maybe I want this image to be what's displayed,
+but when it clicked, I want this image to pop up, you know?
+So I can do that underneath my settings here.
+It's simply put just by clicking around and editing these links.
+So now this option is this, and then when this is clicked, it's going to have this pop-up
+here.
+So, simply put, oh wow, this is actually pretty cool.
+As I'm clicking through this, I'm noticing that,
+this is actually pretty sweet.
+You guys are getting some real live warnings.
+This is, I'm teaching this to you guys, check this out.
+If you are doing a thumbnail, a policy
+that Facebook and Google had, and I thought they were
+gonna implement for this new search update
+that they're doing for 2018, it looks like ClickFun
+almost got up to date and they're just, you know,
+because they control the platform, it's like,
+it's like when you use a bank,
+they technically control your account,
+like you don't really own your money,
+you're just giving it to them and you're trusting them
+and you use it.
+Same thing with ClickFunnels, you're trusting them
+to be aware of all the recent SEO updates
+and like aware of what punishes your page.
+So this is cool.
+Facebook recently got really pissed
+that when people would click on one image,
+it would show up as a different image.
+So it looks like ClickFunnels makes you have it,
+so your image that is clicked shows the same image
+but in a bigger way.
+So whatever image that you select as your thumbnail, make sure that you select it and know that when it's clicked
+It's just gonna show a bigger when clicked. That's what the thumbnail does now same settings
+videos
+This is pretty wide
+Once you click on the settings option here, you can add in a URL either a custom embed a YouTube link a
+Vimeo link a wistia link
+Easy video suite and HTML 5 videos all these have different sex pretty simple to understand for example YouTube
+to this page in the URL, do not use Autoplay.
+That's a big no-no.
+I'm sure the clickball is going to step in.
+As you can see, it has Autoplay naturally set it off.
+You can maybe do this for when you're on cell pages,
+read down cell pages, something that's tucked behind a page.
+I would not be assigned an opt-in page.
+Let's keep them out of Facebook, Google,
+they can call it your site, so they don't have to go
+through the buy walls that you have in order to see
+what you have on that next page.
+Now consider that wise, always give people the ability
+to control the videos and never take that option away
+away from them. You can take the YouTube branding off of it, so it's very effective.
+You never want to go out and pause. Once again, Facebook, Google, these big companies
+and send all this traffic to you, you see apps that hate that stuff. You can change
+the width here, so you edit the video size to be a little bigger or smaller,
+relative to how large you need it, and then you can edit the different options here
+or whatever you may want around it. Do not use auto play.
+I think we do not use animations on videos. Videos do take a little bit to load. As an example,
+what I go to one of my main pages for the DMM BIDG1 marking manuscript. We'll see
+here is the page loads. The section in the background will load first. We then
+have a headline that will load over here which you can see and then the video will
+load last. The video comes from Vimeo and you can see here it's just a giant
+placeholder and it's pretty effective. I'm a 7.20-feet video. People do watch it. I
+have the subliminal marketing there to point down to the call to action and I
+want them to use and I also have some great branding on my shirt. Now if this
+This video would look faster, I wish it would.
+It is just a large file size, and it's HD.
+Maybe I could run a standard definition video here,
+but I don't want to reduce my quality
+because I consider myself a premium brick.
+So I have everything around me that you guys see here.
+It's I'm investing in myself.
+So I want people to know that as well.
+I actually want to buy a course from you, right?
+So you guys have to know, it's a pro tip.
+When you guys are doing these,
+you don't have to share the specific video link
+or the specific YouTube link at a high quality.
+You can share it with a lower quality URL,
+which as a page load tip for speed that is use a lower definition video type in
+order to get these things to load on the page gaster if you guys see a reduction.
+Don't use too many videos on the page as well as another prototype. Same thing
+basic settings, just kind of mess around with these. Change the file size is a
+good action item here to I'm sorry change the width of the video to make it
+so it's not as big as a good action item for this specific video to give
+yourself a task. I mean, I would also say right here underneath the watch video section,
+this is the same thing as an image pop-up, except it's giving you the ability to put a
+thumbnail URL, so wherever and whatever URL you'd like to put for the video. I'd imagine
+the data of similar rules as you saw when we were editing the images, for what type of image
+could be displayed, for what type of video is going to show behind it, so be careful
+with that, because you made it punished, and your costs going up when you're saying traffic
+from Google or Facebook or other paid mediums, you get the idea. So whatever video URL that
+you put here is going to pop up on the page once they click whatever you have here as a
+thumbnail. So good example is you need graphic designer to edit something that has a play button
+over it. Russell Brunson inside of funnel scripts when you get that and also inside of
+ClickFunnels Pro Tools, both of those have links below if you guys would like to get
+into that stuff. That has a software that comes with it. We can upload an image like
+a screenshot from your video and it'll put a play button right over the center of it
+and then just give you the image back and like a second cool software that Russell created.
+I find that effective if you guys don't have a graphic design on demand but it's super easy
+to do if you guys can just go on to even in any post, I can probably do that on an online
+video or something. Kubo is packing YouTube how to do that stuff, how to put a play button
+over a video if you don't know.
+And the same thing, audio file URL, you can use a sound
+thought here, you can use Pat Flynn software as an example
+for something that might not as effective from a guy
+that's pretty well known in the space that has a software
+out there that you can put on these things.
+I might have flew for it either.
+I just think it's cool that people actually have results.
+Come out and say like, you know, I just got pissed
+that there were no softwares that actually look good
+as long as I name my own.
+So, you know, use it on my website.
+Now you can have it too if you want.
+So Pat Flynn came out there, he went on podcasting
+You can look at it if you want basic settings here, give people the ability to control, don't
+use auto play, and you can loop it if you want, but just make sure that you're not auto playing
+if you do choose to loop it, and you make emails, I would also make it a note.
+I'm going to keep it real, I think 2018 onward, people are going to be very tight on looking
+at these things a little more aggressively and saying, you know, what is this person
+doing to disclose to the person who's on this landing page right now that they're in control
+And that they're not being buked or scammed or like, you know forced to take actions or like listen to things that
+they don't want to do, right?
+So I might even add text underneath this that says
+When this audio file finishes this will loop
+And you have to go that far from sin if things get a little tight whenever you're watching this video
+This could be in 2020 because click phones are gonna be relevant and maybe five billion dollars in that with by
+then
+As far as evaluation you can see a
+A little more control coming from these companies wanted to go back to the people rather than
+advertisers and like the scamming or marketers out there
+They're just kind of forcing things or forcing actions upon these different people that are on these landing pages
+They don't want to have more control
+Pro tip that's a little far out, but I'm gonna be watching this video
+So future proof it those are the different types of elements that you can use underneath the media section once
+again
+So five different types now we're gonna roll into the forms which in this case are inputs buttons
+You can do a select box, which is just options where somebody can select a different option.
+You can also use the tech area, which is just a big option here.
+So we'll play around with those.
+Make sure you guys get a little experience with the media types, add some images, add some thumbnails.
+Make sure that as you guys are adding these things, go over here and click on Preview in the top right corner.
+And as you're clicking that option, it's going to show you everything that you have on the page.
+If you see something from what you've edited, as you can see I didn't click Save yet in any of these videos,
+you're going to click on Save in the top right corner.
+It kind of kicked you back if you need to edit some of the SEO settings that we don't have generic stuff
+So click one of those care about you knowing that you're getting SEO
+Potential or not based on your ability to save the right information there good little action
+Let's just ask you why watching this video just adding keywords it better relevant to the brand name of course
+The personality grant associated brand name usually helps for SEO as well because both usually Google and personality
+grants with said company are usually
+people really care about people nowadays and connecting with them more than they care
+about connecting with the company. They really care about, and they know how entrepreneurs
+are passionate. And they also know that entrepreneurs can hide behind brands. So people do care
+about connecting with the person I'm very associated with on the company now. They should put their
+name in the description, like owner of said company, XYZ, that way you get it in the headline
+and you get it in the description. And you also have the ability to edit the keywords there.
+different, once again, focal point keywords that you want to have more attention on in the search engines
+as far as the bots that are crawling in. After you've clicked on Save up here and you click on Preview,
+it then just takes you to whatever you've built and whatever you've put together.
+So just mess around with it, have some different file types that you add in as far as images go down those
+and stuff. When you guys are using the images, why don't you go in and search underneath the different options
+here in pixel bay icon find your unsplash like backgrounds like just messing around with all this
+stuff make sure you really really drill down you know playing playing the sandbox a little bit
+before you're gonna go sell some clients and before you're gonna go do this for yourself
+or if you're already doing this you know you already know what this stuff is if you're a business
+owner and you're doing this you don't know what it is definitely getting the same bike don't
+even do good with this stuff the tool learn with this stuff is very important that way once you
+can name these things you can articulately say hey is what i need you to do how i need you to do it
+And here's what we're going to expect from it because I know what's up coaching and after you've done
+We're gonna go in towards in the form

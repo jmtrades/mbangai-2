@@ -1,0 +1,198 @@
+﻿THE HYDRA Ad Strategy 🐲🐲🐲
+Presented By Jeremy Haynes
+
+
+  
+
+
+
+Made For...                                        
+Personal Brands, Ecommerce Stores, Lead Gen Businesses, and Anyone with High Quality Social Media Content That Wants To Generate dozens or hundreds of qualified leads per day that your sales team will reach out to close.
+Ad Strategy Background…
+A hydra in greek mythology is a massive multi headed monster, typically portrayed as a dragon.
+This ad strategy combines multiple attacks on the leads and is intended to be just as aggressive as the mythological hydra with how many angles we’re going to come at leads to convert them in a short amount of time.
+We’ll hammer them via email, text, messenger, sales people calling and texting, and will give them chance to schedule a call too right after the initial lead form is filled out.
+
+
+The intention of The Hydra is to be as fast and aggressive as Rocket Mortgage is when you fill out one of their lead forms.
+Almost called it the hornet but bees go soft after they sting you a few times, The Hydra is intimidating and attack oriented even after it’s already hammered you a few times.
+
+
+Why It Works…
+
+
+With a typical application/schedule call funnel a lot of revenue can come from it, but the downsides can’t be left unaddressed. 
+
+
+Some of the most common downsides of call funnels where the user has to schedule a call to speak with the sales team to buy:
+
+
+1. The lead has to wait to buy, which can delayed by several days in between when interest is expressed and when the sales call actually occurs. This can cause the lead to lose interest or sometime entirely forget what the call they scheduled was in reference to. 
+2. The show rate can be low for some companies who do call funnel strategies, if you’re getting anything less than a 70% show rate to your scheduled calls then you’re losing a ton of revenue by not being able to talk and engage with those leads closer to when their interest is peaked.
+3. Sales people who only take scheduled calls become inherently lazy over time, lacking proper follow up or willingness to do any kind of outbound. We call these fat cat closers, they just sit around waiting a customer to show up with a credit card in hand ready to buy. The Hydra incentives speed to out reach and is hyper effective at capturing a lead as close as possible to peak interest.  
+4. Closers have downtime, not everyday is jammed out with scheduled calls, which is lost productivity time that can also demoralize closers to the point of quitting if they don’t have consistent activity to create commission payouts. 
+
+
+The Hydra solves all these problems and has plenty of positive benefits above and beyond a traditional call funnel while combining both outbound and inbound sales into one strategy. 
+
+
+The Process…
+Here’s a visual of the process:
+  
+
+
+
+It all starts with lead forms that are provided in the advertising channels. We want to use Facebook/Instagram Lead Forms (otherwise known as ‘instant forms’ on the ad set level), Tik Tok Lead Forms, And LinkedIn Lead Forms. 
+
+
+If you’re going to start with just one ad channel, start with FB and IG.
+
+
+In my agency Megalodon Marketing LLC we have launched The Hydra most commonly for our higher ticket clients who need more qualified leads fed into their closing teams. We have also at the time of writing this tested this strategy successfully with an ecommerce giveaway business that sells lower ticket to a less financially qualified demographic proving that it can be leveraged for both high and low ticket lead gen or ecommerce based campaigns. 
+
+
+Once our lead form is set up, we want to ask two qualifying questions and capture name, email and phone number. 
+
+
+An example of the two questions could be, “do you have $x amount to invest?” “are you an accredited investor?” “do you want the 20% off coupon or the buy one get one coupon?” etc
+
+
+We want to keep the form simple, too many questions can increase the cost per lead substantially. We see an average cost per lead coming in as low as $1-$3 for lower financially qualified demographics and between $7-$20 for much more financially qualified demographics.
+
+
+See below for a few examples of lead forms and the steps in them for some of our clients selling offers between $25k-$100k+...
+
+
+Lead Form Examples:
+
+
+
+
+  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	  
+
+	
+
+After the lead form is filled out, a lot is intended to happen. The first thing we want to address before diving into all the ways the leads should be contacted, let’s start with the 4th step of the lead form which is where we direct them after filling it out.
+
+
+We want to drive them to a mini webinar if it’s a high ticket offer, or straight to the sales page if it’s a low ticket offer. I’d consider anything below $2k to be a ticket offer that should drive to a sales page, anything above a $2k offer should go to a mini webinar funnel with a scheduler built into the page. 
+
+
+Pro tip - look at the images above and see how pressing the button text can be edited, you can get creative there for what the call to action is that will get them to click through to your page. 
+
+
+Mini Webinar Examples:
+
+
+* https://go.springboardtowealth.com/video-v2-a
+* https://section8formula.com/vsl-page
+* https://www.highdemandskill.com/key-training-fb
+* https://www.startbnbcoaching.com/book-a-call-01
+* https://www.startbnbcoaching.com/book-a-call-02
+* https://www.startbnbcoaching.com/nothinglikethis-1
+* https://highticketselling.com/application-2
+* https://highticketselling.com/application-3
+* https://highticketselling.com/application-4
+* https://highticketselling.com/application-5
+* https://www.startbnbcoaching.com/launchyourbnbbusiness-1
+* https://www.automatetrucking.com/optin1637782075363
+
+
+The campaign is not be judged by the cost per call that comes from the people who click through and book. The campaign is judged by profit from total spend against what was generated. 
+
+
+Immediately upon the lead filling out the lead form a bunch of marketing automation and notifications will be triggered via zapier. 
+
+
+You’ll want to set up a google sheet with tabs like name, email phone, the questions you asked, notes, assigned to, and created at slots. You can also add the campaign name, ad set name and ad name if you’re going to populate multiple ad channels into one google sheet. 
+
+
+Remembering what I said above about sales people being inherently lazy when they only get scheduled calls and biasing towards not following up?
+
+
+Here’s how the lead notification email is written:
+
+
+  
+
+That’s right! There’s no round robin on these leads when they come in through the form. All sales people in the team at one time get notified via email when a lead comes in and they have to click the link to the google sheet to claim it!
+
+
+This incentivizes speed to reach out and speed to claim a lead. Whereas with a round robin they could reach out to the lead whenever they feel like it because they got the lead assigned to them and know that nobody in the team is going to touch it. There’s incentive in a round robin for them to reach out fast. 
+
+
+Now, a few things on this. The sales person should only be allowed to claim the lead if they are going to reach out ASAP upon claiming. If they cannot reach out ASAP, then they cannot claim the lead. You need to psychologically enforce this standard otherwise they will claim the lead and then reach out whenever they feel like it. 
+
+
+Another clean up measure, you can have a VA (virtual assistant) take all the leads that are entered into whatever CRM you have and go in contact by contact and ensure the sales person who claimed that lead has that lead assigned to them in your CRM too since there is no round robin. This will also ensure your sales people aren’t caught up in doing a menial non revenue driven task. 
+
+
+The sales people need to HAMMER these leads, this is intended to be an aggressive strategy. 
+
+
+We can use tools like https://www.slybroadcast.com/ and texting softwares like postscript or others that can send an automated text and voicemail that confirm you are trying to get in contact with the lead or they can schedule call with XYZ link if they prefer. 
+
+
+If a user schedules a call, it’s also important that the VA is going in and ensuring that the scheduled calls the closers are getting get assigned to the proper rep based on who claimed the Hydra leads. 
+
+
+The sales people should attempt to call, text and email a follow up message, they can also attempt to get into contact with the lead via messenger if you want to collect their instagram username as example. 
+
+
+In addition to the sales person's texts, emails and phone call attempts, we want to leverage marketing automation to send the user testimonials, case studies, more info on the investment or products, and push them to schedule a call or buy if it’s a low ticket product. 
+
+
+Some client examples that produced with this strategy:
+
+
+* PreIPO.com has raised their seed round using The Hydra as an ad strategy, helping to raise $8.6M at an $80M+ valuation and generating 800+ leads in under 3 weeks, 54% of which said they had $100k liquid and were accredited investors with only $10,800 in spend. 
+* Robert Miller with ARC automation spent $1,900 and generated 121 leads, which resulted in 2 $60k deals closed in under 2 weeks with 3 other $60k contracts out waiting for wire and signing which would result in an additional $180k in revenue from the $1,900 spent.
+* We have several other clients selling $25k-$100k offers leveraging this strategy, the success of the client comes down to their sales team being mentally framed that they need to hammer these leads and get to them fast to have the highest odds of closing, they can’t just sit around. 
+* We also had a consulting client we advised on this strategy that does ecommerce sales and incentives buyers with a ticketing system that enters them into a giveaway for a truck and some blue collar equipment they can make a living with. They generated the leads into their email list and SMS list to find a cost effective way to drive more qualified buyers into their organic lists so since they don’t have a hard ad cost in future giveaway campaigns to reach out and re-sell those buyers which typically results in ⅓ of their overall revenue and helps maintain a 4.5X ROAS
+
+
+The overarching goal of The Hydra is to drive as many leads into the business that can be handed off to marketing automation and sales people to sell to. The leads should come in very cost effective and you should obtain a high ROAS from leveraging this strategy.
+pro tip:
+if you're creating the zap to send data into the sheet, lead notification, CRM etc and you see this failure notification:
+
+
+  
+
+
+
+you won't be able to get the data into any of the following steps if you see that ^
+
+
+  
+
+
+
+will look like this
+
+
+IF that happens, use this FB developer tool to populate a test lead into the sheet: https://developers.facebook.com/tools/lead-ads-testing/
+
+
+it should do it when testing the zap trigger, but if it fails use that link to force it ^

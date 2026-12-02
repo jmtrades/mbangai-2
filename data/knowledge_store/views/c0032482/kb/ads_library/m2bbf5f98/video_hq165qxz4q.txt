@@ -1,0 +1,51 @@
+Different element types. Once again, this is the orange section here inside of ClickFunnels. If you click on add new element, you'll follow along here. You have text.
+
+Inside of text, you have headlines, sub headlines, paragraph, bullet list. You have then have media sections. You have you have images. You have image pop up, which means if you have an image on the page, you can display one image when it's clicked.
+
+It can show another image or, obviously, you can just enlarge the the image that was already there. Video video pop up, same explanation as the image pop up. You can display a video. When they click on, pops up.
+
+So you can have little little video sections. When you click on it, it gets bigger, audio player as well. There's also a cool section from Pat Flynn. He actually just came out with something it's cool software you can add into different websites, including ClickFunnels, to integrate with a podcast player that he's used for his number one podcast for what Pat Flynn came out with.
+
+So I I think that's a cool option. I would use that, but same thing natively built into ClickFunnels. You have an audio player, so mitigates the need to have to add in additional software cost. Under the form section, you have buttons.
+
+So buttons are awesome. You can change these button themes, which I'll show you guys how to use when we cover that specific element. And then also, we have the input section. This is incredible.
+
+The input is where you capture the data. So we capture the emails, the names, the phone numbers, the the credit cards if you want to. But there's another page type where you're gonna get the option to add things like credit cards, order bumps, one click upsell buttons, things like that. But that that and those elements are revealed to you once again when you use that particular page.
+
+Keep in mind, if you use an opt in page, you shouldn't be seeing that. If you use the sales page for an order page or an order form specifically, you're gonna be seeing those options. You have select box, so you can give people options, drop down, text area, so you can add more than just an input, little little sliver. You can add a whole box.
+
+Advanced forms. You can do an SMS sign up that's hooked up, to what's it called? Starts with a t. Interesting text service.
+
+I personally use Infusionsoft for my marketing automation with text just because I have that integrated to several different softwares. That's not telling you to go and sign up for Infusionsoft specifically. That's just telling you I have a cognitive bias for Infusionsoft because a lot of people call it Infusionsoft. It does integrate ClickFunnels.
+
+It does have additional marketing automation that ClickFunnels doesn't, and it is a little easier to use when it comes to sending out emails, text messages, and sending out what's called an HTTP post. I'm gonna talk nerd to you real quick, which is sending contact data through a URL to a different database. So from one database to another, transferring that data through a URL called an HTTP post. And then that gives me some additional context, advertising capabilities that others don't have when I can send data in real time based on the customer's interactions.
+
+However, ClickFunnels does have Actionetics installed. Same thing. It does mitigate some of that cost. If you want some simpler marketing automation, you're not as advanced and methodical as I am and, maybe you don't have the funds to have marketing automation experts on your team if you don't have the skill yourself, whatever it might be.
+
+Back to business. Billing ad, shipping ad, survey questions. You got under the countdown section, got countdown, minutes timer, and a day timer. So these things are recurring timers and that's why it has a little repetition arrow under the minute and the day timers.
+
+So minute timer, pretty simple. It's just you're counting down minutes, hours maybe, comparatively the day timer where we're counting down multiple days. And the countdown timer is just a one time timer that stops after it's done counting down. It will not reset.
+
+That you can have settings for forwarding somebody to a different URL or for taking somebody to the same exact page that they're currently on, but with some elements hidden and some elements that pop up or are shown after that countdown timer ends. Underneath the content blocks, you got the icon section, you got image feature, you got navigation, FAQ, divider bars, progress bars, which are those little animated bars that look like they're filling up to a certain percentage. You can also control where they stop at in the percentage field. You got an image list.
+
+You got a pricing table section underneath the miscellaneous elements. You have social sharing, Facebook comments, which enables you to pull from a specific thread of or aka post of the comments that are on that post to pull them onto a page and enable other people to comment onto that post. Technically, it's on the page as well, pulling from the comments from that particular post that's already on Facebook. You got a text block as well.
+
+You got custom JS, which mean JavaScript and HTML. So if you're ever adding things like maybe a bit pay, buy with Bitcoin button, you would use the custom JS HTML option. If you're adding something in from whatever other tool that requires you to put in some code on the front end of the page or PayPal button, maybe you can also use that right there. Jvoozoo can give you some code that you can put for their affiliate buy buttons that you can use for this kind of stuff.
+
+But anyway, there's fifty different elements in total. There's a lot of stuff that you guys can use here. They break them down into little sections. I think it's pretty easy just to scroll through them.
+
+You're going get pretty familiar with it. If you don't like to scroll, you can just go in, click on add element. You don't even have to click. You can literally just click on like this, go boom, element, and then type what you want.
+
+So you you can immediately just type headline, click enter, and you got it in. And you don't you don't have to use your There was actually one of the people that I worked with, Mr. Grant Carlin's office back then. His name was Paulie.
+
+Shout out to him if you ever see his video. He he's crazy. He was like a musician with a keyboard. He was incredible.
+
+So I know some of you keyboarders are out there that's effective for that as well. Once again, whatever element you guys want to add in, if we just kind of go through it and, break it down by category here. I'm going to show you guys section by section. So we're going go text and then we're going to go media and then we're going go form, advanced form, countdown, content blocks.
+
+Then we're gonna go miscellaneous elements. I'm just gonna kind of mess around with some of them, add them into this blank form. You are too. And you're just gonna kind of get familiar with all of the different elements by using them.
+
+Just take actions with these things. Understand that the more that you just play around with these and the more hacks and efficiencies and productivity tips that you take from this training and add into your daily regimen or your staff's regimen or whoever's executing this. Even if you're an agency owner or just a business owner and you know that you're going to hire other people for ClickFunnels in the future, learn what I'm about to teach you. So you can tell somebody in an educated articulate way what you need done, how you need it done, what type of element you need added where.
+
+You know, you need to reference how you're going be able to use this tool or how others could use it for you when you hire them. You got to be educated on this stuff. Press the button over here. Let's go into text.
+
+We're going to cover headlines, sub headline, paragraph, and bullet list first, ladies and gentlemen. Let's go.

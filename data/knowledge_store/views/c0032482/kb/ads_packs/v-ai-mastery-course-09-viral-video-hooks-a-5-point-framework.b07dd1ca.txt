@@ -1,0 +1,189 @@
+sure you've heard of ChatGPT or Claude or any other of these AI tools that create
+content for you when you ask it to create something, right? But a lot of people do this
+one thing wrong and I want to show you a 5-point framework that I use for all my problems. Because
+really, if you do not put good inputs into the AI, you're going to get really bad results.
+And if you want AI to take over some of the things that you're doing, then you need to
+make sure you're following some type of framework or that you remember some of these things when
+when you're creating…] your own prompts, but also I'm going to show you exactly how
+I'm using it in a real live application so you can see how I'm using these AI tools
+when I'm prompting out my scripts and stuff like that.
+So you get a little behind the scenes and then I'm going to actually show you how you can
+create your own as well.
+Okay.
+So the first thing is, so you want to make sure you follow these five things, right?
+You have a desired output so you're clearly mentioning what you expect in the response.
+For instance, rather than asking for a LinkedIn post, be specific about the tone and content
+you desire, right?
+So having some constraints so set the limits like the maximum work count the subject or mention what you don't want
+in their response
+Things like that context you want to get chapped if you see or any other AI tool a backdrop explaining the why
+The details about yourself or just informing it about your audience why they're doing this thing give it example
+So this is probably the number one thing
+I cannot stress this enough if you are going to try to get any type of good output from any AI tool
+You need to give it an example. Okay, especially when it comes to writing AI tools, you have to give it example
+So examples to ensure accuracy offer a sample of what you're aiming for. This is really critical
+And I'm going to show you exactly how I'm going about it as well
+And then formatting details pretty simple
+So you let you catch a PT or any other AI tool know if you have a specific structure in mind
+You know like the inclusion of a subheading or particular lay-up things like that
+You can tell it to do that but this is pretty simple
+So, for example, I just have a quick load of examples, so instead of saying, please write me an email that responds
+to a customer looking for an exchange, you would instead of say something like this.
+So, we are a fashion brand that sells undergarments. Please write me an email that responds to a customer who's
+looking for an exchange.
+Make your customer service email sound personable, right? So, I'm giving a contact friendly and empathetic just
+as if you were communicating with them in the flesh.
+bear in mind when a customer reaches out to you you are not trying to solve their
+problem but also trying to build a stronger relationship as you go along
+the email should be friendly and tell them but assertive letting the customer
+know we do not do exchanges and it just goes on right and then I also at the end
+you have an example but that's just a quick example of how you can apply some
+of these key concepts now I actually take it a step further and some of the
+prompts that I create and this is a custom custom project inside of cloud don't
+I'm going to show you exactly why and how we do these things, but I just want to show you just the prompting skill
+set that you
+Technically want to use when you're trying to get really good outputs consistently. Okay, so I'm assuming you know
+How to use charge every team know how to use cloud if not then this might not make a lot of sense
+But you can always ask me some some questions about this
+But I'm going to show you how to set this up yourself and also give you some of these so you don't even have to
+do
+yourself if you want to just copy exactly what I'm doing. Okay, so the first thing is we have script
+instructions. Okay, so this is essentially my prompt. Okay, so this is the five point framework
+deployed essentially. So I'm telling it straight off the bat giving it constraints. So do not start
+until the user clicks the conversation starting, which is give me some viral hook. So this is a
+script writer. This is what I use to create my scripts for my social media content. And this process
+It's fairly automated so I don't have to like come in here
+So it really takes about this used to take me honestly like an hour a day to write like research the scripts
+Write the scripts and I pretty much automate the whole process and get like I'll show you how that looks
+But I want to just take a moment to just show you what's under the hood and what it takes to create a really good
+Promptings go set and I'll give you this prompt as well
+So you can kind of see and I second and change things around for your specific use case
+But you want to make sure you understand this so that you can go out and apply it for whatever type of videos that
+you're trying to create
+Or scripts that you're trying to create and this is this is critical
+So again starting it off with saying you know given some constraints
+And then I say please ask the user for the topic before continuing by saying absolutely
+This is another country by saying absolutely can you please provide me with a list of topics or sub topics that
+you need viral hooks for?
+This will help me generate tailored and compelling good ideas for your comment, right?
+So I'm telling it do not start, don't do anything until you have the contacts or the tool name
+or the overview, whatever it is that I'm trying to create this script about, do not start
+until you have that information.
+And then I say, please be sure to do this part before beginning.
+So just reiterating again.
+And then after this, I gave it context.
+So I'm saying you are a expert in short form content script writer.
+So today you're going to create five new hook ideas for bio short form content, the topic
+below where it says topic. Each hook needs to be make ultra compelling promise that makes the reader
+have to continue watching the video. In order to do this, we're going to create our hook ideas based
+off a popular short form creator. And that short form creator was me. So essentially what I did,
+and I'm going to show you is uploaded this with an example that I found of some of the top videos
+that would viral for me. And I wanted to replicate that. So example one, this AI tool replaces the
+need for professional portraits, watch this, right? And then it explains in this
+form. Example two, this AR tool does X, right?
+Example three, this secret website helps me stay ahead of people in my niche.
+Example four, example five. So you get the idea, I'm loading it up with examples. I
+even loaded up with more examples and I'll show you that in a second. But I'm out
+off the bat, I give it five examples within the prompt instructions. And then
+And for example, in example, for hook, so that's the hook.
+So I'm giving it extra details to say, OK, what is the hook?
+That's the hook.
+What is the explainer?
+That's the explainer.
+What's the ending line?
+That's the ending line.
+And then for this particular script,
+I actually have two CTAs, so one for Instagram,
+and then one for TikTok.
+So I have it give me the TikTok ender as well.
+So the ending line for TikTok is right here.
+and this is just like the ending line for Instagram and again I say this is some
+other CTAs that they can use here some strong other strong examples again giving
+it more examples telling it to include retention mechanisms making sure the
+video stays between 30 seconds and 60 seconds use but or therefore storytelling
+great change in the story by contrasting cons like button therefore and then include
+include shareability elements, like interesting visuals,
+cliffhangers, surprise endings, et cetera.
+And then now based off this,
+generate 10 different hook ideas
+that follow this structure.
+So it's hook, explainer, explainer, explainer,
+ending line, GTA, they fucking again.
+Kind of showcasing that here.
+We're telling it, make sure you have that
+inside of every single one that you create.
+And then I have some additional guidelines
+down here as well.
+So pull five different examples that are solid hooks.
+If you can't find those if you can't create the hooks
+There's some more information in the database that I provide and then again
+Just adding some other details down here that the AI should follow
+So this is what I mean like by giving it really specifics and outcomes and examples and constraints and formatting
+details and all these things
+You're able to get consistent result a lot of people just you know into one sentence
+And that's cool that if you're trying to get something quick, right?
+That's fine. I do that all the time, but when it's something like this where it's like you need something more consistent
+You need something that provides a really decent output every single time then you have to do this level of input
+Okay, this is really important
+So this is just one instruction now when you're creating these custom projects and custom GPTs, which again
+I'm going to I'm probably giving you a little teaser before I show you the step-by-step
+But what you're able to do is essentially you're able to load up a database or information center
+if you will into these things. So this is my custom script writer. And within the script
+writer, I have different instructions that I can do. I'll do this step by step with you guys.
+But again, I'm loading this up with more examples. So this is another PDF file that I uploaded into
+the script writer. And look at all these examples, right? So these are all examples. There's I think
+67 of them within this one file. And then I have two other files that say never use these words.
+there's a lot of the times a lot of people rag on AI because it uses like
+revolutionized delve and all these words that are not really in the English
+language like if you're writing a script you really want to use those words so I
+tell the additional thing like don't use these words and I mean and generally it
+shouldn't use these words and sometimes it doesn't listen to use you just rerun it
+again but then this is again don't use these words so never use these words in
+in your script, right?
+And it might be a little too straight,
+but again, you want that so they can get consistency.
+So at this point, what I would do is I would say,
+just to give you a preview of how this could work, right?
+I have all these examples and all these prompts
+that they can take information from.
+So remember how we had told it,
+you not start until it gives me a list of topics, right?
+It followed my instructions.
+And the reason why it's doing that
+is because I told it to, right?
+You have to be very specific.
+So let's say that I want to write a script on a video, right?
+I have an air table, which I'm going to break this down so that you can kind of do something similar,
+but I have all these different tools that I follow, like if I'm on Twitter,
+or if I'm writing a newsletter or something, I can quickly just add them here,
+and I actually can build an AI Chrome extension that does this for me,
+so I don't even have to do this.
+The point is you have to have something that houses information that you want to create.
+to create the
+Script about right and then I can just come in here and put paste in the overview
+It's going to take all this information and then it's going to create five different scripts
+Right, so following my exact example that I would like you to follow
+All right, and then if I ever wanted to expand upon something I could say please expand on hook or video number
+two
+Right, please change hook to the hook one right
+So there's different things that you can do.
+But this is an example of why you need to be really specific with the type of prompts
+that you're creating.
+And this will be considered a mega prompt if you will, but even I've seen prompts that
+are like four or five pages long, right?
+And it's that specific because, again, the more specific you are, the better the output
+is going to be for whatever you're trying to create, especially if you're trying to create
+marketing material or ads or anything like that.
+The more specific you are I can't stress this enough. I will say this over and over again
+I'm sorry if you're getting already annoyed with me
+But the point is you have to do this to get the best results that you want. Okay, so that is just a quick little
+overview
+I'm gonna break this down even further in another video
+But I want to showcase how you can create really awesome results
+But just take it a bit of time to create a problem so that you don't have to redo it every single time now that
+you create the problem
+For example, like I use this literally every single day and I have my team use it every single day as well
+To create these different types of scripts and different types of videos
+I don't even I don't just use it for scripts right like this particular concept is applied to others other things
+I create with AI as well
+But again, this is just a quick overview. We'll break it down in the next video

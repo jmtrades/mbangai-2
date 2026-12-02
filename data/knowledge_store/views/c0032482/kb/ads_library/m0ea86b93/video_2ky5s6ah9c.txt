@@ -1,0 +1,13 @@
+Hey. Before we get started into the weeds of everything, I wanna make sure that you have all the tools and assets that you need. So the main tools that you're going to need are Hagen, Airtable, and Zapier. Okay?
+
+So you're gonna go to Hagen dot com. You're gonna sign up for an account. You're gonna go to Airtable dot com. You're gonna sign up for an account.
+
+And then you're gonna go to zapier, dot com and sign up for account. Now you can also use make dot com which is a cheaper alternative to Zapier. Either or, depending on if you wanna use Zapier or Make, we have, one click templates that you can just import into your account. And we'll go about that in a later, module of this particular program.
+
+And I will walk you through exactly the steps you need to do and what you need to replace. But for right now, you just need to sign up to these programs, so that you can get started. Now you don't even have to, sign up for the paid accounts just yet. All of the programs have trials, so you can, make sure that you're not paying for it just yet.
+
+Once we get into the part where you wanna automate this, then you will definitely want to upgrade. But for right now, that's all you're going to need for creating your AI avatar. Now we are gonna be using some other programs, but they are not necessarily a part of the AI, avatar creation process. So for example, we're gonna be using, ChatGPT or Claude, which if you're in the AI space, you've heard of these tools.
+
+You most likely have used them. If you don't have a ChatGPT account or you don't have a Cloud account and I would say Cloud over ChatGPT just for this particular, program just because the script writing process, Cloud just writes better scripts. So if you're not familiar with Cloud, that's c l a u d e dot com. You can go there, sign up for an account as well if you don't have one yet.
+
+But those two tools are what we're going to be using to create some of our scripts once we, get into that part of the program. But for right now, I just want you to sign up for these programs so that you can get started and, follow along once we start opening them up in our, accounts. So that's all you have to do for right now and I'll see you in the next video.

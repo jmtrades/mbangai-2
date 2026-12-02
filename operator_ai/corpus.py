@@ -114,8 +114,15 @@ def build_chunks(third_party=None):
     from . import content_policy
     out = []
     for d in list_documents(third_party=third_party):
-        out.extend(c for c in chunk_document(d) if not (content_policy.drug_promo(c.text) or content_policy.flags(c.text)   # never indexed
-                                                       or content_policy.segment_drop(c.doc_id, c.path, c.line_start, c.line_end, c.text)))
+        # A knowledge-store view swap can move a file after list_documents() saw it. Skip rather than
+        # abort the whole pack (that left the live app on a stale index while new Haynes packs sat unused).
+        try:
+            chunks = chunk_document(d)
+        except FileNotFoundError:
+            print("build_chunks: skip missing", d.get("doc_id"), d.get("path"))
+            continue
+        out.extend(c for c in chunks if not (content_policy.drug_promo(c.text) or content_policy.flags(c.text)   # never indexed
+                                             or content_policy.segment_drop(c.doc_id, c.path, c.line_start, c.line_end, c.text)))
     return out
 
 def stats():

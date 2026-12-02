@@ -1,0 +1,10 @@
+📌 Video Chapters
+👉 [00:00] – Amplifying Claude Projects with YouTube Transcripts
+👉 [00:45] – Using YouTubeTranscript.com to Extract Video Scripts
+👉 [01:23] – Summarizing Transcripts with ChatGPT Before Uploading
+👉 [02:18] – Adding Summarized Content to Claude Projects
+👉 [02:48] – Combining Prompt + Context to Generate Compliant Ads
+👉 [03:59] – Live Ad Example: Sleep Paralysis Pills
+👉 [04:58] – Where to Get Transcripts Beyond YouTube
+👉 [05:46] – Turning Video Tutorials into Prompts for Any Role
+👉 [06:14] – Daily Workflow Tip: Make This Part of Your Process

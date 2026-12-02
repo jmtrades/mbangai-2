@@ -1,0 +1,24 @@
+Lesson: CBO Scaling
+Category: ads_manager
+Duration: 16.58 minutes
+
+Summary
+Same CBO Scaling walkthrough, foundational-fb-advertising cut. Same $100 Lowest-cost CBO campaign, CA-18+ Purchase ad set, and Dynamic Creative intro modal. This cut does not keep the later 'Some Creative Assets Will Be Deleted' warning.
+
+On screen
+- 01:30 / 03:00 / 04:07 / 05:06: Same CBO Scaling Strategies campaign, $100 Lowest-cost CBO, Purchase 14-day warning, and 'How To Create Ads Using Dynamic Creative' modal as L2.
+
+Visual-only (not in the spoken transcript)
+- Cross-ref L2 for the $100 budget, pixel ID, 25M reach, and the asset-deletion warning, which only the facebook-scaling-system cut kept.
+
+Key frames
+- 00:00 (show)
+- 00:18 (show)
+- 01:45 (show): 01:30 / 03:00 / 04:07 / 05:06: Same CBO Scaling Strategies campaign, $100 Lowest-cost CBO, Purchase 14-day warning, and 'How To Create Ads Using Dynamic Creative' modal as L2.
+- 03:00 (show): 01:30 / 03:00 / 04:07 / 05:06: Same CBO Scaling Strategies campaign, $100 Lowest-cost CBO, Purchase 14-day warning, and 'How To Create Ads Using Dynamic Creative' modal as L2.
+- 05:06 (show): 01:30 / 03:00 / 04:07 / 05:06: Same CBO Scaling Strategies campaign, $100 Lowest-cost CBO, Purchase 14-day warning, and 'How To Create Ads Using Dynamic Creative' modal as L2.
+- 07:43 (show)
+- 09:35 (show)
+- 10:51 (show)
+- 13:01 (show)
+- 16:27 (show)

@@ -1,0 +1,35 @@
+Lesson: How To Use An AI Agent In Your CRM To Generate More Revenue | 7-3-26
+Category: other
+Duration: 55.74 minutes
+
+Summary
+Weekly call on using an AI agent inside the CRM to create more revenue, mainly via contextual email and text in GoHighLevel. Jeremy's pattern: enrich the whole database (not only closers) from Stripe charges and subscriptions, Whop, People Data Labs (B2B), Clay (B2C), sales data, and call transcripts; put a knowledge base in Notion covering products and offers (price, who it is for, promise, CTA, proof, disclaimers), a content library, a testimonials/wins database, and FTC-style disclaimer examples; then train the agent on existing SOPs (email-matrix and setter pre-call best practices). Use a credit-based agent, not only a flat-rate chat tool. Before any send: respect TCPA, CAN-SPAM, and FTC rules, warm domains and numbers (he mentions aiming around 50 domains and 3–5 numbers), and manually approve early waves (he cites roughly ten review cycles and a few hundred conversations) before you 'loop' or automate. The agent's job is to create sales opportunities for humans, not to disparage anyone or blast at illegal hours.
+
+On screen
+- Yellow iPad whiteboard: 'function = contextual communication' of emails, texts, and phone, plus enrichment sources (active campaign, Stripe transactions/subscriptions, Whop, People Data Labs B2B, Clay B2C, sales data, call conversations). Zoom gallery of named members. Notion: a 'Products & Offers' / Inner Circle knowledge article (promise, disclaimers, CTA) and a '2. Content Library' list of YouTube, blogs, LinkedIn, X, and Instagram URLs. A '5. Testimonials & Wins DB' table of screenshot rows with personal names, platforms (Telegram/Instagram), and a side panel ('Jacob Morgan… $400k month'). A Google login wall, a certification-style marketing page, a wall of on-site testimonials, and more of the Notion DB with a Telegram screenshot. iMessage-style chat with a 'Jeremy CEO Bot.' A Zoom 'Screen Broadcast' / Stop Broadcast prompt. Whiteboard add-on: prior to action, train on compliance (TCPA, CAN-SPAM, FTC), double-check sender scores, ~50 domains, ~3–5 phone numbers, then train on marketing material. A 'SETTER PRE CALL BEST PRACTICES SOP — PRESENTED BY JEREMY HAYNES' title slide (illustrated). A Kajabi-style grid of SOP/lesson tiles. Final board: the compliance list plus '3 SOPs,' 'demonstrate… expose the problems,' and 'loop' / 'automate' / 'fly.'
+
+Do
+- Enrich the full CRM, including unclosed leads. Give the agent a structured knowledge base (offers, content, testimonials, disclaimers) and train it on the SOPs you already trust. Start with manual approval of drafts, then automate once quality is proven. Configure sending infrastructure (warmed domains and numbers, sender scores) and bake TCPA / CAN-SPAM / FTC rules into the instructions. Aim the agent at creating opportunities for the sales team.
+
+Don't
+- Don't let the agent blast at restricted hours or skip legal review. Don't train only on wins — include people who did not close. Don't use a flat-rate general chat tool as if it were this credit-based CRM agent. Don't republish the Notion wins table, private chats, or Haynes title cards. Don't skip the demonstrate-and-approve loop.
+
+Visual-only (not in the spoken transcript)
+- The testimonials database, Telegram/iMessage threads, and Zoom tiles show real member names, faces, and private messages — do not republish or transcribe them, and do not repeat the on-screen $400k-style result claims. The Inner Circle / Master Internet Marketing / Haynes SOP title cards are branding. The knowledge article is offer copy for his program, not a generic template to paste.
+
+Spoken outline
+- 00:03 a member shares extra revenue from one action last month; 04:00 prefer a credit-based agent over a flat-rate tool for this; 05:05 GHL emails and texts are the main surface; 12:34 People Data Labs for B2B, Clay for B2C; 17:30 enrich everyone, especially the unclosed; 20:30 products/offers knowledge (price, avatar, promise, CTA, proof); 21:27 content library (YouTube, blogs, newsletters); 23:22 custom instructions including never disparage; 24:27–26:00 testimonials DB plus site testimonials and disclaimer examples; 30:03–30:16 do not create legal exposure; TCPA and CAN-SPAM; 33:33 email-matrix SOP as training; 35:22 setter pre-call SOP so the agent can be the educator; 40:18 manual approval of early HTML/sends (~ten rounds, ~300 conversations); 41:30 then automate the loop; 48:36 master prompt should create sales opportunities and route $5k-style offers through an application to a rep.
+
+Key frames
+- 17:30 (show)
+- 19:45 (show)
+- 20:30 (show)
+- 21:27 (show)
+- 24:27 (show)
+- 24:45 (show)
+- 25:28 (show)
+- 25:37 (show)
+- 25:49 (show)
+- 26:00 (show)
+- 28:54 (show)
+- 29:31 (show)

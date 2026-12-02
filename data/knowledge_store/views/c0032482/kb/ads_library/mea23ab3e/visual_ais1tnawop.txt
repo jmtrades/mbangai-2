@@ -1,0 +1,35 @@
+Lesson: Money Math - Jeremy Haynes
+Category: other
+Duration: 54.2 minutes
+
+Summary
+In-person Inner Circle mastermind talk on 'money math': reverse-engineer a big revenue goal from real cash collected, not list price. Jeremy uses his old $1,000,000/month goal — at a $10,000 average he would have needed 100 clients, which is why he later aimed at ten $100,000 clients — and then works a live example (Mason) backwards: buyers per month → close rate → people who must reach the phone → show rate → calls that must be scheduled → cost per call → required ad spend. He insists on current statistics, not hoped-for organic or 'make-believe' volume; overestimating cash collected (payment plans, rev-share quirks) breaks the whole model. If organic is already covering a third of the needed calls, paid only has to cover the gap; stepping organic up can cut a large monthly media number sharply. Closes on secondary revenue (consulting) as an optional path, not a substitute for honest math.
+
+On screen
+- Jeremy standing with a microphone in a bright room with a window, lamp, and a black PA speaker, writing on a large black glass board. Early boards: '$1,000,000/month' over '$10,000 / 100 clients,' then '$100,000 / 10 clients,' with a small 'whys / solutions' box. Later the live example: '430 per month,' '45% close rate on the phone' → '956 people on the phone,' '60% show rate' → '1,593 calls need scheduled,' 'Cost per call $150,' with a green underline and a '25%' figure at the bottom. One mid-talk cutaway shows only the laptop on a stand and a blank TV. He later redraws the $1M / 10-clients math above the 430-call stack.
+
+Do
+- Start from the real cash you collect per close, including payment-plan leakage, then divide the goal by that number to get how many people you must sell. Work backwards through close rate, show rate, and cost per call using the stats you have today. If organic already covers part of the needed volume, only buy the remainder. Recalculate whenever a rate changes; the same ladder applies to DM funnels with different stats.
+
+Don't
+- Don't plan from list price or from organic volume that is not actually happening. Don't overestimate cash collected — a few thousand dollars of leakage multiplies the people you must sell. Don't present this room's example math, or anyone's income, as a promised result.
+
+Visual-only (not in the spoken transcript)
+- This is a live mastermind room, not a slide deck. The handwritten figures are the lesson; do not treat the 25% mark or any personal earnings stories as a universal benchmark. Do not invent board numbers that are not visible. Attendee faces are mostly off-camera in these frames.
+
+Spoken outline
+- 01:18 First time he did goal math, a $10k average meant 100 clients to hit $1M/month; 05:00 use cash collected, not advertised price (payment-plan example: $3,700 vs a higher list); 10:00 if you cannot name a solution to a 'why,' that is useful — you do not know yet; 19:01 Mason: 1,593 calls must be scheduled vs ~550 today; 20:01 about a third already comes from clockwork organic, paid is the gap; 22:01 at current stats, roughly $157k/month in ad spend from the goal; 23:31 same reverse math for DMs with different stats; 27:22 do not do math on what is not currently happening; 29:50–30:20 more organic (another ~500 calls) could cut that media number toward $40–60k; 36:20 he also considered consulting as a second engine; 42:40+ pricing/value challenge; 53:42 wraps for other speakers and catering.
+
+Key frames
+- 01:30 (show)
+- 02:00 (show)
+- 03:00 (show)
+- 05:00 (show)
+- 10:00 (show)
+- 19:01 (show)
+- 20:01 (show)
+- 22:01 (show)
+- 23:31 (show)
+- 26:01 (show)
+- 27:01 (show)
+- 29:50 (show)

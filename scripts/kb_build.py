@@ -42,7 +42,12 @@ def prebuild(third_party):
     t = time.time(); ix = index.get_index(rebuild=False); n = len(ix.chunks)
     embeddings._mat = None; embeddings._for = None
     m, _ = embeddings.vectors(build=True)
-    print(f"third_party={third_party}: {n} chunks, index sig {ix.sig}, embeddings {m.shape} in {time.time() - t:.0f}s")
+    # Large corpora (> OPERATOR_KB_INLINE_MAX) defer embeddings to scripts/kb_pack.py; still promote the snapshot.
+    shape = getattr(m, "shape", None)
+    if shape is None:
+        print(f"third_party={third_party}: {n} chunks, index sig {ix.sig}, embeddings deferred to kb_pack.py in {time.time() - t:.0f}s")
+    else:
+        print(f"third_party={third_party}: {n} chunks, index sig {ix.sig}, embeddings {shape} in {time.time() - t:.0f}s")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--with-third-party", action="store_true"); ap.add_argument("--dry-run", action="store_true")

@@ -1,0 +1,31 @@
+Lesson: Set Up Merchant Center and Product Data
+Category: other
+Duration: 2.18 minutes
+
+Summary
+A 2.18-minute Week-4 MIM lesson, Set Up Merchant Center and Product Data. Go to merchants.google.com, sign in with the business Gmail you want for this account, and click Start now. The platform walks a checklist: business information, shipping and policies, then connecting and verifying the domain. An SOP with the video shows the clicks. After the checklist, connect the store; he assumes Shopify and a Shopify app recommended in earlier videos (the app name is messy in speech). Link Merchant Center in the app, let it process and approve products through to Merchant Center and then the ads account. Connect Google Ads with the same email. The wait is often minutes, at most about an hour, then you are ready for a Shopping or P-Max campaign.
+
+On screen
+- 00:15: Instructor at the desk with a merchants.google.com-style overlay, headline Put your products in front of millions with Google.
+- 00:32: A blank white overlay while he writes on the tablet.
+- 01:12: Handwritten checklist: Business with a down arrow, Shipping with a right arrow, Domain with a down arrow.
+
+Do
+- Open Merchant Center at merchants.google.com with the business Gmail, complete business, shipping/policy and domain verification, connect the Shopify app and Google Ads on the same email, then wait for products to flow through before launching Shopping or P-Max. Use the attached SOP.
+
+Don't
+- Do not launch Shopping or P-Max before the feed is in Merchant Center and the ads account is linked, or skip domain verification.
+
+Visual-only (not in the spoken transcript)
+- Exact overlay headline typography, and the handwritten Business / Shipping / Domain list (Shipping, not Shopping). The Shopify app name is not reliable from the ASR (some / instant / Sim process); do not invent a product name.
+
+Spoken outline
+- 01:12: Merchant Center setup: merchants.google.com, business Gmail, Start now. Checklist: business, shipping/policies, verify the domain (SOP attached). On Shopify, a recommended app pushes products to Merchant Center and the ads account. Link Google Ads with the same email; wait up to about an hour, then Shopping or P-Max.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:15 (show)
+- 00:32 (show)
+- 01:12 (show)
+- 01:31 (show)

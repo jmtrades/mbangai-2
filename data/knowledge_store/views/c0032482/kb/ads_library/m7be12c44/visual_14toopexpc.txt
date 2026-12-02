@@ -1,0 +1,40 @@
+Lesson: FB Ads Settings
+Category: other
+Duration: 3.42 minutes
+
+Summary
+A 3.42-minute Social Media lesson, FB Ads Settings, Haynes with a second instructor walking a real-estate ad account. Settings cover the ad-account name, tax ID or EIN and business details (more validity if Facebook reviews you), connected Pages (also managed in Business Manager), and payment settings. The billing threshold starts at $25, so a busy account can be charged many times a day; raise it (he mentions they might use a much higher threshold, even in the hundreds of thousands, depending on spend) to cut the number of transactions. Selected frames are talking heads plus a dense Pages list; no typography is kept.
+
+On screen
+- 00:05: Haynes in a glass office, High Ticket Agency logo.
+- 00:13: The second instructor, a blonde man in a black shirt.
+- 01:04: A Business Manager-style Pages list headed You have access to 3 other Pages in Ryan Carroll Real Estate. Too dense to transcribe every row.
+
+Do
+- Fill in business and tax details, connect the right Pages, and raise the billing threshold so you are not charged in many small $25 increments.
+
+Don't
+- Do not leave the account with only a $25 threshold if you are spending hard, and do not skip EIN or business details if Facebook may review you.
+
+Visual-only (not in the spoken transcript)
+- Do not invent page-row typography from the 01:04 screenshot. keep is empty.
+
+Spoken outline
+- 00:00: Ads Manager settings, billing and general setup, on a real-estate account with a second instructor.
+- 00:20: Ad-account name, tax ID or EIN, and business details, so a review looks like a real business.
+- 01:00: Connected Pages, also managed in Business Manager, and payment cards.
+- 01:30: The billing threshold starts at $25. Raise it, sometimes a long way, so you are not billed many times a day.
+
+Key frames
+- 00:05 (do-not-show)
+- 00:13 (do-not-show)
+- 00:17 (do-not-show)
+- 00:23 (do-not-show)
+- 00:33 (do-not-show)
+- 00:50 (do-not-show)
+- 01:04 (do-not-show)
+- 01:11 (do-not-show)
+- 01:40 (do-not-show)
+- 02:14 (do-not-show)
+- 02:37 (do-not-show)
+- 03:07 (do-not-show)

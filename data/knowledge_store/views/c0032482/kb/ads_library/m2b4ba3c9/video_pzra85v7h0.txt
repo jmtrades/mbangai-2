@@ -1,0 +1,43 @@
+Awesome. What's going on, guys? So automated rules, we're gonna hop right into it. This is once again navigating within the ads manager.
+
+And so you pop up to the top left here, you are gonna pop on over to all tools underneath your create manage category, you go down to automate rules. Now you can also do this from the ads manager, though. Create rules. However, once you go in here, if you don't have any rules created, in the top right, you're gonna click on create a rule.
+
+It's a big green button, and you will have this screen pop up. Do you wanna give just a a brief overview of the amount of options. So what you can do here is really just make automation for your back end, which you don't actually wanna physically do. What I like to do actually for scaling ads particularly, midnight is a great time to actually scale.
+
+So I'll set my ads to scale by twenty percent If my cost per acquisition actually hit Less than like Four dollars, let's say. And that's an automation rule. If this happens, then take this action. So you don't have to take those actions, and you're you're essentially just Taking what it is that you do as actions, detach like the emotion, the fact that you need to do it because that's just controlling and that's ego.
+
+You just need to understand Yeah. It's it's like automation is you saying Yeah. You know, my decision making, if this would happen in my Facebook ads, then I would take this action. And that's all you're doing in in automation rules.
+
+You're you're limited by your own creative capacity, but if you think with those parameters, dude, I I fucking crush automation with this stuff. Yeah. So twenty scaled so Max Maxwell Finn of Facebook AdIQ Academy. You guys need to take that.
+
+There's a link below if you guys wanna get into that. It's a great Great ad course. He has the twenty percent rule, which is, I scale, like, six times a day with twenty percent personally depending upon how many conversions I have coming in. But he's saying that he waits until midnight, then he scales twenty percent on the ads.
+
+Yeah. Because I usually wait till midnight. They'll be like, oh, it's midnight. And sometimes you fall asleep, and it's like, once you learn this automation, it's like, my god.
+
+You wake up the next day. It's like, my budget's scaled twenty percent. Yeah. So right here, if you look at my screen, you'll even see there's the action.
+
+You can increase daily budget by, let's just say, you know, twenty percent. Yeah. And you you can set a cap. Right?
+
+Because you don't want to forget about this, and then all of a sudden, you come in, you're at ten thousand. You're like, what is that? Well, technically, you shouldn't be making you money, though, if it was scaling if if you did set it for that. But you still wanna set a a a budget cap for sure.
+
+Yeah. And then your cost per result we'll go, of course, smaller than, let's just say, bucks. Yeah. And so is greater than is smaller than is in between, is not between.
+
+It's all gonna be different. You you can do you can do cost per result, the spend, the lifetime budget, the frequency. You could say, if the frequency this is one of my favorite rules. Yeah.
+
+If if the frequency of the campaign is greater than five, meaning if they've if they've seen the ad more than five times in less than seven days, turn the ad off. You know? That what what a great number. That means if they've seen the ad five times in under seven days, turn the ad off.
+
+Yeah. Because three to five times, they remember the brand. Five to twelve times, they close. I think it's more than that sometimes, but that can that can also be very annoying depending on how many different ads you're running.
+
+Let's say, like me, you have, I don't know, ten different types of ads set up all targeting the same people. It's very effective if if people see the ad more than twice, shut the ad off for them because it's in a cumulative number. Meaning, averages out not just for one person, it averages it out the entire ad set. So once everybody in the ad set sees it twice, that's when it knocks it.
+
+That's a great rule. I like that for sure. Absolutely. Any other cool rules you wanna go over?
+
+I mean, this is all limited by your own creative parameters in my opinion. It's just go in, look at the tool, understand that its its rules are just an extension of you and your decision making, and then it's all limited based upon what you can do with the data here. I feel like it's just really tailored depending on your business and what you're looking to do and Yeah. How you're looking to scale.
+
+But, yeah, just automate automation is killing it right now. Yeah. I mean, another cool one. For example, let's say your website conversions, you know, meet a certain criteria or you have a certain amount of people if you're running an ecommerce business that add it to the cart.
+
+Well, let's say, you know, if a certain amount of people added to the cart, it's like you can you can crank your budget up on that specific campaign twenty percent automatically If the people who added to the cart meet a certain amount of criteria because then the campaign needs more revenue for it if they need to get in front of more people. There there is an unlimited amount of actions you can take here, and as I like to say, there's an unlimited amount of digital actions you could take at any time to make revenue. This, if spend some time on this, can make you a lot of money, and it can also lose you a lot of money if you Think through it the right way.
+
+Don't be fearful of it. Take advantage of it. Don't Don't be soft. We learn around your business and start leveraging off automation for sure.
+
+Make some money, Get with AI, integrate, or it's gonna wipe you out because people like us out here using this every single day within our our businesses. So go ahead and get in on AI, get in on automation rules, and it's all just you once again. It's just an extension of your decision making you control entirely. So do you trust yourself?

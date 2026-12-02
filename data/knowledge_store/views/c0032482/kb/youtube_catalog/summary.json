@@ -1,0 +1,74 @@
+{
+ "ref_ads_funnels": {
+  "channel": "https://www.youtube.com/@JeremyHaynesTraining",
+  "status": "ok",
+  "total": 273,
+  "by_tab": {
+   "videos": 268,
+   "shorts": 47,
+   "streams": 47
+  },
+  "with_captions": 266,
+  "captions_missing": 7,
+  "mac_no_english": 2,
+  "with_text": 267,
+  "mac_captions": 266,
+  "captions": 0,
+  "podcast_audio": 0,
+  "podcast_copy": 0,
+  "creator_blog": 1,
+  "podcast_audio_still_transcribing": 0,
+  "missing": 6,
+  "long_form_total": 268,
+  "long_form_with_text": 267,
+  "long_form_missing": 1
+ },
+ "ref_ads_funnels_clips": {
+  "channel": "https://www.youtube.com/@TheHaynesFeed",
+  "status": "ok",
+  "total": 273,
+  "by_tab": {
+   "videos": 87,
+   "shorts": 186,
+   "streams": 12
+  },
+  "with_captions": 273,
+  "captions_missing": 0,
+  "mac_no_english": 0,
+  "with_text": 273,
+  "mac_captions": 273,
+  "captions": 0,
+  "podcast_audio": 0,
+  "podcast_copy": 0,
+  "creator_blog": 0,
+  "podcast_audio_still_transcribing": 0,
+  "missing": 0,
+  "long_form_total": 87,
+  "long_form_with_text": 87,
+  "long_form_missing": 0
+ },
+ "ref_webinars": {
+  "channel": "https://www.youtube.com/channel/UCP6_pxA7BZ0h3vn39syGzAQ",
+  "status": "ok",
+  "total": 1391,
+  "by_tab": {
+   "videos": 121,
+   "shorts": 1268,
+   "streams": 15
+  },
+  "with_captions": 1370,
+  "captions_missing": 21,
+  "mac_no_english": 18,
+  "with_text": 1372,
+  "mac_captions": 1370,
+  "captions": 0,
+  "podcast_audio": 0,
+  "podcast_copy": 2,
+  "creator_blog": 0,
+  "podcast_audio_still_transcribing": 0,
+  "missing": 19,
+  "long_form_total": 123,
+  "long_form_with_text": 123,
+  "long_form_missing": 0
+ }
+}

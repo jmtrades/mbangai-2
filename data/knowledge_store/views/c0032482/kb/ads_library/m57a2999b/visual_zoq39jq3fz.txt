@@ -1,0 +1,39 @@
+Lesson: Funnels - Lead Magnet Funnel
+Category: funnels_pages
+Duration: 16.03 minutes
+
+Summary
+Funnels - Lead Magnet Funnel (Week 6 MIM, 16.03 min). Brunson's distinction (squeeze collects an email; a lead magnet gives more for the same info), then a walk-through of his DMM lead-magnet funnel: 11 free courses → testimonial thank-you → sales page, plus the ClickFunnels map and a retargeting variant of the sales page.
+
+On screen
+- 00:06: Studio, standing desk, ClickFunnels on the iMac, MASTER INTERNET MARKETING bug.
+- 01:36: marketingsecrets.com (Russell Brunson). Nav: Home, Books, Software, Training, About Russell, green 'IGNITE: START HERE'. Podcast badges (Google Play, Spotify, YouTube, Stitcher). Timeline posts 9 and 8 Jan 2018: 'How Front End Funnels Affect Churn On Your Back End Funnels' and 'With Great Power Comes Great Responsibility'.
+- 02:22:  thank-you. Three iMessage-style testimonials ('Click Image To Enlarge'), blue CTA 'Get The Mentoring Courses / No Cost & Instant Access', then 'Follow Jeremy Haynes on Social Media' with Facebook THEJEREMYHAYNES and Instagram JEREMY.
+- 10:00: ClickFunnels control room for the Live Training step ( Funnel steps: MEGADEAL, Phase 1 - DMM Optin, Live Training (selected, webinar registration) with Start Split Test / + Create Variation, Phase 1 Confirmation + Upsell, Coaching Upsell, Confirmation Page, DMM Home Page, Check Out Page, Weekly Mastermind OTO, DSP - Digital Skill Pack. An older Live Training page is archived (2017-09-15).
+- 12:17:  'Video Summary Simplifying The DMM:' over a '20+ Resources & Downloads' video of Jeremy, green CTA 'Get The DMM - Unlock Everything Right Away / Build Your Agency With Resources And Mentorship'. A 'Bryan Joined The Full DMM' chat toast sits on the page.
+- 13:01:  retargeting sales page. Headline 'THE BEST PROVEN SET OF ACTIONS AND RESOURCES TO MAKE STARTING & SCALING YOUR DIGITAL AGENCY FAST AND SIMPLE', green 'APPLY FOR ENROLLMENT / Create Your Membership To The DMM', 'PS - We're having a New Years Sale!', then 'OVER +200 VIDEOS + OVER 35 DOWNLOADS' and a guaranteed mentoring-course pitch.
+
+Visual-only (not in the spoken transcript)
+- The full funnel step list, archived-page row, iMessage testimonial layout, 'No Cost & Instant Access', New Years Sale PS, 200+ videos / 35 downloads, and the Bryan chat toast are page-only.
+- Same-tab vs new-tab behaviour is explained against these URLs: confirmation-upsell stays in the current tab; the home14373025 sales page is the retargeting variant without the 'you've opted in' confirmations.
+
+Spoken outline
+- 00:06: Brunson: a squeeze page just collects an email; a lead magnet gives more (courses, etc.) for the same information. Expand that definition past the foundation.
+- 01:36: Russell's marketingsecrets.com 'hero' is mostly free content; trainings and software are the paid products.
+- 02:22: His lead magnet: step 1 takes first name + email for 11 video courses; the thank-you is packed with testimonials and pushes people to a sales page as step 3.
+- 10:00: Front end starts with the no-cost 11-course offer. From the ClickFunnels map you see opt-in → live training → confirmation/upsells → checkout → OTOs (weekly mastermind, DSP).
+- 12:17: Keep the next step in the same browser tab; when an order form opens, people should still be able to go back.
+- 13:01: The retargeting sales page is the same offer without the opt-in confirmations at the top, plus a little more information so it looks different from the paid path.
+- 13:49: Weekly mastermind format: about 20 minutes of a lesson, then 40 minutes of open Q&A.
+
+Key frames
+- 00:00 (show): 00:06: Studio, standing desk, ClickFunnels on the iMac, MASTER INTERNET MARKETING bug.
+- 00:41 (show): 00:06: Studio, standing desk, ClickFunnels on the iMac, MASTER INTERNET MARKETING bug.
+- 02:22 (do-not-show): 02:22:  thank-you. Three iMessage-style testimonials ('Click Image To Enlarge'), blue CTA 'Get The Mentoring Courses / No Cost & Instant Access', then 'Follow Jeremy Haynes on Social Media' with Facebook THEJEREMYHAYNES and Instagram JEREMY.
+- 03:07 (do-not-show): 02:22:  thank-you. Three iMessage-style testimonials ('Click Image To Enlarge'), blue CTA 'Get The Mentoring Courses / No Cost & Instant Access', then 'Follow Jeremy Haynes on Social Media' with Facebook THEJEREMYHAYNES and Instagram JEREMY.
+- 03:35 (show): His lead magnet: step 1 takes first name + email for 11 video courses; the thank-you is packed with testimonials and pushes people to a sales page as step 3.
+- 09:10 (show): Front end starts with the no-cost 11-course offer. From the ClickFunnels map you see opt-in → live training → confirmation/upsells → checkout → OTOs (weekly mastermind, DSP).
+- 09:27 (show): 10:00: ClickFunnels control room for the Live Training step ( Funnel steps: MEGADEAL, Phase 1 - DMM Optin, Live Training (selected, webinar registration) with Start Split Test / + Create Variation, Phase 1 Confirmation + Upsell, Coaching Upsell, Confirmation Page, DMM Home Page, Check Out Page, Weekly Mastermind OTO, DSP - Digital Skill Pack. An older Live Training page is archived (2017-09-15).
+- 12:17 (show): 12:17:  'Video Summary Simplifying The DMM:' over a '20+ Resources & Downloads' video of Jeremy, green CTA 'Get The DMM - Unlock Everything Right Away / Build Your Agency With Resources And Mentorship'. A 'Bryan Joined The Full DMM' chat toast sits on the page.
+- 13:01 (show): 13:01:  retargeting sales page. Headline 'THE BEST PROVEN SET OF ACTIONS AND RESOURCES TO MAKE STARTING & SCALING YOUR DIGITAL AGENCY FAST AND SIMPLE', green 'APPLY FOR ENROLLMENT / Create Your Membership To The DMM', 'PS - We're having a New Years Sale!', then 'OVER +200 VIDEOS + OVER 35 DOWNLOADS' and a guaranteed mentoring-course pitch.
+- 15:38 (show): Weekly mastermind format: about 20 minutes of a lesson, then 40 minutes of open Q&A.

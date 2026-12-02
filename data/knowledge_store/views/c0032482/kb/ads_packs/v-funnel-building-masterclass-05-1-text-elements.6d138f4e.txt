@@ -1,0 +1,218 @@
+Personally, I don't like the paragraph option. I'm explaining why here, but let's start off with headlines, okay?
+You're gonna come off this big text right away. You do have the ability to edit it
+by either clicking into it and you can even right away just type in wherever you'd like
+For this example, I'm literally gonna type in for this example
+headline because that's the first thing that came into my head. We can
+Highlight it. You can put it in bold. You can debold. You can italicize it underline and strike through it
+But I'm gonna treat you like you're dumb, okay? You can hyperlink it simple shit clicking the setting in the top right
+You can go over here add what's called the top margin, which means you're gonna add margin on top of it
+So you have an element that if you add a margin to it at the top
+It's now I'm gonna give it additional space and it's gonna separate itself more from the top border of
+A row or the column that you've created a blue section, right?
+You can do the same thing in each one of these you can add top margin in an element
+You can add top and bottom margin and left and right margin inside of a column
+Or an otherwise known as a row and then inside of a section same thing top bottom lever
+So back to our elements. Let's reduce our margin
+You know the same thing come play around with that font family
+Typically leaving it whatever font family that it is as I would never want to change something on this level
+Specifically unless I want to make this specific fonts different than the font of
+Whatever's above or below it, which is make this specific font
+You know, maybe somewhere else on the page where it's more appropriate from my main headline
+If I would want to edit the universal font once
+You know, I want to do that at the settings level in the top left there of the of the pages
+So you can then edit the font size. So for headlines, you know, I like to keep pretty big
+Mobile font size you can edit it right here, okay
+You can right away go here and change the size that way when you look at it on a mobile device
+Versus looking at it on the desktop view you can just change it right here
+And that's that's efficient what I personally do is after I've built out an entire section
+I
+Duplicate the section and I make this one desktop only
+And then I make this one mobile only and that is after I fully built out the section itself, right?
+So every element that I want added in there every single thing that I want to add it in there
+It's like what we're doing. I like it on desktop
+I then duplicate the section right and on the on the first one
+You have to change it to desktop only the second one you have to change the mobile only that way
+I can then change it at free will do whatever I want with it
+I don't have to rely on you know, these two things where like I'm dancing back and forth and officially for me
+My workflow specifically, but maybe it's different for you and your workflow. So you know, do whatever your preference is but
+once you impact the business by change that
+Setting back to this universal stuff. I'm back editing the element itself as we are going through this now
+We see the mobile size difference. We can change the text color here. We can also go to the bold color being different
+So maybe I want to have
+You know this this first part. I do not want it bold, right? I just want it to be regular and then I would like the
+Bold color to be a nice money green, you know
+Or maybe maybe a nice blue in this case. So that's how you can edit one versus the other is by going in here
+Making one-section bold making making the other not
+You can also edit the opacity crease simple
+You can also just add straight hexes in now when you see this icon color section
+You're like where what what icon what is that talking about right changing this around doesn't do anything, you know
+Well, if you go up to the advanced section here
+You have several more options where it doesn't go through but if you scroll to the bottom or towards the bottom
+Anyway, you can add in an icon and so you can select through any one of these icons
+There's a ton of them that maybe add some context to that specific headline or that specific
+Text element that you've now added to your page. So if you go back to editing your elements
+Just right back to the regular sessions
+Then you go to the icon color there simple way to do it once again
+If you ever have an icon and if you're ever wondering how to do that long story short
+If we delete that out
+You go in here to our element
+Oopsie Daisy, let me see if I can get this puppy out of here'''' real quick. We trying to wipe out the icon
+Okay
+I do not want it
+trash can
+All right, so if I'm back to editing my settings here guys and I'm looking through this stuff
+Border color simply put it you can add a border around the element itself
+And you can also bring in through editing the column or the row
+The left and right vertices
+And so if you have a border it's gonna add it around the entire outside of this
+You'd add a border and when I say entire outside this it go around that whole orange little little rectangle here
+You can edit it being rounded you can add a border to anything that you'd like this can once can be good to know
+Just for creative limitation and not be limited just by knowing what you need to know for all perspectives
+Pretty simply put you can just add something on top of bottom. Maybe it's maybe an underlying or a little divider bar
+Opacity and then typography
+So
+Photography means that if you already have universal settings set for content type versus headline and how you want those fonts to be
+You can quickly edit it and change it right here
+If I go over to the advanced tab now just start at the top line height
+This is if you have more than one
+Set of verbiage inside your headline here
+How does it stack up?
+You know do you want to add more height in between these two lines of text?
+Do you want to reduce it as you can do on that advanced level,—ascade
+, this is a little set up, you can know
+, text transform
+, this is cool
+, thisRoaming
+, let's say that you copy and paste something onto your funnel from an email that you wrote and you want to add that to your page or let's say that funnel scripts if you start using that tool populate your content to not have to think of headlines and do not have to think of subnetlines and just to be able to answer questions.
+.
+You can use in the description here
+There's actually number one just a video that takes you to
+There's a webinar that Russell Brunson and his guy Jim Edwards put together on what funnel scripts is
+But check this out. So if I want to make each one of these words uppercase, I can
+But, you know, that looks a little aggressive. Maybe I want to make it a large case. Maybe I want to capitalize all of them. Really effective
+Especially if you have a lot of text, search, look you copy and paste it something and you just want to get everything done a little faster and you want to add these little efficiencies
+Text transforms when my favorite names believe it or not
+Letters facing same thing you want to bring the letters closer together spread apart more text shadow very important. I always add shadows
+I like to give things depth, right?
+So if I have a section that's in the background and then I have a row and a quote-unquote column that has an
+Elements on top of it. I want to make sure that if it's text it doesn't look like it's pressed into the back version
+I want to make it look like it's on that third layer because maybe I have a video that I want to add into like the second layer
+You know and then maybe I want the background to be a parallax scroll
+So like as people are scrolling on the web page
+It's like the background's movement, but this looks like it's in the foreground now, and it's 3d, right?
+You can do a lot of this stuff including phones. It's really awesome
+hex columns
+You can separate the text
+Pretty effective as well if you just want to separate
+Something you copy and paste in you know
+There's already meant to be in there
+We kind of covered icons right but just going a little more detail on this you can add an icon to the left
+You can also add an icon to the right of things depending on which element type it is you can scroll through the cell lots of elements
+You can also search through them. I find that these can be very effective depending on where you use them at
+I also add emojis into my headlines sometimes depending on what page that you're looking at
+Form for example if I go over to one of my one of my opt-in pages, which would be a pre-cell page
+Which we're gonna go over and we will take more time to drill down on this
+You can just straight up copy and paste an emoji in your headlines as well. So if I am adding any patty in
+That's adding padding to the outside which can bring the text in further. If you keep things away from this border radius is how
+You want your border to space versus the text that you've added into this and then you can also add different border types
+We've covered same thing with different styles
+In addition to that the size can be edited and the shadow of the element itself
+So you can have a shadow in around that rectangle and if you reduce it padding
+You can have some depth and page little more through that element now under animations
+This is describing a timed delay
+So if you want something to go from
+Being hidden on the page to then showing up after a period of time
+You do under the time delay section under the type you would edit it for on page load or
+When they get to that particular
+Section this is cool for if you want the effect of when people are scrolling how different elements that are like showing up on a page
+Like as they're scrolling this would give it that effect
+So you can also do that for an entire section you can also edit that for an entire column underneath the animation and advanced text
+So that's a headline tab as an example if we added new elements and by hovering our mouse over me over the orange
+Square here and we click on that orange bar. You can add sub headline pretty much guys just smaller text
+It comes pre-built so whole point of these elements. You're probably like oh Jerry
+Well, can I just duplicate my headline quickly and then edit my text to a smaller size and then change my?
+color to a different type and
+You know just give it some top margin and wouldn't that be just as quick and you know my answer to you
+Yeah, that could be just as quick for you
+Maybe you do it that way, you know because I do I do it that way sometimes or you can add in what's called a self headline
+Which is as I as we just showed guys you just click on add a new element and click on sub headline here
+There's no difference between this text and the last text and the settings that come with it
+Okay, the options that you get here the exact thing it just comes
+Populated on the page a little simpler
+A little softer, a little more quiet. Like I said, I've had nine woods. Something that would go
+right underneath the headline as it also shows you. Now quickly, I'll quickly show you one more
+time. You can go hover over the element. You can move it around. You can edit the
+settings. You can duplicate it or clone it. You can trash it. So if you clone it,
+then you edit the settings. You can quickly change the font size, edit the
+color if you'd like. Add a little padding on top. Maybe reduce it from not
+being bold at all. That way it looks more like a sub headline. And boom, you got
+yourself a sub headline. Pretty simple. What I mean by a sub headline once again, if I
+show you guys some examples, we'll go right back to that page I showed you with
+the emotion. This would be a headline. The $600 billion spent in 2015 on
+advertising online. So on two accents. That's an opportunity. And then the sub
+headline is pretty much a reiteration or a summary of whatever that big steam
+here is enabled. So you can get clients and deliver results while building
+business is consistent. Watch the video for details. So your sub headlines
+typically summarizing whatever it was that you said in the headline. In this
+case, on my page, I added a call to action to give context to me wanting them to
+watch the video right here. Since auto play is banned on Safari Chrome, Google
+is going to penalize websites who use auto play. And you also use pop-ups on
+the exit or pop-ups without somebody taking an action to get the thing to
+pop up. You're going to get tarnished in the SEO search engine results. You guys
+are doing stuff like that. So be careful. So anyway, sub headlines, pretty effective
+once again. Same exact editing settings for the advanced
+and the base pair. Now, when you click on add new element and you add a paragraph, the
+reason I said I don't like this is because number one, it comes pretty wide. So you
+then are left to have to edit the padding in the column. So you then have to
+left to edit this. You can go past what it gives you the availability to do
+here. And when you're adding and editing the paragraph type, you know, you can only
+edit the text through the paragraph editor. It's kind of annoying, you know,
+because when you edit it right here and then you go to change it, it comes out, like I
+said a little smaller, but it comes out pretty wide. And that's the reason I said I don't like
+because I like to have the quickness, right? I like to have speed and power
+inside of what I do. So what I'm saying is that if I quickly duplicate this
+and then I just go over here, I change up my size of it real quick, like to the
+same size. I just go over and I start typing a paragraph. I mean, it's pretty
+simple to do the same thing as what I'm going to do, unless I'm just trying to
+literally populate the page with random or a minimum text to kind of lay out where I
+want what. Then it could be very efficient. Maybe you like a paragraph text because it
+gives you the ability to quickly add in a style to then, you know, show the
+perspective of what you're going to build. If you would lay it out that
+particular way, you know, could be could be effective without also could be
+effective just quickly add in and then copy and paste the paragraph in there.
+Last one under the text section, guys, bullet list. This is pretty cool. I want
+to I want to keep a focal point on the fact that this has a great set of themes
+that can right away skyrocket how these things look. So if you go to settings,
+you can you can edit the top margin, you can change the font family, usual stuff.
+You can also change the font size, of course. And right away, you can change the text
+color and the icon color. Okay, so cool stuff. But let me make it cool. Okay, I like
+it when you go to themes and you can press on these different options
+for how these things can look because same thing, you can go back in and edit
+the text however you'd like. And you can also edit how these things look. But this
+this, the meat comes out a little more fancy than what you're gonna get. If you
+would just go and select the regular bullet list option. Now hear me out. Okay,
+if you have selected the regular bullet list and you don't like any of the themes,
+right, like none of these none of these appeal to you and you want to change
+them, you can go to the advanced section and you can you can just pick whatever
+icon you want. Maybe you want a bunch of anchors or whatever you can do that.
+You can also as you can see change the background type or you can simply add
+in that icon plane just by adding in regular bullet list. Check this out,
+going to the settings, looking around advanced. And then let's just change
+though. Let's just change these icons real quick. Let's do like one Android guy.
+Let's do, you know, one Amazon logo. Let's do whatever this thing. Let's do the Apple logo,
+let's go back. We'll change it. We'll increase the size. We'll make it white so
+everybody can see it here. And you can see the difference, right? If I went and
+selected the bullets, I chose a theme and then I edited the icon. It
+edits the icon within the theme that I've selected. So it's both versus editing
+the regular bullet points. You can see the effect. I'm doing more simple
+set of bullet points. This is effective. Not that it's something that I'm
+saying I'm for or against either way. Just simply, I want you guys to play around
+with this. See the different perspectives that you can get just by playing around
+and getting in the trenches, getting in operations of how this stuff works.
+You know, select some different themes, add in some of the different icons.
+Just, you know, see if you can go out a little section on page night for yourself
+and, you know, be familiar with the elements inside of the text section.
+Go ahead and press the button. We're going to roll into the media section. I'm going to show
+you guys some tips and tricks, especially compressing PNGs for all your image types
+and all of your media types that you can add to the page. So I'm using bones in there
+and some advanced information along with the basics and how to use it.

@@ -1,0 +1,15 @@
+Lesson: Different Types Of Ads: What Are "Ads Only" Posts aka Dark Posts?
+Category: ads_manager
+Duration: 0.71 minutes
+
+Summary
+Talking-head explainer of 'ads only' posts (dark posts) used with Spark Ads. No privacy-setting UI in the captured frame.
+
+On screen
+- Instructor on camera with a laptop; no product UI visible
+
+Do
+- For a dark post, set the organic privacy so only you can view it, but still generate an ad authorization code to use in Ads Manager
+
+Key frames
+- 00:00 (show)

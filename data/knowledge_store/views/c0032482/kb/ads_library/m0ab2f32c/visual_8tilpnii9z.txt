@@ -1,0 +1,32 @@
+Lesson: Different Placements
+Category: ads_manager
+Duration: 11.13 minutes
+
+Summary
+Different Instagram placements (Instagram Advertising Masterclass / DSP deck, slide 7 of 36). Photo, video and carousel slides, a Google search for 2019–2020 IG size guides, then Ads Manager carousel/slideshow creative on the Mark Jennison account. Headline is marked optional; he says it often does not show on Instagram feed.
+
+On screen
+- 00:42: Keynote (Instagram Advertising - DSP, slide 7 of 36), title 'The different placements that we can creatively think with.' Photo Ads: use pictures in square, landscape, or vertical; right photo + caption can drive results and brand awareness. Under the text, three format mockups (vertical / landscape / square) with a pink 'Shop Now' video placeholder and Sponsored labels. DSP + High Ticket marks.
+- 02:11: Same title, Video Ads: Instagram video ads play right away without a click; a way to expose the audience to an ad as video consumption grows.
+- 04:40: Browser showing Instagram size-guide search results (Voy Media 'Instagram Ad Specs & Sizing 2020', PowerReviews 'New Instagram Sizes & Ad Dimensions for 2019', Sprout Social, 'The Ideal Instagram Ad Size') and a PowerReviews preview of three phone mockups (pink video + Shop Now in three crops).
+- 05:10: Ads Manager ad creation (act=10641768970637, Mark Jennison; tabs Wealth Factory, Sopaneis, Digit, TillyPay). Campaign: Special Ad Category / Objective. Ad set: Conversion, Budget & Schedule, Dynamic Creative, Offer, Audience, Placements. Ad Creative has a red warning. Visible slideshow specs: Rewarded Video 3–60 seconds; 600px minimum width; up to 4 GB; Facebook and Instagram slideshow 15 seconds max and will loop. Headline (optional), Description (optional), Website URL still  (red warning). 'Automatically show the best performing cards first' is checked. Mobile News Feed: 'Please select media for your ad.' Switch to Quick Creation.
+- 05:46: Clean Carousel Ads slide: combination of pictures or pictures and videos; the user has to swipe to the next card; that swipe is a strong interest indicator.
+
+Visual-only (not in the spoken transcript)
+- The slide title is 'The different placements that we can creatively think with' (not just 'placements').
+- Photo-ad formats are named on the slide as square, landscape, or vertical, and the under-slide mockups show all three with Shop Now.
+- Carousel/slideshow UI details not in the short captions: 15-second max on FB/IG, loops, 600px min width, 4 GB cap, rewarded-video 3–60s, optional headline, auto-show best-performing cards first, example.com URL warning, Special Ad Category on the campaign.
+
+Key frames
+- 00:30 (show)
+- 00:42 (show)
+- 01:11 (show)
+- 02:11 (show)
+- 02:46 (show)
+- 03:06 (show)
+- 04:13 (show)
+- 04:40 (show)
+- 05:10 (show)
+- 05:40 (show)
+- 05:46 (show)
+- 08:47 (show)

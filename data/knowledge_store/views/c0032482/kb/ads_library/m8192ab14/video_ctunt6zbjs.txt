@@ -1,0 +1,31 @@
+We don't need to spend too much time going through every single button in this account because what's gonna happen is it'll happen naturally as you go through building out campaigns, checking out different settings, setting up tracking, and so on. So what I do wanna do is show you where we go the most. So if you're in your actual account, there's a couple areas that we're really focused on or spending the most time in a Google Ads account. The main area is gonna be where you're gonna click campaigns on the left in this little gray bar.
+
+This is gonna take you to any campaigns that are currently active, paused, anything built in the past, anything ready to launch. Whatever it is is gonna populate here, and it's gonna give you the ability to go through the specific campaign you're clicking on. There's, of course, nothing in here yet because we haven't built it. But as you build campaigns, you'll see them all listed here.
+
+There's different things you can do to filter also what campaigns you're seeing. So if you click on this little tab in the top left, you can filter the types of campaigns you're gonna be looking at. If you have all campaigns, it's gonna show every single campaign that you've built to date that's within your filter. If you wanna look at just your search campaigns, you'd click here.
+
+If you wanna look at just performance max, click here and so on. This is really handy because when you build out a big account, you're spending a ton of money. There's usually gonna be a lot of different campaigns within the account, and this helps you kinda organize it a bit. So that's that.
+
+Once you're in campaigns, you'll be able to go into the actual ad group sequence, which will show later in the actual video. For now, if you go to tools and settings, this is gonna give you the access to go to the different areas of the platform. One area is gonna be conversions. So conversions are gonna be the conversion actions that we'll set up.
+
+This will allow you to set up and track what's actually tracking data in the account. Next is gonna be access and security. Access and security is gonna be where you can actually add anybody you wanna add to the account. There's two ways you can do this.
+
+You can do that by email and give them certain, types of settings based off of the requirements. In most cases, we'll give them read only standard admin. Admin's gonna give them full control of everything. Standard will allow them to see everything and also make changes.
+
+Read only allows them to only see what's in the account, and then they can't make any changes, but it allows them to see the data. And sometimes you'd want somebody to audit your account or go through it without having the actual control to make changes. The The next is gonna be managers. Manager is gonna be the manager account that'd be able to actually see into your account.
+
+So what you can do here is you can have the manager, give you basically request access of your ad account by giving them your your ten digit number up here. And then what'll what'll happen is it'll populate here. And then in their manager account, they'll be able to go to your account and do what they need to do. So that's that.
+
+Next is gonna be billing and setup. This is gonna be anything relevant to, the card you're using to chart. If you wanna see, documents or billing activity, if you want to change payment methods, pretty pretty quick and easy there. There's a couple other there are a lot of things we can get into.
+
+I just wanna show you the areas that we use the most. The next two are gonna be, audience manager. So audience manager is going to allow you to build audiences based off of, your data, data within the platform. You can do cold audiences.
+
+You can do warm audiences. Looks like it's taking a second to load. Once this loads out, it'll show you how you can actually build off of the the data segments. So there's a couple ways here.
+
+You can do your data. You can do combined segments, custom segments. This is where you'll set up your audience source, which will teach you how to in the the tracking and audience setup video with this course. And then custom segments is where you'll really get into, Google build audiences and building audiences based off of Google data or custom segments based off of, keywords, websites people might go to, and so on.
+
+So a lot you can do there as far as the segmenting audiences. The last area I wanna show you real quick is the keyword planner. So keyword planner is the area we're gonna do a lot of the keyword research. This is the the direct data from Google of who's going to Google and searching certain terms, what types of terms they're searching, and then also, of course, the amount of times those terms are being searching searched and the cost for those terms.
+
+So really great, forecast and keyword data here. We won't get into this in this video, but this is gonna be an area that we're gonna use for a lot of the keyword research. So that's gonna give you a general, you know, idea as far as the main areas of the platform we're gonna be the most. There are, of course, like I said, a hundred other different settings you can get into.
+
+We're gonna get into, you know, the different settings between the campaigns, the ad groups, other settings within the Google that you'll use for setup and so on. But I highly recommend just getting used to the platform, clicking around yourself, and it'll come naturally also as we do all these things in the platform and you learn how to navigate while building.

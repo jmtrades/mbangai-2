@@ -1,0 +1,18 @@
+Lesson: Advantages Of Using Spark Ads
+Category: ads_manager
+Duration: 1.01 minutes
+
+Summary
+Spark Ads are tied to the organic profile, so viewers who tap through see more posts, products and social proof. TikTok's advertiser studies (as cited): +143% engagement, +30% completion rate, +43% conversion rate vs non-Spark. Haynes uses Spark for most of their advertising.
+
+On screen
+- Talking-head lesson only; no Spark Ads setup UI or study slide in the selected frames.
+
+Do
+- Prefer Spark Ads so paid views also grow the organic profile, and expect higher engagement, completion and conversion than non-Spark (Haynes cites 143%, 30% and 43%)
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 01:00 (show)

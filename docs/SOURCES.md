@@ -219,3 +219,18 @@ counts and the unavailable list: `docs/TOPNAMES_LAYER_27OCT.md`.
 - ref_offers (Hormozi, podcast's published transcripts): 220 docs
 - ref_funnels_story (Brunson, podcast audio): 7 docs
 - ref_direct_response (Kennedy, public blog + podcast audio): 266 docs
+
+## Packed Haynes lessons (ads_packs, 29 Nov 2026)
+
+Junior's visually watched / packed library at `/workspace/haynes-course-packs` (private, read-only to Operator AI) is ingested as the distinct `ads_packs` corpus — the same enrichment layer as `ads_library`, but with 1× timestamped transcripts and lesson page/document text from complete packs. After each new pack:
+
+```
+scripts/ingest_haynes.sh
+```
+
+Student-facing citations use the course name, lesson number, title and timestamp (no author name). The internal source label is `Jeremy Haynes – <Course> – Lesson NN: <Title>`. A packed lesson supersedes the older crawler copy of the same Kajabi post in `ads_library`. Audio and frames are not copied in. The private repo path is never stored as a URL.
+
+**In the shipped store (2 Dec 2026, store commits c0032477 and c0032482).** The 427 ads_packs documents from the 310 recorded packs (286 lesson videos, each with a `.times.json`, plus 116 lesson pages and 25 documents; 1,203,698 words) are committed into `data/knowledge_store` and active in `kb/ACTIVE.json`, so the image seeds them and live hydrates them on boot (`ks_promote_seed.py` appends them to an existing `/data` store). On a checkout without the packs directory, stage the corpus with `scripts/ingest_haynes.sh --no-promote` (or `python -m operator_ai.ingest_haynes --no-promote`) and feed it with `python scripts/ks_feed_kb.py --staging <kb dir> --corpus ads_packs`. That script is append-only: one store commit, a new view, nothing pruned.
+
+The same commit promotes four better MBang Kajabi transcripts (Weekly #8 `q0yjiw5kxd`, #13 `abuktn4plz`, #27 `s2bssb0env`, #31 `zpym3px9df`, each with timestamps and a breakdown) into the `kajabi` corpus. Retrieval uses the new transcripts: an active kajabi doc with the same wistia id supersedes the `/course` copy. The old transcripts are archived at `course/transcripts_archive/<id>.txt`, and the originals stay at `course/transcripts/` because the method data and the pinned procedure ledger cite their exact lines. (Store commit c0032477 withdrew them; c0032482 restored them in place.) Nothing was deleted. Weekly #20 stays excluded (`content_policy`). Live #5 and Live #33 were not swapped because the new transcripts have untranscribed gaps.
+

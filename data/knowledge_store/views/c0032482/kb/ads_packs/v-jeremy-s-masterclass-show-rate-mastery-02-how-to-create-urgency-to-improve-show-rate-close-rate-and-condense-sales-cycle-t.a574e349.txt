@@ -1,0 +1,1133 @@
+Today, we're going to be going through how to createpotionSHARE. Urgency is a necessity
+within the getting people to show up in a higher rate process. Simply put, urgency is
+a set of highly believable reasons that make the person more probable to make whatever
+it is that you want them to do a priority. Everybody's life has many priorities at a given
+time, and I don't know if you've been able to be self-aware of this in your own life,
+it's pretty hard to have a fuckload of priorities at once and actually make any progress on
+any one of them. So generally what happens is we have things that matter to us more than
+everything else, and we prioritize those things that matter to us more than everything else.
+So when I say that youribute enthusi have a highly believable set of reasons that actually move
+people into a state of prioritizing whatever it is you want them to do, I genuinely mean
+it. The counterparty that you're sitting there talking to through your confirmation
+page breakout videos, through your value-dense email sequences, through the hammer-them strategy,
+through the SDR best practices, pre-call, pre-webinar, et cetera, they have to be non-selfish, actually
+real reasons to the counterparty that's sitting there listening to what you have to talk about,
+and we're going to talk about how to find those reasons, how to create those reasons, how
+to interject them into the back-end selling systems that we encourage that you take action
+on. Of course there's many of us sitting on this very call, and throughout this group
+is an example, and I've already seen the tremendous upside of back-end selling systems, whether
+it be taking action on just one of them and seeing upwards of a 20 to 30% lift-in show
+rates, condensing sales cycles, more piffs, higher-close rates, sprinkle some urgency
+on top of that, and it's like throwing a couple of gas cans straight onto a fucking bonfire.
+It's sick, the level of result that it can help reduce. So without further ado, let's
+dive into it. Can't stress this enough. When we talk about all of this, I'm just going
+to start by giving you an actual example, so we can see it for yourself. We have a client.
+This is Jameel. Jameel has been an example for us in our confirmation page best practices,
+because he filmed 19 individual breakout videos just for a quick background on all those unfamiliar
+with Jameel and his offers. Jameel's runIssue offer in the wholesaling space for a very long
+time, sort of after flipping. He did a little over $20 million a year for a good couple
+of years in a row, and then that offer recently started dying, and he wanted to start this
+new offer that he calls co-living. For all those unfamiliar, co-living is a very simple
+offer to understand. It's essentially taking a single family home and renting other rooms
+rather than renting out the home. This enables you to make more dollars per property comparatively
+to renting it out on short-term rentals, like Airbnb, VRBO, long-term rentals, like
+just a traditional lease. You typically net anywhere from like $4,000 to $5,000. His
+worst property is net about $3,000 a month on this strategy, so it's really good. More
+of the story is you haven't been able to do it in a lot of major cities because of housing
+restrictions and limitations. Here's the moral of the story. A lot of people don't know what
+co-living is, and as a result of that, and this is really important to understand, we've
+educated them through these breakout videos. Each one of these breakout videos articulates
+a key question that was coming up in the sales process, or just something that we wanted to
+make sure that people knew ahead of time prior to a call, or in this specific pages
+case, prior to a webinar. So long story short, out of these 19 total videos, we did see a
+solid lift in our show rate for our call funnel, and we saw a solid lift in our show
+rate for our webinars. But to be rather direct, it didn't really create like a 20 to 30% impact.
+On the call funnel, it was about an 11% lift-in show rate, which was below average. The average
+is a 17% lift-in show rate. On the webinar, we only saw a 2% lift-in show rate. The webinar
+sat at about a 10% show rate. After implementing these 19 videos on it, it lifted up to 12%.
+Rather negligible and disappointing. I sat there and I dwelled on what was missing for
+weeks, and I tested many different things, adding text messages, adding links to the Zoom
+room, into those text messages, having the setters call prior to the webinar. Nothing was creating
+the urgency, or nothing was creating that lift that we needed in order to get people to show
+up. I tell you guys this all the time when we look at breakout videos or we look at any
+of the back end selling systems, information is intended to create that prioritization
+in the mind of a user. The right information moves somebody into action. The wrong information
+or lack of information puts people in a state of inaction. So here's what I decided to do.
+I used Manist. We've been talking about this tool for a long time. By the way, super early,
+I'm a good like 10 to 12 weeks away from actually accomplishing this. I just paid a little over
+$50,000 to replicate Manist, but to also specifically replicate its agent mode. In addition to that,
+I have interjected all Jeremy material into it. So pretty soon we'll have like our own version
+of Manist that I'll be able to offer to you guys, his inner circle members at no cost.
+So that'll be pretty sick. But anyway, right now I used Manist for this. Here was what I decided
+to do. This was the prompt that I gave it. If you want to sit here and read it, it's all
+on the left. That's where you want to keep your attention for now. The moral of the story
+is I gave it details of Janile. I told it about everything that we're doing in terms
+of the weekly webinar spend. I told it about the show rate problem that we have. And I said
+that I want to increase the perceived priority of doing this now. And I articulated what we've
+already done, including the 19 confirmation videos, all the other backend selling systems
+that we have in place. And the fact that that's still maintained essentially that 10% show
+rate. I then asked it like I want you to go out and I want you to find like real world
+examples that are highly believable to make this a priority now. And when you use Manist
+in agent mode for all those who don't understand like agent mode for any LLM is essentially going
+out there and like literally doing things on your behalf. So you can see here like here's
+what it started to do. And obviously we can click through each one of these by the way
+and like find its sources for like how it started to conclude all this. But it starts
+doing like rather extensive research. The reason we use Manist by the way instead of all these
+other fuck ass LLMs, Manist has good incentives. It is credit based. So simply put when we use
+this, it incentive is to do the deepest level of work because that's when it makes the most
+money versus every other LLM that's just a flat monthly rate that's not credit based.
+Its bias is its own efficiency. So it doesn't do nearly the amount of work. Daniel Fazio
+who's here in the inner circle, he specifically put us on game to Manist shout out to Daniel.
+Long story short, he initially said and this was the simple hook of this whole tool. It'll
+actually read every word of the PDFs or whatever you upload into it. That was more than enough
+for me to give it a shot. So anyway, I figured it would do well with this specific task.
+This was the first time using it for this particular task. What it then produced was
+what you see on the right hand side here, which was this script for the confirmation page that
+I then handed off to Jamil. Here's the simplest way to articulate what's in the script about
+you having to read every word. It goes off and it finds that Austin, Texas had recently
+implemented what they call a two phase plan to essentially remove density restrictions
+that have held back co-living developments. And it talked about the fact that apparently
+this phase, this second phase of this particular plan that literally just happened, it then
+highlighted that Seattle, Denver, Dallas, Chicago, Washington, D.C., Los Angeles, Miami,
+and eight other major cities have all recently implemented similar changes all within the
+last 18 months. Now, before I continue, let me just be clear. As an example of a highly
+believable reason, if you're in the market for considering a real estate investment
+opportunity, and you want something that you haven't heard of before, that to be fair,
+you may have some awareness of. But again, you're not seeing it like all over your newsfeed
+via ads from gurus telling you to do it. You don't really know a lot in your investor buddies.
+Nobody's talking about it at conferences that's sitting here executing co-living. When you
+hear something like this, this becomes an opportunity to take advantage of what we call
+first movers advantage, okay? First movers advantage is a highly believable reason to
+do something sooner than later, because the people who typically do things first typically
+see the most financial upside as a result of doing those things and taking advantage of
+those opportunities. When you're a real estate investor and you see something like restrictions
+being lifted that now allow a new type of real estate to exist without even having to
+say it out loud, but we will say it out loud. What does that imply? Think about this. What
+does that mean for institutional money? What does that mean for all the REITs? What does
+that mean for all the private equity businesses that are in the real estate, the real estate
+game? What does that mean for the individual investors who see this? That means that money
+is going to absolutely fucking flood into the-
+advantage of it. How many opportunities exist are solely dictated by the quantity of people
+that are taking advantage of those opportunities. So the more awareness that happens in this specific
+space, the less opportunities are technically going to become available. As an example of a
+highly believable reason that would inspire urgency and make this a priority for you to
+in this case show up to the webinar and have a higher probability to buy. Tell me as an example
+right now to you sitting here listening to this, is that not a genuinely highly believable reason
+that would inspire action and make you at least at a higher, higher consideration rate? Take action
+on this. Okay, so let me just, let me just continue on before we, before I, you know, just delve into
+this further. There's about three to four other highly believable reasons that are worked into this
+specific script. Okay, all of which are the same. In this case, the second specific thing that we
+talk about is the fact that this has been globally happening for a long time. We talk about the fact
+that this is pretty much already normalized through European markets. We talk about India
+unfortunately. And also in addition to that, we just highlight the fact that this has already been
+something that's happened across pretty much everywhere else but the United States. Okay, again,
+we try to emphasize like this isn't a risk. This is something that you just haven't had the
+opportunity to do due to housing restrictions. You understand? So then here's all I did from
+there. I handed it off to Jamil and I told him to film the video. It came out to eight minutes
+in length. I'll make sure I share this with all of you inside of the telegram chat and anybody who's
+watching this recording, you can find this link down in the description of the video. For those of
+you that are here watching it live, I also just put it into the zoom chat for us. What I'm also
+going to do is I'm going to add the actual script that Manus wrote. I'm also happy to give you the
+prompt. I want to be very fair and saying the cool part about Manus though is like you don't
+really have to be a prompt asked or anything. I'm just openly articulated what I wanted it to
+do and like where I was at as I already articulated to you. But anyway, this video came out to eight
+minutes. Here's the impact that it had. It took the show rate from 12% to 24%. It didn't do anything
+else. I only added a video on the confirmation pages and initial test. I didn't add this to the
+hammer them sequence. I didn't add this messaging to the value dense email sequences. I didn't add
+this to the pre-call text. I literally only added the video right here. As soon as you opt in,
+this is what you see. I also want to be very clear when I say this. I went into whiskey and I checked
+the play rate on this video. The play rate was only in the 30s. So from there, I knew if I had a
+24% play rate, I'm sorry, excuse me. I had a 24% show rate now as a result of only having 30%
+of people play the video in the first place. I obviously needed to take this messaging and spread
+it everywhere else. That's when I updated the value dense email sequences. We also added it to the text.
+We also on this account in particular, we have setters communicating with leads that opt into the
+webinar prior to the webinar itself. And they also became very clear on these specific talking
+points to ensure that they're speaking to people about this. Here's what we found.
+Instead of trying to educate people on Krug, just really information based videos,
+people didn't really give a fuck about these. They didn't make an impact on the show rate
+specifically until they had a reason to give a fuck to do it now. This is the number one thing
+that most people really lack throughout their back-end selling systems. When I see you guys
+take action on these things that I encourage you to do, this specific variable is what lacks
+the most. And when most of you attempt to do it, you do it in what I tell you are extremely
+selfish ways. Or you do it in ways that are just bullshit reasons that nobody actually gives a
+fuck about that would never actually inspire urgency. I'll give you an example of one of you
+guys I was talking to the other day. I think it was Cameron. He licenses his agency model for
+local lead gen, so he essentially has a licensing info product model slash coven business.
+I was asking him, what are the reasons that people would actually give a fuck to do this now?
+And his reasoning was essentially something along the lines of, well, people will care about doing
+this because they're licensing something that's already proven. And I'm like, no, dude, people
+don't give a fuck about that. That's not actually going to inspire somebody to do it now and make
+it a priority. You have to find highly legitimate, highly believable to the user sitting there watching
+the shit, reading this prior to the call to make it up, make it something that they actually believe
+in and that they want to do. So let me be clear what I said is. At this point, let's go through
+the process here of looking at what you can do to actually start to develop these reasons.
+That way you guys have clarity into the action side of things. I've talked to you about Manus
+and I think Manus is very helpful as a research tool in this case, but not all of you will actually
+have the function of having some kind of research out there that like gives you a reason to do stuff.
+Like as an example, I look at Devin sitting on this call and I think to myself, I'm like,
+Devin, go into Manus and find some kind of like research oriented real world reason that people
+are going to give a fuck to do podcast now. Maybe, you know, like maybe there's some supporting data
+out there, like some kind of study that was done or, you know, some something that Manus could find
+out there through its research function and its agentic mode to bring into Devin's confirmation
+process. But most of the time, you just have to remember like Brennan, I don't want to use like
+the personal situations that he brought up to me yesterday, but I'll like generalize it for people
+as an example. You know, Brennan and I talked to I think like what eight months ago or like,
+I don't know, at least a long time, it does simply put and it made a lot of sense for him to join
+into this. However, he chose not to join into it and he chose to delay action instead. And then
+just most recently, when he obviously pulled the trigger to join in, he openly articulated what
+then did. So then eventually, going back to the needle. But that wasn't how I realised,
+um, you know, just being myselfICI's so used to it as a post- synergising machine making
+it. But again, I want you to vowel in another universe. Um, and theolly died and I had all the time for it
+into that
+kind of a trial of error. Um.
+Which makes sense, you know, I'm a guy who doesn't really know at that point in the initial eight month ago conversation like why would you just tell me all your, you know, personal family medical shit going on, you know, I fully understand it.
+But again, my point is is like, could I have said anything to Brandon in that example, that that would have created a higher priority to action.
+Well, I'll tell you what did happen over that entire duration of time, his brand new didn't move a fucking dollar.
+Exactly where you were that entire duration of time, you barely made any more money. Meanwhile, you see people in my group consistently making a fuckload more money.
+I bet that word of mouth spread to you. I bet that you probably know a handful of people that are in the group that talk highly about it. I bet you also, again, just see the information that I put out there and how it can obviously make sense and lead to additional revenue.
+And every month you look at your numbers compared to the end, you just think to yourself, well, fuck I'm stuck. Sometimes times just has to pass. But we don't want that like when we look at our paid advertising process.
+We want to be able to say things out loud that can get the person to convert as sooner rate. I look at that eight month duration of time of failing to help Brandon's business out where he could have been making more money over that eight month window.
+He could have been helping his family more if he had more money anyway throughout that process and solve those medical problems sooner potentially if he would have doubled his cash in the meantime.
+It's it's it's my fault that I failed to inspire urgency in him to get him to convert sooner. Okay. Again, I can't stress this enough.
+When you see people taking long durations of time to buy from you, or you see people just saying, this doesn't really make sense for me to pull the trigger on right now, or you see like 50% show rates on call phones, or you see like sub 20 30% show rates on webinars.
+They're all symptoms that people do not give a fuck to do it now. And that the symptom that you need to pay close attention to. And the solution is urgency. Okay. There's a lot of stuff you could take action on as it relates to back end selling systems to improve your
+processes. And you should remember people still need like a family urgency is the foundation to give a fuck about all the other information that you're giving to people. Does that make sense to everybody put a one in the chat if you're picking up what I'm putting down here.
+You understand this is mission critical to be able to achieve successfully. Okay. So again, when you look at creating urgency.
+Let's practice here in the chat.
+Let's see if you can come up with at least one. That's all I want you to think with for right now.
+Come up with one highly believable reason that people should do it now instead of later.
+Okay, I'll give you an example of one that I would think with personally. So for me, price increases have definitely been a reason that people pull the trigger sooner than later.
+But at the same time that didn't work on Brennan Brennan sitting here right now.
+right now paying a lot more than what he would have paid if you had joined eight
+months ago. But think about this, he really won't give a fuck about that.
+Why? Because Brennan's at a good amount of revenue and with what he'll learn
+inside of this group, he'll make back when he pays the entire year at a higher
+rate within one of these random months. It could be the first month, it could be
+the next two, three months. He'll make back when he pays the entire year
+within a month of doing some random shit that we teach him and talk to him about.
+You see, so it's like technically that works on some people but it's kind of like the
+logic of a majority hook, right? When we, when we create ads as we've talked
+about many times in this group over the years, I typically tell you guys that
+there's like some dominant reason that people will be
+responsive to your creatives at a higher rate than the other minority hook
+reasons. And with the most recent Andromeda update
+from Facebook, I want to be fair and saying like we have spoken about
+that minority hooks from an advertising perspective are also working a lot
+now. But here's the thing with the urgency, okay?
+There's no fucking algorithm update on human beings for what creates urgency
+at a higher rate than some of the minority reasons.
+Essentially what I learned the hard way with the pricing increases
+is that technically pricing increases only worked as a minority hook,
+right? It only inspired action in a smaller amount
+of people than the entire other half of the pie, right?
+I have to find an urgency based, highly believable reason, okay?
+That hits a majority of people. Now here's the cool part about urgency
+unlike an ad. I can hit every single fucking angle, okay?
+I can hit every single angle. Let me give you an example of another one
+as it relates to the inner circle since you're all part of this.
+We call it red flags and we mean this. A great example of this is Brennan.
+As I mentioned, I was going to call Leo, but Brennan bought before I had the
+conversation with Leo. Soon as I saw Brennan's application, I was
+going to call Leo right away and I was going to say, hey man,
+just want to give you a heads up. Like I've already talked to this guy like I don't
+know fucking eight months ago. He did fuck all when it came to action.
+I'm honestly pretty scared to sell him to the guy because if this is his
+behavior, I mean the inner circle is entirely based on consumption and action.
+Like we don't do it for you. You got to do the shit that we tell you to do in order
+to get a result. And every single one of you know,
+especially if you've been in here for even more than a month,
+we kick people out, okay? We care about your money. We appreciate your money.
+But we don't get enough of a fuck about it to keep you around if you're going to
+make me look bad by being a part of this and not getting a big
+juicy fucking win consistently. I want people to be, I want this to be a
+status when you say you're a part of this. I want people to be like, oh shit,
+you're a part of that. Like you must be getting paid. You know,
+I don't want turds and donkeys in my group. So I get a deep fuck about having the right
+people around here. We are very, very transparent about that
+on our back end selling systems. We talk about it on our confirmation page. We
+talk about it in the sales process. I'll send selfie videos. Have you guys
+have seen many times over that I've sent the group as examples
+where we'll just straight up tell people, hey man, the behavior you're
+exhibiting right now is making us real scared to sell to you.
+We don't agree with the way you're currently behaving and we wanted to bring
+it up. Why are you behaving like this? We don't, we don't want to sell to
+people like that. Here's what we believe in and here's what we
+want to see from our ideal buyers comparatively. And again,
+that's had a lot of effectiveness. It's worked and it's something that we genuinely
+believe to be clear. And when other people hear it, as I mentioned,
+it's a highly believable reason and has effectiveness.
+But my no means is that a majority hook, my no means is that a majority urgency
+based, highly believable reason. And I understand it's just another minority
+hook. It's something that will pepper in and that will definitely tap into.
+But again, it's not that dominating reason. Okay. So again, I want you all to
+practice real quick. Throw at least one reason into the chat.
+What is the specific, highly believable urgency based reason that you think
+for your specific offer, people will give a fuck to do it now instead of later.
+Let's try to read a few examples. And here's what we're going to do as an
+exercise collectively. Okay. I'm going to read the example
+and I want you to answer in the chat with a one. If it resonated with you and would
+move you into action, I want you to answer with a two in the chat.
+If that did not resonate with you at all and you would not be responsive to it.
+Does that make sense to everybody? All right. Let's begin. Omar put in the chat.
+You don't get your time back and when you start, you'll regret not starting
+sooner. Put a one in the chat, if that would move
+you into priority, put a two in the chat. If you don't get a fuck about that at all
+and it wouldn't do anything for you. So Daryl put the one
+soft one, two, two, two, two, two, two, two, a lot of twos.
+And I agree. I would throw a two on that as well.
+I don't believe that that's, I mean listen, here's what I know in that
+example just to be clear. That's technically true. It's not that any of us
+technically disagree with it. It's just that it's not going to move us
+into action because it doesn't make what you're
+selling us a priority. You understand? It doesn't make me
+shuffle around all the things that I give a fuck for some random new person I
+saw an ad from. You understand? It's technically true
+but it's not a highly believable reason that immediately changes our state
+and our to-do list. You understand? All right. Zachary says, if your competition
+gets to it first, you lose. Now, I want to be fair in saying the
+context that can matter a lot. So as an example, let's say that I'm
+selling some AI tool that enables me to send like 100,000 emails a month
+with a 50% response rate. It's like technically in the context of that
+that reason could be a lot stronger and could move people into more urgency.
+By itself, let's see what you individually all think of that.
+Again, put a one in the chat if that one resonated with you.
+Put a two in the chat if that one would not make you do anything.
+One, two, one, two, two, one. It's not half and half so far. Two, two, one.
+Yeah. So again, I believe in the context of that specific framing example
+that that one could definitely have some effectiveness, undoubtedly, okay?
+But I want to be really clear when I stress this. I'm just going to summarize
+this one more time. The context of that specific reason
+would be what inspires the action. You understand?
+And that might not even be applicable to most of you give or take what you sell.
+Okay. You and says Coca-Cola, Netflix, etc. are pouring video production budgets into AI
+video production right now. So for all those who don't know,
+you and specifically has helped us recently with a course that will release here soon for
+the Master of Internet Marketing class that's coming up here, the fifth cohort.
+He sells people on doing VO3 AI ads and you and makes like pretty much many movies.
+They're like two minutes, sometimes upwards of three minutes long.
+Usually they're pretty humorous. They get extremely high link click view rates on ads
+that obviously helps your ad costs be a lot more efficient than what they otherwise are.
+So I'm going to say that reason again, but in that context, so you understand UN's offer.
+Okay. Let's use the example. You were responsive to that ad
+and then on UN's confirmation page where you initially get exposed to the urgency based motives.
+He says Coca-Cola, Netflix, etc. are pouring video production budgets into AI video production
+right now. Oh, one, if that would move you into action, a two, if you would say, get fucked,
+that doesn't matter to me. Okay. So we got three, four ones, bunch of ones, one, two, two, twos.
+Okay. So that one seems to be pretty well off for you guys for most of you that have answered.
+So if I'd say about 80, 20 there, 80% ones and 20% twos.
+Yeah. And I want to be fair in saying like, listen, in real in reality here,
+let me just add something to that. You want to try to strengthen it a little more.
+Coca-Cola and Netflix like, yeah, you know of them. And that does technically help validate the idea
+that these major corporations are putting money into video production. But I don't think they're
+using B03. If I came through your ad where you're telling me that I'm going to use B03 for my ads,
+and then you tell me some shit about Coca-Cola and Netflix, I think to myself,
+well, there's no fucking correlation there. I don't think that they're using the same thing.
+However, if you told me some statistic, and again, this might be where Manus comes in,
+you know, maybe you have Manus go out there and research, maybe somebody already wrote an article
+about this that can support your argument. Maybe there's some statistic that shows,
+and maybe even just be your statistics as well, you and I mean, bro, your link click
+through rates on some of your ads are in the 20s. You know, you were in the teens on like half of
+your ad creatives. I would tell you that that would inspire a lot of urgency, show the difference
+mathematically between somebody spending $1,000 a day of getting a 1% link click through rate versus
+spending the same $1,000 a day and getting a 5% link click through rate, which would be rather
+low for most of the ad creatives that I've seen that you've screenshotted me. That would show
+mathematically the efficiency difference in how much additional click volume you did,
+and then you could tie into the one that Zachary used above you there with,
+what if your competition gets to this first? I think that would strengthen the urgency.
+a lot there for sure.
+You see what I mean with that?
+Yeah, he even says he's got nanoscoping right now.
+Yeah, I think that there might be something out there
+about just consider what I just said there to you.
+And all right, let's see Timothy's real quick.
+So to be clear, what Timothy sells
+just for context before I read this one,
+actually Timothy, you want to meet yourself
+and you want to articulate it?
+I don't want to misinterpret what you do.
+I know that you do insurance insurance.
+Go ahead and sit.
+Cool, can you get your mirror?
+Yeah, you're good.
+So yeah, so basically we sell a marketing package
+where we help insurance agents and advisors
+like brand themselves as experts
+so they can sell like annuities and then life insurance.
+God, so you're essentially strengthening
+an insurance representative to increase their sales
+and like lead flow, right?
+Exactly, correct.
+All right, now Timothy's reason
+that he believes would create urgency
+is mass economic forces
+like a hundred trillion dollar great wealth transfer
+are taking place.
+Those who build brands and use AI will capture the wealth.
+If you don't move now, your competition will beat you.
+All right, put a one
+if you would have responsiveness to that.
+Put it two if you wouldn't.
+While people are answering,
+I'll give you some feedback on that one.
+Typically the bigger the number that you articulate,
+how it based it is for an individual.
+I don't even know if there's a hundred trillion dollars
+in circulation right now
+or if there's like a hundred trillion dollars
+in actual wealth that's stored up in assets.
+I don't even know.
+And I think deeply about money all the time.
+I can't imagine what a random insurance sales person
+would respond with when they hear something that says
+upwards of a hundred trillion dollars is being transferred.
+Transferred from hoop.
+Is it transferred from, is it like the boomer hoop?
+Like our boomers are,
+is it the boomers are dying hook?
+And to be.
+Yeah, I dropped the article that explains it more
+but yeah, basically they did
+was passing their wealth and retiring.
+Yeah, and so as an example of that,
+like maybe you would pepper that into it
+just to make it a little more reality based, you know?
+You likely have to pepper in some more education
+to that specific urgency based reason.
+And I'm sure that you were just being efficient
+in your answer here and you likely would have done that
+if you did it in an actual video, of course,
+but more of the story is just try to make
+that more contextual and like reality based
+for the individuals that are sitting there reading that.
+Most people that just answered one, one, two, two, two,
+one, one, one point five, two.
+So a majority of those there were a two, you know?
+But again, in the context of your video,
+if you're like, have the article opened up
+and you're going through it from CNBC
+and you're breaking it down a little further
+and you just explain that specific reason a little bit more
+that could also create more urgency in that example.
+You know what I mean?
+I can't just say for Jameel is an example
+that I initially used that Austin, Texas
+and eight other major cities
+are repealing housing restrictions.
+I need to give like a lot of context to that
+so people can actually understand it.
+You get what I'm saying?
+Okay.
+Yeah, 100%.
+I haven't really thought about like the bullshit meter
+of like, I didn't even know $100,000 in circulation,
+but that makes a ton of benefits.
+Like something that would go off in some time
+and they see that angle.
+You got to remember like,
+especially if you're selling to regular people,
+like I can't even say in that example
+that selling to rich people
+that they would understand that
+they'd likely be turned off by that too.
+But when you're selling to regular people,
+like the bigger the number
+the less reality based it is for them.
+That makes sense?
+Okay.
+Charles, you want to meet yourself
+and tell people what you do real quick
+before we read your reason off here?
+Sure.
+So I help accountants and bookkeepers
+offer marketing sell themselves
+as a fractional CFO.
+Okay.
+Now listen to this reason in that context.
+AI is destroying what you're currently doing right now.
+So you have to change.
+I completely agree.
+I mean, I'll tell you,
+I fucking hate my bookkeepers and CP.
+I think it's, I mean, to be fair,
+they charge so little that I don't really go.
+Fuck about trying to use AI for it,
+but man, if I were them,
+I'd definitely be tweaking the fuck out.
+That would resonate with me if I was them.
+And again,
+we see a bunch of ones in the chat
+for that specific answer.
+So it seems like you get a unanimous decision there.
+And that's our first unanimous one.
+That is definitely a reality based reason, Charles.
+That's a good one to lean into for sure.
+When you get people who are like boomers,
+who are like, ah, that's not true.
+Blah, blah, blah.
+I'm not seeing it.
+Is there a way to counter that?
+Would you just provide it more?
+Yeah.
+That's an example where Manus's research can come in.
+So that's where you can vote in Manus
+and use his agent mode.
+And you can say literally just that, Charles,
+you can say, hey,
+so I think that boomers might not necessarily agree
+with this specific reason.
+And you go cite me like real world examples
+and provide the research and the sources from those.
+So I can put it into my urgency based confirmation page video
+and the subsequent value dense emails and texts
+that correlate with that.
+And I think with a lot of data
+that could support that thesis,
+you did out of a lot of success
+with that urgency based reason for sure.
+I think that's probably the best one that we've seen.
+Again, I was a unanimous one across the board
+from everybody.
+Does that make sense to you, Charles?
+Absolutely appreciate it.
+All right, yeah, great.
+Okay, Eric, you want to unmute yourself
+and tell everybody what you do
+and then we'll read your reason?
+Yeah, so I'll have a AI agency offer.
+So I pretty much how people start scale like AI agencies.
+And yeah, that's pretty much it.
+All right, great.
+Here's his reason.
+300 million jobs will be replaced claimed by Goldman Sachs.
+45% of white collar jobs will be replaced by AI.
+Only issue is this will not create urgency
+for people without jobs, open to some suggestions.
+So 300 million jobs will be replaced
+claimed by Goldman Sachs
+and 45% of white collar jobs will be replaced by AI.
+To be fair, I think that you're missing something here,
+which is the first move is advantage.
+So when you're selling a, in this case,
+a business opportunity to help people create anything,
+in this case, an AI agency, what is an AI agency, right?
+And just selling services to businesses that are AI based.
+More of the story is who's gonna sell those services
+to the businesses first is the real question.
+Right now, you can use some visuals.
+Like let me give you a great example of this Eric.
+If you go to Google and you look at Google trends
+specifically and you open up something
+that like people believe is popular,
+like let's say you search hamburgers, okay?
+And you compare that trend, you do the past five years.
+Okay, and you compare that trend to literally just AI, okay?
+Look at what something as popular as hamburgers,
+it just gets fucking diminished to me.
+Somebody in the chat right now just name something
+that you view as like extremely fucking popular right now
+that you think has world domination interest levels
+right, Taylor Swift, great example, honestly.
+Let's look it up.
+I'm not a swiftie that I spelled Taylor right here.
+Anybody?
+All right, we'll take a swing.
+Look at that.
+Taylor Swift ain't got shit on AI.
+All right, let's look at Trump,
+a fucking president of the United States.
+Trump during the election cycles dominates the fuck out of AI.
+However, look at the most recent window specifically.
+Let's go to the past 12 months and see if that does anything.
+AI beats Trump right now by a little bit.
+So again, the moral of the story is like AI is a hot topic, okay?
+Now here's the moral of the story.
+I would in this case specifically just to manipulate
+the data more in my favor.
+I would demonstrate things that I think are popular
+in this case, I likely wouldn't use Trump.
+I might use something else by comparison,
+but you can still use Trump technically based on what we just talked about.
+I would just like to see that AI is like at the very fucking top of the game.
+And then I would say, okay,
+when trends like this come around and people are putting all of their
+attention into these types of things,
+businesses, they don't have time to go out there and
+execute all of these AI services that they want to integrate
+into their businesses.
+They have to go out there and find labor.
+So what does that even mean?
+They have to train themselves on what labor they even need to fucking find.
+Like they don't even know the job title for what some of these AI service,
+like did they even think to themselves that there's somebody to hire yet?
+Probably not.
+It's like, and as a result of that where there's not necessarily a lot of awareness
+about who to even hire to do this kind of shit,
+well businesses still want to take action on it,
+but they don't have a lot of time to take action on it.
+What does that mean for you?
+That means there's a huge fucking opportunity.
+And then as an example, Eric, from there,
+I would start to openly articulate first movers advantage.
+And I would like story tell about something specifically that,
+I guess an example, you can use the classic age old,
+been noped the living shit out of this one,
+which is the gold rush.
+So here in the United States,
+a lot of people lived on the East Coast because they came from Europe.
+That was where I was most densely populated initially
+and the initiative to move west was unlocked as we continued to explore that area
+by those territories and make it a part in the United States.
+Back in the day, you could actually go in a homestead property.
+That's why in Montana, there's a lot of families that own tens of thousands
+or even hundreds of thousands of acres.
+They got a.
+they had to make it productive. But what a lot of people also went west for was mining for gold.
+So whether it was to homestead land and create generational wealth for the rest of your entire
+genetic lineage's future, or whether it was to be one of the first people to buy some land and
+mine it to extract gold, precious minerals and resources that the country needed and that we'd
+also perpetually need. The people who obviously made the most of the people who went there first
+took the risk. But the risk was extreme. They had to travel across the Rocky Mountains. They had
+to travel across Indian owned land that would threaten their life. You know, like those people
+would kill you if they found you. You know, there was a big threat. There were all kinds of hazardous
+things and you were driving on fucking horse and buggy for a lot of that. You know, your wood
+wheel might have broke. It's like the risk was extreme. But the reward was extreme, right? It's
+like right now there's pioneers that are currently selling AI services to businesses while nobody
+else has even figured out that that game exists. Those people are going to run laps around the
+people who eventually try to enter into the game. It's like as an example with me, I openly teach
+and talk about marketing agencies all the time because I have a moat. I've worked with some of
+the best people in every niche that I've ever worked in and I continue to do so. You can't compete
+with me because I continue to work inside of those niches and get even more experience. I spend
+more money than what new people who even remotely come close to trying to compete with me would spend
+in years in a month or sometimes in a day. You know, there's no competition for me. But there's
+competition for everybody just getting started. You understand? That's first movers advantage.
+I have a natural moat as it relates to the time in which I took advantage of the game. When I first
+started, people didn't know what a fucking pixel was. I could tell people that they could retarget
+people and they'd be impressed by that and hire me for it. You understand? It's like, obviously,
+the game's become a lot more sophisticated as time has passed as well and it's become harder.
+With this AI agency business model opportunity, that right there is a highly believable set of
+reasons to take action on it now. And I can support it with data from Google Trends.
+I can support it through storytelling. That's an example of what I mean by highly believable
+urgency-based reasons. And then what I have to do from there, and this is really important
+enough to understand this, I have to be able to make it easy for somebody to start participating
+in the game. You know, I have to make it also highly believable that now is a great time for them
+to come into the game and take action, right? And that's an example where I leave off with that
+last story. I would then close out that story by saying, and you know what? If I got started
+today and I looked at every single digital marketing agency that existed, I'd say, get
+fucked. I'm going to sell AI services to businesses because fucking nobody's doing that right now.
+And I'm going to get mine in that space. And now's the time for you to be able to do that.
+You know? So anyway, more of this story. That's great. But you could strengthen that a lot,
+just to answer the second half of your question there, Eric. Does that make sense to you?
+And does that make sense to everybody else as well?
+Yeah, that was that that was incredibly helpful. Yeah, thank you.
+Nice, no problem. Okay, so, okay, we'll close out with these these last ones here. I think there's
+three more. So Devin says people are about, okay, Devin, you want to meet yourself for cooking yourself,
+people should do just really context like we've done with these other people.
+Yeah, sure. I************ business owners both on podcasts.
+Perfect. Okay, now here's Devin's highly believable reason to create urgency. People are valuing
+long-form authentic conversations rather than direct response advertising.
+It builds extreme amounts of trust and makes ads more profitable.
+Okay, now this is a great place to say this. Again, everybody who's here watching out live
+put a one in the chat if that is highly believable to you.
+But a two in the chat if that is not believable to you and would not move you into action.
+So you see a lot of ones, which is great. You see a 1.5, you see a two.
+I'll tell you guys in advertising this spends a lot of money.
+Direct response works fucking great. I will say long-form absolutely supports
+condensing buying cycles with direct response. It's like a supplement to direct response.
+But I will also be fair in saying you got a majority of ones in your answers.
+So that's great. My opinion aside, everybody else collectively agrees.
+You got a 1.5 in a two, but everybody else gave you a one.
+So that definitely seems to be a good, highly believable reason.
+And you can also support that with examples, of course.
+So you have a lot of clients that you've worked with, Devin.
+You could pull examples from those clients that you're able to story tell about
+and literally demonstrate the examples of.
+You can show people like, as an example, our client and inner circle member here, Andrew
+Lamb, that uses a podcast for his VSL video.
+You can demonstrate examples like that.
+You can showcase with content to add strategies how it could be worked into the
+hand of them sequences and remarketing sequences in general.
+You can also, of course, just demonstrate the power of the organic benefits of it
+being there for people to consume and that you research on your brand and business
+or to act as a discovery tool where people come in in a very well framed way.
+I would, again, remember this concept here.
+You want to, with urgency, attack multiple reasons, of course.
+But that is, of course, according to everybody, a highly believable reason.
+Looks like you also got some feedback there in the chat.
+Okay.
+So John says, John, you want to meet yourself and just give a background real quick.
+How would you do for everybody?
+Yeah, I do sales training for wholesaling and flipping companies.
+So John says, add up all the deals you've lost to.
+I need to think about it in the last 90 days.
+Five, 10, 15 deals at 10k average profit, that's 50 to 150k.
+You've already lost because you couldn't create urgency.
+So John's essentially using the lack of urgency as an urgency-based reason.
+Inception, urgency, inception.
+Put a one in the chat if that one resonates with you.
+If you were in the wholesaling space and you were doing deals and you were
+essentially looking for sales training to help get you to close more deals,
+would you respond well to that as a real urgency-based reason?
+Would that make it a priority for you?
+Put a one if so, put a two in the chat if you would not.
+So you got unanimous ones on that one.
+Nobody's answered with two and that's a fair bit of ones in there as well.
+So I definitely agree with you that that's a great urgency-based motive for sure.
+The moral of the story is work that in and also try to find some of the minority reasons
+and you got a nice well-rounded video that you can go on a confirmation page there
+that hopefully creates a great impact for you.
+And this is the key, by the way, once you try it out on a confirmation page
+and you see an impact from it, that's where it becomes sensible to work it in.
+To the value-dense email sequences, to the pretext, to the setter best practices.
+That's where it makes sense to do some sales training with a team that communicates these
+kinds of things on sales calls and in the setter conversations.
+That's where it makes sense to film a handful of Hamilton videos,
+a longer form one and a bunch of shorter form ones with these individual reasons
+and add them into the circle.
+Does that make sense?
+Would you do it on that?
+That's two, I'm guessing you would.
+That's the derivative, that's it.
+Are you talking about the direct response ads?
+Direct response ads, yeah.
+Absolutely, urgency-based reasons can be incredible to leverage as a direct response tactic too,
+for sure.
+No doubt about that.
+Also, in that example, if you chose to use your urgency-based reasons in your direct response,
+you would also have more congruency inside of the back end selling systems to what you
+openly articulated to people on the front end.
+Urgency is by no means just a back end selling system tactic to your point,
+just in the context of what we're communicating now it is.
+Absolutely, absolutely.
+You can work it into the front end and you should.
+And then Omar also says VCs are wrapping up.
+Omar,dq, you want to meet yourself and I know you do a few things.
+You want to give the context of this one in particular?
+Yeah, so for my agency, one of the things we do is we help early stage
+in that tech companies raise their seed and series A, B, and C,
+so essentially doing outreach and awareness with investors.
+Nice, and Omar's highly believable urgency-based reason is VCs,
+venture capitalists are wrapping up our fund allocation soon and the more you wait,
+the more likely you'll miss a chance to raise.
+Okay, if you are trying to raise a series A, B, or C for your company,
+would this be a reason that we resonate with you?
+Throw a one in the chat, if so, throw a two in the chat that would not create urgency for you
+by comparison.
+Let's see, we got a one and a two, we're 50-50 right now,
+another two to not sure I fully understand.
+That's okay, I mean, to be fair, this is a very niche urgency-based reason.
+And it's definitely true, I mean, to be fair, Omar,
+like relative to your niche, respectively,
+if that gets in front of the right person.
+I mean, they're definitely going to agree to it,
+but who knows if it creates an urgency-based motive.
+Let me give you an example of something else that I think would fit into the pie
+a little better there.
+So what's the purpose of needing to raise more money sooner, right?
+Like what's the purpose of having an oversubscribed around as an example?
+What's the reason that I would want a lot more money
+being raised per round, per series in this view,
+rather than just being kind of content, you know?
+That specific reason I would imagine would be the blue
+whole majority hook reason that people would be very responsive to this.
+Does that make sense to you?
+Just demonstrate like use cases.
+And again, I'm sure Manas could help you research this.
+Try to prompt Manas on asking it,
+have there been organizations that have gone out of their way and raised-
+more than what they technically needed, acted with urgency, and it highly benefited them
+as a result of doing this.
+And have it pull actual use case stories for that example and leverage that within the
+process here.
+Does that make sense?
+Yeah.
+Okay, cool.
+Yeah.
+And so as you guys can see based on everything that we've covered here in the chat, I just
+want to be really clear when I say this, again, you don't just want to use one.
+You know, I know I prompted you guys to obviously just come up with one as a simple action here
+to have some examples that we could go through.
+You want to come up with a good, well-rounded set of reasons.
+Ideally you end up with like a good three to five reasons.
+I can't stress this enough though.
+When you find the reason that inspires action more than any other reason, that's the one
+that you lead with in the video.
+So the reason that we led with Virginia Meals' original example that I demonstrated to you
+guys, the look, all these major cities, Austin, Miami, Los Angeles, Dallas, Chicago, Washington,
+DC,™ and eight other major cities have all recently repealed housing restriction laws
+that are prevented in co-living.
+Now is the fucking time to act on co-living and to get into this before all the institutional
+money flows.
+And that is by far our dominant hook in that example.
+It gives a fuck that somebody's doing it over in Europe.
+Europe's like Disneyland for America in terms of how we look at it.
+We're selling to Americans.
+You understand, to offense all the Europeans in the group.
+My point being though is like listening to what's happening in Europe doesn't really
+mean much.
+When I hear that one of the major cities that I think up here in the United States is repealing
+housing restrictions that enable a specific real estate investment opportunity that previously
+wasn't allowed, that just immediately inspires an action to me.
+So therefore we're going to communicate what's happening in Europe.
+I mean, again, who the fuck gives this shit what's happening in India?
+You know, it's like, we're not, that doesn't resonate with people.
+We're talking about that third or fourth or like last.
+You know, it's like technically we want to talk about it, but it's like, we don't really
+see a lot of people just show up to a calls and, dude, India is doing co-living.
+I can't believe it's here in America now.
+Like, I'm so excited.
+You know, it's like nobody fucking shows up and says that, but it helps to validate the
+claim of what we're attempting to communicate that this has already been internationally
+validated.
+You understand?
+So we still talk about it, but we don't talk about it first.
+You know what I mean?
+So like, when you stack your flow here for your specific confirmation page urgency based
+video, you want to stack it with the most highly believable action oriented reasons first.
+And then you kind of want to say, I was going to work down to the minority reasons after.
+And me and I not say it, I wanted to just really stress this just based on where the placement
+was of that specific video.
+If you guys noticed, I placed that as the initial video.
+It is the leading video here in this example.
+Okay.
+Once you opt in, it is the video you see right away followed by all the informative breakout
+videos that relate to this topic.
+Okay.
+And so it's the same logic I just articulated with how you structure the urgency video,
+how you structure the actual confirmation page in this case with your breakout videos,
+testimonials and other confirmation page best practices, the urgency video should be first.
+Remember, the urgency is the foundational set of reasons that people give a fuck about anything
+else that you could talk to them about here.
+You understand?
+It's why people care about this.
+You get what I mean?
+You have to give, you want to, I want to be really kind of says, you still want to give
+people the information that comes in breakout videos that comes in hand with them videos.
+But people give much more of a fuck about that when they have an urgency based prioritization
+based reason to do so.
+You go, what I mean?
+Okay.
+Cool.
+Does anybody have any questions on this?
+Feel free to unmute yourself and ask away if you do, or you can also drop a question in
+the chat if you prefer.
+Yeah, I've got one.
+Go ahead Zach.
+One thing I didn't hear you touch on at all really was using labels.
+So you do well and the group is like, action takers see the best results.
+And that's what will get me to take action.
+I don't see you using this top of funnel, but how would you implement this into both front
+end and back end selling systems?
+Yeah.
+It'd probably just be one of those minority reasons that we work into the latter half
+of it.
+It's just a talking point, you know?
+It's definitely something that we touch on, but you know, it's not a majority reason.
+Does that make sense?
+Yeah.
+So would you just be plugging these in periodically throughout as kind of like a sub selling point
+under the net?
+It's like that's an example.
+You know, eight minute video, like you might mention that like some are simply put in the
+second half of it.
+Not really something you need to dwell on for too long, more than just a couple of seconds.
+You can story tell with it if you want of like an example to validate what you're attempting
+to communicate.
+But again, it's just one of those minority reasons, or it just wouldn't be like a friend
+half.
+Does that make sense?
+That makes total sense.
+Okay.
+Devin, you had me to do yourself second when you got.
+Yeah, I was just going to say, so you just recommend first and foremost focusing on the
+confirmation page video up top before we make any other changes, correct?
+Mainly due to the impact that I saw on this specific account, I took the show rate from 12%
+to about 24%.
+And I just want to be clear when I say this, by the way, when I've been worked it into
+the emails, the texts, and what the centers would communicate to people prior to the call,
+the most recent webinar on this past Thursday was 31%.
+So I got an additional 7% by working it into the value events, email sequences, the texts,
+and what the centers would communicate with people.
+But again, the confirmation page is what made the biggest impact there.
+Yeah, that makes sense.
+Okay.
+Thank you.
+So I simply put this real rate, like I believe in testing it here first, I feel like it's
+a simple low-effort action that has the most impact.
+And then from there, I can subsequently roll it out to all the other stuff.
+Yeah.
+Thank you.
+All right, very good.
+Timothy has a question in the chat.
+What are your thoughts on thousands of insurance agents who will be replaced by AI in the next
+few years and become completely obsolete?
+I'm just going to stop right there.
+That's a few years away.
+I'll give you a great example just for context.
+Apparently, the Earth is going to blow up or some shit in like 250 million years.
+Did any one of you give a single fuck about that?
+Yeah.
+I sure fucking don't, you know, you know, so anyway, the moral of the story is like you
+even just saying like, oh, this is going to take a few years, I can't stress this enough.
+Prioritization is the shortest term thing that we all use.
+What you are going to focus on right after this call is what you give the most fuck about.
+I highly doubt wholeheartedly that any one of you are going to hang up this call and
+immediately do something that's probable to help you a few years from now.
+I think that as a second order of what you might do after this call, it could benefit
+you a few years from now, you know, but at the end of the day, I don't think that you're
+actually top of mind thinking about that.
+I deeply believe that you're likely prioritizing some shit that has the most immediate impact
+on you right now.
+I bet that's what you're going to focus on instead and just I pure coincidence it also
+benefits you long term because you're likely going to do something that's a revenue oriented
+action or maybe a health oriented action, et cetera, but you're really trying to solve
+your problem now.
+So probably not.
+No.
+Okay.
+Anybody else?
+I there were a handful of other people that I'm muted.
+Do you guys want to meet yourselves?
+I'm not sure who was again.
+Any other questions?
+Feel free to unmute yourselves.
+You can also drop it in the chat if you guys got anything.
+I got a quick one.
+Do you ever see this go the wrong way where you turn people off with like, sometimes I'll
+see man and spit out some stuff and it just sounds super gay like it like if somebody
+said it to me, I would be like, fuck that.
+You know what I mean?
+And that's what I'm worried aboutigroup especially in the videos if I'm saying it and
+it feels cringy.
+I'm like, Oh, notice what we're talking about.
+We're not talking about seeing gay shit like we're talking about highly believable reasons
+like you need to be able to resonate with the reasons to like you know the say some shit
+that you also believe in and that if you heard you'd say, yeah, that makes total fucking sense
+and nobody'll cringe.
+I won't say it.
+Yeah, exactly.
+Like we're not we're not okay, communicate like a bunch of random bullshit that Manus
+tells us to say we're just using Manus as a tool here to do additional research for us
+that we don't have to go out there and try to find everything ourselves.
+The moral of the story is this whole video should just be stacked with things that you
+wouldn't even believe in that when people hear they genuinely believe it.
+And I'm not anywhere here in form saying to do anything else.
+Does that make sense?
+Yeah, I like that.
+Thank you.
+Mr.
+To kind of piggyback off that as well.
+One of my advantages in the marketplace is actually long term thinking believe it or not.
+So like in the world TikTok, it's personal finance offer.
+So everybody's trying to get risk quick right or get risk quick right now, like day trading
+and everything.
+And so I talk about like guaranteeing wealth long term and I feel like based on this conversation,
+I need to rewire like a lot of my texts, a lot of my emails is like, what's the win right
+now prioritize?
+How would you think about that Jeremy from your end if you're thinking about the compound
+interest actor later on investor.gov and I would show people if they only get first
+while I opened it up with this, I'd say, who wants to retire when they're 65?
+Yeah.
+And I would show some kind of data that's like a poll that pulled young people that says
+nobody fucking wants to retire when they're 65 and everybody actually wants to retire
+in their 40s.
+And then I would say, let's look at what that would look like if you're currently in your
+40s.
+And you actually want
+wanted to retire in your 40s and then I would go look at the compound interest calculator
+on investor.gov I would put the I would then show some research I'd say look the average
+person invested this much per month so I would say okay let's start with that investment
+let's invest that amount per month let's say that you're 20 years old and you want to retire
+when you're 45 that gives you 25 years if you wanted to start this now and I would show
+what an annualized return with the S&P of about 10% would produce over 25 years with the
+average amount that somebody invests I would then demonstrate to them that if you only had
+let's say let's say you're 30 years old and again you wanted to retire in your 40s and
+with those same numbers what would the difference in the amount invested versus the amount returned
+to be I would then demonstrate that the amount of time that you have in the market to compound
+your money makes a substantial difference to your quality of life in the future and what
+age you're actually going to be able to retire I would then demonstrate with all the 4% rule
+and I would showcase that you're technically only supposed to sell 4% of your portfolio
+balance at the age of retirement and every annual year following and I would show how
+little money that truly is with less time in the market I would also then showcase that
+you would therefore have to take much greater risks if you had a shorter timeline in order
+to get a higher annualized return in order to come even remotely close what time in the
+market compounding with them straight comparatively that's a set of highly believable mathematically
+based reasons that puts it into immediate perspective something that like upwards of 20 to 30 yearsCompat
+for some people maybe 10 to 15 years for others and the reality of their current situation
+and that would move me into action they will fuck about doing anything that relates to 20
+30 years from now a lot more does that make sense okay yeah yeah let's start me when I
+was 24 years old start at 25 putting up fucking 200 G's into the market every month because
+I did that yeah yeah we hit that angle a lot I guess the focus on the savings on the back
+end because it's still going to be 10 to 15 to maybe 20 years right like you mentioned
+and so like sometimes people were like man that you know it's great but like it's so
+long away they can't like conceptualize that but I'm saying put it in reality like demonstrate
+it show them some fucking photos of old people that are greeters at Walmart you know that
+like they get like just ask a simple thing she literally started a video to fucking cash
+here at Walmart who's like 80 or like a waiter that's like 70 and say do you get sad
+when you see this you know what a lot of it you know what a lot of these people say when
+you ask these people why are you still working they say things like you know I'm just lonely
+and I wanted to interact with people more and that's a very common reason that these people
+give but is it true that's what you got to ask yourself is it true how many people out
+there do you think gaslight each other about the real reasons for why they have to do what
+they do do you think that person actually gives a fuck sure they might like the interaction
+but you think they actually wanted to fucking be a Walmart greeter or a cashier or a fucking
+waiter or you feel in your chest what kind of emotions go through your brain when you order
+door-dash and the guy who comes to deliver your five guys is like fucking 70 in a beater
+car what are you going to do one day when your parents come to you and they reveal that they
+never did retirement math and now you're responsible for their financial future until death because
+they were financially retarded what are you going to do you know let me tell you what you
+need to do and then you do everything that I'm just articulated to you in my prior explanation
+does that make sense that is beautiful yeah yeah literally start the video just fucking
+a set of old people doing these jobs like beater wits you know fuck houses you know it's
+like well how do you envision how do you envision your future when you when you get to the quote
+on quote age ever tiring you know you still want to fly in fucking seat 31c in between two
+fat bucks on an economy flight you know yeah do you do you ever want to see your kids or
+do you want your kids to only come to you because you don't even have money to go to
+fly to them you know do you want to be able to go out to eat whenever the fuck you want
+when you're old or do you want to live on food stamps and ramen you know it's like how
+do you make sure you're you actually think that far out you know do you understand the
+reality of these situations where you want to live you want to live in like bum fuck Kansas
+because that's all you can afford you know because you didn't take your financial future
+seriously it's like this is a reality the situation for people who don't fucking think
+and act on retirement in their years where they have the benefit of compounding money
+let me show you what compounding money looks like in the difference is up in the bag you
+know what I mean yep spot on everything you want me to do yourself what you have yeah
+so it sounds like the key is basically like it can be something like the example that burn
+edges daily like that's something that affects the 20 30 years in the future but you have
+to drag it into the president in terms of how like why it's urgent immediately right
+now so like for the AI example I just need to take that and show them why what they do
+now and that's it that's exactly right to any of you actually think to yourself what I
+just said is true to any of the examples that I just provided in the example of bread
+and actually resonate with you and would make you move into urgency there's probably some
+of you fuckers right now that aren't investing in your financial retirement and you're retarded
+for doing that and I hope that the reasons I just articulated inspire you to go watch the
+mastermind talks where I break down those mathematical reasons my financial plan and
+I hope that you actually do start taking a series if you're not actually doing it but
+I can't stress it enough to be clear those are all real reasons okay I get sick to my
+fucking stomach when I get some old fuck that comes to deliver my food for the delivery
+of that day on Uber Eats or DoorDash dog okay I it hurts me I what I told you guys this
+during COVID when we had the beach house up there in this little city called Ponce
+Inlet for those of you who were a part of the group during that time and if you weren't
+during COVID four hours up the coast from Miami was this little beach house that I rented
+for about a year and a half and it was full of boomers I was all boomers I was the youngest
+person by like 30 years and there was a really sad reality of that situation to be fair this
+was this was an inlet that had the beach on one side and a little river on the other
+and had a handful of great restaurants and the reality for those old people was pretty
+cool you know like they got to go to the beach and do fun things and like drive around on
+golf carts and you know what they legalized during COVID they legalized drinks to go which
+meant that you could go to a restaurant you know how much boomers love alcohol and you
+could buy an alcoholic drink and as long as they have a sticker on the lid you were able
+to drive it home with you in your car you know so they essentially legalized pretty close
+to drinking and driving beyond moral the story is I watched like these specific boomers have
+like a you know pretty good retirement like the way they set themselves up and in comparison
+it's like dude I would drive to the other side of the bridge on this on this like you
+know still coastal part of Florida it was called orange and then the other part was
+Daytona Beach and the average median income in Daytona Beach was like $41,000 a year and
+I mean dude it looked like shit you know like these people lived like the tiniest little
+shitbox houses they had no money to fix anything they had beater cars I mean dude literally
+the reality for most of these old people was they'd sit in their home all day because they
+couldn't do anything else it's not that they didn't want to do anything else literally that
+they couldn't do anything else they bank on urinized tax dollars to pay for their medical
+expenses they bank on urinized tax dollars to pay for their social security benefits they
+live off of like fucking a thousand to three thousand dollars a month dude like they lived
+the devastatingly horrendous fucking lives for the ones that didn't plan for their financial
+futures and you know the point I'm attempting to make with that is like dude that pulls the
+reality that situation right into to the modern time for me when I'm sitting there looking at that
+kind of stuff and that's an example of what we're talking about here Timothy I can take things
+that are so far into the future and I can pull them into right now like a lot of you guys based
+on what you guys put as your urgency based reasons in the chat related to AI like AI based
+reasons that AI is somehow gonna fuck you or be a great opportunity for you well it's like
+how can I pull that into the right you guys can't just say that fucking hundreds of thousands of
+people are going to lose their jobs you know you could say you could literally show some
+example of people who are quite literally right now losing their jobs which there's plenty of
+and that makes it a reality that people are actually experiencing now they no longer makes it like a
+theory it makes it something that's real okay you have to make it real okay that's the difference
+between Jameel in this case saying hey all these cities are gonna overcome their housing
+restrictions and enable co-living versus no dog Austin Texas, and like all these other fucking cities
+already did this shit you know here's my portfolio here's how many I have here's so much money I already
+make people are doing this now you're like the trains are the emotion buddy you can
+fucking run up to it jump on still but yeah we're gonna fucking pick up speed and you're not
+gonna be able to jump on after a little bit longer you know you got to do this now is you what I mean
+like you have to bring the things that are way off in the future into like right fucking now
+for the person to experience you understand what I'm saying okay great does anybody else have
+questions on anything that we spoke in about here today you can unmute yourself and ask away
+or you can drop it in the chat as well also if you have any feedback that you'd like to share on
+some urgency based reason that's worked well for you feel free to speak out not about it now
+yeah Jeremy I have a quick question so I wanted to know for our service one of the biggest problems
+we're running through is like just multiple brands evaluating multiple agency simultaneously
+and so it's like we're kind of selling a similar solution so would the urgency be to like
+instead of urgency for the idea?
+Not necessarily.
+I mean, in that example,
+that's just more of like a unique mechanism
+where you just have to have some kind of differentiator
+between why somebody would pick you versus other people.
+The urgency is a nice motive
+which is inspire the action to work
+with somebody sooner than later
+but it doesn't necessarily mean they'll buy it towards you.
+The urgency again just creates prioritization
+and moves somebody into action faster.
+Does that make sense?
+Okay, so is there like a good examples of that
+for our situation?
+Go inside the weekly group call library
+and look at every, or ask the content finder
+about anything that relates to unique mechanisms
+and you know, consume that content in particular
+because again, these two that you're asking about,
+they aren't correlated at all.
+There's also a great book called Breakthrough Advertising
+by Eugene Schwartz,
+most expensive book you'll buy
+but one of the chapters specifically talks
+about market awareness and market sophistication
+and breaks down exactly what we're talking about
+with unique mechanisms
+and late stage market sophistication.
+You just have to articulate your process
+and your unique mechanism to stand out against others.
+People as an example work with me at a higher rate
+due to the fact that I have unique strategies
+as an example like my content has tracks
+back in selling systems.
+They also work with us of course
+because we have an extensive rap sheet of success
+and making people a fuckload of money
+whether it's doing an hands-on
+or doing things in a setting like this.
+We're really good at getting people richer
+and we have a rap sheet of results to demonstrate that.
+The point I'm attempting to make that's unique mechanism
+and that's the later stage market sophistication tactics
+of just revealing how we get people results.
+Does that make sense the process?
+Yeah that does.
+Thanks very much.
+Nice, very good.
+Nick also just put into the chat
+manage doing a summary of breakthrough advertising.
+Nick's early stage YouTube content is all based
+on breakthrough advertising.
+So he has a lot of videos on that too.
+I'm sure he can be somebody that you can look to
+if you need content on it as it relates to econ examples.
+Thank you for sharing that Nick.
+All right, very good.
+Anybody else have anything?
+All right, very good.
+It's a pleasure to talk with you all today.
+Congratulations on learning this.
+It's tremendously helpful.
+It should make a major impact on what you do.
+I want to reiterate,
+if you for some reason fuck this up,
+it's likely because you have reasons
+that nobody actually gives a fuck about
+that are not highly believable
+and therefore do not actually move people into action.
+Continue to rotate your reasons
+until you have the tremendous impact.
+You're not playing the strategy playing yourself
+if you fail.
+Highly effective.
+Talk soon.

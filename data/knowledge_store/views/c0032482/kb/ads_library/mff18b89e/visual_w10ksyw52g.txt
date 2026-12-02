@@ -1,0 +1,36 @@
+Lesson: Landing Page Compliance Audit
+Category: funnels_pages
+Duration: 6.72 minutes
+
+Summary
+Landing Page Compliance Audit (Personal Brand University, 6.72 min). Step-by-step audit of a Dan Lok 'Unlock It' free-book funnel. He changes 'wealth' to 'results', strips 'financial', and swaps 'Create the wealth you deserve' to 'life', aiming for the highest ad-approval probability.
+
+On screen
+- 00:08: ClickFunnels page still loading.
+- 00:28: Dark-blue opt-in. Headline 'FREE Book! Unlock It — The Master Key To Wealth, Success And Significance'. Left: Brian Tracy endorsement ('World's Premier Success Expert… over 80 books'), DESKTOP ONLY badge, video. Right form gold header: 'Get Your FREE Copy Of Unlock It Shipped In Less Than 7 Days!' Steps: 1 Shipping / Where To Ship Book, 2 Upgrade / Upgrade Now And Save. Fields: first and last name, email, phone (country code required), full address, city, state/province, zip, country. Red button: 'Special Offer Click Here YES! I Want This FREE BOOK Now!'. Fine print: book retails $19.95, shipping $7.95 US / $14.95 international. Banner: 'Get Your FREE BOOK: We Pay For The Book, You Cover Shipping'.
+- 01:05: White follow-on layout. Left tick-list (job market, what to focus on, living costs, skip a second job, confidence, scale a side business, rules of wealth creation, natural strengths, 'achieve wealth, success and significance'). Right: UNLOCK IT book shot and a green 'Get Your FREE Copy Of The Book Now!' button. Photo strip along the bottom.
+- 02:59: Dark header with a Dan Lok quote about strategies to create the life you deserve, green 'Get Your FREE Copy Of The Book Now!', then an Amazon reviews block, 'What People Are Saying About “Unlock It” On amazon.com'.
+
+Visual-only (not in the spoken transcript)
+- Two-step shipping then upgrade form, the $19.95 / $7.95 / $14.95 shipping math, country-code-required phone, and the Amazon testimonial footer are page-only.
+- Spoken edits map onto visible words: wealth → results, drop 'financial', 'Create the wealth you deserve' → life.
+
+Spoken outline
+- 00:08: Audit of a long-time client's (Dan Lok) funnel selling the new book Unlock It; go step by step on what to remove or change.
+- 01:05: Wherever he sees 'wealth' he changes it to 'results'; wipes or un-financialises income-adjacent bullets.
+- 02:59: Strips 'success, wealth, significance' and changes 'Create the wealth you deserve' to 'life', aiming for the highest chance ads get approved.
+- 03:11: Some lines might be technically okay, but they still edit for the safest approval odds.
+
+Key frames
+- 00:08 (show)
+- 00:13 (show)
+- 00:20 (show)
+- 00:28 (show)
+- 00:35 (show)
+- 01:05 (show)
+- 01:21 (show)
+- 01:26 (show)
+- 01:35 (show)
+- 02:05 (show)
+- 02:31 (show)
+- 02:59 (show)

@@ -1,0 +1,605 @@
+Awesome. Thanks for that, Jeremy. Appreciate it. Yeah. Jeremy is a good friend. We started working together, a couple years ago.
+
+Like he just said, we've worked on a lot of accounts together. It's been a lot of fun. All different types of acquisition models. So, yeah, WFS Group stands for wires from strangers.
+
+And the name sounds badass. Right? But it actually it it refers so much more because to actually extract a wire from a stranger, we're talking about taking cold traffic and converting them into a trusted raving customer. Right?
+
+And so, that's what I love about high ticket sales, and there's so many things that really have to happen to scale a sales operation. So today, I was talking to Jeremy, and he's telling me, you know, when we're gonna speak to this mastermind, he said, dude, bring your best stuff. You know? Bring some good stuff.
+
+I wanna give them give them some really valuable stuff here, and I know you guys are an elite group. And I'll be honest with you guys. That's hard to do. I'm gonna try to keep to, like, forty five minutes.
+
+That's hard to condense a lot of different trainings that I have. I have over seven hundred slides, and I love sharing stuff about sales ops and marketing strategy. So what I ended up doing for this, I I made this I call this presentation a handful of the most high leveraged tips for scaling integrity based sales ops. And you guys might point you might be thinking, like, why did he feel the need to mention integrity based?
+
+And, guys, I'll just tell you this. Having an elite sales operation that operates with integrity is so much fucking harder than lying to people. Right? And so I just wanna be extremely clear here.
+
+I only talk about integrity based offers, integrity based sales operations, and and all of the basics have to happen first before you can scale an offer. You have to have good intentions. Right? You have to have strong fulfillment.
+
+And like Jeremy and a couple other people mentioned today, even Ryan, you wanna make sure what you're selling has a lot more value than the money that your customers exchange. And so today, I'm just gonna run you guys through a few things, some of the most valuable things that I've seen. I'm gonna talk really fast too because it's a lot of information, and I'd be happy to answer any questions or talk to you guys one on one while I'm here. Quick background.
+
+Won't go much into it, but I started my first company when I was twenty one. In progress. And I really cut my teeth on outbound sales. It was all outbound.
+
+I loved outbound sales. I used a bunch of outbound intelligence tools, and I would make a lot of cold calls, lots of dials every single day. And I'll tell you guys this. When I first started cold calling, I got good through getting hung up on hundreds of times.
+
+I've been hung up on more times than a lot of you guys in this room have made calls. Right? And I don't say that to brag. I say it actually for the opposite.
+
+It was a very hard journey to learn this skill set of really high ticket sales. Right? And so anyways, I started with outbound, because I believe that that's the truest definition of generating money out of thin air. People that are intentionally reaching out or scheduling, like Jeremy said earlier, that's why I love his new strategy.
+
+What do you call it? Hydra. The Hydra. I also love the fact that he brands, like, all his different strategies.
+
+It's funny, but great name. I love it because it it it compounds outbound strategies and tactics with inbound. I actually like it for a bunch of other reasons. But anyways, that's what I did.
+
+I've scaled a lot of different sales operations, different offers I've been involved in, different companies across different industries. Last thing that I'll say is that I, I was a partner in a commercial real estate investment firm, and my primary responsibility, I was in charge of investor relations and capital management. And so I've raised millions of dollars from cold traffic through things like webinars, and it's kinda similar to the automation space. There's actually a couple automation clients in here that I've consulted and I've built and designed a lot of their different sales processes.
+
+And really just ultimately, how do you take a lot of money from someone that you've never met before in a way that feels good to all parties involved? By the way, guys, this is my Instagram, Troy dot Joshua. If you guys see anything today that you guys like, it's solid. I'd love it if you guys follow me and share my stuff.
+
+I just love getting connected here, and it's an easy way for me to connect with you guys after the fact. K? So here's the thing. We're gonna go I just did a quick intro.
+
+I'm gonna go over the first principles of sales ops. Basically, like, what are the fundamental things that you really have to understand about sales before you even talk about scaling? And I don't come from the position that everything that leaves my mouth is profound, but this is designed to be a very advanced, training here. So I'm not gonna say a bunch of the basic stuff that we all already assume if you have a little ounce of knowledge on sale.
+
+So basically, some of the things that we wanna assume first before even scaling, I'm gonna talk about kinda like a scalable model framework and a bunch of the boxes that you'd wanna check before even knowing that you're good to scale, or things that will prevent a lot of bottlenecks down the road when you're scaling. Then I'm gonna talk about sales architecture and engineering type things. Hopefully, we'll have some time for a q and a after. I'll tell you guys this.
+
+Scaling sales ops has very little to do with sales. K? It always shocks people when I say that every time I talk about this stuff. But here's what here's what I mean.
+
+That's like saying that a professional race car driver needs a car. It's it's like no shit. That's the most basic minimum bare minimum thing that you could have. Right?
+
+Scaling a sales op, a sales operation actually has a lot of other skill sets that you'll wanna get get at, and we're gonna go over them on this training. Things like offer design, things like financial modeling and forecasting and tracking and measuring and analytics and transparent data, different things like this. Right? I could pick up a phone.
+
+I'm always the person to get in the trenches to to set an example from my team, and I lead a lot of the process on new offers. However, even though I scale sales operations, that's what I do best, I don't spend a lot of my time selling. Right? It's all around the process stuff and everything else that I'm gonna go over here today.
+
+So when I was brainstorming, what am I gonna talk about to really provide a lot of value to you guys here? How do I brainstorm the most high leverage things to speak on? And so what I basically did is I just came up with the main variables that we're always measuring ourselves against as a sales operation. Right?
+
+These are pretty much the main ones here. We're gonna have lead velocity. Right? Lots of leads.
+
+Lead quality. Right? Most of us understand that that's a trade off between the two. Right?
+
+You could have more lead velocity by in by decreasing friction, but then you have lower lead quality. You could have higher lead quality by increasing friction and qualifications, but then you have less lead velocity. Right? That's a balanced relationship.
+
+Then we're gonna go over one of my favorite things called pipeline velocity. Right? How many people in here have had a lot of good metrics on the front end of marketing and you close a lot of deals, but your sales cycle take forever? Right?
+
+We've all seen that. You wanna collapse the sales cycle because here's the thing. I I heard something a long time ago. I think a mentor said it at me at one point, and he said, if you make a million in a month and a million in a year, you guys made the same amount of money.
+
+The only difference is the component of time. So collapsing sales cycles is something that I spent a lot of time focusing on and implementing a lot of process to do so. Obviously, we'll talk about close rate, but I'm probably gonna talk about it in a different way that you guys usually hear. Then we'll talk about, average sales price, overall overall volume, and profitability.
+
+K? Just because I was giving some context around it, I'm gonna read them through once more. These are basically the main metrics for sales operations. You have lead velocity, lead quality, pipeline velocity, close rate, average sales price, overall volume, and profitability.
+
+In other words, you wanna do all those things profitably or it was a waste. K. So here's creating a sales operations from the foundation. K?
+
+From a foundational perspective, before we even get into, like, selling or whatever it is, these are the things that I would want us to understand. K? These are fairly straightforward, but it's also questions that I get all of the time, and I think people overthink it, and we have to go back to the basics. K?
+
+The best sales strategy is a great offer. K? I'm gonna read some of these, and I'll get examples in between. Ryan, I love what you said.
+
+He was talking about the fact that the value exchange has to be so effortless and mindless in the lead of the prospect's mind. If you guys don't have a great offer, you could be the best closer than the world. It's gonna feel like you're rollerblading uphill. Right?
+
+Best sales strategy is a great offer. The best offer sells your avatar's problems where the desired and preferred mechanism is aligned with willingness to pay. K? Here's an example of that.
+
+Let's say that you guys are taking a trip and you wanna go to an island. Right? Literally, I talk about current state and desired state. The sales process is just the bridge.
+
+Your current state in this literal physical example is you're here. The desired state is you wanna go to an island. K? Do you guys wanna go on a private jet for free?
+
+Yes. Or would you rather take, you know, whatever, what do they even call it? Economy? Or would you what would you rather do if they're free?
+
+Jet. You wanna take a jet? Perfect. Okay. Thank you. But but but a jet is fifty grand, actually.
+
+Now which one do you think you're gonna do? Economy. Right? In this example, the common sense tells us economy.
+
+So in other words, we're solving their problem. We're getting them from point a to point b. Right? Their desired mechanism is actually a a jet, but the willingness to pay isn't aligned with that.
+
+So you see how the simplest thing makes it so your offer doesn't scale there. Right? So we're gonna come back to this later, but the best offer, it solves their problem, but the desired mechanism is aligned with the willingness to pay. A lot of people misunderstand that gap.
+
+K? The best price point is elasticity of willingness to pay versus net profit. K? People ask me all the time, what do we price our, what do we price our offer at?
+
+They overthink it constantly. What I should I should I increase it? Should I decrease it? Such a dumb question.
+
+Just take it to a spreadsheet, and it will tell you. It's all gonna be about elasticity, right, and price sensitivity, but it has to do with how much can I raise the willingness to pay where the frequency of buyers still nets me more profit? And you can only really calculate that with data and financial modeling, so I'll come back to it later. Price sensitivity will largely depend on market comparables and ability to differentiate.
+
+Who has any type of limited knowledge on real estate, single family real estate? Just very limited basic stuff. How do you value a house? If you're gonna price your house, what are they typically an agent will tell you how you base the price upon?
+
+Comparable sales. Comparable sales. What have similar homes sold for recently in my area? Then they compare it.
+
+Same with the used car. You're going Kelly Blue Book. Right? I'm selling this car. They have you put in all of the information, the mileage, the, the year, the model, the make, whatever it is.
+
+Right? Then they spit out a price that's comparable to that. K? So I wanna tell you guys something.
+
+The market matters. If you guys have an offer, and you you better believe that people are using the same type of targeting that you are. And if they have an offer at twenty five k and your guys' is eighty k and you fail to differentiate, your offer will fail because the price sensitivity. They're gonna be too sensitive to the price because of market alternatives.
+
+So it's largely dependent on the market comparables and the ability to differentiate. I cannot tell you guys how important that is. I I've consulted with so many clients, and I dive into their stuff, and I'm looking at their offer. And by the way, a lot of us are dealing with ROI based offers and info product or alternative education or however you describe it.
+
+Doesn't matter. It's the same thing. And so I'm gonna use a lot of those analogies today even though this is true for all sales and lead generation. I get under the hood.
+
+Right? They'll have an offer and say, hey. Twenty five k. And then they'll ask me this.
+
+I just met him. I always get asked this. This always comes to price. They say, is that a good price?
+
+I don't know. I don't know anything about your offer. Then I look into it, and I tell them no. It's not.
+
+But the reason I say no a lot of the times is because of comparables. If you just compare the value, the type of content, the the quantity, all of these other things to what other people are selling it for, doesn't compare. K? The best platform or funnel is determined by data.
+
+A lot of people overthink this. Where should I advertise? Wherever's producing the best results most efficiently. Right?
+
+Obviously, there's more things that can be said around that, but it's gonna be determined by data. Sometimes YouTube performs better than Facebook for certain offers. I don't know why. Maybe Jeremy does, but it's just how it works.
+
+Right? The best upsell strategy is to over deliver. Again, guys, these are first principles to sales. These are things that are just boiling it down to things that we don't wanna overthink.
+
+Right? You want more people to accelerate and upsell? Right? You gotta over deliver. That's that's that's that's obvious.
+
+And we're gonna we could go over a lot, by the way, if you guys have questions on upsells at the end of this presentation because there's a lot of strategies around that. I call it integrated acceleration. Right? The best optimizations are informed by won deals and lost reasons.
+
+I pay a lot of attention. I spend a lot of time analyzing the end of the sales funnel and what happened. I wanna know exactly who bought and why. I wanna know exactly who who didn't buy and why.
+
+K? Most of my optimizations all the way back to the top of the funnel and marketing have to do with those things. Right? Messaging, resonance, tweaks in the offer, feature benefit things, like, why didn't they buy and I attack that.
+
+Right? Lastly, nobody cares how much you know until they know how much you care. K? It's true.
+
+And by the way, I'll tell you guys this. The days of, like, insophisticated or nonsophisticated, that's not a good word to mess up because it means not smart. But the days of reps not knowing a lot about what they do are over. Right?
+
+Consumers are educated online. I see a lot of actually different closer pods or whatever it is these days. And, they talk a lot about, like, well, if you know sales, you don't even need to know the offer. Put them against my guys.
+
+Put them against my guys. Right? There's opportunity lost. Product knowledge is highly important, and how you communicate that matters, and you have to do it in a way that they feel good about.
+
+K. Good so far? Mhmm. Nikhil, can you go over that point, your best close to stronghold?
+
+Oh, I did miss it. Thank you for that. It's very self explanatory, though. A best close is a strong open.
+
+K? If you didn't open well, and what I mean by that is discovery, finding the pain points, really listening, building rapport, having connectivity, and building that establishing that connection, you're gonna have a hard time closing. Right? So so many people, they so many trainings I see, sales trainings, they talk so much about the closing techniques.
+
+But I'll tell you guys this, it's about the open, and it's about the framing, and it's about the objection blocking. If you guys are taking notes, this is a good one to write down. A bad salesman avoids objections. Right?
+
+Their thoughts, their hopes is that you don't have to write all that part. Just the first part. K? Write this.
+
+A a bad salesman avoids objections. Just that. K? Their thought, their hope is that maybe it will never come up, and they'll just buy because of that.
+
+Whether they vocalize it or not, maybe that happens or not, but it's in their head. Believe that. A good salesman overcomes objections. Right?
+
+You guys all know that though. A great salesman knows the objections before their lead and they beat them to it. K? I tell leads why they're not gonna buy or why somebody wouldn't buy way before they ever tell me that that crossed their mind.
+
+And I overcome it, and I rationalize it, and I justify it. Right? That's what that means. The best close is a strong open.
+
+K. So here's what I call kind of prerequisites to scale. These are all things that have to do with scaling a sales operation, but they need to be addressed kind of from the beginning. Right?
+
+First First of all, I'm gonna read through them, and there's some that I have examples and we'll talk about. K? First of all, market validation. Market validation is not the same as product market fit.
+
+K? It's not the same. I ask people when I take offers. By the way, I only wanna take offers when I'm scaling it with my team that have product market fit.
+
+I do consulting on things that aren't there yet, but if I'm gonna scale something, it has to have product market fit already. A lot of people think they have product market fit, and they don't. They have problem solution fit. Here's the difference.
+
+K? Product market fit and I have a slide on this I'm gonna show you in a second. But product market fit solves for a lot more variables and means that your actual offer is legit and ready to scale. Problem solve problem solution fit just means that you've identified a pain point, and and your audience wants you to solve it for them.
+
+So a lot of people get that confused because they have all these questions on why am I scaling? Why aren't I getting more sales? I know that so many people want that. There's so much demand, but I can't close them.
+
+It's because you have problem solution fit. You don't have product market fit, which takes into account the method that you actually deliver it and the price point. We'll go over there in a second. Right?
+
+So you have to have those two things. Wait. Corporates what? I'm gonna show a slide on it, but it's like the method and the mechanism that they wanna deliver it at the price point.
+
+That's when you have product market fit. Okay? I'll show I'll show you in a second. Scale will not solve for unit economics.
+
+K? Won't solve for it. So what you basically are gonna wanna do is you're gonna wanna figure out what is your profit margin on an individual unit level. K?
+
+It's really highly important, guys, because if you don't have a great margin and if everything doesn't pencil on one unit, scale does not solve that. That's when your, you know, your sale your sales go up and your profit margin goes down. Right? Lastly, on this side, n o p m d.
+
+This is a slide I'm gonna take some time on. N o p m d. K? So this is something I created right here, this whole entire chart.
+
+This right here is maybe the quickest way to explain how to build a scalable offer. It refers a lot to offer design. Right? That's kind of the main concept that this is on.
+
+But what's so interesting about this, n o p m d, it stands for niche offer price mechanism distribution. What's really interesting about this slide that I'm gonna share with you guys today is the relationship between the variables and depending on which ones you cluster together, they solve for different things. Check this out. On the top, by the way, if you guys can't see it, it talks it speaks to business strategy.
+
+On the bottom of those five variables, it speaks to business economics. Strategy, economics. Right? Different things.
+
+K. We're talking about market validation and problem solution fit. Right? If you look at this chart right here, that's NOP.
+
+That's niche offer price. Those variables together k. Let me demonstrate. If you guys have an offer that a certain niche, a certain market segment or audience or avatar wants to buy and they are willing to pay the price for the offer that you're exchanging with nothing else involved, no other factors, you would have problem solution fit.
+
+Okay? So, again, NOP is market validation. Right? But check this out. It's not product market fit because that's gonna solve for a niche offer price and mechanism.
+
+K? It factors in mechanism now. K? Here's the example. Niche offer price mechanism. I'll give you an example, and I'm just coming up with this one right now.
+
+So it might not be super compelling, but it will make the demonstration work. Let's say that I have a training that I'm gonna do. It's a piece of content. Right?
+
+Or it's a crash course. Call it six hours, and I'm gonna put you guys through a boot camp on this marketing knowledge that you guys all wanna learn. Right? And it's a thousand dollars.
+
+K? And so so you guys are the right niche. Let's say that you wanna learn that and the offer's okay with you guys and all of you guys can afford a thousand dollars. I technically have problem solution fit.
+
+But let's say that the entire presentation is on a is on a a chalkboard. K? And I tell you guys that. I guarantee there's a lot of you guys here that don't wanna buy it now.
+
+Right? But let's say that I give this to you guys on, you know, a webinar and you guys are sitting on your couch. Right? It's the same niche, same offer, same price, but now I'm delivering it virtually.
+
+I'm coming straight to you in your home. You're on your couch, and you're sitting in your pajamas. It's a different mechanism. Right?
+
+And now you buy because you like the mechanism that I'm delivering the content. Now we have product market fit. You're getting what you want at the price you want it in the way that you want it. So it's really interesting because the mechanism makes a big difference.
+
+I mean, I'll tell you guys this, video content courses, that's a mechanism. That's a way of delivering your value proposition. So to make this extremely clear for some of you guys who might understand the concept but you're struggling to have the application of this information, It would come down to like the pillars in the offer. All of the things that your offer comes with.
+
+Right? How they're receiving the information if it's an alt if it's an info product. Are they happy with all of the deliverables that they actually get? Because they might like the price and they might want the offer, but they're not happy with the actual mechanism that you're you're communicating the value through.
+
+Now when you have niche, offer, price, mechanism, and distribution. Distribution is customer acquisition, how you're generating these clients. Now you're gonna have a scalable business because you've solved for all five of those variables. K?
+
+Check this out. The bottom three, offer, price, mechanism solves for unit economics. If you have an offer and it costs a certain price, based on how you deliver it, it's gonna change your cost of goods. It's gonna change your fulfillment change your fulfillment cost, and it's gonna indicate your profit margin.
+
+Am I right? Right? So that's that's the mechanism. That's the method. So the offer, the price, and the mechanism is what you're gonna wanna evaluate when you're figure solving for unit economics, and you're gonna have something called contribution margin.
+
+And contribution margin means what is your profit margin on a variable cost level without fixed cost? So in other words, let me say this simpler. How much money do I make from selling this one unit without the rest of all of my fixed cost? Right?
+
+So you wanna have a strong contribution margin to be able to cover the rest of the business. The first three, niche offer price, represents solving for willingness to pay. Because you have to figure out with this niche and with this offer, how much are they willing to pay for it. K?
+
+And lastly, the entire equation again solves for the business profitability. The way that you did all of that and then you you take into consideration cost per acquisition and all that stuff, now you can solve for business profitability. Is that stuff pretty cool? Yeah.
+
+Yeah. We're following. Is this different than most sales Yeah. Types of content? Cool, guys. It's funny.
+
+I don't even I don't even really talk about sales when I tell people how to scale a sales operation. Yeah? To sync these graphs, is it is it cool to send this slide out after? Yeah.
+
+Let me get with Jeremy what the best way to do that. But yeah. Okay. Thanks.
+
+Yeah. What are some other examples of distribution? So distribution is it's it's customer acquisition. So maybe it's an affiliate program.
+
+Maybe it's Facebook ads. Maybe it's YouTube ads. Maybe it's a webinar model. May I'm gonna talk about acquisition models.
+
+Maybe it's a crash course. Maybe it's a challenge. Right? Maybe it's a live event. It's it's the way that you're bringing in customers.
+
+So we all know that some of them are more cost effective than others. So you don't have a scalable business until you actually have, you know, a distribution model that works for you profitably. K? Next is MSP.
+
+K? Who here has heard of MVP, minimal viable product, by show of hands? Most of us. Right?
+
+It's a pretty popular entrepreneurial term. A long time ago, I came up with something called MSP. Stands for minimal sellable product. Minimal sellable product.
+
+It's one of my favorite things. I'm telling you guys this one thing has changed the way that I do business, and I've been doing it for a long time. Minimal sellable product is coming up with the bare minimum that you actually have to have developed or established or ready to be able to take to market, get a response from the market, and make some sales before you have to incur a bunch of other costs for something that may or may not work. So I'll give you guys an example of it.
+
+And and by the way, it's okay if this is you. You don't even have to raise your hand, but I know it's either you or someone you know because this happens all the time. How many of you guys, whether it's yourself or somebody that, you know, you spend a lot of money developing a product, maybe it's a course or a mastermind or whatever it is, spend all this money developing it, you take it to market, and it doesn't sell. Right?
+
+We've done that. We know people that have done that. And the reason why is because they're building the entire product. They don't have market validation, and they don't have product market fit.
+
+So what we wanna do before we actually have those things and we figure out what resonates with our audience is we wanna build a minimal sellable product. Fair enough? So here's different one of my some of my favorite ways that I like to do that. Acceleration models.
+
+Are we familiar with acceleration models? Jeremy's, master Internet marketing is a good example of an acceleration product. I'm not saying he does this, by the way. That's a good example of acceleration model.
+
+You have a bunch of information. You're delivering it over a course of time. It's usually, like, four to eight weeks, and you're doing a training every single week. Right?
+
+The cool thing about that is as long as I know the content that I'm gonna go over and I come up with some pitch design and I know how I'm gonna sell it, I can take that to market and start selling it with nothing. Because I let's say it's a eight week acceleration model. I have eight weeks after a point of sale to actually build out that product. Right?
+
+Yeah. I could I could build out one per week. We so when I worked for Graham back in the day, he had this course, that he called, like, something about cold calling, like, master cold calling, and we sold the shit out of it. Like, we sold, I I wanna say, at least a couple hundred thousand dollars worth of the program, and he didn't even develop it until, like, six months later.
+
+And everybody is always freaking out, but the staff are always the ones that freak out. They were, like Yeah. Dude, like, we gotta get this shit done. Like, we've been selling it to people and, like, grand, you give a fuck.
+
+It's like, you guys don't understand. Like, it doesn't matter. That's exactly right. And and I like how he said that at the end too.
+
+They knew that when they bought it. Sometimes it could be really transparent around that. But a lot of the times you don't have to because you have eight weeks. Build one training per week.
+
+Right? Here's why that's powerful, though. If it fails, you can refund some people. Right? Instead it's way better.
+
+You refund five grand or whatever it is because the offer failed, we're assuming, so it's not gonna be a lot of sales. Rather than you spend a ton of time, energy, and money developing this whole thing and then it failing. Right? So I've done that before.
+
+I've just refunded people. I'm like, this this offer sucked, and then I fixed it. Right? But what's even cooler that's more common that happens is it's not converting, and so you start tweaking and optimizing it and adjusting the pitch and adjusting the features and adjusting the content.
+
+Right? You start changing that in kinda real time, and your marketing starts improving. And then you nail it, and you didn't have to redo anything because nothing was built yet. You're just adjusting the offer.
+
+Right? Weekly pod coaching or one on one coaching, waiting lists. Right? Pretty much anything with a delayed or dripped fulfillment will give you a lot of time to be able to build it after the fact.
+
+And so the idea is you go to market with your pitch design. Right? You adjust the offer design based on the resonance or the feedback that you get, and then you invest resources for product development after you've been able to generate a lot of money. K.
+
+Does that make sense? And by the way, guys, do you understand why this is so important? It's not like I'm over here, like, I need to make some money right now. I'm just gonna sell something and I'll figure it out.
+
+That's actually different because people do that. Right? That's different. This is strategic because I know I'm not gonna go spend a ton of money.
+
+And by the way, this is very similar to MVP. A lot I'll tell you this. I know this guy from Silicon Valley. He he's made a lot of money building softwares and apps and all this stuff.
+
+If you see the first version of it, it looks like shit. It looks like a little website, and he's telling me it's some big app. Right? But it's because he goes to market with it.
+
+He adjusts the offer. He figures out what his audience actually wants, and then he starts to build it all out. K? I'm gonna speed this up a little here.
+
+Next is financial modeling and capacity mapping. K. So here's all I'm gonna say. You have to do financial modeling to scale a sales operation.
+
+I don't understand this. It's I'll say that this is the most confusing thing me and Jeremy work with. We talk to new clients all the time. We're like, so what do you guys wanna spend?
+
+They're like, I don't know. Two fifty. How's that sound? I'm like, I don't know. Like, what what's your what's your cost per acquisition?
+
+You know, what's your profit margin? What's this? What's that? We ask all these questions. They have no idea, And it's just weird to me.
+
+It's so weird to me. You have to do I have financial models and spreadsheets for every funnel that you guys can think of. Me and Jeremy plug them in all day long. Right?
+
+And so I know and guess what? Here's what's really cool. I projected this one challenge this week. I projected that we would have seventy six applications on day three of this event, and we had seventy two.
+
+Right? It's accurate because I've done it a long time. It's very accurate. And so we that's how we measure everything that we do.
+
+Right? But not only that, when you're able to build financial modeling and different assumptions I have other presentations where I show people how to do this. We just don't have time today. But when I do that, what it also shows you is the amount of reps.
+
+The number one thing that sales and sales operations is what, Sean? Reps. How many reps did you just have? We have four.
+
+How many do you have now? In thirty. In what period of time? Like, less than two weeks.
+
+In two weeks. And a lot of people are gonna struggle finding those reps. So here's the thing. Based on if you guys say so I don't even talk in terms of revenue anymore, guys.
+
+I talk in terms of the stuff that matters. I don't tell clients, hey. We need to be at five million dollars this month. I tell people, hey.
+
+We need sixty reps this month. Because that's the actionable thing that matters. Right? The revenue is gonna come based on having all these other things in place.
+
+Right? So you wanna know what your capacity is, namely your rep capacity. Then I look at all the other operational lags and bottlenecks to also scale. If you have large fulfillment Mike, you guys are crushing it at wealth accelerators.
+
+You don't have a problem with sales. Right? Yeah. If you could sell twice as many trucks right now, don't you feel confident that you'd be able to sell it?
+
+We could sell a hundred, but the hard part is just to fulfill. K. And he has a great offer. So this is not the greatest example because he has a strong offer, but there's a lot of fulfillment.
+
+But the point is this, you wanna look at all the other things, the variable fulfillment and cogs that once you sell it, what are the bottlenecks? What's gonna be the hardest things to fix? And put strategies in a place to overcome those because I'm telling you guys, you can't just scale a sales rep by making more scale a sales operation by making more deals. What are all the other things that are gonna be the constraints as you start to do more volume?
+
+K? Reduce the amount of constraints. When you draw up your offer and you're looking at the unit economics and everything that comes up with your offer, look at all the things that you need more of. If you have one on one coaching and your goal is two million dollars a month in revenue, how many hours of one on one coaching is that?
+
+You know what's funny? Sometimes they're like, yeah. I'm gonna be at two million, two million a month. I'm doing one on one coaching.
+
+I'm like, so you're gonna do five thousand hours of coaching this week? You know? Like, a lot of the times you'll find stuff like that, and so you have to adjust your offer. Okay.
+
+Maybe I can't do one on one coaching. I have to do pod coaching, and then you go back to unit economics, and it's more profitable anyways. My point is you have to, limit the constraints. Lastly, OTE modeling.
+
+Does anybody know what OTE is? On track earnings. On track earnings. K? Earning potential for the sales rep.
+
+So, basically, it's saying if we forecast out and our sales team hits their metrics and their quotas, this is how much they're expected to make. The reason that's so important is because if you don't model out your on track earnings with when you're when you're forecasting all this stuff, you might say that you wanna be at x amount of dollars per month, and you have a model that means that your sales reps would make fifty thousand dollars and you're expecting to have great sales reps to sell it. Right? Well, now it doesn't work because no sales reps are gonna work for you.
+
+So it's really important you consider that and pay your reps well. K? Like I said, usually, the main things that actually prevent sales operations from scaling are not actually sales. They're all the other constraints.
+
+K? I don't have that much left, guys. I'll go through this quickly. Sales architecture and engineering.
+
+K. So I have something called the pitch design canvas. Pitch design is everything. Pitch design, by the way, if I just spent my time on sales calls, my value is gonna be limited to the amount of calls that I can take.
+
+Right? That's it. And then I maxed out. However, pitch design is how I sell sell through every other rep because I'm designing the entire pitch and training on exactly, like, the ingenuity, the innovativeness of how we're selling this, and then I train all the reps on it.
+
+And pitch design, by the way, is how you differentiate, is how you increase your prices. It's how you do all of those things, client facing. Right? And you're really illustrating how good your offer design is.
+
+So these are just a few variables that I solve for in my pitch design. So if you have a pitch and you wanna make it a little bit better, these are just a few things that you're gonna wanna work on. The first is exist existence narrative. A lot of people don't, in their sales pitch, share why you created the product or the offer.
+
+Like, how did that happen? It's so compelling. Right? It's so especially because a lot of people in this space, guys, we all know it.
+
+They think that you just wanna get rich. You wanna make a lot of money. And while for most of us, that is also a goal. Right?
+
+There's more to it. And so you wanna illustrate how you got to this point. And while you share your story, it's blocking a lot of objections. Right?
+
+Second thing, current state versus desired state. That's the entire point of your pitch. It needs to clearly demonstrate how you're getting them from the current state to the desired straight to the desired state. I have something called three p's of pain.
+
+Starts with pain. You have to identify the pain. You have to identify the problem that the pain's causing, and then you have to identify the pressure that's creating urgency for them wanting to solve it. If you can't p's early on in the sales call, chances are you're probably not gonna get the deal because they don't have enough pain to actually want the solution.
+
+Right? So I spent a lot of my time on that. Ellevator pitch is obvious. You you have to have a way to explain your offer in a really sexy way.
+
+I mean, for Mike, by the way, just so you guys know, we we ended up calling it an alternative investment opportunity, and we came up with all these different ways. And, dude, was it not freaking awesome? Yeah. Yeah.
+
+It's smashed. I mean, you have to figure out, like, what is the sexiest way that I could explain this? And and not don't focus on it being super gimmicky, but you can't just articulate what it is. You have to in your elevator pitch, share why it's the best thing that they've ever seen unlike anything else they've ever had.
+
+Right? Unique enforcement frames are what I call different little bits, different things that you could explain that really justify why your offer is the best. So, this one's kinda hard to articulate, and I wish that I had an actual example in this moment. But, basically, I I take everybody through a closing deck.
+
+It's a slide deck when I actually extract money when I'm on a closing call. And I have visualizations or concepts or stories that help me land certain points other than just simply reading through the details that the product has. Right? Lastly, sell the main pillars, not details.
+
+I'll get I'll tell you guys an interesting fact. It's just an interesting fact. We have a new client. K.
+
+Sold hundreds of thousands of dollars in the last couple weeks on this new mastermind. K? So it's it's a it's a thirty thousand dollar mastermind. So we got a good amount of buyers on it so far in the first couple weeks here.
+
+Not a single person asked me the dates or locations of the mastermind. I just I just found that so fascinating. I'm like, not a single one of these people even asked me where or when it is, and they bought and they wired thirty k. And we're at a hundred percent collections, by the way, not a single payment plan.
+
+So that really that really is a good example of sell the main value pillars, not the details. I don't even get into the details. Because a lot of people, what they do is they talk themselves out of a deal because they think that they know every single little intricate detail that the lead wants to see. And then you say something that they're like, oh, that's my cousin's bar mitzvah that weekend.
+
+I'm not going. But if it doesn't come up and then they buy, and now all of a sudden they're down the road and they're gonna go to the mastermind, they're gonna figure it out at that point. Right? Point is, it's just interesting how a lot of people don't care about the details, so sell the sizzle.
+
+K? Fine grade it. Here's the topic that I'm gonna end on. This is content funnels.
+
+Right? A lot of people and by the way, this isn't a slash to anybody that has name for these funnels. It's just a way that I communicate them better because certain people refer to certain funnels with different names, and then it gets confusing in semantics. So like Jeremy, he calls them mini webinar and mini webinar two point o, and then there's, like, VSLs and regular webinars and all these other things and crash courses and master classes and boot camps.
+
+I call them content funnels because it's the same shit. You're just doing content in different styles and different lengths of time. The important thing to understand about content funnels, regardless of what you're putting people through to sell your stuff, it's all about the buying gradient. We call it a buying gradient.
+
+You have to take people up the gradient to the point where there's enough value, trust, and credibility where they're willing to pay for what you have. Right? It's called the buying gradient. So here's something we call the heat index.
+
+Right? From the top of the funnel, they're not that hot of a lead. They go through everything you have in all of your content. They're problem aware.
+
+They're solution aware. They're brand aware. They're product and service aware. Now they're the most aware of your solution and everything that you have to solve their problem, and you took them through this valuable gradient with the time that they spent with you, and now they're ready to buy and they're a hot lead.
+
+A lot of the times, I'll tell you guys this. If you're saying, how do I have a cold lead and how do I make them a warmer lead before my sales team talks to them, it's content. That's literally it. Have them watch more content.
+
+There'll be a hotter lead by the time you talk to them. So the way that we look at content is every piece of content is getting your audience closer or further away from doing your business with you. So it obviously depends on what type of content it is and how it's designed and what it's supposed to do. So when we talk about indoctrination sequence, he's talking about the hydra, if I'm remembering that name right.
+
+The hydra strategy, and he's saying he's slamming them with three emails a day. Jeremy's smart, and he knows a lot of this stuff. And we work together on a lot of this stuff, and I'm willing to bet you guys that in those emails, there's lots of content. It's not, hey.
+
+Are you ready? Hey. Are you ready? Do you wanna jump on a phone call? Hey.
+
+Did you get my last email? Hey. Did you get my last three emails? That just annoys people.
+
+You have to get them content. So I'll tell you guys this because it's interesting and it speaks directly to this point. When I was raising capital online from people that I never met before and they're mail, they're wiring me a quarter million to five hundred grand at a time. Obviously, so, lower amounts, but those were the bigger ones that I would get between a quarter million to five hundred grand, never spoke to them before.
+
+Right? What was so interesting about this is that ninety percent of the questions that I would get on this call and, again, Jeremy ran the ads for this, so he's familiar with all this stuff, guys. We we would do a lot of this stuff together. Here's what's super interesting.
+
+Ninety percent of every question that I would get on every call was the exact same. So I decided, this is bullshit. I'm not answering these questions anymore. So then in my indoctrination sequence, I told them I don't talk to people that haven't watched these videos.
+
+They jump on the and I'm polite about it. Right? I'm just being blunt with you guys, but that's what I say. They jump on the phone.
+
+Have you watched these videos? No. Let's reschedule. That's what I do. K? So what intro what ended up happening is people get on the phone this is a good one for you, Sean.
+
+We'll talk about it later. When people get on the phone and they already watch all this content and they already watch the pitch and I have a forty five minute video on exactly what the investment opportunity is, and they jump on with me and they say, so how does the wire work? Right? That's the question that's the first question I get.
+
+And now I'm solving the I'm I'm just closing them basically at that point, asking those last couple questions. So you wanna use content to push them further down the gradient. Only a couple more slides, Jeremy, just as an update. I agree.
+
+Cool. So, so, again, key acquisition models, content funnels. Right? Challenge models, crash courses, webinars, even sales pages.
+
+It's the same concept. It's the same concept. So what you guys really gotta look at because, again, people overthink it. What type of content should I do in this challenge?
+
+How long should my sales page be for? Has anyone ever been you guys are agency owners. Has any of you guys been asked that before? Like, how long the sale or have you thought that to yourself?
+
+Like, how long should the sales page be? I see some peoples are really long. It's a funny question because there is no right answer. It's set for understanding this concept.
+
+K? All of your content I think I have a slide on it. I do. All of your content, the amount of depth and information of the content has to be balanced out with the weight and size of the decision of the type of call to action.
+
+K? Here's an example. You have a free webinar, have an opt in page. You guys ever seen them?
+
+It's like even it'll be like a webinar jam landing page. It's not even branded. Right? You've seen that?
+
+People there's no risk. Such as, hey. It's free. Sign up. Watch it. There's no risk.
+
+K? If it was a five thousand dollar offer and it was just a credit card form, they're gonna get exactly zero sales. Right? So the reason why is because it's the amount and depth of the information and the weight of the risk of the decision that you're asking.
+
+So naturally, if you have a long sales page, you're gonna have to have content that is doing all those things that's taking them up the buying gradient. It is the exact same with your different content funnels. So as marketers, as salespeople, we really have to look at this because sales operations, I'll tell you, this is why Jeremy and I work so closely together, I can't do my job well if marketing isn't done right because we don't even get the opportunities. We won't even end up seeing them.
+
+So I'll give you guys one example, and I won't say any names, but Jeremy and I work on an account, and they had a challenge model. And what they initially did is they had a challenge model where they ended up selling a one thousand dollar offer at the end of the week, and it smashed it. They did that a bunch of times. Then they said, Josh, we need you because we wanna sell a fifth or a twenty five thousand dollar offer.
+
+I was like, perfect. First question, how do you guys feel about the content of the challenge? We got it. It's dialed in.
+
+It smashes. Trust me. We feel so good about it. Cool. We get on the challenge model, and I had a heart attack day one.
+
+It was the most basic, fluffy type of content that you guys could see. Right? With respect to what they can they have to offer. They're talented, sophisticated individuals that I respect a lot, but compared to what they could have shared, it was very fluffy.
+
+It was very watered down. This was gonna bomb, guys. Right? It was gonna bomb. You know, it was gonna bomb because that content was enough to get the weight of a thousand dollar decision.
+
+But this would not take them up the buying gradient to be able to get them to pay twenty five thousand dollars a few days later. K? So what do we do? Emergency.
+
+Change your entire content. What were you guys thinking? These are the conversations we have, and they did. Here's what's so interesting about it.
+
+I love to see this stuff in real time. We grade our applications. People apply at the end of these different models. We grade them.
+
+We talk to the most financial qualified people first. This is obvious. Right? If you guys don't do that, you have to.
+
+Right? We wanna talk to the people with the money first and the most qualified. It's not always just money. It's like, do you guys want this?
+
+Yes or no? Right? So what was interesting is on excuse me. We didn't change it until day three, I believe.
+
+Day two or day one and two, a majority of our applications were all c's and d's, which I'm not gonna share all my criteria right now for time reasons, but it's low financial qualifications. K? We change all the content. All of a sudden, we got a shitload more a's and b's, financially qualified people.
+
+It's all about the content, the buying gradient. I actually saw a couple confused looks, so let me break that down for a second. What happens is so we always say as sales speakers, you have to speak to the a's in the room. I remember when I first started speaking at things like this, I would get really nervous because I'd think to myself, like neglecting this side of the room.
+
+Sorry. Speaking of speaking. I would get really nervous that, like, some of the things I would say are going over certain people's heads. And I had a mentor of mine who's actually a business partner of mine, and he'd say, dude, don't even worry.
+
+You speak to the a's. You don't wanna cater content that is speaking to the d applications that aren't qualified because that's why you're gonna get all these people on the phone that can't afford what you sell. You wanna cater to the a's. You wanna speak to the a's, the main perfect fit, and your content has to do that.
+
+So it was just interesting in real time that we change all the content, all of a sudden the a's start coming on. But the reason it's more particularly important and interesting is because they were all already on the same training. We didn't have a different audience. It was the same people there, but they received information a different way, and they were now interested in what we have to offer.
+
+K. Last two slides here. Assignment selling and nurturing. Guys, there is two ways when you're using content funnels in your different acquisition models, there's two ways that you can deliver content to people.
+
+You could do it through marketing automation or you do it manually. K? And so sales reps that are divas that say, I'm not gonna do that because they should have already watched, you know, whatever. And, again, I just talked about setting expectations, though, right, with content, but that was because I have the content to share with them.
+
+Right? My point is this. If they didn't watch a mini webinar, right, and they come into your funnel and they miss they don't have a bunch of information, now it's your job as a sales rep to still take them up the content gradient. So you have to understand that based on where they're at, you have to give them the content as you're working them through the funnel.
+
+Hey. By the way, I think that's a fair point. Let me send you a video. I think you're gonna really enjoy it, and let's set up another follow-up after this.
+
+Right? So assignment selling is really strong, and then what I would say is make sure you have commitment over compliance if you're taking notes. Commitment over compliance. People will do stuff if you tell them to do it, but you want them to want to do it because of the value you have on the other end.
+
+So you wanna be careful about that when you're talking about watch this video. You really wanna make sure that it's you know, they're they're actually with you. K? And then, sale a closing deck and a pipe cleaner.
+
+A pipe cleaner just means, guys, if so here's a really good way to increase sales. I do it all the time to organizations when I come in. If you guys wanna increase, sales and you have a bunch of leads in the pipeline, I call it a pipe cleaner. Based on the time that you could commit to whatever you're doing, either it's once a month or it's every week if you could or it's twice a month, I have a pipe cleaner event where I just have a Zoom or a webinar or whatever it is.
+
+I prefer Zoom where it's more intimate. You invite everybody that's currently in your pipeline that your sales reps are working onto a call. You do a customized training specifically for those leads, or you just do an open q and a. It's a pipe cleaner.
+
+You invite everybody on. You give them more content, and your sales reps invite them to it, and then they try to close them afterwards. When I'm actually on the sales call or when I'm actually good on one of these pipe cleaner calls, I say, hey. By the way, guys, I know a lot of you guys are right there on the fence.
+
+You're saying, hey, Josh. It looks like you guys have a ton of value, but we're just not sure. And that's a fair thing to say. So let's make sure that you guys find that certainty, and today, I hope we're able to do that.
+
+And then I go into whatever it is. So it's specific to whatever, you know, we're going over or or to wherever they're at. That's a pipe cleaner event. Does it what do you guys think about that one, by the way?
+
+It's really good. It's solid. Right? Because it's so easy. Everybody could do that today, but barely anybody does it.
+
+So just have a pipe cleaner event. K? Now me and Jeremy, the reason we work so well together is because no gap exists between us. I talk to him every single day.
+
+Right? My girlfriend's jealous. No. I'm kidding. But we talk all the time. And the the point is marketing and sales has to work in tandem.
+
+It has to work in unison. And like I said earlier, our best ad ideas, messaging, copy, landing page ideas, mini webinar type stuff, and content in these different funnels, it comes from won deals and lost reasons. K? Most of the best messaging tweaks or ideas that I get is from listening to sales calls over and over and over and over again.
+
+That's where it happens, guys. If you listen to enough sales call recordings, your leads will tell you exactly what you have to do to get more of them. K? Alright.
+
+Say that again? Say that again? That last part? Can't remember. Oh, I said, if you listen to enough sales call recordings, your leads will tell you exactly what you have to do to get more of them.
+
+In other words, the information's on the call. You just have to listen to it, and you're gonna be like, That's what people care about. Or you're like, oh, shit. I keep hearing this question coming up all the time.
+
+Or you say, wow. Literally, the last five people said no because of this one thing. It's all on the sales calls, but people don't listen to sales calls. I'll tell you guys this.
+
+I go to Havasu often. It's a river or a lake or whatever it is where I live, and it's like a five hour drive there and back. I listen to sales calls the whole time. Drives my girlfriend crazy, but I do it because that's where the money is.
+
+K. Four types of rep trainings. K. Four types of trainings that I give. If you're training your sales reps, sales training, obvious everybody does it.
+
+Process training, maybe half the people do it. Train them on the process and the CRM and everything that you guys have going. Product knowledge training, if you have an info marketer or excuse me, if you have an info product or an an offer, right, educational, whatever, and your sales reps have not been through the entire program, that is a mistake. That's a mistake.
+
+They need to be I'll tell you this. We have an offer we have a client that actually has an offer where you have to be certified on, and all of our reps are getting certified because that's how they're gonna sell. Lastly, a training that almost no one does, Mike can, attest to this one, is POV training. This is really cool, and it's super unique.
+
+You have to regularly to do this, your reps need to pretend that you're they're your leads, and you send them off onto the Internet as if they were looking for you but didn't know who you are. What are the things they find? What comes up? What are the other offers?
+
+Right? What are the questions that you have when you're looking? And then what usually happens if you have a main few one that comes up is you have battle cards where you know exactly how to sell against those alternative offers. They have to get really good at that.
+
+But you guys get that. Right? It's like, if you don't even like, most reps don't even know what the person saw after they scheduled a call with you. It's really interesting if you think about it.
+
+Think about how powerful Facebook is. It's the reason we all use it. So what happens when they schedule a call with you and they're on your page and they got put into this interest based category? They're gonna see five other automation offers or whatever it is.
+
+So you better know what those ones are that they're gonna see. Last slide of the day, and I'll pass this back to my dog, Jeremy, is capital and credit. When you're actually closing, our reps are highly trained extraction experts. Part of why I say that is because it's true.
+
+The other part of why I say that is because it sounds cool. Right? Just being honest with you guys. But they're extraction experts, and here's what that means.
+
+Capital and credit. K? So remember, we have lead qualification. This is the last, slide, Jeremy.
+
+Just has a cue for you. So when we are grading applications and we're actually measuring lead quality of our different apps, right, it's largely based on financial capability. A d lead means that they do not have the financial capability to purchase what we have. They don't have the money in their account.
+
+They don't have the income, and they don't have the credit available. K? We had two d leads yesterday. Why are twenty five thousand dollars in full?
+
+Because what you guys wanna, what you guys wanna know is that people don't know this stuff. So they think they don't have access to money because they don't have very much financial education. So we get on the phone with them and we start asking. Awesome.
+
+I mean so if you guys are comfortable with it, if I have your permission, I'd love to go over some personal questions just so I could see if I could help you kinda get creative and get into this community with us. Would you like me to do that? Always ask for permission, be polite, whatever. Right?
+
+Yeah. Sure. Okay. Great. And if they say no, say, well, it's kinda hard it's it's kinda hard for us to help you with limited information because you're telling us that you would like to go where, and you're not telling us where you're currently at.
+
+So it's really hard to give you maps to a destination if I don't know where you're currently at. Right? And a lot of them would be like, okay. I guess that makes sense, and then they tell you.
+
+You have to there's all these conversations around it, but here's what happens. We start asking them if they have four zero one k's. We start asking them if they're in the stock market. We start asking them if they have financial advisors.
+
+We start asking them if they work with a wealth management company. Right? We start asking them all these questions. And all of a sudden, oh, yeah.
+
+I got eight hundred grand in my in the stock market. You point you have zero money. Well, yeah. It's in the stock market.
+
+You know, you could send one email and get all that money right now. Right? That's a good point. And then they send that email.
+
+So it's you have to know, like, how to actually get the money where where the money's at. And so we do it. So, guys, we get big wires from people that say that they have no money all day long. Also, credit.
+
+As long as they usually have, like, a six hundred credit score, they can get financed. We also have a lot of training on how to get a zero percent credit card for twelve months. K? And then you ask them, hey.
+
+Is it your intention? Is it your belief that you're gonna wanna pay this off over the course of the next twelve months? I freaking hope so. I do too.
+
+But in that case, it's interest free. Right? We show them how to get a new credit card. Boom.
+
+Same day, put the full amount on the credit card. K? My point is this. And, again, I started this presentation sharing about integrity based sales operations.
+
+I don't so the thing that I say is I'm never gonna do anything that's gonna take the cheese off someone's macaroni. I'm never gonna do anything that's gonna shut off your hot water. Right? So the point is not to take advantage and put people in a worse financial situation, but, dude, you guys gotta be you gotta know how to find money with people that are willing to pay it if they knew how to find it.
+
+And then we just tell them how to do it, and that's how our average sales price and our overall close rate goes through the roof. K? So with the time that I had here today, this is what I prepared for you guys. I hope you guys got a lot of value out of it.
+
+But, yeah, I'm happy to do any questions if we had any time for it. We'd love to know a little bit more about your the type of cleaning that you do. Mhmm. So for, like, automation based offers, would that just be, like, another webinar instead of, like, a training?
+
+Or would it be a training on what we do, and then how how would you do that? Yeah. So, again, remember content from first principles. The content has to be designed to take them off the buying gradient.
+
+So how do you take them off the buying gradient? Value, rapport, trust, credibility, likability, authority, all these things. So if you're, to your point, in automation what did you say? An investment firm?
+
+Like, you automated. Yeah. I would I would I would I would screen share and show by the way, guys, this is what it looks like. This is, like, some of our client stores, so this is how it works.
+
+I'd break it down for them and spend some time, then I'd say, hey. Here's some case studies. This is what we've done for some of our clients. I would things that they actually wanna see that are gonna build trust in them.
+
+Yeah. Not another webinar. It's not meant to be, like, emotional and state of mind and all this other stuff. Like, you wanna show them the content that's gonna get them from not ready to buy to ready to buy.
+
+And in that situation, I would show them the things that they wanna see, and it's gonna be results. It's gonna be how it works. You have to remember this. A lot of people don't invest in things they don't know about.
+
+Right? They if it's confusing to them, a lot of them don't do it. So break it down. Show them how it works.
+
+On that note, the pipe cleaner events, are those closed loss and follow ups or, like, what specific I don't do it from closed loss because I I do, I do find that that's not the most leveraged use of our time. We put them into other automation stuff and things like that, find other ways to reengage them. But these are leads that are currently in the sales cycle. So they're being worked.
+
+They have not been marked lost yet. They may have ghosted, And you haven't heard from them for a few days, but for whatever reason, they're not closed out. They're still there. They're sure of all of the dates.
+
+Yeah. Yeah. How often do you do those five things? So it's gonna depend on the amount of people because you want it to be high leveraged.
+
+If you have one lead, I'm not gonna do that often. But if you're scaling up and you have twenty to fifty people and your offer's a hundred thousand dollars or even fifteen thousand dollars, ten thousand dollars, and you can get that many people on, I would do it every week as as often as you can commit to it. But to answer your question, it's tip I I typically have clients do this twice a month. Every other week is a cadence that makes sense, and I don't advertise it at all.
+
+It's a private invite from the sales rep that's working with them. If people know that you do it all the time, that's where your show rate gets destroyed. It's like, hey, dude. By the way, I I I was talking to my manager about some of the things that you were saying, and, like, they're valid, and we wanna answer them.
+
+So we were actually thinking about doing a special training for other people that were kind of in the same position as you. Is that something that you would wanna come to? I I think you can answer a lot of your questions, and you invite them. So, yeah, once or twice a month.
+
+There is someone here. Yeah? Yeah. For the existence, narrative, is that generally philanthropic, or is that can be any premise that makes sense?
+
+Or I mean, people wanna know that you're good people. I don't I don't lead with that. I also find it's kinda patronizing or patronizing. You know, it's like, I don't tell them, like, you know, right before I started this company, I went on a missions trip to Mexico, And the look on these kids' faces made me decide I need to start a new offer to donate more.
+
+Like, I think those I don't like when people do that personally if it doesn't feel right. So I don't do that. But here's an I'll give you an example of a real one that I use right now. I have a client, and they already had a very successful community.
+
+Very successful. Almost all of you guys in this room would know it, and I'm just not gonna mention it because I don't know if I can. But point is, they had thousands of people that have already purchased one of their offers. And it was basically around, well, I won't even say it.
+
+It did a certain thing. And what happened is they got really good at that. I'm just answering a question real quick. They did they they basically were successful there, but they had all these thousands of people that started reaching out and saying, dude, this was so great, but I wish we had the next step.
+
+Like, yes, this worked, but now all of a sudden, I'm successful in this part of my business, and we're experiencing problems in other places. And then we said, now at the same time, we were already building all these other things for our portfolio CEOs because we want them to know how to run their businesses more efficiently. So on one hand, we had a community with people begging us to do this. And on the other hand, we were already doing it in internally.
+
+So we just made the decision that we weren't gonna be selfish. All of these proprietary methodologies that we built to take advantage ourselves, we decided that we're gonna go ahead and offer it to the public. And so I take them through all these this whole timeline that shows them that, and they're like, oh, shit. So I dude, there's so much framing in there.
+
+I showed them how many people want it. I covered how credible we are. I covered how many other people, thousands of people have already given us money. I covered how proprietary it is that we already were doing it for ourselves.
+
+So you see how there's so much value in just explaining why we created it. Thank you. That's an existence narrative. Cool.
+
+I'll talk yeah. I'm here all weekend, so I'll talk to you guys more. But, yeah, Jeremy. I'm done.
+
+It's all you.

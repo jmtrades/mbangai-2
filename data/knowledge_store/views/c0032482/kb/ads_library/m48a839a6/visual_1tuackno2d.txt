@@ -1,0 +1,34 @@
+Lesson: Top Ads Dashboard - TikTok's Creative Center
+Category: ads_creative
+Duration: 3.32 minutes
+
+Summary
+TikTok Creative Center > Top Ads dashboard and ad detail with 'Most valuable frame' CTR graph.
+
+On screen
+- Top Ads filters: Region, Industry, Campaign objective, Others; Timeframe; sort
+- Ad detail 'About this ad': Region United States, Industry Large E-commerce Platform, Objective Conversions, Duration 7s, Format Vertical, Source TikTok Ads Manager, Ad caption keywords; Likes 8.9k, Comments 3, Shares 24
+- 'Most valuable frame' graph: relative CTR per second of the video vs the peak second; Recommended for you row
+
+Click-by-click
+- Creative Center > Inspiration > Top Ads > filter region/industry/objective > open ad > read 'Most valuable frame' to see which second drives clicks
+
+Do
+- Check daily; study the second where CTR peaks and copy that moment's structure (offer reveal, product shot)
+
+Visual-only (not in the spoken transcript)
+- Each top ad exposes a per-second CTR curve ('Most valuable frame') plus objective, industry and duration metadata
+
+Key frames
+- 00:14 (show)
+- 00:24 (show)
+- 00:51 (show)
+- 01:01 (show)
+- 01:07 (show)
+- 01:17 (show)
+- 01:27 (show)
+- 01:37 (show)
+- 01:47 (show)
+- 01:53 (show)
+- 01:58 (show)
+- 02:08 (show)

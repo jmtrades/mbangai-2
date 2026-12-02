@@ -1,0 +1,44 @@
+Lesson: How to Compliantly say Uncompliant Things | 9-7-24
+Category: other
+Duration: 34.99 minutes
+
+Summary
+A 34.99-minute Inner Circle weekly (9-7-24), How to Compliantly say Uncompliant Things, a Zoom workshop Jeremy runs after a request from Drew about a disapproved ad. Early selected frames are messy: a macOS desktop at 00:56, a phone screenshot of a social post at 08:49 (body type not sharp), then a legal-pad teaching board. The readable pad contrasts claims such as 'passive income' and 'wealth' with softer framing — 'passive returns', 'context', 'capitalizing' — and a note that they do not want to get fined, plus a stick-figure sketch. He teaches implying restricted claims (income in a time frame, credit-score filters, leaving a job, crypto) by adding context and filler instead of saying the banned phrase outright, and uses examples from credit ads, Tai Lopez-style environment shots, and social-media opportunity copy. He tells the room to take the platforms' own compliance courses, remake disapproved ads, and share them in the group chat. Q&A covers still-image retargeting versus video; he would test both. 18:42 is nearly black. The call ends on a Zoom gallery including Elliot Gran and Ash Golestani. Keep 17:14, 17:44 and 33:38.
+
+On screen
+- 00:56: a colourful macOS desktop / dock share, not a teaching slide.
+- 08:49: a vertical phone screenshot of a social post (a landscape/person). Overlay typography is not sharp; do not invent the ad copy.
+- 17:14 and 17:44: the yellow notepad. Readable contrasts include passive income versus passive returns, wealth, context, capitalizing, and a line about not wanting to get fined. A stick-figure sketch is added at 17:44.
+- 18:42: almost black, with only a strip of Zoom tiles on the right.
+- 33:38 and 34:32: the Zoom gallery. Readable labels include Elliot Gran and Ash Golestani.
+
+Do
+- If a claim is restricted (income-in-time, credit filters, job-quit, certain financial products), rewrite it with context and implied language rather than the banned phrase, then test the remake.
+- Take the ad platforms' own compliance courses, and share disapproved ads into the group for a rewrite pass before running them again.
+
+Don't
+- Do not literally claim 'make X in X time', openly filter '700+ credit score' as discrimination, or use flagged words such as crypto when a softer synonym and context would be tested instead.
+- Do not invent the unread phone-ad copy, and do not treat this lesson as legal advice or a guarantee that implied wording will always pass review.
+
+Visual-only (not in the spoken transcript)
+- Prefer 17:14 and 17:44, the only sharp teaching board. Do not invent the 08:49 ad copy or unread 18:42 content. This is compliance-framing instruction from the course, not a licence to ignore platform or financial-advertising rules.
+
+Spoken outline
+- 00:09: Drew's disapproved ad. The craft is saying a restricted thing without directly saying it, because platforms and regulators do not want to fine you.
+- 08:49: Worked examples: credit-score language, environment shots, and social-media 'capitalizing' copy that implies opportunity without a raw income claim.
+- 17:14: On the pad: swap hard claims (passive income, wealth, make X in X time) for context-heavy wording.
+- 27:52: Remake the ad, share it in the group, take official compliance courses. Q&A: test image-and-text retargeting and video; do not be biased to one.
+
+Key frames
+- 00:52 (show): 00:56: a colourful macOS desktop / dock share, not a teaching slide.
+- 00:56 (show): 00:56: a colourful macOS desktop / dock share, not a teaching slide.
+- 01:26 (show): 00:56: a colourful macOS desktop / dock share, not a teaching slide.
+- 08:19 (show): 08:49: a vertical phone screenshot of a social post (a landscape/person). Overlay typography is not sharp; do not invent the ad copy.
+- 08:49 (show): 08:49: a vertical phone screenshot of a social post (a landscape/person). Overlay typography is not sharp; do not invent the ad copy.
+- 10:40 (show): Worked examples: credit-score language, environment shots, and social-media 'capitalizing' copy that implies opportunity without a raw income claim.
+- 10:44 (show): Worked examples: credit-score language, environment shots, and social-media 'capitalizing' copy that implies opportunity without a raw income claim.
+- 17:14 (show): 17:14 and 17:44: the yellow notepad. Readable contrasts include passive income versus passive returns, wealth, context, capitalizing, and a line about not wanting to get fined. A stick-figure sketch is added at 17:44.
+- 17:44 (show): 17:14 and 17:44: the yellow notepad. Readable contrasts include passive income versus passive returns, wealth, context, capitalizing, and a line about not wanting to get fined. A stick-figure sketch is added at 17:44.
+- 18:42 (show): 18:42: almost black, with only a strip of Zoom tiles on the right.
+- 33:38 (show): 33:38 and 34:32: the Zoom gallery. Readable labels include Elliot Gran and Ash Golestani.
+- 34:32 (show): 33:38 and 34:32: the Zoom gallery. Readable labels include Elliot Gran and Ash Golestani.

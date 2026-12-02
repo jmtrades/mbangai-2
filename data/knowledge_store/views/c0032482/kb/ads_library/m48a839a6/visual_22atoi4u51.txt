@@ -1,0 +1,33 @@
+Lesson: Interactive Add-Ons
+Category: ads_manager
+Duration: 1.53 minutes
+
+Summary
+Interactive add-ons (poll / Voting Sticker, coupon code, countdown) can add engagement, but he has not seen them perform well: they look non-native, so people recognise an ad and swipe. He treats that as a double-edged sword, more often useful for large-brand TikTok case studies than smaller advertisers, and still open to testing. If you use one, stay inside the editor's bounds so the sticker is clickable and throws no errors.
+
+On screen
+- Ad Details, account Money Group. Ad format: 'TikTok post or single video' selected (pink) vs 'Collection ads'. Post already attached: 'Let's get those AdTok…' 00:05 / 720×1280, Update link. Music sharing OFF ('Allow users to use your music in their videos'); Stitch and Duet visible and not clearly enabled. Text: 'Let's get those AdTok WINS! 🔥🏆 #tiktok #adtok #roas' (hashtags present — Spark/post-sourced). Interactive add-ons (Optional): + Create and + From library. Destination page: Website selected vs TikTok Instant Page. Preview is a vertical For You phone with a 'Let's get that AdTok ROAS' sticker, @Gabe Sega, Promotional Music. Ads List Total × 1, 'Errors: 1 errors in submitting', + Add. Note: 'Video looks different in preview? Video Optimization Tool is applied…'. Left rail Ad details has an error mark; Tracking below. Pink Submit.
+- 01:26 — 'Add an Interactive Add-On / Voting Sticker' editor with a Best Practice badge. Fields: Sticker title 0/65; Option A text 0/16 with colour swatches; Option B text 0/16 with colour swatches; Sticker display angle range −180 to 180, set to 0; Sticker placement X 130 Y 396; Sticker size slider 60–110%, set to 100%. An 'Unsaved changes' modal sits on top: 'Are you sure you want to close this editor? If you leave before saving, your changes will be lost.' Cancel / pink Confirm. Mobile preview shows a two-option sticker placeholder over the video (00:00 / 05:15) and a bounds/safe-area hint.
+
+Click-by-click
+- Ad Details > Interactive add-ons (Optional) > + Create (or + From library)
+- Pick Voting Sticker, fill title and Option A/B, set angle/placement/size so the sticker stays in bounds, then save before closing (unsaved changes are discarded)
+
+Do
+- If you test a sticker, keep it inside the editor bounds so people can click it and you avoid submit errors
+
+Don't
+- Don't assume polls, coupons or countdowns will lift results — he has mostly seen them flag the video as an ad and get swiped, especially for smaller brands
+
+Visual-only (not in the spoken transcript)
+- The live example post is 5s, 720×1280, caption 'Let's get those AdTok WINS!' with #tiktok #adtok #roas; the in-video sticker copy is 'Let's get that AdTok ROAS'
+- Voting Sticker limits on screen: title 65 characters, each option 16 characters, angle −180 to 180, size 60–110%
+- Ads List already shows 1 submit error before the sticker is saved
+
+Key frames
+- 00:00 (show)
+- 00:07 (show)
+- 00:17 (show)
+- 01:11 (show)
+- 01:21 (show)
+- 01:26 (show)

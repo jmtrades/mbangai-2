@@ -1,0 +1,35 @@
+Lesson: Scaling Strategy: CBOs
+Category: ads_manager
+Duration: 16.58 minutes
+
+Summary
+CBO Scaling Strategies (facebook-scaling-system). Builds a Conversions campaign with CBO on, Lowest cost (no cap), a small $100 daily budget, Purchase on ad set CA-18+, then walks Dynamic Creative on/off including Facebook's asset-deletion warning.
+
+On screen
+- 01:30: Ads Manager, Ad Account 4 - Book. Conversions campaign already selected. Campaign Name: CBO Scaling Strategies. Create Split Test OFF. Campaign Budget Optimization ON. Daily Budget $100.00. Campaign Bid Strategy: Lowest cost. Run ads all the time, Delivery Type Standard. Continue.
+- 03:00: Ad Set Name CA - 18+. Pixel: DL Backup Business Manager's Pixel, ID 285877052803491, event Purchase. Blue warning: 'Your ad may not be optimized for conversions because we haven't received any activity from the conversion you selected at all or in more than 14 days.' Links: View Pixel, Email Pixel Code, Get Help. Cost Control: 'The lowest cost bid strategy doesn't have a cost control. Facebook will aim to spend your entire budget and get the most purchases using the lowest cost bid strategy.' Audience Size fairly broad, Potential Reach 25,000,000. Estimated daily results unavailable because the campaign is budget-optimized across ad sets.
+- 04:07: Modal 'How To Create Ads Using Dynamic Creative' as the Dynamic Creative toggle is still OFF. Copy: upload individual assets (images and headlines) and automatically generate combinations; some settings, like Send to Messenger, are not available yet and will be disabled. Cancel / Continue. Behind: Optimization & Spending Controls, Run my ad set continuously starting today, New Audience / Use Saved Audience, add a Custom or Lookalike.
+- 04:36: After Dynamic Creative was turned ON, a second modal 'Some Creative Assets Will Be Deleted' — 'You're turning off dynamic creative. If you continue, the first creative asset… will be [kept] for this ad set. All other creative assets will be deleted.' Cancel / Continue. Toggle still shows ON (he is flipping it back). Add spend limits and Locations ('People living in or recently in this location') visible behind the modal.
+- 05:06: Back on the Conversions objective page with Campaign Name CBO Scaling Strategies and Split Test still OFF.
+
+Click-by-click
+- New Conversions campaign named CBO Scaling Strategies, CBO on, Lowest cost, small daily budget (demo $100)
+- Ad set CA-18+, optimize for Purchase; ignore the 14-day no-activity warning while the event is new
+- Optionally turn on Dynamic Creative (images + headlines auto-combined); turning it back off keeps only the first creative asset and deletes the rest. Spoken structure: 2–4 ad sets; one ad per set if DC is on, at least two ads if it is off
+
+Visual-only (not in the spoken transcript)
+- Demo daily budget is $100 with Lowest cost — not the $5,000 Bid-cap Bully Method setup. Lowest cost explicitly has no cost-control field.
+- Facebook warns that a new Purchase event with no activity in 14 days may not optimize, and offers Email Pixel Code as a fix path.
+- Turning Dynamic Creative off is not clean: a 'Some Creative Assets Will Be Deleted' modal keeps only the first asset. Send to Messenger is called out as unavailable under DC.
+
+Key frames
+- 00:00 (show)
+- 01:30 (show): 01:30: Ads Manager, Ad Account 4 - Book. Conversions campaign already selected. Campaign Name: CBO Scaling Strategies. Create Split Test OFF. Campaign Budget Optimization ON. Daily Budget $100.00. Campaign Bid Strategy: Lowest cost. Run ads all the time, Delivery Type Standard. Continue.
+- 02:30 (show): 03:00: Ad Set Name CA - 18+. Pixel: DL Backup Business Manager's Pixel, ID 285877052803491, event Purchase. Blue warning: 'Your ad may not be optimized for conversions because we haven't received any activity from the conversion you selected at all or in more than 14 days.' Links: View Pixel, Email Pixel Code, Get Help. Cost Control: 'The lowest cost bid strategy doesn't have a cost control. Facebook will aim to spend your entire budget and get the most purchases using the lowest cost bid strategy.' Audience Size fairly broad, Potential Reach 25,000,000. Estimated daily results unavailable because the campaign is budget-optimized across ad sets.
+- 03:52 (show): 04:07: Modal 'How To Create Ads Using Dynamic Creative' as the Dynamic Creative toggle is still OFF. Copy: upload individual assets (images and headlines) and automatically generate combinations; some settings, like Send to Messenger, are not available yet and will be disabled. Cancel / Continue. Behind: Optimization & Spending Controls, Run my ad set continuously starting today, New Audience / Use Saved Audience, add a Custom or Lookalike.
+- 04:36 (show): 04:36: After Dynamic Creative was turned ON, a second modal 'Some Creative Assets Will Be Deleted' — 'You're turning off dynamic creative. If you continue, the first creative asset… will be [kept] for this ad set. All other creative assets will be deleted.' Cancel / Continue. Toggle still shows ON (he is flipping it back). Add spend limits and Locations ('People living in or recently in this location') visible behind the modal.
+- 07:43 (show)
+- 10:05 (show)
+- 10:51 (show)
+- 12:14 (show)
+- 16:27 (show)

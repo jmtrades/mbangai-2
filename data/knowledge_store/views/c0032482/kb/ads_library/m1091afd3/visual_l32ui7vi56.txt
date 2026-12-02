@@ -1,0 +1,43 @@
+Lesson: Youtube Ads | 5-18-24
+Category: ads_manager
+Duration: 44.17 minutes
+
+Summary
+Youtube Ads | 5-18-24 (Inner Circle weekly, 44.2 min). Jeremy screenshares SpyFu on go.masterfba.com (an Amazon FBA training offer) to reverse-engineer YouTube/PPC keywords, competitor domains (thesellingguys.com, cameronjames.com), ad-copy history, and the actual VSL landing page, then the call returns to the Zoom gallery. A late-frame check found no extra Ads UI after 20:00.
+
+On screen
+- 00:30: Zoom gallery — Leo Guron, Jeremy Haynes, Nick Theriot, Elliot Gran, plus letter tiles J (Jeremy Moser), CJ, C (Chasen Gersh).
+- 04:26: YouTube results for Amazon FBA training. Visible thumbnails: 'amazon FBA TUTORIAL 2023 (STEP BY STEP)', 'SET UP amazon ACCOUNT 2024', and a 'DAY 1 $0.00 / DAY 30 $5,315.22' YouTube ad. Right rail has C / J tiles and a camera feed.
+- 07:03: Brief dark/loading SpyFu tab.
+- 07:12: SpyFu marketing homepage — 'Our marketing revenue engine boosts SEO & PPC profits,' logos Adobe / amazon / Microsoft / twilio.
+- 07:17: SpyFu Monthly URL Overview for go.masterfba.com. Organic: 26 keywords, 4 est. monthly SEO clicks, $0.00 SEO click value, only 1% of inbound clicks organic. Paid: 450 keywords, 768 est. monthly PPC clicks, $4.3k est. Google Ads budget. Social almost unused (1 FB share). Top paid terms already include 'tom wang', 'how to start fba amazon business', 'what to start selling on amazon', 'best products to sell on amazon fba 2018'.
+- 08:03: thesellingguys.com — 'Tips, Tricks and Strategies To Boost Your Amazon Sales,' Facebook group CTA, 'Hey, I'm James! We have been selling on amazon FBA for over 10 years.'
+- 08:18: cameronjames.com — 'I Help Entrepreneurs Build Sustainable Amazon FBA Businesses,' 0+ / 0+ / 0M counters, LEARN MORE.
+- 08:22 / 09:07: Monthly PPC Overview, go.masterfba.com. 450 paid keywords, 768 est. monthly clicks, $3.34k est. monthly budget (the overview tile said $4.3k; this page shows $3.34k). 3 years 7 months of ad history. Kombat Venn: large blue masterfba.com overlapping smaller thesellingguys and cameronjames.com circles. All Keywords 481 / 171k monthly clicks; Core Keywords 0; Consider Buying 1 (85 clicks); Potential Ad Waste 434 (14.4k clicks). PPC-clicks chart Jan '23–May '24 trends down after a mid-2023 plateau.
+- 09:37: Top Paid Competitors: masterfba.com 464 paid keywords (declining red line, ~1,000 → ~500 from May '23–Apr '24), cameronjames.com 32, thesellingguys.com 16, marketingwithrodney.com 2, fba-academy.com 135. Most Successful Paid Keywords lead with 'tom wang' (volume 1k) and 'how to start fba amazon business' (810, 10.6% paid clicks).
+- 10:15: Back on YouTube — same FBA tutorial / account-setup cluster plus 'The Easiest Way To Build a 7 Figure Business In 2024.'
+- 10:20: A YouTube video ad playing, big blue title card 'SELLING ON AMAZON IS NOT EASY' (the 2:45 spot he says does not look like an Amazon ad until you click through to the domain).
+- 10:35: SpyFu PPC Keywords for go.masterfba.com. Total 450 keywords, 22.8k volume. Rows: tom wang (1k, 3 ads, 7% mobile); how to start fba amazon business (810, 9 ads, 10.6% paid clicks); what to start selling on amazon (480, 6 ads); best products to sell on amazon fba 2018 (440, 1 ad, 42.6% mobile); how to start selling items on amazon (420, 4 ads). Free-tier paywall under the table.
+- 13:14: The actual VSL opt-in — 'Limited-Time Free Training * See How Everyday People Are Making Income Online By Launching Everyday Products.' Email + optional phone, orange ACCESS TRAINING NOW!, FBA Masterclass footer.
+- 13:44: SpyFu Ad History / Most Profitable Ads and Keywords. 'amazon fba' 630 clicks/mo, $7.61 CPC, 8.33% coverage; a March 2024 Ad Position 2 copy reads 'How To Sell Products with FBA - Watch Free 15 Minute Training' (masterfba.com). 'how to start an amazon business' 15.6 clicks / $2.72; 'affiliate marketing course' 56.4 / $6.04. Top ads: 'Is FBA Masterclass Legit? - Is Tom Wang Legit?' (23% of ads served, 0% top of page, avg position 1 of 2); 'Look Inside FBA Masterclass - Watch Free 15 Minute Training' (19%, 1 of 3); a flipped-headline variant at 6% served but 45% top of page.
+- 27:09: Zoom gallery after the share — adds James Swarnick, Nick Mullin, Gabe Saga, Michael Supina, Jonas Westli and others. A late-frame sweep at 20:45 and 39:49 is the same gallery; no Google Ads UI appears in the second half.
+
+Visual-only (not in the spoken transcript)
+- SpyFu's two budget tiles disagree on the same domain: URL Overview $4.3k est. monthly Google Ads budget vs PPC Overview $3.34k.
+- 434 of 481 'all keywords' are tagged Potential Ad Waste (14.4k of 171k monthly clicks) and Core Keywords is 0 — useful caution when borrowing a competitor's SpyFu list.
+- The winning ad-history angle is a legitimacy hook ('Is FBA Masterclass / Tom Wang Legit?') plus a 'watch free 15 minute training' CTA, not a keyword-stuffed headline. The flipped-headline variant is the only one with a meaningful top-of-page share (45%).
+- Competitor PPC footprints are tiny vs masterfba (464 keywords): cameronjames 32, thesellingguys 16, marketingwithrodney 2; fba-academy.com is the only other mid-size list (135).
+
+Key frames
+- 00:00 (do-not-show): 00:30: Zoom gallery — Leo Guron, Jeremy Haynes, Nick Theriot, Elliot Gran, plus letter tiles J (Jeremy Moser), CJ, C (Chasen Gersh).
+- 04:26 (show): 04:26: YouTube results for Amazon FBA training. Visible thumbnails: 'amazon FBA TUTORIAL 2023 (STEP BY STEP)', 'SET UP amazon ACCOUNT 2024', and a 'DAY 1 $0.00 / DAY 30 $5,315.22' YouTube ad. Right rail has C / J tiles and a camera feed.
+- 07:12 (show): 07:12: SpyFu marketing homepage — 'Our marketing revenue engine boosts SEO & PPC profits,' logos Adobe / amazon / Microsoft / twilio.
+- 09:07 (show): 08:22 / 09:07: Monthly PPC Overview, go.masterfba.com. 450 paid keywords, 768 est. monthly clicks, $3.34k est. monthly budget (the overview tile said $4.3k; this page shows $3.34k). 3 years 7 months of ad history. Kombat Venn: large blue masterfba.com overlapping smaller thesellingguys and cameronjames.com circles. All Keywords 481 / 171k monthly clicks; Core Keywords 0; Consider Buying 1 (85 clicks); Potential Ad Waste 434 (14.4k clicks). PPC-clicks chart Jan '23–May '24 trends down after a mid-2023 plateau.
+- 13:14 (show): 13:14: The actual VSL opt-in — 'Limited-Time Free Training * See How Everyday People Are Making Income Online By Launching Everyday Products.' Email + optional phone, orange ACCESS TRAINING NOW!, FBA Masterclass footer.
+- 17:02 (show)
+- 21:58 (show)
+- 26:40 (show): 27:09: Zoom gallery after the share — adds James Swarnick, Nick Mullin, Gabe Saga, Michael Supina, Jonas Westli and others. A late-frame sweep at 20:45 and 39:49 is the same gallery; no Google Ads UI appears in the second half.
+- 29:14 (show)
+- 35:05 (show)
+- 38:39 (show)
+- 43:38 (show)

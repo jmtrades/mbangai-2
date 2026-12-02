@@ -1,0 +1,35 @@
+Lesson: How To Hire & Manage Your Team | 9-18-26
+Category: other
+Duration: 50.44 minutes
+
+Summary
+Weekly call (9-18-26) 'How To Hire & Manage Your Team.' Jeremy's hiring foundation: look for slightly overpaid, impressive people (he sketches Stallions / Camels / Donkeys and crosses out Donkeys). Incentives should be financial upside with no cap. Hiring math, not a gamble: example of a $10,000/month role at 160 hours = $62.50/hour cost; apply a productivity multiple (he uses 3x on the pad, $187.50/hour and $30,000/month revenue) to see whether the seat can more than pay for itself. A longer worked example on Jeremy AI / a setter: churn maths — if cutting churn in half saves about $23,500/month at his then volume, a $8k + 5% role can be a rational bet. He claims an A-player can out-produce a large multiple of average hires (he says on the order of 10), must be loaded with work, and should fill the void, expand capacity, and bring ideas. Late graphs contrast a hire that only fills capacity versus one that lifts the trajectory; staff should be accountable to create and manage, with incentives. Google searches for rocket-scientist and doctor hourly pay are used only as a '10k/month is not exotic' comparison.
+
+On screen
+- Yellow notepad share with a Zoom strip of attendees on the right and Jeremy in a small tile. Header 'Stallions / Camels / Donkey' with marks, 'incentives = financial upside no cap,' 'Hiring math' vs 'Hiring = gamble.' A week grid of 8-hour days = 40 hours/week, $10,000/mo, 160 hours/month, $62.50/hour, then ×3 = $187.50/hour and $30,000/month in revenue; a second column with $24,000, $38,667, $429.14/hour and 'if churn was cut in half… $23,500/mo,' '6.86X,' 'Expectations = Success.' Lines: 'A players: fill the void, fill capacity, expand on capacity, bring ideas.' Green-vs-red trajectory sketches with 'margin,' 'gambling on hiring,' and 'Staff = accountable to create/manage, incentives.' A peek at a phone dock and a Google result about NBA player counts, then doctor pay.
+
+Do
+- Hire for impressive people you can slightly overpay, and attach uncapped upside so they stay. Before opening a seat, write the hourly cost (salary ÷ 160) and a conservative productivity multiple to see if the role can return more than it costs. Give A-players enough work and a clear expectation to fill gaps, raise capacity, and bring ideas. Re-run the maths when a hire can cut churn or raise output, not just when the salary 'feels high.'
+
+Don't
+- Don't publish attendee stills. Don't treat 'pay more than a rocket scientist' or a 10x A-player multiple as a rule. Don't copy the $23,500 churn example as if it were your numbers. Don't invent a printed org chart — this was a live notepad.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Zoom gallery (named/recognisable faces). The $10k / 3x / churn figures are his worked examples from this call, not hiring targets or guarantees. Don't treat the rocket-scientist or doctor search pages as data sources to quote precisely.
+
+Spoken outline
+- 00:43–03:43 stallions vs donkeys; donkeys snap back to their baseline; 03:43 slightly overpay impressive people; 07:11–07:54 Cardone-era example of a $5k base plus a share of net; 10:38–11:08 $10k/month = $62.50/hour; 13:33 Jeremy AI churn when the product was $300/month; 13:56 $8k + 5% setter example; 17:39–19:22 if 10% churn is 47 customers, cutting it in half saves ~$23,500/month at his then run-rate; 23:56–24:23 A-player output vs many average hires; 30:39–35:03 trajectory graphs and staff accountability; 35:57–39:14 web comparisons for context only.
+
+Key frames
+- 00:00 (show)
+- 09:58 (show)
+- 10:28 (show)
+- 10:58 (show)
+- 11:08 (show)
+- 11:29 (show)
+- 12:33 (show)
+- 18:07 (show)
+- 23:30 (show)
+- 27:31 (show)
+- 30:39 (show)
+- 35:03 (show)

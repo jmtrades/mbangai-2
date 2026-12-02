@@ -1,0 +1,35 @@
+Lesson: Omar
+Category: other
+Duration: 44.66 minutes
+
+Summary
+Omar's Inner Circle trophy talk: he frames a '$200k/month purgatory,' says 2025 actual was about $2M and 2026 is on pace for 6x / $12M (he also says roughly $8.3–8.4M collected year-to-date in the talk). The operating idea is to 'build an engine that can scale' (McDonald's: consistency + replicability). Each lead gets three moments — night before grant+prepare, before noon confirm+route, intraday adapt+recover — with a full-time VA checking grades, messages, and confirmations. He shows a daily report (visible tiles include about $49,900 net cash, 76 calls booked, ~50.6% show), a sales-training / objection-library loop, and a 'decision dashboard MVP' with filters (outcome, campaign, product, funnel stage). Headcount story on slide: from under six people in April to 27–28 by October. He closes with a redacted Slack thread about ending a software partnership after poor support — use it as a 'be direct with vendors' example, not a named smear.
+
+On screen
+- Stage slide '2026: on pace for 6x' with $2M (2025 actual) vs $12M (2026 pace); 'Build an engine that can scale / Think McDonald's: consistency + replicability'; 'One lead. Three moments' timeline (NIGHT BEFORE grant+prepare, BEFORE NOON confirm+route, INTRADAY adapt+recover); daily-report wall ($49,900, 76, 50.6%, $10,000, $59,900 and other tiles, some hard to read); 'The training loop' with a sales-training library and ZTH-Objection-Library.html; two-week tracker lists (blurred); 'The decision dashboard MVP' dark table plus filter bar; '27 people' illustration of a flag-leading line; Slack/chat screenshot with vendor names blacked out.
+
+Do
+- Build a repeatable engine (prep the night before, confirm/route before noon, adapt same day). Inspect a short list of sales metrics daily (booked, live, show, close, new cash per live call, follow-up). Train from a living objection library tied to real call misses. Scale headcount only once the dashboard can answer hunches. Be direct and professional when a vendor fails.
+
+Don't
+- Don't treat $12M pace or $49,900 as guaranteed or current. Don't invent unread dashboard cells or redacted vendor names. Don't copy the 'wild dogs' closer metaphor into member-facing coaching.
+
+Visual-only (not in the spoken transcript)
+- Revenue and dashboard figures are the speaker's slides/report from this talk, not audited. Many daily-report cells are small or occluded — quote only clearly readable tiles. The 29:12 Slack thread is redacted; do not guess the vendor. Don't republish the objection-library file path as if it were a public URL to scrape.
+
+Spoken outline
+- 00:00 intro; 02:35 $2M vs $12M pace, ~$8.3M YTD, ~$1.2M/month average; 04:05 three years running his own 'attack force'; 09:59 engine that scales; 14:54 three lead moments + P1/P2/P3 AI ranking; 23:25 daily report; 25:44 training loop; 27:00–27:57 decision dashboard and ~35 metrics; 28:38 6 → 27/28 people; 29:12 vendor offboarding story.
+
+Key frames
+- 02:35 (show)
+- 04:05 (show)
+- 09:59 (show)
+- 14:54 (show)
+- 15:41 (show)
+- 21:16 (show)
+- 23:25 (show)
+- 23:31 (show)
+- 25:44 (show)
+- 27:00 (show)
+- 27:20 (show)
+- 27:50 (show)

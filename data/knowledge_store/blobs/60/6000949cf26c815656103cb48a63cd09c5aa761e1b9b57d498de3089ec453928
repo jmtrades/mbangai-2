@@ -1,0 +1,187 @@
+Okay, now it's time to automate this entire process.
+So there are going to be two videos.
+One video that's going to be tailored towards Zapier and another video for make.
+Depending on what you're going to use, I've made this video, I'm going to make these videos
+specific for you just so that it's really easy for you.
+All you have to do though is follow along to click the links that are provided and you'll
+be able to import the automations into your account.
+I'm going to start off with Zapier and then we'll go into make.
+So Zapier.
+All you have to do, like I said, is click the link down below and you'll get an automation
+that looks like this.
+And I'm going to walk you through what you actually need to edit this entire app.
+So the first thing is, what happens is we have a new or updated record, okay?
+So obviously you're going to need to have these things.
+So you need an Airtable account and you're going to need a HeyGen account, okay?
+So the first thing that happens here is it's looking for a trigger, which is basically
+going to be the HeyGen automation base, but before I actually show you this, I'm going to go
+into my Airtable account because this is where the magic happens. So if you're not familiar with
+Airtable, Airtable is essentially a database. Okay, so it's like think about like Google sheets,
+it's like that, but it just has a bit more functionality and wrote it's more robust in my opinion.
+So I use this to house all of the tools that I talk about on social media, but you can modify
+this to really be anything that you want. This can be for ads, onboarding, you know, sales calls,
+whatever it is you want to create you can do that. But for me, I just like to, you know, talk about AI
+tools. So that's my topic of choice. So you can modify this, I can help you modify it. But I'm
+just going to show you what I'm doing. And then you can kind of take it from there. So the first
+thing is, I obviously have my different tools here, right, that I want to talk about. I have also have
+a tool overview have, which just gives me an overview of what this tool actually
+is, which
+I will have to write the script, obviously,
+because I don't have the script, then it doesn't make sense.
+Now, for this particular automation in Zapier,
+I don't have AI write the script within here.
+So what I do is I use Claude projects.
+So this is why we built out that custom GPT
+or the custom Claude project,
+and I use a script writer, right?
+Which has all my instructions and examples.
+The reason why I don't have AI do it in this scenario
+is because I like to have multiple options
+And I like to look at what the AI comes up with and then I can mix and match and you know
+Kind of expand upon things if I need to it just gives me a bit more flexibility if you are not looking for flexibility
+I actually built into the make version of this a way for AI to automatically write the scripts for you
+And it's pretty much all automated but for Zapier and what that's kind of what I use anyway
+I didn't do that just because of it again. This is my process
+So I'm gonna paste in the overview of the tool now this again
+Again, this could be a add idea that you have or anything specific to the type of project
+or custom GBT that you're working with.
+In my case, it's a script writer, so I'm providing the tool overview, right?
+That's the thing that I prompted it to do.
+So it's going to take this tool overview, actually, we're going to say, I'm just going
+to paste it there, and it's going to create these five or 10 different hooks, depending
+on how many you want, and scripts, and you can kind of just choose whatever one that
+you want, right?
+So I have it's writing it out one two three four five whatever if I liked let's say that I like let's see
+I like cook five. So let's go with hook five
+Okay, so
+This is what I would do
+Perfect. So then what I would do is I would come in here and I would literally drop the script into here
+Now once this is in here, I have an automation
+We'll go back to zap here in a second
+But there is one automation within an Airtable that you need to see and that is basically when I add that script
+like I just did, it's basically going to create another record inside of my video here. Okay.
+And this record essentially is going to trigger everything else. So once you have your script
+written and you have the the so once you have your script written, then it's going to trigger
+that automation. So this automation is very simple here. So under Zapier, it says at script to make
+video. So basically, this record is checking to see the table AR topics, which is this table here
+here to see if the script is not empty. If it's not empty, then it's going to create another
+record within the video, right? This is AI topic. This is video is going to create another
+record here, which is right here. And it's basically going to provide all this information. So it
+changed the trigger to yes, it adds the script. And now once this trigger is set to yes, so
+if you go back here, versus videos, and you see it says trigger says yes, this is what
+triggers the actual video creation process in Zapier. So right here, right? So when that new or
+updated record is updated, so we have the Hagen automation video cable, or base, excuse me, you
+can name it whatever. Once you copy this, I'm going to give you this just copy, you can change
+the names, whatever you want. It basically going to filter out. So it says only continue if the
+trigger is yes, and then complete is no. So it matches those things, right? The trigger is yes,
+Complete is no right why else right here now
+Once that's done
+It's going to filter to the next step if this was if this said yes, and yes
+It's not going to continue because it doesn't you know doesn't meet the the requirements that are set here
+Then it's going to do a custom request
+So this is something that you're going to have to change out
+So these two things obviously you're gonna have to connect your your Airtable account
+And select the right base, but outside of that, you don't have to change anything, but here you will have to change
+your
+Something. So under the data area, what you're going to do is you're going to change the avatar ID. Okay, so you're
+going to go into
+Hagen, and you're going to go into Hagen, not the not the Airtable, but actually Hagen, and you're going to go
+to your
+avatars okay and then you're gonna go to either your instant avatar or your photo
+avatar okay depending on which one you want to use right let's say that you
+want to use this one I would just select the three dots here and then get
+avatar ID simple as that so three dots get avatar ID it's the same thing for
+the photo avatars as well so you would say three dots get avatar ID let's just
+select let's select this one and get avatar ID right and go back to Zapier and
+And you would literally just replace where it says avatar ID replace it with the avatar ID
+So I'm gonna click edit draft and just do this with you
+So I'm gonna go here and then where it says avatar ID inside of the quilts just replace this right simple as that
+Leave everything else where it says avatar avatar style normal. That's fine and then the voice
+Under voice here, you're going to input the text of the script. Okay, so the script comes from this
+record here okay so it's going to come from here so all you have to do really is
+just make sure your account is connected and then it should be able to sync up
+as long as you have the script inside of here right it's gonna cool that
+information this is what you're gonna have to change though the voice ID as
+well I'm gonna have to select a new voice because you're not gonna have my
+voice so you're going to have to go into AI voice and then you want to find the
+the voice you want to use, and then you go get voice ID, and simple as that.
+And then you go back to Zapier and you paste in the voice ID, right?
+So avatar ID, voice ID, and that's really it.
+That's all you really need to change.
+And then the last thing that you're going to need to change here in this particular step
+is your API key.
+So it's going to say X API dash key, you're going to have to change this out to something
+else.
+and that's something else is your API key. So what you're going to do is you're
+going to go to your Hanging account and you're going to go to here and you should
+go to space settings should be under API and then you'll be able to copy this
+API key. So if I copy this and paste it here this is where you want to go. So I'm
+trying to use my API key I'm actually going to roll it so you don't you don't
+have access to mine but you're just gonna piece it there and then that will be good to go and then
+you would click on continue and that's pretty much it that's all you need to do and you want to test
+the step as well now what happens next it's going to delay for 10 minutes okay the reason why we do
+a delay for 10 minutes is because the video takes about five to ten minutes to create so I'm delaying
+it so that I can make sure the video gets created and then we'll go to the next step which is step
+five, which is going to be the video ID. So the video ID comes from step number three. You shouldn't
+have to change anything here, honestly, because it should select the video ID from here, because
+it's the same thing. But you will need to add in your API key here as well. And that's it. That's
+all you have to change. And then the last thing is you do update records. So the step six is
+essentially saying update the record. So the page and automation video base. From the record ID,
+which is coming from step one, you're going to want to update the record.
+So the records that I'm updating is I'm actually finding the video from step number five.
+So this basically goes to Hagen and says, hey, can you find the video that was just made
+from here?
+Right?
+So that's finding the video.
+And then I putting that video URL inside of my Airtable.
+So if we go into Airtable and we go to videos, it might not be done yet just because it
+it waits 10 minutes, it would add the Hagen video URL here.
+That way I can download it or, you know, my assistant or whoever can come in here and
+download it and then send it to whoever they need to send it, either to the editor or whatever
+else they need to do with it.
+But really, you can automate this to do whatever you want, right?
+Like, if you're doing onboarding email videos, you can essentially say, find the video and
+then add it into an email.
+It just depends on what you're trying to do.
+the nutshell. You just have to change those few things and you should be good
+to go. There's nothing else that you really need to do here outside of you
+know making sure that you have the type of content that you want to create and
+you know creating a custom project or custom GPT that matches the scripts that
+you're trying to create and you just add a script and then that's it and then it
+does everything else and then it'll add in the everything like the video will
+create it automatically and whatnot but let's just we just go to zap runs and
+let's see if it have had an error so this was done at it okay yeah so it's
+waiting still so yeah so still it says it's waiting so I can't show you live on
+the thing but okay so one thing that you need to be clear or be sure of when
+you're doing this and this is actually good that this came up as an error is when you have your
+scripts do not include quotes okay that's going to really mess up the automation okay so they'll
+have any quotes or anything like that just double check that otherwise it's not going to run you
+could potentially say half AI check this right so like you could eat a top called like this say
+like make sure there's no quotes or anything that would break the response. So yeah, so like this
+this should work now. So let's just try this again, and then I'll be right back. All right, so now
+every remove all the bases, what we can do is we can check it out inside HeyGen itself,
+and we can go into home and just look at the video rendering. So here we go. So if that 11%,
+This is why we add that delay so that it can render fully and it takes, like I said, it takes about five minutes
+or so
+to render the video, but we'll wait and then we'll check it out and
+then at the end it will automatically add in the URL, like I said
+Once that video is done processing, so we'll be right back. Alright, so the video is done and we're good to go
+So let's check if this added yet. Nope. It's still waiting
+cool but at least we know it's working the video is there so and then it will
+probably get the URL inside of our Airtable A's but that's essentially all
+you need to do to create the automation is one just making sure you have
+something like an overview or an idea so that the AI can reference so that you
+can use your script either in your custom GPT or claw project and then you
+can add the script once you add the script it's going to automatically you
+you know, add that record here and then run the generation.
+Most important thing is to just make sure
+you don't have any quotations inside of the script area
+so that it doesn't mess up the automation
+and then also make sure there's no like line breaks
+or spaces just make it all one.
+So that's like the two most important things,
+no quotations or any like coldness or anything like that,
+or like little, what are those things called?
+The like single brackets,
+It's nothing like that and then no spaces as far as like line breaks
+Just keep it all compact and then you'll be good to go

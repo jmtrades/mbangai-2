@@ -1,0 +1,13 @@
+📌 Video Chapters
+👉 [00:00] – Intro to Live Chat: Why You Still Need to Monitor Conversations
+👉 [00:16] – Responding to Facebook’s Test Messages
+👉 [00:50] – Live Chat as a Source of Automation Intelligence
+👉 [02:01] – Creating Keyword Automations Based on Real Messages
+👉 [02:33] – Technical Logic: “Is,” “Contains,” or “Begins With”
+👉 [05:39] – Crafting Humanized Responses with Flows
+👉 [06:08] – Fixing Automation Gaps Based on Missed Inputs
+👉 [08:04] – User Training Through Interface Prompts
+👉 [09:42] – Creating Default Replies for Common Inputs Like 'Help' or 'Menu'
+👉 [10:10] – Build Keyword Flows That Connect to Larger Sequences
+👉 [12:35] – Avoid Overuse of Personalization Fields
+👉 [13:15] – Key Takeaway: Live Chat Is Where Good Automation Becomes Great

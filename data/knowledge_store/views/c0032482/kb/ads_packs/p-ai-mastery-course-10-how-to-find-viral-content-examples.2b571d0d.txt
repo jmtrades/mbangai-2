@@ -1,0 +1,10 @@
+Bonus Ai Course
+📌 Video Chapters
+👉 [00:07] – Why Examples Matter for AI Prompts
+👉 [00:14] – Collecting Examples from Past Content and Social Media
+👉 [00:28] – Building a Content Bank in a Spreadsheet
+👉 [01:13] – Using TalkBackup to Download Creator Content
+👉 [03:24] – Identifying Top Viral Videos
+👉 [03:52] – Transcribing Videos with AssemblyAI
+👉 [06:42] – Organizing Transcriptions into a Google Doc
+👉 [07:03] – Beyond Social Media: Using Ads as Examples

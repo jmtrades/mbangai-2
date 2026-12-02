@@ -1,0 +1,28 @@
+Lesson: Changing Attribution Windows On TikTok Per Event
+Category: ads_manager
+Duration: 1.45 minutes
+
+Summary
+Attribution Manager (opened from Optimization goal > Edit) lets you set click-through and view-through windows per standard pixel event so more conversions still report into Ads Manager after iOS 14.5 and other privacy cuts. He says click-through can go from 1 up to 20 days; view-through from 1 to 7 days, or off.
+
+On screen
+- 00:00 is the familiar ad-group Budget & Bidding screen (Optimization goal Conversion, 'The event's attribution settings are based on your settings in Attribution Manager. Edit now.') — that Edit now link is the door in.
+- Attribution Manager, account Dr Chau - Airbnb. Intro: people who click or view your ads will be measured and the results can be used to optimize targeting and performance. All Events, 20/Page. Event type list: Form, View Content, Complete Payment, Initiate Checkout, Add to Wishlist, Add Payment info, Download, Click Button, Place an Order, Search, Complete Registration, Consult, Page View, Add to Cart. Every visible Click-through window is 7 days; every visible View-through window is 1 day. A view-through dropdown is open mid-list with Off / 1 day / 7 days. Last updated 2022-06-20 21:36 on every row.
+
+Click-by-click
+- Ad group > Bidding & Optimization > Optimization goal > Edit now (Attribution Manager)
+- For each standard event, set the click-through window (he uses up to 20 days for a form event) and the view-through window (1–7 days or Off)
+
+Do
+- Widen the windows when you know conversions are happening but iOS 14.5 / privacy is under-reporting them in Ads Manager
+
+Visual-only (not in the spoken transcript)
+- Defaults on this account are 7-day click-through and 1-day view-through across the full standard-event list
+- The open view-through menu only shows Off / 1 day / 7 days — the 20-day click-through option he mentions is not in this dropdown
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:45 (show)
+- 00:55 (show)
+- 01:07 (show)

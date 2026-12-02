@@ -1,0 +1,29 @@
+Lesson: Bully Method
+Category: ads_manager
+Duration: 12.95 minutes
+
+Summary
+Same Bully Method walkthrough, foundational-fb-advertising cut. Nearly identical UI to L0, but this cut keeps the earlier default-state frame: CBO already ON with Daily Budget $10,000 and Campaign Bid Strategy still on Lowest cost, before he switches to Bid cap and the $5,000 / $6,000 examples.
+
+On screen
+- 00:12: Same Create New Campaign / Conversions objective picker as L0 (Ad Account 4 - Book, Special Ad Category OFF).
+- 00:42: CBO ON, Daily Budget $10,000.00, Campaign Bid Strategy: Lowest cost, Run ads all the time, Standard delivery, Split Test OFF, Set a Limit optional. This is the default lowest-cost CBO state he is explaining before changing it.
+- 04:42 / 07:12 / 10:12: Same CA-18+ event picker, $500 Purchase bid cap, and final Bully Method Example campaign at $6,000 Bid cap as L0.
+
+Visual-only (not in the spoken transcript)
+- Only this cut shows the pre-switch default: CBO + Lowest cost + $10,000 daily budget. L0 starts after he has already changed the strategy to Bid cap at $5,000.
+- Cross-ref L0 for pixel ID, 25M reach, event list, and the $500 / $5,000 / $6,000 numbers.
+
+Key frames
+- 00:12 (show)
+- 00:42 (show)
+- 01:12 (show)
+- 03:12 (show)
+- 03:42 (show)
+- 04:42 (show)
+- 05:12 (show)
+- 06:42 (show)
+- 07:12 (show)
+- 09:42 (show)
+- 10:12 (show)
+- 12:42 (show)

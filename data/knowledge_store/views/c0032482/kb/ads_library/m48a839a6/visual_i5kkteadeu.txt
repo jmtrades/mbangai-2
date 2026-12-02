@@ -1,0 +1,21 @@
+Lesson: Instant Form: Banner
+Category: ads_manager
+Duration: 0.76 minutes
+
+Summary
+Instant Form Settings > Banner: upload an Image or Carousel (demo uses an Awareness Levels funnel graphic) and crop it before it shows at the top of the form.
+
+On screen
+- TikTok Instant Page / Advanced form 'Better Money Form' (Best practice). Settings > Banner: Image (selected) or Carousel, image slot with Update, 'Recommended image size: 1080 pixels'. Collapsed sections: Introduction (toggle on), Question, Privacy, Review Screen, Customize, Thank You Screen. Mobile Preview 1/3 shows the banner above Email and Name fields and Next. Save / Complete.
+- Image crop tool: graphic titled 'Awareness Levels' — TOF Prospecting, MOF Remarketing & Retargeting, BOF Retention. Safe Zone toggle, Image Specifications 750px × 562px, 'Fill the blank area with Gaussian blur' checked, aspect 4:3 (selected) or 16:9, Reset/crop controls, Cancel / Confirm.
+
+Click-by-click
+- Instant form > Settings > Banner > Image or Carousel > upload > crop (set aspect, safe zone, optional Gaussian blur) > Confirm
+
+Do
+- Use the banner to add prestige or persuasion; the demo chooses a levels-of-awareness graphic already taught in earlier videos
+
+Key frames
+- 00:00 (show)
+- 00:26 (show)
+- 00:36 (show)

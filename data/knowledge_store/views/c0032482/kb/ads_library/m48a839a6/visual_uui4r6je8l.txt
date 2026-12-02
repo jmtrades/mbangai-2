@@ -1,0 +1,24 @@
+Lesson: Types of CTAs
+Category: ads_manager
+Duration: 1.11 minutes
+
+Summary
+CTA swipe file: a Google Sheet of 200+ 'Spring Action CTAs' to pair with headline/hook swipes, and to film multiple spoken CTAs on the same talent.
+
+On screen
+- 00:00 is a talking-head intro.
+- Google Sheet titled 'Spring Action CTAs' (View only), column A. Visible rows 40–66 include complete CTAs and fill-in-the-blank ones: Comment and let me know…; Compare Plans; Connect With Us / Contact Sales / Contact Us; Create Your Account / Create Yours Now; Direct message me on "X"; Discover more; Don't get left behind!; Don't Miss Out / Don't miss out on our biggest ever discount.; Don't hesitate to call; Donate Now; Download ___ Now / Download here / Download Now / Download our eBook for more information; Enjoy massive savings while stocks last; Enter Now; Expires at midnight tonight; Explore / Explore Benefits / Explore Now.
+
+Do
+- Match the CTA to the conversion objective
+- Have talent film multiple CTAs so you can swap them while optimizing
+- Test placing the CTA throughout the AdTok, including as bolder text over the talent or footage
+
+Visual-only (not in the spoken transcript)
+- The sheet mixes urgency/scarcity lines (Don't miss out, Expires at midnight tonight), account-creation, DM/comment, download and explore — not one CTA type
+- Some rows are templates with blanks (Download ___ Now, Direct message me on "X")
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)

@@ -1,0 +1,31 @@
+Lesson: How To Set Up Remarketing Audiences
+Category: ads_manager
+Duration: 4.15 minutes
+
+Summary
+Remarketing has two sides: build the right audience pools first, then the campaigns that use them. In Audience manager, Google already auto-creates rule-based website-visitor segments (All visitors, and retail General visitors / Past buyers / Product viewers / Shopping cart abandoners) — sizes show as Populating until data arrives. Link data sources; the two he wants you to look at first are Google Analytics and YouTube (GA UA, GA4 and Firebase, App analytics, Google Play, Ads Data Hub and Zapier are also on the page). When creating a website-visitors segment, set the action (e.g. Web page visit in the past 30 days), optionally AND/OR further actions or exclusions, and pre-fill with people who matched the rules in the past 30 days so you do not start from zero — unless you have a reason to start empty.
+
+On screen
+- 00:00: Audience manager > Your data segments (Custom segments / Combined segments also tabulated). Auto-created, Not in-use, membership Open, all sizes Populating: All visitors (Google Ads) — people who visited pages that contain your remarketing tags; General visitors (Retail); Past buyers (Retail); Product viewers (Retail); Shopping cart abandoners (Retail). Account AdsRonin Instructional. Presenter PiP.
+- 01:00: Your data sources cards: Google Analytics (UA); Google Analytics (GA4) and Firebase; App analytics; Google Play; YouTube ('Remarket to people who interact with your channel…'); Ads Data Hub; Zapier. Each has a Link to… action. Presenter PiP.
+- 03:00: New audience segment: website visitors (Visitors of web pages). Actions: include Web page visit in the past 30 days, Refine action, Add action (OR) / Add action (AND); exclude actions. Pre-fill options: 'Pre-fill segment with people who matched the rules within the past 30 days' selected, vs Start with an empty segment. Optional description. Footer: must comply with the Personalized advertising policy and the Google EU user consent policy. Create segment / Cancel.
+
+Click-by-click
+- Open Audience manager and review (or use) the auto-created visitor/retail segments.
+- Your data sources: link Google Analytics and YouTube at a minimum.
+- Create a website-visitors segment (e.g. Web page visit, last 30 days) and pre-fill with the past 30 days unless you have a reason not to.
+
+Do
+- Pre-fill new segments with the last 30 days so you are not starting from an empty pool.
+
+Visual-only (not in the spoken transcript)
+- The exact auto-created retail segment names, the full data-source card set (including Ads Data Hub and Zapier), and the pre-fill vs empty-segment wording plus policy footer are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 02:30 (show)
+- 03:00 (show)
+- 03:30 (show)
+- 04:00 (show)

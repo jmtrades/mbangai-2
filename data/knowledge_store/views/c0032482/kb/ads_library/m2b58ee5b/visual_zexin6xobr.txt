@@ -1,0 +1,38 @@
+Lesson: Many Chat - Broadcast
+Category: other
+Duration: 7.05 minutes
+
+Summary
+A 7.05-minute DSP lesson, Many Chat - Broadcast, the DSP twin of b167 L2. Same ManyChat broadcast walk and the same Content / Settings typography, including This broadcast will be sent to 419 users and the Subscription, Promotional and Follow-up types. The difference is a DSP badge instead of the Master Internet Marketing bug, and the same studio backdrop. Captions are a slightly messier take of the same talk (open rates, do not abuse promotional blasts, autoposting only with consent, a 2018 YouTube push, next is automation). Keep 02:46.
+
+On screen
+- 00:16, 05:08 and 06:38: Studio talking-head with a Got Crypto Coin? / Digital Marketing Manuscript backdrop and a DSP badge.
+- 02:46: The same ManyChat broadcast settings typography as b167 L2, including the 419-user line.
+
+Do
+- Treat this as the DSP twin of the MIM broadcast lesson: mark the correct message type, target with conditions, and only autopost to people who asked.
+
+Don't
+- Do not treat the two cuts as different talks, and do not slam subscribers with promotional broadcasts.
+
+Visual-only (not in the spoken transcript)
+- DSP badge rather than a MASTER INTERNET MARKETING bug. Otherwise the same UI typography as b167 L2.
+
+Spoken outline
+- 00:00: Same opening as b167 L2: a broadcast goes to everyone opted into the bot, and promotional blasts are both against Facebook's preference and ineffective.
+- 02:40: Same settings walk: message type, targeting, schedule, timezone and notifications, plus cancel and drafts.
+- 05:00: Same close on consented autoposting, wishing for Instagram and LinkedIn, and a 2018 YouTube update flow. Next is automation.
+
+Key frames
+- 00:16 (show)
+- 00:30 (show)
+- 00:35 (show)
+- 00:43 (show)
+- 01:23 (show)
+- 01:46 (show)
+- 02:21 (show)
+- 02:46 (show)
+- 03:46 (show)
+- 04:16 (show)
+- 05:08 (show)
+- 06:38 (show)

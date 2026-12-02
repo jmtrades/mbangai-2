@@ -1,0 +1,37 @@
+Lesson: Pages Intro
+Category: funnels_pages
+Duration: 10.0 minutes
+
+Summary
+Pages Intro (Week 6 MIM, 10.00 min). Catalogue of ClickFunnels' 37 page types, then a section-by-section teardown of clickfunnels.com itself as a sales-page example: headline, full-width blue bar, VSL with captions (~80% watch muted), two-column CTAs, background map image, and long-form letter copy with custom illustrations. He flags the $297 Edison/Backpack tier for affiliate/membership, and that he uses Kajabi + Infusionsoft alongside CF.
+
+On screen
+- 00:23: Studio iMac on clickfunnels.com — headline 'Ever Had A Million Dollar Idea... But It Never “Panned Out”?' over a prospector-in-the-garden video, blue Yeti mic and notepad in the foreground.
+- 03:32: Standing-desk studio, ClickFunnels flipchart ('Basic & Advanced… @Jeremy') and a stack of books (Think and Grow Rich, The Weekly Winning, etc.).
+- 09:43: ClickFunnels squeeze-page-funnel template picker: Blank, LUMINOS, CONQUER, ROSHE, GORDON. CONQUER is selected — preview 'CONQUER THE WORLD / SQUEEZE PAGE FUNNEL' and Step 1 Squeeze Page. (A late jump into the sandbox; he is verbally still wrapping the homepage teardown.)
+- 09:47: Long-form CF homepage block: '(AKA The Prospector Who Let The Competition Win...)' cartoon, WATCH THIS VIDEO, “There's Too Much Competition...” — competition is a good thing because those buyers can be funnel-hacked onto your offer.
+
+Visual-only (not in the spoken transcript)
+- The 'Panned Out' prospector headline, the squeeze-funnel template names (LUMINOS / CONQUER / ROSHE / GORDON), the competition cartoon and the exact 'Funnel Hacking' body copy are page-only.
+
+Spoken outline
+- 00:00: Pages section: how the elements from the last module fit into pages. He uses clickfunnels.com itself — a sales page — as the running example. One of 37 page types.
+- 00:42: Quick catalogue: presale, survey, article, click-pop; opt-in / squeeze / reverse squeeze / lead magnet / coupons; thank-you / offer walls / grid / share; classic VSLs, sales-letter and product-launch pages, OTOs / upsells / downsells / cross-sells; two-step and traditional order forms plus VSL/sales-letter/product-launch order pages; webinar registration, confirmation, broadcast and replay; membership (he uses Kajabi; CF still has access + membership pages); affiliate via the $297 Edison Suite / Backpack; and 'other' (hangout, application, hero, ask, storefront, homepage, live demo).
+- 03:34: Teardown of the CF homepage elements: bold headline, member-login in the top-right, full-width blue bar, oversized video. Pages scale as you resize. He wants examples limited to Brunson, himself, and non-NDA client sites.
+- 05:18: The homepage VSL is a YouTube embed with player chrome removed. He advises leaving user controls on (Facebook/Google 2018 restrictions) and notes captions because ~80% of social video is watched muted.
+- 06:00: Two-column CTAs with icons, a section-background map image plus a separate arrow image so it scales, then a not-full-width letter of long-form copy. Pro tip: Vincent James' 'The 12 Month Millionaire' (foreword by Brunson) is hard to find except on eBay.
+- 07:23: Brunson is a long-form copywriter; the prospector art is custom Illustrator/vector work, not stock. Build order is sections (green) → columns (blue) → elements (orange). 37 page types come next; join his free PNN Facebook group for more teardowns.
+
+Key frames
+- 00:23 (show)
+- 00:44 (show)
+- 01:30 (show)
+- 01:47 (show)
+- 03:07 (show)
+- 03:17 (show)
+- 03:32 (show)
+- 04:09 (show)
+- 04:39 (show)
+- 04:53 (show)
+- 09:43 (show)
+- 09:47 (show)

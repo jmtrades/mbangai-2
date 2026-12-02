@@ -1,0 +1,40 @@
+Lesson: Automate Your AI Avatar Creation With Make.com
+Category: other
+Duration: 13.36 minutes
+
+Summary
+A 13.36-minute AI Mastery lesson, Automate Your AI Avatar Creation With Make.com. A second automation path besides Zapier: typography HeyGen avatar types, a Make.com scenario connecting HeyGen, and a later Sheets or Apps Script table of video IDs. Do not copy IDs, node fields or sheet rows. Keep 05:32.
+
+On screen
+- 04:32: A mostly empty Make canvas.
+- 05:32: HeyGen typography plus an integrations search, including a Zapier row still in the list.
+- 07:02: A dense Make scenario; do not copy node fields.
+- 08:17: An Apps Script or automation editor; do not copy the script.
+- 12:56: A dense sheet of IDs; do not copy rows.
+
+Do
+- If you prefer Make.com to Zapier, connect HeyGen the same way and keep outputs in a sheet, without pasting secrets or IDs from the demo.
+
+Don't
+- Do not copy on-screen IDs, scripts or scenario fields.
+
+Visual-only (not in the spoken transcript)
+- Prefer 05:32. Do not copy Make fields, scripts or spreadsheet IDs.
+
+Spoken outline
+- 04:32: Automate HeyGen avatar creation with Make.com, as a parallel path to the Zapier lesson.
+- 07:02: A Make scenario talks to HeyGen, then a later sheet holds video IDs. Do not copy those IDs.
+
+Key frames
+- 00:30 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 03:00 (show)
+- 03:11 (show)
+- 03:23 (show)
+- 03:29 (show)
+- 04:32 (show)
+- 05:32 (show)
+- 07:02 (show)
+- 08:17 (show)
+- 12:56 (show)

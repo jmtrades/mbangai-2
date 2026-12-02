@@ -1,0 +1,31 @@
+Lesson: Awareness: Reach
+Category: ads_manager
+Duration: 1.07 minutes
+
+Summary
+Awareness > Reach objective: use it to get the maximum number of people as cheaply as possible, including Venus Flytrap / content-first campaigns that need eyeballs first.
+
+On screen
+- 00:00 is a talking-head shot before the UI.
+- Create campaign > Advertising objective, Create New tab (Use Existing and a Simplified mode toggle sit at the top). Three columns: Awareness = Reach ('Show your ad to the maximum number of people'); Consideration = Traffic, App installs, Video views, Lead generation, Community interaction; Conversion = Conversions. Wizard: 1 Campaign (Advertising objective / Settings), 2 Ad group, 3 Ad. Pink Continue.
+
+What good looks like
+- Pick Reach when the job is awareness, recognition, trust, or blasting a brand/identity across the platform for cheap traffic
+- Use Reach for Venus Flytrap or content-first strategies that need maximum exposure before the offer
+
+Click-by-click
+- Create an ad / campaign
+- On Advertising objective choose Awareness > Reach
+- Continue into campaign settings
+
+Do
+- Use Reach when you want maximum unique people, not when you need on-site conversions as the optimization goal
+
+Visual-only (not in the spoken transcript)
+- This UI vintage has exactly one Awareness objective (Reach), five Consideration objectives, and one Conversion objective
+- Simplified mode is a visible toggle on this screen and is not discussed
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)

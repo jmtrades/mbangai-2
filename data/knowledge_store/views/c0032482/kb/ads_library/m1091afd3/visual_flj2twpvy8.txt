@@ -1,0 +1,35 @@
+Lesson: AI Manipulation Mastery | 10-18-25
+Category: other
+Duration: 61.42 minutes
+
+Summary
+Weekly 'AI Manipulation Mastery' call on how large-language-model answers get their sources, framed as a five-point 'pentagon': Reddit, Trustpilot (and similar review sites), blogs, press, and authority platforms (Amazon, Barnes & Noble, etc.). Jeremy's point is that 'awareness' is whatever those models retrieve, so people try to influence all five because they do not know the weights. He shows a ChatGPT warning to beware of overwhelmingly positive, generic, new-account reviews — i.e. the models already try to detect manipulation — and discusses vendors, Reddit thread-building, review-removal offers, paid press, and talking back to a model about old ripoff pages. This is documented as what was taught. It is not a brief to fabricate reviews, astroturf threads, or buy fake ratings. Legal takedowns of actually false pages, genuine customer reviews, and normal public-relations interviews are the only durable parts of the discussion.
+
+On screen
+- A 'AI MANIPULATION MASTERY — Presented by Jeremy Haynes' title slide (illustrated, 'Made For' and intention copy). Close-ups of a ChatGPT-style answer telling users to check Trustpilot/BBB/Ripoff Report/Reddit and to beware fake generic reviews. A later ChatGPT biographical answer about Jeremy / Megalodon Marketing / a book listing. Yellow boards: 'AI Manipulation Mastery,' a pentagon of Reddit, Trustpilot, blogs, press, and authority platforms, 'Awareness = searching something — sources — what those answers are,' and a sketch of Reddit question/post plus reply profiles. A TrustReviews-style services page with a personal contact block (email and WhatsApp visible). A long hypnosis-interview article, a Google results page for 'Jeremy Haynes hypnotized,' Facebook view-of landing/challenge-funnel pages, and a Haynes blog ('10 Years of Business Scaling… $1M Monthly Revenue') with Inner Circle imagery. Closing Zoom gallery.
+
+Do
+- Understand that LLM answers are assembled from review sites, Reddit, blogs, press, and authority retailers, and audit what those sources actually say about you. Prefer genuine, detailed reviews and real interviews that do not look like they were written by the brand. If a page is false, use ordinary legal or publisher takedown routes. When you look at model answers, notice whether the model is already warning about fake reviews.
+
+Don't
+- Don't fabricate reviews, Reddit personas, or 'crowd reply' comments, and don't buy packages whose pitch is 'adding positive reviews' or guaranteed thread-building — the lesson itself shows models flag generic new-account praise, and that kind of work is deceptive. Don't paste vendor phone numbers or the 'scam' SERP into member-facing material. Don't treat paid press that obviously came from you as a likely LLM source. Don't use this as a how-to for manipulating search or reviews.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Haynes 'is it a scam' ChatGPT pages, the hypnosis SERP, the blog/title-card creatives, or the vendor page. The vendor tile shows a personal email and WhatsApp number — do not copy or share those contacts. Member faces in the gallery should not be republished. The title slide is Haynes-branded.
+
+Spoken outline
+- 01:54 five things influence whether you can affect AI answers; 02:35 know the sources a search pulls; 03:14 Trustpilot plus 'authority platforms'; 06:27 weights are unknown, so people attack all five; 14:58–15:55 ChatGPT already warns about fake generic reviews; 20:35–21:14 authority sources (Amazon, Barnes & Noble) and a demand-letter anecdote; 27:47–32:42 Reddit as a current problem source, vendor SOP promised later; 35:56 a review-vendor relationship — do not treat their upsells as advice; 41:38 interview-style articles can rank as source data; 45:17 paid press pricing talk; 51:05 he biases the pentagon toward 'offense,' which is the part not to copy as fabrication; 52:18 obvious self-promo press is less likely to be used as a source; 57:41 you can sometimes talk back to a chat model about old ripoff pages, not to Google's overview.
+
+Key frames
+- 15:18 (show)
+- 15:33 (show)
+- 15:55 (show)
+- 20:35 (show)
+- 21:10 (show)
+- 21:14 (show)
+- 27:47 (show)
+- 32:42 (show)
+- 35:56 (show)
+- 41:38 (show)
+- 45:35 (show)
+- 45:47 (show)

@@ -1,0 +1,29 @@
+Lesson: Using Reporting For TipTop TikTok Metrics
+Category: ads_manager
+Duration: 1.74 minutes
+
+Summary
+Build Ads Manager reports (Performance – Ad groups, and a second Performance – Ads report that adds ad name) for the date range you need, export each as CSV, and import them into the TipTop TikTok Metrics sheet — ad-group CSV onto the Ad Groups tab, ads CSV onto the Ads tab, appending to the current sheet. Check that columns line up, then delete the extra header row (he deletes row 3). Once the data is in, the sheet's automatic/dynamic reports (covered in later videos) start updating.
+
+On screen
+- 00:00 is talking-head only — the Ads Manager Reporting tab itself is not in the extracted frames.
+- 01:01 — Google Sheet '[TEMPLATE] TipTop TikTok Metrics', tab 'TipTop TikTok Metrics - Ad Groups' with header columns Ad Group Name, Date, Schedule, Ad group ID, Bid, Bid Objective, Bid (Learning Phase). An Import file modal is open on 'Import - Ad Groups.csv'; Import location still reads 'Create new spreadsheet' (he says to append to the current sheet); Separator 'Detect automatically'; 'Convert text to numbers, dates, and formulas' is checked; green Import data. Bottom tabs also visible: Import - Ad Groups, Import - Ads, Heatmaps For Ad Groups, Measuring Creative Fatigue, Mock Creative Fatigue, AIDA.
+
+Click-by-click
+- Ads Manager > Reporting > build a Performance ad-groups report (and a Performance ads report with ad name) > set the date range > export CSV
+- In the TipTop sheet, import the ad-group CSV onto the Ad Groups tab and the ads CSV onto the Ads tab, append to the current sheet, confirm columns align, then delete the extra header row (row 3)
+
+Do
+- Keep ad-group and ad CSVs on their matching tabs and append rather than overwriting, so the TipTop heatmaps and fatigue sheets can read the history
+
+Visual-only (not in the spoken transcript)
+- The open import dialog still has 'Create new spreadsheet' selected — he has not yet switched it to append. The Ads Manager report-builder UI was not extracted.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:56 (show)
+- 01:01 (show)
+- 01:09 (show)
+- 01:19 (show)
+- 01:29 (show)

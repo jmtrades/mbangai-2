@@ -1,0 +1,39 @@
+Lesson: Risk Mitigation Strategies At Scale | 11-16-24
+Category: ads_manager
+Duration: 47.97 minutes
+
+Summary
+Risk Mitigation Strategies At Scale | 11-16-24 (Inner Circle weekly, 48.0 min). Jeremy teaches from an iPad lined-note (Apple Pencil toolbar) on a Zoom call. Framework is two questions — inner peace, and 'how can I get fucked' — applied across three columns (collecting money, collecting data, stability) plus a 'multiple of 3s' account architecture and a spending-structure choice (one main campaign vs diversify).
+
+On screen
+- 00:14: iPadOS home screen (Freeform/Notes, Keynote, Pages, TradingView, TikTok, Zoom in the dock with a 16 calendar tile). Jeremy in a small FaceTime/Zoom PiP, looking down, about to open the board.
+- 00:44: Title 'Risk Mitigation Strategies:' with two bullets started: 'inner peace' and 'how'.
+- 06:14: Same title. Second bullet completed: 'how can I get fucked'. Three columns ruled: collecting money | collecting data | stability. Under money, 'payment pro' (payment processors) just started.
+- 12:14: Scrolled to the lower board. Blue heading 'multiple of 3s'. Diagram: '3 business manager' with three upward forks; only the left fork is labelled yet — '3 ad accounts'.
+- 16:44: The diagram is filled: each of the 3 business managers has '3 ad accounts'. Under the first group, 'pixel'; under the second, a 'P' (pixel started). Spoken context: 3 BMs × 3 ad accounts = 9 accounts, and pixels diversified at the BM level.
+- 31:14: Full three-column board now filled. Collecting money: payment processors, banks. Collecting data: pixels, domains. Stability: personal ad accounts, profiles, funnels. Blue 'multiple of 3s' still at the bottom.
+- 31:44 / 32:44: Same board; 'sales people' added under stability.
+- 32:14: Back on the 3-BM diagram, now with 'pixel' under all three ad-account groups, plus a new 'Ig' (Instagram) note underneath.
+- 36:14: New section, '2 ways that you're spending', with residual notes at the top of each BM branch: 'pages, ad accounts' and 'data sets = pixels'. Left path: '1 main campaign' — a green-underlined stair-step from 'smaller' up to 'big trend'. Right path: 'diversify' — '5-10 campaigns' and '3 ad accounts'. Along the bottom, three red 'ceiling' labels (one under each account/column).
+- 39:14: Stability column extended: personal ad accounts, profiles, funnels, sales people, key person, hooks/ads, multiple campaigns.
+- 39:44: Same list plus two concentration risks, '1 funnel' and '1 campaign'. The three '3 ad accounts' groups are starred. A red scribble sits at the very bottom of the page.
+- 42:55: Share ended; Zoom gallery (tiles include Michael Supina, Trevor's iPhone, a 'PATIENCE' hat, and other members). No further board.
+
+Visual-only (not in the spoken transcript)
+- The risk map is a literal 3-column board (money / data / stability), not just a spoken list. Money risks drawn: payment processors and banks. Data: pixels and domains. Stability: personal ad accounts, profiles, funnels, sales people, key person, hooks/ads, plus the concentration risks of '1 funnel' and '1 campaign'.
+- The 'multiple of 3s' is drawn as 3 business managers, each with 3 ad accounts and its own pixel (9 accounts total), with 'data sets = pixels' and 'pages, ad accounts' written on the BM branches. 'Ig' is added as a separate channel under the diagram.
+- Spending is framed as a fork: one main campaign shown as a stair-step from smaller tests to a 'big trend', versus diversify at '5-10 campaigns' and '3 ad accounts', with red 'ceiling' marks under the columns — a visual warning about a single campaign hitting a spend ceiling.
+
+Key frames
+- 00:00 (show): 00:14: iPadOS home screen (Freeform/Notes, Keynote, Pages, TradingView, TikTok, Zoom in the dock with a 16 calendar tile). Jeremy in a small FaceTime/Zoom PiP, looking down, about to open the board.
+- 06:07 (show): 06:14: Same title. Second bullet completed: 'how can I get fucked'. Three columns ruled: collecting money | collecting data | stability. Under money, 'payment pro' (payment processors) just started.
+- 07:37 (show)
+- 13:57 (show)
+- 18:30 (show)
+- 23:15 (show)
+- 27:54 (show)
+- 30:48 (show): 31:14: Full three-column board now filled. Collecting money: payment processors, banks. Collecting data: pixels, domains. Stability: personal ad accounts, profiles, funnels. Blue 'multiple of 3s' still at the bottom.
+- 34:03 (show)
+- 39:44 (show): 39:44: Same list plus two concentration risks, '1 funnel' and '1 campaign'. The three '3 ad accounts' groups are starred. A red scribble sits at the very bottom of the page.
+- 43:11 (show): 42:55: Share ended; Zoom gallery (tiles include Michael Supina, Trevor's iPhone, a 'PATIENCE' hat, and other members). No further board.
+- 47:17 (show)

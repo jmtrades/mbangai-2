@@ -1,0 +1,23 @@
+Lesson: #17 Page Speed
+Category: funnels_pages
+Duration: 2.11 minutes
+
+Summary
+#17 Page Speed (DSP, 2.11 min). Relaxed recheck of all 13 frames (10s floor): every frame is Jeremy talking at the desk (black sweater, Alokä-sticker laptop, purple can). He says 'you'll see from the graphs' and names Google's page-speed test, Cloudflare, ImageOptim and minify CSS, but no graph, PageSpeed Insights screen or tool UI appears. Flag cleared.
+
+On screen
+- 00:00–02:00: talking-head only across the whole clip. Spoken points, not shown: Google wants a load under 5 seconds and rewards it in SEO (he says 'MCO'); bounce rises each extra second; a cited stat that 37% of visitors leave if the page takes longer than 5 seconds; use Google's free page-speed test; cache via a CDN 'like CloudFlare'; shrink images with ImageOptim without losing quality; minify CSS (he says 'CSF') and have a developer handle the rest. Close: a faster page is a higher-converting page.
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:10 (show)
+- 01:20 (show)
+- 01:30 (show)
+- 01:40 (show)
+- 01:50 (show)
+- 02:00 (show)

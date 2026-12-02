@@ -1,0 +1,35 @@
+Lesson: Offer Creation Best Practices - Front End, Drop Sells, Cross Sells, Backend | 11-29-25
+Category: other
+Duration: 68.92 minutes
+
+Summary
+Weekly offer-creation call on front end, down/drop sells, cross sells, and backend. Appeal is defined as desired outcomes, not a random pile of bonuses. A worked stack uses access, an AI tool, risk reversals, and a hidden offer as examples of things that map to outcomes (efficiency of consumption, speed to result, buying other upsells because they succeed). Front-end and downsells should generally carry the biggest stack; cross sells and backend are a different conversation and a different promise. The finished board is a three-column layout (front end with downsell under it, cross sell, back end) with arrows between cross and backend, and a five-line appealing list.
+
+On screen
+- A slowly completed yellow board titled 'Offer Best Practices.' 'Appealing = desired outcomes' with five numbered lines: 1 Jeremy access = efficiency in consumption / speed to result; 2 Jeremy AI; 4 risk reversals — bought other upsells and they succeed; 5 hidden offer (3 is left blank on the pad). A three-column layout: 'front end' with 'down sell' underneath, 'cross sell,' and 'back end,' later with blue arrows between the last two columns and a green box around the numbered stack. Opening 00:30 is the title only. A thin Zoom strip of attendees sits at the right.
+
+Do
+- Build every offer as a stack of items that each map to a desired outcome, not as a bonus pile. Put the heaviest stack on the front end and on down/drop sells; treat cross sells and backend as their own offers with a different job. Use access, tools, and risk reversal when they genuinely speed up the result or make the next buy rational. Think in all four placements — front end, downsell, cross sell, backend — before you lock the promise.
+
+Don't
+- Don't add bonuses that have no link to an outcome. Don't copy a front-end stack onto a backend offer as if the buyer were still at the start. Don't invent a fifth or third line the pad left blank, and don't present 'Jeremy access' / 'Jeremy AI' as something a member must include by name.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the side-gallery faces. 'Jeremy access' and 'Jeremy AI' are his stack examples, not products to sell under a Haynes name in a member-facing page. The board never fills line 3 — do not invent it.
+
+Spoken outline
+- 00:30–01:30 one change in what you are actually selling can move show rate and close rate; a stack is not random — each item is a desired outcome; 03:30 access as efficiency and speed to result, and not everyone uses the same mechanism; 17:30 risk reversal and reputation; 23:00–24:00 three (plus downsell) placements: front end, cross sell, backend, and front end/downsells should have the most stack, with a high-ticket-closer market example; 48:30 a member idea in a technical-training market; 61:56–62:43 you have to think differently in each of the four variables; take questions.
+
+Key frames
+- 00:30 (show)
+- 01:30 (show)
+- 03:30 (show)
+- 08:30 (show)
+- 17:30 (show)
+- 23:00 (show)
+- 23:30 (show)
+- 24:00 (show)
+- 48:30 (show)
+- 61:56 (show)
+- 62:13 (show)
+- 62:43 (show)

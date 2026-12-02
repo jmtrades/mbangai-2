@@ -1,0 +1,37 @@
+Lesson: Settings
+Category: ads_manager
+Duration: 3.12 minutes
+
+Summary
+Final ManyChat + Facebook Page settings video: reconcile the two so they do not fight. ManyChat General (already seen in the first pass) has Greeting Text, Card URL Shortener for CTR, Clone This Bot, Refresh Facebook Permissions, and Disable Bot. Relaxed recheck recovered the Facebook Page Settings UI the first selector had missed. On Messaging General Settings he leaves 'Use the Return key to send messages' and 'Prompt visitors to send messages' Yes, and turns the whole Response Assistant block to No (Instant Replies, Stay responsive when away, Messenger Greeting) because ManyChat already owns welcome messages and default replies. 'Send follow ups to anyone who books an appointment' can stay on only if you actually book appointments through the ManyChat flow — on his page it is No; he will not give time away free. Under Messenger Platform, Response Method is 'Responses are all automated'; ManyChat is installed as Primary Receiver (app 532160876956612) by Jeremy Haynes, with Chatmatic also installed (role not set as primary; covered in a DSP video). Setting Primary/Secondary Receiver triggers Handover Protocol. Optional $99-per-Page Customer Matching (US page or US admin required) lets you upload phone/email/custom fields onto existing opted-in Messenger subscribers — not for cold promotion, CAN-SPAM. Whitelisted domains on this page: manychat.com, dmmguide.com and jeremy.expert (www and apex). Discover Preference is Submitted – Under Review.
+
+On screen
+- 00:10: ManyChat → Settings → General. Greeting Text "Press 'Get Started' Below So You Can Connect With Jeremy"; Card URL Shortener (PRO) Manychat.com for CTR; Clone This Bot; Refresh Facebook Permissions; Disable Bot. High Ticket Agency watermark.
+- 00:16 and 01:20: studio talking-head only (he points at a monitor; 'Got Crypto Coin?' / Digital Marketing Mastery posters).
+- 00:46–01:06: Facebook Page → Settings → General Settings. Use the Return key to send messages = Yes; Prompt visitors to send messages = Yes. Response Assistant: Send Instant Replies = No; Stay responsive when you can't get to your computer or phone = No; Show a Messenger Greeting = No; Send follow ups to anyone who books an appointment = No (01:06). Sidebar includes Page Roles, Apps, Messenger Platform, Instagram, Calendar Settings, Activity Log.
+- 01:34: Messaging Settings landing, 'Set up how people can message your page' toggle on, jump-links to General Settings and Response Assistant.
+- 01:44–01:54: Messenger Platform. Response Method = 'Responses are all automated' (vs all-by-people / partially automated). Subscribed Apps: Chatmatic 5994263246055 (Role Select), ManyChat 532160876956612 Primary Receiver, both Installed By Jeremy Haynes, Uninstall available. Helper text warns Primary/Secondary Receiver roles trigger Handover Protocol. 01:54 also shows further installed apps (including a 'Smart Social' row and Page Inbox) in the same table.
+- 02:04–02:57: Link Your App to Your Page (Enter App ID, Share Attribution, Link). Customer matching: 'Pay $99 for each Facebook Page that uses Customer Matching'; unchecked 'I confirm that this Page is based in the US'; 'Pages will only be approved if they are based in the United States (i.e. they have a US address or at least one admin with a US address).' Make Payment. Whitelisted Domains — 'Third-party domains that are accessible in the Messenger webview for use with the Messenger Extensions SDK, and for Messenger plugins':       Discover Settings: Discover Preference Submitted – Under Review, with an Edit button and Review Comments.
+
+Click-by-click
+- In ManyChat Settings → General, set greeting text and leave Card URL Shortener on for CTR.
+- On the Facebook Page Messaging tab, keep Return key and Prompt visitors on; turn Response Assistant automations OFF so they do not conflict with ManyChat.
+- Under Messenger Platform, install ManyChat as Primary Receiver and leave Response Method on 'Responses are all automated'.
+- Whitelist the domains your growth tools actually use; treat $99 Customer Matching as optional and only for already-opted-in subscribers on a US-based page.
+
+Visual-only (not in the spoken transcript)
+- The Facebook Messaging General / Response Assistant toggle states (Return key and Prompt = Yes; Instant Replies, Stay responsive, Greeting and appointment follow-ups = No), ManyChat as Primary Receiver next to Chatmatic, the $99 Customer Matching US-page confirmation, and the exact whitelist (manychat.com, dmmguide.com, jeremy.expert) are on-screen only.
+
+Key frames
+- 00:10 (do-not-show)
+- 00:16 (do-not-show)
+- 00:26 (do-not-show)
+- 00:46 (do-not-show)
+- 00:56 (do-not-show)
+- 01:06 (do-not-show)
+- 01:14 (do-not-show)
+- 01:20 (do-not-show)
+- 01:24 (do-not-show)
+- 01:34 (do-not-show)
+- 01:44 (do-not-show)
+- 02:47 (do-not-show)

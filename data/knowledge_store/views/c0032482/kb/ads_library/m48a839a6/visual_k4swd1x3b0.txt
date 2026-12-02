@@ -1,0 +1,34 @@
+Lesson: Ad Details: Call To Action Button
+Category: ads_manager
+Duration: 1.06 minutes
+
+Summary
+Ad Details CTA setup: he usually runs Dynamic CTAs and opens 'View selected text' to deselect labels that do not fit the offer (e.g. drop Shop now / Visit store on a service ad).
+
+On screen
+- Ad details: Text 'Let's get those AdTok WINS!' plus hashtags. Destination page = Website (pink) vs TikTok Instant Page; URL filled. Call to action = Dynamic ('Automatically show different call to action text to different users to maximize performance') with a 'View selected text' link; Standard is the other radio (one fixed CTA). Disclaimer toggle off. Music commercial-use checkbox is ticked; the TikTok For Business Creative Center metrics checkbox is not. Phone preview is on the For You tab with overlay 'Let's get that AdTok ROAS', a Shop now-style CTA in the player, and Promotional Music. Ads List Total x 1, + Add. Stitch and Duet toggle at the top.
+- Edit text options modal: 'The system will use the text you select to achieve optimal results.' The Text options list is still loading (spinner) — Cancel / Confirm at the bottom.
+
+Click-by-click
+- On Ad details set Destination page (Website vs Instant Page) and URL
+- Select Dynamic, then click View selected text
+- Deselect CTA labels that do not match the offer (keep Shop now / Visit store for ecommerce; drop those for a service/influencer offer; drop Learn more if it does not fit)
+- Or pick Standard to lock one CTA and skip testing
+
+Do
+- Use Dynamic and prune the text list so TikTok is not testing CTAs that conflict with the offer
+- Expect the available Dynamic options to change across ads — Haynes takes that as a signal TikTok is testing, so you should too
+
+Don't
+- Don't leave Shop now / Visit store enabled on a service or influencer ad, or Learn more on a store ad, if you are on Dynamic
+
+Visual-only (not in the spoken transcript)
+- The preview already shows a Shop now-style CTA on a For You player while Dynamic is selected
+- The 'Edit text options' list did not finish loading in the extracted frame, so the actual CTA label checklist is not visible here
+- Commercial-use music is confirmed; Creative Center performance-metrics sharing is left off
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:50 (show)
+- 00:54 (show)

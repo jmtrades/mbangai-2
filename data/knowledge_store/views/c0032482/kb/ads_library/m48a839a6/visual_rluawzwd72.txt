@@ -1,0 +1,29 @@
+Lesson: Follower DM Strategy
+Category: ads_manager
+Duration: 2.28 minutes
+
+Summary
+Follower DM Strategy is for setter+closer sales teams: TikTok only allows DMs between accounts that mutually follow each other, so a Community Interaction campaign optimized for followers buys cheap follows that setters can then DM and book for closers. The playbook is a Prospecting campaign with three ad groups (Broad, Interest/Behavior Stack, Lookalike Stack), no exclusions, and three AdToks per group. Heavily favours Spark Ads (the plus-follow lands on the organic profile). Cap this at 10–20% of total spend because conversion campaigns remain the priority, and because TikTok starts limiting outreach around 250 DMs/day. Ads need a 'Follow Me' CTA, run 7 days before optimizing, swap creative if cost-per-follower rises, iterate winners (especially at cents-on-the-dollar follows), and refresh any AdTok whose frequency hits 3+ so you do not become the annoying repeated ad.
+
+On screen
+- Google Sheet 'Launch Strategy Playbooks' / tab 'Follower DM Strategy'. Table: Campaign = Prospecting; Advertising Objective = Community Interaction (Optimized For Followers); Ad Groups = Broad, Interest / Behavior Stack, Lookalike Stack; Exclude = None; Ads column shows AdTok #1/#2/#3 under each group. When To Use: also for lead acquisition for a sales team; DMs only between mutual follows; Community Interaction followers can be acquired for cents on the dollar and then DM'd by setters. Notes: Spark Ads; suggested 10–20% of total ad spend (if also running a Conversion campaign with sufficient spend); AdToks should have a 'Follow Me' CTA; let it run 7 days before optimizing; identify top AdToks and create iterations; refresh any AdTok with Frequency of 3 or higher. Other tabs visible: Sign, Duo Prospecting + Retention Campaign, Trio Prospecting + Remarketing + Retention Campaign, Minimum Viable Testing (MVT), Lead Generation, Follower DM Strategy.
+
+What good looks like
+- Spark Ads with a Follow Me CTA, three stacked prospecting ad groups (Broad / Interest-Behavior / Lookalike), no exclusions, 7-day learning before edits
+
+What bad looks like
+- Putting more than 10–20% of budget into follower DMs, or letting frequency 3+ creatives keep running
+
+Do
+- Use this when you have setters+closers who can DM new followers and book appointments
+- Refresh AdToks at frequency 3+ and iterate the cheapest cost-per-follower winners
+
+Don't
+- Don't treat this as the core acquisition engine — keep the majority of spend on conversion campaigns
+- Don't ignore the ~250 DMs/day outreach cap; volume beyond that gets limited
+
+Visual-only (not in the spoken transcript)
+- The exact playbook grid (Prospecting × Community Interaction × Broad / Interest-Behavior / Lookalike, Exclude none, 3 AdToks each) and the sibling strategy tabs (Duo/Trio Prospecting, MVT, Lead Generation) appear only on the sheet
+
+Key frames
+- 00:00 (show)

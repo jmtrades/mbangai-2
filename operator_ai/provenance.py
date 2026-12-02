@@ -63,7 +63,7 @@ def source_type(c):
     author's material, whatever folder it sits in."""
     lic = getattr(c, "licence_status", "owner") or "owner"
     corpus = getattr(c, "corpus", "course") or "course"
-    if corpus == "ads_library": return "library"                      # the licensed ads library (kb_sources.LIBRARY)
+    if corpus in ("ads_library", "ads_packs"): return "library"                      # the licensed ads library (kb_sources.LIBRARY)
     if lic != "owner": return "third_party"                           # another author's public material
     if corpus == "owner_public": return "library"                     # the owner's own public videos: his, but not a course lesson
     if _is_outside(c): return "third_party"

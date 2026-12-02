@@ -1,0 +1,17 @@
+Lesson: Awareness Levels While Marketing
+Category: ads_manager
+Duration: 1.66 minutes
+
+Summary
+Match TikTok standard events to the awareness level and funnel objective you are actually running. TOF / Prospecting is usually a first view or first brand interaction. MOF / Remarketing & Retargeting is for people who have already seen you (once, twice, three times) and now need proof (e.g. testimonials) to move on. BOF / Retention is for people who bought, or who took a mid-action (e.g. booked a call) but not the ultimate purchase. Correct event mapping is what lets you market more sophisticatedly.
+
+On screen
+- 00:00 is talking-head only.
+- 00:30 slide 'Awareness Levels': three funnel-shaped boxes. TOF (white) = Prospecting; MOF (teal) = Remarketing & Retargeting; BOF (pink/red) = Retention. Created By: Gabe Saga.
+
+Do
+- Map pixel standard events to TOF prospecting, MOF remarketing/retargeting, or BOF retention so each campaign is optimising the matching awareness level
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

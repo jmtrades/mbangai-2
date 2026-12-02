@@ -1,0 +1,41 @@
+Lesson: Grabbing The Authentication Code
+Category: ads_manager
+Duration: 1.16 minutes
+
+Summary
+Spark Ads authorization: in the TikTok app on @gabe.anime, open Creator tools to enable Ad settings, open the private post's Ad settings, agree to the Advertising Content Terms, generate a code (he picks a 365-day period), then paste it in Ads Manager > Assets > Spark Ad posts.
+
+On screen
+- TikTok profile @gabe.anime, 0 Following / 0 Followers / 0 Likes, Edit profile, one locked private video. Top-right hamburger opens Creator tools and Settings and privacy.
+- The private video itself: '@gabe.anime · 13m ago posted a video · Private'; 'You turned off comments.'
+- In-app Ad settings: 'Only show as ad' toggle OFF with helper 'This video will only appear as an ad. It won't be recommended, searchable, or displayed on your profile page.'; 'Ad authorization' with helper 'Allow your advertising client to use your videos in their ads.'; checkbox 'You have read and agree to the Advertising Content Terms of Service.'
+- After checking terms and turning Ad authorization ON, modal 'Video status change': 'After creating your code, the video privacy status will change from Private or Friends to Available for ads so that authorized ad teams can view your video. Once a code is active, the video can't be deleted or turned off until the authorization period ends or the campaign gets canceled.' OK.
+- Ads Manager > Assets > Spark Ad posts. Modal 'Apply for authorization': 'Enter TikTok post code and preview the post' plus pink Search. 'How do I get TikTok post codes? Learn more' with a 3-phone visual — Open TikTok → Select ad settings → Click to copy code. Left nav: Overview, Images, Videos, Playable ads, Spark Ad posts (selected), Instant Forms, Interactive Add-on.
+- Spark Ad posts landing: 'You can create organic ads by obtaining TikTok post authorization. Learn more'; pink Apply for authorization; stepper 1 Confirm the postcode and the duration of authorization; 2 Fill in the code to obtain authorization; 3 Deliver organic ads. (Step 1 literally says 'postcode'.) The 365-day period picker, the raw code, and the Approved/Confirm state after paste are spoken but not in the extracted frames.
+
+Click-by-click
+- In the TikTok app: top-right hamburger > Creator tools > enable Ad settings
+- Open the post > … > scroll to Ad settings
+- Check 'You have read and agree to the Advertising Content Terms of Service', turn on Ad authorization, dismiss the Video status change warning
+- Optionally turn on 'Only show as ad'; set authorization period (he picks 365 days); authorize and copy the code
+- Ads Manager > Assets > Spark Ad posts > Apply for authorization, paste the code, Search, wait for Approved, Confirm
+
+Do
+- Use a long authorization window (365 days in the demo) so you are not re-authorizing constantly
+
+Don't
+- Don't expect to delete or turn the video off once a code is active — the modal says it stays until the authorization period ends or the campaign is canceled
+- Don't leave a Spark post on Private/Friends without generating the code; authorization changes it to Available for ads so the ad team can view it
+
+Visual-only (not in the spoken transcript)
+- Video status change warning and the 'Only show as ad' side-effect copy are on the Ad settings screen and only partly spoken
+- The Apply-for-authorization modal's three-phone 'How do I get TikTok post codes?' visual and the 'postcode' typo in step 1 are on screen only
+- The 365-day period, the code itself, and the Approved confirm state are spoken but still not in any extracted frame after the relaxed recheck
+
+Key frames
+- 00:00 (show)
+- 00:09 (show)
+- 00:27 (show)
+- 00:36 (show)
+- 00:56 (show)
+- 01:06 (show)

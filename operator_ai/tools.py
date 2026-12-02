@@ -123,7 +123,7 @@ def _ts(c):
     if c.path not in _TIMES: _TIMES[c.path] = kb_sources.times_for(c.path)
     t = _TIMES[c.path]
     if not (t and 0 < c.line_start <= len(t)): return {}
-    fmt = kb_sources.fmt_mmss if ":ytm-" in getattr(c, "doc_id", "") else kb_sources.fmt_ts   # Mac YouTube captions: title + mm:ss
+    fmt = kb_sources.fmt_mmss if (":ytm-" in getattr(c, "doc_id", "") or getattr(c, "corpus", "") == "ads_packs") else kb_sources.fmt_ts
     return {"at": fmt(t[c.line_start - 1])}
 
 def _method(c):
@@ -148,11 +148,15 @@ def evidence_from(results, prefix="S", start=1, query=None):
         lay = layers.layer_of(c)
         quote = scrub_ref(focus_window(c.text, qt), lic)
         if lay == "enrichment": quote = strip_income_claims(quote)   # no borrowed income/result claims from the enrichment layer
-        ev.append({"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
+        ts = _ts(c)
+        item = {"ref": f"{prefix}{n}", "chunk_id": c.id, "doc_id": c.doc_id, "kind": c.kind, "title": scrub_ref(c.title, lic),
                    "file": __import__("operator_ai.knowledge_store", fromlist=["x"]).display_path(c.path), "path": c.path, "lines": f"{c.line_start}-{c.line_end}",
                    "quality": c.quality, "score": r["score"], "quote": quote, **({"layer": "enrichment"} if lay == "enrichment" else {}),
                    # neutral, student-safe method name; the real source stays internal (owner-only /api/kb)
-                   **_method(c), **_ts(c)})
+                   **_method(c), **ts}
+        if getattr(c, "corpus", "") == "ads_packs":
+            item["cite"] = f"{item['title']} at {ts['at']}" if ts.get("at") else item["title"]
+        ev.append(item)
     return ev
 
 def search(queries, k=8, doc_ids=None, kinds=None, per_doc=3):

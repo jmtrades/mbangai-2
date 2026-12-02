@@ -1,0 +1,24 @@
+Lesson: Optimize For Higher Funnel Events
+Category: ads_manager
+Duration: 1.93 minutes
+
+Summary
+A last-resort way to exit learning is to climb the funnel: start as close to purchase as possible (BOF), then drop to MOF (e.g. Initiate Checkout) and then TOF (Add to Cart, then View Content) if you still cannot exit. The event lists on the slide are the agency's working map, not a universal truth — apply judgment to your own funnel. The point is to give the pixel enough upper-funnel signal (he typically wants 50–1,000 attributed events) so it can later optimize to BOF and so you can see journey drop-off.
+
+On screen
+- Talking-head open: same presenter in the 'Be Yourself' cap, marble laptop, neon chevrons. No diagram yet.
+- Black slide 'Optimize For Higher Funnel Events' with a three-tier funnel and color-coded event lists (Created By: Gabe Saga). TOF (white outline): View Content; Add To Cart; Add To Wishlist. MOF (teal outline): Click Button; Search; Subscribe; Contact; Download; Initiate Checkout; Add Payment Info. BOF (pink/red outline): Place an Order; Complete Payment; Complete Registration; Submit Form.
+
+Do
+- Start optimization as close to purchase as you can; only step up the funnel (Initiate Checkout → Add to Cart → View Content) if you cannot exit learning
+- Give the pixel enough events (he cites 50–1,000) at the higher rung so it has confidence to work back toward BOF
+
+Don't
+- Don't treat the on-screen TOF/MOF/BOF event lists as universal — he says they are the agency's map and you must map your own funnel
+
+Visual-only (not in the spoken transcript)
+- On this slide Add To Cart and Add To Wishlist sit under TOF, not MOF; Initiate Checkout and Add Payment Info sit under MOF, not BOF. That grouping is only on screen.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

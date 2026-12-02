@@ -1,0 +1,21 @@
+Lesson: Stable Fundamentals: BOF - Retention
+Category: ads_manager
+Duration: 1.34 minutes
+
+Summary
+Stable BOF/Retention fundamental: Conversion campaign, Retention ad group, x-day BOF purchasers, no exclusions. Budget only 10–15% of the account (not 20%+). Bid-to-budget at least 50:1, run 7 days, then iterate winners.
+
+On screen
+- Launch Strategy Playbooks, 'Stable Fundamentals: BOF'. One Retention campaign, Advertising objective Conversion, Ad group Retention, Exclude None, AdTok #1–#3. When To Use: capitalize on existing buyers (cheaper than acquiring new); promote sales, deals, new products to increase LTV. Notes: drive more conversions/LTV from past purchasers; suggested Bid to Budget ratio at least 50 to 1 to exit learning; let it run for 7 days before optimizing; identify top AdToks and create iterations. Other tabs: Audience Rubric, Stable Fundamentals TOF/MOF, Ready Set Go, Combined Funnel, Duo Prospecting.
+
+Do
+- Keep retention as its own conversion campaign with no exclusions, targeting x-day BOF standard events
+- Cap this layer at about 10–15% of budget so most spend stays on prospecting
+- Use the 50:1 bid-to-budget rule and a 7-day no-optimize window, then iterate winners
+
+Don't
+- Don't put 20% or more of budget into retention — he keeps it smaller than prospecting
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

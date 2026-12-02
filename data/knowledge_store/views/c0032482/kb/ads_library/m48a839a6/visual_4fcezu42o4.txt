@@ -1,0 +1,24 @@
+Lesson: View Data: Dashboard
+Category: ads_manager
+Duration: 1.61 minutes
+
+Summary
+Day-to-day diagnosis is at ad-group level (the same ideas apply to campaigns and AdToks). 'View data' on an ad group opens a window with trend and breakdown data you do not get from the flat metric columns — use it to decide what to repeat and what to exclude. Be diligent: repeat successful actions and systematically exclude the unsuccessful ones, rather than guessing from a single totals row.
+
+On screen
+- 00:00 is talking-head only.
+- 00:30 is the Campaign > Ad group table after Money Group is selected (1 Selected; 'Ads in 1 Ad Group(s)'), not the View Data pop-up he is about to open. Custom columns on Money Group: Total cost 2,506.50 USD, Conversions 90, Complete Payment ROAS 1.67, CPA 27.85 USD, Total Complete Payment Value 4,186.70 USD, Value per Complete Payment 46.52 USD, Impressions 83,224, CPM 30.12 USD, Clicks 1,322, CTR 1.59%, CPC 1.90 USD, CVR 6.81%, plus a cut-off Purchase column. A 'Disapproval reasons' warning sits above the table; Performance view, 20/page. Filter chip: '1 selected ad group'. The View Data hover/click target is not marked on this frame.
+
+Click-by-click
+- Campaign tab > hover the ad group row > click View data to open the trend/breakdown window (the extracted frame is the row before that click)
+
+Do
+- Use View data (not just the totals row) when you want day-by-day or hour-by-hour trends before you exclude or scale
+
+Visual-only (not in the spoken transcript)
+- This Money Group snapshot: 2,506.50 cost, 90 conversions, 1.67 Complete Payment ROAS, 27.85 CPA, 4,186.70 total payment value, 46.52 value per complete payment, 83,224 impr., 1,322 clicks, 1.59% CTR, 1.90 CPC, 6.81% CVR
+- The View Data pop-up itself is not in the extracted frames
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

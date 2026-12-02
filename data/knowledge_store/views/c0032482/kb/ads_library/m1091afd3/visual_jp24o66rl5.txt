@@ -1,0 +1,35 @@
+Lesson: AI Operations Architecture - How To Replace People With AI Agents | 3-6-26
+Category: other
+Duration: 73.15 minutes
+
+Summary
+A walkthrough of an AI operations architecture meant to replace or augment paid roles with agents. The stack is listed role by role — CEO bot, CMO helper, head of sales, clipper, email marketer, EA, SEO, CSM, CFO, approvals manager, tutorial and social bots — with rough 'cut' costs and a tools row (Claude Code, Codex, Cursor, Replit, OpenClaw, plus hardware). Cost-saving bots are separated from growth bets. Delphi / Jeremy AI is described as a transitional front door that should collapse into one agentic experience, with transparent prompts and a content-finder tool, while video inside that chat is crossed out.
+
+On screen
+- Repeated yellow-pad org charts: 1) CEO bot, 2) CMO / marketing helper, 3) head of sales, bracketed as augmentation for efficiency; 4) Clipper bot ('skills' / training material) with a ~$6,200/mo cut; 5) email marketer; 6) executive assistant; 7) SEO bot for the public blog; 8) CSM; 9) CFO bot; 10) manager — approvals and training; 11) blog/tutorial bot; 12) social media marketing bot; plus trading-history and unassigned lines. A tools block: Claude Code, Codex, Cursor, Replit, OpenClaw, token-usage and a 'full-time AF' note, Mac minis / phones. Title board 'AI Operations Architecture' (OpenClaw, Delphi 'go away', Claude, Chat, and other tools). 'Delphi = Jeremy AI' with trained data, Claude model, transparent prompts, text/talk, video crossed out, chat bot, and 'Tools = content finder bot.' Closing named Zoom tiles including 'jeremy's iPad.'
+
+Do
+- Map every role you currently pay for and say whether an agent is cutting cost or augmenting a human. Put training material and skills into the bots that replace repetitive work (clips, email, invoices, SEO, CSM tone). Be deliberate about model choice and about what the public-facing AI is allowed to say. Plan the customer-facing AI as one agentic experience rather than a maze of separate tools, with transparent prompts and a way to find the underlying content.
+
+Don't
+- Don't stand up a CSM or CEO-facing bot that can represent you badly just to save a salary. Don't assume Delphi-style chat stays the long-term front door. Don't treat the sketched monthly cuts or hardware list as a guarantee, and don't republish staff faces or any live credentials.
+
+Visual-only (not in the spoken transcript)
+- Do not republish named Zoom faces. Dollar 'cut' figures, token spend and hardware counts are a teaching sketch of one operator's stack, not a payroll export or a promised saving. Do not transcribe any agent phone numbers if they appear. Tool names on the pad are operator stack, not something to show members as providers.
+
+Spoken outline
+- 14:00 email/CRM bot as a simple first role; 18:52 current monthly tool cost versus role cuts; 23:07 EA work (invoices) moving into OpenClaw; 26:37 CSM salary range as a comparison; 37:43 remaining roles, trading archive, unassigned; 38:36 items 4–12 are the cost-saving layer; 47:56 how long each bot actually took to stand up; 52:35 architecture board — Delphi goes away; 56:05 Jeremy AI plus content-finder and other tools; 61:32 one labelled agentic experience; 69:15 close — excitement, not fear, about a leaner payroll.
+
+Key frames
+- 14:00 (show)
+- 18:52 (show)
+- 19:36 (show)
+- 19:40 (show)
+- 23:07 (show)
+- 26:37 (show)
+- 37:43 (show)
+- 38:36 (show)
+- 38:46 (show)
+- 40:06 (show)
+- 47:56 (show)
+- 48:00 (show)

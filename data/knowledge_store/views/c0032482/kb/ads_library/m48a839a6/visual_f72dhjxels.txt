@@ -1,0 +1,27 @@
+Lesson: When To Turn Off An Ad Group
+Category: ads_manager
+Duration: 1.57 minutes
+
+Summary
+If an ad group is already performing well, he almost never turns it off (he says 99% of the time) — he duplicates it and changes settings on the copy. The decision rule is the 50-conversions-in-7-days learning-phase line: if you are close, keep it on, iterate the winning AdToks or broaden the audience, and re-evaluate in 7 days; if conversions are significantly low, turn it off and start a new ad group with new AdToks and new settings. After a one-off test, shut it down to keep the account clean; don't keep toggling the same ad group on and off for a recurring test — use a dedicated testing campaign instead.
+
+On screen
+- 00:00 title card 'When To Turn Off An Ad Group' on a black slide with the course's pink/teal corner marks.
+- 00:30 slide 'Turn Off Or Optimize': 'Sometimes it's better to actually turn off the ad group and completely reset the signal vs optimizing'. Nested bullets: if you were close to 50 conversions in 7 days, something is close to working, so add new AdToks or iterate the ones that are working to get those 50 and pass the learning phase; if you have a significantly low amount of conversions in those 7 days, it's a clear indicator that it's not working; that's when we'd turn off this ad group and start a new one with new AdToks and new Ad Group settings. Created By: Gabe Saga.
+
+Do
+- Near 50 conversions in 7 days: keep the ad group on, iterate or add AdToks (or broaden the audience), and review again in 7 days
+- If a winning ad group needs a settings change, duplicate it rather than turning the original off
+
+Don't
+- Don't turn off a clearly winning ad group to 'reset' it — he leaves those on 99% of the time
+- Don't repeatedly toggle the same ad group for a recurring test; run a testing campaign and only shut down one-off tests
+
+Visual-only (not in the spoken transcript)
+- The slide frames the choice as 'reset the signal vs optimizing' and does not mention the duplicate-the-winner rule or the recurring-test warning — those are spoken only
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:20 (do-not-show)
+- 01:20 (show)

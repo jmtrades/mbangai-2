@@ -1,0 +1,42 @@
+Lesson: Cost Cap Best Practices, Control Your Cost Per Result With This
+Category: ads_manager
+Duration: 61.81 minutes
+
+Summary
+Cost Cap Best Practices, Control Your Cost Per Result With This (Jeremy's Masterclass: Facebook Ads Mastery, 61.8 min). Almost the entire lesson is an iPad lined-note board (80 of 81 frames were screen; 16 viewed; Wistia captions were not timed). He draws the auction as a $0–$100 field of red-dot options, a green cost-per-result-goal line (worked example $15), and why a $1,000/day budget can stall at $2.32 spent. Then 'Financial Modeling' levers you do control (CPMs down, LCTR up, post-conversion rate up) vs Historical Rate (X'd out), a Campaign 1 $15 CPL lead vs Campaign 2 (standard cart / messaging / funnel / different ads and hook), and a high-trust vs low-trust drop. One 06:20 tile is a brief Google search overlay ('how much did meta spend on VR'), not the board. Spoken Ads Manager bits (turn a thing off at ad level; Advertiser Settings megaphone) are not clearly on the 16 selected frames.
+
+On screen
+- 05:55: Title 'Cost Cap Best Practices:'. Quote 'cost per result goal' with a '$XXXX' box. An 'Auction cost range' from a baseline up to $100, filled with red dots (available auctions). A blue spend line starts low and begins to rise.
+- 06:20: The notes app is pushed aside by a Google search, 'how much did meta spend on VR', AI Overview ($70B to over $80B total; $19B in 2025; still unprofitable), plus Reddit results. Clock says 11:08 AM Sat Feb 7. Not part of the board.
+- 09:50: Three stacked auction diagrams. Middle: $0–$100 range, green cap at $15, blue CPA oscillating around that cap, red dots denser above $15. Bottom: the $15 band circled, a red '$50↑' (raise the cap), and blue notes '$1,000/day, $0 spent, $2.32 spent' — the cap is so tight almost no spend clears.
+- 12:29 / 14:13 / 14:23: Same 'no spend' diagram is boxed. 'Financial Modeling' heading appears; 14:23 starts the list at CPMs / LCTR.
+- 19:15: '$1,000/day' circled in red. Financial Modeling: a green 'control' bracket around CPMs ↓, LCTR ↑, Post Conversion Rate ↑. Historical Rate is struck with a purple X.
+- 23:00: Same list, now with 'from your data' under Historical Rate. Mid-page, a blue CPA wave around the cap then falls, labelled 'CP down'. Another blue oscillation sits in the middle of the $0–$100 range.
+- 31:54: New two-line picture: 'high trust' (upper) and 'low trust' (lower). A green curve climbs onto the high-trust line, labelled 'auto bidding, dynamic ads'. Remnants at the top: 'different ads, different hook'.
+- 36:48 / 38:12: Heading '3.) Funnel / conversion mechanism' (a '2.) mess…' line is just visible above). Campaign 1: $15 CPL, lead, a tight blue wave around the green cap. Arrow down to Campaign 2: 'standard cart, messaging, funnel' plus 'different ads, different hook', with a wider/more volatile wave in a thicker field of red dots. Green note: 'auto bidding / dynamic ads / when to dump dest URLs' (handwriting cramped).
+- 40:09: Financial Modeling complete. Historical Rate is boxed and X'd: 'from your data', 'from similar advertiser data'. Under it: 'more auctions become available'. A blue oscillating CPA with up/down arrows is labelled '7 days = CPRG'.
+- 40:45: The high-trust line now has a red vertical drop down to the low-trust line, labelled 'control' under the drop — lose control and you fall off high trust.
+- 50:33: Notes at the top include example figures (~$16 / $5 / $10) and a '$100/day budget'. Top chart: blue CPA hugging the green cap with a leftward arrow, labelled around '$100 midday'. Bottom chart: a red box and X over the expensive auctions above the cap; the blue wave stays on the cap underneath.
+- 50:48: Same two charts plus a third $0–$100 plot whose blue CPA swings much more wildly and is tick-marked at the right. The Zoom PiP has collapsed to a blank avatar — not Ads Manager and not the megaphone he describes in audio.
+- 58:02: Back on the Campaign 1 → Campaign 2 board with the high-trust line and the red drop.
+
+Visual-only (not in the spoken transcript)
+- The auction is a $0–$100 field of red-dot options, not a single price. The worked cap is a green $15 cost-per-result-goal line. At that cap a $1,000/day budget is shown spending $0 / $2.32 — visually, there are not enough dots under $15. The drawn lever is a red '$50↑'.
+- Financial Modeling splits what you control from what you don't. Green 'control': CPMs down, LCTR up, post-conversion rate up. Historical Rate is boxed and purple-X'd, with two sources written out: 'from your data' and 'from similar advertiser data'. Improving the controllables is what makes 'more auctions become available'. A '7 days = CPRG' label sits on a CPA oscillation (give the goal a week).
+- Campaign 1 vs 2 is a specific migration: a $15 CPL lead campaign (tight wave on the cap) down-arrows into Campaign 2 — standard cart, messaging, funnel, different ads, different hook — whose wave is wider and sits in a thicker auction field.
+- High trust vs low trust is drawn as two rails. Auto bidding / dynamic ads is the green climb onto high trust; a red drop labelled 'control' is how you fall to low trust.
+- A later pair of charts shows the intended state (blue CPA hugging the cap, expensive inventory red-X'd) versus an uncapped-looking third chart whose CPA swings much more widely.
+
+Key frames
+- 05:55 (show): 05:55: Title 'Cost Cap Best Practices:'. Quote 'cost per result goal' with a '$XXXX' box. An 'Auction cost range' from a baseline up to $100, filled with red dots (available auctions). A blue spend line starts low and begins to rise.
+- 06:20 (show): 06:20: The notes app is pushed aside by a Google search, 'how much did meta spend on VR', AI Overview ($70B to over $80B total; $19B in 2025; still unprofitable), plus Reddit results. Clock says 11:08 AM Sat Feb 7. Not part of the board.
+- 11:08 (show): 06:20: The notes app is pushed aside by a Google search, 'how much did meta spend on VR', AI Overview ($70B to over $80B total; $19B in 2025; still unprofitable), plus Reddit results. Clock says 11:08 AM Sat Feb 7. Not part of the board.
+- 12:29 (show): 12:29 / 14:13 / 14:23: Same 'no spend' diagram is boxed. 'Financial Modeling' heading appears; 14:23 starts the list at CPMs / LCTR.
+- 14:23 (show): 12:29 / 14:13 / 14:23: Same 'no spend' diagram is boxed. 'Financial Modeling' heading appears; 14:23 starts the list at CPMs / LCTR.
+- 19:15 (show): 19:15: '$1,000/day' circled in red. Financial Modeling: a green 'control' bracket around CPMs ↓, LCTR ↑, Post Conversion Rate ↑. Historical Rate is struck with a purple X.
+- 31:54 (show): 31:54: New two-line picture: 'high trust' (upper) and 'low trust' (lower). A green curve climbs onto the high-trust line, labelled 'auto bidding, dynamic ads'. Remnants at the top: 'different ads, different hook'.
+- 36:48 (show): 36:48 / 38:12: Heading '3.) Funnel / conversion mechanism' (a '2.) mess…' line is just visible above). Campaign 1: $15 CPL, lead, a tight blue wave around the green cap. Arrow down to Campaign 2: 'standard cart, messaging, funnel' plus 'different ads, different hook', with a wider/more volatile wave in a thicker field of red dots. Green note: 'auto bidding / dynamic ads / when to dump dest URLs' (handwriting cramped).
+- 40:09 (show): 40:09: Financial Modeling complete. Historical Rate is boxed and X'd: 'from your data', 'from similar advertiser data'. Under it: 'more auctions become available'. A blue oscillating CPA with up/down arrows is labelled '7 days = CPRG'.
+- 40:45 (show): 40:45: The high-trust line now has a red vertical drop down to the low-trust line, labelled 'control' under the drop — lose control and you fall off high trust.
+- 50:48 (show): 50:48: Same two charts plus a third $0–$100 plot whose blue CPA swings much more wildly and is tick-marked at the right. The Zoom PiP has collapsed to a blank avatar — not Ads Manager and not the megaphone he describes in audio.
+- 58:02 (show): 58:02: Back on the Campaign 1 → Campaign 2 board with the high-trust line and the red drop.

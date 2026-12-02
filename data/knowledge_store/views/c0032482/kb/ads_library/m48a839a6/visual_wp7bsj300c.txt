@@ -1,0 +1,21 @@
+Lesson: How Do You Know If Your AdToks Are Working?
+Category: ads_manager
+Duration: 0.77 minutes
+
+Summary
+Talking-head: ROAS alone does not tell you why an AdTok worked; use the AIDA framework (Attention, Interest, Desire, Action) instead of WAGs. No reporting UI on screen.
+
+On screen
+- Instructor on camera with a laptop; no product UI visible
+
+Do
+- Do not stop at ROAS; use AIDA to diagnose why the creative is or is not working
+
+Don't
+- Don't rely on wild guesses about why an ad is making money
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 00:40 (show)

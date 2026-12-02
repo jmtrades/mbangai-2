@@ -1,0 +1,26 @@
+Lesson: Instant Form: Review Screen
+Category: ads_manager
+Duration: 0.47 minutes
+
+Summary
+TikTok Instant Form editor, Review Screen section, with a mobile preview of 'Review Your Info' before submit.
+
+On screen
+- Advanced form panel for 'Best Money Form Copy' with a Best practice badge. Sections: Settings, Banner, Introduction (toggle on), Question, Privacy, Review Screen (expanded), Customize, Thank You Screen.
+- Review Screen helper text: 'The review screen allows users to check the information they've filled in before submitting. If you would like to skip this step, please select the "More Volume" form type.'
+- Behind the modal: form 'Best Money Form', Page ID 7117524035763978497, Page type Instant form, Status Ready.
+- Mobile Preview (3/4): an 'Awareness Levels' funnel graphic (TOF / MOF Prospecting & Retargeting / BOF Retention) then a 'Review Your Info' screen with Phone number, Email, Name and Submit. Save + pink Complete.
+
+Click-by-click
+- Open the instant form > Advanced form > Review Screen > check the mobile preview > Save or Complete. To skip the review step, switch the form to the More Volume type
+
+Do
+- Let users review and edit pre-populated fields before they submit
+
+Visual-only (not in the spoken transcript)
+- The More Volume form type is named as the way to skip this step, in the helper text under Review Screen
+- Preview is page 3 of 4 on this form
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)

@@ -1,0 +1,42 @@
+Lesson: Lead Magnets In A Funnel What are lead magnets and should you have one?
+Category: funnels_pages
+Duration: 16.07 minutes
+
+Summary
+Lead Magnets In A Funnel (Funnel Building Masterclass, 16.07 min). Brunson's distinction: a squeeze just takes an email (maybe a newsletter or a test); a reverse squeeze adds a video on the front and more of the same idea on the thank-you; a lead magnet gives more 'meat and potatoes' — a course, a preview, a webinar, a consult, a strategy session, or even the start of a survey — in exchange for the same contact. He also uses a thin lead magnet in the sidebar of an article. Brunson's public example is free content on his Marketing Secrets / Funnel Hacker TV hero, or a two-step free-plus-shipping sales page; Google a personality brand plus 'newsletter' to find theirs. His DMM Phase 1 lead magnet gives 11 free video courses (plus objection-handler videos and consented testimonials) for a first name and email, then a multi-step backend: Kajabi + Infusionsoft on the opt-in, a webinar-registration thank-you (EverWebinar / WebinarJam; they have 31 minutes to register), a long image-heavy thank-you VSL / sales page, checkout, then upsells. The fourth video in that thank-you sequence is the actual pitch. Copy on the page came from Funnel Scripts; the layout was funnel-hacked from a former employer's sales-trainer page. He pushes image-heavy pages (he cites optic nerves taking information in much faster than text) and a PNG minifier so the page stays light. On an email opt-in, keep them in the same tab; on an order form he wants the back button available — Lucky Orange showed people going back. Retargeting traffic goes to the regular DMM homepage (dmmguide.com in this lesson), an A/B variant of the same sales page without the 'you already opted in' confirmations so it does not look like the thank-you upsell. After purchase, a $199/month weekly Saturday mastermind (about 20 minutes of a lesson, 40 minutes of Q&A). A lead magnet can be just two pages, or this deep: opt-in → webinar registration → sales/thank-you VSL → checkout → upsell(s) → confirmation. Funnel-hack tip: pay through a funnel you want to study, and read Brunson's ClickFunnels blog piece 'The Ultimate Marketer's Blueprint to Funnel Hacking A to Z' (link below the lesson). Next: sales-page / VSL training, and he tells you to go build a lead magnet.
+
+On screen
+- 01:32: A blank / loading ClickFunnels preview while he tees up Brunson's public free-content example.
+- 01:39: Russell Brunson's Marketing Secrets / Funnel Hacker TV hero — podcast buttons, a 9 January 2018 post 'How Front End Funnels Affect Churn On Your Back End Funnels,' and nav to The Podcast, Funnel Hacker TV, Insider Guides and Russell's Blog.
+- 03:57: Studio wide shot at the standing desk as he starts walking the DMM lead-magnet backend.
+- 12:01 / 12:20: The image-heavy thank-you / sales page: stacked testimonials, 'Video Summary Simplifying The DMM' with a 20+ video still, and a 'Get The DMM — Unlock Everything Right Away' bar.
+- 13:04: The retargeting / homepage A/B variant: 'The Best Proven Set Of Actions And Resources To Make Starting & Scaling Your Digital Agency Fast And Simple,' an Apply For Enrollment button, and a green 'Over +200 Videos + Over 35 Downloads' footer.
+
+Do
+- Treat a lead magnet as more value than a squeeze — a course, preview, webinar or consult — in exchange for the same email (and usually a first name). A squeeze can stay as thin as a newsletter or a test.
+- A lead magnet can stay two pages (give them what you promised on the thank-you) or go deep: opt-in → webinar registration → a thank-you VSL / sales page → checkout → upsells → confirmation. Pixel each step so ads match how far they got.
+- Keep opt-ins in the same tab; on an order form leave the back button available. Retarget to a homepage variant that does not look like the thank-you upsell. Compress large images with a PNG minifier. Funnel-hack by paying through a funnel you admire and by reading Brunson's funnel-hacking blueprint.
+
+Don't
+- Do not confuse a thin squeeze with a lead magnet, or open a new tab on an email opt-in.
+- Do not retarget people to the same 'you already opted in' thank-you upsell they just saw, or ship huge uncompressed images on a long sales page.
+
+Visual-only (not in the spoken transcript)
+- Brunson's Marketing Secrets hero (including that 9 January 2018 headline), the DMM '20+' video-summary block, the Apply For Enrollment bar and the '+200 videos / 35 downloads' footer are only on screen.
+
+Spoken outline
+- 00:02: Squeeze = email (newsletter, a test). Reverse squeeze adds video both sides. A lead magnet gives more (course, preview, webinar, consult, even a survey start) for the same contact. Brunson: free hero content or free-plus-shipping. Google brand + 'newsletter'.
+- 02:04: DMM Phase 1: 11 free videos for first name + email, Kajabi + Infusionsoft, then a webinar-registration thank-you (31 minutes), then a Funnel Scripts / funnel-hacked thank-you VSL. Funnel-hack by paying through; Brunson's A-to-Z blueprint is on the CF blog.
+- 10:42: Image-heavy thank-you VSL (PNG minifier). Same-tab on opt-in; back button on the order form (Lucky Orange). Retarget to dmmguide.com, an A/B page without the opted-in confirmations. After purchase: $199/week Saturday mastermind. Can be two pages or that full deep chain. Next: sales / VSL pages. Go build one.
+
+Key frames
+- 00:00 (show): Squeeze = email (newsletter, a test). Reverse squeeze adds video both sides. A lead magnet gives more (course, preview, webinar, consult, even a survey start) for the same contact. Brunson: free hero content or free-plus-shipping. Google brand + 'newsletter'.
+- 01:32 (show): 01:32: A blank / loading ClickFunnels preview while he tees up Brunson's public free-content example.
+- 02:08 (do-not-show): DMM Phase 1: 11 free videos for first name + email, Kajabi + Infusionsoft, then a webinar-registration thank-you (31 minutes), then a Funnel Scripts / funnel-hacked thank-you VSL. Funnel-hack by paying through; Brunson's A-to-Z blueprint is on the CF blog.
+- 03:10 (do-not-show): DMM Phase 1: 11 free videos for first name + email, Kajabi + Infusionsoft, then a webinar-registration thank-you (31 minutes), then a Funnel Scripts / funnel-hacked thank-you VSL. Funnel-hack by paying through; Brunson's A-to-Z blueprint is on the CF blog.
+- 03:57 (show): 03:57: Studio wide shot at the standing desk as he starts walking the DMM lead-magnet backend.
+- 09:26 (show): Image-heavy thank-you VSL (PNG minifier). Same-tab on opt-in; back button on the order form (Lucky Orange). Retarget to dmmguide.com, an A/B page without the opted-in confirmations. After purchase: $199/week Saturday mastermind. Can be two pages or that full deep chain. Next: sales / VSL pages. Go build one.
+- 10:42 (show): Image-heavy thank-you VSL (PNG minifier). Same-tab on opt-in; back button on the order form (Lucky Orange). Retarget to dmmguide.com, an A/B page without the opted-in confirmations. After purchase: $199/week Saturday mastermind. Can be two pages or that full deep chain. Next: sales / VSL pages. Go build one.
+- 12:20 (show): 12:01 / 12:20: The image-heavy thank-you / sales page: stacked testimonials, 'Video Summary Simplifying The DMM' with a 20+ video still, and a 'Get The DMM — Unlock Everything Right Away' bar.
+- 13:11 (show): 13:04: The retargeting / homepage A/B variant: 'The Best Proven Set Of Actions And Resources To Make Starting & Scaling Your Digital Agency Fast And Simple,' an Apply For Enrollment button, and a green 'Over +200 Videos + Over 35 Downloads' footer.
+- 14:50 (show)

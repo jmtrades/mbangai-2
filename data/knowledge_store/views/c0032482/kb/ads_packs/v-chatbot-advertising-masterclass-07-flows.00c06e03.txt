@@ -1,0 +1,224 @@
+Ladies and gentlemen, welcome to Flows.
+I'm about to get jingy with you.
+Alright, take us out.
+So, without getting creepy, let's get back to marketing automation.
+We have the master of all of the marketing automation here in many chats,
+detailed underneath this Flows category.
+Now, why don't you look at this little Flows tab,
+as you can see it has a little folder icon next to it,
+it's like the master of all of your marketing automation
+that's built throughout all this different stuff that you have
+in all these different opportunities
+to get in contact with people contextually.
+All of it can be categorized and organized right here on the flow level.
+So, you can see right away they give you some default categories
+that you can categorize and things and lump them into.
+Anything that is underneath your opt-in messages,
+things that start from growth tools,
+the first messages that get triggered you're going to find right here.
+You're going to see how many people see these things.
+You're also going to have the ability upon clicking these
+right into where you can edit the message by clicking in the top right
+and then going back to your opt-in message keywords here underneath the folder.
+So, look at Flows once again like your master folder.
+You can literally click on the master folder by clicking up here,
+and you can have Flows that are built outside of these subfolders.
+So, this is what I was describing to you when I had said,
+when you build something inside of an opt-in message
+or you build something in response to something buried within a sequence,
+right here is where you'd be able to duplicate it.
+Right here is not where you have the functionality to change what it is connected to.
+There's just the ability to duplicate it.
+You can create like the AB variation.
+You go back into that specific sequence to then add the AB variation condition.
+Also, just have copies of it.
+Just share it to copy it over to another page you have connected
+which you can do right up here by clicking that option.
+Long story short, when you're underneath the Flows category
+and you're building master flows, right,
+which can be built up here by clicking in the top right,
+a master flow can get added into any sequence.
+It can get built in response to any keyword.
+It can add it on to as the attenuated step in a broadcast.
+It can be the first step that comes after a response after a growth tool is true.
+It can be applied to anything within your entire mini chat platform itself
+because a flow is not limited or even built
+for one specific subfolder as you see here.
+It is built to be used in any of these specific subfolders that you see below
+however you see fit or in response to whatever you see fit.
+Now, how do you use a flow?
+Why is it built?
+And then we can look at a few so you guys can get an idea of something I created myself.
+A flow is something that is a series of messages
+that if generalized, for example, by all means
+can be something that can be used in different places more than once.
+There's going to be support messages that can quickly be duplicated
+and then contextualized by changing them a little bit.
+And then that can be the response type to a specific chat field
+as we've described you can use from a growth tool on a landing page.
+It can be something that you'd like to test
+and something that you'd like to use in more than one area
+for me and my 30 day sales challenge, for example day one, two, and three.
+I'm going to use these flows that you're seeing me look at here
+in another chatbot, a completely different chatbot
+where I'm going to be able to take these three days
+and use them in that specific sequence as well.
+And I only want to give them three days of it and then do a B test
+where I sell the other days of the 30 day sales challenge
+rather than just giving off 30 days away for free.
+So see the flow for the first three days matters in this case
+because if I would have built it inside of a sequence only,
+that wouldn't have worked for me because then I would not have
+been able to take the entire flow that is technically a flow
+built within this sequence to anywhere else.
+I would have had to use it there and I would have had to duplicate
+the sequence and then I would have had it been stuck
+in that specific mess.
+So just kind of know what you're doing into and when you're in marketing
+automation the best perspective I can give you is to think bigger
+than what you're building, right?
+Think about how it plays into like the entirety of your system
+and render these out one thing otherwise you could have multiple
+marketing automation sequences firing off at one time and not seeing
+the bigger picture that all of those might crisscross at one time.
+So you got to have a very big picture perspective when you're building
+these things out.
+If I go into detail just on some of the sequences that I've built
+myself just so you guys can get a viewpoint on some of these.
+Maybe I go into those first three days or I just click on one of the
+random ones here that I can find.
+This one has 171 people who have seen it and this specific flow
+takes them over here and it looks like this, right?
+So I say welcome to the sales challenge I give the first name.
+I always make it look like I'm typing that way.
+It's not just like boom, boom, boom.
+I slam the messages otherwise you literally just send them all
+at once.
+I've also been messing around a little bit with the timing and cleaning
+for one of these.
+I like three seconds because I think a bot is supposed to be faster
+than a human.
+I've also been messing around changing and calling it action copy on
+each one of these to increase the conversion rates on things,
+or I do want people to click to.
+I've also given people different response tags.
+So I give them the polarity, right?
+So life is polarity, positive, negative, yes, no, right, wrong, left,
+right, up, down, day, night, positive, negative, you get the idea.
+So your responses can be the same way and based upon the response type
+given you can then have a message that's contextual to what they
+said and then you can motivate them if they have a negative response type.
+So most people, if you consider this, are going to be negative.
+So if you do give a negative response type, you should consider
+that a majority of your marketing automation can be built around handling
+objections that come from negative emotion and fear driven objections.
+And so marketing automation in context when you get them raising their hand
+for what kind of state they're in or what kind of mentality they're in
+or what kind of emotional condition they're in, you literally are
+seeking out the data to find out how these people are and why they are
+the way they are in that specific moment while you're talking to them about a
+marketing message where you're trying to sell them or convert them into a lead
+or greater value to your business or your client's business.
+You want that data because as soon as they reveal themselves to you
+and you're asking questions that give them to reveal themselves to you,
+you're getting that data and then your marketing automation is able to respond
+appropriately and can actually follow up with somebody and have a conversation
+with them and if you're sitting here while building this thinking to yourself
+with those polarities like if I was going through this marketing automation
+like why would I just fucking hate this bot?
+Like what would I say if I just hate this bot?
+It would probably cause privacy of my bad words.
+It would probably like click every no button purposely.
+It's like what would I didn't want to see that would wake me up to the fact
+that I'm just going through a mental cycle that sucks, you know?
+Personally I sent people a photo the other day and one of my automations
+I'll bring them in the picture here.
+It says cut your losses early, let the winners run, and as Charles Darwin.
+So this is actually an image that I used within my automation
+to tell people if they gave up in the 38 sales challenge I said,
+you know, problem if you want to quit or you want to give up, just keep in mind
+that Charles Darwin likes to say and he's proven his evolution theory.
+You know, it gave about biology technically, you know,
+it's favoring you as a cop out to literally just go and sit in a pile
+over the cop out to allow winners win and losers lose.
+So if you're going to lose go ahead and lose early that way the winners can win more.
+We can win faster, you know?
+And then that kind of in the moment like get somebody to really look at their phone
+or look at their device where they're reading that message and saying to themselves like,
+what? So if you can take somebody up like that,
+there's also different images out there like the one with the guy getting a tattoo
+on his back and the guy has a photo of what it was supposed to look like
+and it's like this crazy detailed photo and like the actual tattoo on the back of the guy
+was like a crayon drawing and then he said, you know, you pay for professionals, right?
+So a great element that you'll see me using commonly is the free keyboard input
+and then I'm seeking that data and I'm putting that data in the custom text field
+where I'm later able to use those responses.
+I'm also able to see how many of those responses I'm collecting
+and then I'm able to go in and literally look at that data.
+Check this out, this is how much money on a month-to-month basis
+people are looking to generate on their monthly goals for the people who have responded to this
+and this is all the one I'm going to load up here for you guys.
+But that's really awesome, you can see commonality is 10K just from looking at this data, right?
+You'd be able to deduce that just by quickly glancing, right?
+So now I can see that maybe if I was building out some marketing
+and I've closed 10K deals, maybe I'd talked more about the 10K deals
+than I've closed to people, that way they know that I'm banking 10K deals left and right
+and they know that I can show them how to do it
+and now that I know that that's the common goal,
+well, wouldn't I express that as somebody who wants to bring people into my business
+or learn from my mentoring courses on how to make $10,000 in the digital marketing agency
+in a month from the sales challenge?
+That seems pretty effective if that's a majority's goal, right?
+Unless you can get the perspective here of just that kind of day alone on a free-ranging book
+and then also in addition to that outside of just the marketing,
+I can then go in and press on edit message and I can, in real time,
+just based on, before they even say a positive or negative response,
+consider that, right?
+Some of you guys might change your response to that period as I was just about to.
+I hadn't thought that through a little further than I said.
+Welcome to the 30-ACL's yarn blank.
+Most of the students who take this are looking to generate
+an extra 10K each month in deals, some more thanシmediateamiliar\\\\,
+depending on who you are.
+You know, let's go emoji in there at the end of that and then check that out.
+to the opening message, so they opt in, day one, right there, we hit them and we hit them
+and we hit them with a majority goal, that's two messages deep into the same messaging
+automation.
+So let's also see if our message is now fluctuated in a later date and then I'm going to be able
+to acquire from people expressing their goal after having to express their goals potentially
+for them.
+So maybe we can raise the benchmark, maybe I can also play into the placebo of my students
+and I can say most students come in wanting to generate an extra 100k on a month on a month
+basis.
+So that way the student then comes in with a greater respect than what they do.
+I can then go in right here, I can press on a beat test and I can take this exact message
+duplicated and I can change up that specific message right here to say 100k and I can then
+see what type of responses I get to that message being sent first versus the other message
+being sent first.
+So many try so many different variations that you can do and inside of flows once again
+this specific flow type that you're seeing, you can get an example of how and why on positive
+versus negative you can see how many of my responses are geared towards negative, you can actually
+click on the link below this video and it will give you the entire flow to this specific
+view that you're seeing me look at, here's even going to detail on each specific message
+type and how they connect and why.
+But in detail the best thing that I can say to you about my lessons is real time optimization
+on your flows and on your sequences and on adding on your keywords, going into live chat
+and incorporating all of this together in combination and also going back and looking at the statistics
+of each one of these and making changes, changing call action buttons, adding more quick
+replies, going into the live chat, seeing where your automation was awkward, making
+variations to it, all of that is dictated on the flow level in a pretty organized way.
+So I recommend and I encourage you to go through and kind of audit your own account, your clients
+accounts occasionally by going into these and clicking on each one of these particular categories
+and going through them and seeing if it is up to standard what you're currently looking
+to do and how your mindset is currently trained.
+Keep in mind each day that you gain new experiences, gain new lessons, gain new wisdom, educate
+yourself a little more, you get a greater perspective than what you had the day before we were able
+to make a better decision.
+So I encourage you, use flows to multi-purpose a specific sequence of messages that you've
+created to be used in more than one area.
+Come to the flow section to get an organized viewpoint of all the different options that
+you guys are going to see on the left hand side here with a quick way to edit it and also
+keep in mind that if you are going to be creating flows, it's important to understand
+context, updating them, optimizing them consistently and even more importantly than that, not
+spamming the shit out of the people by spacing everything with the delays and making it look
+like you're typing, very important stuff.

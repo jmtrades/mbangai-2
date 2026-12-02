@@ -1,0 +1,39 @@
+You click on the left hand side in your mini chat section. You go to automation. You're gonna get this little tab of folders that opens up. Start main menu up here.
+
+This should start disabled, and you edit it by clicking edit menu. Now what this is, it's inside of your phone when somebody's messaging you or they're going back and forth with you at any time, including when they start messaging you, you can actually have a little drawer of these options between one and three of these options actually. And I'll I'll show you guys here. When you swipe up, you can see the drawer that's on my screen here is also right here.
+
+And when you click on one of these, it just opens up a link in my case for the three options I have here. One's a lead magnet, the second one's a webinar, and the third one is for a presale page right now for the very program that you are inside of. And so these options, as you can see here, are also displayed for how many times people have clicked on them, and it's great because it's just a little drawer of different places that I wanna lead people to. The different options that you do have, you can send people a message.
+
+You have the ability to have people reply to a specific message. And I'll click on edit here so you guys can see that you can open up a sub menu of different options below that main header option that you've given them the ability to click through and then reply with a message. You can also lead them to a different sequence or can also just trigger a specific sequence to occur based on a keyword automation that you've set up. So long story short, the main menu is very effective.
+
+Soon as you edit it together, just make sure you press save in the top right and then turn it on by pressing the enabled option here, at which point your little drawer of different options that can lead people to different pages, can be very effective. Pro tip, great creative idea for you. Let's say that you're just starting off, you don't have a lot of links yet. You know, don't have a lot of different websites like all these are built by myself, my team, and, there are things that sell.
+
+You know, they're lead generation, or conversion oriented. So we're either getting more information from different people or making money. Right? Now if you don't have three different options, let's say but let's say you have some press or some podcast or some interviews out there, you have a website that just got up.
+
+No. You need to get in the in the search results. Right? Like you need to establish yourself there.
+
+And so chatbots I find are very effective for getting people to click two different links. And so I just like to pack as many different options as I can throughout most of my sequences. We'll go into detail on in one of these next videos. I actually find that I plug different podcast, different interviews, just different times that I've been exposed on a media bay been exposed through media, if you will.
+
+And then I link those options through here. That way people can commonly click to them, and you could see in under two weeks, you know, I've gotten, what, about two hundred people here to click to these three different options. And so that's pretty effective for keeping a consistent amount of traffic to a specific page, which is what gets something to rank, for whatever keywords you might be trying to rank in. If we go down to default reply, this is pretty important to understand.
+
+If somebody says something to your chatbot and your chatbot does not have a response for it, the person's gonna get this message. Now Facebook also tests your account when you submit it in the settings for, right here actually, the discover tab. And so when it's in the discover tab, the reason that I know this is because I got denied initially from my submission of being on this discover tab. And so what I'm saying is underneath your settings for whatever page you have connected, you go to the messenger platform settings, and then you'll see ManyChat's automatically edited some of these settings whenever you add a domain, automatically adds it to your white list here.
+
+You can also add for ninety nine dollars what's called customer matching, which I'm not very familiar with myself, but how I understood it to be is if you have a list of, customer data, you can upload that customer data through this ninety nine dollar customer matching option that Facebook gives you. And so this would be how you upload additional information, and then that additional information can go out and it can find additional people that could be subscribed in or opted in to your mini chat platform just based upon that additional information that you've been able to upload to tell Facebook to go and identify those people to then add them into your platform.
+
+Right here, you also wanna edit that mini chat as your primary receiver. When you're submitting for your Discover setting preferences, it's important to know that you have to have a default reply and you need to have a welcome message. And so your default reply, in my case, you can read it here. It just says, uh-oh.
+
+You said something I didn't have a response for yet. Could you type out what options I can provide you with here to give you the best experience? Then I'll able to go into my live chat options, and I'm I'm able to see, did somebody say, you know, any specific test. So look, Facebook right here literally did a test, and then they got a response, and then it also said that that was deleted.
+
+So you can literally see in real time after I've submitted for that specific, option of, getting my bot on the Discover settings that Facebook had tested out my account and told me that I needed to have this specific default reply set up. So I did. After somebody says, talk to human or they click through to that, it just also asks them to type out what it is that they would like a human to respond with or look at, and then that that's the point of the whole live chat setting is you get the opportunity to see how you can further improve literally by asking people how you can improve. So pretty
+
+effective. You then go down oh, I'm sorry. Let me go back here. You can edit this by clicking edit message in the top.
+
+You can replace it and select a specific flow that you've built. Ding ding ding. This is where flows come in handy once again where you can use them in more than one place, and you can always share the flow, which is what the link is below this video. Gives you the ability to see this map so you can scroll in and out on it and copy the text if you'd like to the tee.
+
+Long story short, ladies and gentlemen. Let's go on down to welcome message. So the welcome message, as soon as somebody clicks into your bot, pooh, this is the first thing that they see. So welcome's them in my case.
+
+Send them over a photo of me at the computer literally where you're seeing me right now, from about this angle up here, actually. And at which point, I then ask them, what can I do for you? And I put their response into a custom field, Meaning, I collect that data and I'm able to use that at a later time if I want to. I'm also able to just get that response.
+
+And then based upon their response, guess what? I can also collect more keywords for what I can do to further my bot's automation capabilities. So when you first start your bot, it's important more than ever to, encourage yourself. Go into the bot.
+
+Go into the live chat. Create open ended messages that ask people questions so you can get as much data as you possibly can to optimize your bot. For the next video, we're gonna go over where we where we, walk through keywords, which are extremely important.

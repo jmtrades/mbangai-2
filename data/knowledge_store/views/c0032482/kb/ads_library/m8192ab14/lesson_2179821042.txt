@@ -1,0 +1,8 @@
+📌 Video Chapters
+👉 [00:00] – What You’re Doing: Installing Evergreen Tags in GTM
+👉 [00:15] – Tag 1: Conversion Linker
+👉 [00:51] – Tag 2: Google Global Site Tag (Google Tag)
+👉 [00:53] – Tag 3: Google Ads Remarketing Tag
+👉 [01:45] – Tip: Label Tags Clearly and Accurately
+👉 [03:34] – Don’t Forget to Click Submit and Publish
+👉 [03:56] – You’re Now Ready to Track and Retarget

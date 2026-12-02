@@ -1,0 +1,104 @@
+All right. So let's say you're working with a client or you have your own business where you're closing people over the phone
+you're doing lead generation and then those people are getting closed offline or
+You know, let's use the example. You're working with restaurants or real estate agents early in service-based business
+Are you freaking?
+your driving them leads and then you know those people go to a website and they make a phone call how are you gonna track back the
+Fact that those people came from an ad and how can you show that there was a certain quantity of ROI?
+It is going to be done through what's called an offline event set ID. So otherwise known as an offline conversion
+So let's use the example as one of my clients
+Got a mark. You know, we've we spent about five hundred and thirty two thousand dollars
+He has a three thousand dollar program
+So we managed to sell seven hundred and fifty six of them
+So that times three thousand, you know, we managed to generate this guy two point two million dollars off of the five hundred thousand that
+Five hundred thirty two thousand that we've been able to spend so a great ROI
+But let's use the example that I wasn't able to attribute that back to these purchases coming from the ads
+You know, that would be a bad day because you know, I probably wouldn't have had the client this long or been able to spend that much
+But thankfully in our reporting
+Because people aren't purchasing online. They're purchasing from somebody over the phone who's typically taking a credit card
+How can we successfully track back that purchase did these campaigns?
+So what you do?
+And like I said, this works even if you're running an e-commerce store and you're only reliant upon your pixel tracking your purchases
+It is safe to say that setting up offline conversions
+even if people are only buying online is a smart idea simply because
+Our offline conversions ensure that all conversions that happened are reported back
+Nowadays with the quantity of people using pixel blockers and blockers, you know, whatever you want to call it cookie blockers
+That is inhibiting you from seeing every purchase that happens even if people are buying online and you're tracking through a pixel
+So setting up an offline conversion is very important
+Long story short you go up here to your ads manager
+You click on this measure and report tab and you have this tab called offline events
+Now when you click through to this if you haven't ever set up an offline conversion before they'll just be nothing here
+All you have to do is just press on this blue button over you
+This is add new data source
+It's going to drop down three options the Facebook pixel and offline events set or the app events
+You're going to click on offline events set now. Once you do this. You're going to name it in this case
+I'm going to name it
+Test offline you can describe it a particular way. So let's use the example that people are buying a product
+And there's a drop sale as well or an upsell
+You can also separate out your offline events
+So that each individual product that's potentially sold has its own offline events set to track it
+It kind of be like setting up your custom conversions for online tracking you attract each individual funnels
+Step each individual funnels conversion points. You wouldn't necessarily just lump them all under one custom conversion
+So it's the same thing through offline conversion text for how you want to think of it. So let's use the example. This is
+test
+Test offline product one, you know, I describe it that it's this particular product and cost this much
+Once I press create you're going to assign it to a specific ad account and just make sure you have that auto tracking option
+enabled just best practices
+Once you press next it's going to say everything's good
+You're then going to need to assign it to the people who need to have access to this report
+Right here as if you were setting something up in your business manager
+So just make sure that you select the users that you want to have access to it
+Make sure that you select the manage offline events set and just click that switch
+It turns everything else on automatically and press assign now you're officially done and it's going to take you to this screen here now
+Here you can do a few things
+I personally like to automate this
+But if you're going to catch up all the people who have already bought you're going to need to do a manual process really quick
+And in the instance that you're your client or your own business
+Let's say they have sales people who are closing over the phone
+Let's use the example that those sales people are doing a bad job at
+updating a CRM like active campaign or infusion soft or hub spot or sales force or whatever
+CRM that you guys are using it could even be pipe drive or close dot com as examples
+There just needs to be a CRM that is being updated as the closers are
+Closing people they just need to simply go in there and have the discipline and mark that they close to the sale
+If that is happening you're going to be able to automate your offline conversion reporting
+Just by going into Zapier you can use if this then that like any kind of tool like Zapier works fine
+Let's use an example using active campaign. So when a specific tag is
+added of
+They purchased as an example this specific product you can then send that data
+To the offline conversion event that you've set up. So in real time as buyers are buying
+You have that data going from a CRM back over to Facebook
+So you can see as an example even if you're selling products online
+All those people who are buying that aren't being tracked by your pixel
+You still get their data because they filled out the payment form and that data in most instances goes to your CRM
+You can take that data from your CRM send it back to Facebook through the offline conversions events
+And you'd be pleasantly surprised in most instances that you're going to see far more buyers
+Get reported back from your offline conversion campaigns or your your tracking that is in comparison
+Just simply the pixel-based tracking of what a purchase is or what a lead comes in things like that
+So this is substantial is huge to be able to automate but in the instance that you're not able to automate it
+Or in the instance that you need you have a whole backlog of people who have historically purchased and you're wondering after watching this
+You know
+Hey, can I take all the buyers who have ever bought and can I upload them to this and see if they get attributed back to a campaign?
+Absolutely you can so you press on this offline
+Upload offline events and you're just gonna upload a CSV file right here in this in this right-hand button here Facebook gives you the ability to download an
+Example CSV files you can see all the different fields that they'd like you to have
+The best fields that I would encourage you to make sure are in there if available are things like when the person purchased
+So the date and the time that they purchased are a big variable in the accuracy of your offline conversion reporting
+In addition to that if you can pass back the value meaning how much the person was actually worth when they bought
+That is also going to be huge for you being able to
+It's a typical physical cast
+Uh-huh that purchasing data
+Jumping into a CSV document and then upload it right here
+This is gonna process gonna successfully
+Successfully any of those people were attributed to what different campaigns right into your ads dashboard or inside of your reporting tab
+So this is a huge variable
+For catching up to data and then once you've caught it up
+Just make sure you go into tools like Zapier, and you just simply simply you're gonna
+be able to use the option to
+To pass that data over to the offline conversion ad set or the offline conversion tracking that you have set up so in real time
+It's happening and so it's all needed. So anyway long story short. I would encourage you in either scenario whether you're closing people
+Of the phone that's definitely what it's best for whether you're sending traffic to a physical location
+You're wondering hey these people end up ever buying those two are great scenarios for an offline
+Event tracking is gonna be best for sure and as I described you made or something's online
+You're for sure gonna want to do this just take the time to get it set up and try to be pleasantly surprised
+When you end up finding out the offline conversion reports for our higher ROI
+Far more purchases than just tracking the pixel based optimization just be by that blockers nowadays
+Anyway, I hope this helps. I'll see you guys in the next video

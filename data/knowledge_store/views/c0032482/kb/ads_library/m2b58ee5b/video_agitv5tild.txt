@@ -1,0 +1,89 @@
+What's going on, everybody? So in this video, we're going to cover one of my favorite scaling strategies. It's called the Bully Method. This is created by a guy named Tim Bird.
+
+One of my buddies, Tim, actually spoke to two thousand and eighteen Internet earners summit. For anybody who's bought the DSP or you have access to it, if you go to my library, you likely have access to the two thousand and eighteen Internet earner simit footage where Tim actually covers this strategy and a few other things that he encourages advertisers to do. I'm a big fan of Tim. I'd encourage you to go check his stuff out.
+
+Like I said, there's a great video. Right, and is very coarse already. And of course, he has zoned community as well called ad leaks, which is very great to participate in as an advertiser is a lot of high level people in there. I'm a contributor and I answer questions there, too.
+
+So long story short. This strategy was originally began by a guy named Tim Bird, which I would explain to guys now. So it's called the bully method. This is a very aggressive scaling strategy.
+
+Now, the duffing got to keep your eye on and I mean, explain it to you guys. And then after I explain it thoroughly, I'll go back and I'll kind of cover some of the nuances to make sure that you're operating on best practices whenever you run. This can be a little intimidating in the first couple times you're attempting to leverage it. So the logic of the bully method is that you are gonna outbid the other competitors that are targeting the same audience that you're attempting to target and convert.
+
+The way you do that is to a manual bid called a bid cap. So most campaigns, if you click on conversions, whether you're running campaign budget optimization or ad set level budget optimization, the standard campaign bid strategy is optimized for lowest cost, which is simply an automated way to go out and let Facebook optimize for finding customers at the lowest possible cost that they can. So let's say you're optimizing your campaign for purchases. Facebook algorithm is built to go find the people who are most probably would convert first, get your ads in front of them and attempt to get you some results right away.
+
+Now, if you're running on lowest cost and all your competitors targeting those people are also running on lowest cost. Facebook has to find a way ethically to allow everybody to be able to get in front of those people who you and your competitors are attempting to target. Now, if you do a campaign optimized for a manual bid with a bid cap and it's a very high bid cap, what you'll find is that you'll be like first in line, you get cut sees when you're attempting to target audiences that other people are also attempting to target. So if everybody else is optimized for lowest cost, that means that they're trying to spend liste to acquire the customers.
+
+If you come in and you say you're willing to spend up to five hundred dollars or two hundred and fifty dollars to acquire a customer, that is very likely to be a higher bid than what other people who have manual bids might be bidding at that exact moment, or that the lowest, the lowest cost automated bids are coming in at. So when I say you get cut CS, that means that your ads are going to be served at the top of the news feed. Your ads are gonna be the first thing that people see when they get onto the platforms. So this significantly increases your your chances of actually getting the best possible customers to convert.
+
+The way you calculate your bid cap is usually just a simple answer to a question. What are you willing to spend to acquire customer like what is the absolute max? So let's say you have a thousand our product. You want to take home at least a 50 percent margin and it's a digital product.
+
+So you might be willing to spend up to five hundred dollars to acquire customers. So that be what your bid cap is for other people out there. You might be willing to invest up to one hundred dollars. So that would be your bid cap.
+
+So once you have your bid cap, just take out your calculator and multiply that number times 10. So let's use the example. I can have a 500 or bid cap that times 10, it comes out to 5000. So 5000 is going to be my daily budget.
+
+So just kind of reiterate that in a simple way. Your bid cap that you are going to optimize this campaign for is going to be the max amount that you're willing to invest to acquire customer case that your bid cap the way you optimize the campaign itself for a bid cap. Once again, it doesn't matter if you're doing a CBO campaign or if you're doing an ad budget optimization. I'd encourage you to test both to see which one is going to work better.
+
+You're going to set the campaign bid strategy, which is underneath other options to bid cap. You're going to optimize that on ads at level that have come up in a second. If you're wondering where it is now, whatever your bid caps going to be, just remember, that's the highest that you're willing to spend to acquire customer. You got to multiply that number times 10.
+
+OK. Now, once you do that, that's going to be your daily budget. So as an example, my daily budget, if I have a 500 RBD cap times, 10 would be five thousand dollars a day. The reason we do that is so Facebook feels that they have enough room to acquire enough customers.
+
+Let's say that there's hundreds of people that Facebook is willing to put you in front of that have the highest probability convert. They want you to be able to convert at least 10 a day. That's a really good ratio if you try to do a lower daily budget like, let's say, only five times as much as your daily. Big cap is set, too.
+
+You're just going to get outbid by the people who are doing 10 times as much or 15 times as much. The strategy grows through time as the more people targeting the same people become aware of how other people are bidding. So anyway, long story short, once you have your bids set and you have your daily budgets set, just make sure you go down to the ad set level and you actually optimize your your bid to be at that level. In this case, the bid control, as I described, is five hundred dollars.
+
+So I'm going to set that here on optimizing for a standard event because remember, standard events usually work far better than any kind of custom conversion simply because other competitors, other advertisers are able to also use standard events. There's far more data associated with standard events. Now, the bully method. I want you to remember, is going to get you in front of the audience that you're targeting at a much higher rate than the other people who are likely targeting the same people.
+
+So you're gonna get in front of the best possible people. It's going to spend money quite rapidly. So you want to keep your eye on it. Now, I still like to run the seventy two hour test.
+
+So when you run this, the reason it can be a little intimidating, you might spend hundreds of dollars in an hour and you might not see any conversions. You might think, oh man, is room our line to cut it off. You need to be aware of just analytic updates and refreshes so it doesn't happen in real time in most instances. It's usually on an every hour, every couple hour basis, depending on how much money you've historically spent and what priority level.
+
+Your ad account is getting refreshed on a server, the server to at account level, which we don't know. We don't know the timeframe of this. Remember, allow it to spend for at least two to three days. I usually run seventy two hour test minimum.
+
+So in this case, I have a five minute hour bid cap. I have a five thousand dollar daily budget because that's 10 times as much as my bid cap. Facebook is going to prioritize me as an advertiser getting in front of the people that I'm targeting, which is going to increase my probability significantly that I'm going to get those top tier customers and that they're going to convert. I'm not going to shut it off.
+
+I'm going to wait at least 72 hours. I may run it as a test. If you're doing this for your own businesses, if you're doing this for a client, just make sure you set proper expectations that if this is a loser, it's going to be a higher spend loser. And you got to be okay with that.
+
+If it if it wins, it's going to win big. It's going to acquire customers, in most instances far below what your actual bid cap is set to for the people who have lower ticket products. I would disclose to you that it's important for you to understand, like a little nuance here of if you're, let's say, selling a product that's one hundred dollars a day and you're willing to spend fifty dollars in a bid cap. And you might think that that's a lot of money in a bid.
+
+So therefore, if you have that 50 dollars, that's your bid cap that you're going to work with. And you multiply that times 10. You're only going to have a five hundred dollar a day budget. You know, you might just depending on what level your ad is in advertising, that may be a lot of money to you still.
+
+And I want you to understand that if you don't see any reach on these campaigns, it's because your bid is too low. Okay. So you want to usually in most instances prior to just going in and running the bully method, you'd you'd run your campaigns on his lowest cost campaign bid strategy first. That way you can see what is Facebook actually going to get you customers for, like what's the range of those products?
+
+And you find the range. It's just your cost per action, your cost per acquiring customer, that number, whatever that is. That is a great indicator of how much you're going to be able to acquire customers for. So if you do a bid that is far above whatever you are most likely to acquire customers for, you're still going to get great reach.
+
+And it doesn't necessarily mean that it's going to acquire customers all the way up to that bid. It's still likely to acquire customers for far cheaper because you saw from the lowest cost. This is what Facebook is likely going to get if I do it automated. If I bid far above that, it's still going to likely acquire customers in that same range of the lowest cost.
+
+But it's also going to give me room to outbid everybody else who's targeting those same people. So it's it's better to do a manual bid. That's why the bully method works so well. It's a quite aggressive ad strategy.
+
+However, once again, if you bid too low. Right. If you don't see what Facebook is going to acquire customers for and then all of a sudden you bid below that. Your campaigns are going to see any reach because there's no there's no customers to acquire below whatever your bid might be set to if you go into low.
+
+So prior to doing the bullying method, I'd really encourage you optimize your campaigns for lowest cost. First, see what range you're going to be able to acquire customers for. And that makes you place your bid above that. That's very important for you to understand.
+
+If you place your bid below what Facebook is going to be able to find customers for, you're not going to be able to get any reach. You're gonna be confused. You know, your daily spend is going to get spent and you're going to be left just kind of wondering what's happening. But once again, if you run a campaign.
+
+For lowest cost. Just make sure you bid far above that and understand that you're still gonna be able to acquire customers at lower price range, even if you have a higher bids. You can still be comfortable with bidding higher. So, anyway, long story short, let's just go over a few other nuances here.
+
+Let's say you want to scale the bully method. OK. How do you do that? Let's say you ran the 72 hour test.
+
+You have a five and a half hour bid cap. You have a 5000 our daily campaign. You're still seeing consistent customers come in every day. You're you're satisfied with whatever the cost per customer is and you're ready to scale up the campaign.
+
+What do you scale? Do you scale the daily budget? You scale the bid. First, as long as your reach is consistent, I would encourage you to scale the daily budget first.
+
+Now, because you already have it set at a multiplier of times 10. I would go back to your calculator and I would scale based on an additional number above 10. So let's use the example that I have a five minute our bid cap that times ten is five thousand dollars. That's what my daily budget has been set to.
+
+Well, what's five hundred dollars times twelve. Six thousand dollars. So in order to scale, I was going to give Facebook a little more room by adding an extra thousand dollars in there. So now I have my bid, my bid cap times 12.
+
+That's what my daily budget is set to. That's the proper way to scale. As long as you're still seeing consistent reach, as long as you're still seeing a consistency of acquiring customers, as long as you're still seeing all the KPI that you want to see, then you can scale the campaign by increasing the daily budgets. Now, in the instance that you start to see less reach and your costs per actions are getting higher.
+
+It's a very important indicator for you to increase the bid cap a little bit because once again, the threshold of what you're able to acquire customers for, if you milk that dry and Facebook officially has to spend a little more money in order to acquire the next level of customers that you're going to have access to. You've got to monitor those stats of when it's time to increase the bid based on your reach being throttled and your cost per action going up in case those are both key indicators of rather than scaling the daily budget. It's time to scale the bid cap itself. So both of these I would encourage you to do manually at first.
+
+Then you can add some automated rules to this. Tim also teaches a strategy called the surf method, which would enable you to go in multiple times a day because this is going to spend money quite aggressively if you get the bid to daily budget ratio set properly and you potentially could be acquiring customers so fast in real time for such a great CPA that you might want to increase it a few times throughout a day. And that's what the surf method is. And long story short, you can automate this.
+
+This little scaling ratio based on certain statistics gets a little more advanced for the beginners out there. Just stick to the manual process of monitoring those two KPI, as is my reach, continuing to stay the same. And my CPA is continuing to stay the same right in the threshold I want to see. I'm going to increase the daily budget.
+
+If I'm times 10 right now and I go times twelve times 12, I make good times fifteen. You see, if my reach starts getting throttled and my CPA starts going up, then in that case I'm going to increase my daily bid. And yes, if I increase my daily bid, that means I still need to increase my daily budget to at least keep that threshold. Times 10.
+
+So if I have to go from five hundred to six hundred dollars in my bid cap, that means I have to go from 5000 to 6000 dollars a day in my daily budget. Long story short, just monitor those two KPI of reach and CPA. That's going to enable you to know which one you need to scale. Otherwise, you can leave your bid the same.
+
+As long as that region CPA remain the same as well as it is and quite aggressive for an ad strategy when it comes to scaling works really well. I'd love to see you guys results with this. Be sure thing, Tim Bird for the strategy. He originated it into the space and I'll I'll see you guys in the next few.
+
+We're gonna go over some more scaling strategies.

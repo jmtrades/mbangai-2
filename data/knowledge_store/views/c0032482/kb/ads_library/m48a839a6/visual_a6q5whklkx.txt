@@ -1,0 +1,19 @@
+Lesson: Ad Details: Instant Page
+Category: funnels_pages
+Duration: 0.73 minutes
+
+Summary
+Ad Details: Instant Page (TikTok Playbook, 0.73 min). In TikTok Ads Manager (Money Group account) he switches Destination page from Website to TikTok Instant Page and walks Create vs From library, plus the instant-page template picker.
+
+On screen
+- 00:00: Destination page toggle, TikTok Instant Page selected (pink outline). Instant page: + Create / + From library. Call to action: Dynamic (selected) — 'Automatically show different call to action text to different users to maximize performance' — vs Standard. Disclaimer toggle off. Checked: confirm rights to use the music commercially. Unchecked: allow the ad and campaign metrics in the TikTok For Business Creative Center. Tracking (Optional): Use TikTok Pixel, 'Money Group - Main Pixel', plus a Third party Impression Tracking URL field. Right-hand preview and Ads List (Total x 1) show a Gabe Saga clip captioned 'Let's get that AdTok ROAS' / 'Let's get those AdTok WINS!' with #tiktok and Promotional Music.
+- 00:20: From-library grid. Template tiles labeled Sale products & service, Brand story, Introduction & Brand pitch (an 'Agent Bone' / Zombie toy example), and Multi-Destination (a 'TE WIKI O TE REO MAORI 20 21' page with TikTok and other social links). Mobile view of a starter page: 'Create an Instant Page to get instant experience, produce the best influence of branding publicity!' then a pink 'Activate Interactivity.' block with Get started and a teal Learn more. Confirm button bottom-right. Helper copy: 'Customize an instant page to provide a better experience for your target audience.'
+
+Visual-only (not in the spoken transcript)
+- Dynamic CTA is a distinct radio vs Standard, with 'View selected text'. Music-rights and Creative Center disclosure are separate checkboxes.
+- Library template names (Sale products & service, Brand story, Introduction & Brand pitch, Multi-Destination) and the 'Activate Interactivity' starter layout are on-screen only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:30 (show)

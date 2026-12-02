@@ -1,0 +1,85 @@
+Mark Colvin, ladies and gentlemen, welcome to the application funnel, we're about to go into deep detail together on how you can collect information and finesse that information the right way and you can collect a lot of it just by kind of scattering when and how you're collecting it. So in an application funnel, it's typically about three steps. You have a reverse squeeze page or a squeeze page to start. Now, allow me to show you from the beginning what you're going to do here just by creating it with you guys.
+
+You then are going to take them or. So it's like reverse squeeze page squeeze page on that reverse squeeze page squeeze. And you're going to collect an email first. And then when they press the button to opt in, you're then going to open a pop up or click pop is what it's called, and click funnels on that page, at which point you're going to collect maybe a first name.
+
+Now after you've got that information on the Click Pop or the pop up, when they press that button, Datin submits the page, which takes them over to page number two, which is going to be the application itself. Now, the application now doesn't require what information you've collected on that first squeeze page step. And then when they've pressed the button and it's still in this on the same page, open up the click pop or the once again, the pop up there. You've got two pieces of information now.
+
+You forwarded them over to page number two, which is the application page itself, know on the application page. Simply put, you're just collecting more information on top of whatever two things you've collected from the first page. If whatever you desire, I mean, it could be obviously Strategy Session data, consultation data. I've had people qualify for events.
+
+I'm also protip there's also a software you guys can use. It is called type form. And so if we actually go and look at my funnel for the Internet earner's summit, I refuse to have shady people come to my events. I make sure that a qualified people so I have people for an application, they desire to come to these events.
+
+And so they've gone into too much detail on this. Simply put, if they go and they click on any button, if they wished at the time that you could get a ticket to this event, which we have events two times a year for the Internet donor summit here in Beverly Hills, it affords them over this thing called a type forum, not my type form account. So we put that go through and they answer questions based on their answers to these questions are based on if they're going to be able to come or not. And based on if they're able to see the next questions available.
+
+So all of this stuff can be filled out on the back. And it's like a smart form, if you will. So ideally type form for that as it gives you additional options in your application. If you know, if you want a little protip for digital marketing, they'll have a specific video on the DSP also going over type forms.
+
+Long story short, to change the name of the fall step, this is this is the step number one, which which are your squeeze page guys or is your reverse squeeze page. You do an either or here. I personally do videos I to do the reverse series pages. What you're doing here inside of the application funnel once again, diaphanous a little bit more data out of these people because in an application it typically requires them to answer and give more, more data.
+
+Now when you have to give more data, you typically get lower conversions. So in order to increase the conversion probability that you are getting. That's why we're going to use the Finniss. So let's just go pick one of the simple opt ins underneath the email type here.
+
+You can use my classic that I like to use. Now, when we have the button here, it's important that when we click on the button specifically while we're editing the page, that we set that button on the first set of data that we capture after we've made sure that our integrations are set up. So we go to settings, we've got to integrations. So we never forget our step.
+
+Make sure that are green. Shaggy's selected, OK? So select whatever Infusionsoft for me, maybe for you guys it's male Giambra action networks or get response or whatever. And then once you guys have that green check, you're good to go.
+
+Now you have the ability to click that information. I would like to add the icons on my pages as I've seen them increase our conversion rates. We're collecting emails now. You can see right here, you see where it says submits the page.
+
+We don't want that. What we want is we want to go in and click the settings. We want to set the action to open up the pop up. OK.
+
+Now the pop up can be accessed up in the settings bar here. You can go to show pop up, at which point we need to build something. So we're going to add a column. We're going to go ahead, add a headline into this.
+
+Let's add a little sub headline. And after we've added that sub headline, once again, I highly encourage you to go into funnel scripts to be able to create some great copy for this, pop over to phone scripts dot com. I would go down to my headline section and I would I would use a killer headline script for this. I believe that would be the best option for this after I've got my script questions answered.
+
+I'm looking to acquire another piece of data here. So to the person who is who is on the squeeze page, what it looks like is that Dave now selected to opt in for whatever it is that I have displayed. And after they've pressed on the button, hahaha, I have a pop up that shows up instead of just taking me over to the next page that is required of them. So I'm, I'm getting more data once he enters and my intention on this application form then when reducing the friction on the application itself, that that does have a lot of.
+
+Questions on it. That is going to increase my conversion rate. Very simple. Now, after I've got all my button settings properly set up for whatever it is that I'm building here and whatever intention I desire, I want to make sure that this this button type.
+
+So and need the settings is set as the action to submit the page. We can also use the go to go to step in the next funnel if you are taking somebody outside of the funnel. Maybe you do want to take them over, just like I recommended to a type form right here you can use to go to you are all and then you type in the type form you are. However, if you just want to submit the page you could do that could reduce the padding here on this.
+
+Make sure that you guys change up. If you die who first text copy was can keep it simple so we can keep it moving. Now after you have this edited, it's to your liking. Let's see what we did one more time.
+
+So we've got our opt in here. A reverse squeeze page would be one with a video on it. This would technically just be a squeeze page. So once you reverse squeeze page writing a video squeeze page, we're just keeping it simple based upon the fact they've given us their email and they've also clicked on the button.
+
+The pop up then shows up instead of just taking them over the next page. Now, we've collected two pieces of information at which point we need to take ourselves and this customer over to another page. So with this other page that's come in, we are going to aunts ask some more questions on step number two. And then after step number two, after the application itself, you take them over to a thank you page once again.
+
+Protip using using type forms, you do have the ability to take them over to another. You are l so if you are using type forms, you would technically not have a step number two, but you would have a step number three for what we're gonna cover in this training, which would be the thank you page. That comes after the application. So anyway, on this specific page for using click volunteer application, we're going to need this application page.
+
+Same thing for a path here. Now, I would also encourage you guys, we're building out an application to have a video for it. Find this to be much more effective, especially if you follow this layout that we're going to utilize where we can invert some of these classic pages. I like this style here, especially for an application form.
+
+However, we're going to kind of change up how to laid out. But I do like it as a template, and I'm sure you. So if you select whatever template that you'd like that fits your needs for however you want to ask your questions and depending on how much data you're going to you're gonna ask for is going to depend on if you're going to use this kind of form, if you're going to use another kind of form. So instead of this section here, I'm gonna wipe out this little column and I'm going to add right in between a little headline.
+
+And I'm an add in more section of text as well. Nice. So let's duplicate this. Bring it down.
+
+And I'm going to add in now some input forms here, and I'm actually going to bring them in with another column underneath this. And the reason I say that is because I want to be able to reduce the padding on the column that the input is gonna go into for the input forms, you guys. Now, let's say that I'm asking a question like whatever I need, this data I need, you know, let's say I want that, not three answers to questions. Number one, I would use a survey form.
+
+I wouldn't use an application that would you guys get a little more modern. However, if you do stick with an application, this might be for consulting clients. Might be for a health care client. This might be for somebody who's filing for a mastermind.
+
+And maybe you only need four key answers. Keep in mind your input form. You can change what you want in the input form by typing in and the place holder text so you can edit it that way. However, once again, just another tip.
+
+You can also add above that a little bit of text that can be a sub headline text left center and maybe they'll give you some more context. So I like to take everything and center it to the to the left here. That way we can get to do some of this. Everything structured the right way.
+
+From my reduce the padding so I don't have the ability just to check this out, guess if I'm taking my text, I'm gonna reduce this a little bit. And I'm also going to bring it to a center point. That way, it does have everything aligned on the page. Boom.
+
+Add in a little bit of sub headline text read below this, too. So now we have a nice application form that we can go ahead and either type in some sub headline text for it, or we can go ahead and use a survey right here if we'd like. If you also wanna use that as an application, you can use the survey element. Keep in mind, maybe watch the survey video.
+
+Sometimes it does and does not work, but you can get around that by still having survey questions on the application form. Going through a few different steps. First, make sure that you guys have your button to submit the page and make sure that you have it said to that. No customer questions, depending on what kind of database that you're using, are also going to require you to send in what's called custom values.
+
+So in infusions of, for example, depending upon the answer that I'm acquiring here, I'd also have to go set a custom value inside Infusionsoft. That way, when I'm when I'm in this form here, as I'm editing the settings, the input type would be a custom type. And the custom type that you would type in right here would be the name of whatever you name, the custom type, which would be either the answer to your question, maybe to keep it simple or whatever it is required inside of your database could just be a simple number in some databases. Simplify their custom values by using numbers to transmit the data in the browser.
+
+You are allowed to simplify the URL that way it's not as long. Make sure you guys require these things if and if it's an application page or obviously for for your needs, you leave it how you'd like and then an application page. Simply put, if you have a video at the top, you can also send these things could be very effective, especially when you've already acquired two pieces of information prior to sending them here. I wouldn't recommend more than five different questions.
+
+And Max, I wouldn't go I'd go as low as two to three. But these are all limited by your creative limitations itself or how you think of the page on an essay. I want to leave you in the dark by not giving you some some creativity. But I was and I want to give you too much insight because I might just psychologically bind you in only thinking that those that that's the potential.
+
+So I want you to become more aware of the ideas you do need. A third step, two thirds W. Thank you, Page. And so this can come from the different thank you page types that are out there.
+
+But you thank you page for this one. I would use a wall so I would use an offer wall where you would use one of the templates underneath the email opt ins which has the three steps and then you would change those three steps or just the saved offer wall template that you've already built that where you don't have to recreate one here. However, further for the purpose of the training, once again, I want to give you guys the perspective of how easy it is and how fast it is to create these things. So I would select the template of the three step.
+
+Thank you page that I desire, at which point I would go in and I would turn this into an offer wall to thank you page after wall where I'm saying thank you. We've got your application. We're gonna go through it and then we'll reach out to you or take action X, Y, Z that relates to whatever the applications intention was. In the meantime, be sure to check out the opportunities below that relate to more education, more information or more support around whatever you smeared in application on.
+
+At this point, you could just like you tell Russell, do a few different trainings and just like you'll see in a few different offer was my home pages. This is literally just saying product one product you broke through the name of it or the actions or the gains or the benefits or what people can avoid as far as pain right here in these little sub headline techs can also use little icons here. Just just duplicate this image if you'd like, and you can drag right down below it. Same thing is duplicated again.
+
+He's going to be product thumbnails. If you're pleasing different products here for people, maybe you're doing a supplement store and they just bought one product. You submit an application to be on the waiting list of a certain supplement. Now you're giving them three different supplement types, blow recommendations.
+
+Maybe this is a doctor who you just had an application submitted for that you're doing an application campaign for, you know, and you're trying to generate leads. Now, on this page, you can do three different blogs, the person three videos on Facebook or three different social media accounts that they can go on follow for the for the person or for yourself. Three different lead magnets. You get the idea so limited by creative potential, but very easy to duplicate this and then bring it here and then duplicated over two more times.
+
+Miss, you save the page, makes you change all the editing as far as MCO have tracking set up. Get your standard events in there from Facebook is from Magoon from Google Analytics is WALGA to go goal conversion tracking set up application page is a very effective protip once again. Can you type forms if you wanna have a little more logic and conditioning which which is like if they're logic behind your forms, like if they answer it this way then let them see this question or don't let them see these, these questions from there and end questionnaire at that point. And you can also collect payment information to type form in a pretty easy way, but it's very fluid.
+
+So without any further ado, ladies, dumb as the end of the application form video as far as how to create that specific funnel type, we're now going to go into the ask campaign funnel, which I think is going to like press the button. If you guys are ready for the training, let's do the same.

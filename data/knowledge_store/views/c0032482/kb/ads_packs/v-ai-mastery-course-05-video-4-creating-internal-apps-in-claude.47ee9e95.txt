@@ -1,0 +1,86 @@
+I love doing with Claude, outside of creating Claude projects, of course, is creating Claude
+artifacts.
+Now, this is something most people do not even know exists within Claude, but essentially
+what you can do is you can create little mini apps within Claude, and this will become
+more important later as I explain some theories that I have around creating tools.
+But what you can do is you can make micro apps or applications or tools within Claude.
+So, what we're going to do is I'm going to take the prompt that we had prior, which was
+Jeremy's ad appliance script, and I'm going to turn that into a mini app that what we
+can do is paste copy into that Berm within Claude, and it will give us a score if it's
+compliant or not based on Jeremy's outline.
+So, let's get started here.
+So, we're to go inside of Claude, and I'm not in the Claude project, mind you.
+Okay.
+So, this is just regular Claude.
+It's not a Claude project.
+So, what we're going to do is I'm just going to find that those documents that I have from
+chat GPT, so I'm just going to copy this, and then we'll go back to Claude.
+So, first I want to say I want to create a Claude artifact that will allow me to enter
+some copy, and before I actually can get a card artifact that is a web app that will allow
+me to answer some copy and it will grade it and also improve it based on the below constraints
+from Jeremy Haines.
+So, Jeremy outlines the steps for a compliant ad, and we want to use that to make to analyze
+artifact, and then I'm going to say here is the details for our compliance.
+Alright, so essentially what I'm doing here is at the top, I'm just saying I want to create
+a web app that's an artifact.
+So, remember, an artifact is a web app that lives within Claude.
+So, it's not necessarily something that you can put your domain on or something that you
+can sell.
+You can't share it, so you can largeDownload if you create an artifact, you can share it, but what
+it's doing, it's creating the code within here, so you can see it's like writing all this codegerald
+and we don't actually need to do anything with this code, and the moment it's going to turn
+this code into a real web application.
+So, you can see here that I have, it says add compliance checker, and I can enter the copy
+here.
+Now, let's just find some really non-compliant copy, and I'm just going to open up another
+▒ here, so I'm going to say can you write some copy that wouldn't be considered compliant
+based off of this outline.
+I have captured UT just quickly writing for us while we're doing this, so I'm going to
+let it write, and then I'll be right back.
+Alright, so we wrote some pretty non-compliant examples.
+I need to make $10,000 in just a few days, that's pretty non-compliant.
+So I think we're good here, so I'm going to copy this, I'm going to put it inside of our
+new artifact that I created, and I'm going to click on paste here, and then I'm going
+to click on analyze for compliance and see what happens.
+So nothing happens just yet, so maybe we need to ask it, so this is kind of fun because it's
+like you're interacting with it, and I want to show you some other cool AI tools later
+where you can actually build your own AI apps outside of cloud.
+But I think for this experience, it's rather, let's just continue on here.
+So I would say when I click on analyze compliance, nothing happens.
+I want huge that button is clicked, it should take the text and analyze it for compliance,
+and let's just say analyze it for compliance.
+And then it's going to figure out why it didn't work, so let's see here.
+So it's going to take itslehem, do whatever it needs to do to figure it out.
+But this is just an interesting way, so you can take like spreadsheets for example, or
+something that you don't necessarily have an interface for, you can literally interact
+with it inside of cloud, which I think is® really, really powerful, in a sense that you
+can build a mini app that does one thing really well, and then actually use AI to communicate.
+So let's try this one more time, I'm going to enter this, and then we will, actually let's
+go back here because it didn't actually copy this, so let's just copy this whole thing.
+Okay, perfect, so let's just exit and we'll put analyze it for compliance.
+Alright, so when I click on it, you see here that the results are here, so analysis results
+score 20%, it passed only one of five checks, so it's checking to see if it is, you know,
+compliant.
+And this is going to be like a cool little tool that you have internally that you run your
+ad copy through and it, it really will tell you what you need to change, right?
+So avoid specific time combinations, focus on value or results out of the specific time
+frame, train marks, avoid using trademark platform names, like social media platform, avoid using
+passive income, so it didn't say that, avoid high boards and unrealistic promises, use
+more measured language, include appropriate disclaimers, add disclaimers for any claims
+or results mentioned, right?
+So this is pretty cool, right? pursuant to exactly what you need to change, again, this
+is just an internal tool.
+Now you can create all the different types ofife artifacts or all different aspects of
+your business.
+Again, it's not something that you can sell or you can essentially put your own domain
+on, but you can utilize these tools internally and then interact with these artifacts.
+So you can share them as well though.
+So if you click on publish and I click publish and copy link, I now have this artifact that
+I can share around.
+So if I enter this link and I go to my artifact, you'll see that my artifact is here and if
+I were to enter our non-compliant copy example into here, boom, it's going to analyze it.
+So this is a really cool way that you can utilize COD that most people do not know is
+possible.
+Now, like I said, I will show you another way that you can create your own mini micro apps
+outside of COD, but we got to talk about some of the things first.
+So until then, follow me to the next video.

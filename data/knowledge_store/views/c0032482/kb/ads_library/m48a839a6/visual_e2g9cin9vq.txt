@@ -1,0 +1,24 @@
+Lesson: Automated Rule
+Category: ads_manager
+Duration: 1.3 minutes
+
+Summary
+Automated rules: e.g. lower weekend budgets when weekend ROAS is worse, or notify when a cost-cap campaign blows through spend. Work smarter so you are not watching the account every hour.
+
+On screen
+- Campaign list (same five campaigns as earlier filter lesson) with the Automated rules menu available.
+- Automated rule setup panel. Top cards: Create custom rule (selected), Schedule delivery, Unlock potential. Apply rule to All active Campaign(s). Blue note: pick a specific campaign/ad group/ad in the list to scope the rule; rules are not supported for Reach & Frequency or iOS 14 dedicated campaigns. Condition builder: If Total cost / Of each object / Today / Is greater than / 0.00 USD, with + Add condition. Yellow warning that 'Today' data may be less predictable. Then action = Notify me. Run schedule: every 30 minutes, daily, or at specific times. Complete.
+
+What good looks like
+- Use a rule to cut weekend budget when weekday and weekend spend were equal but weekend ROAS was worse
+- Use a notify rule when cost-cap campaigns spend too fast so you can assess and act
+
+Visual-only (not in the spoken transcript)
+- The demo builder is a Notify-me / Today / Total cost template, not the weekend budget-reduction rule he describes
+- Three rule types are offered at the top: custom, schedule delivery, and unlock potential
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:30 (show)
+- 01:00 (show)

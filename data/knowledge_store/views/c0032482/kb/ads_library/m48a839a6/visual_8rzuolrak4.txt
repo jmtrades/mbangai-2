@@ -1,0 +1,23 @@
+Lesson: Pixel Dashboard: Change Log
+Category: ads_manager
+Duration: 0.46 minutes
+
+Summary
+Same Main Pixel, Change Log tab: an audit table of who changed the pixel, empty in this date range.
+
+On screen
+- Same pixel header (Money Group - Main Pixel, ID C8G24CL9481MCTU3PK70, created 2022-03-02 21:04:34, Setup Method Standard). Change Log tab selected.
+- Columns: Time | Object | Activity Type | Activity Details | Operator. Time Zone UTC-05:00, range 2022-06-13 to 2022-06-19. Empty state: 'No Data'.
+
+Click-by-click
+- Assets > pixel > Change Log > set a date range to see who changed the pixel
+
+Do
+- Use the change log as accountability if anyone is doing 'funny business' with the pixel
+
+Visual-only (not in the spoken transcript)
+- No change-log rows appear in the 2022-06-13 to 2022-06-19 window on this demo pixel
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

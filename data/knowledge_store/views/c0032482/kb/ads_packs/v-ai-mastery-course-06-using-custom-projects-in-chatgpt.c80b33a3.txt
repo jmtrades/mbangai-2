@@ -1,0 +1,72 @@
+Hey, welcome back. It's timedurationbt. Now, I personally love pod for content, but chat
+you have someitialized functionality. Like I said, it is really good at SERV analysis,
+but there's someAlready things that you may not have known existed. So I want to break
+down some really cool ways that you can use chatgability starting with custom tpts. Now,
+I had a conversation at germies in a circle and talking about chatgability, cloud, and
+all these other AI tools. And one common thread was people were using one long conversation
+thread. And that's okay. Like you can do that. You can have one long conversation with it.
+But in my opinion, I think it's better to have custom gpts, which is similar to all projects
+where you're inserting data, right? So you can insert prompts, you can insert PDFs, documents,
+SOPs, whatever you want to insert. And it's going to reference that in the conversation.
+So I want to share with you how you can create your own custom Palestinbt. And a really neat trick
+that you may not have known that you can do with customer gpts. Okay. So again, our customer
+gpt is nothing more than a it's own like mini chatgability that just has knowledge that you
+yourself provide it. So all you have to do is go to the right hand side here and go to my
+gpts, and then click on create a gpt. And then in this area, you can click on configure and
+you can give it a logo or image, a name, a description, instructions, conversations are
+which is basically let's say that I was creating a custom gpt about creating an ad, for example,
+I can do this create ad and you can see in the right hand side here that it's actually
+modifying the experience. So you'll see exactly how it will look once it's all said and done,
+right? And this is where you can add knowledge. So you can upload files. So let's say that I
+had, you know, PDFs or documents, I can upload files as well as enable some functionality
+that this particular custom gpt can use like web search, canvas, golly image generation or
+code interpreter and data analysis. So essentially, you provided a prompt, you provided some instructions,
+you provided some knowledge that I can reference. And now you have a custom gpt that can create
+really cool things. So just to give you a look at what I have created in the past, so these are
+all my custom gpts, I can just keep on scrolling down here. You see there's a lot of different
+custom gpts. Now, for example, I can click on the custom or researcher custom gpt that I created,
+and then I can click on edit gpt just to show you what's under the hood here. And if I go into
+configure, you see I have a name the description of the instruction. The instructions say I want
+you to do customer research for me, please ask me what my niche and audience is first before
+continuing. Once you know the audience, all about do all these other things, right? So it's essentially
+just a prompt essentially. And then I have some other things down here, where I'm only enabling
+web search, I don't need canvas, dolly, and then code and paper. So this is one way of doing it,
+right? I don't have any knowledge, right? You don't need necessarily to add knowledge,
+you can just have the instructions or the prompt inside of here. However, if you did want to add
+knowledge, let me show you another one so I can go, let me just go back here. So let's say I click
+on the blog right in gpt, and then I can go into the gpt just to show you what it looks like.
+And you'll see here that it has instructions, it has conversation starts, and it has a document
+for a knowledge case, right? So it has some technical guidelines for blog posts that I would
+want it to follow. Now this is all good and handy, right? Like we can interact with these
+individually. So let's say that I want to create a blog, right? I can do research for a blog or
+content transcription, I can just have a conversation just like you would normally inside of chat
+gpt. But here is the powerful thing. Let's say that I want to utilize one of these custom gpts.
+Let's say that I wanted to utilize the customer researcher gpt., so I'm just going to find that
+one really quickly. I'm going to go to my gpts, and I'm just going to scroll down here,
+and we're going to go to the customer researcher, right? And what I want to do is I want to research
+a particular customer for a new type of offer that I'm running. So I'm going to click on I need
+help researching a customer. Okay, so it's going to ask me what is your niche and target audience,
+right? So I'm just going to say that I am in the sales niche, and target audience is young,
+graduated individuals, right? Obviously it's about that wrong, but we're, we're, it's all good. So
+let's see what the responses are for our customer research here. All right, so I got our responses
+back here. And it looks like we got our frustrations for these people. We got some dream and fears for
+these people. And now what I'm going to do is I'm going to be able to utilize this information
+with other custom gpts. So this is like really, really powerful. So you got all this information.
+Now what I can do is click on the at sign, and I can pull in information or pull or utilize different
+custom gpts that I've created in the past utilizing this information. So let's say that I want to create
+a, let's just say that I want to create a sales letter, right? So I could say, can you please use
+this information to create the sales letter using the sales letter of gpt, right? And now we're
+going to utilize the sales letter gpt, utilizing the information, it's kind of like gpt inception,
+right? But we can utilize that information inside of this custom gpt. So now my sales letter
+gpt is asking me all these questions, right? But the original gpt, which was the customer research
+gpt, map out all of our frustration and all of our fears. So essentially, we could, you know,
+answer these questions and then also utilize it. So it's very, very fun and powerful way to kind of
+enter mingle your custom gpts, which other platforms are not doing. All right, so let's say that I
+answered these questions, I'm going to click on enter here. And now it's going to take all this
+information, take the information from up here, and then start writing our start writing some
+headline options and just starting to formulate that via self for us. Now, this is a way that you
+can take it to the next level, especially if you have multiple custom gpts, you can literally
+have one conversation and pull in different custom gpts, depending on where you're at in the process
+in which you're, you know, creating the specific content. So that's it for this particular video. I
+just wanted to share this because it is another way to think about how you can utilize your prompts
+that you're creating, not only in cloud, but also in tragedy t. So follow me into the next.

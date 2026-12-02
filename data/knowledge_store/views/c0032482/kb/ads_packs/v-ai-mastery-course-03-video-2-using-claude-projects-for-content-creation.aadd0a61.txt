@@ -1,0 +1,125 @@
+Welcome to the next video.
+In this video, I'm going to quickly explain the differences between chat GPT and cloud.
+Now I use chat GPT, don't get me wrong, but I use cloud pretty much for everything when
+it comes to content.
+And the reason why is the way that it writes, it just writes more human out the gate versus
+chat GPT, and you have to do a bit more prompting to get the results that you want.
+I use chat GPT though for data analysis.
+Chat GPT is really, really good at breaking things down from a data and analytical standpoint.
+So I'm going to talk about both of these things in future videos.
+However, for now, let's just talk about cloud and how I use cloud to create content.
+So if you follow me on my screen here, cloud, like I said, is really good at creating content.
+But I don't necessarily use cloud, but it's about asking your questions.
+I use what they call projects.
+Projects is kind of like a custom GPT, if you're really familiar with chat GPT, if not, don't
+worry about it.
+But essentially, if the way for you to add information into cloud, at least you don't have
+to, like, repeat yourself every single timektop.
+So let's say that you had a Facebook ad writer from the previous video where we talked about
+creating those mega prompts for Facebook ad writer, right?
+Maybe you had a Facebook ad writer, but maybe you had a YouTube script ad writer.
+Maybe you had a short formPDATE writer, right?
+And all these different types of prompts have different types of information.
+They have different type of frameworks or ideas that you wanted to follow.
+So you can have different projects or different things that you're trying to do.
+So to create a project, it's really, really simple.
+All you have to do is go into cloud and go to the left-hand side here and click on project.
+And then you can click on create a project, give it a name.
+So I'll just say in my M test here and then create a project.
+Now with the project, you'll see that there is a chat window just similarly to how you would
+communicate with cloud normally, but on the right-hand side here, there's an area that
+says project knowledge.
+So you can click on add content to add additional resources to this particular project.
+OK, so this is really, really cool because we can add all different types of texts or
+things from our Google Drive.
+You can also set the project instruction.
+So provide a cloud with specific or relevant instructions and information for this project.
+So I can click on this and add in text or prompts based off of what I'm trying to accomplish.
+So we talked about the Facebook ad script writer.
+So typically what I would do is if I have a prompt that I'm working on and I got it,
+you know, to the point where I think it's ready to go into a project.
+So what I can do is just copy and paste a prompt.
+So I'm going to go back into here and it's going to copy this text.
+This is ready to go.
+And I'm going to copy this and go back into cloud and then just paste that in here.
+And now I have this entire prompt and I'm going to click on save instructions.
+Now one thing to note here is you can't just add infinite amount of information into a
+project.
+OK, so this is what we call a context window.
+So when you use these off-the-shelf models like try to check the key or cloud, there's
+a limit to how much information that you can provide it.
+So you'll see here, if I add some information here, let's just say I add some text, let's
+just say I'm just going to add that same prompt that we did before.
+I'll just say prompt here and I click on add content.
+You'll see here it says 2% of knowledge capacity used.
+So as you continue to add information, PDFs, documents or anything else, it's going to
+use up this knowledge base.
+OK, and you, like I said, you can't run it.
+You can't just add an infinite amount of things.
+And I would recommend that you stick to very limited amount of things that you add into
+the project.
+That way it's easier for the AI to kind of grab and pull what it needs to complete the
+task.
+So in this case, I only want to use this one singular prompt.
+I don't really need any additional information, but let's say that I had a content brief or
+if I had some research that I've done on a client, I can add that information into the
+project.
+In a moment, we'll talk more about ChatterPT and how you can create similar things inside
+of custom GPTs and use that as well.
+But this is really, really powerful because it allows you to reuse problems without you
+having to reload information into the context or into the conversation.
+So how do projects actually work?
+What you do is just have conversations with it like you normally would.
+But in this case, it's an ad generator.
+So you want to give it context on the ad that you wanted to create.
+So you can either do one of two things.
+You can actually tell it to create a new ad just based on the ideas that you have, or
+you can just paste in an ad that you found or just like a rough draft of an ad and then
+have it modify the ad.
+So for example, I found this ad on the Facebook ad library and I can tell my project now that
+I have all the prompting and the context that it needs to take this ad and improve it based
+on your knowledge.
+All right.
+And I can also tell it like please create five different versions as well.
+Perfect.
+Well, it's going to create basically five different is using the real one framework and
+drawing from all the different examples that I provided.
+So you can see here that it's starting to write and just like, you know, a normal cloud
+conversation, it's going to write out everything for me based off the context that I provided
+it within the prompt.
+So you'll see here we have different versions.
+So we got past physical dominance.
+We got social status slash respect angle.
+We have family leadership in angle.
+We have independence control angle and then a competitive spirit angle, right?
+So for the competitive spirit angle, it's like, while you're piercing you down, you're about
+to speed up.
+Remember, out working everyone in the room that raw drive to excel what others may excuse
+is age tried stealing that edge.
+But now you found the cheat code, the extra coaches 20 minute train system puts you back
+on top of our smart technology bills, power and mobility, while others waste at commercial
+jams, no crowds, no guesswork, pure domination book your private power session, limited spots
+for true comparators, right?
+Very short, but you get the idea.
+You can, you know, tell it to didn't it if you wanted, but that's pretty good at based
+off the example that it provided it and just giving the context that we provided it from
+our original prompt.
+And again, it's referencing those examples.
+So if you give it different types of examples, it's going to give you other types of ads.
+One thing I will know as a quick little tip is when you get an output like this where it says
+all the different versions, click on retry.
+Because nine times out of 10, the first versions that you get may not be as good as the second
+versions or the third version.
+So just by clicking retry, it's kind of like a slot machine, right?
+You're just clicking and pressing buttons to see what you're going to get from the best
+response from the AI.
+But the point is you can then reference the other versions and just take a look at what
+the other versions look like compared to the original.
+And then you get a lot of different ideas.
+So you can see here, these are five different ones.
+And we can just go back here to look at the other versions.
+So this is just a quick rundown of how I'm using cloud projects.
+I'm going to in the next video, I want to show you a really cool way that you can then
+take like YouTube videos, for example, and include it in the cloud project.
+And this is how I'm actually building different scripts and whatnot.
+So follow me into that next video.

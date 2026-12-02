@@ -1,0 +1,19 @@
+Lesson: Mapping Out Campaign Launch Timelines
+Category: ads_manager
+Duration: 2.08 minutes
+
+Summary
+Campaign launch timeline: BOF Conversion runs continuously for the whole period; TOF Awareness and MOF Consideration & Interaction are launched as tentpoles at the start and again toward the end of that Conversion run, to lift it rather than replace it. MOF uses Consideration & Interaction objectives; TOF uses Awareness. The hashed block before each Awareness window is a timing choice: because Awareness is cheap he often starts it as soon as Consideration launches, but if that does not work for a client he slides it toward the middle of the Consideration window. Factor creative-production lead time (in-house, client, or third party) into the plan. You can add a third/fourth/fifth tentpole if AdToks are working (or use the plug-and-play treasury), watching creative fatigue.
+
+On screen
+- Black slide 'Potential Campaign Launch Timelines' (Created By: Gabe Saga). Three horizontal tracks over 'Timeline In (Days, Weeks, Months)'. TOF: two 'Awareness' boxes, each preceded by a hashed/striped lead-in segment, placed near the start and later on the line. MOF: two teal 'Consideration & Interaction' boxes in sequence. BOF: one long pink 'Conversion' bar spanning the entire timeline. Presenter inset, suit and tie.
+
+Do
+- Keep a Conversion campaign running the whole time and lift it with Awareness and Consideration tentpoles at the beginning and toward the end (more tentpoles if creatives can support them)
+- Build creative-production time into the timeline, and treat the hashed pre-Awareness slot as optional — start Awareness with Consideration when it is cheap, or slide it later if early Awareness underperforms
+
+Visual-only (not in the spoken transcript)
+- Conversion is a single unbroken bar; Awareness and Consideration are pulsed twice. Only the Awareness blocks have a hashed prefix, matching his 'sometimes start Awareness immediately, sometimes mid-Consideration' note.
+
+Key frames
+- 00:00 (show)

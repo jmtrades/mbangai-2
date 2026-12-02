@@ -1,0 +1,49 @@
+Lesson: $1MM Trophy Talk - Daniel Fazio - ListKit
+Category: other
+Duration: 29.78 minutes
+
+Summary
+A 29.78-minute Inner Circle $1MM Trophy Talk by Daniel Fazio of ListKit, a dense typography talk in front of two gold trophies. The open dashboard typography reads All Revenue $1,001,168 (he says they scraped over $1,001,168 on New Year's Eve). ListKit Funnel typography at 01:30 is Meta Ads → Opt In, then Setter Call/Texting and Email List, then VSL Page → Application → Sales Call. He says PE and VC care about net revenue retention, not raw churn: NRR typography at 02:00 is (Starting MRR + Expansion MRR − Churned MRR) / Starting MRR, expressed as a percentage. Later typography: hire full-time reps whose only job is to prospect ACTIVE PAYING CUSTOMERS, zero inbound, outbound only to people already paying you (the last job title is blocked by the lectern); Cole Gordon's placement offer, 'We'll place a proven appointment setter in your business and guarantee they book 40 sales calls in 90 days or you don't pay,' starred Placement and Or You Don't Pay; a VSL filming still, 'We'll Set Up an Automated Cold Email System In Your Business (Done-For-You),' with player controls left on; a Megalodon Marketing Hammer Them Ad Strategy SOP card presented by Jeremy Haynes, gold HAMMER type; and Show Up Rates — fill only the next 24 hours, keep the following 24 hours 50% filled, or extra ad spend raises cost per call booked. He also says say 'one-time payment' and 'setup' in offers, hire closers before raising spend, and write VSLs from sales-call questions in Gamma docs. Keep 01:30, 02:00 and 26:41.
+
+On screen
+- 00:30: a mostly white dashboard behind him, All Revenue $1,001,168; two gold trophies and a laptop on a stand.
+- 01:30: ListKit Funnel typography. Meta Ads → Opt In, a split to Setter Call/Texting and Email List, then VSL Page → Application → Sales Call.
+- 02:00: Net Revenue Retention (NRR) = (Starting MRR + Expansion MRR − Churned MRR) / Starting MRR. Expressed in a percentage. The line 'It is quite literally the expansion of your company' is partly blocked by the laptop.
+- 05:16: a washed-out white slide; only fragments are readable ('make a shit ton of', a 15% figure). Do not invent the rest.
+- 07:17: body type on hiring full-time sales reps to prospect exclusively against ACTIVE PAYING CUSTOMERS; ZERO inbound leads; outbound to people ALREADY PAYING YOU. The last job-title line is blocked by the lectern.
+- 11:47: Who remembers Cole Gordon's offer that took the entire sales market? Quoted guarantee of a proven appointment setter and 40 sales calls in 90 days or you don't pay. Starred Placement and Or You Don't Pay.
+- 19:40: First, here's how I film VSL's: a still of Daniel beside a VSL titled We'll Set Up an Automated Cold Email System In Your Business (Done-For-You), player controls and a play button left visible. Finer body lines are tight.
+- 23:41: Does this sound familiar? Megalodon Marketing mark, Hammer Them Ad Strategy SOP, Presented By Jeremy Haynes, gold HAMMER type, PRESENT JEREMY along the bottom, partly blocked.
+- 26:41: Show Up Rates. The more filled your calendar, the higher the no-show rate will be. Each booker must pick a progressively more inconvenient time. The proper ad spend on a given day fills only the next 24 hours and leaves the following 24 hours 50% filled. Any ad spend beyond this increases cost per call booked (the last words are partly blocked).
+
+Do
+- Measure NRR, not just churn; sell more to people who already pay you, lock yearly terms, and run opt-ins only if you reach the lead within about five minutes.
+- Use self-describing offers (one-time payment, setup, placement-or-you-don't-pay), film VSLs beside a Gamma doc with chapters on, and hire closers before you raise ad spend so you only fill the next 24 hours and leave the following day half full.
+
+Don't
+- Do not send cold traffic to a coaching offer if your software offer is the one that can take cold Meta traffic, and do not raise spend into a limited calendar.
+- Do not invent the blocked 05:16 or 07:17 wording, or treat the $1,001,168 dashboard as $1,091,168; the still reads $1,001,168.
+
+Visual-only (not in the spoken transcript)
+- Prefer 01:30, 02:00, 11:47, 19:40 and 26:41. Do not invent the unread 05:16 body, the blocked NRR job title on 07:17, or the finer VSL disclaimer lines on 19:40.
+
+Spoken outline
+- 00:30: ListKit hit $1,001,168. Coaching gets no cold traffic; ListKit does, all Meta, via the funnel on the slide.
+- 02:00: NRR, not churn, is what PE and VC care about. Expansion minus churned MRR over starting MRR.
+- 11:47: Differentiation is a specific phrase: one-time payment, setup, or a Cole Gordon-style placement guarantee.
+- 19:40: Every VSL is him beside a Gamma doc, player controls and chapters on, answers ordered by how often they come up on sales calls.
+- 26:41: Show-up falls as the calendar fills. Spend only enough to fill the next day and leave the following day 50% full. Hire the closer first.
+
+Key frames
+- 00:30 (show): 00:30: a mostly white dashboard behind him, All Revenue $1,001,168; two gold trophies and a laptop on a stand.
+- 01:00 (show): 01:30: ListKit Funnel typography. Meta Ads → Opt In, a split to Setter Call/Texting and Email List, then VSL Page → Application → Sales Call.
+- 01:30 (show): 01:30: ListKit Funnel typography. Meta Ads → Opt In, a split to Setter Call/Texting and Email List, then VSL Page → Application → Sales Call.
+- 02:00 (show): 02:00: Net Revenue Retention (NRR) = (Starting MRR + Expansion MRR − Churned MRR) / Starting MRR. Expressed in a percentage. The line 'It is quite literally the expansion of your company' is partly blocked by the laptop.
+- 02:30 (show): 02:00: Net Revenue Retention (NRR) = (Starting MRR + Expansion MRR − Churned MRR) / Starting MRR. Expressed in a percentage. The line 'It is quite literally the expansion of your company' is partly blocked by the laptop.
+- 03:00 (show): NRR, not churn, is what PE and VC care about. Expansion minus churned MRR over starting MRR.
+- 05:16 (show): 05:16: a washed-out white slide; only fragments are readable ('make a shit ton of', a 15% figure). Do not invent the rest.
+- 07:17 (show): 07:17: body type on hiring full-time sales reps to prospect exclusively against ACTIVE PAYING CUSTOMERS; ZERO inbound leads; outbound to people ALREADY PAYING YOU. The last job-title line is blocked by the lectern.
+- 11:47 (show): 11:47: Who remembers Cole Gordon's offer that took the entire sales market? Quoted guarantee of a proven appointment setter and 40 sales calls in 90 days or you don't pay. Starred Placement and Or You Don't Pay.
+- 19:40 (show): 19:40: First, here's how I film VSL's: a still of Daniel beside a VSL titled We'll Set Up an Automated Cold Email System In Your Business (Done-For-You), player controls and a play button left visible. Finer body lines are tight.
+- 23:41 (do-not-show): 23:41: Does this sound familiar? Megalodon Marketing mark, Hammer Them Ad Strategy SOP, Presented By Jeremy Haynes, gold HAMMER type, PRESENT JEREMY along the bottom, partly blocked.
+- 26:41 (show): 26:41: Show Up Rates. The more filled your calendar, the higher the no-show rate will be. Each booker must pick a progressively more inconvenient time. The proper ad spend on a given day fills only the next 24 hours and leaves the following 24 hours 50% filled. Any ad spend beyond this increases cost per call booked (the last words are partly blocked).

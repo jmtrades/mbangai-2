@@ -1,0 +1,31 @@
+Lesson: Differences When Running TikTok vs. Facebook Ads
+Category: ads_manager
+Duration: 0.97 minutes
+
+Summary
+Don't port Facebook media-buying habits straight to TikTok. Haynes' comparison sheet covers Algorithm, Ads Manager and Creatives; the Ads Manager tab is shown here.
+
+On screen
+- Google Sheet 'TikTok vs. Facebook - Ads Manager' (tabs at the bottom: Algorithm, Ads Manager selected, Creatives) with columns TikTok | Facebook | Importance.
+- Ad Group vs Ad Set (Facebook's unit under a campaign is an Ad Set; TikTok calls it an Ad Group).
+- Automated Creative Optimization vs Dynamic Creative Optimization (same idea: the algorithm builds iterations from a base creative; different name).
+- Interests & Behaviors are OR statements on TikTok vs can be AND statements on Facebook if you use Narrow audience (TikTok targets people who match any criterion).
+- Start with broad targeting on both, then narrow as data comes in.
+- Pixel setup is similar (Standard, Dev, Partner integrations such as Shopify or GTM).
+- Text is Less Important on TikTok vs Highly Important on Facebook: Facebook copy can be a mini sales letter; TikTok description has a 100-character limit and is de-emphasized, but on-video captions are key.
+
+Do
+- Start broad on both platforms, then narrow with data
+- On TikTok, invest in on-video captions more than long ad-copy, and remember interest targeting is OR not AND
+
+Don't
+- Don't assume Facebook playbooks (AND interest narrowing, long sales-letter copy, Ad Set language) translate one-to-one
+
+Visual-only (not in the spoken transcript)
+- The six-row Ads Manager comparison and the Algorithm / Creatives sheet tabs are only on the spreadsheet; the lesson points people to a download rather than reading every tab on camera
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)

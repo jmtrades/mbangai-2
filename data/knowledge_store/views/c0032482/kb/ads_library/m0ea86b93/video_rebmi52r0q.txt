@@ -1,0 +1,17 @@
+Hey. Welcome back. In this video, I wanna share with you a new feature that Chat GPT just released called task. Now this is considered an AI agent that allows you to automatically do certain things within Chat GPT, so you don't have to prompt it and ask it to do it.
+
+You just set a task and it does it for you. So this is really powerful feature especially if you're trying to create daily headlines or you need daily email copy or stuff like that. You can set it up so that every single day at a certain time or every week or every month at a certain time, it's going to do a particular thing. All you have to do is go inside your Chargebee T account and then on the top right hand corner, click on the little icon here and then go to task.
+
+And now you see I have different tasks here where I say, write an email on AI news every day at nine AM and I have another one that says send AI news every day at eleven thirty AM. So I can open this up and you'll see here that I have different different tasks that have been sent to me. So I could set up a task. So in this case, I said every day at nine AM MST, please give me a list of the latest AI news with sources just a headline in the source.
+
+So every day, it's going to send this out. Now you can change the schedule here. So again, it doesn't repeat. Maybe you only wanted to do it one time or daily, weekly, monthly, annually, or custom, and you could set the time as well.
+
+So it's pretty robust, and you just set the instructions on what you actually want to do. Now the cool thing about this is it has connectivity to the web. So it can actually go search things on your behalf. So in my case, I'm asking it to find the the the top AI news every day.
+
+Right? So it's going to the web, and it's finding all that information, and then providing me just a headline and the source. So you could see here that I have all these different news, items that I can reference if I need to, you know, stay on top of what's going on in the world and the AI world. Now you can add more tasks by just typing into this chat.
+
+And for example, I said to create a new task for me so that every day you write out one email that explains the latest AI news. Right? And that it's going to do that. So every day it's going to do these two tasks.
+
+Now we can have multiple tasks running at the same time, but this is really a powerful way for you to do things that, like, for example, like I said, if you're trying to make email copy for a client or something like that and you just needed to do something every single day or weekly, monthly, etcetera, you can set up a task straight inside of ChargeGPT and then have your, like, little agent going out and doing things for you. So I just want to show you this. It's in beta right now, so it should most people don't know about this, but it's a really powerful tool that will allow you to take
+
+Chatrouppity to the next

@@ -1,0 +1,522 @@
+[page 1]
+ExecutiveSummary
+The impactof ios14continuesto shakeupthemobile advertising industryoverayearafter its release.The
+wayinwhichadvertisersmeasurein-appcampaigns on ios andwhatdata they cangatherand analyzehas
+beenforeveralteredbytheenforcementoftheAppTrackingTransparency(ATT)frameworkandthenecessityof
+adoptingApple'sSKAdNetworkinitswake.
+Whilei0s14wasreleasedonSeptember16,2020,itwasnotuntilthereleaseof i0s14.5onApril26th,2021that
+adoptionoftheATTframeworkbecamerequired.
+iosVersionAdoption
+ThisgraphdisplaystheiOSversionadoptiontrendsfromthereleaseofiOs14.5onApril26th2021(when
+theATTframeworkbecamerequired),throughtoios15adoptionasofearlyJanuary2o22.
+90%
+80%
+O514.5+
+OS14X
+70%
+OS 15.x
+Older Versior
+60%
+%ofTotal Installs
+50%
+ios14.5overtakes14x
+iOS15overtakes14.5+
+30%
+20%
+10%
+May.1. 21
+Jun1, 2]
+Jul t, 21
+Aug T,21
+Sop1,21
+Oet 1,21
+Nov1,21
+Dec1,21
+Jan 1, 22
+Install Date
+Withios14.5,appshadtobeginrequestinguserconsent
+09:41
+toaccesstheidentifierforadvertisers(IDFA)andperform
+missiontotrack
+certainadtargeting andadvertising measurement.
+"Pal About"would li-rossappsandwebsite
+permissiontotrackwnedbyothercompanie
+Users couldchoosetwooptions:
+acrossappsandwet
+Yourdatawillbeusedtodeliver
+ownedbyothercomy
+AllowTracking
+personalizedadstoyou
+Your data will be used to c
+personalized adsto yo
+AskAppNottoTrack
+Allow Tracking
+AllowTracking
+Auser'schoicehadasignificantimpactonhowmarketers
+AskAppNottoTrack
+couldmeasureandunderstandthe impactoftheir
+campaignsthroughattribution.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 2]
+Whatusersarechoosing
+The average opt-in ratefor allowing tracking varies depending on the cohort ofuser installs you're sampling
+Theaverageopt-in rate ishighest if youONLY look at installs whereuserswereactuallyprompted andhad
+tomakea choicecRoup Ay.If youinclude installs from'restricted'userswho aren'tpromptedbecause they
+werealreadyopted intoLimitAdTracking(LAT)pre-ioS14orforotherreasons(GRoupPB).theaveragedrops
+abitmore.Finally,ifyouincludealliosappinstalls,evenforthoseappsthataren'tpromptingwiththeATT
+framework(Roupc)there'sadrasticdifference.Belowaretheaverageopt-in ratesforeachgroupforQ42021.
+AverageATTOpt-nRates(Q42O21)
+GROUPA
+GROUP B
+GROUPC
+Prompted ONLY
+Prompted&Restricted
+Allios
+38.6%
+44.4%
+6.1%
+NOrE:Opt-inratesvaryadditionallybyAppStorecategoryandgeographicreglon.which.wewilltnotcoverinthispapen
+Bottom line-formostapps,themajorityof theiraudiencewillbe opted-out ofallowingtracking.
+WhySKAdNetworkbecomesvitallyimportant
+Thepivottablebelowexpresseshowtheopt-out(oropt-in)ofusersthroughtheATTframework impactswhat
+becomestheONLYoption.
+ADVERTISERAPPUSERA
+ADVERTISERAPPUSERB
+ATTSTATUS:OPT-IN
+ATTSTATUS:OPT-OUT
+USER'SATT
+MEDIATYPE
+ADSOURCE
+STATUS WITH
+ATTRIBUTIONOPTIONS
+ATTRIBUTIONOPTIONS
+SOURCE
+Paid
+in-app
+Opt-In
+SKAdNetwork,IDFA
+AD SIGNAL
+SKAdNetwork
+Paid
+in~app
+Opt-Out
+SKAdNetwork
+SKAdNetwork
+mobile web
+N/A
+Probabilistic
+Paid
+N/A
+Owned
+in-app
+Opt-In
+SKAdNetwork,DFA,DFV
+SKAdNetwork,IDFV
+Owned
+in-app
+SKAdNetwork,IDFV
+SKAdNetwork, IDFV
+Owned
+N/A
+mobile web
+Probabilistic
+Probabilistic
+ForadvertiserstoachievesuccessonSKAdNetwork-measured campaigns,theyneedtotakefulladvantageof
+SKAdNetworkandcompletelydiveintothetechnology.
+Inthiswhitepaper,wewilldiscuss:
+SKAdNetworkadoptiontrends
+SKAdNetworkperformanceinsights
+HowyoucandriverepeatedsuccessonSKAdNetwork
+FrequentlyaskedquestionsonSKAdNetwork
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 3]
+SkAdNetworkAdoptionTrends
+SKAdNetworkadoptionhasseenexponentialgrowthsinceiOs14wasreleasedandtheATTframeworkwas
+enforcedwithiOs14.5.ThegraphbelowshowcasesthegrowingshareofioSappinstallsmeasuredbyKochava
+that areattributed viathe SKAdNetwork framework.Noticethe dramatic increasefromApril 2o21and up tothe
+end of 2021.
+SKAdNetworkShareofTotaliosInstallAttributionTypes
+100%
+90%
+SKAdNetwork
+80%
+70%
+60%
+50%
+40%
+30%
+20%
+10%
+//2021
+2/2021
+3/2021
+4/V/2021
+5/2021
+6//2021
+7/V/2021
+B/2021
+9/1/2021
+1D/1/2021
+11//2021
+Otherattributiontypes represented (butnotspecifically labeled)inthegraphabove includethefollowing.
+DeterministicclaimsfromAppleSearchAds
+Deterministicclaimsfromself-attributingnetworks(SANs)whenuserconsentallows
+Deterministicattributiontonon-SANmediapartnerswhenuserconsentallows
+Probabilisticattributionincaseswhere:
+userconsentthroughtheATTframeworkallowsit
+adplacementisownedmedia
+Whileclaims through Apple Search Ads havebeen on a dramatic increase,all other attribution types outside of
+SKAdNetworkhaveseenmoderatetosignificantdecline.
+TikTok:
+KOCHAVA★
+ForBusiness
+
+[page 4]
+TikTok'sdominanceonSKAdNetwork
+Amongst thebrands measuring theirioS apps withKochava,TikTok currentlyholds thelargest shareof
+SKAdNetworkattributions.
+ThegraphbelowshowcasesthedistributionofSkAdNetwork-attributed install volumeamongstSkAdNetwork
+certifiedmediapartners.WhilemanyearlySKAdNetworkadoptershavewaned,TikTok startedanexponential
+growthtrack thatbegan in early June2021.
+DistributionofMediaPartnerInstallVolumeonSKAdNetwork
+100%
+90%
+80%
+70%
+60%
+TikTokforBusiness
+50%
+40%
+20%
+10%
+VV2021
+3//2021
+7/2021
+8/2021
+2/1/2021
+4/1/2021
+6//2021
+9//2021
+I//2021
+TikTokbecameanearlymemberofKochava'sSKAdNetworkPartnerCertificationProgram.Asamember,TikTok
+install validationpostbackstoKochava,alongwithvitalcampaigndataenrichmentthatoffersadvertisers
+maximumperformanceinsightswithintheSKAdNetworkframework.Further,TikToksupportsallKochava-
+developed conversionvaluemodels thatadvertisers canconfiguretoalign withthekeyperformance indicators
+(kPis)thataremostmeaningfultothem.ThisclosepartnershipenablesadvertisersmeasuringwithKochavato
+thriveontheirTikTokgrowtheffortsoverSKAdNetwork.
+"Kochavaand TikTokhavebeenandwill continuetowork
+tirelesslyinanefforttoenhanceandbalancemaximummutual
+clientinsightswhilerespectingend-useranddeviceprivacy"
+MarkKeliogg,DirTechnicalPartnerships,Kochava
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 5]
+TikTok's Dedicated Campaign (DC)
+Adoption by Region
+TikTok decidedto showApple's trackingpermissionpromptto support the needsof brands and partners while
+respectinguserprivacychoices.TikTokwantsto safeguardtheinformationof its community andprovidethem
+with theprivacy.safety,and security controls to choose theTikTok experiencethat'srightforthem.Moreover,
+TikTok is fully committed to building future advertising solutions that best support brands and partner'sneeds
+whilestayingcommittedtoaprivacy-firstapproach.
+To drivevalueforadvertisers,TikTok'sproductteamdevelopedthe Dedicated Campaign(DC)feature,totarget
+iOs14+users,designedwithan intuitiveuserdesignand seamlessdata integrationwithSKAdNetwork.Witha
+metrics-i)DCRevenueAdoption,ii)DCAdvertiserAdoption,andili)DCAppAdoption(seetrendingview).
+Trending view
+0.60
+0.40
+0.20
+2021-08-16 2021-08-27 2021-09-08 2021-09-212021-10-02
+2021-11-06
+2021-I1-17
+2021-11-28
+2021-12-09
+202112-20
+10-80-202
+2022-01-12
+DCRevenueAdoption
+DCAdvAdoption
+DCAppAdoption
+Trending Adoptionnumbers-DCRevenue,DCAdvertisers,DCApp
+Asof1/11,overallDCRevenueadoptionisat97.5%,DCAdvadoptionat87.6%,andDCAppAdoptionat88.9%
+Evenacrossglobalregions,thescaleofDCadoptionforall 3KPisistestamenttotheseismicshiftinthe
+industrywhereinwithoutDC advertiserswouldhavevery limitedmeasurementtargetingcapabilitieswiththe
+legacy set up.
+(Timeframe: 8/1to 12/31
+Dc Revenue Adoption: % of auction revenue delivered by dedicated campaigns
+Dc Adv Adoption: %ofioS Advertisers that use dedicated campaigns
+TikTok:
+DC App Adoption: % of iOS Apps that use dedicated campaigns
+KOCHAVA★
+ForBusiness
+
+[page 6]
+DCAdvertiserAdoptionbyRegion
+REGION
+DCAPPADOPTION
+DCREVENUEADOPTION
+NA
+84.4%
+95.0%
+CN-OB
+91.1%
+89.4%
+EU
+91.2%
+96.4%
+METAP
+91.1%
+87.4%
+APAC
+93.0%
+92.7%
+SMB
+71.3%
+91.0%
+EE
+91.0%
+92.7%
+LATAM
+81.0%
+63.7%
+ITimeframe: 8/n-to 12/31
+Dc Revenue Adoption: % of auction revenuedelivered by dedicated campalgns
+DC App Adoption: % of iOS Apps that use dedicated campaigns
+"Weare proud to beabletocollaboratewith partners likeKochava
+that have been helping us to manage this shift towards Dedicated
+Campaigns(DC)asawaytohelpclients continuetheirdrivefor
+performance,Theresultsareevidentbasedon TikTok'sperformance
+vs.otherad networks in thislatest report where we sawanaverage
+conversion value of nearly3xofthe nexttopperformer.
+JorgeRuiz,GlobalHeadofMarketingScience,TikTok
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 7]
+SKAdNetworkPerformanceInsights
+Beyond sheershareof attributions.TikTok is alsohighlyperformant on SKAdNetwork whenmeasuring
+quality.Taking a closer look at advertisers who specifically configured the"revenue"conversion value model
+offeredbyKochava,the average conversion valuegives insight into the quality ofusers interms of the
+revenue they generated.
+Revenue is a popular conversion value model
+amongshopping&eCommerceapps,aswellas
+anyotherappmarketingteamthat wantsto view
+SKAdNetworkperformancethroughthelensof
+revenueas the primaryKPl.
+Asexpressed inthegraphbelow,acomparisonamongstthetopeight(8)SKAdNetworkCertifiedPartners
+byvolumeoftotalattributions
+showcased TikTok with anaverageconversionvalueofnearly 3xofthenext
+top.performer.
+Thisindicatesstrongrevenuepotential forioSappmarketersrunningonTikTok's
+DedicatedCampaigns.
+AVERAGECONVERSIONVALUEPERFORMANCE
+Model Type: Revenue
+TikTok For Business
+SKAdNetwork Media Partners
+Average Conversion Value
+TikTok
+Timeframe: 10/15/21-12/31/2)
+KOCHAVA★
+ForBusiness
+
+[page 8]
+Laying the Foundation for
+SKAdNetwork Success
+Are you new to SKAdNetwork?
+Checkoutthesehelpful resourcestoeducateyourself andgetuptospeed.
+SKAdNetworkin
+SKAdNetworkConversion
+KochavaSKAdNetwork
+90 Seconds
+ModelGuide
+Solutions
+WATCH THE VIDEO
+DOWNLOAD NOW
+VISIT PAGE
+BeforeadvertiserscandriveandrepeatsuccessonSkAdNetwork,theyneedtofirstreachtheoptimal
+SkAdNetworkintegrationconfiguration.Thisprocessincludesthefollowingsteps:
+ChoosingYourSKAdNetworkSignalingPartner
+ThiswouldbeKochavaoranothercertifiedmobilemeasurementpartner (MMP),
+ChoosingYourSKAdNetworkConversionValueModel
+WithKochava,available.conversion value models includeRevenue,Highest Value Event,Engagement
+and User Journey.
+ChoosingYourConversionValueModelConfiguration
+This involves choosing which in-app events and/orrevenuerangesto incorporate intoyour chosen
+conversion valuemodelparadigm.
+ChoosingYourMeasurementWindow
+This isthelengthoftimeaftertheinstall thatyouwanttoallowrepeatedconversionvalueupdatesto
+bereportedtoSKAdNetwork.Kochavaoffersthemostflexiblemeasurementwindowrange,whichcan
+be set anywherebetweenDayof Install out toDay of Install +7Days.
+The decisions thatmarketers make throughout thesefoursteps significantly impact their abilityto effectively
+analyzeSKAdNetworkperformanceand efficientlyoptimizecampaigns withtheirpartners.Keep in mind that
+you're not stuck with the first conversion value model, event configuration,or measurement windowyou choose.
+Across time,you canand should test different configurations withyourmeasurement partner.
+Thankfully,you do not havetomakethesedecisions alone.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 9]
+Helping You Choose the Best SKAdNetwork
+IntegrationConfiguration
+KochavaFoundryTM,ourin-houseteamofexpertdatascientistsand
+analysts,developed a comprehensiveanalysisthat runsaproprietary
+algorithmatop anadvertiser's existingfirst-partyappdata.The
+KOCHAVA
+analysisoutputsdata-drivenrecommendationsonthebestKochava
+FOUNDRY
+SKAdNetworkconversionvaluemodel(s)tochoose,howtoconfigure
+thosemodels,and the optimal measurementwindowto select.
+TorequestafreeanalysisandconsultationforoptimalSKAdNetwork
+integrationconfiguration,pleasecontactus.
+Model
+Bit Utilization
+Revenue
+N/A
+User Journey
+OPTIMALMODEL
+87.5%
+Highest Value Event
+57.8%
+Engagement
+62.5%
+BesuretodiscussbestpracticesintestingmodelswithyourKochavaClientSuccessManagerormobile
+measurementpartner(MMP)representativeas suddenandunplannedchangescancausearippleeffect in
+conversionvaluereporting.Pausing campaignsandallowingyourfull measurementwindowplusatleast
+48hours toexpire (forSkAdNetworktimer lapse)beforechangingmodels will helpavoidunwanted
+reporting hiccups.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 10]
+AddressingFrequentlyAsked
+SKAdNetworkQuestions
+How does an advertiserfind thebalance between a shorter orlonger measurement window since both come
+withspecifictrade-offs?
+Anadvertisercan employamean-time-to-event (MTTE)analysis inwhichtheyidentifytheirmost importantkey
+performance indicators(KPls)withinthenear-term,post-install funnel.Thetimebywhich amajority of their
+userbasereachestheKPlwaypoint(s)shouldhighlighttheoptimal lengthfortheirSKAdNetworkmeasurement
+windowto ensure they're not leaving key insights on the floor.
+Oncetheoptimal length is determined, it's importanttounderstand thesoonest and latestyoumayget the
+install-validationpostback.Thegridbelowillustratestherelationshipbetweenyourselectedmeasurement
+windowwithKochavaandthetimerangewithinwhichyoucanexpectthepostback.
+Rememberthatevenifyousetameasurementwindowofdayofinstall+7days,notalluserswillengagewith
+theappandtriggerconversionvalueupdatesthatcontinuallyresetTimerl.Assuch,expectadistributionofuser
+bucketsacrossthespanofyourmeasurementwindow.
+DO
+D1
+D3
+D4
+D5
+D6
+D2
+D7
+11-3Days
+1-4Days
+1-5 Days
+1-6Days
+1-7Days
+1-8 Days
+1-9Days
+1H10Days
+ForassistanceinrunninganMTTEanalysisforyourioSapp,contactKochava.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 11]
+Bottom line
+Test and Learn.Be aggressive with your configurations to figure out the shortest amount of time that garners
+adequate insight.Thisbecomesabalancingactof"CanIuseagoodanswernow,ordoIneedtowaitfora
+betteranswer?"ifyou canget a goodanswerin aD1model, do it.But consideralsothat youmight needaD3or
+D7model.
+How doesan advertiser experiment withdifferent event configurations based onwhat's
+valuabletotheirbusiness?
+Understand eachof the in-appevents you'remeasuring:theirfrequency,thepercentageof youraudiencethat
+actuallycompletes them,andthe days post-install that themajority of your users reacheach event.Eventsthat
+are either too frequent or infrequent may not be reliable indicators.Further, a KPl that generally occurs beyond
+the supportedmeasurementwindow("Dayof Install+7Days"withKochava)willbeunusable.
+All these variables shouldbe considered when selecting which in-app events to incorporate intoyour conversion
+valuemodel configuration.Inaddition,rememberthatanychangetoyouroverallmodelormodel configuration
+shouldbehandledwithplanningandcare,as itwill havearippleeffect intheSkAdNetworkdatastream
+andbestpractices.
+withenoughinsights.Ifthisisthecase,talkwithyourdevelopersabout implementingadditional tracked events
+through theKochava softwaredevelopmentkit (SDk)oryour respectiveMMP's solutions.
+Howdoesanadvertiseradaptdecisionmakinginternallybasedonattribution data
+fromSKAdNetwork?
+andyourchosenmeasurementwindow.As such,SkAdNetwork reportingis a world awayfromthereal-time,
+deterministic,androw-level attribution data thatmost advertisers hadbeen accustomed to.
+Hereareimportantconsiderations:
+a.If you'renew to SKAdNetwork,run initial pilot campaignswith trustedad network partners,suchas TikTok.
+Review and fully understand install and conversion value reporting to ensure you're correctly reading the
+performancedata.
+b:Find your ideal cadence for campaign analysis based on your measurement window and when you'll see the
+first round of fully hydrated data for holistic performance insights.
+C.
+Capitalize ontheavailable cohort ofdeterministic,real-time,and row-level attribution that's availableforios
+app users that allow tracking through the ATT framework.Even campaigns running with SKAdNetwork can
+still bemeasured inparallelbyyourMMP's real-time integrations withthe sameAdNetwork,whentheuser
+spend(ROAS)equation canbe calculated,Usethis cohortfor instant performance sampling.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 12]
+d.Model yourMMP-attributed vs.SKAdNetwork-attributed cohorts basedon campaign,sub-campaign,
+and othercampaign attributesavailablethroughyour chosenad network'scampaignIDdata-mapping
+enrichment.
+What aresomeother leversthatourmutual advertisers canpull togetbetter
+performance?(creatives,interesttargeting.TopoftheFunnel)
+The TikTok Product team has been working hard to create future-proof solutions that will help prepare our
+mutualadvertisersanddrivelongtermsuccess.Thepreparationinvolvesthefollowing:
+1.Signal infrastructureand compositiontoensure we're maximizing theavailableconversionsignals:
+Sendunattributed eventsforsignal density.Betterperformance learnings andfuturepredictions will
+helpyousucceedonTikTok'sperformanceauction.
+b.
+eitherfromtheMMPorfromthepixel.
+2.Testingournew iOs14productstomitigate theeffectsof ATTand support specificusecases.Thefollowing
+adsolutionsforioscampaignsareingeneralavailability:
+AppEventOptimizationsolutionforacquiring in-appconversionsthatarerelevantforadvertisers'user
+acquisitionstrategy.
+additiontothedownloadCTAbutton.
+Multi-Ad Groupallows additional flexibility when running ios14 campaigns.
+d.
+variables to optimize campaignsstrategies
+Last,outsideyourpreparationforios14changes,werecommendyoualwaystestnewavenuesto ensureyou
+aren'tmissing out on unexplored opportunities.Reach out toyourTikTok Marketing Scienceteam to explore
+testingsomenew strategies.
+Investinfull funnel toexploreupperandmidfunnel objectives inadditiontoconversionorapp install
+campaigns.
+TestonAndroidandtransfertheselearnings to ioS campaigns.
+3.
+TestAutomatedsolutions thatrequireminimummanual optimizations and freeuptimeyou can invest in
+strategydevelopment.
+Test Native Solutionsto createadsthat look andfeel likeTikToks,partnerwith creatorsusingCreator
+Marketplace.Testdifferentcreativestrategies.
+TikTok
+KOCHAVA★
+ForBusiness
+
+[page 13]
+Takeaways&NextSteps
+SKAdNetwork ishereto stayandis a vital componentof yourioSgrowthstrategy.Notall MMPsand adnetwork
+onesizefitsallapproachforhowyouintegrateyourappintoSKAdNetwork.
+Takethese steps toensureyoumaximizeyour SkAdNetwork potential:
+ConnectwithKochavaforafreeSkAdNetworkconfigurationconsultation.
+ConnectwithTikToktolearnthe insandouts,andbestpracticesofDedicated Campaigns.
+Onceyou'velaunched aDedicated Campaign,consultwithTikTokandKochavatoanalyzeandunderstand
+SKAdNetworkreporting
+Test,learn,andcontinuallyoptimizetodrivereturnonadspend(ROAs).
+YourfutureonSKAdNetworkawaits.KochavaandTikTokareheretohelp
+TikTok
+KOCHAVA★
+ForBusiness

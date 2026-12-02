@@ -1,0 +1,218 @@
+All right, let's get into it man. So check this stuff sequences are very important to understand sequences if I
+just go and
+Create a new one real quick, and I teach you guys what they are. They are a set of
+They are a set of your dictation for whatever kind of marketing automation you want.
+Whether it be messages, actions, obviously a mini chat.
+It's supposed to be messages, maybe images, videos, audio files.
+You can do a whole slew of stuff.
+Creatively, I've done things like 30 day sales challenges.
+I've done things right recently.
+Follow people up.
+get a particular product or a particular lead sequence and then I market whatever product
+they're supposed to buy from whatever lead source they've got into over a series of days
+and I provide them with more content.
+I even go back into the sequences I've already created and I re-edit or add on to them.
+It was a better way to say that.
+With more content that I put out for things like YouTube, different affiliate products,
+different programs that I've created or just different messages that I want them to have
+through different motivations.
+So if I just name this one a test, go in and I create it, you can see right away it gives
+you five messages.
+Now, I don't know why they do this because the first one here says immediately and then
+send this one after the next day.
+You can see this, it says send this after 20 minutes and then after an hour and then after
+three days.
+And so what Minichad is showing you is that you can send something, for example, right
+away and then send something 24 hours later and then after that message send 24 hours later
+later, well then you can send something in 20 minutes and then an hour after that one
+in 20 minutes and then three days after that one that you sent an hour ago.
+So long story short, you can do things sequentially and you can also add messages and then immediately
+change the days, hours, minutes or the immediate parameters and you can also set a specific time
+or a specific window or a specific range of days of the week and times on the clock.
+I don't know what other times you'd actually be specifying but anyway long story short,
+But once you save those things, you get the ability to then add a new message.
+You can obviously change the ones that are already there.
+This is pretty cool.
+As soon as you go in, you press on edit message in the top right.
+And if you want to send a singular message, you can go in right here.
+All of your editable data for your elements go here.
+As you say, I start fresh and I have nothing in my sequence yet and nothing in the first
+message.
+All my elements include text, image, card.
+The card means an image with a button at the bottom.
+Gallery means a set of images that people can swipe through with buttons at the bottom
+of them.
+A list pretty self-explanatory.
+Audio files.
+Pretty cool.
+You can actually pick out your phone.
+If you're using a Mac computer, you can airdrop these files from one device to another.
+You can also just text message them to yourself and it can pop up on an iMessage.
+You Hebdo can email them to yourself and use Dropbox or Gmail for one about to describe.
+But you can record an audio file and then you can send it to yourself to download on
+whatever device that you're creating your mini chat chatbot automation on for
+this particular sequence. You can add that on your file specifically to this
+sequence. So it's pretty cool. I add videos and then it uploads the video to
+the chatbot. Now big pro tip, you can only upload 25 megabyte files. So I've
+taken large files, I have to compress them through the compressor tool on the
+computer, Macbook specifically and then actually Apple specifically and then
+sometimes even have to split the videos because you only have 25 megabytes per
+file limits. A file size, I believe is the same file size, and in a delay, keep in mind
+you can uncheck the box so it doesn't have to look like it's typing, and these can go
+up to 60 seconds. So you can stack a few of these on top of each other, you can quickly
+duplicate them if you'd like. And then you can make it look like youenezuel for a specific
+response. Maybe you want to have a three minute video that's sent, and then after that three
+minute video, you know you have three minutes of the delay, and then you look like you're typing
+something after somebody might logically watch that video in the same period of time.
+Hopefully you get the idea of what I'm talking about here. So creatively you can start these
+things off however you like. But let's just say I started off and I just literally say welcome
+you know this is a task message, follow the blog or just so you guys can see it. Right here
+keep in mind you can enter all your emojis, you can also enter all the personalized information
+in addition to whatever custom chat box I'm sorry custom text fields that you've added in
+and then check this out.
+We'll continue to the next step button at the bottom here.
+It gives you the ability to either send a message,
+which is going to add another message behind this one,
+which would then stack right here to your left
+if you're doing it in this view,
+which I don't really like this view,
+what I'm showing you as well.
+Then you can also perform an action.
+If I perform an action, my actions can be adding a tag,
+removing a tag, triggering your zap,
+subscribing to the sequence I'm describing,
+opening a conversation or if I'm an admin,
+setting us to subscribe because the field clearing
+of the bot. Here's the thing. If I do not want to continue to another step and I
+want to take this a little deeper, I'm
+going to,-click on this option right up hereATURES to go to Flow Builder.
+This is accessible every time that you are creating any, any message doesnpect
+what it is. And you can edit it if you're not in the editable mode right up here
+in the right hand side. Now you can literally scroll in and out of this
+thing the same way that you would any other way. You can also auto-organize
+use a little magic wand option and at any time you can click on this option in the top right
+to add a specific option that you would like or a specific element is what we call these
+onto the sequence. Now after you have added in whatever you are going to start this sequence
+with I would encourage you to create contextual automation. So what that
+means is that welcome
+So that way, based upon whatever question you ask somebody, whatever their response is,
+is going to take them to a contextual message.
+So if they say whatever the answer is to this question here is option one, well then you're
+going to talk to them this way and maybe you send them whatever relates to them once again
+to them answering that question out way versus when they do this, it responds this way with
+this specific set of messages and long story short you get the idea for how contextual this
+This can be limitless in how many options you can add or how many choices that you can
+provide to the person who's going through the automation and it's limited by your creative
+potential.
+Now, keep in mind, you can along this way, for example, converge message points which
+you'll see me do in some of the automation that I'm going to go over for you in my own
+sequences.
+Now, once you have created that specific option, you have to click publish in the top
+right and once you do so, it will give you the ability on the sequence level here to
+see within the sequence type that this specific message that I just edited, it will now be
+turned on.
+And if I go into it and I look at it, it's going to give me the ability to see the statistics
+for each particular post and which one people are clicking, etc.
+And that's the specific message and the set of options that
+could get sent to them based upon if they're selecting whatever quick reply
+and then it follows my automation that I've set up from there, spread out
+by the amount of time in between each message. And so the parameters
+of this are pretty simple when it comes to your ability to
+fundamentally create whatever you'd like in here for responses. And then when you
+create a sequence, you can trigger all types of different points from a growth
+tool being triggered to a keyword being replied with or responded with or an
+option being selected for a particular quick reply or just to continue to next
+step option or something built into a flow. For example, sequences are incredible.
+So my current sequences, if you check them out here, we can see some of the
+statistics. You can not only have this sd10 open since the 17th, look it up to my
+page, and I've created some stuff. I go into my 30-day challenge, I can see a lot of the
+specifics on how many people are going through which steps, what the open rates are, and keep
+in mind I'm not going to see complete through rates as there are many options to click through
+on in a lot of these different sequences. And so when I go and I check out this flow, I'm
+going to be able to see the statistics for each one of these message types. So in this
+one you can see based upon the different options that people are clicking, it takes them to these
+different response types and then at the end of them getting a certain amount of
+messages keep in mind this one contains 10 elements I just continue to the next
+element same here I'm giving them options to click on that might just lead them to
+external pages that might lead them to links keep in mind you can look at all
+the stuff in detail by clicking on the link you can also share your flows to
+other people or different people in your staff or review or to your clients for a
+review just by clicking to share this below option so you get the ability to
+If you don't get any detail, but right away, I get to see all the statistics, I get to see
+how many people click on what this is very effective to see, and very effective to make
+changes on.
+Now, inside of a sequence, consider this, every time that you are getting the data and watching
+people go to the next step, you need to be adding things to it.
+You need to be making changes to it.
+You need to be doing what's called optimizing these things, and you can see here I've tested
+out, creating a few different flows that I've Yanukovych used in more than one place, meaning
+I didn't want to create all of this within a sequence message response because then I only
+be able to use it within that sequence message response. For these particular first three days,
+I believe, I wanted to use a flow just in case I wanted to give the first three days of the 30
+days sales challenge away in the future for a different time. Now, as you can see, sometimes
+even based upon the response, we can see that one was greater than the other. I can still lead them
+them to the next step.
+So even if both responses seem like a different option, and it makes sense to lead them to
+the next step, you can simplify automation that way.
+Now all of these different lines, I hope this isn't confusing or anything, very simple.
+These are just all messages that I'm building that have personalized information within them
+that are giving people context within what's called a 30-day sales challenge for me.
+including affiliate links, I'm including downloads for people with different
+file types, different templates. I'm getting so much people are clicking
+through. I'm getting a lot of different information and a good tip for you
+within your sequences so you guys can see this is when people tell me that they
+want to opt out or that they want to kind of cop out of the challenge in this case, I give
+them data. It kind of helps push them through and acknowledging the fact that they're being
+a weak softy and that they could be performing to a much higher level, have they not considered
+holding themselves back and give them the opportunity to continue holding themselves back or continue
+back to the automation sequence that they had already subscribed to. So this is a great
+set of automation here and an example of it and a great way to utilize flows in combination
+with your sequences and a great breakdown of what sequences can be and how they operate.
+You can use these things in any limitation upon what's being, whatever you can creatively
+think through and push yourself to think through.
+You can also see where people are at within the sequences, so this can be about half of
+the people out of this entire automation so far have received this third message, which
+means that there's still about 12 hours in the day left where everybody else is going
+to get that sent out to them.
+Anyway, a bunch of real short sequences, keep in mind, whatever you build within the sequence
+sequence itself cannot be used outside of that sequence itself without subscribing somebody
+to this sequence, which means if you are having somebody when saying a particular keyword,
+the action is subscribing them to a particular sequence and that sequence contains all the
+different messages that you've plugged in here and you can continue adding to that particular
+sequence.
+That's where I look at this here as, so check this out.
+People on this third message, there's a fourth one, so that means that in between the three
+day and the fourth day, I need to add more messages behind this, just from different
+content that I have or on different, whatever, podcasts, press, products, lead magnets, web
+and R's, that I want to do with social posts, that I want to push people to, and I want
+to have evergreen, meaning I just want to have sent out when people are to subscribe
+to this particular sequence.
+So that's great for when people respond with general stuff or just ask for help in a general
+way.
+I can opt in a particular sequence type that allows them to get that help.
+So one thing that I built out for several clients, and I'm also building out for myself
+now, it's got to be sequences for support types on each product that you use the growth
+tool for the option to add a customer chat.
+So if you have a customer chat on your page, you can trigger an entire set of automation
+to occur, built from a particular sequence for an entire set of weeks, months worth even
+and a different automation to occur,
+all based upon somebody either saying a particular keyword
+or somebody entering into a particular chat
+on a supremic page,
+all the way over to using a button on the growth tools,
+you know, sequences,
+and the combination of sequences
+with all the other functionality in many chats
+is where the power of sequences comes into play.
+The power of sequences is thinking through ahead of time
+the context of how you can communicate people with people,
+when, why, and you know do you need to do it over a period of time and can you
+keep people in a specific vertical of how you're going to communicate with them?
+That's what a sequence can be used for in my opinion. So anyway you can use it in
+as many ways as you'd like not to. You're not limited by anything other than your own
+creative potential. I'm very interested. I have a share in the Facebook group
+or comment on the chat below. What are you using sequences for? How are you using
+this effectively for yourself and for your clients and what results have you
+effectively used and seen others receive as well from sequences in the power of these
+things. Anyway, next video, let's go over it, flows, ladies and gentlemen, and what we
+just went over with sequences out of the quarter scene in the next train.

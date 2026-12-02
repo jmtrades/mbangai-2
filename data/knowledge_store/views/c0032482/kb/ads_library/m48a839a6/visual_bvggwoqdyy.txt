@@ -1,0 +1,21 @@
+Lesson: Interest Targeting vs. Behavior Targeting
+Category: ads_manager
+Duration: 1.38 minutes
+
+Summary
+Interest vs behavior targeting: interests are a machine-learning prediction from both organic and paid interactions; behaviors are in-the-moment organic actions on TikTok and can swell or shrink quickly with trends, which can make them more expensive if you do not swap them out.
+
+On screen
+- Ad-group Targeting > Interests & Behaviors, account Money Group. Yellow recs box 'Top-performing categories based on your recent campaigns and conversions in your industry. Updated daily' with chips Housekeeping, bin, herbal supplements, holly, Payment card, 9 More, Select All. 'Include people with any of the following interests — 1 general interest(s) selected.' Unopened rows: Add behavior: Video interactions, Creator Interactions, Hashtag Interactions (each with 'Target users based on how they've interacted with… on TikTok'). Device collapsed. Targeting expansion OFF. Daily budget placeholder 'At least 20' USD, Schedule UTC-05:00 continuous. Right rail Available audience Narrow 24,309,000–29,753,000 with a yellow warning 'Your audience size is too narrow. We suggest switching on Targeting Expansion' and an Apply link. Estimated Results need a budget; Targeting Summary.
+
+Do
+- Use interest targeting when you want a predicted, more stable pool from organic + paid activity
+- Use behavior targeting when you want people taking that action on the platform right now
+- Swap behavior targets as trends go in and out of season so a shrinking pool does not inflate cost
+
+Visual-only (not in the spoken transcript)
+- The audience meter is Narrow at 24,309,000–29,753,000 and TikTok is already recommending Targeting Expansion — that warning is not spoken
+- The three Add-behavior rows (Video / Creator / Hashtag interactions) sit under a single selected interest, which is the on-screen contrast he points to
+
+Key frames
+- 00:00 (show)

@@ -1,0 +1,293 @@
+Alright. First of all, k, unmute yourself real quick and tell the people with one simple action how much extra you made last month from this. About eight hundred and thirty eight hundred and twenty nine thousand dollars. Alright.
+
+That's very good, sir. Thank you very much. You can go back to me. Alright. So Kay did one simple thing, which is like one specific thing that you can do with what we're about to sit here and talk about.
+
+Long story short, there's a lot more than you can do than just one simple thing with what we're about to discuss today. And I'm not gonna lie, this one depending on how much time you got, you may wanna delegate to somebody else. However, Kaye, do me a favor. Unmute yourself again.
+
+That piece of advice you got about the rainmaker thing, tell it to the people. You are the rainmaker. Go make it rain. And it took me sixteen minutes to set this up full thing.
+
+Nice. Dude, that's that's better than me. That **** took me, like, seven hours yesterday. Okay.
+
+So, anyway, without further ado, let's dive in. First thing that you have to understand is the underlying intention here for like what we're actually attempting to accomplish and what we ideally can do with this. So a few things. Number one, we want to make sure that you understand the intention.
+
+So the intention is that you have An agent specifically an AI agent of your choice. That owns. And manages. Your CRM.
+
+I have successfully got this to work inside of Go HighLevel. I tested it a bit inside of ActiveCampaign. I will actually give it to Go HighLevel on this one. I found that Go HighLevel was easier and there seemed to be more functionality available for the agent.
+
+Keep in mind there's a few terms that you specifically want to know which are MCP and CLI. I have no clue what these letters stand for, but I'll tell you what they do. An MCP is kind of the equivalent of an API. So historically when you connect softwares together, use an API to be able to do that to get them to communicate effectively.
+
+An MCP is just like a friendly version of an API for AI agents to be able to communicate to softwares. CLI is a way that you can give them, meaning them and agent access easily to whatever tool you're actually using. As an example, Google has a CLI to get access into Google Workspace products like Google Docs, Google Sheets, etcetera. It kind of again seems like another fancy word for MCP based on how I understand it, but it has more to do with access.
+
+MCP is gonna be the main thing that you wanna understand for this one more so than anything else because you're gonna connect an agent of your choice via MCP or API to go high level. Do me a favor to drop a one in the chat if you're still with me so far or if you have questions on that because I don't wanna leave any people behind when it comes to the somewhat technical stuff. Okay. Very good.
+
+Bunch of ones in the chat. Very good. Okay. So the agent that I specifically did this with, I did it with my OpenClaw agent.
+
+My OpenClaw agent specifically, we've set this up a while ago now. I access mine through Telegram. There are at this point as an example like OpenClaw actually has their own app now that you can use like your own iPhone app as an example. You can without even having to have like a locally hosted version of an OpenClaw agent or a lot of the technical setup that historically was needed.
+
+Their services that you can use and pay for that get an OpenClaw set up like for literally like 10s of dollars a month now. So personally, I again already have my OpenClaw agent set up because I have an AI engineer that we have staffed inside of my business. To be very direct with you, I'm not going go into hyper technicals of how to set up OpenClaw on this specific call. But nonetheless, you're going to want to make sure that you have an agent that operates on credits, not one of the flat rate monthly billing tools like Clawd or Chat as an example for this.
+
+You can obviously use Chat or Clawd as the preferred AI lab behind your OpenClaw agent, but nonetheless, just make sure you have something that runs on credits instead of a flat monthly billing rate. Be clear, from here you need to understand function and what specifically you can actually do. So there's there's a lot of stuff that's possible. The main one.
+
+Is. Contextual communication. This is the main idea that I like the most out of anything and with go high level specifically, it's emails and texts. You can obviously set up a phone number as well.
+
+There's an incredible weekly group call that we did. Richard says you rather open claw versus Hermes. Richard, I don't give a ****. *** can use whatever you want.
+
+Again, I use open claw. Truly don't care. So long story short, when I say contextual communication, remember we have a training in our weekly group call library that specifically goes through one of the Inner Circle members businesses. His name's Tom.
+
+Tom sells hyperbaric chambers through a company called OxyCel. And in that call, it's titled something like How to Sell to Rich People via Text. I think that's what we named it. But to be very direct with you guys, that specific call is Tom himself in the weekly group call going through how his AI tech is set up in his business.
+
+Tom doesn't have employees. Tom's had a handful of project based contractors that have worked with him to help him set this up. But to be clear, in Tom's business, he runs a lead form, like a Facebook lead form for a hyperbaric chamber. Like, hey, if you're interested in a hyperbaric chamber, fill this out.
+
+The setter is an AI model, okay? And he goes through all the specific tech that he has for making that specific setter knowledgeable about all things hyperbaric chambers. Tom specifically uses Notion. He uses surprisingly Salesforce for his CRM, and he uses Eleven Labs for the voice.
+
+And then in his words, pretty much everything else is clawed. To be very clear, Tom does host his Open Claw agents, specifically on a Mac studio. You can watch that entire call for all the in-depth lessons that Tom provided. But I just wanna be really clear.
+
+In Tom's business, he has AI setters that are actively managing and working with every single one of his leads. You can call the phone number that you're sitting there texting, or you can just continue texting with it to get all information on the hyperbaric chambers. And then once you actually have all the information and the agent determines that you're officially ready to buy or probable to buy, it does an intro with you to Tom. So, at that point, the phone number that you're texting with the AI setter does a three way text intro with you, Tom, and that agent, that AI setter.
+
+Really cool stuff. The agent, because of the Notion knowledge base, is updated in real time with inventory information and again, all things hyperbaric chambers. So, functionally what I want you to understand is we're going use words like knowledge base, otherwise known as KB for short. But again, base is going to be something that you're going to set up with this as well.
+
+That way you can actually have contextual communication. One other word that we're going to use here today is enrichment. So, I recently saw just like what Kay was saying at the beginning of this call. He made an extra eight hundred ks this last month off of one specific contextual way to communicate with his leads via GoHighLevel.
+
+Kay, correct me if I'm wrong, you specifically have over four hundred thousand conversations from several years worth of leads that your business has worked mainly via human setters. People have given you objections as to why they didn't buy. The setters, simply put, failed to close those deals. You created a knowledge base with testimonials.
+
+Your agent likely went through those testimonials in that knowledge base and created additional data for context about who they were, what their specific objection was. And then simply put it, just leverage that knowledge base of testimonials to send a specific testimonial to an unclosed lead that historically was close to closing but didn't, and sent a testimonial that was most similar to who that person was. So as an example, if it was a single mom, they would have sent a single mom testimony. If it was a young guy who just wanted to make more money, it probably would have sent a young guy testimonial.
+
+Was that the extent of what your specific agent did to make that extra eight hundred ks? Yes, exactly. Yeah, and so that's an example of one specific piece of contextual communication. And I want you to really understand here, this is all limited by your ability to ideate on all the possibilities for what types of contextual communication is available to your agent to leverage.
+
+So whether it comes from actual conversations, sales call transcripts, enrichment can also mean that you pay for additional data for your agent to use. So, let me walk you through a few things that I specifically did myself just yesterday as an example of this. So the first thing that I wanted to do is I wanted to migrate. From ActiveCampaign to.
+
+Go high level for most of my context. And there's a lot of context that we have inside of ActiveCampaign historically on what people have interacted with, what they've opened, what they've clicked. Obviously all the tagging that's inside of ActiveCampaign. So literally I just told the agent the intention of what we were going to accomplish together.
+
+I said, hey, you know you're going to be fully responsible for this new CRM. You're going to sit in there and you're going to communicate with people all day long. You're actively going to simply put, communicate contextually with every single one of the leads that we're actively about to move over. Due to the need for contextual communication, we want to have an underlying intent to create as much context per contact as possible.
+
+I want you to remember that. As much context per contact as possible. So with that underlying intent, I then just exported every single possible data point from ActiveCampaign into a CSV, handed it over to my specific OpenClaw agent. And I said, get this imported into Go high level.
+
+Make sure to de dupe it. Make sure to validate the leads in terms of emails and phone numbers. Remove any and don't upload anything that doesn't make sense to, of course. It scrubbed the list.
+
+It cleaned the list. It made sure there was no emails that were probable to hard bounce or soft bounce. Did the same thing with phone numbers and then it up late. Then it updated it.
+
+From there I wanted to enrich the data. So what I did is I exported additional data from two places I exported all stripe all stripe transactions. In addition to all stripe transactions, I also did stripe subscriptions. And subscription, yeah, whatever you guys know what I'm trying to do with the Stripe transactions in the Stripe subscriptions.
+
+I also exported WAP data, which specifically is for Jeremy AI subscriptions and then these new lower ticket seven fifty dollars master classes we've had. And again, I told my agent the same thing. Was like, hey, so again, with the idea of creating additional context, make sure that you update every contact record that's inside of the database for who's a customer, what they've bought, whether they're an active subscriber, an inactive subscriber, a past due subscriber, somebody who paid annual, somebody who paid monthly, somebody who's on a full version of the Jeremy's Inner Circle, somebody who's on the half circle, somebody who's on a three hundred dollars a month Jeremy AI, somebody who's on a team membership of Jeremy AI, somebody who's on a thousand dollar a month version of Jeremy AI, etc.
+
+And from there, we had a good amount of data in the database. We had a bunch of custom fields that the agent decided to create to import a lot of this additional data that it was gonna use for future context. And then we decided to take it one step further. We used two different tools for this.
+
+One of them is called people data labs and then one of them is called clay. The reason that I wanted people data labs specifically this one's this one's more B2B and then this one specifically is more B2C focused. The People Data Labs cost me about four thousand five hundred dollars upfront for the amount of credits that I needed to be able to enrich the total context that I had. It doesn't have a one hundred percent match rate.
+
+It had like maybe twenty ish percent match rate because a lot of the email addresses that we have are like non work emails. When it does enrich a contact, it can enrich it with, as an example, an additional one hundred data points. These one hundred data points could range from additional social profile URLs, their work websites, anything like that. And then that also increases the probability that when I tell my agent in the future to further enrich that data with other tools, as an example like Clay, it increased the match rate on Clay.
+
+Clay also dramatically increased the total amount of contacts that were enriched in the database. So Clay specifically I used because I wanted IG profiles of every one of the people that are in our database ideally. Again, we didn't come anywhere near that. We probably hit about forty percent of the total people that are in our database that we were able to get additional data from with that.
+
+These two have costs. So again, this one specifically cost think a little under like seven ks between the two different tools for me to enrich like the entirety of my database for what it could match to successfully. So beyond the Stripe and WAP transactions and subscription histories that we've had, besides obviously what we've had historically inside of ActiveCampaign. The one other enrichment source is historical sales data.
+
+So this is where at this point I hit up the sales team and I said, hey guys, first of all, every single sales call that you literally ever had, every single text conversation you literally ever had, every Telegram conversation, every Instagram conversation, every LinkedIn DM conversation, like literally anywhere and everywhere that we could possibly export data from, we did. And from there, again, we took that data, handed it over to the agent, said, you have phone numbers and or emails and or social profiles of these people. We did this sales data step last. So let me be really clear on this.
+
+In order to get the match rate as high as possible for the sales data, obviously it has to have a corresponding data point that overlaps that's already in your database to know that it's actually updating the right contact record. So in my database, we have some people that are just emails. We don't even have a name or anything else. Some people are, as an example, just a first name and an email.
+
+So, that's why I say I needed to enrich the data. I needed first name, last name, email, phone, business websites, social profiles. I cared about all that. That way, by the time that I uploaded my sales data to it, I had a much higher probability that based on some random DM conversation that got exported, that it could actually match to somebody because we used Clay in this example to find the IG profiles of the people in the database prior.
+
+So that's why we did the order of operations I just described when it comes to the enrichment of the data itself. To be very direct with you, beyond that, I then exported my conversations with people and my conversations with people include a ton of ****. So my conversations are like, as an example, talking to you guys, like customer and client data. But in addition to that, like, I've absolutely done a fuckload of sales conversations too.
+
+So I saved mine for last, again, from the perspective of enriching everything. All we did on a very technical level to be very articulate with you guys is just Googled like how to export all iMessage conversations, how to export all Instagram conversations, how to export all Telegram conversation. Just wherever you're talking to people at is what specifically you want to export. Exporting all my email conversations as an example.
+
+And then again, all I do is just hand a CSV to my agent and I just then tell the agent, hey, go do this. The other super pro tip that I want to make really clear to you is when you're talking with your agent, use a tool called Whisper Flow. Whisper Flow ***** big time. It makes it really easy to do everything because you don't have to sit there and like type out these super long prompts.
+
+You can just be overly articulate with words instead of having to sit there and actually just type stuff. So again, I'm sure that a lot of you guys are already using that, but nonetheless, for those of you who aren't, it can make all of the back and forth that you're going to have throughout this whole process much, much easier. Richard has a question. He says, you're getting all sales calls in general or just deals that closed or led to a close.
+
+No, of course not. Yeah, we don't want in any way, shape or form to just have the people that closed. We want everybody. So we want the people that didn't close because that's where the money's at.
+
+Of course, we want the database specifically like the CRM to be updated with people who had closed of course. But we have that data anyway from the strike transactions or from the WAP transactions. The sales data specifically, just to be overly articulate with you about this, is going to enrich the database further with people who maybe got close to closing but didn't, what timeframe they were talking with us. Maybe we have completely different products now in comparison to what we had in the past when they were in their sales process.
+
+Maybe there was a very specific objection that came up. Like keep in mind in the context of what helped make Kay the extra eight hundred ks a month that he was talking about in June, he specified that he just simply exported all of his sales conversations and directed his agent to find people who had gotten close to closed, didn't, had a specific objection. He told the agent to look at the knowledge base full of testimonials that were specifically broke down in a way where it's like this person is a single mom and closed. This person is a young guy that closed.
+
+This person is an old guy that closed. This is a guy who bought a bunch of other ****, got ****** and then ended up buying from us and he talked highly of it, right? And then it goes and analyzes against all the historical conversations that have happened, creates contextual testimonial based follow-up in Kay's specific case, and then from there, got an extra eight hundred thousand dollars in sales as a result. So with all the additional enrichment that you create, that's what gives you the opportunity to not just do one thing like Kay did, but it gives you the opportunity, again limited by your own creativity, to find ways to create contextual follow-up.
+
+So as an example, if somebody historically has considered buying a specific digital marketing training from us, and we have been most recently coming out with these seven fifty dollars master classes. So they're substantially more cost effective compared to anything else that we've ever come out with when it comes to sales training, marketing training, etcetera. They're all very specific to a pain point that somebody may have. So imagine somebody coming through one of my applications in the past and saying specifically in the application that they struggled with Facebook advertising or placing a media buyer or whatever it was.
+
+And again, in the CRM, it still shows that they're unclosed. Inside of my specific knowledge base, we then list all of the current products that we have and what those specific products can do for somebody. So in specific context that you can create, dude, it's honestly unbelievable what it can do based on, again, how much data you actually put into the knowledge base from there forward. So in my knowledge base specifically, this is an example of what I did in mine.
+
+We broke it down into just these right now. We're gonna create a handful more of specific pages. This is Notion, to be clear, in terms of the tool that we're using. The first thing that we did in our knowledge base was products and offers.
+
+So we listed all the current products and offers that we have currently. Inside of each one of these, it talks about the price, talks about who it's for, it talks about the promise and transformation of that specific offer. It's what you want the CTA to be. Proof for reference, to be clear, we created an entire testimonial database, so we'll just link back to that here.
+
+And then an overview of what that specific product is. In addition to that, for Jeremy's inner circle, the agent knew that there were tiers, so then we articulated the tiers. Long story short, we then have all the other products that we have. So we did that same thing for each specific offer, and that's the extent of the product and offers knowledge base specifically.
+
+From there, we connected all of the publicly available content that could be sent through value driven follow-up. So keep in mind, in my world specifically, like I'm constantly talking about value driven follow-up, some of the best things that can be sent to people, for me specifically, are as an example, my YouTube videos, blogs that are on my channel. In addition to that, we have agent skills that we give away on my website. I've got LinkedIn newsletters is what I specifically linked here.
+
+And then I wouldn't necessarily encourage, I'm not going to program it to send tweets or Instagram content. But as an example, if there's a particular tweet or a specific post on IG that goes viral or has a bunch of people that are commenting or replying to the tweet or liking the tweet, I want that to be available to it. I have not propagated tab number three specifically, which what I'm thinking to do for this one to be clear in terms of what else I'm gonna give it, I'm gonna give it knowledge of what's in the paid programs. And I'm gonna have it as an example, like every single weekly group call, it's not gonna have access to the calls, nor will it even have access to the transcripts.
+
+It's just simply gonna have knowledge of what's covered behind the paid programs. So here's every SOP that we have. Here's every single call that we've ever documented. Here's all the stuff that actually comes with it, broke down.
+
+That way it can reference that in conversation with people. Cause as an example, imagine your agent is texting somebody and a specific person has a question about whether in the paid program a certain thing is covered or not. You'd wanna build a specific database of what's in the actual program that someone's gonna pay for. That way your agent can reference it in sales conversations or inside of email or text communication.
+
+Voice and positioning, for me, I was able to just pull this from the back end of Utari and Delphi because we already had this built out. This is, simply put, us defining how it's supposed to behave as me, and we've already dialed this into the point where it does a really good job. To be clear, we have speaking style, very specific custom instructions like what to do and what not to do in conversation, how it's supposed to engage, its roles and responsibilities, hard boundaries to never cross. As an example, if you asked my specific agent about Cole Gordon, it would historically just trash the living hell out of him from how much **** I've talked about Cole Gordon's terrible closers he's placed onto offers.
+
+But to be clear, in the AI, we have a specific custom instruction that essentially says like, Hey, make sure to never disparage anybody. If somebody specifically asks something about a specific individual, just do this instead. So all the way down to hyper specific instructions like that. Outside of that, we have speaking style.
+
+And then from there, I just pasted some actual emails that I wrote myself. I just specifically, for me, copied the email sequence that I've shared with you guys a bunch from this most recent webinar that we've done, where we had a forty four percent show rate. And then in addition to just pasting the actual emails, I made sure to upload an actual PDF of those. The voice and positioning one, in my opinion, is extremely important.
+
+From there, we built a testimonials and win database. So long story short, all I had to do for this one, which to be honest was extremely tedious. I definitely could have had a VA or somebody else do this, but I didn't really care. Was just kind of in the zone and I wanted to do it anyway.
+
+What I did is I took every single testimonial that we've actively had that is in private conversations between Leo and I that we've historically used for follow-up. And I said, okay, I'm just gonna take these, drag it into here. So all I did was just literally dragged each individual testimonial into this specific database here. And then from there, the agent went in and enriched the data further for its own benefit.
+
+It put who it was, where the testimonial came from, what product the specific testimonial originated from, what the individual win was, what of win it was. And then it also created a column where it said usable in marketing. I'm not sure why specifically created that column, but again, I'll make sure I specify with it to use it all anyway. In addition to that, I need to enrich this further with one additional step.
+
+So on my on my main master Internet marketing site, I have I honestly don't even ******* know how many testimonials, guys. I'm not gonna make up a number, but it's a ton. If you specifically go look up master internet marketing and you just go to my page, it literally just like the entire page is just ******* infinite testimonials. So I'm gonna tell my agent as a background task today to literally go to this website and just one by one take these testimonials off of the page and put them into that Notion database as well so it has it.
+
+But to be clear, beyond that in the knowledge database, again hosted specifically in Notion, I am gonna put a few other things. I added disclaimer examples because obviously in my world I give a deep **** about FTC compliance given the things that we talk about. And I just posted a bunch of specific disclaimers that we've used across different social profiles that our lawyers have approved. The other knowledge that I'm thinking to be clear are, again, I think we're gonna be fine with everything I genuinely do.
+
+There's not much beyond this that I'm gonna consider. However, one that's extremely obvious that I'm gonna add is the knowledge base for all of the sales calls. And we're gonna categorically organize that. So we're gonna say, these are sales transcripts from calls for this specific product.
+
+These are sales transcripts that are specific from texts. These are follow-up calls. So we're gonna have a a knowledge base specific to the sales conversations to be clear. That's the one thing that's missing from this that I still have to add.
+
+Okay, so again, I just wanna take a quick moment before we continue further and just make sure that I answer any questions that you guys may have at this point. Because from here now, we get into the weeds a bit on what you can then have it do with all this data once you get to the point where your knowledge base is set up. Does anybody have any questions you want unmute yourself and ask or any questions in the chat that I haven't addressed? I'll give you guys a few seconds.
+
+Okay, cool. There's one thing specifically that I also want to show. I'm not gonna to be quite honest with you guys just sit here and like scroll through the entire thing because it's a fuckload of communication. But this is my conversation with the bot.
+
+This is specifically how I started. I was just like, hey, you know, I have new responsibility I want you to carry. And then this is where I started using WhisperFlow. So this is when I this is like my initial prompt that I sent to it, where I just sat there and yapped into WhisperFlow for about maybe a minute or two.
+
+And I was just like, so, you know, your job's gonna be to manage, go high level and like send emails and texts and like, you know, create opportunities for my sales team and like send those things off to the people who need to address those opportunities. If there's, like, a customer service thing that comes up, you're gonna offload those to, this CSM or this EA. And then from here, this is just literally all yesterday. I just want you to start kinda seeing, like, how much actual back and forth communication it took.
+
+There's a lot of individual ideation that goes into getting it all done. Somewhere around this point in the conversation, I think we actually get to the point where we're talking about enrichment and just exporting CSVs from the payment processors. This right here in the conversation is us buying for forty five hundred bucks the People Data Labs tool. And then we bought Clay, and then we start to go through the process of enriching the data further with that exact process I just articulated.
+
+And then at a certain point, I'm like, holy ****, you're talking so much. Like, shut up. Then it starts talking smaller. Thank God.
+
+Yeah. And then from there oh, yeah. Right here, we're still at the point where we're at more subscription data. So, like, we're still in the enrichment process in terms of where we're at in this back and forth.
+
+Then you get, like, way, way, way down here and. You know, long story short, it's like that's how much it took just last night to to get it to the point where I was like officially ready to actually work. Okay, and then you just simply put you start to task it with what you actually wanted to do from there. I will say before you actually have it, send off any communication or any text.
+
+There's a few like key things that I wanted to encourage you to do, which is prior to the action. You want to train it. Prior. Train on compliance.
+
+Excuse me. Train on compliance. So here in the States, we've got TCPA compliance as an example. This simply means like you're not gonna be able to text people at certain times a day.
+
+You gotta make sure you have people opted out properly. You need to make sure your agent's actually gonna not put you into a financially liable position to get ****** by just blasting people at times that it absolutely shouldn't be. Make sure to train it on things like that. In addition to that, you've got canned spam laws And regulations that you must follow.
+
+Same thing like outside of that, I wanted to encourage mine to do some FTC compliance training. So I just took the transcripts from my FTC trainings and then in addition to that, a handful of random articles I found online about FTC compliance and made sure to throw it in there. Once we get it trained on compliance, to be clear, I have it double check. Sender scores.
+
+For emails and texts. So your email and your phone numbers, ideally ideally, you have at least five different email domains that you can send from. And then ideally as well, you have at least three to five phone numbers that it can rotate between. That way it doesn't burn anything out and then lose its ability to get a high open rate or a high deliverability score on either one of these platforms.
+
+To be clear, if you do end up doing phone numbers, the additional step would be you have to configure a few other external tools like you have to configure Eleven Labs or whatever voice tool you prefer to use. There was another one that we talked about inside of that call with Tom from his OxyCel call that he did with us going through how he makes more than a million bucks a month with no staff and just AI agents selling hyperbaric chambers. He had talked really highly about eleven Labs specifically and how much he enjoys that. However, I remember when I product demoed Tom's AI setter prior to eleven Labs being integrated, he used a tool called Bland.
+
+I personally thought his agent was better when they used Bland, but he's really sold that eleven Labs is better. I thought the latency was less on Bland specifically. So keep in mind, if you are gonna have a phone number that people can text, it does make sense to hook up a voice agent to it as well, just in case somebody calls. So be mindful of that.
+
+Okay, now long story short, once you get enough domains and once you get enough phone numbers, you can obviously have your agent as well, by the way, just make sure that they're all warmed up properly. So if your agent is trained, and by the way, just want to be extremely simple on what I'm trying to say instead of over complicating it. Literally just go on Google or go on YouTube and just type in how to get the highest email domain sender scores, know or how to warm up an email as best as possible. And I just grab a handful of trainings, a handful articles, a handful of how to **** just throw it right into the agent say make sure you train on this and like put it into a turn all this into a skill so you have a repeatable process to continue warming up domains.
+
+As long as you have a repeatable skill, we find that it's much easier to just simply go back without having to re upload a bunch of training data. That makes a lot of sense to be clear on an ongoing basis because you're likely gonna burn a few domains depending on how you do this. From there, we then train it further with specific marketing material. So at this point like this is where I told mine.
+
+Hey, here's the email matrix SOP as an example. And I gave it a few different best practices. So number one, I just took this exact SOP that you guys all have access to and can use for training data. And this SOP box big time.
+
+This by the way, literally this SOP, just to put it in perspective, look at what the first specific section is about. Contextual communication via email. You see what I mean? So it's like I took this specific SOP and I Chad rammed it straight into my agent and I said, yo, make sure you follow all these best practices.
+
+And just to be clear guys, this **** goes over best days of the week to have the highest open rates based on our data. And you can take literally all your data that you've historically had in your CRM to this point and you can tell your agent as an example in its own training data. Like hey, go into the CRM before you literally do anything and analyze it for the best days of the week to send communication, the best times of day, all that kind of stuff. So anyway, moral of the story.
+
+We then also loaded it up with this list. As you can see here of what not to say, that's probable to get it into the spam folder. We also had a call from Brett Kaufman, who's here in the Inner Circle group that is literally just an email marketing master, And we took his specific weekly group call. We put it into this document as well, by the way, so it's trained on all things best practices to get an email domain warmed up properly.
+
+Outside of that specific one, we did the master messaging SOP, so it has the ability to communicate with proper messaging best practices. In addition to that, we uploaded the where is it at? Setter pre call best practices. So as an example, like it knows if somebody has a call coming up or somebody just applied, we can have an AI specifically do all of what's inside of this SOP nowadays and create contextual communication and be the educator rather than leaving our salespeople to be the educator since they hate being educators so much.
+
+So anyway, long story short, those were the group three that I uploaded into it. I don't believe off the top of my head, I'm in kind of a daze still from how much **** that I actively did with this thing last night, but I know for sure that those were the three that I uploaded into it. You may have a specific SOP that you want to train it on that you find to be best. I couldn't think of anything beyond that that would make sense for me to add into mine, but nonetheless, that worked for me.
+
+So anyway, we just took in my case three SOPs and then we had it demonstrate. So we prompted it from here with show us, like literally take one thousand people out of the total database that you are keen to start communicating with to create sales opportunities and close, and literally show me what specifically in a PDF you would send to these thousand people. And so I did a thousand people, by the way, instead of a much smaller number than that, because I wanted to see how long it was actually gonna take to write a thousand different individual emails. To my surprise, wasn't that long at all.
+
+It was actually really fast. So it writes up to one thousand emails. I don't wanna sit there and ******* read one thousand emails. I just spot checked it.
+
+I just literally opened up this PDF that it sent me. I just scrolled through it in a blitz and I just read random ****. After I read all the different emails, I realized I didn't have context on why it was saying anything that it was saying. So then I had to go back again, and I burned some additional credits on this one.
+
+So I would encourage when you ask it to demonstrate what it's gonna do or what it's gonna say, either first of all, just pick a smaller quantity than one thousand, or two, ideally have it add the context in the specific demonstration PDF that you're gonna have it sent to you for your review. So at that point, I asked it again. I said, hey, create the thousand emails again, but add a section for me specifically to read while I'm reviewing it on why you are gonna send this specific email to a person. And that's personally, I think, where the shock really set in about how retarded it would be to hire a human being to do this.
+
+It's just quite literally impossible. I just wanna be extremely clear. One person is impossible to do what this agent can do. I, without exaggeration, think I would need a team of ten absolutely cracked Adderall taking email marketers to do what I was able to get this thing to do in seven hours last night.
+
+When you specifically look at the demonstration doc with the context, the depth of your knowledge base will be exposed. You will either at that point officially say, Wow, this thing is absolutely ******* crap, and it's gonna make me a fuckload more money. Or you'll say, Something's missing here, and it doesn't make much sense. The context might seem too surface level, or just like it lacks context entirely to communicate with people.
+
+Or as an example, I saw a few things in the one thousand that I was reading through that would have sent an email to somebody that for some reason it didn't mark as a buyer. So then I had to add a step to this whole process, which was a QA step. So, at this point, the most important thing for this all to be autonomous, once you actually expose the problems, is to obviously go back and fix those problems. So expose the problems, fix the problems, and then go back and have it demonstrate again.
+
+And usually you'll repeat this cycle a handful of times, depending on how good you set everything up initially. Like the depth of your knowledge base, the depth of your prompting instructions up to this point, they're all gonna be exposed when you actually start to try to get it to do stuff. So I had to repeat this process about four times for me before I really felt like it was to the point where I then said, all right, go and do this ****. I don't know if you're gonna deal with it a whole lot more in terms of the total cycles before you actually think it's right.
+
+I'm not sure of an expectation to set with you of how long this could realistically take in terms of total cycles before you truly feel like it's dialed. Kate, maybe you unmute yourself. How long did it take you before you felt like it was good? Did you just let it rip straight away or did you specifically do this?
+
+No. What we did was we asked you to create us a interactive HTML with thirty people, and then my salespeople went and had a look if this is actually right. For example, somebody talking about his mother just passed away. So the message was, hey.
+
+I didn't wanna bother you last time when your mother was sick, and I wanted to give you space. But at the same spot, there's a testimonial of this. So it created a and every single person that we approve on this HTML was the message that got sent for first probably about ten ten times, Maybe about three hundred conversations that we actually manually approved. And after that, we just let it rip.
+
+Yeah. Makes sense. Yeah. So I I looked at mine and I saw some opportunities to strengthen it a bit more as I talked about.
+
+Like, I think the context of k having over four hundred thousand sales conversations is likely what speeds it up. That's why I keep telling you guys like the more data that you have in the knowledge base for it to reference through, the better. Obviously, skill of your prompting comes down to how valuable this is going to be for you or how much pain it's gonna create in random things that you then gotta go and fix. There's a lot of stuff that simply put, I just wanna tell you is gonna come down to the data that you have or don't have.
+
+So keep in mind, once it's actually fixed and you feel like it's ready to rip from there, I just let it fly. Keep in mind, you wanna have this on like a repeatable, like you wanna create what's called a loop, I is the term that I've been hearing for it recently. But simply put, the other term is just you wanna automate this ****. Like you don't wanna sit here and have to talk to this thing every day to get it to do what it needs to do.
+
+So from there, it's demonstrated its skills, I feel like at this point, there's kind of like a line that you cross where you've officially got like a trained employee is how it feels and like you're ready to let them loose into the wild. Everything above this is like it's contained and it's it's being like tested and again it's it's not released yet and then everything below here is ideally autonomous, so it just it just does what it needs to do on its own. You don't really have to interfere. So it just officially does its job.
+
+And what its job is, is essentially every single thing you've ever wanted to exploit a human being to do inside of a CRM that you feel bad pushing people over the limit to do every single day of their life twenty fourseven. So in my case, having literally no human emotion involved unlocked what felt like infinite ideas for what I would otherwise prefer to have done in a CRM all the time by a human being. So, I sat there with Whisper Flow and at this point, this is where we created what we call a master prompt for the specific use cases that we had in ours that we wanted to see from it. In
+
+mine specifically, I'm just going to list off a whole bunch of random **** that I actively wanted it to do at this point so you guys can be on the same page with me for what's all possible. So first of all, every single new contact that enters into the database, I immediately want it at the end of every day enriched with the specific process that we had. I wanted the enrichment to happen with People Data Labs. I wanted the enrichment to happen with Clay.
+
+I wanted the enrichment to happen in a ongoing knowledge base that's gonna be updated with sales conversations at the end of each week. So not daily, I'm not going to get my salespeople to upload their conversations daily, nor am I going to export my conversations at the end of every day. We just found that unrealistic. You could obviously change your time frame if you do.
+
+We wanted every single contact that comes in at the end of every day to get updated and enriched, and then at the end of every week to get updated and enriched with sales stuff. We wanted each specific tag or customer status to be updated in real time. So from there, we connected it to payment processors. That way we could see active, canceled, past due, whether somebody had just paid an invoice instead of being on a subscription, etcetera.
+
+That way it doesn't communicate to customers like it's trying to get them to buy. I specifically wanted my agent in my CRM to, at the end of every single day, create an opportunity breakdown of the absolute hottest and most probable people to close and then send them over to the sales team, specifically my sales manager, Leo, in order to analyze and determine who needs human intervention and has a high probability to actually close. In addition to that, we obviously have all the function with emails and texts. So, we specified the frequency in which we want communication to be going out, and we specifically prompted the frequency of how much value dense email communication we want versus how often we want just straight up direct pitches.
+
+I also prompted in there that I'm randomly gonna communicate to my agent when we come out with a new product, a new service. We also prompted it to just simply analyze the knowledge base of products in case it sees any updates. To be clear, we also prompted a fail safe where if it has a specific question on if something is appropriate to send or not, like as an example, in Kay's case that he brought up as an example, we would absolutely flag that as a needs approved communication. Like if somebody's mom was in the hospital and it's gonna send a specific contextual communication to that person like, Hey dog, sorry your mom's in the hospital, and then just try to pitch them on something.
+
+We wouldn't want it to do that. So we created initially a manual QA for certain high risk things that we haven't flagged. To be very direct with you, we do plan on automating the QA step for the high risk things. We just wanted to manually do it first.
+
+That way we get training data first that we can then give it for the QA step of the process. So keep in mind, what you have data for is what you can automate. What you have documented thoughts for is what you can easily automate. What you do not have documented thoughts about how you think and why you think of particular things is what you need to sit there and openly yap out loud about and document and record to hand off as training data to your agent to improve and to hand off key responsibilities that you no longer want to be involved in.
+
+I would encourage a similar step on this to have just simply put whatever you deem as potential high risk scenarios to get manually approved for. And then from there, move into the process where you're willing to just automate everything and let it fly. Some of you are higher risk than others, and I would imagine the best advice for you is to obviously let it fly sooner if you feel like it's appropriate to do so. The most important thing is that you specifically automate other best practices when it comes to monitoring the open rates of emails, monitoring the open rates of email sequences, specifically making sure that it understands when to rotate to other domains, or warming up other domains in the background, or other phone numbers in the background actively has one that may be dying.
+
+You wanted to give a **** about the analytics and the stats, not just sending off the communications. That way, it's a full blown, well rounded marketer that's sitting there inside of your CRM all day working the database. In addition to that, we had to create a standard sales pipeline. So, as an example, opportunity created, contacted, working deal, booked a call, application submitted, closed, lost, specific objection handling columns that it can log for why different things happened or why somebody failed to close.
+
+We also tell it based on every communication that it receives back. So you wanna make sure you understand this part. In Go High Level, it can monitor conversations like email responses and text responses in Go High Level. That's another reason I was saying at the beginning of all this that we like to go high level in comparison to ActiveCampaign or those are really the only two, to be fair to you guys, that I actually looked into for this.
+
+There may be other CRMs that have capabilities beyond what I'm sitting here and talking about now that are just fine for you to lean into as well confidently. But again, I like the idea of it just had access to everything inside of one CRM and didn't really have to go anywhere else. But obviously, you'd want it to have access to the emails that it's sending from. So it can actually look at the responses and also craft responses to people.
+
+So we specifically prompted in the master prompt as well with that additional responsibility. Go back and actually open the emails that you're receiving or open the text you're receiving and continue the conversation to the point where a deal is nurtured. In our specific master prompt that I'm sitting here just yapping about with the Whisper Flow prompt that we created, we also told it to make sure that its main intention is to create sales opportunities for the sales team, and also sell stuff that's below a certain pricing threshold. So for the seven fifty dollars master classes or for lead magnets, no human intervention is necessary.
+
+Just try to sell the stuff. If there is a thousand dollar a month Jeremy AI person that wants to sign up and they're willing to sign up, just sign them up. If they need sales intervention, then push them to a salesperson. If it's a five thousand dollar offer like for Master Internet Marketing or for Jeremy's Half Circle as an example, make sure that you go through the application process with them and forward it over to a salesperson afterwards for human intervention.
+
+We told it to act and behave just like what a real salesperson would do, just without the constraints of human behavior. I really don't know what to sit here and tell you otherwise than this. This is arguably limited by your creativity in terms of what you can then tell it to go do from there. This is arguably the most powerful specific thing that we found with AI to date in terms of revenue driven opportunities beyond what we've done with Jeremy AI.
+
+Jeremy AI, again, capturing about like ninety ish k a month in MRR so far. As we saw with Kay's example, he generated eight hundred thousand dollars in a month from, like, one specific example of having a knowledge database with testimonials and creating contextual follow-up for people that were almost closed but didn't closed. I think this is an insane opportunity. There's nothing that I think I've literally seen in AI to date that can exceed this right now in most high ticket service and product based businesses to generate a fuckload of extra cash beyond what we've seen Tom do, to be fair.
+
+With Tom, with OxyCel and his AI setters and just involving AIs in the sales process, that's obviously where you see the most revenue generation from AI. Okay, that's all I got. Again, highly technical call. I'm sure there's a bunch of **** that you guys missed along the way just due to how much information there is.
+
+If you felt like you kept up with it, great. If you didn't, be sure to rewatch this one. To be clear, are there any questions you guys have that I can answer for you? Thank you, Audrey.
+
+I appreciate the claps. Again, any other questions you guys have? Anything specifically you guys wanna add to this or clarify? I got it.
+
+I went. Three of you unmuted yourself at one time. K. Go first. What? The only thing that I would say is the problem that we had with the GoHighLevel was there was a there's a API call limit on GoHighLevel.
+
+So if you extend those GoHigh level pauses your account for a day or something, then whole lot of ******** that happens. So I prompted my OpenClaw agent to do so, to send every message or read every single conversation except especially in the knowledge knowledge base when you're creating the knowledge base to do so so it doesn't break the GoHA level API calls. So it's like doing everything in one call per, I think, one second if you do not do the GoHighLevel breaks? So I found with mine specifically when I was going through the contact migration from ActiveCampaign to GoHighLevel that it ran into an issue like that, and it wasn't due to GoHighLevel actually, it was due to Cloudflare.
+
+So GoHighLevel's hosted on Cloudflare and Cloudflare specifically had limitations. And what my agent decided to do was create sub agents in real time that were able to get around that somehow. So if you wanted to go back and try that again, try to tell your agent to get around it and see if it can, rather than just limiting it on its efficiency in the way you just described. Because mine ran into that exact issue in wall, and then it got around it by just telling me to spawn sub agents to do it faster.
+
+Okay. Ryan, you're unmuted. What do you got? Ryan, hello? Alright. Richard, you unmuted yourself. Did you have anything?
+
+Yeah. I was just wondering. Thank you for all the info. I appreciate it. Of course, man.
+
+I was just wondering, are y'all using AI for cold outreach as well? I'm not using AI for cold outreach on my end. No. Maybe that's a question to ask in the group chat afterwards.
+
+We try to stay away from it because we don't wanna risk our social profiles. We do have AI hooked up in mini chat specifically that we're testing right now on my main profile, but we're still following all the regular rules and it's not it's not outbound. It's all inbound. Okay.
+
+Alright. Appreciate it. Yeah. No problem. Okay. Cool. Any other last questions? Anybody have anything else?
+
+Again, feel free to unmute yourself and ask away if you do. Any any comments you guys wanna add? Anything cool you guys are doing that you guys wanna add to this conversation? Feel free to feel free to unmute yourself and add anything too.
+
+Hey, just on the AI comment for outreach, we we had tried that initially early on, and it just was a dumpster fire for us. We had a. We we had better success just manually using setters to do it than the sales guys. Yeah.
+
+Nice. That makes sense. You're talking like cold outreach. Right? Yep. Yeah. It makes sense. Yeah.
+
+Cool. Is that is that all you had to unmuted yourself for, Ryan? That's it. Okay.
+
+Cool. Thank you for that. Appreciate it. Alright. Sweet. Well, yeah, if you guys got anything else, let us know.
+
+Happy to answer any questions or any follow-up things that you guys may have to this as you guys get into the weeds. Best thing I'd encourage you to remember is a lot of these very specific highly technical things that you'll run into as you go through the process of this are one simple two to six minute YouTube video away from some dude online explaining to you. You can also ask your agents, of course, or just any other AI model of your preference, like how to do very specific technical things or in some instances, literally just do them for you with, as an example, like Claude CoWork as you go through this process.
+
+There are at some points very manual things that had to be done or that could have been handed off to staff to do. I just kept remembering that quote from Kay, which I actually thought was a really good quote. I want you all to just simply put, kind of inherit that as something to believe in as you go through this process. Kay was told by one of his mentors who said Look, you're the rainmaker.
+
+Go make it rain. And to be honest with you, I didn't really want to sit down for seven hours in a row and do this yesterday. I have three different AI engineer devs on my team that I easily could have tasked to do this, I'm sure, but I think it was really cool. It was a fast six ish, almost seven hours that flew by.
+
+Just sitting there like building it all out and doing it. Is an extremely revenue driven thing, obviously. I really look forward to seeing the amount of sales opportunities that we generate as a result of this. I find it very exciting.
+
+It's a very enthusiastic thing to sit down and just kind of do yourself. I'm sure it'll actually create energy for you rather than making you feel like drawn out and and kinda fatigued at the end of it all. Let me know if you guys experience something similar when you sit down and try it out. Of course, if you have any cool things you do along the way as a group, we'd love to hear.
+
+Alright. Cool. Go get richer, guys. Talk soon. Thanks for being here.

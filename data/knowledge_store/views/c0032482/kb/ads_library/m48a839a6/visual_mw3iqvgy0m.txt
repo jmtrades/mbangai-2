@@ -1,0 +1,26 @@
+Lesson: When The CTR Is Less Than 1%
+Category: ads_manager
+Duration: 1.87 minutes
+
+Summary
+1% CTR is his benchmark for whether an AdTok is working, but profitability outranks the benchmark. If an AdTok is profitable below 1% CTR (he cites client examples at 0.7% and 0.3%), do not turn it off — use that CTR as a baseline to beat with the next series of AdToks. Only if it is unprofitable and below 1% CTR, still in learning, rotate new AdToks every 72 hours (new hooks, headlines, CTAs, edits) via limitless AdTok production. Don't let CTR drive decisions by itself.
+
+On screen
+- Title card, black slide with Gabe Saga geometric accents (cyan/pink arcs, plus). Large white title 'When The CTR Is Less Than 1%'. 'Created By: Gabe Saga' lower left. Presenter at right in a black 'Be Yourself' cap, holding a black marble laptop, pink/purple backdrop.
+- Same layout. Headline: 'if you are profitable... DO NOT TURN OFF THE ADTOK*' — 'NOT' is set in pink/red for emphasis. Footnote: '* This is on what I do, in my experience I've never seen a benefit to doing this in 99% of instances.'
+
+Do
+- Treat 1% CTR as a quality benchmark, but keep any AdTok that is profitable even at 0.3–0.7% and use that CTR as the baseline to beat
+- If unprofitable and under 1% CTR while still in learning, rotate new hooks/headlines/CTAs/edits every 72 hours
+
+Don't
+- Don't kill a profitable AdTok just because CTR is below 1%
+
+Visual-only (not in the spoken transcript)
+- The rule is typographically absolute: 'DO NOT' with NOT in red, plus a 99%-of-instances footnote that does not appear in the spoken disclaimer with that exact percentage.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:40 (do-not-show)
+- 01:00 (do-not-show)

@@ -1,0 +1,31 @@
+Lesson: Intro
+Category: other
+Duration: 1.2 minutes
+
+Summary
+A 1.20-minute Week-3 MIM intro to a new Facebook advertising-strategies section, added after student requests. It will cover scaling successful campaigns, ROI and consistent lead flow; advertising both for people selling online and for lead generation, including reporting through offline conversions; specific scaling strategies; and how to structure the campaign and the account for the highest probability of success, plus overall best practices. Questions go in the community, tagged to him. First lesson after this intro is cyclic campaigns.
+
+On screen
+- 00:25 and 00:35: Haynes talking in the MIM studio, black Master Internet Marketing bug top right, laptop in frame. No lesson typography besides the bug.
+
+Do
+- Treat this as the tee-up for the Facebook scaling block: campaign and account structure, scaling, and offline-conversion reporting for lead gen. First lesson is cyclic campaigns. Course updates can follow student requests in the community.
+
+Don't
+- Do not treat this intro itself as the tactics; those start in the cyclic-campaigns lesson.
+
+Visual-only (not in the spoken transcript)
+- Master Internet Marketing bug. No slide typography.
+
+Spoken outline
+- 00:25: New Facebook advertising-strategies section: scale winners, ROI, consistent leads, online sellers and lead-gen (including offline conversions), campaign and account structure. First video is cyclic campaigns. Feedback drives what gets added.
+
+Key frames
+- 00:00 (do-not-show)
+- 00:10 (do-not-show)
+- 00:20 (do-not-show)
+- 00:25 (do-not-show)
+- 00:35 (do-not-show)
+- 00:45 (do-not-show)
+- 00:55 (do-not-show)
+- 01:05 (do-not-show)

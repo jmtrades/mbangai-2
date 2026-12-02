@@ -1,0 +1,101 @@
+All right, so welcome back. We're going to jump right on in right where we left off and lead all Sharaf page right away. So you have on a click follows page where you build them from scratch or where they build it from the jump. This is typically someone going to cover the pages training.
+
+But just because we're going to read some stuff or a quick one, I want you, Bill. She was doing this. These little orange boxes, and he gave you his hover your mouse over this stuff. This is an example of some elements.
+
+It's a button element. It's a text element. You can click into it. You can edit the tax rate of change where we want to lead.
+
+You can make a bold you can underline, italicize. You can strike through it. You can do whatever you like inside of text on this. Looks like a headline text on it specifically.
+
+This is a timer. There's different types of timer's as an example. There's there's minutes countdown timers which reset themselves. There's daily countdown timers which are set to a particular day and countdown to that day.
+
+And then you can forward somebody to a different you URL. You can hide different elements on the page and show other elements when a timer runs out. There's all types of stuff. Can also do recurring options for you.
+
+For your timers themselves. None of the specific options that would leave is called a calendar option or calendar countdown or some like that. This is also a headline you can see here. There's different text, all types of stuff.
+
+You can change it to the left centered hyperlink. We click on the settings options for all these. We're going to drill down on each particular element. Show you guys and what you're seeing But real quick, once again, this is what those orange boxes are, the blue box.
+
+If you kind of hover a little bit outside of all the orange, you see where they end here. So they have a little bit of a of a buffer in between that orange and the blue there. Tell me, Miles. Right between there.
+
+Let this sit. Yeah. The option here is called row row. This is a singular row.
+
+Rows can be divvied up into two, three, four. You can add a row by clicking the blue button here. So one column is what you're seeing here. Just one thing right in the middle, two columns splitting it right down the middle, giving you the ability to build on the left and the right of the screen.
+
+Three columns. Pretty self-explanatory. Here, here and here, as well as four columns being pretty self-explanatory. Up to six columns.
+
+Now, you also have a left sidebar on the right side bar. And it was you put content all the way to the right hand side. Great for blogs. Great for Oracle's grapefruit.
+
+You know, Web pages. Long story short, guys. That is what a row is now. The green section outside of the blue.
+
+OK, that's called a section. Now a section. These can be as slim as you're seeing in here. That's why you see it as a small section width in the settings.
+
+It can be extra small. These can be medium. They can be wide. Can also be a full page, which means it just goes all the way out to the sides.
+
+Now, this, in my opinion, is a section because it has a solidary background to it and you typically add content entities. Now, that does not exclude the fact that you can be limited by your own creative potential, depending on what you want to build, how you want to build it, and just how you want to think of this stuff. As we start to go a little deeper on the sections that you are going to be able to add onto this page, as well as the rows in which you gonna be able to add into that. Right now we are covering elements in this first step.
+
+OK. So we're going to delete everything off the page. That way we can go through some of the different elements together and just rip right through them to go through a list with you as we're deleting them here or just press in the trash can in the top right corner, recovering or mouseover the element deleting it. We're having our mouse over the row.
+
+We're going to trash can. And presently we're having our mouse over the section, go in the trash can, pressing delete. Once we see that, all of our sections and it's all the content is deleted. You're left with just a blank canvas you get.
+
+If I give you some quick instruction on what you're seeing here, if you just have a flat out blank canvas is in the top. You have to click false logo. Very simply, going to take you to the landing page. This arrow says exit.
+
+If you hover over, it just takes you back to your final steps for this particular funnel that you're editing in this particular page. Desktop, you have a mobile button as well. So you have two different versions that you can create. Here you can make the elements, rows in sections that you add into a click close page for desktop and for mobile.
+
+And then you can edit the desktop and mobile version just by clicking between those toggles up there on the top. Up here you have apps, you click on apps. You can add in what's called ed apps. You can search for different photos.
+
+You can add in different font themes. You can preview different things. Have also added in through API, some different opportunities. I'm sorry, some different applications in here that are really out there.
+
+And thus you have a developer to be able to do that kind of stuff. But you don't have the settings, button settings, you have integrations if you are using integrations. This is not where you add them. You add the integrations themselves to your click follows account.
+
+If they're not connected yet in the settings of click phones, you can get there in the top right of click files will cover that in another video, literally just covering all the settings inside of the click files application itself, not on the page level. However, if you've already integrated some different integrations, you'll see I have some Infusionsoft, some action Attic's account, Salesforce, a Web or MailChimp get response, ever webinar, all types of stuff in here that we're going to be able to to go through this training. So and then go from here. You can add whatever action in any specific variable from that integration that you want.
+
+Use you have ACL metadata. Very important people ask me all the time, but as you know, this is where you have to have a little bit I know how on some of the MCO knowledge out there, just just on a description level for how to plug keywords into a title, a description. And some of the key words you get to type out, you recover that in a specific training, our entire training, the DSP going over FCL. We will cover some of the MCO tips that I have JEMB brief way in this training as well.
+
+It's also where you add your social image, which you write and populate a photo. That is the shareable photo that gets distributed when 70 presses share a social network, for example, or sends an email or sends a text message in a message. You also have tracking code here, which gives the header in the footer code an open box. A quick way for you to add something in, like, for example, a Facebook event code all the way over to a mini chat growth tool code for a Java snippet that you need to add in.
+
+You use Lucky Orange like I recommend for an analytics tool. You can add in right here into the header code for a specific page. Lucky orange tracking code as well. You can also add that stuff in on the settings level to add into all steps in the funnel itself for the final type.
+
+Now we're going to go over as well and settings you can do custom CSF. So if you guys ever want to edit the page type, you can and we will go through some specific examples in the advanced trainings later on in the phones going over some of the CSF opportunities that you have the background. So let's say that I don't like his background here. I can go in, change the image to whatever I like inside of click files.
+
+One is going to easy the easy way. I got your settings, I clicked on background and then the options are on the right side opened up. So I see B.G. Image. I can click on this little option here on the right.
+
+It's gonna open up my photo editor. I can drag and drop photos into click funnels just by clicking on this button in the top. Here I can drag and drop here. I also have every photo that I've uploaded into this tool for what people or my and my organization, my agency or myself have imported in.
+
+You can also search different things. They have three different searchable options. Pixel Bay Icon Finder, an unspoiled Ashcombe on spatchcock, like a free stock image, same pixel bay just with general photos. Icon finder can be cool, but they're a little generic kind of clipboard.
+
+97, if you remember that backgrounds. This is where you get some good backgrounds is one of the images that you see. It's a little bit textured. These are general, but still very effective.
+
+I use them very commonly myself. Your sub great stock image is included in click photos for different payment gateways. You can add those things in as well just for custom options. You can find off Google or different Web sites that you may be exploring.
+
+You also have the ability to search these things under the tab just in case NIMBY's meets your interest. You can add maps as well, just like you may want to have in the footer section to be clean on a certain Web site. You may rebuild for a client for yourself. If I don't want to edit anything, or maybe I want to change into a parallax option here, well, that's what the image type can.
+
+Maybe I just want change to a video that is well can be done and edited under the background settings. Now, underneath that, I've typography. This is different fonts that you can select. Click follows does have a plug in for Google fonts.
+
+I personally love Roberto. That is a great font and robot is no great father use sans sans whatever it is. Since you know the popular one, all these can be edited for the universal fonts and you can also go with different themes that are already out there. So you don't have to think twice about if you don't know how to think.
+
+Just repeat successful actions. You can also save your pages. A template. Here's what's a build beautiful page.
+
+You can save the entire thing as a template here. This is also some pretty important to know. You want to hide that affiliate badges shows up in the bottom right for a specific page, maybe short on others. You can edit it, right?
+
+You can add that button that way. When people click on it, they add you in as an affiliate. I'm sorry. They add themselves into click falls under you.
+
+Now you're an affiliate. You're getting paid off of what they just signed up for inside of Click Falls. If you have that little affiliate badge and they happen to click on it, I really show you a Philly badge in my sights just because I don't really like to promote Click Foles like that on the front. And I don't really do that as an affiliate as train people like I am here.
+
+Digital assets, you can also add things to the fun of myself that you may need. Maybe you're adding a PD after they're downloading a video download, whatever that is. You can you can add it right here. Also, if somebody pressed the button here, edits a form, purchases a product, you can export that customer data and forward the customer to a u r l.
+
+Just by saying on submit, go to this, you are all. So that can be edited as a universal setting here into the general type. You have your sections. So keep in mind sections of the green sections that go on the outside that are filled with a row that are then added with a column could be one, could be two, could be three.
+
+And then you have your elements inside of a section inside of a row. You have the ability now to add in all of the different options. Now, I would go through some different examples here. I'm just going to separate the video that we this is too long for and keep them short in action before you guys show.
+
+Just in case you haven't edited anything on the page, you haven't done anything. You're worried about losing this. You can always preview. You can always just press save as well.
+
+Just make it blank. Go ahead and add a section, add a row, and then just get ready to add some elements. Easy way to do that. Once again, just in case your brand new and your beginner, you've deleted everything on the page.
+
+You know, just add a section. You can go full with wide. Medium doesn't even matter. You don't click on add a row.
+
+You want to do one column here just to keep it simple. And then you're going to add some elements right in this next video and you can start adding some different elements and some some changes to these variables that we can play with in all the settings for all types of stuff. We'll break it down to a few different sections for you guys. We'll have headlines, media types with navigation bars.
+
+She got some cool stuff. Click Forms already provides. Go through some different options at the marketplace also shows. I'll give you guys some cool tools that'll populate all the copywriting for you, though.
+
+You don't have to do it. You just have to answer some basic questions. And then it's also built by click forms to give you. They give you access to that.
+
+And a tool called.

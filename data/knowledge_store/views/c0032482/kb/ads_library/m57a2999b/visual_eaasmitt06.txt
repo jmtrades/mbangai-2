@@ -1,0 +1,41 @@
+Lesson: The Types Of Elements
+Category: other
+Duration: 6.27 minutes
+
+Summary
+A 6.27-minute Master Internet Marketing lesson, The Types Of Elements, in ClickFunnels. 00:00 is an almost empty canvas; 00:05 opens the orange Add new element / element picker (text, media, form, countdown, content, misc.); 02:10 is a desk shot of the same editor, too small to transcribe. He walks the groups: text (headline, sub-headline, paragraph, bullet list); media (image, image pop-up, video, video pop-up, audio; he mentions a Pat Flynn podcast player you can also embed, and the native audio player); form (buttons, inputs for email, name, phone, and on order pages cards, bumps and one-click upsells, plus select, dropdown, text area); advanced forms (SMS sign-up to a text tool he cannot name — starts with a T — do not invent it; he uses Infusionsoft for SMS and HTTP posts, with a cognitive bias, and notes Actionetics for simpler automation); billing and shipping, surveys; countdown, minute timer and day timer (the last two recur; a one-time countdown can redirect or reveal hidden elements); content blocks (icon, image feature, navigation, FAQ, dividers, progress bars, image list, pricing table); miscellaneous (social sharing, Facebook comments from a post thread, text block, custom JS / HTML for things such as a Bitcoin or PayPal or JVZoo button). About 50 elements. You can type the element name instead of hunting with the mouse; shout-out to Pauley in Grant Cardone’s office (speech Grant Carlin). Learn the names so you can brief a hire. This lesson then goes into text. Prefer 00:05; do not invent every tiny picker label from the crop.
+
+On screen
+- 00:00: Almost empty ClickFunnels canvas, Master Internet Marketing bug.
+- 00:05: Element picker open on the right.
+- 02:10: Desk shot of the same editor, typography not readable.
+
+Do
+- Learn the ClickFunnels element groups so you can build or brief a page, and use the native tools before adding extra software.
+
+Don't
+- Do not invent the unnamed T-text SMS tool, and do not treat this as a reason to copy custom JS snippets from the talk.
+
+Visual-only (not in the spoken transcript)
+- 00:05 shows the element picker; do not invent every icon label from the crop. Prefer 00:05.
+
+Spoken outline
+- 00:00: ClickFunnels elements live under the orange Add new element control: text, media, form, advanced form, countdown, content blocks and miscellaneous, about 50 in total.
+- 00:40: Media includes image and video pop-ups and an audio player. He mentions a Pat Flynn podcast player, but the native player avoids extra software.
+- 01:40: Forms capture email, name and phone; order pages add cards, bumps and one-click upsells. He uses Infusionsoft for SMS and HTTP posts, and Actionetics for simpler automation.
+- 03:20: Countdown, recurring minute and day timers, and content blocks including FAQ, progress bars and pricing tables.
+- 04:20: Miscellaneous includes Facebook comments, social sharing and custom JS / HTML for buttons such as PayPal or JVZoo. You can type the element name. Next: text elements.
+
+Key frames
+- 00:00 (show)
+- 00:05 (show)
+- 00:15 (show)
+- 02:10 (show)
+- 03:13 (show)
+- 03:39 (show)
+- 04:10 (show)
+- 04:28 (show)
+- 04:44 (show)
+- 04:57 (show)
+- 05:13 (show)
+- 05:19 (show)

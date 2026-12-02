@@ -1,0 +1,120 @@
+consistent images using AI.
+So if you create an AI avatar from an image
+or you find one on mid-journey by searching
+and you want to have it in different shots,
+maybe you want it in the studio,
+maybe you want it in a car, for example,
+just having the avatar in different environments,
+then you can follow this process to get an outcome like that.
+So what you're gonna do
+is you're gonna go to this website called RenderNet.
+Now this is a service that's another service
+but you can use it for free.
+You don't have to pay for it.
+If you want to have a lot of different types
+of generations or create different AI avatars then you know you can upgrade but
+for now you don't need to. You're just going to go to the rendernet, create a
+account, you're going to launch the app and then what you're going to do is go
+into the canvas up here. So you're going to click on canvas and you're going to
+create a new canvas and in the canvas I kind of think of canvases as your
+essentially your playground for the character to live in right so you can
+have different characters for different characters. So in this case what I'm
+going to go to the right hand side here. And I'm going to go to where it says applications
+and characters. Okay, and you can see I have some characters here. I'm going to click on
+create new. And then I'm going to upload my character by clicking on upload image. And
+then I'm going to drop a new character into here just from my area here. Now I already
+played with some so let's just upload this one here and see if we can get this going.
+So it's going to upload that image and what we're going to do is just place this
+into the area where the person's face is or the eye of his face is and click on
+next then you got to select a style so you're going to select realistic you're
+going to select the gender so in my case it's a male and you can do young
+adult adult middle age elderly in this case I'm just going to do young adult
+maybe we'll do it though and for the hair I'm gonna do curly and it's gonna be
+black because that's what the hair is. This is not that important but we'll just do it for
+this video. Alright, I'll click on next and then I'm going to name my character Steven.
+This is going to be Steven and this is cool because what you can do is you can actually call
+out the character when you're creating a new image. So I'll show you what I mean.
+So I'm going to click on use of this character and you can see here down here where the prompt box
+is. We can actually prompt and say Steven, right? So we're calling that out so that we can say
+we want Steven to be you know xyz but before we actually create the image or create the
+proper creating a new version of Steven I'm going to go into here it says modes okay
+mode what we're going to do is we're going to select different things so you can select
+flux which is going to be a very high like this is probably one of the better quality modes
+because it's going to be very high quality and you'll be able to get the face looking very very
+real but depending on the amount of credits that you have for the free plan
+you get you know a certain amount of credits every month and this is on the
+cost five credits so depending on how many images you want you kind of kind
+of have to figure that out especially if you're on the free plan but you of
+course you can always upgrade as you can see here it's telling me to upgrade
+because I don't want to upgrade just yet and really you don't you can get
+probably like four or five images and you know you'll be good to go and wait the
+next month anyway so I'm gonna select flux and down here we'll just give you
+other area. So you could select magic, pro, these are just some other models here, but I'm going to
+select flux and select flux mixture that's selected. And then I'm going to in here versus characters,
+I'm just going to put this face strength up to one. So you can see here that if you toggle or hover
+over here, it says using 0.6 to 0.8 is how the how strong the character style is going to be.
+So if I put it up to one and then have hyper real face enabled, it's going to make sure that that face is
+You know as close as the original possible
+So we'll do Steven and then we'll say I want Steven to be in a gaming studio with the bokeh
+Which is like kind of like a blur in the background. So in a gaming studio with bokeh and
+Blue and purple lights. Let's see in the back as well
+And let's just say stay there for now. You can change the aspect ratio on the free plan. You only get 4.5
+That's fine because that's what typically social media
+Asking ratios are and then you can also change the account. Now depending on your plan
+You can only have a certain amount. So I'm just gonna click on generate one and then you can see here
+It's going to generate a new image. So it's gonna take it to account Steven the character
+But also play Steven in this particular area. So I want him in a studio with both a blue and purple lights in the
+back
+Right, and you get really specific with this as well
+I'm just being very simple for this video
+But it's going to create that image and try to get Steven as close as possible
+So let it render and then we'll be right back. Alright, here we are
+So we got the image now and although it doesn't look exactly like Steven
+It's pretty close like it got to the curly hair got the purple and blue lights like I wanted it has the gaming studio
+So this is very nice, is it, you know, one to one to Steven?
+No, you can do certain things like facelock, but you would have to deselect the character
+to get that.
+You can also try other models, so maybe you want to try the magic model, for example,
+and having the style of people go and see how that one comes out, and then you can generate that one
+just to compare.
+So you'll see it will generate another image.
+And then you can also do the pro model, and then you can also select different versions
+Here as well just to see like what are the different models that we can potentially do so let's say that I want
+to do next photo and
+That is what I want to do for this see if there's anything else
+Nope, so we can generate that one but it looks like I have to wait
+So I will wait until this is done and then I'll generate on the other models
+So then we'll see all three to see which one comes best for this particular image now depending on your image
+It might be flocks. That's great, right?
+So I've kind of play around to see which one's the best for you
+So left is render and then we'll be right back. All right, so this image has rendered
+This one looks like the hair is not the same, but the face looks very similar to our Steven that we had
+So if you look at this one, so if you move this we can actually move these around actually so we can do a little
+side by side
+Here, you know that off
+This one doesn't have the blue purple lights though
+This is pretty accurate as what I wanted like I wanted that gave me to do with the blue purple lights
+This does have like some screens. This hand is a little weird as well. So that's unfortunate
+But that's kind of how AI works
+You can have to do this multiple times to get an output that like but let's try the pro model and see what it generates
+All right, so the pro model is done and if you look here
+I don't know why I put his face on the screen, which is kind of weird
+But you can kind of see the difference between to like flux is way better
+Clearly although like the pro model and the magic model did get the face resemblance a bit better
+But if we ran flux again, it'll probably do a better job if we a bit more specific
+Maybe well, you can see here the three different models here and you can pick and choose right you can always
+You know use this one for example and just cut out this part because it's only a talking head anyway
+And the same thing for this one depends on what you're looking for
+But I wanted to showcase this tool because it does allow you to get some realistic
+Versions of the AI avatar like for example if I go to my other canvases
+You'll see that I did this for this character, but I also did it for myself right like for the
+webinar or the live training I
+Needed my photo this photo up here to be in a window right and I didn't want to shoot an image
+They're just used or internet right and this is the type of use cases that you could use for AI avatars
+And this is a pretty good version, like that looks like me.
+So I wanted to showcase this because it is a really useful tool, especially as you're
+creating a lot of different image avatars and you want it to be in different settings
+or you want to use it for a different, you know, use case, you can come into render net
+and render out these images for free using some really advanced AI tools like Flux,
+for example, you don't have to pay and it gives really good outputs.
+So that is how I'm able to create consistent characters for your AI avatars.

@@ -1,0 +1,535 @@
+Good. Alright. Cool. What's going on, everybody? Welcome in. Good to see you guys. Look. It's been a long time since we've done a q and a call, so I wanted to make sure.
+
+I I mean, it's probably been, like, three, four months since we've done any kind of q and a call on one of these weekly group chat. So long story short, just for all those who are new or unaware, q and a calls are very simple. We go as long as you guys got questions. You can ask literally anything that you want.
+
+And once again, we'll just go you can enter your questions into the chat if something comes up while somebody else is talking. And, you know, per usual, whoever wants to get us started, feel free to unmute yourself and ask away. Cool. Who wants to go first?
+
+Alright. I'm not I don't mean to keep this about trading. But You guys do what you want. You said there, you're you're not referring to levels of support and resistance.
+
+You you mentioned that those levels were, you said liquidity pools. But what what's the difference? Because what you basically, what you just described there was levels to me. Yeah.
+
+You can describe it as, you know, support and resistance, but there's actually there's like, that specific term, to be clear, is typically used for range trading. So range trading is a little different in comparison to to where those giant liquidity zones are. So this this to be clear, like, let's just zoom in real quick and give you an example. You see here during this reversal here how you get, like, a little red pullback, and then it comes back up again, and you get a little red pullback, and it comes back up again and you get a little red pullback.
+
+This this is called range trading, and it's the same thing happening here. It's like during this range, it's like you get you get the breakout. It pulls back into the previous range, breaks out, pulls back into the previous range, breaks out, pulls back into the previous range. And the same thing, like, this is just a bigger pullback right here.
+
+It looks like it's gonna break out again further. But to be fair, this could also be now a lower high, and then it's gonna continue going down from here. So you kinda wanna wait for that one. But moral of the story is support and resistance are typically described for range trading in terms of in terms of how you'd label them in this case.
+
+To be fair, though, like, vocabulary wise, you know, you could you could label, like, this zone right here over here where where to the t, the market reversed from in this case. This is from this is specifically referred to as an order block or a liquidity zone depending on how you wanna refer to it. And it's it's because there was a huge move that followed from this low right here. So that simply means somebody big stepped in and threw, like, tens of thousands of orders right here and pushed the market up a pretty significant amount.
+
+And then they did so again right here. That so anytime there's a big move that occurs, like, right here is another example of that, those those specifically are referred to as order blocks and liquidity zones because they're more of the extremes where there's a substantially higher probability of reversal or, to be fair, the word resistance is definitely used there. Does that make sense? Yes.
+
+You're the so what you were talking about is basically a level, but just a more extreme one for people that are dumping a shitload of money at that time. Yes. Like, you could you could look up here. Like, look up here as an example.
+
+Like, you could see up here at eighteen seven. That's a pretty extreme level. But if you really wanna know an extreme level, it's around eighteen six. Like, between this eighteen five fifty and eighteen six thirty level, you see how every time it hits that, it just fucking hawks back down like a pretty extreme move every time.
+
+Somebody right here is just accumulating a massive fucking short. Like, every time the market goes up there, whoever that is, they're like, get fucked. You're not going above this level. So moral of the story, when you're a trader and you're betting on like, let's use the example that Monday opens up.
+
+Right? And well, technically, Sunday night, and we start to see the move come back up here again and it breaks this little level right here. I mean, there's an incentive simply put for markets to move to where resting liquidity is because resting liquidity is what causes the next move to occur. So as an example, you know, eight thirty AM when that news occurred on Friday, you see how the market quickly shot down to this level and then fucking ripped up rather than just from right here ripping up.
+
+It has an incentive to come down here, grab this liquidity. It's like rocket fuel. It's a bunch of just resting buy orders simply put that then caused the market to grow, you know, in this case, three hundred points. Almost four hundred points actually.
+
+Technically, four hundred. Yeah. Which a big move. That's a huge fucking move. So same thing.
+
+When the market gets back up here again, there's a high probability. Technically, to be fair, it's like the fifth or sixth time that it fucking hits that area. So, you know, it is probable to technically rip through it the next time unless that seller is just still chilling there, just accumulating a short position. But, regardless, the market has an incentive to move to that area because there's resting liquidity there.
+
+Does that make sense? Yeah. That's interesting. Are you are you trading on, like, are you live trading on TradeVay?
+
+Are you live trading? No. No. I use I I use, NinjaTrader to, like, actually execute the orders.
+
+This is just TradingView. I just keep TradingView open with with a much more, like, zoomed out chart. On on NinjaTrader, I trade on the two minute chart, and I'm, like, pretty pulled in. But on, on TradeView here, I always keep the thirty minute chart open so I could see, like, those extreme zones better because it helps you, helps you understand simply put, like, where it's probable to reverse.
+
+Like, on on Friday oh, no. I think it was Thursday. Thursday afternoon from, like, two to four, it was sweet. It dropped, like, literally five hundred points just straight fucking down.
+
+Yeah. I saw that. And there was one, two, three, four, five different zones that it had to move through before it continued to fall all the way down to that level where it actually reversed from. And and I was I was in in trades in between each one of those areas where it was probable to reverse from.
+
+Anytime it approached an area where it was probable to reverse from, I was the fuck out of there because it's probable to reverse in those areas. So, like, it's really good to see those levels so you know like, it's it's it's no simply put, it's no longer random when you could see those levels because Yeah. You know why it's probable to reverse at that specific area. Were you offloading completely at each level, or would it approach each I'm, like, I'm getting out of there, like, before because there's this concept called a shelf, which is as it approaches a level, like, technically a little bit above the level, there could be, like, some some reversal potential.
+
+So, like, I I try to get out of there before it, like, comes near the level. Like, before it when it's, like, thirty points near that level, like, I'm not I'm not in a trade. I'm waiting. Yeah.
+
+Cool. Okay. I see. James, you got a question. What's going on, sir? How are you doing?
+
+I'm well. Thanks, Jeremy. How are you doing? Doing good, mate. My question's relating to paid advertising.
+
+As you know, we have a VSL funnel at the moment and, which is doing pretty well. We had a good week, actually. I guess my question is, we have all these other funnels that we could focus on. Like, we've got a scorecard sorry, a quiz that would lead into book a call.
+
+We've got a thirty day no alcohol challenge that could lead into book a call. We have a free book plus shipping offer that could lead into a book a call. We have a five day challenge that could lead into a book of call. And what we're doing at the moment is just driving traffic to a VSL to book a call.
+
+So my question is, what's in your view should we optimize or should we experiment with and in what order? For example, should we just focus on the one funnel, get that right, and then try the other ones? Or do we try the other ones at the same time? Will you try one of them at the at the same time?
+
+We're just trying to figure out strategy as to what we should where we should put our attention at the moment in addition to the existing fund. Yeah. Great question. Okay.
+
+First of all, every time that you want to launch an additional funnel, you just need to have an appropriate test budget set aside for it that you're willing to risk and essentially catch on fire in the instance it doesn't work. So every time that you gain an additional amount of positive ROI from whatever's currently working, you should have a number in mind that you would consider a test budget to put towards new ideas or, you know, in this case, technically, ideas that you've already gotten built out. That that, to be fair, I believe some of those have already worked in the past for you as well to be to be clear.
+
+The ideal test budget at a very, very bare minimum would be at least a hundred dollars a day. You'd have a very slow, you know, in terms of accumulation of data, it would take anywhere from, like, roughly two to three weeks most likely before you could really start to judge it and definitively say whether it's working or not. Hundred dollars a day is a three thousand dollar a month burn. So you're essentially risking three thousand dollars to see if something can work or not.
+
+It's important to note at a hundred dollars a day, all the statistics in terms of cost per whatever are gonna be much lower than what they're gonna be a scale, of course. So to be clear, it's like you might start at a hundred dollars a day for, let's use the example, your challenge funnel or the quiz funnel. You might get a cost per call, like, seventy dollars. And at first, it might seem, oh, this is a much lower cost per qualified call than what we're getting in our scaled funnel in comparison.
+
+That that that should be expected to be clear. Allow some profitability to accumulate in the test funnels, and then they become like any other asset that you start to scale up in terms of in terms of marketing assets. You start to spend more money on it through time, start to scale it up. Hopefully, the statistics continue to hold.
+
+You optimize it like any other funnel that you have that's already working at scale, and it becomes another asset to be clear that you get to run alongside of what's working. That's that's an encouraged action, especially at scale. That way it avoids the downfall of being what's called a one legged stool where everything's reliant on one specific thing. Generally, when a business gets to about three hundred thousand a month, like, consistently month over month and they're and they're still growing past that, we start to introduce other ad channels.
+
+We start to introduce other funnels. And once again, we try to risk at the lowest about a three thousand dollar a month test budget towards that. If you wanna accumulate a little more data faster and cut the test faster or scale it faster, then, you know, do anywhere from, like, a nine to twelve thousand dollar budget in a month per funnel that you wanna test with. It's individually judged for, you know, what amount of money you determine to be like a, you know, risk risk worth taking amount of money to spend.
+
+If it doesn't work, you burden that amount of money. If it does work, you further diversify away from the one main thing that's currently building the entire business and keeping it up there. That make sense? So it sounds like you're encouraging diversification when it comes to funnels as opposed to just being the one legged stool.
+
+We used to say about two to three hundred thousand dollars a month. Absolutely. Like, when you're when you're at two to three hundred k a month, it's like, yes. Other funnels are encouraged.
+
+When you're when you're below that, though, it's technically a disadvantage because it takes a lot of the key attention away from being concentrated on the one thing that has the highest probability to work and technically lowers the probability of that one main thing working because you're diversifying attention. Does that make sense? Yes. Yes.
+
+Well, we're at that stage now, so I think it's just the question is timely because I think we're at the stage where it's time to put, budget to these other funnels. So that answers my question. Yeah. And for for the sales team, everything's gonna essentially be the same.
+
+Like, the the sales team here here's a very important caveat to this piece of advice, James. Don't let the sales team know where those leads are coming from, but let the marketing team and you know where those leads are coming from. That way you can judge profitability for each funnel. That way you can see what might deserve more budget through time over another funnel.
+
+But don't let the sales team know that they come from one particular place. Sales teams will start to heavily bias towards what they view as, like, the best quality lead, and it will immediately sabotage all other lead sources that they start to judge as poor in comparison. Does that make sense? It does.
+
+My lips are sealed. Yep. But once again, you and the marketing team, like, you need to know. That way, statistically, you can track and quantify everything and then obviously spend more money on what's gonna work the best.
+
+The the goal with diversification is to have you know, let's use the example that there's, like, a twenty to fifty dollar discrepancy in cost per call between your different funnels that you have scaled. That doesn't matter at all. Like, if you if you if you're, like, three to one profitability on one funnel and, like, ten to one profitability on another, Obviously, you wanna spend more money on the one that's ten to one in terms of profitability, but you still wanna scale the one that's three to one because the logic of diversification once again is, god forbid, something happens to the ten to one funnel.
+
+Well, the three to one funnel is also still scaled up at that point. It's still bringing in a significant amount of revenue. When when you have small discrepancies, all of them should be equally scaled. Like, if as an example, one of them is, like, four to one, one of them is five to one, one of them is, like, three point eight to one ROAS.
+
+You scale all three essentially equally up to that point. When there's, like, a wide discrepancy, that's when you heavily bias towards one over the other. That make sense? It does.
+
+And is there any pros or cons to launching three or four different funnel tests at the same time? I mean, if it can be done because we've got, these three or four other funnels that I referenced, we've all it's they're all, like, ninety percent, ninety five percent complete. You know? Like, I'm sure even two of them could actually just launch today.
+
+But is there would you say no. Just focus on one for a five k ad spend or thirty days, then move to the other one, then move to the other one, or could you actually just test all three or four at the same time simultaneously? It's about the marketing team's capacity. So to be fair, if, you know, Blake and Jeremy can handle, you know, running four different funnels at once when it comes to, like, CRO actions for the funnels themselves, when it comes to, like, the advertising actions with just, you know, different variations of, ad creatives and, you know, monitoring all the statistics, then I mean, to be fair, like, the the only real liability in that example, if they can handle it, is just, you know, having four times the amount of test budgets that could catch on fire equally being spent at the same time, which just cuts into your profitability a bit.
+
+Yes, sir. It's the only real risk. So those are two main things you wanna focus on once again are is is is the team gonna fail? Which should be fair, you don't really know until you know it.
+
+You know? And then, you know, are you comfortable with that amount of money catching on fire simultaneously if they all don't work at the same time? Got it. Thank you.
+
+Yep. No problem. Rod, you had you had your question up? I'm sorry. You had your hand up.
+
+You have a question? Yeah. So my question is more on on, like, hiring. Because I remember, you know, back in the day, you had, like, a bigger agency and a bunch of people at two offices, and and then, you know, you switch to, like, smaller operation but bigger clients, blah blah blah.
+
+Yep. Having, like, something in between, you know because right now, the focus is same thing, bigger clients, but trying to also add another tier that's a little bit more into, like, mid tier. But right now, my thing, I'm trying to find a way or determine what's the best way to build a team. Right?
+
+Like, for hiring, where do you go? Like, expectation, what makes sense in terms of, like, pay, you know, managing, all that stuff. So I can what basically, what I'm trying to do right now is free myself from, like, the everyday tasks. Right?
+
+But that are higher level than just, like, a VA, but maybe, like, a junior or marketer person so I can focus on acquisition, like, full time, you know, the ads and pitching and, you know, the branding, all that stuff. So I don't know. With that end, you know, where where what's the best place to, like, to start, would you say, or the or key person? Yeah.
+
+So a few things. I had twenty seven staff. I had three offices. Two two were out in Beverly Hills.
+
+One was here in Miami. And long story short, you know, I was pretty retarded when it when I was running that specific business model. It's very important to point that out. Like, I was I was a true I was a true retard.
+
+When when I say that, what I mean is is I I had, you know, dozens of different services that we would offer, that a client could individually sign up for from PR to social media management to just content creation without posting to course creation to funnels to to email marketing, text marketing, marketing automation, running ads, running ads individually on specific channels, consulting, like, there's a bunch of other random stuff too, like graphic design, like video editing, all all kinds of random stuff. And so moral of the story is each time that I would have an opportunity to sell something, you know, I would hire a staff member or sometimes a small team of staff members depending on how much demand we had for that specific service.
+
+And then, you know, we would turn around, and we would start pushing and selling that service on the sales team side as well, in order to justify all the payroll positions that we had, you know, to deliver on that specific service. Moral of the story, that that's why I say it was a pretty dumbass way to go about doing things, because once again, the key lesson is, clients really just give a shit about results. Okay? And results mean they wanna make money.
+
+That's the reason any business essentially hires an agency is to be fair, in some instances, it's to save time. But for the most part, it's still sourced around. I wanna get more results than what I'm getting now myself. So long story short, that was that was the big pivotal moment that then enabled me to reduce my staff count and my client count was tapping into literally just the source truth of that lesson, which is, okay.
+
+If I played fully into the idea that literally people only gave a shit about results, what would I do? So that's when I started saying, well, I I should attach myself to the revenue of the businesses via a rev share. If if clients genuinely don't give a shit about anything other than results, that means they don't care about my time and effort at all. You know?
+
+And if I'm not an employee and I'm just here to generate results, like, why do I need all these staff and to do all these services that don't directly generate revenue? Almost every service that I just articulated to you besides advertising and literally closing sales don't drive revenue. They're they're a part of driving revenue to be fair, but they don't directly drive the revenue. What directly drives the revenue is getting traffic to those assets, turning those lead turning those people into leads, and then obviously sales teams closing those leads, or to be fair, sometimes closing people online depending on the funnel.
+
+Moral of the story is that's what then enabled me to cut my team drastically was I don't need to do any of these services that have anything to do with, you know, like, non revenue related actions. So I I cut all those services. We we still build a funnel here and there. We still do marketing automation.
+
+You know, we still consult. Like, we still help with client sales teams. But most importantly, we run ads. That's a majority of where our time goes.
+
+All these things are very lean in terms of, like, the team that's required to execute on them. A majority of those services outside of paid advertising can also be executed via contractors. So more of the story, like, you know, we we can build funnels, in, like, two hours. You know?
+
+I have one team member for that. He's my marketing helper. His name's Jay. I I can we can build marketing automation and same thing under under an hour.
+
+Like, writing the emails and then turning around and implementing those. The same marketing helper will execute that action. To be clear, when it comes to advertising, we'll edit clients' videos here and there, but a lot of them send them to us already edited because they typically already have video editors for the types of people we work with. But regardless, the video editor is also the marketing helper.
+
+So all those different roles I just described are literally one person. Long story short, it's also very lean from a team perspective, but it's very efficient. Like, it it all gets done extremely quickly. I don't care.
+
+Like, there's weeks where that specific guy I just described, Jay, he'll work, like, two to three hours in a week. You know? It doesn't matter about the time that he puts in. It's just about getting the result that we that we need to produce.
+
+To be clear, on an advertising side, like, I work, like, literally less than eight hours a month inside of the ads manager across all of our clients because it doesn't take a lot of time and effort. It's it's not a time and effort intensive position. And to be fair, it's very important as a caveat I point this out, Ron. I personally love advertising, dude.
+
+I I genuinely enjoy it. You know? So it's important to note if I did not genuinely enjoy doing it, yeah, I would just I would just hire a marketer like I've done in the past. But, you know, once again, I do I do thoroughly like doing it.
+
+But it also doesn't take a lot of time. And because we have rev shares, it's an extremely high dollar value per action that I'm taking by running the advertising. I also have, out of anybody, I could hire the highest probability to generate results because I'm a great fucking marketer. Okay.
+
+Related to your question, there's there's two things to focus on hiring for an agency. Right? The operational staff and the sales staff. The sales staff is where I've always kept my attention.
+
+To be clear, sales staff are really commission only salespeople that, in my case, are just sitting there sending video pitches, doing value driven follow-up, and just closing deals. In our case, for our education company, setting calls for me for the for the agency side of things. That way I can bet the different deals that we're gonna do. But to be clear, you know, at any given point, like, right now, I currently have two different commission only salespeople.
+
+At most, like, back when I had twenty seven staff, twelve of those twenty seven staff were all commission only salespeople. And that was when I was, once again, just trying to scale aggressively to a million a month with all that different stuff I described as as, dumb. Anyway, moral of the story, it it depends on what you like, to be clear, that dictates who you're gonna hire to do what and help you. Like, I do not like building funnels.
+
+I do not like doing all the tedious marketing automation stuff. That's why I have my marketing helper that does those things. I love advertising. I'm happy to do advertising.
+
+I do love sales. Okay? I don't sit there and do video pitches all day. I will I will send, like, custom follow-up videos to Leo to send out to people.
+
+You know? I will do an occasional custom video pitch when it's appropriate and somebody that deserves one, or somebody that we've been following up with for a while that we officially got their attention, and we could do, like, a custom follow-up video for them as well. But it's more of like a video pitch. And I do obviously take sales calls on the agency side, all of which I'm happy to do because I like doing it.
+
+But I don't sit there and do video pitches all day. I don't sit there and do value driven follow-up day. I have a team that does those things. So the moral of the story of what I'm trying to articulate here is I do the things that I love to do, and I have staff and contractors that do all of the other things that I don't want to do but still need done in order to sustain the business and get results for the people that we work with.
+
+Does that make sense? Yeah. Yeah. That makes sense. Long story short, if you think of it from that perspective, which is, k, I'm only gonna do the things that generate results for people.
+
+I'm gonna do them as fast as humanly possible in the most efficient way of doing them, and I'm still gonna get as big of a result as somebody who sits there and tries to act like they need to be there fourteen hours a day to get the same result. Okay? I am also going to operate from the perspective of, like, I'm a lean team. Think think about Elon buying Twitter as an example.
+
+There were I don't remember the exact amount of staff that they had, but it was excessive. If I'm not mistaken or exaggerating, I believe it was in the tens of thousands. Elon came in and literally fired, like, ninety percent of the staff. And did you notice anything broken or wrong with Twitter?
+
+Not a fucking thing. So long story short, like, some organizations choose to hire excessive amounts of people. Like DocuSign, do you know how many employees DocuSign has? Probably too many.
+
+What they need. The employees, DocuSign. DocuSign is is, pretty notorious for, like, hiring a lot of fucking staff. They have six thousand eight hundred and forty people that work at DocuSign.
+
+Like, what the fuck do they need to do? That's what I'm saying. Right? Like, without exaggeration, I think a team of, like, fifty could run DocuSign at the same exact rate that six thousand eight hundred and forty people who work for DocuSign be.
+
+Like, what the fuck do those people do? You know? So simply put, some people, they they just they just love to hire people. You know?
+
+Like, that's just how they do it. They don't really they don't really subscribe to the philosophy of, like, what Elon does or what I learned the hard way, which is lean is better. That that's what I prefer. And Yeah.
+
+Moral of the story, that doesn't mean that you have to be, like, overly involved yourself. You know? It just means you have to hire the right people depending on what you wanna do and what you don't wanna do. And then, yeah, outside of that, you you can you can build both.
+
+Just think of it in those two different segments. You have the operational segment of your business, which is get people results, and you have the sales division of your business, which is get new clients in the game. Those are the two main things you gotta focus on as an agency. Everything else can be done with contractors.
+
+And and most, to be fair, of the operational stuff can also be done with contractors. Does that make sense? Yeah. And with that, I guess, the the question is and what I'm trying to where I'm coming from is and maybe it's like an ideology, and I just need to get, you know, slapped and be like, that's stupid.
+
+But thinking of, do I need to get or should I be getting people more just, you know, rather than contractors? Because, yeah, the position I'm looking for is, like, setting up, you know, the GHL, the ATP verification, like, plugging in the, you know, copy paste the email marketing campaigns, you know, duplicating funnels, like, basic stuff. But at the same time, I'm, like, thinking of, well, if I do only contractors, like, you see that an actual business, like, it's like an actual company versus having someone more, like, full time. But I don't know.
+
+Maybe it's just like a, like, stupid ideology in my head of, like, oh, you know, it's time to build an actual company with actual staff versus just, like, you know, contractors and the clients see that in a different light. I don't know. Yep. I don't I don't really subscribe to what you just said.
+
+I don't give a shit who's doing it. I don't think of anything as, is it a real company if I'm doing it this way or that way? You know? Like, that doesn't that doesn't really mean anything to me.
+
+Yeah. But I understand. You know? If that's a if that's a belief that you currently subscribe to, I can get where you're coming from for sure.
+
+And it's and it's up to you, man. I mean, at the end of the day, like, if you are gonna operate your business a particular way in in, like, a more empowered way as an example by hiring, like, staff instead of contractors and having to be, like, full time just for you, then, you know, by all means, you could do that. That's that's, that's one just to throw in a little caveat, that's an example of how I learned that lesson the hard way of how I ended up at the end of twenty seventeen, which which was very unhappy, very overworked, very overstressed, selling a bunch of random stuff that didn't matter, an endless amount of problems that just literally would grow by the day and compound on me forever, versus like, it's it's tremendous, the quality of life that I have now by running with a lean organization.
+
+We have, once again, staff, but in total, we have six people that work for the organization. And, you know, we have additional contractors on top of that for different, like, one off roles that we need when we need them. And, we have a vast referral network when people need different things that we don't wanna sell ourselves. And, you know, with the amount of money I make in comparison to what you make, not sound like a dick.
+
+I'd consider that I have a very real business. But, you know, I but to be but to be fair, you know, I I don't I don't subscribe to that idea that you that you articulated, and that's important to note. Sometimes just playing into the beliefs you have will make you do things better than if you do them a particular way where you view yourself at, like, a disadvantage or or, like, less than how you'd view yourself doing things in a different way. Does that make sense?
+
+Yeah. Yeah. Yeah. Yeah. That makes sense. And and I guess the whole thing is and just to to wrap this up, is the part of, like, you know, when you have, like, contractors and just ensuring the the quality of work with certain things, right, versus having someone in house.
+
+But I I guess that doesn't necessarily mean that one thing should be done better than the other. Right? It's just like, who are you hiring and if they have the the capacity or the competence to do it, whatever it is. Right?
+
+Well, you're you're selling advertising services to businesses. Right? Yeah. And and that's the thing. Like, I'm doing, you know, the ads for the whole thing.
+
+Right? Like, the ads, writing sequences, writing the VSLs, setting up the funnel, so, like, the whole process. Yeah. We we do the same thing.
+
+So what if a business subscribed to the idea that you just said, which is, okay, doing it in house is better? Well, that would mean that that business owner has to be extremely savvy as a marketer, know all the tactical things that you know, and then either, to be clear, train the people that they hire in house to be able to execute on those things, or two, go and find people who are already great at what they do and willing to work a job instead and then be hired in house for that business so they don't have to be trained by the individual who doesn't know what they're doing. It's like, why do you think people hire you?
+
+Logically, you should be better than hiring people in house. In house people are typically the lowest rung of the ladder in terms of skills unless you're referring to, like, the literal top businesses on Earth who pay three to five hundred thousand dollars a year. There's a company in the trading world called Citadel. You ever heard of them?
+
+No. Guy named Ken Griffin runs this business. He's one of the richest men on Earth. His net worth is currently forty two billion dollars.
+
+He's building the most valuable residential property on Earth right now in Palm Beach here in Florida. It's gonna be a billion dollars. He bought multiple hundred million dollar properties, knocked them down, combined the land, and is building a mega property in one of the most expensive areas in the entire United States. When you are an intern for Ken Griffin, hired out of an Ivy League school, like an expert in mathematics in most instances and markets, he will pay you a million dollars as an intern annually because the competition in that specific market to hire really smart people in house and then train them and develop them through time to be the best people that that they can be.
+
+Like, that is an example where in house people are likely better than all the other people that exist that he could hire as, quote, unquote, contractors to do those same jobs. But that guy's got that shit figured the fuck out. He is an example of what I just described as when a business hires somebody in house and they know how to train them, then to be fair, you know, that can be a great in house team. But in most instances, for every other business on Earth, they hire contractors.
+
+They hire people who work with multiple businesses at the same time because those people logically are far better than the people that that business would otherwise hire in house and have to train because those majority of excuse me. Majority of businesses don't know what the fuck they're doing. Does that make sense? Yeah.
+
+Yeah. That makes sense. Saying just to just to put this in perspective for you, You're essentially saying that when you hire people in house, you're like Ken Griffin. You can train people up to be the best they can possibly be, and and you can develop talent.
+
+Okay? If you give yourself permission to do that and and, you know, once again, you're actually great at that, that's a that's a huge advantage for sure. However, when you are not good at that, okay, or you just don't know if you're good at that and you need results quickly, It's better to hire people who already know what they're doing, and people who already know what they're doing are typically a contractor or a business owner, and they're gonna work with lots of people at the same time because they know that they have the skills. They know what they know.
+
+They know they're great at what they do. They know they're the best. They'll typically charge a little more, and that's why people will work with them in comparison. There's a higher probability to get a result faster without all the training time that comes with that.
+
+Does that make sense? Yeah. That makes sense. Long story short, I'm overcomplicating things because when I you know, an ideology that doesn't necessarily mean, you know, what I'm thinking.
+
+So yeah. That that makes sense. Because somehow spending, like, trying to interview people and send this whole thing, I could have just already hired three contractors, get the job done, and just focus on the things that I wanna do. So that helps a lot.
+
+Cool. K. So Thank you. Who else have questions? Just a heads up. We can hear you just fine, but you're all frozen with your thumb up and stuff.
+
+Sorry. I wasn't even looking at the screen. My bad. All good. I just wanna let you know.
+
+I have a question about targeting. Are you because I've learned I've learned directly from you in a lot of ways, about, like, campaign structure on Facebook and, like, like, all pretty much all the campaigns I'm running for clients are just, like, a CBO campaign, usually, like, an interest stack, like, one one ad set, and then, you know, dynamic creative with, like, one angle in it, like, one ad angle or, like, a group of similar ads around one angle. Are you do you like, do you have are you using a similar campaign structure to that, or are you doing more ad sets within the CBO campaign at this point?
+
+Are you and I guess a a second question is, like, are you doing any different targeting testing now than you were maybe a year ago, or is it still generally pretty broad? Yeah. Good question. To be clear, I'll I'll cover a lot of this in detail at the mastermind based on the vote of, you know, top lessons from spending eight point three mil.
+
+But, yes, very similar campaign structure. And and to be fair, Nick, it also depends on the level of spend that we're working with. Right. Do do you wanna be specific with me about, like, what level of daily spend you're trying to you're trying to, like, get an answer to here or you want me to answer?
+
+Let's go you know? I I mean, it's a range, but, you know, it's like, you know, five hundred to fifteen hundred dollars is, I guess, we can focus the question there. Perfect. Yeah.
+
+In that case, I'm still doing that exact simplified structure that you articulated. Campaign, as few ad sets as possible, ideally all stacked together inside of one ad set. That way, I'd give it, like, a broader audience that it can work with. I'm doing a dynamic creative ad set.
+
+I will throw, to be fair, they don't all have to be similar hooks. Like, I'll throw some majority hooks and, like, minority hooks in the exact same ad on a on a dynamic level, to be clear. If I'm if I'm working with, like, five hundred to fifteen hundred dollars, I'd probably also throw up to maybe, like, seven to ten different videos in there. I'd probably max out the amount of headlines and, bottom copy variations I could have as well at five and five.
+
+And I'm gonna make sure I flick that toggle that says optimized creative for each person. I'm, once again, totally cool with the dynamic creative combining those different advertising assets into whatever combination it sees fit to get somebody to convert, typically works great. Interesting. Okay.
+
+That's interesting. And, yeah, I I remember so, like, I'm I'm doing things a little bit differently in that regard, that last part you just said Uh-huh. Only from the standpoint of, like, how like because I track so I track UTM parameters in this client CRM. So, like, you know, on one campaign, I'll have, like, angle one or angle two.
+
+There'll be different campaigns because I could turn one off. Or or maybe or or a lot of times in a new ad account, I'll do what you just said to to get throughput first and then iterate because, because, obviously, throughput's most important when first starting a deal. But, like, how do you how do you because, like, a booked call, for example, or, like, a a qualified app doesn't always equal, like, profitability. Right?
+
+So, like, how do you in your mind, when you when you put all different types of angles within a dynamic create creative campaign in terms of, like, the video ad, for example Uh-huh. How do you optimize around the, I guess, profitability from those specific angles Yeah. Or or even even just, like, you know, cost per call. I get I get, like, cost per call.
+
+Like, you know, it it it spends as it needs to based on that. I'm more concerned about, you know, the quote the what type of people are coming in and then also profitability per angle. Yeah. So to be to be fair, like, dynamic creative is not gonna be your friend if if you are attempting to break it down to, like, that level.
+
+Generally, what I'll do is, you know, judge it based on whatever I'm optimizing the campaign for, which is typically, you know, in the example you gave a cost per call. Yep. I, totally agree with you, you know, that there could be, like, some small hook that statistically when you break down the assets by dynamic creative elements and you look at like, okay. This video got the most calls or, like, this headline got the most calls or this whatever combination got the best cost per call, that you're not technically seeing which one of those actually got the most profitability.
+
+To be fair, though, it's, you know, truly up to you as an advertiser for whether you wanna be that, like, granular with the analytics. And if you choose if you choose to do that, then don't use dynamic creative, but use the same use the same setup I articulated to you with, campaign optimized for CBO. Do the ad set stack because that'll give you that, you know, ability to at least tap tap into the benefits of broader audience targeting. And then instead of using dynamic creative, just break out your ads on an individual level and whatever combination you wanna essentially see which one is technically gonna be more profitable rather than just based on, like, quantity of call and cost per call.
+
+That'd be how you'd have to do that if if that's how you wanna go about doing it. To be fair, I'm doing it the way that I'm doing it just based on what I've seen work at scale as, like, a best practice. Typically, the way that I articulated it for how I set it up will generate more profitability rather than breaking them out individually so I can see the individual profitability. That's the main reason I sacrifice the individual analytics of, which specific hook is doing the best technically from a profitability perspective.
+
+You know, that's that's really it. Does that make sense? Yeah. Yeah. Makes sense. Now you meant you real quick.
+
+You mentioned something. You were like, what what ad, you know, what ad spend level? Like, like, if we were to humor, like, humor the conversation here, like, let's say we made that number ten k a day. Like, how does your answer change based on that?
+
+Very different for sure. So at that at that level of spend, you still wanna benefit from broader audiences for sure. But, however, it also is highly beneficial to do what I talked about a few calls ago where I described, individual audiences that have individual hooks and individual landing pages, like how you'd build a Google AdWords campaign as an example. So we'd lay it out like that in comparison.
+
+And that might set up that setup might be a campaign not optimized for CBO with, you know, individual ad sets within it optimized for ABO. And to be clear, individual ad hooks with individual landing pages associated with each one of those different audiences that we're attempting to target. At ten k a day, we would definitely still be playing into broader audiences, but we would try to be a little more definitive of who's most probable to be within those broader audiences. That way we could specifically talk to them and, once again, try to have a landing page specifically associated with that that demographic's interests or whatever that demographic's probable to convert with.
+
+And and to be fair and and just give you some examples of what I'm saying, give me give me a random product. Coaching on how to acquire seven figure businesses. Alright. Perfect.
+
+So I would imagine I'm gonna talk very differently to, like, a boomer demographic in comparison to, like, twenty year olds. You know? Like, twenty year olds, I might give examples of acquiring, businesses on Empire Flippers, FlipUp, Shopify Exchange, and, like, online based businesses that are, like, lower ticket to acquire. Like, maybe I'd be talking to them about acquiring a drop shipping business rather than building it from scratch.
+
+You know, even though it doesn't have a high multiple, you know, it'd get them a business in a box in a sense. Versus if I talk to a boomer demographic, to be fair, once again, and just disclose, boomers have the most money on earth. I could I could therefore articulate to them, you know, larger cash amounts out of pocket. I could I could bias towards, like, getting a portfolio of fucking traditional businesses that they, you know, have a high probability to be like, oh, yeah.
+
+That's a good idea. I could then also tailor, like, my BSLs and my landing pages to those specific hooks that I'm using in my ads for that specific demographic. Just based on age differentiation alone there, you could likely see from what I'm talking about and inferring, that'd be highly beneficial in comparison to telling a bunch of boomers, like, hey. You're gonna go on a website called Flippa dot com, and you're gonna you're gonna acquire, like, a fucking ecommerce store that sells knee pads for girls' soccer.
+
+You know? You're gonna expand the product line into, like, socks and cleats and soccer balls. You know? And and and moral of the story is, like, there's just there's just obviously wildly different ideas that people are open to just with age.
+
+And, you know, it's the same thing as scale for most offers and products. Like, depending on who you're targeting, typically, when you operate at scale like ten k a day, you're forced to kind of broaden who you're selling to. And, you know, that that then opens you up to a need to, like, ensure that you know? And and to be fair, though, just to just to disclose, you could technically structure that in different ways too.
+
+You could you could still run a CBO campaign with, like, one ad set in it for that demographic with, you know, some dynamic hook that, you know, that are specific to that demographic as well. The main thing I heard you say is more contextual angles for different pockets of the audience and, you know, probably contextual funnel for that. And then there's gonna be just a different kit. One one thing one thing that really sucks at scale, which most people don't consider, is that as you scale and you remain broad with both your targeting and your hooks, you actually kinda get a disadvantage because you're not, like, drilling into all the specific pain and contextual reasons that people are gonna purchase in all those different pockets that you now have, like, scaled access into.
+
+You You know what I mean? So long story short messaging? You mean you're talking about the messaging? Correct.
+
+So if I both messaging and targeting. Like, if I'm if I'm just I'll give you a great example. Right? We we we had a client where we had to start converting people at, like, a mass market level, And leaving the hooks broad took the ROAS from, like, eight to one down to, like, two to one.
+
+You know? We were able to At that level of ad spend? Correct. We were we were we were at a particular client spending about one point three mil a month.
+
+And at scale, once again, that still technically made more money than when we were at eight to one. So it was okay. Like, they ended up pocketing more money overall even though it was only a two to one return. However, it's very important to note that when we then switched to okay.
+
+Now we're gonna drill down on, like, all these different little pockets of people that we can identify that we can scale into, but just do it at scale instead. The ROAS creeped back up to about four point something to one, which overall at one point three million in spend, you know, flipped them one point three into, like, almost five, which was tremendous in comparison to flipping into the, like, two point six. You know? So long story short, that was one of the first times I learned that specific lesson.
+
+And, yeah, I mean, ever since then, it's like I always I always test against what I think is right just to see, but I that particular lesson is, like, ten times out of ten always right. Like, I just I've literally never had an instance where that specific lesson is wrong at scale. Like, drilling down into the individual pockets of people is far more advantageous than just marketing to people in, like, a broad and general way. That works all the time.
+
+I think about it I think about it a lot when I watch TV commercials. You know? Like, they don't get the ability to, like, do that. You know?
+
+And, like, think about it. Think about how easy it is to just look at your phone instead of watch a commercial when you're fucking sitting there watching, like, a sports game or some shit like that. You know? It's like they just suck versus like, dude, if you're on your phone, you know, and somebody hits you up and they're like, okay.
+
+So you're in your twenties right now and you're considering, like, buying your first rental unit, you know, like, let me tell you what's a good idea and, like, you know, the whole hook and then the ad videos are all particular to that. Hit that Harder. Yeah. Yeah.
+
+It's just, you know, it's just awesome in compare and, like, dude, imagine that guy spending fucking ten k today to target everybody who's, like, you know, in the top five percent income demographics in the United States who's in their twenties. You know? It's like that that has a higher probability to work than just doing that. You know, hey.
+
+Like, let me tell you why you need to start acquiring properties now instead of later. You know? It's like just that one little difference of alright. So you're in your twenties.
+
+Like, let me show you the math on how this is gonna work if you acquire ten property between now and your forties. You know? Like, that that that just it crushes it in comparison. You know what I mean?
+
+Yeah. For sure. Context context is definitely definitely matters. Yeah. I said this during that call last week where I was talking about, salespeople's follow-up processes.
+
+Like, the context is the reason that gets people to respond. Like, you essentially saying out loud what people are thinking in their head about their life in that sit situation in that moment or about their specific problems and how they're thinking of them. That's that's typically what gets the most response in comparison to, like, broader general messaging in comparison. So that's what we try to play into.
+
+But to be fair, you know, when you're very first starting off, right, you and you're, like, at five hundred or fifteen hundred dollars day and spend, Like, you know, you might be aware of some of the hooks that you can use that are gonna get people to convert. You know? And you could still play into contextual audiences and contextual messaging for those audiences. However, you know, from what I've experienced, in most instances when you're first starting off, broader audiences that you have, like, an array of hooks for is what gives you that data in the first place to figure that the fuck out.
+
+You know? Because most businesses don't know that shit because they haven't advertised like that before. That's exactly what I'm saying. Like, we can talk to a business and and and to and to be clear, that's typically how it works.
+
+Like, we'll be like, alright. So what do you think the reasons are people buy your shit? They'll give us, like, a bunch of reasons. And then when we try to then, in turn, leverage those reasons as hooks, they perform like dog shit.
+
+Yeah. And They'll even know the fucking hooks that work. Yeah. We're we're like, alright. Well, you know, that didn't have to work.
+
+So then we go a little broader, and then we start to get a lot more people that come in through the door. And then we survey those people on the back end, and we get the real reasons that they're buying. And, like, you know, we talk to the sales teams, so we get the real reasons that people aren't buying or or, you know, what's keeping people on the fence. We turn those into hooks.
+
+We turn those into, like, content. We turn those into emails. And then, you know, that that strengthens everything, gives us a lot more perspective on the real reasons for why people are converting. And then, you know, obviously, it increases the profitability.
+
+And then as you increase profitability, you start to scale. And then as we start to scale, we start to do, like, horizontal funnel scaling, and, you know, that's when we start to come up with all those different con contextual funnels. And, you know, that's that that's when we start to implement that. And, you know, just yeah.
+
+Works works great. But, initially, long story short, you just typically don't know that shit. So, you know, that's why we start broad. Gotta penetrate the different pockets of the audience to scale.
+
+I mean, to be fair, like, if you already know it, you know, like, great. You know, leverage it right away, and you could you could still do it at a smaller scale. It doesn't have to be fucking ten k a day to start leveraging ten k and angles, but hundred percent. Yeah.
+
+I mean, just just remember, though, you know, every additional funnel that you run, you know, requires you just like what I was telling James in the beginning of this call, like, it requires you to have a minimum test budget for that funnel. So you're also technically increasing the burden and risk of additional budget that's unproven to work yet. So most businesses typically also when they're in the five hundred to fifteen hundred dollar a day range, like, you know, fifteen hundred days, like, what, like, forty five k a month? That's that's just not a lot.
+
+I mean, at the end of the day, like, it's a respectable number to be fair, but, like, dude, you break that out into, like, four ten k pockets and a five k test, and you have five different tests running, it's like you know, it's it's just not it's just not as effective at a smaller level. It's also important to note. You typically get more of, like, a compounded immediate result when you go broader sooner. Yeah.
+
+But yeah. Anyway, I've I've technically to be fair, I've seen it work both ways. Yeah. Okay.
+
+Rod, do you have a question? Something on trading? What's what's up? Yeah. So I know you guys have been talking about trading for a while.
+
+And do you know Jeff, second year, and? Yeah. He's a client. He's a old client of ours.
+
+Yep. Yeah. So I I was running his ads also for a little bit this year. Completely disaster.
+
+I don't know what your opinion is, but the whole team, it it's it's hard to work with. But funny thing, like, after that, I right now, working with two more offers on trading, but it's it's, same thing like trading bots. Right? Okay.
+
+So I see the results. Everything's great. I'm running ads for these guys. You know? Their offers are blowing up.
+
+You know? Everything is great. And I'm like, is this something I should be doing? But I think it's different from what you're you're doing.
+
+Right? It's more like manual or what I understand. And with these guys, it's just like everything automated. You know, you spend maybe, like, one hour a week, you know, just adjusting settings, and it's all great.
+
+So I I just wanted to see kinda, like, what's your insights on one versus the other and, you know, if it's worth it. Because, you know, obviously, I'm starting with maybe money on that end. But Like, for for yourself, to be clear? Yeah.
+
+Yeah. Yeah. Yeah. Yeah. The only reason that I don't like the the bots is I didn't create them.
+
+I have no idea what the parameters are of the bots. I'm blindly trusting some return that people claim that they make. I've never heard anybody with a bot that says they lose money on it or or be honest about the fact that over a certain duration of time, it no longer works. I've had I've had one private conversation with a guy who made bots that says every bot, especially as it continues to get more people that use it, starts to fail after about one to three years.
+
+I didn't like hearing that. But the main the main thing is, I just the level of money that I specifically wanna make via trading, I don't I just don't know. I haven't heard a lot of good things from bots. You know?
+
+To be fair, a lot of that is tainted by the forex bot thing that happened sometime last year and the year before. Yeah. But that had a lot to do with forex regulation, to be fair. But, anyway, moral of the story, I, you know, I I trust myself more than I trust all these other random people.
+
+And, it's a very it's a very, like, high income skill, you know, when you actually, like, figure it out and get it to work. Like, I feel very, very confident nowadays when I trade. You know, it's been a year officially. April seventeenth, it'll be one year since I started this whole thing with trying to figure out how to trade.
+
+And sometime around November is when it really started clicking, you know, and it feels really good now. And keep in mind, in March, I got a hundred and ninety nine thousand dollars from that skill just within that month. My, total cost on that with that prop firm was, like, I spent, I think, two grand on the accounts to keep them alive that month. You know?
+
+So it's, like, a hundred and ninety seven k net. And to be fair, then I'll get taxed like a contractor. So about forty percent of that would go to the good old government. So, anyway, let's call it, like, a hundred and thirty ish k net.
+
+Moral of the story is that's a great skill. You know? That was great. That was all.
+
+I was very pleased with that. To be clear, I'm glad I have that skill. You know? I think it's pretty badass.
+
+Doesn't require me to do anything after I make the money. You know? I mean, I think it's pretty cool, man. So, anyway, I feel I feel very, like, empowered having that skill set now.
+
+You know? It, it's definitely adjusted what I think I'm gonna do. You know? Like, I've always talked about it at age forty five.
+
+You know? If I wanna continue working for active income or not, I at least wanna have the choice from investing a lot between now and then. And I never really knew what I was gonna do after age forty five if I was gonna stop working for active income after that age. I've always inferred.
+
+I think I'll still continue to work to be fair. I I don't know what else I'd really do. But this, like, this skill set really changes what I think I could do after age forty five if I didn't wanna work for active income anymore because it's a very high income skill, and, you know, it's easy. It's fun.
+
+I also really like that, like, obviously, I'm in control of it. I can see when things change. There's a concept called price action, which is, like, why the chart does what it does when it doesn't. And that's actually changed a lot between, like, last year and the early part of this year so far.
+
+So I don't know if the bots adapt to that or not or, like, if they have to algorithmically adjust what they do, but, I think there's, like, a risk of going full in on the automated stuff based on that alone. You know? Like, there's a the guys I learned from, they all say the same thing. Like, they they're like, oh, dude.
+
+The twenty twenty price action is totally different from twenty twenty one and twenty twenty two. And then, like, twenty twenty three, it totally changed again. And that might be why that one guy told me that bots, like, blow up after one to three years. You know?
+
+Because, I mean, think about it. You know, if your agency was fully automated, like, think about how out of date you'd be after, like, a year of not advertising with all the little changes that happened here and there. You know? But when you're tapped into it, it's like, you know those things in real time.
+
+And, you know, you could start to, like, think with them and work with them and, like, make changes and adjustments based on that. And, you know, that that technically keeps you at a a competitive advantage at your edge if you think about it. So yeah. Anyway, I just really like that I that I that I do it myself.
+
+It didn't take a lot of time. You know? I mean, to be fair, like, it took it definitely took it definitely took a lot of emotional tolls on me for the first year of learning it. It's a lot of stress for for the for a lot of lessons in those couple seconds that you might be in a trade.
+
+You know? And, yeah. Anyway well, yeah, I like I like it overall. I think it's good.
+
+I can totally understand the appeal, though, of the automated stuff. And, yeah, I will say this. This is one last caveat. Okay?
+
+Every person that I know that runs an automated bot are the exact same people that ran automation companies and blew up that niche within about three, four years. So every person that I know that does that is like some of the, like, sketchiest, least savvy business owners that I've been exposed to. However, I completely agree with you that that type of business is fucking blowing up and making a fuckload of cash right now. I just had a call with, Robin the other day in the inner circle.
+
+They spent, like, three hundred eighty six grand last month and flipped it into a few mills selling a buck. And Yeah. I know a lot of people that are either getting into it, not to, like, sign up, but to be clear, like, literally sell it to others. And pretty much all of them are the automation guys.
+
+That's why that's why I say that. So, anyway, long story short, just if, you know, if you're gonna sign up for some kind of bot, do it with somebody who's preferably, like, very legit, you know, that's, like, great great at business and, you know, is trustworthy, simply put. Yeah. No.
+
+That makes sense. Yep. Cool. Alright. Yep. Thank you. Jonas, you got a question? Yeah. So, we have been, marketing, one offer, for some mile now, and we like spending no more than a three k per month, but making six plus rewards.
+
+But it's usually, against people that let make less than five k. And, we have some clients between, like, twenty to hundred k that we worked with. It's, like, five plus clients. Yeah.
+
+And and I'm just seeing that working with those below five k, it's, like, so much more work. Everything goes slow, and it's harder to close them compared to those that are higher because it's usually, like, fifty, eighty percent closing rate when I get to talk to them compared to the other people I have. I have to talk to their husband and everything, and it's, like, so many things. Twenty hours.
+
+Yeah. And I just see that, okay. It's much easier to or I wanna go in transitioning into that better group. But we just have a funnel for those lower end, and that's what we're running right now.
+
+So the question is, like, how to transition, into that because then that will be a new funnel, a new budget, and make that work and get consistent results there. So, like and we have, like, a backlog of hundred to hundred fifty leads that we will follow-up with, another offer, and we haven't called yet or had meeting with, yet. So let leave it where I should I focus, or how should I, like, think about that? Good question.
+
+It's kinda the same advice I was giving James earlier when he was asking if, you know, he should launch four additional funnels or not to test with. Yeah. To be clear, you just wanna have a definitive, like, test budget in mind that you Mhmm. Look towards, like, the new idea and, you know, something that you're willing to essentially vaporize and catch on fire if it doesn't work, but it won't destroy you?
+
+We keep we keep that old funnel. The thing is is, like, you don't you don't wanna sabotage your business by going all in on a new thing or by going all in on, you know, like a test, essentially. Like, you initially wanna treat it like a test, and you wanna prove that it can work. You wanna start to scale it up.
+
+And then at that point, you know, when it's officially making at least as much revenue as what you're making now with the other thing that you don't like as much anymore, that's when you officially have the option. You know? Do you wanna start to scale out the other thing while you scale further into the new thing, or do you essentially wanna just take yourself out of the other thing while still letting it run, you know, and and just having team and staff handle it fully so you don't get exposed to what you don't like about it? Mhmm.
+
+Yeah. But moral of the story is it's it's it's not something where you just cut what you're currently doing completely because that'll cause a pretty significant revenue drop. And, you know, that's that's not gonna that's not gonna make you feel better. I'll tell you that right now.
+
+Yeah. You're gonna like dealing with them more than you like or lose a lot of money. You know? So, anyway, what I what I would encourage is, just slowly phase in the other thing and do not phase out the current thing.
+
+Get the new thing that you're referring to at least to the point, where your current revenue is now, And then that'll enable well, first of all, that'll make you more money. You'll you'll be making double as much than what you're making now. And you'll at least have the choice at that point. You'll be like, alright.
+
+Do I want to? I would hate this other thing officially and I wanna scale it out, or do I wanna keep it and just kinda have other people deal with it instead of me. Mhmm. Yeah.
+
+It's very common what you said just to be clear. Leo and I kinda joke around about that all the time where, you know, the people that we close for, like, our education company are, like, you know, just pretty regular people, you know, in most instances where they're working a job or, you know, they're they're considering spending, you know, five thousand dollars on a course that's made people literally millionaires. But, they're they're, like, damn near impossible to close in some instances. In comparison, it's like we just had a client actually the other day that got referred to me by by one of the inner circle students, Jeremy.
+
+And I got on a call with her for, like, it's, like, forty five minutes. And then she shot me, like, maybe three or four Telegram messages after, and then now she's gonna spend a hundred and eighty k a year with us plus a rev share. You know? And it's like, you know, just like night and day differences between the two.
+
+We have people that will cold pitch as an agency with video pitches that'll just, you know, once again, same exact scenario, spend a hundred and eighty k a year with us that close after, like, one or two calls. You know? Versus some of these students that Leo has to follow-up with. You know?
+
+Sometimes I feel bad. It's like they're it's like a five k deal. They'll have to follow-up with them in fucking weeks or months in some instances to get them to finally get over the fence. So, anyway, moral of the story, yep, it's it's it's a very common thing to be clear that, the lower ticket people will always be harder to close or more of a payment.
+
+Yeah. Because, like, I was thinking about, like, should I go harder on that phone, make it better, make the follow-up better, and everything. But based on that, I will just keep it as it is and just keep the, like, following up and keep having the calls and then building that funnel as well and then make that funnel as good as the other funnel in revenue revenue and then decide what to do next. Nice.
+
+Yeah. Hang on one sec. Get get get in one minute, guys. Sorry. Hey. The, food's pulling up right now, and you just let the weenies out.
+
+So walk up to the gate, please, and grab the food so they don't come alright. Thanks. Alright. Cool.
+
+Sorry about that. Does anybody else have questions? Yeah. What's your what's your logic behind the complete registration versus scheduling?
+
+Is it just are are are you seeing, like, a big difference or just, like, the quality of people? Or I used to, like, complete registration, and then, I'd I'd run like I said before, I just don't like to stick with what I do that I think works. I'll try to test against it here and there. And sometime in, like, early twenty twenty three, I noticed that there was, like, a thirty to fifty ish dollar CPA difference for, like, cost per call or cost per lead or so a pretty wide discrepancy between complete registration as a standard event and schedule.
+
+So then I kinda went all in on schedule. I'm I'm tested it, three different times last year where in the summertime, I tested it again against one another, and the and the q four time frame I tested against one another is the same result. I believe the last time I tested it was February and same result. So long story short, just currently simply put, I see schedule as it's not always like a thirty to fifty dollar difference in CPA to be fair.
+
+Sometimes it's just a couple dollars. But a lot of the difference is the volume. I'm just noticing currently a higher volume when it comes to calls from schedule. And, typically, what that comes from, Nick, is just more people using that standard event over the other standard events for, like, what it's intended to be used for.
+
+So on all funnel, I just think the difference of schedule is more obvious to use instead of complete registration. Yeah. I've also be like a webinar, complete registration. I'm just saying, I've usually seen a quality difference too in the type of person that comes through a call funnel.
+
+Like, I can see a difference in the show rate as an example when I use schedule versus complete registration currently. And, yeah, to your point, like, typically, when I work or consult with any kind of other advertisers, I'll see them using complete registration for, like, what I'd use a lead standard event for, you know, like, to your point, like a webinar or or even something silly, you know, like a fucking survey or some shit like that or like a in person event. You know? There's, there's a lot of weird randomness that I see with complete registration, simply put.
+
+So that yeah, if that's happening at scale, which I assume it is, that'll skew what the standard events intended to do, which is to help us advertisers get more of that objective from Facebook and predict out of everybody who you're targeting who's most probable to do it for whatever you're optimizing your for whatever you're advertising your campaigns with. So, yeah, campaigns with. So, yeah, anyway, most recent test was, was February. I think I put a good, like, I don't know, probably fifty ish k behind it.
+
+Rod has a question of, is there a benefit on custom conversions? You know, in in some instances, to be fair, it's important to note. When you set up a custom conversion, technically, you're still linking it to a standard event. So I don't really know what to say anymore on custom conversions because it feels like they've just placebos ed us into thinking that it's a custom conversion.
+
+You know? But it's really a standard event that you're technically optimizing for. So I don't know. I really don't know anymore.
+
+I'm pretty sure you could do you could do it without a standard event, though. Yeah. If that's the case, if that's and to be fair, like, I'm I'm not sure. I mean, I haven't used custom conversions for a while now.
+
+It's probably been a good, like, year and a half since I've since I've tested a custom conversion. Because like I said, last time I checked, it was forcing me to use a standard event with it. And I was like, well, what the fuck is the point of this? You know?
+
+So, yeah, if that's the case, I'll go back and I'll run another test if that's the case, Nick, and I'll see I'll see for myself again. But, historically, to answer your question, Rod, from, like, all the all my historical tests with it, I'll get more people to convert via the standard events because there's just more people who Facebook knows are probable to convert based on having a history per profile of people converting via those standard events. Custom conversions are all historically specific to a business. So when they're not linked to a standard event to Nick's point, you are, in a sense, only exposing Facebook's prediction machine to the data that you've accumulated up to that point with that custom conversion.
+
+So it it has, like, a very low probability initially to get what you're after because it doesn't fucking know until you start to get some data back to that custom conversion. I have had some businesses we've worked with where, like, they were running to a custom conversion historically. They've spent a lot of money. And those custom conversions, I can optimize to just fine because it has a fuckload of data to it already.
+
+So simply put, if a if a custom conversion is not linked to a standard event and it literally has no data, it's like, I would rather use a standard event simply put because my odds, infinitely higher in that case. However, I will I will throw a caveat out there. If, you run a campaign with a standard event, okay, and you also have a custom conversion defined that's capturing that data at the same time and you're, like, not optimizing for the custom conversion, but you're letting the data build up in the custom conversion, that can be great. I've done that before where, like, I'll attribute let's say I'm running schedule for a campaign, and I have a custom conversion in the background that's attributing the buyers of that campaign.
+
+I won't optimize for the buyers of that campaign, but, like, you know, at scale, I might accumulate hundreds, if not thousands of people that bought whatever that thing is. And then eventually, believe it or not, I could optimize a call photo campaign for purchases with that custom conversion. That's, in my case, where I like the value of custom conversions, but I will not optimize for it until I get a fuckload of data attributed to that custom conversion first. When you're testing like, you mentioned you tested that, like, three times last year or whatever.
+
+When you test that, are you popping both the schedule and complete registration standard event on the call confirmation page and just running two campaigns to the same funnel and just allowing them to fire free like, you have both of them on the same exact one. Yep. That's correct. Makes sense.
+
+Okay. So it's on optimizing for applications versus calls. Yeah. I'm a big fan of optimizing for the furthest down the funnel action that I can rather than optimizing, like, a few steps up at lower levels of spend.
+
+At higher levels of spend, I'll optimize for, like, almost every step in the funnel. That's called cyclic campaign. But initially and I I'm talking like, dude, you gotta be, like, above, like, ten k day in spend in most probably, like, yeah, yeah, probably, like, ten k day in spend before I'll start implementing, like, a cyclic campaign nowadays. But moral of the story, yeah, whatever the furthest down the funnel action is, I know to be fair that technically it's purchase in this case, but, you know, like we just talked about, like, how the fuck are you gonna get that data back at scale to actually make that kind of funnel work?
+
+Probably not gonna get it to work that way. So in that case, the furthest down the funnel action that has the highest quantity of people that are gonna do it are calls. So so with that, you don't take as much, like, you know, by the book when Meta says, you know, try to get a fifty conversions a week, you know, per ads at blah blah. Yeah.
+
+And and where I'm coming from with this is, for example, with my clients, what I've seen on average. And maybe, you know, there's a that's another question if you have any tips on how to prove this. But what I see is a two to one ratio. You know, for every two people that submit an application, only one books a call.
+
+That's kind of what I've seen across most of my clients. Are you still separating out the steps? Yeah. Yeah.
+
+Application Well, that's that's why. To to be clear, like, I stopped doing that, like, two two whenever Calendly integrated with Typeform, I will I will literally never let a client use a different combination. Like, a hundred percent of clients that we run call files for, we've we've gotten rid of that problem that you're talking about. We will have the Calendly integrated into the Typeform, and literally, one hundred percent of people who fill out the application will book a call if they're qualified in that case.
+
+Right. Because it's a part of the application. That make sense? How do you catch the lead if they don't book a call for some reason?
+
+They will book a call. Once again, it's a part of the process. So it's like, once again, when they fill out the application, it's like literally a step in the application to book the call. If they drop open up the calendar a little bit further so that you can make sure they have a time that they can find to book a call?
+
+We'll let it sit for the same thing, seventy two hours out. But, for example, with that in that case, like, I I get it, you know, and you can do it like now here's the question. Is there any difference, like, in terms of how you do it like that if you were to do Calendly with the questions in the Calendly event where they, you know That just look like shit. Okay.
+
+So okay. Just okay. Okay. And, like, remember, like, a little marketing trick for, like, why Typeform exists in the first place is, like, when just all the questions are just there.
+
+You know? Yeah. Oh, yeah. Yeah. I just it's, like, overwhelming to a person, and they're like, oh, fuck this shit.
+
+You know? Versus when it comes to people out. Right? No. You can filter people out in a Typeform.
+
+Absolutely. No. No. No. I'm talking about if you just did Calendly. I to be fair, they have that new thing called workflows, which I believe will give you the capacity to filter somebody out.
+
+But at the same time, I don't ever use that, so I'm not sure. Now on on that end, let's say, you know, you do it that way. But those who don't book a call and drop, technically, you wouldn't have their information, would they? Would you like to call give a fuck.
+
+I don't give a fuck because k. I'm getting a substantially lower cost per call and a higher quantity of calls than I am when I run an application separated with the calendar on the next step. Okay. So it's still better.
+
+So you don't care because I I skip the the the, you know, opt ins. I send them straight to the VSL with the application. Right? So there's, like, no emails, no nothing.
+
+So you're saying that even if those would drop, like, your cost per call overall is still better even if you have people and you have setters following up with them. It's like, focus people. We only wanna focus on the ones who are who who go through the whole process, basically. Right?
+
+And and it it works better overall. Yeah. Once again, we get a substantially lower cost per call and a substantially greater quantity of calls than if we separated it out. Interesting.
+
+Okay. Okay. That's interesting. The data for how many people who didn't book a call, who only applied end up closing via the setter teams, you'll likely see that it's an absolute dog shit statistic.
+
+Yeah. That makes a lot of sense. But but is the the the Typeform and Calendly, like, integrated in one process? That's right.
+
+All the way? Okay. Okay. Because we use actually just Calendly with the questions right now on our funnel.
+
+Yeah. Long story short, like, I'm not I'm not, I'm not saying that that's, like, a dumbass idea or anything. I'm just saying we'll get a greater quantity of people that'll go through that process when it's with Typeform instead of Calendly because it breaks the questions out one at a time. And that's just easier in most instances for a user, so you typically get less friction and more people to come out the other side versus, remember, like, if you see some fucking long ass form that you gotta fill out, maybe you can reflect on this for your own self.
+
+You know? Like, if you see some long ass form you gotta fill out, there's definitely a thought that goes to your head where you're like, fuck, dude. Like, there's a lot of shit they want me to do right here. You know?
+
+Yeah. I used to have that actually a few years ago, but I don't know why I just changed the Calendly. But that's a quick The the company the company, Whoopman, they sent a survey link the other day. Like, I like Whoopman.
+
+You know? So they're I'll file you a little survey. And they did it via type form. It ended up being, like, twenty something questions, dude.
+
+And I remember at the end of that, I was like, I would have never filled that out if I would have known there's twenty questions. You know? But think about it. Like, literally, they would have showed me that it was twenty questions.
+
+I'm not joking. I instantly would have closed the browser and just been like, yeah. Fuck you guys. You know?
+
+Yeah. But because it was typed for me, it was literally one at a time. I was like, I didn't that bad. You know?
+
+That's what I'm talking about. I just wanna jump in and just vouch for that strategy because Jeremy got us to implement that, and, it's been absolutely killer. So we've got our our calendar our calendarly calendar in the the last question of the platform. And just to be clear as well, we've probably got about ninety percent booking the call.
+
+So it's not a hundred, but we've got about ninety percent. We have a question before the calendar, before the actual booking. It's a like, a on a commitment sort of question, which is, like, you're about to book time with one of our coaches. Do you honor like, are you honoring you yourself?
+
+Like, a like, kind of like an integrity question. If they answer no to that, they just don't get shown in the calendar and then they're out. We just don't want them. If they answer yes to that, obviously, yeah, then then they're booking a call basically at about a hundred percent.
+
+So, that strategy has been killer for us, so I can definitely vouch for it. Nice. I'll be putting that this week for sure. Alright.
+
+Cool. Listen. I'm gonna go eat lunch. I need some calories. It's been really nuts. You guys you guys have more questions, feel free to follow-up me either one on one or just ask them in the group chat there.
+
+Glad we did this call. I'll upload the recording as soon as it's done. And then, I think we're about two weeks out now from the mastermind coming up. April twentieth, twenty first, it's gonna be an absolute banger.
+
+Excited to see everybody. Got a killer speaker lineup, and then, of course, networking is gonna be pretty badass. Pumped to see everybody. Alright.
+
+Cool. Thank you, sir. Talk soon. Thanks, man. Bye. Bye.

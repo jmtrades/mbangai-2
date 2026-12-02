@@ -1,0 +1,11 @@
+Audience
+Course Contents
+📌 Video Chapters
+👉 [00:03] – Who Needs to Take Action in This Section
+👉 [00:30] – Case Study: How a Messenger Ad Fueled Audience Growth
+👉 [01:28] – Using Audience Filters and Bulk Actions for Automation
+👉 [01:54] – Why Tagging Matters: Respect and Relevance in Marketing
+👉 [03:04] – Deep Dive into Sequences and Custom Fields
+👉 [03:48] – Syncing External Data into Mini Chat with Custom Fields
+👉 [05:17] – Unsubscribing and Managing Contact Records
+👉 [05:23] – Audiences Tool Recap and Transition to Next Tool

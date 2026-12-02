@@ -193,7 +193,7 @@ def tag(spec_name, rel, data, kbmeta=None):
         title = m.get("title") or stem
         extra = {k: m[k] for k in ("url", "wistia_id", "product", "section", "doc_type", "id") if m.get(k)}
         if cid in MBANG_CORPORA: return "mbang", f"mbang ({cid})", kind, title, extra
-        if cid.startswith("ref_ads_funnels") or cid in ("haynes_library", LIBRARY_CORPUS): return "haynes", f"jeremy-haynes ({cid})", kind, title, extra
+        if cid.startswith("ref_ads_funnels") or cid in ("haynes_library", LIBRARY_CORPUS, "ads_packs"): return "haynes", f"jeremy-haynes ({cid})", kind, title, extra
         if not cid: return "mbang", "kb-control", kind, title, extra
         return "third-party", f"{m.get('author') or 'third-party'} ({cid})", kind, title, extra
     return "unknown", "unknown", "document", stem, {}

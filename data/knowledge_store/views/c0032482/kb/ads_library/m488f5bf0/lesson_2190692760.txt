@@ -1,0 +1,65 @@
+📌
+Video Chapters
+👉
+00:01
+– Intro to Pixel Conditioning
+👉
+00:47
+– Defining Pixel Conditioning
+👉
+01:58
+– Debunking the “50+ Conversions” Myth
+👉
+02:53
+– Real-World Example: Josh Troy Case Study
+👉
+06:50
+– The Power of the Results Column
+👉
+08:25
+– Modern Targeting Hierarchy: Messaging + Event > Audience
+👉
+10:19
+– Why Filtering Conversion Events Matters
+👉
+11:49
+– Using Brokey Bait to Qualify Leads
+👉
+15:19
+– When to Add Brokey Bait: The Pie Chart Principle
+👉
+15:32
+– Recency Bias in Pixel Conditioning
+👉
+19:52
+– Lead Quality Affects Funnel Stats
+👉
+20:09
+– Don’t Pixel the Wrong People (But Still Capture Them)
+👉
+23:55
+– Clarifying Standard Events vs Pixel Firing
+👉
+26:14
+– Confidence in Web Pixel vs Conversion API
+👉
+29:39
+– What Do You Actually Want Out of the Campaign?
+👉
+45:09
+– Cyclic Campaigns: Multi-Event Optimization
+👉
+48:30
+– Pixel Buckets & Withholding Data Strategically
+👉
+50:27
+– Signals Are How You “Talk” to the AI
+👉
+54:42
+– Choosing the Right Standard Event for Your Funnel
+👉
+1:07:54
+– Why Opt-Ins Don’t Work for Rich People
+👉
+1:12:01
+– Handling Skeptical Buyers with Content

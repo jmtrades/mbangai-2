@@ -1,0 +1,38 @@
+Lesson: How to Navigate the Platform
+Category: other
+Duration: 4.38 minutes
+
+Summary
+A 4.38-minute Master Internet Marketing lesson, How to Navigate the Platform, a different instructor. You do not need every button. Spend most of the time in Campaigns, on the left, and use the campaign-type filter when the account gets large. Under Tools and settings: conversions, Access and security (admin, standard or read-only, and manager-account requests via the ten-digit ID), billing, Audience manager for data, combined and custom segments, and Keyword Planner for Google's own search-volume research. Selected frames are dense Ads UI, including a $0.00 balance and empty audience and planner screens. Do not invent figures. No frames are kept.
+
+On screen
+- 00:00: Google Ads Overview, Welcome to Google Ads, New campaign, $0.00 balance as of 7 May 2024, date range 9 April to 5 May 2024, instructor inset.
+- 03:04: Audience manager, Reach people who have engaged with your business, no segments yet.
+- 03:44: Keyword Planner, Discover new keywords and Get search volume and forecasts.
+
+Do
+- Learn the few places you will actually live: Campaigns, conversions, access, billing, Audience manager and Keyword Planner, and use read-only access when someone only needs to audit.
+
+Don't
+- Do not try to memorise every button on day one, and do not invent typography from the empty demo screens.
+
+Visual-only (not in the spoken transcript)
+- Do not invent UI typography or treat the $0.00 demo balance as a real result. keep is empty.
+
+Spoken outline
+- 00:00: You do not need every button. Most time is in Campaigns, and the type filter helps when the account is large.
+- 01:20: Tools and settings: conversions, then Access and security, admin, standard or read-only, and manager-account requests via the ten-digit ID.
+- 02:20: Billing is cards and documents. Audience manager is for data, combined and custom segments.
+- 03:40: Keyword Planner is Google's own search-volume research, and you will use it often.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 02:00 (show)
+- 02:30 (show)
+- 03:04 (show)
+- 03:14 (show)
+- 03:44 (show)
+- 04:14 (show)

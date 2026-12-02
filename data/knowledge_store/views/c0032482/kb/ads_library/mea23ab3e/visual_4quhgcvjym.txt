@@ -1,0 +1,35 @@
+Lesson: Josh Troy - Sales Management Part 1
+Category: other
+Duration: 96.22 minutes
+
+Summary
+Josh Troy, Sales Management Part 1, walked as a WFS Group system rather than a pep talk: a competitive interview and hiring SOP, a systematic onboarding checklist for new reps and directors, then a three-phase coaching model (non-validated / ramping / underperforming vs stabilized vs top performers) with different feedback depth. He shows AI-enabled call grading against a qualitative scorecard, a scoreboard of show / close / collected rates plus unit economics, and conditional-logic performance management during ramp (days 8–38) — if KPIs miss but calls and pipeline are healthy, keep ramping; if not, add 1:1 support or change the plan in two weeks. The close is hyperspecific improvement plans and a CRM of priority buckets so reps do not invent their own work order.
+
+On screen
+- WFS-branded slides: 'Highly Competitive Interview Process' over a WFS Interview/Hiring Process SOP and Closers Skills Assessment; 'Systematic & Efficient Onboarding Process' with a New Offer Training Guide and a Sales Director Training Checklist (Day 1 boxes). A three-phase feedback outline (Phase 1 Big Three and technical compliance questions; Phase 2 detailed 10-step feedback; Phase 3 advanced). 'AI Enabled Call Analysis' with scorecard bullets and a dashboard screenshot; a live 10-step WFS scorecard in a video/player UI grading a talking-head call 1–5. 'Scoreboard & Performance MGMT' with show/close/ASP/collected and GDPBC/CDPBC bar charts. 'Phase 2: Ramping (Days 8–38)' If/Then KPI table (65%+ show, 12%+ DLF close, 20%+ event close, etc.). 'Hyperspecific Improvement Plans' over a Success Implementation Plan. A CRM favorites/filters list (P1 upcoming/pre-call confirmation through P5 neglected deals, today's/tomorrow's calls) and a 'Professionalized Systems & Tech Stack' dashboard.
+
+Do
+- Hire through a real process and onboard with a written checklist, not vibes. Coach to the phase the rep is actually in: fundamentals first, then the full scorecard, then advanced work. Grade calls against a fixed qualitative list (and automate the scoring if you can). Publish ramp KPIs and the If/Then action when they miss. Build CRM views in priority order so the next task is obvious and leakage is visible.
+
+Don't
+- Don't jump to advanced coaching while a rep is still missing the basics or technical compliance. Don't hold people to numbers you never defined, or keep ramping when both the calls and the pipeline are unhealthy. Don't treat the sample revenue bars or target percentages as a guarantee. Don't republish faces, WFS letterhead as your own brand, or live customer records.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the graded caller's face, or audience faces in the room shots. WFS Group logos and SOP letterhead are third-party — do not treat them as Haynes member-facing branding. The $93,133 bars, close-rate targets, and any 4x ROAS remark are a teaching scoreboard, not a client ledger or a promised result. Do not copy live CRM records out as an account export.
+
+Spoken outline
+- 16:01 highly competitive interview process and hiring SOP; 21:31 detailed onboarding guide and director checklist; 38:15 three phases of feedback and the Big Three; 47:59 AI-enabled call analysis and grading every call; 50:39 live 10-step scorecard example; 53:04 scoreboard metrics and unit economics; 62:05 conditional performance logic in the ramp window; 67:25 hyperspecific improvement plans — one judged action at a time; 79:38 CRM priority buckets that remove improvised work order; 80:47 stack and filter example, P1 to P5.
+
+Key frames
+- 16:01 (show)
+- 21:31 (show)
+- 38:15 (show)
+- 38:29 (show)
+- 47:59 (show)
+- 48:09 (show)
+- 49:09 (show)
+- 50:39 (show)
+- 53:04 (show)
+- 62:05 (show)
+- 62:35 (show)
+- 67:25 (show)

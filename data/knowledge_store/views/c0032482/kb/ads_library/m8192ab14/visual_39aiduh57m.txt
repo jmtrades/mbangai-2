@@ -1,0 +1,34 @@
+Lesson: What Drives Google Ads Success
+Category: ads_manager
+Duration: 3.06 minutes
+
+Summary
+What drives Google Ads success, taught on a handwritten overlay card in the blue-lit studio. The card starts nearly blank, then he writes Targeting, then draws a line down to Ads — targeting first, ads second. No Google Ads UI appears. Lesson audio/captions are unusable (placeholder dots only), so the notes are from the on-screen card.
+
+On screen
+- 00:40–01:05: white overlay card, top-left, while he writes on a desk tablet (black tee, lamp, plant, blinds). 00:40 is almost blank with a single dash; 00:50 has 'Targeting' in black marker; 01:05 adds a line down from Targeting to 'Ads'.
+
+Visual-only (not in the spoken transcript)
+- The handwritten hierarchy Targeting → Ads is only on the overlay card. It is the visual answer to the lesson title.
+
+Spoken outline
+- 00:00: The core of Google Ads success is one word: relevancy — Google's whole business is precise answers that create trust, and the ad platform behaves the same way.
+- 00:37: Three relevancy variables. 1) Targeting (keyword targeting as the simple example; sleep-supplement search example).
+- 00:58: 2) Ads: little creative space on Google — success hinges on relevancy, not creative; put the targeted keywords in the top headline / first part of the ad text so the searcher sees exactly what they searched.
+- 01:47: 3) Landing page (landing page, product page or funnel). All three must connect — a 'relevancy triangle'.
+- 02:20: Payoff: matches buying psychology and Google rewards relevancy with cheaper traffic → lower CPA/lead cost than competitors → you can scale higher while others fall off on diminishing returns.
+- 02:53: Rule: whatever you build on the platform, its core is always relevancy (matches the on-screen Targeting → Ads card).
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 00:55 (show)
+- 01:05 (show)
+- 01:15 (show)
+- 01:45 (show)
+- 01:55 (show)
+- 02:05 (show)
+- 02:35 (show)
+- 02:45 (show)

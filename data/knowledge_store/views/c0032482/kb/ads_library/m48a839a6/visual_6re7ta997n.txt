@@ -1,0 +1,19 @@
+Lesson: Stop Doing This
+Category: ads_manager
+Duration: 0.16 minutes
+
+Summary
+Hook format 'Stop doing this': three vertical example ads that open by telling the viewer to stop a specific behavior.
+
+On screen
+- 3-up of example TikToks: (1) woman lifting her hair, caption 'Stop doing this hairstyle:'; (2) @bizcoachbrad talking-head with a red tag 'Stop doing this when running your Facebook ads!'; (3) @deltabolic gym/treadmill ad with huge stacked type 'WORST THINGS TO DO BEFORE A'
+
+What good looks like
+- Command-style hook + a very specific behavior (hairstyle, Facebook ads, pre-workout mistakes)
+- Bold all-caps hook type that fills the safe middle of the frame
+
+Do
+- Open by naming a thing the prospect should stop doing, then show the alternative
+
+Key frames
+- 00:00 (show)

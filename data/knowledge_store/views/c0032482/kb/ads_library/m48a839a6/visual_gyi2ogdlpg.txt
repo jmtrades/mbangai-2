@@ -1,0 +1,26 @@
+Lesson: View Data: Placements
+Category: ads_manager
+Duration: 0.24 minutes
+
+Summary
+TikTok Ads Manager ad-group reporting view; he points at the Placements tab but this frame is still on Overall trends.
+
+On screen
+- TikTok Ads Manager > Campaign. Left list of 1 ad group: Money Group (on), Total cost $8,178.86, CPC $4.68, CPM $20.61. Ad group ID 1734496714735618. Suggestions (0).
+- Ad group detail: Money Group, Total Budget $10,000.00. Daily tab (Audience tab also visible). Totals: 67 Complete Registration results, cost/result $122.09, total cost $8,179.91, 396,859 impressions, 1,748 clicks, CPC $4.68, CTR 0.44%, 67 conversions, CPA $122.09, CVR 3.83%.
+- Chart tabs: Overall trends (selected), Placements, Ads. Day view 2022-06-02 to 2022-07-01 plotting CPM vs CTR.
+- Detailed analysis rows e.g. 2022-07-01 CTR 0.62% / 63 clicks / 1 Complete Registration / CPA $171.71; 2022-06-30 CTR 0.63% / 4 results / CPA $51.21; 2022-06-29 CTR 0.43% / 1 result / CPA $202.03
+
+Click-by-click
+- Open the ad group > Daily reporting > use Overall trends / Placements / Ads tabs. He says he usually manually selects only the TikTok placement at ad-group creation, so Placements often just shows TikTok.
+
+Do
+- Manually select TikTok-only placements when creating ad groups if you do not want other placements mixed into this report
+
+Visual-only (not in the spoken transcript)
+- Exact Money Group totals, $10,000 budget, and the Placements tab is visible but not selected in this frame
+- Webcam of the instructor is pinned top-right over the chart
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)

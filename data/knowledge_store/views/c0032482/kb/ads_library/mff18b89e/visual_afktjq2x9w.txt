@@ -1,0 +1,24 @@
+Lesson: Landing Page Compliance Audit 2
+Category: funnels_pages
+Duration: 1.87 minutes
+
+Summary
+Landing Page Compliance Audit 2 (Personal Brand University, 1.87 min). A COVID-era ClickFunnels page is audited. He flags income language ('Paying Top Dollar') and wants the promise shifted to skills / 'get results for businesses'. 2 of 9 screen frames shown.
+
+On screen
+- 00:08: Almost-blank ClickFunnels front-end, 'Loading featured…', an empty video player and ClickFunnels copyright — the page still loading.
+- 00:48: Builder chrome (SETTINGS, POP UP, SECTIONS, ROWS, COLUMNS, ELEMENTS, PREVIEW, SAVE). Headline: 'The Simple “Pen and Paper” Skill You Can Learn Today That Businesses Are Paying Top Dollar For Right Now' (Simple, Pen and Paper, Paying Top Dollar underlined). Subhead: 'In This FREE Training You'll Discover:'. Left block, marked DESKTOP ONLY, is a pool-villa POV with 'Click To Watch Your FREE Training Now', an ON CLICK OPEN POPUP note, and 'Click the Play Button to Watch Your FREE Training Now'. Right text block (editing toolbar open): the world's most in-demand online skill / results for businesses with only an iPad or a laptop, or even a pen and paper; 'Why this terrible virus has created unprecedented work-from-home opportunities… This opportunity is legit. It has NOTHING to do with real estate, network marketing, or any get-rich-quick scams'; 'How to set your own hours and be your own boss…'; 'And much, much more…'.
+
+Visual-only (not in the spoken transcript)
+- The income-claim headline 'Paying Top Dollar', the 'terrible virus' / work-from-home bullets, the DESKTOP ONLY video block and ON CLICK OPEN POPUP behaviour, and the builder chrome are page-only. He says to swap the income wording for a skills / 'get results for businesses' line.
+
+Key frames
+- 00:00 (show)
+- 00:08 (show)
+- 00:18 (show)
+- 00:28 (show)
+- 00:48 (show)
+- 00:58 (show)
+- 01:18 (show)
+- 01:28 (show)
+- 01:46 (show)

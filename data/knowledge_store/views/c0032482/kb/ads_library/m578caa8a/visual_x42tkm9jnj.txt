@@ -1,0 +1,35 @@
+Lesson: Ask Jeremy Anything - December 12
+Category: other
+Duration: 79.49 minutes
+
+Summary
+Ask-Jeremy-Anything office hours. Early answers cover sending agreements with DocuSign (PandaDoc as a student-cited alternative) and a checkout-page bottleneck: if ads click but most buyers stall on the product page, that page is the work. A Shopify-versus-funnel question is answered by studying a live winner — ColourPop via a Shopify-store ranking site — then opening Facebook Ad Library to inspect their ads, plus a pointer to Messenger platform policy. Later Q&A includes a guest pitch on Pixel/retargeting and a note that payroll payouts should net out refunds and other team costs.
+
+On screen
+- Repeated talking-head shots at a desk with a High Ticket Agency logo backdrop, mic, and a gold horse statue. A mid-call desktop share: search ads, an Xperto-style Shopify store ranking table (daily traffic / sales columns and 'Facebook Campaigns' links), ColourPop product grids, a Facebook 'page isn't available' dead end, the Facebook Ad Library search and ColourPop ad cards, and a Facebook for Developers Messenger policy page. One guest close-up, then a return to the studio talking head.
+
+Do
+- Send client agreements through a proper e-sign tool rather than a loose Word doc. If click-through is fine but checkout stalls, put attention on that page. When you need a Shopify reference, study a proven store and then open Ad Library (All ads) rather than guessing. Read the current Messenger/platform rules before you automate there. When you pay affiliates or staff, net out refunds and shared payroll.
+
+Don't
+- Don't assume a generic Shopify product page will close a high-consideration offer the way a purpose-built funnel will. Don't treat a broken Ad Library deep-link as a dead end — search the brand yourself. Don't republish the agency backdrop, guest faces, or store-ranking figures as facts.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the High Ticket Agency backdrop as member-facing Haynes branding, or the guest's face. Do not copy the ranking table or Ad Library metrics out as a ledger or as promised results. Dock icons and incidental bookmarks are irrelevant.
+
+Spoken outline
+- 01:11 casual open; 03:42 probability and risk as a driving analogy; 06:45 DocuSign versus PandaDoc for sending agreements; 11:59 older income/net-worth targeting aside; 28:48 ninety-four percent stalling on the checkout page is a page problem; 32:32 Shopify product page versus a closing funnel; 33:15 ColourPop as the top Shopify example; 34:18 Facebook Ad Library if the deep link fails; 42:15 Messenger platform policy; 43:08 guest Q on Pixel and retargeting; 73:40 payroll should consider refunds and other team cost.
+
+Key frames
+- 01:11 (do-not-show)
+- 03:42 (do-not-show)
+- 06:45 (do-not-show)
+- 11:59 (do-not-show)
+- 28:48 (do-not-show)
+- 32:32 (do-not-show)
+- 33:06 (do-not-show)
+- 33:15 (do-not-show)
+- 33:50 (do-not-show)
+- 33:55 (do-not-show)
+- 34:02 (do-not-show)
+- 34:06 (do-not-show)

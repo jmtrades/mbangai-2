@@ -1,0 +1,35 @@
+Lesson: $1MM Trophy Talk - James Swanwick and Adrian Nicholls
+Category: other
+Duration: 46.1 minutes
+
+Summary
+James Swanwick and Adrian Nicholls $1MM trophy talk on a stop-drinking offer for entrepreneurs and executives. James shows a payments overview and a $6.8m slide, describes a simple ad → VSL → book-a-call → two-call close (he admits the VSL hasn't been tested in ~8 months), then leadership lessons: stick to one offer/industry, be known for one or two things, hire people with more experience or who have generated 10x more than you, send a founder welcome video instead of a bland automation, part ways with people not in alignment (a three-year closer who wouldn't adopt the new way), and build as if you might sell (cut 1-1 coaching toward group, 'skate to where the puck is going'). The exec team read Lencioni's The Five Dysfunctions of a Team. Adrian then talks systems, a sales spreadsheet, and the 2-call close in writing: Call 1 is a 30-minute slot used as a 15-minute diagnose-and-amplify-pain call with pre-call resources; Call 2 is a 45–60 minute consult, exclusivity, and invite; pre-frame as a trusted authority; work seven beliefs — Pain, Doubt, Cost, Desire, Money, Support, Trust.
+
+On screen
+- Stripe-like 'Your overview' Sep 1–Sep 30 (numbers washed out); a Zoom mosaic of many named client/day tiles; huge '$6.8m'; 'Stick To One Offer / Industry, Avoid Bouncing…'; 'Be Personally Known For One or Two Things'; 'Hire People Who Have More Experience Than You Or Generated 10x More Than You'; a 'Message for…' video library (faces/names); 'Part Ways With People Not In Alignment With The Company Vision (However Painful)'; 'Build Your Business [to] Scale and Sell' / reduce 1-1 coaching; Lencioni book cover; a Zoom of the team; a sales spreadsheet too small to read; 'Sales' bullets for the 2-call close and seven beliefs.
+
+Do
+- Keep a simple, tested path (ad, VSL, application, two-call close) and actually test the VSL. Specialize the offer and personal brand. Hire above your current skill. Use a short founder video for new clients. Remove misaligned people rather than waiting for them to change. Read the close: short diagnostic first call, longer exclusive invite second, seven-beliefs frame, authority pre-frame. Build delivery so it could be sold (more group, less unscalable 1-1).
+
+Don't
+- Don't quote washed dashboard or spreadsheet cells. Don't republish client or staff faces from the mosaics. Don't present $6.8m or the $949k September figure from speech as a current run-rate.
+
+Visual-only (not in the spoken transcript)
+- $6.8m and the 00:58 dashboard are on-screen claims/period snapshots, not a current audit. Do not transcribe unread spreadsheet cells, Slack/video-library messages, or the client Zoom mosaic as a contact list.
+
+Spoken outline
+- 00:58 payments overview, Sept ~$949k then an October drop; 02:21 stop-drinking offer, Zoom of clients; 04:51 $6.8m and the untested VSL; 11:54 one offer/industry (Blue Blockers vs stop-drinking); 17:30 hire above you; 23:34 founder welcome videos; 24:04 parting with 'Jim'; 25:34 build to sell, cut 1-1; 25:54 Five Dysfunctions; 28:03 founder 25-minute client Zooms; 31:46 Adrian arrives, systems; 37:13 sales spreadsheet; 41:43 written 2-call close and seven beliefs.
+
+Key frames
+- 00:58 (show)
+- 02:21 (show)
+- 04:51 (show)
+- 11:54 (show)
+- 12:54 (show)
+- 17:30 (show)
+- 18:42 (show)
+- 23:34 (show)
+- 24:04 (show)
+- 24:34 (show)
+- 25:34 (show)
+- 25:54 (show)

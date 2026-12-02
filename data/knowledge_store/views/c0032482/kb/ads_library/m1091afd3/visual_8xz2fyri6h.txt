@@ -1,0 +1,35 @@
+Lesson: How To Use Claude Projects + Claude CoWork | 4-3-26
+Category: other
+Duration: 58.1 minutes
+
+Summary
+Weekly call on Claude Projects and Claude Cowork. Jeremy frames the feature as first-party agent workspace that undercuts the economics of his own Utari agent platform (historically run on Opus 4.6, where model cost ate a large share of a $20 / $50 / $200 plan at scale). Practical path: install the desktop app, always select the newest powerful model, and treat a Project as one knowledge-work function. He demos building a master prompt for a Jeremy AI user-retention email sequence (phase 1 every 48 hours, then a later phase), then hands that prompt to Cowork, which writes a Google Doc in his Workspace account while a browser-group / orange-tab session runs — and he warns about prompt injection. Project files include his Email Matrix SOP, follow-up tips, messaging frameworks, ad-idea docs, and the expanded Direct Response Ad Framework. He still does the work himself a few times (talking out loud) before delegating to a bot, uses people for ongoing promotion, and says he is moving off OpenClaw for this class of work because buying the model through the vendor is cheaper than through a third-party operator. He also says not to point Claude or other agents at Meta.
+
+On screen
+- Zoom gallery of many named members (one tile includes a child on a lap; letter tiles for people off camera). Then a dense Claude/project prompt about writing an email sequence; a Google Doc titled 'MASTER PROMPT: Jeremy AI User Retention Email Sequence' with task, knowledge-file list, and a day-by-day sequence structure; a blank Google Doc start; Cowork / Claude working in Google Docs with a progress/tool pane ('Review email prompt…,' 'Create new Google Doc'). Later: a drafted monthly-update style email in Docs; a 'Direct Response Ad Creation Framework SOP — Expanded Version' with an 'AD IDEAS / DIRECT RESPONSE AD CREATION FRAMEWORK' title graphic and M4M mark; a split view of the draft sequence next to a Claude chat ('Email Marketer (Jeremy Voice)'); more of the same draft; then Zoom galleries again, including a 'LEVEL UP THE JUNGLE' logo tile.
+
+Do
+- Create one Claude Project per job (email, ads, SOP writing), load the actual SOPs and examples, and have Cowork write into a Workspace doc you can review. Start from a master prompt that states cadence, goal, and which knowledge files to read. Watch the browser session, then proofread (or add a second proof pass). Learn the task yourself first, record how you think, then automate. Prefer the vendor's model access when third-party margins crush the plan.
+
+Don't
+- Don't point Claude or other agents at Meta properties. Don't skip prompt-injection hygiene on a session that can operate a browser. Don't dump huge video files into a Project and expect them to upload — he hits file-size limits (Utari was more forgiving). Don't publish member faces, the child in the gallery, or the full master-prompt/email text. Don't abandon human review on customer-facing copy.
+
+Visual-only (not in the spoken transcript)
+- Do not republish the Zoom gallery (including the child). The master prompt, drafted emails, and SOP title slides are Haynes / M4M / Jeremy AI materials — describe the workflow, do not paste the prompt or email copy into member-facing output. Google account chrome is a logged-in workspace. The Utari cost story is his, not a pricing recommendation for Claude.
+
+Spoken outline
+- 00:00 Projects + Cowork, and why it threatens Utari economically; 00:30 Utari = specialized agents with knowledge and instructions; 01:30 Opus 4.6 cost vs $20/$50/$200 plans; 04:09 download the desktop app; 06:12 use the most powerful current model; 10:20–11:20 demo prompt for a Jeremy AI retention sequence every 48 hours, then a generated master prompt PDF/Doc; 13:46 browser group / orange tab, prompt-injection warning; 14:30–15:00 Cowork writes the Google Doc while he steps away; 20:21 do not use Claude or agents on Meta; 26:07 ad-ideas project; 27:32 expanded Direct Response Ad Framework; 28:50 separate proofreading; 29:55 Projects have file limits; 41:18 an $8k marketing-helper role still pays for itself on promotion; 45:00 he only kept SOP and email bots after doing the work himself; 46:26 switching off OpenClaw because first-party model access is cheaper; 48:20 file-size limits; 53:47 he will not write SOPs for things that already have public how-tos.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 01:30 (show)
+- 02:55 (show)
+- 10:20 (show)
+- 11:20 (show)
+- 13:46 (show)
+- 14:30 (show)
+- 15:00 (show)
+- 26:07 (show)
+- 27:32 (show)
+- 28:50 (show)

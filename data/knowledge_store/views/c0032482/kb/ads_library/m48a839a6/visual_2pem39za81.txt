@@ -1,0 +1,34 @@
+Lesson: Catalogs
+Category: ads_manager
+Duration: 1.06 minutes
+
+Summary
+Catalogs under Assets: sync a Shopify catalog into TikTok Catalog Manager and build product sets. Haynes rarely uses catalog/dynamic showcase ads because they look like ads instead of native AdToks.
+
+On screen
+- Opening frame is still on Ads Manager > Assets > Audiences (empty table, 'No Data', Create Audience / Actions). Orange banner: unused audiences will expire from 13 May 2021. This is the Assets area he clicks through, not the catalog yet.
+- TikTok Catalog Manager for catalog 'The Humerus Med'. Left nav: Overview, Products, Product Sets (selected), Event Sources, Videos, Settings. 'All Products' shows 169 products. A product set 'SuPAhuman Crewnecks' (2 products) is selected. Create Product Set button. Table columns: Status, Image, Product, then availability/stock/price. Rows are 'Activated', mostly 'Available' and 'In Stock' (a few 'Out of Stock'), prices such as 35.00, 12.00, 9.00 and 65.00 USD.
+
+Click-by-click
+- Assets > open Catalogs / Catalog Manager (after connecting Shopify)
+- Review All Products in the synced catalog
+- Create or select a Product Set if you want a subset to appear as a catalog sale in an AdTok
+- He distinguishes collection ads (Shopify collections) vs dynamic showcase ads (more rules, e.g. items someone viewed can populate the ad)
+
+Do
+- Know that product sets let you advertise a slice of the catalog rather than every SKU
+
+Don't
+- Don't default to catalog/dynamic showcase ads if you want the AdTok to blend into the For You page — Haynes almost never uses this because it is very recognizable as an ad
+
+Visual-only (not in the spoken transcript)
+- First selected frame is an empty Audiences list, not Catalogs — he is still in Assets
+- Catalog Manager is a separate product UI with its own left nav (Event Sources, Videos, Settings)
+- Stock and price columns are visible on every row (In Stock / Out of Stock and a USD price) — not mentioned in the spoken script
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 01:00 (show)

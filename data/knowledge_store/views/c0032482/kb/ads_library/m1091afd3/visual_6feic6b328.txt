@@ -1,0 +1,47 @@
+Lesson: Contextual Landing Pages | 3-16-24
+Category: funnels_pages
+Duration: 42.21 minutes
+
+Summary
+Contextual Landing Pages | 3-16-24 (Inner Circle, 42.21 min). Whiteboard call on matching the hook at the ad and the landing page, not dumping every audience onto one homepage. 11 frames selected (19 screen / 25 dedup); Zoom share is letterboxed with a participant strip.
+
+On screen
+- 00:57: Zoom title card 'Jeremy Haynes'.
+- 03:57: Whiteboard. Top: Ad group → Ad → landing page, with 'Relevance' under the middle arrow. Circled below: Ad set branching to Ad 1–4, all collapsing into one landing page (the usual, weaker model).
+- 04:49 / 20:55: Zoom gallery, including a Fireflies.ai Notetaker labelled Omar M.
+- 10:14: He starts stacking a second Ad group → Ad → landing page row (still tagged 'Relevance') above the many-ads-to-one-page model; a copied 'Ad group →' box sits to the right.
+- 14:14: Hook pie. Left circle split 50% / 50%: left half labelled 'Main hook this generates the most conversions'; right half is leftover slices tagged 1, 4, 3, 2. A smaller 8-slice pie (1–8) sits beside it.
+- 15:12: Nearly blank board (redraw).
+- 16:12: Preferred model started: Ad set → a cluster of Ad 1–4 → landing page, with two more 'Ad set' labels waiting underneath (separate ad-set → page paths).
+- 18:59: Dark Zoom chrome.
+- 19:29: Meta Ads Manager, Advantage+ audience / detailed targeting open (age, gender, suggestions, estimated daily results) — the UI under the company-size targeting example.
+- 23:42: Same pies, now with the main-hook 50% circled and '25 / 15 / 10' written on the leftover half, arrowed into the 8-slice pie.
+
+Visual-only (not in the spoken transcript)
+- Board labels 'Relevance', 'Main hook this generates the most conversions', the 50/50 split, numbered 1–8 slices, and 25/15/10 are drawn, not spoken as a diagram.
+- Advantage+ audience UI and the Fireflies notetaker are on-screen only.
+
+Spoken outline
+- 00:57: Topic is 'contextual hooks everywhere' — he realises he hasn't taught it to the group as one idea.
+- 03:57: Default: an ad group with relevant ads still all hits one landing page (often the homepage). Google rewards relevance at every step; if someone searches 'premium dog food', the ad and the page should say that too.
+- 10:14: Most businesses run their main hook on both the ads and a single page, plus second/third/fourth hooks in the mix.
+- 14:14: Pie: about half of conversions come from the main hook; the other half is smaller hooks (25/15/10, etc.). Don't add 'flavours' (cheesecake metaphor) until the main hook is proven.
+- 16:12: Better model: a second or third landing page, each paired with its own ad set, so the page is contextual to who you are targeting.
+- 19:29: Example in Ads Manager: companies making under $1M vs over $10M need different hooks and pages. If the VSL has no face on camera, tools like Descript can swap just the first 30 seconds.
+- 23:42: Splitting audiences turns one mixed pie into a pie per segment, so you can find each group's main hook.
+- 31:07: Get enough data on the main hook before you change the page; splitting hooks is how you see the pie in the first place.
+- 39:23: Summary: a Google Ads best practice that often is just a headline change or the first 30 seconds of a VSL. Booking a call is not the same as being sold — that is why people no-show.
+
+Key frames
+- 00:00 (show): Topic is 'contextual hooks everywhere' — he realises he hasn't taught it to the group as one idea.
+- 04:49 (show): 04:49 / 20:55: Zoom gallery, including a Fireflies.ai Notetaker labelled Omar M.
+- 10:51 (show): 10:14: He starts stacking a second Ad group → Ad → landing page row (still tagged 'Relevance') above the many-ads-to-one-page model; a copied 'Ad group →' box sits to the right.
+- 14:39 (show): 14:14: Hook pie. Left circle split 50% / 50%: left half labelled 'Main hook this generates the most conversions'; right half is leftover slices tagged 1, 4, 3, 2. A smaller 8-slice pie (1–8) sits beside it.
+- 17:12 (show): Better model: a second or third landing page, each paired with its own ad set, so the page is contextual to who you are targeting.
+- 20:33 (show): 04:49 / 20:55: Zoom gallery, including a Fireflies.ai Notetaker labelled Omar M.
+- 23:09 (show): 23:42: Same pies, now with the main-hook 50% circled and '25 / 15 / 10' written on the leftover half, arrowed into the 8-slice pie.
+- 27:05 (show)
+- 30:55 (show): Get enough data on the main hook before you change the page; splitting hooks is how you see the pie in the first place.
+- 34:38 (show)
+- 38:39 (show): Summary: a Google Ads best practice that often is just a headline change or the first 30 seconds of a VSL. Booking a call is not the same as being sold — that is why people no-show.
+- 41:52 (show): Summary: a Google Ads best practice that often is just a headline change or the first 30 seconds of a VSL. Booking a call is not the same as being sold — that is why people no-show.

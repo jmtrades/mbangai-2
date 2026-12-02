@@ -1,0 +1,41 @@
+Lesson: Funnel Media Elements Funnel media elements include images, video and audio. Learn how to use them here.
+Category: funnels_pages
+Duration: 19.34 minutes
+
+Summary
+Funnel Media Elements (Funnel Building Masterclass, 19.34 min). The five ClickFunnels media elements — image, image popup, video, video popup and audio player — and how to add them without wrecking page speed or getting punished by ad platforms. If you host assets yourself, he shows Cloudflare settings (auto-minify JavaScript, CSS and HTML, Polish, lossy WebP; Railgun and some of this sit on the ~$200/month business plan) and points to a later advanced-settings video on page rules. Number-one tip, also Russell's: compress every PNG (Google 'PNG compressor' / TinyPNG) before you upload; designers routinely forget, and Google's speed tester will flag heavy ClickFunnels pages — this is part of how his shop landed in the top 30 at the Designathon. After upload, write real SEO alt text so crawlers can index the image on the keywords you care about. Image controls: resize, optional Kajabi-offer or other on-funnel actions if you use a picture instead of a button, and always open links in a new tab so the visitor stays 'entangled' on your site (his Spider-Man / triangle-of-tabs analogy). Themes and borders are useful for testimonial stills. Animation can load an image on scroll, but he never uses it as a speed trick. Align, radius, shadow (on the element, not the bitmap), opacity and grayscale are the rest of the advanced pane. Image thumbnail: Facebook got 'really pissed' when a click showed a different image, so ClickFunnels now enlarges the same thumbnail — don't expect a bait-and-switch popup. Video accepts a custom embed, YouTube, Vimeo, Wistia, Easy Video Suite or HTML5. Do not autoplay on an opt-in (maybe on a tucked-away upsell or downsell); always leave controls and never block pause — Facebook and Google crawl past your walls and hate that. You can strip YouTube branding and change width. His DMM page is the live example: background and headline load first, the 720p Vimeo last, with an on-video arrow to the CTA; if load time hurts, use a lower-definition share URL rather than stacking more videos. Video popup is a thumbnail plus a video URL; Funnel Scripts and ClickFunnels Pro Tools can stamp a play button on a screenshot if you have no designer. Audio can be a SoundCloud or Pat Flynn-style player; same rule — no autoplay, and if you loop it, consider a line of copy that says so, as a future-proof against tighter 2018–2020 platform rules. Always Save (ClickFunnels will bounce you to fill SEO title, description and keywords — put the personality brand and 'owner of X' in there) then Preview in the top right. Sandbox with the built-in Pixabay, Iconfinder and Unsplash searches before you sell this to a client. Next lesson: form elements.
+
+On screen
+- 00:31: ClickFunnels editor with the Media rail selected (image icon highlighted) and a dark placeholder block plus a seek bar on the canvas.
+- 01:45: A live article-style page with a row of three thumbnail posts (brain / control, a '12 things' card, and a 'Take it from me' card).
+- 05:12: Over-the-shoulder of the iMac, pointing at a page that already has his photo in a hero block; laptop, shotgun mic and the High Ticket Agency bug are in frame.
+- 09:17: Wider studio two-monitor shot (desk, lights, books, water bottle) while he talks through link and animation settings.
+- 12:32: The live DMM page as it loads — 'Already A DMM Student? Login Here.', the 2018 Digital Marketing Manuscript wordmark, 'Shows You What To Do When Starting & Scaling Your Digital Marketing Agency,' and phone mockups.
+- 12:57: Editor on a 'Neurology Marketing' video-popup block (Watch Video, play-button thumbnail) with the Video settings pane open (Styles / Themes / Advanced, timing delay set to None).
+
+Do
+- Compress PNGs (TinyPNG or a PNG compressor) and, if you self-host, use Cloudflare minify / Polish / WebP before you put images into ClickFunnels. Fill alt text for SEO.
+- Open image links in a new tab. Do not autoplay video or audio on an opt-in; leave player controls. If load time is slow, use a lower-definition Vimeo or YouTube share URL and fewer videos on the page. Save to set SEO (include the personality brand) and Preview from the top right. Play in the Pixabay / Iconfinder / Unsplash sandbox before you build for a client.
+
+Don't
+- Do not upload uncompressed designer PNGs, autoplay or lock the pause on a public opt-in, stack several heavy videos on one page, or expect a thumbnail to pop a different image — ClickFunnels will just enlarge the same one.
+
+Visual-only (not in the spoken transcript)
+- The selected frames show the Media rail, a three-card article page, the live DMM hero with student-login bar and phone mockups, and the Neurology Marketing video-popup inspector — not the Cloudflare dashboard or TinyPNG, which he only talks through.
+
+Spoken outline
+- 00:31: Five media elements: image, image popup, video, video popup, audio. Self-host tip: Cloudflare auto-minify, Polish and WebP; a later video covers page rules.
+- 04:57: Compress PNGs (TinyPNG) before upload — Russell's number-one speed tip — and write SEO alt text so crawlers can index the image.
+- 12:21: No autoplay and no locked pause on public pages. The DMM page loads the hero first and the Vimeo last; use a lower-definition share URL if you need speed, Save for SEO, then Preview.
+
+Key frames
+- 00:00 (do-not-show): 00:31: ClickFunnels editor with the Media rail selected (image icon highlighted) and a dark placeholder block plus a seek bar on the canvas.
+- 03:10 (do-not-show): Compress PNGs (TinyPNG) before upload — Russell's number-one speed tip — and write SEO alt text so crawlers can index the image.
+- 05:12 (do-not-show): 05:12: Over-the-shoulder of the iMac, pointing at a page that already has his photo in a hero block; laptop, shotgun mic and the High Ticket Agency bug are in frame.
+- 07:49 (do-not-show): Compress PNGs (TinyPNG) before upload — Russell's number-one speed tip — and write SEO alt text so crawlers can index the image.
+- 10:32 (do-not-show): No autoplay and no locked pause on public pages. The DMM page loads the hero first and the Vimeo last; use a lower-definition share URL if you need speed, Save for SEO, then Preview.
+- 12:32 (do-not-show): 12:32: The live DMM page as it loads — 'Already A DMM Student? Login Here.', the 2018 Digital Marketing Manuscript wordmark, 'Shows You What To Do When Starting & Scaling Your Digital Marketing Agency,' and phone mockups.
+- 14:38 (do-not-show): No autoplay and no locked pause on public pages. The DMM page loads the hero first and the Vimeo last; use a lower-definition share URL if you need speed, Save for SEO, then Preview.
+- 16:15 (do-not-show)
+- 18:17 (do-not-show)
+- 19:00 (do-not-show)

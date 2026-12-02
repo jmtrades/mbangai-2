@@ -1,0 +1,23 @@
+Lesson: Measure: Attention
+Category: ads_manager
+Duration: 0.91 minutes
+
+Summary
+AIDA Attention = did the AdTok stop the scroll. On TikTok measure it as 2-second views divided by impressions. Use 2s and 6s metrics (TikTok's ranges) and refresh hooks to raise this percentage; a low rate means spend is wasted on uninterested people.
+
+On screen
+- Talking-head lesson only; no calculator or Ads Manager in the selected frames.
+
+Do
+- Track Attention as 2-second views / impressions, and raise it by testing new hooks
+- Use TikTok's 2-second and 6-second view metrics (other platforms have different ranges)
+
+Don't
+- Don't keep running creatives with a low 2-second-view rate — Haynes says that is throwing money away
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:50 (show)

@@ -1,0 +1,33 @@
+Lesson: Lessons From Scaling Agency to $20MM+ - Chris Walker
+Category: ads_manager
+Duration: 23.1 minutes
+
+Summary
+Chris Walker Inner Circle Mastermind talk (Jan 2024): Wins, Losses, and Learning of Scaling My Agency to $20MM+. Stage talk with a year-by-year slide deck and two bar charts (balance sheet / net income). Spoken open asks who is doing $50k+/month in profit, not revenue.
+
+On screen
+- 00:30: Title slide 'Wins, Losses, and Learning of Scaling My Agency to $20MM+' — Inner Circle Mastermind, Jan 2024. Walker on stage with a mic, three gold trophies, laptop on a stand, seated audience.
+- 03:00: '2019 | Figure It the Fuck Out Phase.' No Money: started from his living room, $3k in the bank, sold the car, took the subway. Daily Habits: consistent sleep, morning workouts, no fucking around on weekends, work 7 days/week. Pricing: $100/hour then $5k/month retainers. Growth Mindset: hit $20k/month, goal $83k/month ($1MM/year). Ideal Client: started taking anyone (ecom, pro services, manufacturing, software) then focused on SaaS. First 3 clients and 2019 hires also listed.
+- 06:30: '2020-2021 | SaaS Boom & Rapid Scaling.' Added a COO/biz partner in Aug 2020 and sold her 10% equity at a $2.65MM valuation ($265k off the table). Retainers $10k → $40k+/month with creative and strategy services. Moved up-market from Series A to Series C/D/E. Podcast and LinkedIn 'explode.' 'Fastest growing B2B digital agency ever according to LinkedIn.' Annual Revenue by Fiscal Year chart with a later bar around $21,430,000.
+- 07:00: '2020-2021 | Podcast & LinkedIn Strategy.' First episodes launched 27 Mar 2020, first week of COVID lockdown. Long-form: 3–6 podcast episodes per week. Short-form: 7 days/week video on LinkedIn. First recordings will suck; get better with reps. Find channels where your people hang out. On-slide screenshot of a video of him plus partner logos (Passetto, Hatch, etc.).
+- 14:00: '2023 | Contemplate Bankruptcy & Giving Up.' Making $1MM/month with basically no profit. Balance sheet underwater, digging out of a massive 2022 hole. Joined the Inner Circle. Contemplated giving up in Summer 2023 (bankruptcy risk from debt obligations). 'Call with Jeremy in August 2023 changed everything — Cash Flow vs EV.' Balance Sheet by Fiscal Year: 2020–21 positive, 2022 a large negative bar (~$946k), 2023 a much smaller bar (~$197k).
+- 17:01: '2025 | Massive Cash Flowing Asset.' Agency cash flowing $150k+/month to him with no time invested; growing again with (5) $1MM+/year clients. SaaS/AI company cash flows $50k/month, building for an exit (EV). Other investments paying $25k/month passive and growing. Net Income by Fiscal Year chart climbing through 2024–25.
+- 19:31: KEY LEARNINGS: Owner vs Operator (you don't need to run the agency forever); first biz can be a stepping stone; dominating organic content scaled revenue, trust and acquisition; pick a lane between Cash Flow and Enterprise Value; Profit > Revenue; scaling fixed headcount is a massive liability; debt is a useful tool and also dangerous.
+- 23:01: Full-screen 'Net Income by Fiscal Year' bars (audience applauding): 2019 $350,000; 2021 $732,000; 2022 a large negative bar; 2023 $558,000; 2024 $1,700,200; 2025 $2,600,200. (2020 is partly hidden by the laptop.)
+
+Visual-only (not in the spoken transcript)
+- The deck dates the talk to Inner Circle Mastermind, Jan 2024, and names a Jeremy call in Aug 2023 as the Cash Flow vs EV turning point.
+- Exact on-slide numbers: 2019 $3k in the bank / $100-hour then $5k retainers / $83k-month goal; 2020 partner equity at $2.65MM ($265k cash); retainers to $40k+; later revenue bar ~$21.43MM; 2023 $1MM/month revenue with no profit; 2025 $150k+/month agency cash to him, five $1MM clients, $50k/month SaaS, $25k/month other passive.
+- Net income chart: $350k (2019) → $732k (2021) → big 2022 loss → $558k (2023) → $1.70MM (2024) → $2.60MM (2025).
+
+Key frames
+- 00:00 (show): 00:30: Title slide 'Wins, Losses, and Learning of Scaling My Agency to $20MM+' — Inner Circle Mastermind, Jan 2024. Walker on stage with a mic, three gold trophies, laptop on a stand, seated audience.
+- 02:17 (show): 03:00: '2019 | Figure It the Fuck Out Phase.' No Money: started from his living room, $3k in the bank, sold the car, took the subway. Daily Habits: consistent sleep, morning workouts, no fucking around on weekends, work 7 days/week. Pricing: $100/hour then $5k/month retainers. Growth Mindset: hit $20k/month, goal $83k/month ($1MM/year). Ideal Client: started taking anyone (ecom, pro services, manufacturing, software) then focused on SaaS. First 3 clients and 2019 hires also listed.
+- 04:29 (show)
+- 06:30 (show): 06:30: '2020-2021 | SaaS Boom & Rapid Scaling.' Added a COO/biz partner in Aug 2020 and sold her 10% equity at a $2.65MM valuation ($265k off the table). Retainers $10k → $40k+/month with creative and strategy services. Moved up-market from Series A to Series C/D/E. Podcast and LinkedIn 'explode.' 'Fastest growing B2B digital agency ever according to LinkedIn.' Annual Revenue by Fiscal Year chart with a later bar around $21,430,000.
+- 08:13 (show)
+- 11:01 (show)
+- 14:00 (show): 14:00: '2023 | Contemplate Bankruptcy & Giving Up.' Making $1MM/month with basically no profit. Balance sheet underwater, digging out of a massive 2022 hole. Joined the Inner Circle. Contemplated giving up in Summer 2023 (bankruptcy risk from debt obligations). 'Call with Jeremy in August 2023 changed everything — Cash Flow vs EV.' Balance Sheet by Fiscal Year: 2020–21 positive, 2022 a large negative bar (~$946k), 2023 a much smaller bar (~$197k).
+- 16:39 (show): 17:01: '2025 | Massive Cash Flowing Asset.' Agency cash flowing $150k+/month to him with no time invested; growing again with (5) $1MM+/year clients. SaaS/AI company cash flows $50k/month, building for an exit (EV). Other investments paying $25k/month passive and growing. Net Income by Fiscal Year chart climbing through 2024–25.
+- 19:31 (show): 19:31: KEY LEARNINGS: Owner vs Operator (you don't need to run the agency forever); first biz can be a stepping stone; dominating organic content scaled revenue, trust and acquisition; pick a lane between Cash Flow and Enterprise Value; Profit > Revenue; scaling fixed headcount is a massive liability; debt is a useful tool and also dangerous.
+- 23:01 (show): 23:01: Full-screen 'Net Income by Fiscal Year' bars (audience applauding): 2019 $350,000; 2021 $732,000; 2022 a large negative bar; 2023 $558,000; 2024 $1,700,200; 2025 $2,600,200. (2020 is partly hidden by the laptop.)

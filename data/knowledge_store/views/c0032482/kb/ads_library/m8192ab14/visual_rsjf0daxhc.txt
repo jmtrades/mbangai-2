@@ -1,0 +1,25 @@
+Lesson: How Merchant Center Powers Shopping Ads
+Category: other
+Duration: 1.17 minutes
+
+Summary
+A 1.17-minute Week-4 MIM lesson, How Merchant Center Powers Shopping Ads. No selected screen frames. Coordinating product data for shopping-feed campaigns (he also mentions PMACs) can feel intimidating; Merchant Center is the vehicle that takes store data to the ad platform. After a proper setup, its main job is monitoring: check products, dive into flags and policies, and fix them. Once it is running, unless you are in a high-risk category with many policies, it should be fairly stable — go back when campaigns or products go down. You can run promotions and some extensions in Merchant Center, but most campaign action happens on the ads platform; Merchant Center is for watching the data and troubleshooting, not much beyond that.
+
+On screen
+- No selected screen frames (n_screen 0).
+
+Do
+- Use Merchant Center to get the feed set up correctly, then monitor product status, policy flags and promotions there, and run the campaigns on the ads platform.
+
+Don't
+- Do not treat Merchant Center as the place you build and optimise the campaigns themselves, or ignore product flags once the feed is live.
+
+Visual-only (not in the spoken transcript)
+- No typography in the selected set.
+
+Spoken outline
+- 00:00: Merchant Center carries store data into shopping (and related) campaigns. Set it up, then monitor products and policy issues there. Most campaign work stays on the ads platform; go back to Merchant Center when something is flagged or down.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)

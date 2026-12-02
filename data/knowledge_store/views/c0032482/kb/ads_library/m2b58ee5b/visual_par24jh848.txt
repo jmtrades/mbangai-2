@@ -1,0 +1,28 @@
+Lesson: Remarket Like a Beast
+Category: ads_manager
+Duration: 3.66 minutes
+
+Summary
+Remarket like a beast: the traffic you already paid for on Google is your highest-intent audience, so put remarketing pixels on every other ocean of inventory, not just the Google Display Network. He plugs into AdRoll (on the pad as 'Adroll') and tells it not to serve the Google network so it only hits the rest; AdRoll will also make banners for free. Same idea with native (Taboola, Outbrain, Gemini) plus Twitter, Pinterest, Facebook, Snapchat and TikTok — ideally all of those pixels live in GTM. You do not have to buy huge media on every network; even a small campaign collects the remarketing ROAS, and you can scale later. LiveIntent can put banners in email inboxes. Relaxed recheck kept 21/21 frames and selected 12, but later overhead pad shots were dropped by dHash proximity to the title close-ups, so the pad still only shows the title plus '→ Adroll'. The network list and the 'exclude Google inventory' AdRoll setting remain audio-only.
+
+On screen
+- 00:00, 00:30, 00:40, 00:58 and 01:37–03:24: talking-head in the white-wall studio (black sweater, Aloha-sticker laptop, mesh chair). He gestures with the Sharpie; no further pad content in these selected frames.
+- 00:20 and 00:49: overhead legal pad, title written as 'REMARKET LIKE A BEAST' (MacBook on the left).
+- 01:08 (from the first pass, not re-selected here): same title plus an arrow and 'Adroll' underneath.
+
+Visual-only (not in the spoken transcript)
+- The handwritten title and the '→ Adroll' line are on the pad. Taboola / Outbrain / Gemini / LiveIntent and the 'exclude Google inventory' AdRoll setting are spoken only.
+
+Key frames
+- 00:00 (show)
+- 00:20 (show)
+- 00:40 (show)
+- 00:49 (show)
+- 01:08 (show)
+- 01:18 (show)
+- 01:37 (show)
+- 01:57 (show)
+- 02:07 (show)
+- 02:47 (show)
+- 02:55 (show)
+- 03:34 (show)

@@ -1,0 +1,245 @@
+Alright, ladies and gentlemen, so you officially learned about cyclic campaigns.
+By the way, I hope you're watching these things in order, you know, that's how they're meant
+to be watched.
+Just to be clear, let me see it from around.
+So anyway, the first video that you guys watched in this specific section was on cyclic
+campaigns, which I'm going to reference a few times in this video.
+The last video you watched or should have watched was the bully method.
+In this video, we are going to cover some specific CVO scaling strategies.
+I want to be clear, I'm filming this here, it is early March, this is after the supposed
+cut off date when Facebook was supposed to roll this out, and they were going to take
+away ad set budget optimization altogether, they did not do that, they officially pushed
+it back, they postponed it indefinitely, so there is no official time where campaign budget
+optimization is just going to overtake the ability to optimize campaigns on an ad set budget
+optimized level.
+Just to be clear, it doesn't mean the CVO is not valuable, it is definitely valuable.
+There are some great scaling strategies that we are going to go over in this video,
+and just to be clear, I'm still a big fan of ad set budget optimization as well, but this
+one in particular is going to be dedicated to the CVO.
+So let's use the example that you are running a set of cyclic campaigns, you might have one
+optimized for purchase, you might be one optimized for ad to cart or initiate checkout,
+if you run a lead campaign, you might have one optimized for complete registration, submit
+application, lead, whatever it's going to be.
+You select the conversions, you flick the switch here for CVO, and you are ready to
+launch.
+What do you need to do?
+So for starters, the campaign bid strategy, we have a few options here that we can go through,
+we can either start with lowest cost, a cost cap, or we can do our other options like target
+cost in the bid cap.
+I'm a big fan of when you first launch a campaign, especially just optimizing for lowest cost
+to see what Facebook is going to acquire customers for.
+Now I've worked with 100 millionaires, literally, that wanted to spend a ton of money on a day
+to day basis, and they wanted to start that way.
+There's nothing wrong with that, especially if the campaign or the account itself has a lot
+of historical data that you can leverage.
+The pixels are you've been conditioned and you have a higher probability of success spending
+more money quickly for being able to repeat successful actions and just having all that
+historical data to leverage.
+To be clear, if you're at a new ad account or if you're with a new client or your business
+just doesn't have a lot of historical data to be able to leverage, in that case, you're
+going to want to start with a small daily budget, but that doesn't mean you cannot scale that
+through time.
+And I'm going to show you one of the ways that I always get started, which is literally
+just as simple.
+I'm either going to start at $100 a day or I'm going to start at $200 a day.
+Now the proper way to structure any campaign, whether it's CBO or ad set budget optimization,
+is on a campaign level, you're obviously just going to have one campaign dedicated to one
+specific objective.
+On the ad set level, you're going to have that campaign optimized for whatever standard event
+you run traffic to.
+It might be purchased in this example.
+And then from here, the amount of ad sets that you want, which are just audiences that
+you're going to target, are anywhere from about at minimum two up to four.
+That's coming from Facebook directly.
+Also been backed up by a lot of tests that I've ran and I find that ratio to be good
+as well.
+So you're going to have one campaign, you're going to have two to four ad sets.
+And within that ad set that obviously contains your ads, it's going to depend on what you're
+going to set up.
+I'm a big fan of dynamic creative, especially when you're just getting launched with a test.
+Dynamic creative is where you can upload up to 10 images or 10 videos.
+You can upload up to five different pieces of body copy or five headlines or five new
+feed descriptions.
+And it's kind of like that math problem learned in school where you've got three shirts,
+three pairs of pants, three pairs of shoes, how many outfits do you have all together?
+So that's how you're going to be able to quantify how many ad variations you're going
+to end up with if you do dynamic creative.
+So I'm a big fan of dynamic creative.
+I've scaled the head a lot of dynamic creative as well and I've not necessarily consolidated
+it into individual ads based on what variables were most successful together.
+I'm just, once again, dynamic creative I'm a big fan of.
+So if you're going to run dynamic creative, you flick the switch here on the ad set
+level and then you're only going to end up with one ad within your ad set.
+Keep in mind you're technically going to have hundreds or potentially tens of different
+different ads based on the quantity that you're going to add in there for all the variables.
+So anyway, long story short, it's a campaign, two to four ad sets and then if you're running
+dynamic creative, you know, you're technically just going to have one ad that you see inside
+of each one of those ad sets.
+If you're not running dynamic creative, have at least two different ads up to eight.
+So as an example, I have a campaign, I have my four ad sets and inside each one of those
+ad sets, I have anywhere from two to eight different individual ads created or I'm running
+dynamic creative and then secondly I'm going to show up as one ad.
+So that's how we want our campaigns to be structured whenever we're going to run a CBO campaign
+and keep in mind the intention of campaign budget optimization is that Facebook, we're trusting
+them to take our budget and flow it towards the winners, the winning combinations, the
+winning ad sets, initially it's going to run a test, it's going to be quite even the time
+frame of how long it's going to take until one specific ad set or two or three ads take
+over all of the budget is really based on how much you're going to spend and how fast Facebook
+can go through with all the learning phase.
+So in that learning phase, Facebook's literally just testing all the variables that you've
+given it.
+It's going after each one of your audiences as much as it can in an even way.
+It's distributing each one of your ads or it's attempting if you use dynamic creative
+to combine as many different ad variables as it can in different combinations to find
+the winners.
+Now once it's found the winners, I usually run it on a 72 hour test basis and find that
+sometimes even if it's at $100 to $200 a day that you can get out of the learning phase
+in under 72 hours, even at that low of a daily budget, I've had other times where I've spent
+$1,000 a day and the learning phase has gone on for a full week prior to getting kicked
+out and technically active rather than just in the learning mode.
+Technically when it's in the learning mode, you can expect if you go look at the data to
+see that the reach and the impressions and the potential results mixed between all the ad
+sets that you're attempting to target is going to be relatively even.
+There'll be a certain time frame where the data will start to skew towards one specific
+ad set or towards one specific ad and that is Facebook indicating that it has found a
+winner.
+Now usually in my experiences when I'm running campaign budget optimized campaigns, I do not
+see a time in the future where Facebook goes back and retests and tries to even out the
+budgets again and see if anything has potentially changed.
+So usually what I'll do is after a set duration of time where we're getting consistent results
+with whatever the winning combinations Facebook has found, all the other ad sets are technically
+being ignored, I'll allow whatever that winning ad set is out of the four to continue running.
+I'll allow the ads two through eight, whatever the winning ad or set of ads is, I'll allow
+them to continue running and usually what I'll do is I'll duplicate my campaign budget
+optimized campaign, I'll duplicate it and I will delete whatever the winning ad set was
+in the previous campaign that I'd ran and I'll allow the three others that had technically
+been choked out by the winner in the other campaign that I was running to now test against
+themselves.
+So what ends up happening is in the first campaign that I created, let's say I have
+four different ad sets, okay, one ad set became a clear winner, okay, there might be one or
+two ads that became a clear winner as well.
+I'm going to take the campaign, I'm going to duplicate it out of the four ad sets I have,
+I'm going to delete the winning ad set in my new duplicated campaign.
+All of them will contain the same ads that were in the previous campaigns, I'm going to leave
+all of those on.
+I'm not just going to start with whatever the winners were in the previous campaign.
+Now what I'm doing in this newly duplicated campaign is I'm allowing the three ad sets
+that weren't getting reach in the original campaign because they had been choked out by
+the winner, I'm allowing them to now test against each other at $100 a day or $200 a day to start
+and I'm going to see after 72 hours or a half, however much time it takes, which one of these
+three might end up being the winner.
+You know, maybe it's ad set number two this time and now I'm left with these two other
+ad sets that are now being choked out in this newly duplicated campaign.
+So what I'm attempting to see just by scaling that way, we call that horizontal scaling
+and I'm going to see where there are actually winners in these other three ad sets that have
+been choked out.
+There's usually a very high probability that you're definitely going to get some customers,
+you're definitely going to get leads out of those three ad sets as well.
+But you would have never gotten them if you just would have left everything running the
+way that it was in that previous campaign.
+Now to be clear, it's really up to you if in that old original campaign that you have,
+if you just shut off these other three, I technically just leave them on.
+They don't get reach anyway, they're not really going to have high spend and it's just all
+going to float towards the winning ad set anyway.
+But I have also passed shut off those other three losing ad sets in the original campaign
+and just let the winner ride.
+I'm running a new test in the newly duplicated campaign to see those three against each other
+and it's going to be the same scenario after you get out of the learning mode.
+One of these three ad sets is going to be the clear winner and all the budget is going
+to float towards that.
+Now one is actually ready to scale the daily budget itself.
+So let's say 72 hours has passed.
+You now have two different campaign optimized campaigns going, campaign budget optimized,
+campaign's going and what you're going to do, you're going to start scaling the daily
+budget today.
+money with.
+I look at it like a rewards versus punishment gain.
+You know, if you're walking down the street and you see a homeless guy and he's acting
+crazy and he's screaming at people to give him money, you know, there's a lower probability
+that that guy should be rewarded as much as the person who might be attempting to give
+you value.
+Let's use the example of a homeless person who went and spent a dollar or two in a pack
+of water and is attempting to sell you a brand new bottle of unopened water in an attempt
+to make more money.
+If he's selling it for a dollar, you might give that guy $10 because he's taken an action
+as a homeless person that technically should be rewarded, you know, because he's taking
+an action that's technically building value and attempting to build his life up in a different
+way than the guy who's just sitting there yawning at people, both in the same situation.
+Let's take that out of metaphor back to our campaigns.
+If I have one campaign that's out of two to one ROI, I'm not going to reward that one
+as much as I'm going to reward the one that's giving me 10 to one ROI in comparison.
+So I like to consider that Facebook's AI and its algorithm understands that if we feed
+it a higher level of daily budget, that it thinks it's being rewarded and should spend
+more of that budget, of course.
+So let's see if you have a two to one campaign, what am I going to do with it?
+I might scale it 10%, whereas the one that's getting a 10 to one ROI, that campaign, I'm
+going to scale 30%, and then Facebook's going to spend more of that money, of course.
+Now what I like to do is on a daily basis, I like to look at the last three days worth
+of data, and I like to make my adjustments based on the last three days worth of data.
+In some instances, if I'm spending a high level, usually anywhere from $1,000 a day or
+more, I'll justify based on yesterday's data, and then I'll also look at the past 72 hours
+worth of data, and I'll make my decisions based on that, rather than just the three days
+on lower levels of spend.
+So 10 to 30% is a very healthy range.
+The reason that we keep in that range of 10 to 30%, it usually does not kick the campaign
+back into learning mode, okay, so there's a key of understanding why we stick in 10 to
+30%.
+Let's say I scale 40% for a campaign that's doing really well, I really want to spend
+more money on that campaign, the client tells me they want to spend $1,000 a day instead
+of $100 a day, and instead of waiting the six or seven days that it would take to get
+there by scaling 10 to 30% a day, I just want to scale it from $100 to $1,000.
+What that's going to do is it's going to kick the campaign back into learning mode, which
+technically means you're wide open to what the CPA range could be in, what your daily
+reach is going to be in, what your cost per impression is going to be.
+Literally every variable is open again to inconsistency and a new number is going to
+get potentially returned back.
+Whereas if we keep it in the learning mode, where after we launch a campaign and we scale
+10 to 30%, and we do not kick it back into learning mode, we have a higher probability
+that our CPAs, our cost per impression, our cost per acquiring a customer are going to
+be a little more consistent, they're going to be less probable to vary because we didn't
+kick it back into learning mode by adjusting our campaign budgets more aggressively.
+So although you or your client might want to scale a campaign at a much higher rate
+than 10 to 30% a day, if you're going to do that, I would encourage you just to simply
+duplicate whatever campaign you want to scale and just set it at a higher budget that you'd
+like this test at, rather than taking a couple of days just to scale from a $100 campaign
+to $1,000 a day, all of a sudden on the same campaign, that will create a lot of inconsistency
+for you, the data will be skewed, you'll have to remember the date range that you made
+all these changes and it just becomes quite messy.
+Facebook loves clean, consistent data, so long story short, if I have a campaign that
+starts at $100 and I want to scale it, I'm going to scale 10 to 30% a day if I want to
+scale that exact campaign.
+If I want to test out of my four ad sets in there, my four different audience types, if
+one of them becomes a clear winner, I'm going to duplicate the campaign, I'm going to delete
+the clear winner in the new campaign, and I'm going to allow those three ad sets, those
+three different audience types that got choked out in the original campaign, I'm going to
+allow them to test against each other now, we call that horizontal scaling, you can do
+that again and again and again and again, that newly duplicated campaign, I'm going to start
+at the same test budget of $100 a day as an example.
+Now once I'm ready to aggressively scale a CBO campaign, if I want to scale from $100
+a day to $1,000 a day and I don't want to wait the amount of time it's going to take
+to just healthably scale it 10 to 30% a day, and I just want to do it right then and there,
+I'm going to duplicate that campaign and set it to $1,000 a day, rather than taking
+the same campaign and just going from $100 to $1,000, because then the campaign gets kicked
+back into learning mode, it has all that historical data and it's going to get confused because
+all that historical data was accumulated at lower levels of spend and it didn't consistently
+step stone its way to $1,000 a day, so we're just going to duplicate it, we're going to go from
+$100 to $1,000, and we're going to kill off the old campaign once the new campaign is out
+of review and is technically active.
+So you can do this with budgets, I've scaled CBO campaigns up to about $12,000 a day, it's
+been one of the highest ones I think I've spent up to recently, I started that campaign
+in $100 a day and I got it to $12,000 a day by 10 to 30%.
+I've had other campaigns as I described where I'm at $100 a day, client calls me, says
+how I want to spend way more money on this campaign, it's doing really well for us,
+I want to spend $1,000 a day, let's do it.
+Instead of just going from $100 to $1,000 a day on that same campaign, I'm going to duplicate
+it, kill off the old one, set the new $100,000 a day, and I'm going to run a test to make
+sure that it's still acquiring customers at the rate and the KPI range that we want to
+see customers brought in for them.
+So these are the three different ways that you can scale CBO campaigns, all of them are
+very consistent, they work extremely well, they can start off at very low levels of spend
+and then work their way up to literally $10,000 a day on spend, and all of them are typically
+optimized for the lowest cost rather than using some of the cost cap or bid cap strategies.
+I would encourage you to use the bully method, which we talked in the previous video, if you
+want to use something like a big cap manual bidding strategy, but long story short, if you're
+using CBO, these three strategies, you can give you some big wins and make a lot of money.
+See you guys in the next video.

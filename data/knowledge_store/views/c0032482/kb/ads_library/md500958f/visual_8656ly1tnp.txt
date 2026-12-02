@@ -1,0 +1,23 @@
+Lesson: Microbidding
+Category: ads_manager
+Duration: 7.38 minutes
+
+Summary
+Same micro-bidding UI and timestamps as L0, foundational-fb-advertising cut (same High Ticket watermark, same $3 / $140 a week, same Review draft). 99× duplicate still spoken only.
+
+On screen
+- 01:00, 01:45, 01:56, 02:02: Frames match L0 — $3.00 CAD daily, $140/week line, Select Post, Use Existing Post error, and Review Before Confirming for 'Micro Budget Ad Set Scaling Strategy' with the offline-event Confirm error.
+
+Key frames
+- 00:30 (show)
+- 01:00 (show)
+- 01:30 (show)
+- 01:45 (show)
+- 01:56 (show)
+- 02:02 (show)
+- 03:02 (show)
+- 04:02 (show)
+- 04:32 (show)
+- 05:32 (show)
+- 06:32 (show)
+- 07:02 (show)

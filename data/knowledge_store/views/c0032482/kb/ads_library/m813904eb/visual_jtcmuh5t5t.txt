@@ -1,0 +1,37 @@
+Lesson: Flows
+Category: ads_manager
+Duration: 13.01 minutes
+
+Summary
+ManyChat Flows walkthrough (chatbot-advertising-masterclass) on Jeremy Haynes' PRO account (page fb234697063572758). Starts in the Flows library (folders + 2017-dated flows), then opens the published '30 Day Sales Challenge - DMM - Day 1' sequence (171 sent, 81.9% clicked) and the Send Message editor with 3-second typing delays and a branching block map.
+
+On screen
+- 00:04: Talking-head studio intro in front of a step-and-repeat (Got Crypto Coin?, Digital Marketing Manuscript, M2M The Internet Earners Summit), High Ticket Agency mark.
+- 00:38: ManyChat Flows (manychat.com/fb234697063572758/cms/). Left folders: New Folder, Opt-In Messages, Keywords, Sequences, Welcome Message, Default Reply, Main Menu Content, Trash. Flow table (Unique users / Runs / Modified): Introduction content + Unsubscribe instructions; Sequence Message 6 (n/a); several Educational message / Educational + Soft sell rows at 0/0; 'Message is get started' 1/1; Default Reply 1/1; Welcome Message 0/0; Growth Tool #18 / #17 / #16 Opt-In Message, all modified 12.31.2017. + New Flow.
+- 05:06: Published flow '30 Day Sales Challenge - DMM - Day 1'. Stats: Sent to 171 people; Delivered 171 (100.0%); Opened by 171 (100.0%); Clicked by 140 (81.9%). Thread: help/resources for the next 30 days → Typing 3 sec. → simple instructions / try the method {{first_name}} → 'Are you ready to begin the sales challenge?' with buttons 'Send Me Day 1' CTR 71% and 'I'm going to…' (wait/delay) CTR 10%. Side card: 'DMM - Digital Marketing Manuscript preview at no cost. 11 additional mentoring videos…' with 'No Cost DMM CTR 11%'. Banner: You are viewing a published version. Go To Basic Builder.
+- 08:43: Talking-head at the same desk, pointing at the iMac (backdrop + ring light).
+- 09:28: Edit / Send Message for the same flow. Opening bubble: 'Welcome to the 30 day sales challenge' + highlighted First Name token with emojis, 'Most of the students wh…', + Add Button with 395 uses. Typing 3 seconds. Next bubble: 30 days straight to get clients for your digital marketing agency. Next: 'DMA's (digital marketing agencies) help businesses in every industry and niche…' Right: branching block canvas (Edit step in sidebar), Saved / Preview / Publish, one node with a video thumbnail ('Get more leading…').
+
+Click-by-click
+- Organize chatbot automations in ManyChat Flows folders (Opt-In, Keywords, Sequences, Welcome, Default Reply, Main Menu)
+- Build a Day-1 challenge sequence with 3-second typing gaps, a first-name token, and a clear CTA button vs a delay/wait button
+- Publish and read button CTR plus send/open/click stats on the published version
+
+Visual-only (not in the spoken transcript)
+- Live stats on Day 1: 171 sent/delivered/opened (100%), 140 clicked (81.9%); button CTRs 71% (Send Me Day 1), 10% (wait), 11% (No Cost DMM).
+- The DMM teaser is specifically 'preview at no cost' plus '11 additional mentoring videos', not just a generic video block.
+- Flow library dates are all 12.31.2017; First Name button-add shows 395 uses. Page ID in the URL is fb234697063572758.
+
+Key frames
+- 00:04 (do-not-show)
+- 00:19 (do-not-show)
+- 00:38 (do-not-show)
+- 01:08 (do-not-show)
+- 01:58 (do-not-show)
+- 02:10 (do-not-show)
+- 02:40 (do-not-show)
+- 03:10 (do-not-show)
+- 03:36 (do-not-show)
+- 05:06 (do-not-show)
+- 08:43 (do-not-show)
+- 09:28 (do-not-show)

@@ -1,0 +1,35 @@
+Lesson: Ryan Clogg
+Category: other
+Duration: 44.16 minutes
+
+Summary
+Ryan Clogg $1MM-trophy-style stage talk (untimed captions — noisy). He opens on a board of every YouTube video he's made and a 'I'm not selling anything / what did work, what didn't' frame, then a stats slide he presents as $80M cash collected, 1.2M leads, 310k apps, 130k bookings, 21k mid/high-ticket buyers, 6.7k low-ticket buyers (JGM), plus offer and funnel journeys (low-ticket recurring, mid-ticket info, high-ticket coaching; LT direct-to-call, VSL opt-in, multi-lead). He shows Meta/Google traffic into a page graph, a no-opt-in VSL-to-application path into setter then closer, and org charts (creative director over video editors; chief people/product officer over CSMs, billing, community). Later: two emails a day into YouTube content, dedicated Slack-style onboarding channels, human setters beating voice-AI, and the strain of a large team around a $1.25–1.5M range after pulling cash out on the way up. Prefer on-screen diagrams over the untimed transcript.
+
+On screen
+- Presenter at a pink/white 'Gross volume' dashboard (~$30.53M and ~$80.30M charts) with 'Didn't Work' / 'Talent Opportunities Network' labels; stats and offer/funnel-journey bullets; Meta + Google logo flowchart; clean setter-call / DQ-success / closer-call boxes; later Miro-like maps: opt-in / VSL / application pages, Creative Director → Video Editor, Chief People/Product Officer → Customer Success Manager → CSRs / Billing Administrator; 'Router' diamond off the application page. Many mid-talk frames are just him in front of the same flow.
+
+Do
+- Map paid traffic (Meta/Google) all the way to setter and closer, including a DQ path. If low-ticket-to-high-ticket ascent is tiny, you need a lot of low-ticket volume or a different backend. Draw the content/editing and CS org, not just the funnel. Keep human conversations in setting when voice-AI fails; give teams dedicated channels so questions stay out of the sales floor.
+
+Don't
+- Don't treat $80M CC or the $30M/$80M charts as verified current revenue. Don't rely on the untimed transcript for exact rates. Don't invent box labels that are cropped.
+
+Visual-only (not in the spoken transcript)
+- The $80M / 1.2M-lead stats and gross-volume charts are the speaker's slides at this recording, not audited current figures. Untimed captions are unreliable — don't quote garbled lines as policy. Trophies and physique shots are set dressing.
+
+Spoken outline
+- 00:00 YouTube board, 45-minute clock; 02:03 'not selling' + stats/offer/funnel journeys; 07:38 CPA up, 100+ team, W2 shift, Meta/Google map; 09:46 VSL+application, no opt-in, setter→closer; 15:45–17:28 org and ~92 touch points / coaches; 23:18 two emails/day into YT content; 26:18 onboarding channels; 29:27 human vs voice-AI setters; 33:27 cash pulled out, rebuild questions; 35:57 team cost at the $1.5M range.
+
+Key frames
+- 00:00 (show)
+- 00:30 (show)
+- 02:03 (show)
+- 07:38 (show)
+- 09:46 (show)
+- 10:20 (show)
+- 13:30 (show)
+- 15:45 (show)
+- 17:28 (show)
+- 23:18 (show)
+- 25:18 (show)
+- 26:18 (show)

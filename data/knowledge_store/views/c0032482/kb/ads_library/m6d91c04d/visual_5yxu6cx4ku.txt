@@ -1,0 +1,39 @@
+Lesson: Many Chat - Keywords
+Category: other
+Duration: 9.55 minutes
+
+Summary
+A 9.55-minute Master Internet Marketing lesson, Many Chat - Keywords, with a MASTER INTERNET MARKETING bug. Keywords turn live-chat and open welcome, default-reply and main-menu answers into contextual automations, sequences or unsubscribes. Use is versus contains carefully, so a lone okay does not fire the same way as okay inside a longer message. He shows a list of common keywords and a delay typography of 360 seconds, plus a DMM Phase 1 path; do not copy every keyword row or the snippet of bot copy. Next is sequences and flows. Keep 07:02 for the delay typography, not the dense keyword list.
+
+On screen
+- 00:00 and 09:06: Studio talking-head, MIM backdrop and bug.
+- 05:10: A dense Keywords list with Action rows; do not transcribe every trigger.
+- 07:02: A Send Message / delay typography, 360 seconds, and a flow labelled DMM Phase 1.
+
+Do
+- Build keyword replies from what people actually type, distinguish is from contains, and send them into the right sequence rather than one generic path.
+
+Don't
+- Do not fire a short-word reply on every message that merely contains that word, and do not copy the on-screen keyword table.
+
+Visual-only (not in the spoken transcript)
+- MASTER INTERNET MARKETING bug. Prefer the 07:02 delay typography. Do not copy keyword rows or bot lines.
+
+Spoken outline
+- 00:00: Keywords make the bot feel contextual. Pull them from live chat and from open welcome, default-reply and main-menu answers, then route people into sequences or an unsubscribe.
+- 01:09: Copy the idea, not the exact wording. Is versus contains matters, for example a lone okay versus okay in a longer line.
+- 03:08: An example path asks whether they opted into mentoring courses, then can send them toward DMM. Next is sequences and flows.
+
+Key frames
+- 00:00 (show)
+- 00:28 (show)
+- 00:59 (show)
+- 01:09 (show)
+- 01:39 (show)
+- 03:10 (show)
+- 03:40 (show)
+- 04:10 (show)
+- 04:40 (show)
+- 05:10 (show)
+- 07:02 (show)
+- 09:06 (show)

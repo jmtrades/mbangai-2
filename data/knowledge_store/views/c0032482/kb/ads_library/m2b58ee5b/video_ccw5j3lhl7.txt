@@ -1,0 +1,61 @@
+I lived in Gell-Mann file video, so this is going over the settings in both mini chat and going over the settings in the actual Facebook page itself. And so both of these are pretty important to cover because right away you're going to see that you have greeting text. And so inside of Facebook, you can have a few different settings that might be turned on the kind of conv conflict with the settings that you're gonna have turned on here, mini chat and vice versa. So you want to go through here and you want to reconcile anything that you have turned on in both.
+
+And make sure that you did you recognize things that we've turned on, like underneath your automation. You're welcome. Message for your default replies. You need to turn those things off inside of Facebook.
+
+So right away, if we go over to whatever page you're managing with or be your client, your own good messaging tab and you start off here, use the return key to send messages for sure, prompt visitors to send messages. Absolutely. It's actually pretty cool. It tells people when you're online, which are always online, chat on installed and also tell people you respond right away.
+
+Would you would you do because you have in surplus now here on the responsive assistant section. This is the shit you want to turn off because you have many Chenne stop. OK. So I turn this offering, this option, this off.
+
+Turn this off because all this stuff that you haven't stored, you already have built. Now the one thing I to tell you to keep on. If you use this I do not use this because you're seeing me go over the mini chapter, my specific time or my specific page. I don't really do appointments because I couldn't imagine giving away my time for free.
+
+Epic good i jinsa send followups to anyone who books an appointment that can be turned on. If you have somebody obviously scheduling appointments to the miniature automation you're create, the second set of settings is underneath the messenger platform. This is where you gonna edit the settings for the automation tools that you have hooked up. Keep in mind, I already told you you're gonna have a specific DSB training video on a tool called Shapp Mattick, which I also have installed here.
+
+I have a specific option set underneath the role for mini chat for primary receiver, which is what you want to install it as well. So long as you have many Gen Start, it's going to already dictate most of these options you're gonna see here. And you do not need to change this stuff, but to quickly cover what customer matching is and why you can pay ninety nine dollars for it to your Facebook page, which I thought was pretty interesting. Facebook did that as an upscale.
+
+You will pay Facebook directly. Ninety nine dollars. If you want the ability, you can Google it to upload things like phone numbers, emails or any other custom fields that you would like to add to the existing messenger records of your messenger platform that for the subscribers that it already holds. So pretty much right here you're paying Facebook literally for the ability to upload contact information to your messenger, your platform, in addition to everybody who subscribes.
+
+Now, the disclaimer on that is that this is not something for promotion. This is something that people have already opted into. And this is something that complies with the can spam law. So don't be one of the marketers who abuses it.
+
+But, you know, you understand the principles, what you can do with that. If you want to pay 99 bucks by way, they make you pay for it. You do not need to do anything here. But if you'd like to add anything, you can.
+
+These are the white listed domains with which, if you keep in mind, one of the steps into the growth tools options that we covered was a mini chat asking you for the domain that the specific growth tool is going to go on. And that's why these white listed domains exist. Is the messenger itself for with the API is used on that specific page Hasumi enabled right here in the Whiteley's domain settings. But keep in mind, meaning chat API, when you are doing things in setting things up, new growth tools are hard, are automatically creating and saving these settings for you.
+
+Now the one thing that you're going to have to do is submit for what's called the Discover page. So there's actually a section on the messenger, but the message platform where you can where you can search and browse through bots. And there's also different Web sites, same thing through different APIs that are connected to the messenger platform that display the top bot. A lot of companies actually promoted their bots for a reason.
+
+They wanted to hit this top bot chart. That way, a lot of different leads would come in for free organically through just getting exposure on the on the messenger platform itself, which is pretty cool. Now, you can also do a different ad hack if you'd like this. A quick little tip in order to get yourself in the Discover page faster, which is just run messenger ads to your messenger body you have created here.
+
+So pretty effective. Long story short, the stuff you're going to need to submit, as you can see, if you will it if you'd like to pause the video and maybe submit yours right now. Here are the settings that I submitted for my specific job. But when the questions are are prompted to you, this is the specific part of the page.
+
+Maybe you'd want to look at for what you're gonna want to enter in yourself and then you want to make sure there's option here is turned on to show. Now, one of the interesting things that I like to point out is that there is a payments option that you can connect when in the settings of your page. I would like to point out the fact that I personally go to my payment section. I did Google this.
+
+I try to find a lot of workarounds to this, to get it connected, to connect mine to Stripe. It does not enable me to do that. Claims that the page is not found, which for me, I'm a little questionable on, but whatever else I understand. So from that viewpoint, I would like to point out that you could you could potentially.
+
+But by going to the payments setting. Connect your pay Bellary stripe. And once it is connected, you could potentially increase in the future with many chats. Enables this kind of API calls to exist.
+
+It's not just bad access only. That's why that message link doesn't exist yet for the payment integration. Many Chatwal enable us to in real time, all the time, get people to give us payments through our automation as well, which can be extremely powerful and really safe. So those are some general settings that we wanted to put together on the page side of things.
+
+Your business page. Back to me, Jack. This is where you wanna have your greeting text. So keep in mind, we turned off underneath our messaging for this specific responsive assistant tool, three to four different options that are covered a underneath your flow.
+
+You can go to that specific section if you want to do it in an organized fashion. You could also go underneath the ordination and go to the three different options of welcome message, greeting and default apply. And these options are what you turned off. Order enabled us.
+
+Your greeting text here can could be something like this. And then you could have a keyword by get started if the message that they respond back with contains that underneath your automation. So you can tell them what to say and then you could have an entire series of us, you know, messages or sequence is triggered based upon that. Now, here's the here's a quote, Barb, from the agency owners out there that are watching this and anybody else that's watching is them.
+
+I have clients or I need to clone your bot. You could, for example, if you're working with dentists or working with a particular type of client, maybe create a bot that is not generic by any means, but is is built for a specific nearshore, a specific type of person or specific type of client. And then right here in the settings underneath the general tabbing clone the bot and you can connect it to another page or connected to another mini chat account. And then you can you can duplicate the same bot and then give it a little bit of context.
+
+So, you know, reducing the workload by however much percentile you're going to reduce the workload just from creating that kind of efficiency. And then if you ever change passwords with clients, ever change passwords for pages you have connected. This is where you would go to refresh permissions. So if you ever have any of your mini chappe automation that isn't firing off all of a sudden for a client.
+
+But you want to go in here and refresh the commission to check if Pasturage changed. And every time you change your password, make sure you go check all those different tools as third party tools that you have connected is all third party tools, including reporting tools like Sprout Report Garden. Those things don't work. In addition to things like Mini Jablin, their APIs are connected to the password that enables them to connect.
+
+So you underneath live chat. I specified his option to have a conversation should be explicitly opened, either enabled by an option being clicked to call forth for a human or by the options that he would have set or dictated here. Whereas what this option saying is that any message that anybody sends just automatically off into the live chat in your messenger for you to respond to as the admin over the bot itself or within this mini chat option. So this could be good if you have a, for example, like a large enterprise client that has somebody sitting there that, you know, can't be fired, but maybe like a whatever kind of employee that is that just needs a job.
+
+And so they sit there and they can respond to people like you or they can also be creating the automation by having live conversations open up, I guess. But same thing. Whatever creative limitations, maybe I'm maybe I'm stuck in ICD 10. I need the notification setting.
+
+I love getting daily notifications on my subscriber note of my subscriber count and any other important information from any jet. And I get to be a messenger and give me email. Here's where you can add custom fields in bulk. You can also see the existing ones that you have.
+
+You can also edit these things and download flash delete them. You can add more team members of the pro version. I don't believe you can do that on the free version, but maybe I'm wrong this week and add different people and different roles. And then simply enough, the building in editing your setting for your invoices go.
+
+Long story short, ladies and gentlemen, these are different settings underneath mini jet. And of course, you have the video tutorials in the help section down here and they do have pretty good documentation. I find that a lot of the support from many Japanese and other chat bot software is out there, including Chat, Mattick are taught and things like the DSP more than they're taught by the companies themselves. Although most of the stuff you're gonna see here when you guys are in the tool will give you the ability to click on a little question mark up here and then have a support video right there with a general explanation of it.
+
+I would like for you to know that each one of those is not going to give you the ideas that you can put into understanding what you're going to find there. So don't be afraid to still seek out additional information and, of course, interact with the community on additional ideas and try different things, always be testing, always be optimizing, always be adding to these things. And last tip up here on the top left, wherever you have a name, probably add more than one county council log young personnel down arrow so you can organize everything. One thing, which is help very few guys.
+
+And I hope you guys enjoy the next set of training videos outside of the mini Jagt training that you just watch inside of the DSP Digital Skill Pack. I'll see you guys in the next set of videos tocsin.

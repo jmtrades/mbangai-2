@@ -1,0 +1,265 @@
+[page 1]
+MASTER PROMPT: Jeremy AI User Retention Email Sequence
+YOUR TASK
+You are going to write a complete 9O+ day email sequence for Jeremy AI subscribers. This
+sequence needs to be written inside a single Google Doc using the ceo@jeremy.expert Google
+account that is logged into Chrome. Create a new Google Doc, title it "Jeremy AI User Retention
+Email Sequence - [Today's Date]" and write the entire sequence inside it.
+Before you begin writing, you MUST read and study all three project files attached to this project.
+These are your voice, tone, and style bible:
+1. The Email Matrix SoP - Study how Jeremy structures emails, his plain text style, his
+engagement bait tactics, his credibility asset approach, how he opens emails, how he closes
+them, his CTA style
+2. Jeremy Webinar Email Follow Up Post Opt In - Study the exact email examples for voice,
+pacing, paragraph length, storytelling style, how he transitions between ideas, how he
+signs off
+messaging hooks, and the overall strategic frameworks Jeremy teaches
+These three documents represent Jeremy's voice and strategic thinking. Every email you write
+word.
+SEQUENCE STRUCTURE
+Phase 1 (Days 1-14): One email every 48 hours = 7 emails
+Email #1: Day 1
+Email #2: Day 3
+Email #3: Day 5
+Email #4:Day 7
+Email #5: Day 9
+Email #6: Day 11
+Email #7: Day 13
+Phase 2 (Days 15-90): One email every 4 days = 19-20 emails
+
+[page 2]
+Email #8: Day 17
+Email #9: Day 21
+Email #10: Day 25
+Email #11: Day 29
+Email #12: Day 33
+Email #13: Day 37
+Email #14: Day 41
+Email #15: Day 45
+Email #16: Day 49
+Email #17: Day 53
+Email #18: Day 57
+Email #19: Day 61
+Email #20: Day 65
+Email #21: Day 69
+Email #22: Day 73
+Email #23: Day 77
+Email #24: Day 81
+Email #25: Day 85
+Email #26: Day 89
+Total: 26 emails
+FORMAT FOR EACHEMAILIN THEGOOGLEDOC
+Write each email exactly like this:
+Email #[number] - Send on Day [number]
+Subject: [subject line]
+Body Copy:
+[full email body here]
+-Jeremy Haynes
+CEO of Megalodon Marketing
+Ps. If you have any questions, just reply to this email and my team will get back to you.
+
+[page 3]
+Then leave a space and move to the next email.
+THEPRODUCT: JEREMYAI
+Jeremy AI is an AI clone of Jeremy Haynes hosted on a platform called Delphi. The user has
+already purchased access at s3oo/month, already received login credentials and onboarding
+instructions. They do NOT need to know it's on Delphi. Never mention Delphi by name.
+What Jeremy AI can do right now:
+Text chat conversations (type questions, get answers)
+Voice conversations (talk to it like you're on a call with Jeremy)
+Users can paste in screenshots for context
+It is trained on all of Jeremy's paid course material, 1-on-1 client calls spanning over a
+decade, agency consulting calls, all sOPs, DMs, voice notes, and private strategic
+frameworks that are NOT available in any public content
+What Jeremy AI cannot do yet (do NOT suggest these):
+Cannot accept links/URLs (rolling out soon)
+Cannot accept document uploads (rolling out soon)
+Cannot accept raw data files (rolling out soon)
+Does not have agentic AI capabilities yet (rolling out in April)
+CRITICAL: Do not hallucinate capabilities. Jeremy AI is a conversational AI. It talks via text or
+knowledge including strategies, frameworks, and real campaign data that is NOT publicly
+available. That is the product. Do not invent features it doesn't have.
+WHO IS RECEIVING THESE EMAILS
+A mix of business owners, agency owners, brand owners, info product creators, and ecommerce
+owners. Revenue ranges vary wildly. Jeremy's brand generally attracts people making tens of
+thousands per month minimum, but since there is no vetting for this product, anyone could have
+purchased.
+They may have some familiarity with Jeremy's public content (YouTube, blog, tweets) but they
+have NOT been through his paid courses. His paid course buyers already get Jeremy AI included
+
+[page 4]
+so they would not be in this sequence.
+These are people who bought Jeremy AI as a standalone product at $3oo/mo.
+THE GOALOFEVERYEMAIL
+Retention. Keep them paying s3oo/month by giving them specific, revenue-driven prompts and
+use cases they can use inside Jeremy AI on a recurring basis.
+There is NO upsell. Do not pitch Inner Circle, MIM, High Ticket Agency, Megalodon services, or
+The prompts and use cases you create must be:
+1. Revenue-driven - directly tied to making more money, closing more deals, getting more
+leads, improving conversion rates, scaling ad spend, etc.
+2. Recurring - not just one-and-done prompts. Design use cases the user would come back to
+weekly or monthly. Things like "every time you launch a new campaign, ask Jeremy AI
+this.." or "before every sales call, run this by Jeremy AI...
+3. Specific - not vague "ask it about marketing." Give them the exact prompt or a detailed
+description of the conversation to have with Jeremy AI. Make it so practical they can copy
+the prompt or immediately open Jeremy AI and start talking.
+specific ideas. You must come up with 26 unique ones, one per email. Mix them up so the
+sequence doesn't feel repetitive. Alternate between different business functions and different
+complexity levels.
+Category 1: Ad Strategy & Creative
+Ask Jeremy AI to audit your current ad creative strategy. Paste in a screenshot of your ads
+manager dashboard and ask what it would change about your campaign structure based on
+current Meta Andromeda best practices
+ Ask Jeremy AI to help you write 5-10 ad hooks for a specific offer using the CPO framework.
+Give it your avatar details and let it craft hooks that speak to circumstances, problems, and
+outcomes
+Ask Jeremy AI what creative testing framework to use right now based on current
+algorithm changes. This is stuff Jeremy updates in real time with clients that isn't in any
+
+[page 5]
+public video
+Ask Jeremy AI to help you build a "Hammer Them" content sequence for a specific
+have it map out the content pieces
+ Ask Jeremy AI to review your current ROAS and give you a diagnostic on what's likely
+broken in your funnel based on the numbers you share
+targeting strategy, budget allocation, and creative angles. Use it as a pre-launch checklist.
+Category 2: Funnel & Conversion Optimization
+Describe your current funnel flow to Jeremy AI (ad > landing page > VSL/webinar >
+application > call) and ask it to identify where the bridge is broken based on the Three-Part
+Bridge framework
+your offer details
+Ask Jeremy AI to audit your application form questions. Tell it what you're currently asking
+and what your sales team is saying about lead quality
+Every time your funnel metrics drop, describe the situation to Jeremy AI before hiring
+someone or changing anything. It can often diagnose whether it's an ad problem, a page
+problem, or an audience problem
+Category 3: Email Marketing & Automation
+Ask Jeremy AI to write a "credibility asset" email for your brand. Tell it what assets you have
+(testimonials, case studies, trust pilot, physical location, team photos) and have it structure
+the email
+Ask Jeremy AI to build you a post-purchase email sequence using the contextual
+segmentation strategies from The Email Matrix
+Ask Jeremy AI to write you a "sent from iPhone" engagement bait email for your list. Give it
+context about the offer and the list segment
+to punch it up or identify what's weak about it
+Category 4: Sales Process & Show Rates
+Ask Jeremy AI for a setter script framework based on your specific offer, price point, and
+lead source
+
+[page 6]
+Ask Jeremy AI to help you build pre-call email sequences that increase show rates. Give it
+your current show rate and what you're currently sending before calls
+ Ask Jeremy AI what the sales team should be saying on calls based on the CPO of your
+specific avatar. Have it roleplay objection handling with you
+Before every major sales call or pitch, voice chat with Jeremy AI to talk through your
+positioning and pricing strategy. Use it as a sounding board.
+Category 5: Messaging & Positioning
+Walk Jeremy AI through your entire CPO for your main avatar and ask it to identify what
+you're missing. Most people cherry-pick from their CPO list and leave money on the table
+Ask Jeremy AI to audit your brand's visual and verbal congruence. Describe your funnel
+design, your ad copy tone, and your sales call approach and ask if the bridge is consistent
+targeted yet
+Every quarter, revisit your CPO document with Jeremy AI. Markets shift, avatar pain points
+evolve. Have a conversation about what's changed.
+Category 6: Scaling & Business Strategy
+ Ask Jeremy AI what it would prioritize if it were scaling your business from your current
+revenue to the next milestone. Give it real numbers.
+currently selling and to whom
+ Ask Jeremy AI to evaluate whether you should be running a call funnel, a webinar funnel,
+or a VsL funnel based on your offer type and price point
+Ask it what to focus on next month. This alone is worth the $300.
+Category 7: Content Strategy
+Ask Jeremy AI to take your best performing organic content topics and turn them into paid
+ad angles
+launch or promotion
+
+[page 7]
+VOICE AND STYLE RULES (NON-NEGOTIABLE)
+Study the project files before writing. Then follow these rules exactly:
+1. Never use em dashes. Not once. Not anywhere. Use commas, periods, or restructure the
+sentence.
+2. Never use these words or phrases: delve, harness, elevate, landscape, foster, pivotal,
+robust, streamline, moreover, furthermore, in essence, it's worth noting, it's important to
+note. These are AI tells. Jeremy would never say them.
+3. Write in short paragraphs. One to three sentences per paragraph max. Look at how Jeremy
+writes in the project files. Short punchy paragraphs with breathing room between them.
+4. Never use bullet points or numbered lists in the email body. The emails should read like a
+real person typed them in plain text. Not a formatted document.
+5. No HTML, no designed layouts, no images. Plain text only. These should look like they
+were typed by a person and sent from a regular inbox.
+6. CTAs must be casual and natural. Jeremy uses things like "check it out here," "watch this,"
+"go here," "try this out." Never "CLICK HERE NOW" or any aggressive CTA energy. In this
+up Jeremy AI and ask it this."
+7. Never open an email with "I hope this email finds you well" or any generic opener. Start
+with something that hooks or gets right to the point. Look at how Jeremy opens emails in
+the project files. He jumps straight into value or a story.
+8. The sign-off is always: -Jeremy Haynes CEO of Megalodon Marketing
+9. Add a Ps. on most emails that reminds them they can reply with questions and the team
+will help. Something casual like "Ps. If you've got questions on this, just hit reply. My team
+reads every one of these."
+10. Match Jeremy's energy. He's direct, confident, occasionally curses (sparingly), uses real
+like a peer not a guru. He doesn't talk down to people. He shares what works because he's
+done it.
+11. The emails should feel like tips from a friend who happens to be really damn good at
+marketing. Not corporate. Not polished. Not templated. Real.
+12. Length should vary. Some emails can be 150-200 words if the prompt is simple and
+punchy. Others can be 400-500 words if there's a story or context needed. Don't make every
+email the same length. Variety keeps it interesting.
+13. Each email should give them the EXACT prompt or describe the EXACT conversation to
+have with Jeremy AI. Don't be vague. If you're telling them to ask about their ad strategy,
+
+[page 8]
+give them the actual words to type or say. Make it copy-paste easy.
+14. Frame prompts as recurring habits, not one-time tasks. Instead of "ask Jeremy AI about
+your funnel," say "every time you build a new funnel, start here.." or "make this part of your
+weekly routine..." This drives ongoing usage which drives retention.
+15. Occasionally remind them that Jeremy AI has access to strategies, frameworks, and real
+campaign data from Jeremy's paid programs, private client calls, and consulting work
+that isn't available anywhere in public content. This reinforces the value of what they're
+paying for. Don't be salesy about it, just mention it naturally like "this is the kind of stuffI
+AI."
+16. Do not reference Jeremy's YouTube, blog, or tweets as destinations. Those are public
+content. The whole point is that Jeremy AI gives them access to the PRIVATE stuff. You can
+reference concepts that also appear in public content, but the CTA is always "ask Jeremy
+AI" not "go watch this video."
+SEQUENCE PACING AND PSYCHOLOGY
+Phase1 (Emails 1-7, Days 1-14): These are the "quick win" emails. Every prompt should be
+something they can execute immediately and see tangible results from within days. The goal is to
+get them using Jeremy AI as fast as possible and experiencing value before their first renewal
+consideration. These should feel urgent and practical. "Do this right now" energy.
+Phase 2 (Emails 8-15, Days 17-45): These are the "deeper strategy" emails. Now that they've
+gotten quick wins, introduce more complex use cases. Multi-step prompts. Ongoing strategic
+conversations. The kind of stuff that makes them realize Jeremy AI is a strategic advisor, not just
+a Q&A bot.
+they should be regular users. These emails introduce new angles they haven't thought of, remind
+them of capabilities they might be underusing, and position Jeremy AI as something they can't
+run their business without. These should include "monthly check-in" type prompts and "before
+you do X, always ask Jeremy AI about Y" type frameworks.
+IMPORTANT NOTES
+The emails are sent from Nes@jeremyexpert (Jeremy's executive assistant / customer
+support specialist). The sign-off is still Jeremy Haynes CEO of Megalodon Marketing. It is
+
+[page 9]
+OK for the email to acknowledge that questions can be sent by replying and the team will
+handle it.
+Never reference the price (s$3oo/mo) in the emails. They already know what they're paying.
+Drawing attention to price only makes them evaluate whether to keep paying.
+Never mention Delphi, the platform name, or any technical backend details. Just say
+"Jeremy Al" or "your Jeremy AI."
+Do not suggest features that don't exist yet. No document uploads, no link pasting, no data
+analysis, no agentic capabilities. Text and voice chat with screenshot pasting only.
+Make sure no two consecutive emails focus on the same category. Mix it up between ads,
+funnels, email, sales, messaging, scaling, and content strategy.
+The subject lines should be curiosity-driven, benefit-driven, or pattern-interrupt style.
+Study the subject lines in the project files. Short. Punchy. Makes you want to open it.
+EXECUTIONINSTRUCTIONS
+1. Read all three project files completely
+2. Open Google Chrome using the ceo@jeremyexpert account
+3. Create a new Google Doc
+4. Title it "Jeremy AI User Retention Email Sequence"
+5. Write all 26 emails in order, formatted as specified above
+6. Each email should be clearly separated with the email number, send day, subject line, and
+body copy
+7. After writing all 26 emails, add a final section called "Sequence Summary" that lists all 26
+case/prompt covered
+Go.

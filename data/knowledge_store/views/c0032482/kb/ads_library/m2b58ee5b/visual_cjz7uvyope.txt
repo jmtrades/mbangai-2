@@ -1,0 +1,27 @@
+Lesson: Display: Remarketing Audiences
+Category: ads_manager
+Duration: 1.29 minutes
+
+Summary
+Guest (Jaci) Google Ads remarketing 'hacks' (requires GA linked to Google Ads): time-on-page > 30 seconds, and for ecom page-depth > 2.
+
+On screen
+- Lined notepad titled 'REMARKETING AUDIENCES', Sharpie in hand.
+- Same pad with two bullets: '→ Target ppl spend > 30 seconds time on page' and a second arrow starting '→ Target p…' (page depth, still being written).
+
+Do
+- Connect Google Analytics to Google Ads first
+- Remarket to sessions with time on page greater than 30 seconds
+- For ecommerce, also segment page depth greater than 2 — he says visitor quality is better and it has been profitable
+
+Visual-only (not in the spoken transcript)
+- This is a handwritten notepad demo, not a Google Analytics or Ads UI walkthrough
+
+Key frames
+- 00:00 (show)
+- 00:10 (show)
+- 00:20 (show)
+- 00:30 (show)
+- 00:40 (show)
+- 00:50 (show)
+- 00:59 (show)
