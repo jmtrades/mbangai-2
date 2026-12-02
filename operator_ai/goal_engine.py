@@ -2351,7 +2351,8 @@ def evaluation_view(user, gid):
     is never stored: view() still shows evaluation null until the evaluate step has really run."""
     v = view(user, gid)
     ev = v["evaluation"]
-    if (ev and ev.get("criteria")) or v["status"] not in ("executing", "awaiting_approval", "waiting"): return {"status": v["status"], "evaluation": ev}
+    if ev and ev.get("criteria"): return {"status": v["status"], "evaluation": ev}
+    if v["status"] not in ("executing", "awaiting_approval", "waiting"): return _criteria_not_yet(v, ev)
     qids = [n["queue_id"] for n in v["approvals_needed"] if n.get("kind") == "item"]
     plan_need = next((n for n in v["approvals_needed"] if n.get("kind") == "plan"), None)
     cur = _plan(gid, v["version"]) if v["version"] else None
@@ -2361,13 +2362,29 @@ def evaluation_view(user, gid):
                 if q in qids: continue
                 row = db.q("SELECT status FROM queue WHERE id=?", (q,), one=True)
                 if row and row["status"] in ("pending", "blocked_guardrail"): qids.append(q)
-    if not qids and not plan_need: return {"status": v["status"], "evaluation": ev}
+    if not qids and not plan_need: return _criteria_not_yet(v, ev)
     what = ", ".join(str(q) for q in qids)
     if plan_need: what = (what + " and " if what else "") + f"plan v{plan_need['version']}"
     why = f"waiting on approval of {what}"
     crit = [{"id": c.get("id"), "text": c.get("text"), "met": False, "reason": why, "evidence": why} for c in ((v.get("plan") or {}).get("success_criteria") or [])]
     return {"status": v["status"], "evaluation": {"status": "waiting", "provisional": True, "criteria": crit, "plan_version": v["version"],
                                                   "waiting_on": {"queue_ids": qids, "plan_version": plan_need["version"] if plan_need else None},
+                                                  "remaining_obligations": [why], "at": now()}}
+
+_NOT_YET = {"executing": "the goal is still running; it is checked when the run finishes",
+            "waiting": "the goal is waiting for its next step; it is checked when the run finishes",
+            "awaiting_approval": "the goal is waiting for an approval; it is checked when the run finishes",
+            "needs_input": "the goal is waiting for your answer; it is checked when the run finishes",
+            "paused": "the goal is paused; it is checked when the run finishes"}
+
+def _criteria_not_yet(v, ev):
+    """B-06c: no real evaluation yet and no approval to name. The owner still sees every written criterion of the current plan, met
+    false with a plain reason (provisional, never stored). Ended goals without a plan keep the stored evaluation as it is."""
+    why = _NOT_YET.get(v["status"])
+    plan_crit = (v.get("plan") or {}).get("success_criteria") or []
+    if not why or not plan_crit: return {"status": v["status"], "evaluation": ev}
+    crit = [{"id": c.get("id"), "text": c.get("text"), "met": False, "reason": why, "evidence": why} for c in plan_crit]
+    return {"status": v["status"], "evaluation": {"status": "not_evaluated_yet", "provisional": True, "criteria": crit, "plan_version": v["version"],
                                                   "remaining_obligations": [why], "at": now()}}
 
 def list_goals(user):
