@@ -2632,3 +2632,32 @@ Tests corrected, on purpose: test_exec_ghl, test_exec_google_ads, test_exec_writ
 test_goal_adapters_live, test_oauth_connect, test_connection_lifecycle, test_agent_exec, test_outgoing_paths, test_api_exec.
 Not done: the S4 real-model run (the AI ledger needs a named price verifier; Ramsey said skip; $0 spent). No UI toggle yet for the
 internal-CRM standing permission. sandbox_check.py has only run against the stand-in. Not deployed; master untouched (R4).
+
+2026-12-02 Europe/London | Claude Code | Junior's round on 53d72055 (CLAUDE_FIX_PROMPT.txt, 31 items): Parts B, C, D on top of the sandbox session's S1-S15
+Part A (S1-S15) was already on the branch (e5c1e099..f2cef4a8, pushed 23:45 GMT while the tester ran 53d72055). Re-checked here: the 14
+tests/test_s*.py files are 50 passed at head and all fail on 53d72055 (../proof53_s.txt).
+Done (8d1c97aa..6e60289d): R-1 test for the readable 409; C-1 a provider failure is re-checked by the next turn and has its own label
+(never the budget sentence), checks stay SUPPLIER_RECHECK apart while it is down; C-2 guardrails.warm_followup (booking / enquiry
+follow-ups are not cold openers); C-3 thread_followups.nothing_to_edit + no "Editing" preamble without a target + scaling_plan reads
+"40 assessments a month at £75"; C-4 assistant_test.py ("Test it: ..." runs the assistant just made, from its rules, this turn only);
+C-5 member_facts (my/our/the-source claims, coach_voice); C-6 last day of the month; C-7 pin_proxy.py (Chrome --proxy-server and
+yt-dlp --proxy: one lookup, public only, connect to the checked address; _HOST_OK expires after 30 s); C-8 "I tried to open ..." is
+navigation help only (server + App.tsx askFor); C-9 budget_status cap None with no ledger, overrun.json tightens later holds, owner
+alert ai_overrun; C-11 quick answers mark cited claims inline; D-1 409 on a contradicting decision; D-2 client_id digest (new column
+agent_client_msgs.th, in the runbook); D-3 publish path; D-4 slots in the workspace timezone.
+C-10: no code change. The owner coach already follows J7 (show_source_names): names on by default, whole phrases rewritten when off.
+The extended test passes on 53d72055 too. Hiding names from the owner by default is Junior's setting to flip.
+Proof: ../proof53_base.txt and ../proof53_s.txt (each new or extended test run on a 53d72055 checkout with only the tests overlaid).
+Gate (Windows, one file per process, 4 streams, 300 s cap, no proxy, ../g53_*): 690 files at d5641f04: 8643 passed, 5 failed, 99
+skipped, 20 xfailed, 1 file over the cap (test_L04, passes alone). The 5: runbook list, an older "UTC" slot assertion, an older ledger
+test that assumed no re-check, 'nothing to edit' firing in a chat that had a page (real, narrowed), and test_cm_add_c87_ub STOP timing
+(passes alone at head and at f2cef4a8, 4 of 4). Fixed in 6e60289d; then 58 related files re-run alone at 6e60289d with a 900 s cap
+(../g53b_*): 640 passed, 0 failed apart from that STOP test under load. No second full run after 6e60289d. No Linux run from here.
+Web: tsc -b pass, scripts/check.mjs pass (154 files).
+Behaviour changes to know: approve-after-reject (and reject-after-approve) is now 409, the same decision twice is still 200; a chat
+client_id may be short and is refused with 409 when reused for different text; booking drafts say "UK time"; after any provider
+failure the next call makes one 1-token check (reserved, purpose probe) before it is held or let through.
+Tests corrected, on purpose: test_master_final_batch2 (slot text), test_ai_ledger (the re-check after a failure).
+Not done: the real-model runs (C-3, C-4, C-5, S4): paid, and the ledger needs a named price verifier; $0 spent. sandbox_check.py has
+only run against the stand-in. Other Chrome launches (browser_service, agentpc, funnel_qa, screens, inhouse_ad) are not behind the pin
+proxy: C-7 named browse.py and yt-dlp only. Not deployed; master, main, staging, live and the rollback tags untouched. Not launch-ready.
