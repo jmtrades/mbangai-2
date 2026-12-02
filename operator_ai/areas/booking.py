@@ -373,6 +373,9 @@ def chat(X):
         """K-9: 'what's on my calendar tomorrow' reads the connected Google Calendar. Not connected: the Connect card, nothing invented."""
         if not X._owner_or_coach(turn, sid, user, "Reading the calendar"): return {"tool": "booking_events", "final": True}
         if hub.mode("booking") != "live":
+            if "microsoft_calendar" in hub.AREAS and hub.mode("microsoft_calendar") == "live" and not re.search(r"\bgoogle\b", turn.user_text or "", re.I):
+                from .. import agent_integrations as _ai   # K-9: only Outlook is connected, so "my calendar" is the Outlook one
+                return {**_ai._ms_events(turn, sid, user, X, {"tool": "booking_events", "final": True}), "calendar": "microsoft_calendar"}
             X.connect_card(turn, "booking", user, note="Connect Google Calendar and I'll read it for you.")
             turn.step(sid, label="Google Calendar isn't connected", status="blocked")
             turn.say("Your Google Calendar isn't connected yet, so I can't see what's on it (I won't guess). Tap **Connect** on the card, sign in with Google, "

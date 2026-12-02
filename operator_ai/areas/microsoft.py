@@ -64,6 +64,25 @@ def run_event(h, p, ctx):
     j = h.req("POST", f"{G}/me/events", headers=_H(ctx), json_body=ev) or {}
     return {"event_id": j.get("id"), "link": j.get("webLink"), "teams_link": (j.get("onlineMeeting") or {}).get("joinUrl"), "attendees": len(ev["attendees"])}
 
+def run_events(h, p, ctx):
+    """K-9: read the Outlook calendar between p['start'] and p['end'] (ungated, read-only). Times and titles only: attendees and bodies
+    stay in Microsoft. Times come back in Europe/London (the app's clock) via the Prefer header."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    z = ZoneInfo(p.get("tz") or "Europe/London")
+    start, end = dt.datetime.fromisoformat(p["start"]), dt.datetime.fromisoformat(p["end"])
+    j = h.req("GET", f"{G}/me/calendarView", headers=_H(ctx, {"Prefer": f'outlook.timezone="{z.key}"'}),
+              params={"startDateTime": start.isoformat(), "endDateTime": end.isoformat(), "$orderby": "start/dateTime", "$top": 50,
+                      "$select": "subject,start,end,isAllDay,isCancelled"}) or {}
+    multi = (end - start) > dt.timedelta(days=1); rows = []
+    for e in j.get("value") or []:
+        if e.get("isCancelled"): continue
+        s = dt.datetime.fromisoformat(str((e.get("start") or {}).get("dateTime") or "")[:19])
+        f = dt.datetime.fromisoformat(str((e.get("end") or {}).get("dateTime") or (e.get("start") or {}).get("dateTime"))[:19])
+        when = "All day" if e.get("isAllDay") else (s.strftime("%a %d %b ") if multi else "") + s.strftime("%H:%M") + "-" + f.strftime("%H:%M")
+        rows.append({"when": when, "title": (e.get("subject") or "(no title)")[:120], "start": s.isoformat()})
+    return {"rows": rows, "tz": z.key, "label": p.get("label") or ""}
+
 def run_cancel(h, p, ctx):
     _need(p, "event_id")
     h.req("POST", f"{G}/me/events/{urllib.parse.quote(p['event_id'], safe='')}/cancel", headers=_H(ctx), json_body={"comment": p.get("comment") or ""})
@@ -107,6 +126,7 @@ def practice(method, url, body):
     if url.endswith("/me/events"): return {"id": "PRACTICE-EVENT", "webLink": "https://outlook.office.com/calendar/practice-only",
                                            "onlineMeeting": {"joinUrl": "https://teams.microsoft.com/l/practice-only"} if (body or {}).get("isOnlineMeeting") else None}
     if url.endswith("/cancel"): return {}
+    if url.endswith("/me/calendarView"): return {"value": []}   # the simulator never invents meetings
     if ":/content" in url: return {"id": "PRACTICE-FILE", "name": url.split(":/")[-2].split("/")[-1], "webUrl": "https://onedrive.live.com/practice-only"}
     if url.endswith("/createLink"): return {"link": {"webUrl": "https://1drv.ms/practice-only"}}
     if url.endswith("/messages"): return {"id": "PRACTICE-MSG", "webUrl": "https://teams.microsoft.com/l/message/practice-only"}
@@ -120,6 +140,7 @@ hub.area("microsoft_mail", "Outlook mail", "microsoft_mail", {
 hub.area("microsoft_calendar", "Outlook calendar", "microsoft_calendar", {
     "create_event": {"gate": "send", "run": run_event, "describe": lambda p: f"Create '{p.get('subject')}' on your Outlook calendar" + (" with a Teams link" if p.get("teams") else "") + (" and invite attendees" if p.get("attendees") else "")},
     "cancel_event": {"gate": "send", "run": run_cancel, "describe": lambda p: "Cancel an Outlook calendar event and notify its attendees"},
+    "events": {"gate": None, "run": run_events, "describe": lambda p: f"Read your Outlook calendar {p.get('label') or ''} (read only)".replace("  ", " ")},
 }, practice, live_note=_NOTE, test=_test)
 hub.area("microsoft_files", "OneDrive / SharePoint", "microsoft_files", {
     "upload": {"gate": "write", "run": run_upload, "describe": lambda p: f"Upload {p.get('path')} to your OneDrive"},

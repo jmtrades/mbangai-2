@@ -182,7 +182,7 @@ class Check:
     def step_book(self):
         if not getattr(self, "contact_id", None): return self.row("book", "SKIPPED", "no MBANG-TEST contact from the label step")
         before = {q["id"] for q in self.queue()}
-        m = self.turn(f"Book {self.contact_email} for a strategy call in the next free slot on my GHL calendar. Prepare it for my approval.")
+        m = self.turn(f"Book {self.contact_email} for a strategy call titled '{TAG} strategy call' in the next free slot on my GHL calendar. Prepare it for my approval.")
         new = [q for q in self.queue() if q["id"] not in before and (q.get("meta") or {}).get("ex_action")]
         if len(new) != 1: return self.row("book", "FAIL", f"expected exactly one booking card, got {len(new)} (reply: {str(m.get('text'))[:160]!r})")
         from operator_ai import exec_hub as hub
@@ -191,16 +191,23 @@ class Check:
         if p.get("notify") is not False or not truthful:
             self.decide_all(approve_internal=False)
             return self.row("book", "FAIL", f"the card is not a non-notifying booking (notify={p.get('notify')!r}, says 'Nobody is notified'={truthful}); rejected, nothing booked")
+        if not str(p.get("title") or "").startswith(TAG):
+            self.decide_all(approve_internal=False)
+            return self.row("book", "FAIL", f"the booking title {p.get('title')!r} doesn't start {TAG}; rejected, nothing booked")
         self.decide_all()
-        import datetime as dt
-        s = dt.datetime.fromisoformat(str(p["start"]).replace("Z", "+00:00"))
-        for _ in range(10):   # P-3: the approved booking runs in the background; poll the readback for up to 15 s instead of reading once
-            code, j = self.api("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": p["calendar_id"],
-                                                                  "startTime": int((s - dt.timedelta(hours=1)).timestamp() * 1000), "endTime": int((s + dt.timedelta(hours=2)).timestamp() * 1000)})
-            mine = [e for e in (j.get("events") or []) if e.get("contactId") == self.contact_id]
-            if mine: break
-            self.sleep(1.5)
-        self.row("book", "PASS" if mine else "FAIL", f"GET /calendars/events -> {code}, {len(mine)} appointment(s) for the test contact at {p['start']}; toNotify sent = false; card said 'Nobody is notified'")
+        # P-3: the approved booking runs in the background. Wait for the ACTION to finish (up to 15 s), then read back by the id it returned.
+        xid = new[0]["meta"]["ex_action"]; a = hub.public(xid) or {}
+        for _ in range(30):
+            if a.get("status") in ("done", "failed", "refused", "unknown", "expired", "cancelled"): break
+            self.sleep(0.5); a = hub.public(xid) or {}
+        appt = (a.get("result") or {}).get("appointment_id")
+        if a.get("status") != "done" or not appt:
+            return self.row("book", "FAIL", f"the approved booking did not finish within 15 s (status {a.get('status')!r}, appointment id {appt!r})")
+        code, j = self.api("GET", f"/calendars/events/appointments/{appt}")
+        ev = j.get("appointment") or j.get("event") or j
+        ok = code == 200 and ev.get("contactId") == self.contact_id and str(ev.get("title") or "").startswith(TAG)
+        self.row("book", "PASS" if ok else "FAIL", f"action {xid} done; GET /calendars/events/appointments/{appt} -> {code}, contact matches={ev.get('contactId') == self.contact_id}, "
+                                                   f"title={ev.get('title')!r}; toNotify sent = false; card said 'Nobody is notified'")
 
     def step_chat(self):
         code, pj = self.api("GET", "/opportunities/pipelines", params={"locationId": self.loc})
@@ -218,13 +225,28 @@ class Check:
         self.row("chat", "PASS" if ok else "FAIL", f"pipeline reply vs API stage counts {want}: missing {miss}; slots reply names the source={'From GoHighLevel' in tb}; report names the source={'From GoHighLevel' in te}")
 
     def step_followups(self):
+        """P-1: make one contact that qualifies (MBANG-TEST name, example.invalid, tagged needs-follow-up, no phone), run the follow-up
+        sweep from chat, and require exactly one pending draft for it that greets it by its real first name. Every draft is rejected."""
+        email, first = f"test+{self.n}fu@example.invalid", "Priya"
+        code, j = self.api("POST", "/contacts/", body={"locationId": self.loc, "firstName": f"{TAG} {first}", "email": email, "tags": [TAG, "needs-follow-up"]})
+        cid = ((j or {}).get("contact") or {}).get("id")
+        if code not in (200, 201) or not cid: return self.row("followups", "FAIL", f"couldn't create the qualifying {TAG} contact (HTTP {code})")
         before = {q["id"] for q in self.queue()}
         m = self.turn("Draft follow-ups for GHL contacts who enquired but haven't booked. Don't send anything.")
         new = [q for q in self.queue() if q["id"] not in before and (q.get("meta") or {}).get("crm_contact_id")]
+        mine = [q for q in new if (q.get("meta") or {}).get("crm_contact_id") == cid]
         bad = [q["recipient"] for q in new if TAG not in str(q.get("recipient")) and "example.invalid" not in str(q.get("recipient"))]
+        greet = bool(mine) and str(mine[0].get("body") or "").startswith(f"Hi {first},")
+        text = str(m.get("text") or "")
+        from operator_ai import crm_followups as CF   # every skip reason the sweep can give, in the words the owner sees
+        plain = sorted(set(CF.REASONS.values()) | {"closed"}, key=len, reverse=True)
+        skipped = re.search(r"Skipped: (.*?)\. Each draft", text)
+        reasons = not skipped or all(any(part.strip().endswith(": " + w) for w in plain) for part in skipped.group(1).split("; "))
         self.decide_all()      # every draft is person-reaching: rejected, never approved
-        self.row("followups", "PASS" if (not bad and "GoHighLevel" in str(m.get("text"))) else "FAIL",
-                 f"{len(new)} draft(s), all for MBANG-TEST / example.invalid contacts={not bad}; non-test recipients drafted: {len(bad)}; all rejected, nothing sent")
+        ok = len(mine) == 1 and greet and not bad and "GoHighLevel" in text and reasons
+        self.row("followups", "PASS" if ok else "FAIL",
+                 f"contact {cid} ({TAG} {first}, {email}); drafts for it: {len(mine)} (want 1), greets 'Hi {first},'={greet}; {len(new)} draft(s) in all, "
+                 f"non-test recipients: {len(bad)}; skip reasons in plain words={reasons}; all rejected, nothing sent")
 
     def step_fields(self):
         from operator_ai import db, goal_adapters as GA, goal_engine as GE

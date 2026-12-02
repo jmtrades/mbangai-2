@@ -293,11 +293,12 @@ class Session:
             raise
         try:
             from playwright.sync_api import sync_playwright
+            from . import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
             self._pw = sync_playwright().start()
-            self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True,
+            self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True, proxy=pin_proxy.playwright_proxy(),
                                                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
                                                      "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256",
-                                                     f"--opai-session={self.context_id}"])
+                                                     *pin_proxy.hardening_args(), f"--opai-session={self.context_id}"])
             # Hard watchdog: Playwright's evaluate()/screenshot() have no timeout, so a hung renderer could hold a browser slot forever
             # and block every member's research. At deadline + 60s this session's own Chrome (tagged above) is killed; the pending call
             # then raises, __exit__ runs and the slot is freed.

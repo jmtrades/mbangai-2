@@ -41,7 +41,8 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
             if isinstance(out, dict):
                 prof = (_mc.profile(student) if student else {}) or {}
                 sa = _sgc.story_request_answer(question, prof, _sgc.MEMBER_TEXT.get())
-                if sa: out["answer"] = sa
+                if sa:
+                    out["answer"] = sa = _cite_template(sa, out)
                 elif _t.is_client() or student:   # A2: one claim/story/hygiene pass on whatever path produced the answer
                     _og.guard_answer(out, _fb.member_profile(student) if student else None, _sgc.MEMBER_TEXT.get())
                 if sa or out.get("claims_removed"):
@@ -51,6 +52,19 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
         return out
     finally:
         _STUDENT.reset(_tok)
+
+
+def _cite_template(text, out):
+    """P-4 (round on 0811935b): the no-testimonial template replaced the answer but kept its citations, so 1 answer in 20 carried 5
+    sources and no inline [S#]. Each sentence a cited passage supports gets that passage's marker (mark_claims: word overlap, never
+    invented). If none does, the template isn't drawn from those passages, so it carries no citations rather than ones it didn't use."""
+    cites = [c for c in (out.get("citations") or []) if isinstance(c, dict) and c.get("ref")]
+    if not cites or re.search(r"\[S\d+\]", text): return text
+    try: marked = mark_claims(text, cites)
+    except Exception: marked = text
+    if re.search(r"\[S\d+\]", marked): return marked
+    out["citations"] = []
+    return text
 
 
 def _run_student(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):

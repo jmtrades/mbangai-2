@@ -36,6 +36,9 @@ def fast_plan(text, tid, user):
         if not _AS.parse(t): return af
     if CONTENT_Q.search(t) and not agent.URL.search(t) and len(t) <= 300:   # "what should I post on Instagram this week?" is advice, not a publish or a lead search
         return {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": t}]}, "fast"
+    from . import agent_integrations as _ai   # K-8: a named integration with a card ("my Notion", "Square payment link") is that area's
+    ai = _ai.fast(t, tid, user)
+    if ai: return ai
     from . import agent_exec
     if agent_exec.area_from_text(t) not in (None, "social_meta"):     # "pause the google losers" is Google's, not Meta's
         ex = agent_exec.fast(t, tid, user)
@@ -216,7 +219,11 @@ def t_numbers_summary(turn, sid, c, user):
     if kp: lines.append(f"Scaling plan week {n['week']} of 12: {kp['focus'].lower()}. " + (f"You logged {kp['actual']:g} against a target of {kp['target']:g}." if kp.get("actual") is not None else "This week's actual isn't logged yet; add it on the plan card."))
     else: lines.append("No scaling plan yet, so there's no weekly target to track. Say \"build my 90-day scaling plan\" and this summary starts tracking it.")
     if n["pending"]: lines.append(f"{n['pending']} draft{'s are' if n['pending'] != 1 else ' is'} waiting in your approval queue. Nothing goes out until you approve it.")
-    turn.say(" ".join(lines))
+    try:   # K-8: one line per connected integration (payments, list size, deals), read only
+        from . import agent_integrations as _ai
+        tools = [x["line"] for x in _ai.weekly_lines(user)]
+    except Exception: tools = []
+    turn.say(" ".join(lines) + ("\n\nYour connected tools:\n" + "\n".join(f"- {x}" for x in tools) if tools else ""))
     turn.emit({"t": "card", "kind": "numbers", "tiles": tiles, "constraint": n["constraint"], "demo": n["demo"], "excluded": n["excluded"]})
     turn.emit({"t": "suggest", "items": (["Show my 90-day scaling plan"] if kp else ["Build my 90-day scaling plan"]) + ["Every Monday send me my numbers summary"]})
     return {"tool": "numbers_summary", "final": True}

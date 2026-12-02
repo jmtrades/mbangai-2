@@ -203,6 +203,8 @@ class GHLStandin:
             if lo and hi: rows = [a for a in rows if lo <= dt.datetime.fromisoformat(a["startTime"]).timestamp() * 1000 <= hi]
         except ValueError: pass
         return 200, {"events": rows}
+    def get_appointment(self, q, b, aid):   # P-3: read back BY the id the booking returned (live: GET /calendars/events/appointments/{eventId})
+        return (200, {"appointment": self.appts[aid]}) if aid in self.appts else self._not_found(aid)
     def post_appointment(self, q, b):
         if b.get("calendarId") not in {c["id"] for c in self.calendars}: return 400, {"statusCode": 400, "message": "Calendar not found"}
         if b.get("contactId") not in self.contacts: return self._not_found(b.get("contactId"))
@@ -238,7 +240,7 @@ class GHLStandin:
         (r"/contacts/([^/]+)/workflow/([^/]+)", post_workflow), (r"/contacts/([^/]+)/appointments", get_contact_appts),
         (r"/opportunities/pipelines", get_pipelines), (r"/opportunities/search", get_opps), (r"/opportunities/?", post_opp), (r"/opportunities/([^/]+)", put_opp),
         (r"/calendars/?", get_calendars), (r"/calendars/([^/]+)/free-slots", get_free_slots), (r"/calendars/events", get_events),
-        (r"/calendars/events/appointments", post_appointment),
+        (r"/calendars/events/appointments", post_appointment), (r"/calendars/events/appointments/([^/]+)", get_appointment),
         (r"/workflows/?", get_workflows), (r"/conversations/messages", post_message), (r"/conversations/search", get_conv_search),
         (r"/conversations/([^/]+)/messages", get_conv_messages),
     ]

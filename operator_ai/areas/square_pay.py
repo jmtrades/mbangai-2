@@ -114,7 +114,16 @@ def run_refund(h, p, ctx):
     return {"refund_id": r.get("id"), "status": r.get("status")}
 
 
+def run_payments(h, p, ctx):
+    """K-8 weekly report: completed payments since p['since'] (RFC 3339), read only. Amounts in the smallest unit -> major units."""
+    j = h.req("GET", f"{api()}/v2/payments", headers=_H(ctx), params={"begin_time": str(p.get("since") or ""), "limit": 100, "sort_order": "DESC"}) or {}
+    rows = [{"amount": round(int((x.get("amount_money") or {}).get("amount") or 0) / 100, 2), "currency": (x.get("amount_money") or {}).get("currency") or "",
+             "status": x.get("status"), "when": x.get("created_at")} for x in j.get("payments") or []]
+    return {"payments": rows}
+
+
 def practice(method, url, body):
+    if url.endswith("/v2/payments"): return {"payments": []}   # the simulator never invents takings
     if url.endswith("/payment-links"): return {"payment_link": {"id": "PRACTICELINK", "url": "https://sandbox.square.link/u/PRACTICE", "order_id": "PRACTICEORDER"}}
     if url.endswith("/customers"): return {"customer": {"id": "PRACTICECUST01"}}
     if url.endswith("/orders"): return {"order": {"id": "PRACTICEORDER01"}}
@@ -133,6 +142,7 @@ hub.area("square_pay", "Square", "square_pay", {
     "create_payment_link": {"gate": "write", "run": run_link, "describe": lambda p: f"Create a Square payment link for {p.get('currency') or 'USD'} {p.get('amount')} (nothing is charged until someone pays)"},
     "create_customer": {"gate": "write", "run": run_customer, "describe": lambda p: f"Add {p.get('email')} as a Square customer"},
     "create_invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Square invoice for {p.get('currency') or 'USD'} {p.get('amount')} to customer {p.get('customer_id')}, due {p.get('due_date')}"},
+    "payments": {"gate": None, "run": run_payments, "describe": lambda p: "Read your Square payments this week (read only)"},
     "refund_payment": {"gate": "spend", "run": run_refund, "money": _amt, "describe": lambda p: f"Refund {p.get('currency') or 'USD'} {p.get('amount')} on Square payment {p.get('payment_id')}"},
 }, practice, spend=True, live_note="Sandbox until the owner switches Square to live. Refunds wait for your approval at the exact amount.", test=_t,
    live_needs_test=True)   # N-5: live only after a test passed against Square itself

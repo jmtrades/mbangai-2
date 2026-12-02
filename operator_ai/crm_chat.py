@@ -140,7 +140,8 @@ def t_book(turn, p, text, user):
     m = re.search(r"\b(discovery|strategy|sales|onboarding|intro|demo|consultation)\b", text, re.I)
     title = (m.group(1).title() + (" call" if m.group(1).lower() not in ("demo", "consultation") else "")) if m else "Call"
     name = p.display(c)
-    payload = {"calendar_id": cal["id"], "contact_id": c["id"], "start": BN.iso(slot["start"]), "title": f"{title} with {name}"}
+    named = re.search(r"\b(?:titled|called|named)\s+[\"'“‘]([^\"'”’]{2,80})[\"'”’]", text, re.I)   # P-3: an explicit title is used as given
+    payload = {"calendar_id": cal["id"], "contact_id": c["id"], "start": BN.iso(slot["start"]), "title": named.group(1).strip() if named else f"{title} with {name}"}
     a = hub.propose("ghl_full", "book", payload, user, turn.tid)
     try:
         from . import agent_exec as X
