@@ -187,3 +187,9 @@ def test_b02_boot_line_names_the_index_and_memory(cold, capsys):
     assert line.startswith("INFO index ready: kind=previous_pack sig=newsig000001 served_sig=oldsig000001 chunks=25")
     assert "rss_mb=" in line and "peak_rss_mb=" in line and "separate process" in line
     assert line in capsys.readouterr().out
+
+
+def test_b02_peak_rss_is_a_real_number_on_this_platform():
+    """The boot line and kb_pack log print peak memory; 0.0 or None there would hide the number B-02 is judged on."""
+    v = kbstore.peak_rss_mb()
+    assert isinstance(v, float) and v > 1.0, v
