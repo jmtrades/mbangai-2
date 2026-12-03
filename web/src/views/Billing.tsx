@@ -113,7 +113,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       {d.upgrade_hint && <Card><p className="text-[13.5px]">{d.upgrade_hint.label} would have saved you {cur("usd", d.upgrade_hint.saved_usd)} this month, based on your top-ups.</p></Card>}
 
       <Card>
-        <CardHeader title="Plans" />
+        <CardHeader title="Plans" actions={!d.membership ? <div className="flex items-center gap-2 text-[13px]">
+          <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
+          <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div> : undefined} />
         {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
         {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Card checkout is not open yet — you'll be able to join from here. Your free credits keep working, and nothing is charged until then.</p>}
         {d.membership ? (
