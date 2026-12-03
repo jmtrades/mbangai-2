@@ -2433,7 +2433,9 @@ def evaluation_view(user, gid):
         src = plan.get("success_criteria") or [{"id": f"intake_{i}", "text": str(t)} for i, t in enumerate((v.get("intake") or {}).get("success_criteria") or [], 1)]
         why = f"not evaluated yet: the goal is {str(v['status']).replace('_', ' ')}" + (f" ({v.get('why')})" if v.get("why") else "")
         crit = [{"id": c.get("id"), "text": c.get("text"), "met": False, "reason": why, "evidence": why} for c in src if isinstance(c, dict)]
-        if crit and not ev: out = {**out, "evaluation": {"status": "not_evaluated", "provisional": True, "criteria": crit, "plan_version": v.get("version")}}
+        # an ended goal (cancelled, expired ...) keeps its real evaluation (none): the criteria are still read back at the top level
+        # (B-06c), but no provisional evaluation is made up for it (audit 596 item 19: "once nothing is waiting, the real one")
+        if crit and not ev and v["status"] not in FINAL: out = {**out, "evaluation": {"status": "not_evaluated", "provisional": True, "criteria": crit, "plan_version": v.get("version")}}
     return {**out, "criteria": crit}
 
 def list_goals(user):
