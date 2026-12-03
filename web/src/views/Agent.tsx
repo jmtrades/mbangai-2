@@ -239,6 +239,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     } catch (e) {
       const oc = outOfCreditsBody(e);
       if (oc) { setOutCr(oc); setNote(null); return; }   // F-002: the out-of-credits card replaces the answer; the message stays in the box
+      if (e instanceof ApiError && e.status === 409 && e.body && (e.body as { code?: string }).code === "confirm_cost") {   // live-fixes-3: the live-web cost dialog was cancelled or the credits don't cover it
+        setNote((e.body as { short_text?: string }).short_text || "Not sent, and nothing was used. Your message is still in the box."); return;
+      }
       setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message
         : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "The app was restarting, so that didn't go through. Your message is still in the box; send it again in a few seconds."
         : "That didn't go through. Your message is still in the box; try again.");
@@ -288,7 +291,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   );
   const composerFor = (big?: boolean) => (
     <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 

@@ -150,3 +150,41 @@ def quote(text):
                 "label": f"Up to {wc:g} credits for this reply: it searches the live web. Never more. A question back to you is free."}
     return {"credits_max": cap, "free": False, "asks_first": False,
             "label": f"Up to {cap:g} credits for this reply, never more. A question back to you is free."}
+
+
+# live-fixes-3 (#2): the live check showed "Each reply costs up to 30 credits" and a web question then took 89 (the member's whole
+# balance): the 160 web-turn quote was only used inside the turn. Now a message that will search the live web is confirmed BEFORE it is
+# sent (409 confirm_cost, the CostPreview dialog the app already uses for 100+ credit actions): up to N credits, balance, balance after.
+# A balance below the quote is refused at that dialog (nothing runs, nothing is charged), never drained to 0. A web turn that was not
+# confirmed for the full quote (any other caller of agent.post) is charged at the plain chat cap, so a charge is never above what was shown.
+WEB_SHORT = ("This answer searches the live web, which can use up to {q:,.0f} credits, and you have {b:,.0f}. Nothing was sent or charged. "
+             "Top up first, or ask without needing live web results (a normal reply uses up to {c:,.0f}).")
+
+
+def confirm_web(text):
+    """Called by the send routes before anything is saved. Raises cost_confirm.ConfirmCost for a live-web message in a charged workspace
+    unless the request already carries X-Confirm-Credits >= the quote. Returns the quote (or None when no confirmation is needed)."""
+    from . import cost_confirm, credits
+    try:
+        if not (credits._charged() and credits._v2()): return None
+        q = quote(text)
+    except Exception:
+        return None
+    if not q.get("web"): return None
+    n = float(q.get("credits_max") or 0)
+    if n < cost_confirm.THRESHOLD: return None
+    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)
+    except Exception: bal = 0.0
+    ok = cost_confirm._CONFIRMED.get()
+    if bal + 1e-9 < n:
+        raise cost_confirm.ConfirmCost("web_research", n, bal, "This answer searches the live web for current information.", upto=False, short_text=WEB_SHORT.format(q=n, b=bal, c=_cap()))
+    if ok is not None and ok >= n - 1e-9: return q
+    raise cost_confirm.ConfirmCost("web_research", n, bal, "This answer searches the live web for current information, so it can use more than a normal reply. "
+                                   "You only pay for what it really uses, never more than this.", upto=True)
+
+
+def turn_budget_for(q, confirmed, charged=True):
+    """The most this turn may charge: the quote, except a live-web quote that wasn't confirmed for its full amount (plain chat cap)."""
+    n = float((q or {}).get("credits_max") or 0)
+    if charged and (q or {}).get("web") and not (confirmed is not None and float(confirmed) >= n - 1e-9): return min(n, _cap())
+    return n

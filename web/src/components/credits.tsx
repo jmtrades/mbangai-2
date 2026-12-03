@@ -61,7 +61,7 @@ export function CostLines({ items, className }: { items: { key: string; label: s
 
 /** Billing v2 B12: cost preview before an action of 100 credits or more. From 1,000 credits the member ticks "I understand" first
  *  (never pre-ticked). Under 100 credits nothing is shown and onConfirm runs straight away. */
-export function CostPreview({ cost, what, balance, balanceAfter, upto, paidOpen, onConfirm, onCancel }: { cost: number; what: string; balance?: number; balanceAfter?: number; upto?: boolean; paidOpen?: boolean; onConfirm: () => void; onCancel: () => void }) {
+export function CostPreview({ cost, what, balance, balanceAfter, upto, paidOpen, shortText, onConfirm, onCancel }: { cost: number; what: string; balance?: number; balanceAfter?: number; upto?: boolean; paidOpen?: boolean; shortText?: string; onConfirm: () => void; onCancel: () => void }) {
   const tier = confirmTier(cost);
   const [ticked, setTicked] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
@@ -82,7 +82,7 @@ export function CostPreview({ cost, what, balance, balanceAfter, upto, paidOpen,
         {balance !== undefined && (balanceAfter ?? balance - cost) >= 0 && (
           <p className="mt-2 text-[13px] text-muted-foreground">Included in your credits.</p>)}
         {balance !== undefined && (balanceAfter ?? balance - cost) < 0 && (
-          <p className="mt-2 text-[13px] text-warn">{upto ? "It runs until your credits run out, then pauses. Nothing found so far is lost."
+          <p className="mt-2 text-[13px] text-warn">{shortText ? shortText : upto ? "It runs until your credits run out, then pauses. Nothing found so far is lost."
             : paidOpen ? `You need ${fmt(-(balanceAfter ?? balance - cost))} more credits for this. Top up first, or pick a smaller build.`
             : "Your credits don't cover this yet. Builds this size need a paid plan, and paid plans open soon. Nothing has been charged."}</p>)}
         {tier === "understand" && (
@@ -107,6 +107,6 @@ export function CostConfirmHost() {
   }, []);
   if (!q) return null;
   const close = (ok: boolean) => { q.done(ok); setQ(null); };
-  return <CostPreview cost={q.quote.credits} what={q.quote.what} balance={q.quote.balance} balanceAfter={q.quote.balance_after} upto={q.quote.upto} paidOpen={q.quote.paid_open}
+  return <CostPreview cost={q.quote.credits} what={q.quote.what} balance={q.quote.balance} balanceAfter={q.quote.balance_after} upto={q.quote.upto} paidOpen={q.quote.paid_open} shortText={q.quote.short_text}
     onConfirm={() => close(true)} onCancel={() => close(false)} />;
 }

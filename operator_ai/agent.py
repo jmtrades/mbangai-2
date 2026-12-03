@@ -3650,6 +3650,9 @@ def post(tid, user, text, attachments=None, regen=False):
     if not atts and not regen: _single_flight_mark(user, tid, text, mid)
     full = run_text + _att_text({"attachments": atts}) if atts else run_text
     turn = Turn(tid, mid, user); turn.user_text = full; turn.raw_text = run_text
+    try:   # live-fixes-3 (#2): what the member confirmed in the cost dialog for this send (X-Confirm-Credits), if anything
+        from . import cost_confirm as _ccf; turn.confirmed_credits = _ccf._CONFIRMED.get()
+    except Exception: turn.confirmed_credits = None
     if _hit: turn.assistant_test = helper
     if typed != text:   # S2: only when the filter changed something
         try: turn.typed_text = agent_assistants.resolve(user["username"], tid, typed)[1] + full[len(run_text):]
@@ -3775,7 +3778,9 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
             try:   # P0-02 / AG-33: the quote shown for this message is the most the WHOLE turn can start (chat, renders, browser minutes)
                 from . import chat_quote as _cq
                 _q = _cq.quote(text)
-                if not _q.get("asks_first") and float(_q.get("credits_max") or 0) > 0: usage.turn_budget(_q["credits_max"])
+                if not _q.get("asks_first") and float(_q.get("credits_max") or 0) > 0:
+                    from . import credits as _crb   # live-fixes-3 (#2): an unconfirmed live-web turn is charged at the plain chat cap
+                    usage.turn_budget(_cq.turn_budget_for(_q, getattr(turn, "confirmed_credits", None), _crb._charged() and _crb._v2()))
             except Exception: pass
             if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
                 with llm.demo_pass(60.0): out = run_turn(tid, mid, user, text)

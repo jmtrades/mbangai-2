@@ -102,7 +102,7 @@ export function idemKeyFor(url: string, payload: string, windowMs = 5000): strin
 }
 /** Phase 2: an action of 100+ credits answers 409 {code:"confirm_cost"} until the member confirms. The app registers one handler
  *  (CostConfirmHost shows the CostPreview dialog); api() resends the same request with X-Confirm-Credits only when it says yes. */
-export interface CostQuote { code: "confirm_cost"; detail: string; action: string; credits: number; balance: number; balance_after: number; short: boolean; upto: boolean; what: string; covered?: boolean; paid_open?: boolean }
+export interface CostQuote { code: "confirm_cost"; detail: string; action: string; credits: number; balance: number; balance_after: number; short: boolean; upto: boolean; what: string; covered?: boolean; paid_open?: boolean; short_text?: string }
 let confirmHandler: ((q: CostQuote) => Promise<boolean>) | null = null;
 export const costConfirm = {
   set(f: ((q: CostQuote) => Promise<boolean>) | null) { confirmHandler = f; },

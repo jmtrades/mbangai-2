@@ -364,6 +364,10 @@ def _rules(plan):
     try:
         from . import usage; out["answer_max"] = usage.answer_cap()
         out["chat_max"] = usage.chat_cap()   # C-02: the one chat number (the composer quote and the cap _settle_one applies)
+        try:   # live-fixes-3 (#2): the live-web reply cap, shown in the composer next to chat_max (only while live web is on)
+            from . import grok_web as _gw
+            out["web_max"] = usage.web_cap() if _gw.enabled() else None
+        except Exception: out["web_max"] = None
     except Exception: pass
     try:
         if _v2(): pct = 0 if plan == "free" else int(_rollover_pct(plan) or 0)

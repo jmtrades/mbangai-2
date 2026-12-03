@@ -39,6 +39,8 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if has:
         from . import credits as _crq, control_intent as _ci
         if not (_ci.is_control(text if isinstance(text, str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(text if isinstance(text, str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0, no empty chat left; A-01: pause/stop/resume are free
+        if isinstance(text, str) and not atts:   # live-fixes-3 (#2): a live-web question is confirmed (or refused when short) before any chat exists
+            from . import chat_quote as _cqw; _cqw.confirm_web(text)
     tid, regen = None, False
     if cid and has:   # hardening3: a retried send (worker restarted mid-request) returns the first one, never a second chat
         if agent.cid_conflict(u, cid, text): raise HTTPException(409, agent.CID_CONFLICT)
@@ -91,6 +93,8 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
     atts = p.get("attachments") if isinstance(p.get("attachments"), list) else []
     from . import credits as _crq, control_intent as _ci
     if not (_ci.is_control(p.get("text") if isinstance(p.get("text"), str) else "") or __import__("operator_ai.identity_q", fromlist=["x"]).is_free_text(p.get("text") if isinstance(p.get("text"), str) else "")): _crq.require("chat_quick")   # F-002: 402 at 0; A-01: controls are free
+    if isinstance(p.get("text"), str) and not atts:   # live-fixes-3 (#2): confirmed before the message is saved or the client id claimed
+        from . import chat_quote as _cqw; _cqw.confirm_web(p["text"])
     if "for_client" in p:   # P9 #15: the "For: me / <client>" picker (None or "" = me)
         try: agent.set_for(tid, u, p.get("for_client"))
         except ValueError as e: raise HTTPException(400, str(e))

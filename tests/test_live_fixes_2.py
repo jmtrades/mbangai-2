@@ -121,6 +121,7 @@ def test_openai_news_prompt_title_links_and_sources_are_untouched(member, monkey
     monkeypatch.setattr(grok_web, "ask", _fake_live)
     monkeypatch.setattr(agent_web.bs, "run_in_thread", lambda fn, *a, **k: fn(*a, **k))
     q = "What's the latest news about OpenAI? Include links."
+    c.headers["X-Confirm-Credits"] = "160"   # live-fixes-3: a live-web question is confirmed in the cost dialog first (the app resends with this header)
     tid, m = turn(c, q)
     raw = json.dumps(m, ensure_ascii=False)
     assert WJ not in raw and "\\u2060" not in json.dumps(m), "no zero-width characters anywhere"

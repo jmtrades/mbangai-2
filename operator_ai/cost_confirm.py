@@ -15,8 +15,9 @@ _CONFIRMED = contextvars.ContextVar("confirm_credits", default=None)
 
 
 class ConfirmCost(Exception):
-    def __init__(self, action, credits, balance, what="", upto=False):
+    def __init__(self, action, credits, balance, what="", upto=False, short_text=""):
         self.action, self.credits, self.balance, self.what, self.upto = action, float(credits), float(balance), what, upto
+        self.short_text = short_text   # live-fixes-3: the plain "not enough credits" line the dialog shows instead of the build wording
         super().__init__(f"This uses {'up to ' if upto else 'about '}{credits:,.0f} credits. Confirm to go ahead.")
 
     def body(self):
@@ -27,7 +28,8 @@ class ConfirmCost(Exception):
         except Exception: paid = False
         # F-148: covered / paid_open say plainly whether the credits cover it and whether a top-up is possible yet
         return {"code": "confirm_cost", "covered": after >= 0, "paid_open": paid, "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
-                "balance_after": after, "short": after < 0, "upto": self.upto, "what": self.what, "header": "X-Confirm-Credits"}
+                "balance_after": after, "short": after < 0, "upto": self.upto, "what": self.what, "header": "X-Confirm-Credits",
+                **({"short_text": self.short_text} if self.short_text else {})}
 
 
 def set_header(value):
