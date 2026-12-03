@@ -31,3 +31,18 @@ def test_web_ui_has_no_crm_provider_name():
     hits = [str(p.relative_to(ROOT)) for p in (ROOT / "web" / "src").rglob("*.tsx")
             if re.search(r"Go ?High ?Level|\bHighLevel\b", p.read_text(encoding="utf-8"))]
     assert hits == []
+
+
+def test_short_name_ghl_never_reaches_a_member():
+    """Final 3 Dec 1.5.2: the pipeline heading said "Sales pipeline (local, GHL not connected)"; the backstop missed the short name."""
+    for s in ("Sales pipeline (local, GHL not connected)", "switch on live GHL in Settings", "nothing changes in GHL until you approve it"):
+        out = member_surface.text(s)
+        assert "GHL" not in out and "CRM" in out, out
+    assert member_surface.text("/api/crm/ghl") == "/api/crm/ghl"   # lower-case ids and paths are not copy
+
+
+def test_crm_sources_say_your_crm():
+    for f in ("adapters/ghl.py", "agent_ops.py"):
+        src = (ROOT / "operator_ai" / f).read_text(encoding="utf-8")
+        for bad in ("GHL not connected", "GoHighLevel isn't connected", "your real GoHighLevel", "live GHL in Settings", "LIVE GoHighLevel:"):
+            assert bad not in src, (f, bad)

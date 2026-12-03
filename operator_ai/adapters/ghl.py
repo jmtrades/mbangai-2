@@ -141,8 +141,8 @@ class MockGHL:
             db.x("INSERT OR IGNORE INTO ghl_opps VALUES(?,?,?,?,?,?,?,?)", (f"demo_op_{i+1:03d}", cid, PIPE["id"], f"stg_{stage}", f"{f} {l} (DEMO)", 0, "open", now - i * 3600))
     def verify(self):
         if self.real:
-            return {"ok": False, "mode": "local", "location": None, "label": "GoHighLevel isn't connected: this is your own local pipeline inside this app (no sample contacts)",
-                    "gates": gates()["reasons"], "fix": "Add the GHL Private Integration token + location id in Connections, then turn on live GHL."}
+            return {"ok": False, "mode": "local", "location": None, "label": "No CRM connected: this is your own local pipeline inside this app (no sample contacts)",
+                    "gates": gates()["reasons"], "fix": "Connect your CRM in Connections, then switch on live CRM writes."}
         return {"ok": True, "mode": "mock", "location": "DEMO location (fictional)", "label": "DEMO data", "gates": gates()["reasons"]}
     def _real_only(self): return " AND coalesce(c.demo,0)=0" if self.real else ""
     def contacts(self, query="", limit=50):
@@ -155,7 +155,7 @@ class MockGHL:
         if not r: raise KeyError(cid)
         return {**self._ct(r), "notes": db.q("SELECT body, created FROM ghl_notes WHERE contact_id=? ORDER BY id DESC", (cid,))}
     LOCAL_PIPE_ID = "pipe_local_sales"   # the real owner's own local pipeline: never presented with a demo id
-    def pipelines(self): return [{**PIPE, "id": self.LOCAL_PIPE_ID, "name": "Sales pipeline (local, GHL not connected)"} if self.real else PIPE]
+    def pipelines(self): return [{**PIPE, "id": self.LOCAL_PIPE_ID, "name": "Sales pipeline (in this app, no CRM connected)"} if self.real else PIPE]
     def opportunities(self, pipeline_id=None):
         rows = db.q("SELECT o.*, c.first, c.last FROM ghl_opps o LEFT JOIN ghl_contacts c ON c.id=o.contact_id WHERE o.pipeline_id=?"
                     + (" AND c.id IS NOT NULL AND coalesce(c.demo,0)=0" if self.real else "") + " ORDER BY o.updated DESC",
@@ -191,11 +191,11 @@ class MockGHL:
         from ..live import gcal
         aid = ("local_ap_" if self.real else "demo_ap_") + secrets.token_hex(4)
         status = self.BOOK_STATUS[bool(self.real)]
-        gcal.LocalCalendar().create_event(aid, title, "Recorded on the in-app calendar via the GHL adapter (GoHighLevel not connected): not a confirmed booking",
+        gcal.LocalCalendar().create_event(aid, title, "Recorded on the in-app calendar (no CRM connected): not a confirmed booking",
                                           gcal._parse(start), gcal._parse(end), "Europe/London", contact_id or "")
         db.x("INSERT INTO ghl_appts VALUES(?,?,?,?,?,?,?,?)", (aid, calendar_id, contact_id, start, end, title, status, time.time()))
         return {"id": aid, "status": status, "mode": "mock" if not self.real else "local", "invite_sent": False, "confirmed": False,
-                "note": ("Recorded on your in-app calendar only. GoHighLevel isn't connected, so nobody was invited and the call is not confirmed."
+                "note": ("Recorded on your in-app calendar only. No CRM is connected, so nobody was invited and the call is not confirmed."
                          if self.real else "DEMO simulation: fictional data, nothing booked.")}
     def appointments(self): return db.q("SELECT * FROM ghl_appts ORDER BY start")
 

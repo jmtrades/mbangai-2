@@ -127,22 +127,22 @@ def t_crm(turn, sid, c, user):
     turn.step(sid, label=f"Writing {p['name']} into your pipeline", status="running")
     r = crm_write(user, p["name"], p["stage"], p["note"], p["when"], p["email"], p["phone"])
     if r["queued"]:
-        turn.step(sid, label="Proposed to your real GoHighLevel: waiting for approval", status="done")
-        turn.emit({"t": "card", "kind": "crm", **r, "label": "LIVE GoHighLevel: nothing is written until you approve it in the queue."})
-        turn.say(f"{p['name']} is ready to go into your real GoHighLevel as **{r['stage']}**. It's in your approval queue; nothing changes in GHL until you approve it.")
+        turn.step(sid, label="Proposed to your CRM: waiting for approval", status="done")
+        turn.emit({"t": "card", "kind": "crm", **r, "label": "Your live CRM: nothing is written until you approve it in the queue."})
+        turn.say(f"{p['name']} is ready to go into your CRM as **{r['stage']}**. It's in your approval queue; nothing changes in your CRM until you approve it.")
         return {"tool": "crm", "final": True}
     local = r["mode"] == "local"
     where = "your local pipeline in this app" if local else "the DEMO pipeline"
     turn.step(sid, label=f"{p['name']}: {r['stage']}" + (f", call {r['when']}" if r.get("when") else ""), status="done",
-              detail="Local pipeline inside the app (GHL not connected)" if local else "DEMO pipeline inside the app")
-    turn.emit({"t": "card", "kind": "crm", **r, "label": (f"Local pipeline inside {_brand()} (your real lead, stored here). GoHighLevel isn't connected, so nothing outside the app changed."
+              detail="Local pipeline inside the app (no CRM connected)" if local else "DEMO pipeline inside the app")
+    turn.emit({"t": "card", "kind": "crm", **r, "label": (f"Local pipeline inside {_brand()} (your real lead, stored here). No CRM is connected, so nothing outside the app changed."
                                                           if local else "DEMO pipeline (in-app practice CRM). Nothing outside the app changed."),
-               "switch_on": "To write to your real GoHighLevel: switch on live GHL in Settings and add your GHL token and location ID. Every live change then waits for your approval."})
+               "switch_on": "To write to your real CRM: connect it in Connections and switch on live CRM writes in Settings. Every live change then waits for your approval."})
     turn.say(f"Done. **{p['name']}** is {'updated' if r['existing'] else 'added'} in {where} as **{r['stage']}**"
              + (f", with a 30-minute strategy call on {r['when']} (UK time) on the {'local' if local else 'practice'} calendar" if r.get("when") else "")
              + (". I saved your note on the contact." if r.get("note") else ".")
-             + (" GoHighLevel isn't connected yet, so it's stored in the app only; nothing outside the app changed and no invite was sent." if local
-                else " This is the app's practice CRM. Your real GoHighLevel isn't connected, so nothing outside the app changed and no invite was sent."))
+             + (" No CRM is connected yet, so it's stored in the app only; nothing outside the app changed and no invite was sent." if local
+                else " This is the app's practice CRM. Your real CRM isn't connected, so nothing outside the app changed and no invite was sent."))
     turn.emit({"t": "suggest", "items": ["Show my pipeline", f"Write a confirmation message for {p['name'].split()[0]}", "Write the call prep for this lead"]})
     return {"tool": "crm", "final": True}
 
@@ -448,7 +448,7 @@ def t_plan_goal(turn, sid, c, user):
                          {"what": "Ads and the ad image", "state": "Ready to upload",
                           "needs": "Download them and upload to your own Ads Manager. I never log in to or spend on a real ad account.", "href": None}]
                 if plan["kind"] == "clients":
-                    items.append({"what": "Pipeline entries", "state": "In the DEMO pipeline", "needs": "To write to your real GoHighLevel: switch on live GHL in Settings and add your token; each change then waits for approval.", "href": "#/crm"})
+                    items.append({"what": "Pipeline entries", "state": "In the DEMO pipeline", "needs": "To write to your real CRM: connect it in Connections and switch on live CRM writes in Settings; each change then waits for approval.", "href": "#/crm"})
                 if any((r or {}).get("site_url") or (r or {}).get("site") for r in res.values() if isinstance(r, dict)):
                     items.append({"what": "Pages", "state": "Live in preview", "needs": "Point your own domain at them when you're happy with the copy.", "href": None})
                 turn.emit({"t": "card", "kind": "approvals", "items": items})

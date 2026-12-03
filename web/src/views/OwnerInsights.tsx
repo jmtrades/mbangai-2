@@ -4,7 +4,7 @@
    thread titles, counts and times only. A member's detail page opens at #/insights?m=<workspace id>. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Card, CardHeader, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
+import { Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
@@ -220,6 +220,8 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
     <label className="inline-flex items-center gap-2 text-[13px] text-muted-foreground" data-testid="insights-show-test">
       <input type="checkbox" checked={showTest} onChange={(e) => setShowTest(e.target.checked)} />
       Show test accounts{s.data ? ` (${s.data.test_total})` : ""}
+      {/* Real member records by default; once test/demo workspaces are mixed in, say so. */}
+      {showTest && <Demo title="Test and demo accounts are included in these numbers">Includes test accounts</Demo>}
     </label>
   );
   return (
