@@ -131,7 +131,10 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
     await asyncio.to_thread(_t, tid, u)   # DB read off the event loop
     _prog = agent.programme()   # resolved here, while the tenant is bound: programme members keep the MBang name, buyers never see it
     from . import attribution as _at
-    net = (lambda x: _at.text_net(agent.client_net(x, _prog))) if agent._member_facing(u) else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
+    _mf = agent._member_facing(u)
+    _nl = _at.no_lessons_event if _mf else (lambda e: e)
+    _nlt = _at.no_lessons_text if _mf else (lambda t: t)
+    net = (lambda x: _at.text_net(agent.client_net(x, _prog))) if _mf else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
     async def gen():
         # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
         # every 80ms (300 streams = ~3.7k wake-ups a second on the one loop). Deltas that land together go out in one write.
@@ -146,14 +149,19 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
                 if lv is None:   # finished before this server started (or restarted): replay the saved events once
                     m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
                     if m:
-                        for e in (m["meta"].get("events") or [])[i:]: yield f"data: {net(json.dumps(e, default=str))}\n\n"
-                        yield f"data: {net(json.dumps({'t': 'final_text', 'text': m['text']}))}\n\n"
+                        for e in (m["meta"].get("events") or [])[i:]:
+                            e = _nl(e)
+                            if e is not None: yield f"data: {net(json.dumps(e, default=str))}\n\n"
+                        yield f"data: {net(json.dumps({'t': 'final_text', 'text': _nlt(m['text'])}))}\n\n"
                     yield f"data: {json.dumps({'t': 'done'})}\n\n"; return
                 wake.clear()
                 evs = lv.events[i:]
                 if evs:
                     out = []
-                    for e in evs: out.append(f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n"); i += 1
+                    for e in evs:
+                        e = _nl(e)   # live-fixes-4: a member's stream never carries a lesson card, marker or provenance line (the card is dropped here too)
+                        if e is not None: out.append(f"data: {net(json.dumps({**e, 'i': i}, default=str))}\n\n")
+                        i += 1
                     yield "".join(out)
                 if lv.done and i >= len(lv.events): return
                 if await request.is_disconnected(): return

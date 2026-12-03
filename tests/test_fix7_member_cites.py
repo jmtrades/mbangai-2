@@ -34,10 +34,10 @@ def test_programme_member_answer_is_source_free_with_verified_citations_in_the_p
     calls = _member(monkeypatch, ANS)
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # R6 (real-model review of b789e869): verified markers stay inline by default; the unknown one goes
+    assert out and "[S" not in out   # live-fixes-4: a member never gets inline lesson markers (verified refs stay in the payload for the owner)
     monkeypatch.setattr(coach, "inline_refs", lambda q: False)
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S" not in out   # markers off (a buyer workspace, or the switch): the Package 03 source-free text, citations still in the payload
+    assert out and "[S" not in out and "From your playbook" not in out   # source-free text, citations still in the payload
     assert "anchor it against the cost of the problem staying unsolved" in out and "restate that cost before you name the price, then stop talking" in out
     assert "rewrite your price line" in out   # the sentence whose only ref (S7) was unknown keeps its content
     assert "PROGRAMME NOTES" in calls[0] and "[S1] (lesson: How To Raise The Value Of The Price)" in calls[0]
@@ -46,25 +46,32 @@ def test_programme_member_answer_is_source_free_with_verified_citations_in_the_p
         assert c["title"] and c["kind"] and not c.get("_path") and at.quote_in_source(str(c.get("quote") or "").rstrip("…"), n["text"])   # fix 13 Nov: the quote is a verbatim excerpt of the lesson, never the answer
     assert r.method_cites[1]["kind"] == "SOP"
 
-def test_programme_member_sees_refs_when_asking_for_the_source_or_when_forced(monkeypatch):
+def test_member_never_sees_refs_even_when_asking_for_the_source_or_when_forced(monkeypatch):
+    """live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): replaces the fix7 behaviour where asking
+    "which part of the training is that from?" (or OPERATOR_MEMBER_CITES=1) showed [S#] refs. The answer is the same; no pointer."""
     _member(monkeypatch, ANS)
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("Which part of the training does that come from?", r, [{"role": "student", "text": "How should I price my offer?"}])
-    assert out and "[S1]" in out and "[S2]" in out and "[S7]" not in out   # asked for the source: verified refs shown, unknown ref stripped
+    assert out and "[S" not in out and "anchor it against the cost of the problem" in out
     monkeypatch.setenv("OPERATOR_MEMBER_CITES", "1")
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S1]" in out and "[S2]" in out
+    assert out and "[S" not in out
+    assert not coach.visible_refs("Which part of the training does that come from?") and not coach.inline_refs("x")
 
-def test_buyer_workspace_stays_uncited(monkeypatch):
-    calls = _member(monkeypatch, ANS.replace(" [S1]", "").replace(" [S2]", "").replace(" [S7]", ""), programme=False)
+def test_non_programme_member_is_grounded_the_same_way_with_source_free_text(monkeypatch):
+    """live-fixes-4: the training is not behind the programme switch any more: a single-invite member gets the same numbered, verified
+    notes (provenance in the payload for the owner) and the same source-free text."""
+    calls = _member(monkeypatch, ANS, programme=False)
     r = NS(note=lambda *a, **k: None, tool=lambda name, args, fn, **k: fn(), llm_used=[])
     out = coach._best_practice("How should I price my offer?", r)
-    assert out and "[S" not in out and r.method_cites == []
-    assert "METHOD NOTES" in calls[0] and "PROGRAMME NOTES" not in calls[0]
+    assert out and "[S" not in out and "anchor it against the cost of the problem" in out
+    assert [c["ref"] for c in r.method_cites] == ["S1", "S2"]
+    assert "PROGRAMME NOTES" in calls[0]
 
-def test_buyer_answer_with_refs_is_refused(monkeypatch):
+def test_non_programme_answer_with_refs_is_accepted_and_source_free(monkeypatch):
     _member(monkeypatch, ANS, programme=False)
-    assert coach._best_practice("How should I price my offer?") is None   # [S#] in a buyer answer still breaks the rules
+    out = coach._best_practice("How should I price my offer?")
+    assert out and "[S" not in out   # was refused when a buyer workspace had no cite mode
 
 def test_switch_off(monkeypatch):
     monkeypatch.setenv("OPERATOR_MEMBER_CITES", "0")
@@ -100,6 +107,6 @@ def test_cite_mode_system_prompt_asks_for_refs(monkeypatch):
     coach._best_practice("How should I price my offer?", r)
     assert "no [S#] refs" not in sys_seen[0] and "CITE INTERNALLY (required)" in sys_seen[0]   # Package 03: refs are internal provenance, stripped from the member text
     sys_seen.clear(); _member(monkeypatch, ANS, programme=False)
-    monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS.replace(" [S1]", "").replace(" [S2]", "").replace(" [S7]", "")}, 0.01)))
+    monkeypatch.setattr(llm, "chat", lambda sys, user, **k: (sys_seen.append(sys) or ({"answer": ANS}, 0.01)))
     coach._best_practice("How should I price my offer?", r)
-    assert "no [S#] refs" in sys_seen[0] and "CITE INTERNALLY" not in sys_seen[0]
+    assert "no [S#] refs" not in sys_seen[0] and "CITE INTERNALLY (required)" in sys_seen[0]   # live-fixes-4: a non-programme member is grounded the same way

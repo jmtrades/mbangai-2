@@ -91,7 +91,7 @@ def grounding(text: str, k=2) -> list[dict]:
     try:
         from . import mbang_method as MM, member_method
         buyer = MM.audience() == "buyer"
-        show = not buyer and (not tenancy.is_client() or member_method.cites_on())   # programme members see lesson names; buyers never do
+        show = not buyer and not tenancy.is_client()   # live-fixes-4: members never see lesson names; the owner does (QA)
         out = []
         for fw in MM.match(text or "", None, k):
             cites = []

@@ -972,7 +972,7 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     if ns: md += ["## Next steps", ""] + [f"{i}. {_clean(x, ev)}" for i, x in enumerate(ns, 1)] + [""]
     body = "\n".join(md)
     used = [e for e in ev if f"{e['ref']}]" in body or f"{e['ref']}," in body]
-    if not used and ev and not (tenancy.is_client() and not tenancy.is_programme()):
+    if not used and ev and not tenancy.is_client():   # live-fixes-4: members get no citations at all
         # R4 (real-model review of b789e869): fulfilment and webinar documents were saved with 0 sources because the draft carried no [S#].
         # A line gets a ref only where a retrieved passage really states its words (tools.support_citations, deterministic, no AI);
         # a line no passage supports stays uncited. Buyer workspaces keep their source-free text.
@@ -981,7 +981,10 @@ def render(skill, d, ev, ai, allow_guarantee=False):
             got = [e for e in ev if f"{e['ref']}]" in marked or f"{e['ref']}," in marked]
             if got: body, used = marked, got
         except Exception: pass
-    if used:
+    if tenancy.is_client():   # live-fixes-4: a member's document never says which lessons it rests on: no [S#], no Sources section, no "No sources cited" note
+        from . import attribution as _atn
+        body = _atn.no_lessons_text(body)
+    elif used:
         body += "\n## Sources\n\n" + "\n".join(f"- [{e['ref']}] {e['title']} ({'SOP' if e.get('kind') == 'sop' else 'lesson' if e.get('kind') == 'transcript' else 'your programme library'})" for e in used) + "\n"
     else:
         body += "\n## Sources\n\n" + UNCITED + "\n"

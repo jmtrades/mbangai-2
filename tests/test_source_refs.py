@@ -155,7 +155,7 @@ def test_students_get_the_net_on_the_agent_stream():
     assert agent._member_facing({"role": "student"}) is True and agent._member_facing({"role": "owner"}) is False
 
 
-def test_a_student_reading_a_run_gets_a_rebuilt_citation_with_no_path():
+def test_a_student_reading_a_run_gets_no_lesson_citation_and_no_path():
     c = client("student")
     who = c.get("/api/me").json()
     username = who.get("username") or who.get("user", {}).get("username")
@@ -164,4 +164,4 @@ def test_a_student_reading_a_run_gets_a_rebuilt_citation_with_no_path():
     rid = db.q("SELECT MAX(id) id FROM runs WHERE title='member cite test'", one=True)["id"]
     r = c.get(f"/api/runs/{rid}")
     assert r.status_code == 200 and _absolute_paths(r.text) == []
-    assert "path" not in r.json()["output"]["evidence"][0] and "doc_id" not in r.json()["output"]["evidence"][0]
+    assert r.json()["output"]["evidence"] == []   # live-fixes-4: a member is never told which lesson/SOP advice comes from (the saved run keeps it for the owner)

@@ -75,16 +75,18 @@ def test_lessons_found_but_writer_failed_never_says_not_covered(ws, monkeypatch)
     monkeypatch.setattr(llm, "chat", boom)
     out = coach.run(Q, [], "priya")
     a = out["answer"]
-    assert coach.WRITER_FAILED in a and "_Related lessons: Prospecting" in a, a
+    assert coach.WRITER_FAILED in a and "Related lessons" not in a and "Prospecting" not in a, a   # live-fixes-4: found, but never named
     assert "doesn't cover" not in a and "screenshot" not in a.lower()
     assert not out["citations"] and out.get("cost_credits", 0) == 0   # nothing invented, nothing charged
 
-def test_one_provenance_line_under_a_cited_member_answer(ws, monkeypatch):
+def test_no_provenance_line_under_a_member_answer(ws, monkeypatch):
+    """live-fixes-4 (was: exactly one provenance line): a member is never told which lessons an answer rests on."""
     q, notes, ans = TOPICS["offer"]
     _wire(monkeypatch, notes, ans, True)
-    a = coach.run(q, [], "priya")["answer"]
-    assert len(re.findall(r"(?m)^_From your (?:playbook|programme)\b", a)) == 1, a
-    assert "From your programme: From your playbook" not in a
+    out = coach.run(q, [], "priya")
+    a = out["answer"]
+    assert not re.search(r"(?m)^_(?:From your (?:playbook|programme)|Related lessons)\b", a), a
+    assert out["citations"]   # the evidence is still there for the owner
 
 def test_really_uncovered_topic_keeps_the_honest_line(ws, monkeypatch):
     from tests.test_fixall_core_topics_cited import TIKTOK_ANS, TIKTOK_NOTES, TIKTOK_Q
@@ -126,20 +128,22 @@ def test_programme_retrieve_reads_the_licensed_training(monkeypatch):
     out, cached = agent_plus.retrieve(Q)
     assert out["covered"] and out.get("programme") and not cached
 
-def test_programme_retrieve_is_off_for_buyer_workspaces(monkeypatch):
+def test_programme_retrieve_is_open_for_every_member_workspace(monkeypatch):
+    """live-fixes-4: was off for a workspace without the programme switch; the training is not behind the switch any more."""
     _quick(monkeypatch, programme=False)
-    assert agent_plus.programme_retrieve(Q) is None
+    r = agent_plus.programme_retrieve(Q)
+    assert r is not None and r["covered"] and r["ev"]
 
-def test_quick_answer_gives_a_programme_member_a_cited_answer(monkeypatch):
+def test_quick_answer_gives_a_member_a_grounded_answer_with_no_lesson_line(monkeypatch):
     _quick(monkeypatch)
     monkeypatch.setattr(agent, "t_coach", lambda *a, **k: pytest.fail("quick answer fell back to the coach"))
     t = FakeTurn(Q, "The programme teaches that your first step is to pick one niche and one offer, then prospect those owners directly [S1]. "
                     "Book the calls yourself instead of waiting for inbound [S1].\n\nYour move today: list 20 owners in your niche.")
     out = agent_plus.t_quick_answer(t, "s1", {}, {"username": "member1"})
     assert out["answered"] and out["sources"] >= 1
-    assert "[S1]" in t.text and "programme teaches" not in t.text.lower() and "screenshot" not in t.text.lower()
-    assert "_From your playbook: Prospecting" in t.text
-    card = next(e for e in t.emitted if e.get("kind") == "sources")
+    assert "programme teaches" not in t.text.lower() and "screenshot" not in t.text.lower()
+    assert "From your playbook" not in t.text and "Prospecting" not in t.text   # live-fixes-4: no provenance line for a member
+    card = next(e for e in t.emitted if e.get("kind") == "sources")   # still emitted for the owner log; Turn._emit drops it for a member
     assert card["items"] and all(i["label"].startswith("From your playbook: ") for i in card["items"])
     assert "never quote" in t.system and "SOURCES:" in t.prompt
 

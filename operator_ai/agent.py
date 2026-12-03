@@ -293,12 +293,14 @@ class Turn:
     def _emit(self, ev, save=True):
         if getattr(self, "halt", False) and ev.get("t") not in ("done", "final_text", "stopped"): raise Stopped()
         if ev.get("t") == "card" and ev.get("kind") == "sources" and _member_facing(getattr(self, "user", None)):
-            from . import attribution as _at   # attribution-v1: one member shape; the true sources go to the owner-only log
-            raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]
+            from . import attribution as _at   # live-fixes-4: a member is never told which lesson advice comes from: no sources card at all;
+            raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
             _at.record("chat", f"{self.tid}:{self.mid}", raw, self.text)
-            ev = {**ev, "items": _at.member_items(raw, self.text), "covered": bool(ev.get("covered") in (True, "yes", "partial"))}
+            return {"at": time.time()}
         if _member_facing(getattr(self, "user", None)):   # master prompt I-4: no vendor names, env names or hf ids in a member's chat
-            from . import whitelabel as _wl
+            from . import whitelabel as _wl, attribution as _at
+            ev = _at.no_lessons_event(ev)   # live-fixes-4: no [S#] marker, provenance line or lesson card in what a member streams or saves
+            if ev is None: return {"at": time.time()}
             ev = _wl.obj(ev)
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
@@ -373,6 +375,8 @@ class Turn:
                 except Exception: pass
             try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
             except Exception: pass
+            if _member_facing(getattr(self, "user", None)):   # live-fixes-4: lesson pointers never reach a member's stream (after post, which verifies the markers)
+                from . import attribution as _at; t = _at.no_lessons_text(t)
             return t
         g = _mg.StreamGuard(clean, hold="soften", rescrub=_safe_all, constraints=Turn.constraints(self), facts=facts)
         self.__dict__.setdefault("_guards", []).append(g)
@@ -477,6 +481,8 @@ class Turn:
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         self.text = safe(self.text)   # whole-text re-check (the stream was already guarded segment by segment)
+        if _member_facing(getattr(self, "user", None)):   # live-fixes-4: ...and not in the saved reply either
+            from . import attribution as _at; self.text = _at.no_lessons_text(self.text)
         if status == "done":
             try:   # F-145: never say an asset is ready unless this turn really made one of that kind
                 from . import claims_ready as _cr
@@ -510,6 +516,8 @@ class Turn:
                 _cur = member_context.account_currency(_u["username"], getattr(self, "user_text", None))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
+        if _member_facing(getattr(self, "user", None)):
+            from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -882,7 +890,7 @@ def _can_do(owner):
             "2. Make the ad itself: an image or a 9:16 video. On Higgsfield when it has credits, in-house when it doesn't.\n"
             "3. Review your work: sales calls, ad copy, landing pages, PDFs. Straight feedback, no fluff.\n"
             "4. Find your bottleneck: give me the funnel numbers and I do the math.\n"
-            "5. Coach you from the lessons, with the source on every point.\n"
+            "5. Coach you through it, step by step, in the programme's method.\n"
             "Nothing gets sent. Outreach is drafted for your approval.\n\nYour move: tell me the one thing that's stuck right now.")
 
 CLAIM_REQ = re.compile(
@@ -1827,21 +1835,15 @@ def t_coach(turn, sid, c, user):
         for c, e in zip(cites, (out.get("citations") or [])[:8]):
             if _at._still_ok(e.get("still")): c["still"] = e["still"]
     except Exception: pass
-    _prog = _cl and _tn.is_programme()
-    _prog_cites = _prog and bool(cites) and all(c.get("method") == "MBang's programme" for c in cites)
-    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=((f"{len(cites)} programme lesson{'s' if len(cites) != 1 else ''}" if _prog_cites else f"{len(cites)} of your docs") if cites else "general guidance") if _cl else f"{len(cites)} sources")
-    if _cl and not cites and SOURCE_Q.search(q) and ans and _prog:   # fix7: programme member, no single lesson behind this answer: say so plainly, then point the way
-        ans += ("\n\n_Where this comes from:_ no single lesson spells this one out; I worked it out from the method applied to your numbers. "
-                "Ask me about a specific topic (pricing, webinars, ads, sales calls) and I'll point you to the exact lesson.")
-    elif _cl and not cites and SOURCE_Q.search(q) and ans:   # fix5: asked "which part of the training is that from?" -> say honestly where it comes from
-        ans += ("\n\n_Where this comes from:_ this is general guidance from the built-in method, not a passage from a document in your workspace, so there's no lesson to cite. "
-                "If you want answers tied to your own training, attach your notes or SOPs here and ask me about them.")
+    turn.step(sid, label=("Answered" if _cl else "Answered from the lessons"), status="done", run_id=rid, detail=None if _cl else f"{len(cites)} sources")   # live-fixes-4: a member's step never says how many lessons stood behind it
+    # live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): no "where this comes from" / "no lesson to cite" / "built-in method"
+    # note for a member, whatever they asked; the answer is still grounded in the training, the sources are logged for the owner only.
     offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
-    _stl = stills_card(out, cites)
+    _stl = stills_card(out, [] if _cl else cites)   # live-fixes-4: a member's sources card is never shown, so a still that rode on it gets its own card
     if _stl: turn.emit(_stl)   # P9 #1: the still the answer was built from, even with no citation card (non-programme members)
     if offer: turn.emit({"t": "offer_build", "calls": offer["calls"], "ask": offer.get("ask"), "say": offer["say"]})
     return {"tool": "coach", "answered": True, "covered": out.get("covered"), "final": True}

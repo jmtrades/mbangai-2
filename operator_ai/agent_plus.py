@@ -328,8 +328,8 @@ def t_quick_answer(turn, sid, c, user):
         turn.step(sid, label="Thinking it through" if _ten.is_client() else "Checking the programme's lessons more deeply", status="running")
         return agent.t_coach(turn, sid, {"question": q}, user)
     prog = bool(r.get("programme"))
-    turn.step(sid, label=f"Found {len(ev)} {'lessons' if prog else 'passages'}" + (" (cached)" if cached else ""), status="done",
-              detail="Answering from your playbook" if prog else "Answering from your docs" if _ten.is_client() else "Answering from the lessons")
+    turn.step(sid, label=("Found what's relevant" if _ten.is_client() else f"Found {len(ev)} {'lessons' if prog else 'passages'}") + (" (cached)" if cached else ""), status="done",
+              detail="Writing your answer" if _ten.is_client() else "Answering from the lessons")   # live-fixes-4: a member's step never counts or names lessons
     src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)
@@ -357,7 +357,7 @@ def t_quick_answer(turn, sid, c, user):
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
-    if ev and not any(f"[{e['ref']}]" in got for e in ev):   # model skipped inline markers
+    if ev and not any(f"[{e['ref']}]" in got for e in ev) and not agent._member_facing(user):   # model skipped inline markers (a member never sees markers: live-fixes-4)
         # round on 53d72055, C-11: 1 coach answer in 20 had citations and no inline [S#], only a "Sources: [S1] [S2]" line under it.
         # Each sentence a cited passage supports now gets that passage's marker inline (coach.mark_claims: word overlap, no AI, a
         # marker is never invented). Only when no sentence is supported does the line under the answer name the passages it was given.
@@ -374,8 +374,7 @@ def t_quick_answer(turn, sid, c, user):
         from . import member_method as _mmx
         nm = [e["_note"] for e in ev]
         cites = _mmx.public_cites(nm, sorted(used, key=lambda x: int(x[1:]) if x[1:].isdigit() else 99), turn.text[start:])[:6]
-        pl = _mmx.playbook_line([e["_note"] for e in ev if e["ref"] in used])
-        if pl and pl not in turn.text: turn.say("\n\n" + pl, pace=False)
+        # live-fixes-4: no "_From your playbook: <lesson>_" line for a member (the sources are logged for the owner by public_cites)
     else:
         cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now

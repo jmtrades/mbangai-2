@@ -52,8 +52,8 @@ export default function Help({ me, go }: { me: Me; go: (k: string) => void }) {
   const has = (f: string) => me.features.includes(f);
   const tips: [string, string, string][] = [];
   if (t.data && role === "owner" && !t.data.setup_finished && has("setup")) tips.push(["Finish setting up", "Business, voice, knowledge, integrations and team.", "setup"]);
-  if (t.data && !t.data.knowledge_docs && has("knowledge")) tips.push(["Add your first document", "Answers cite your own material once it's added.", "knowledge"]);
-  if (role === "student") { if (has("coach")) tips.push(["Ask the coach a question", "Answers cite your programme's material.", "coach"]); if (has("checkin")) tips.push(["Send this week's check-in", "Takes two minutes.", "checkin"]); }
+  if (t.data && !t.data.knowledge_docs && has("knowledge")) tips.push(["Add your first document", "Answers use your own material once it's added.", "knowledge"]);
+  if (role === "student") { if (has("coach")) tips.push(["Ask the coach a question", "Answers draw on your programme's material.", "coach"]); if (has("checkin")) tips.push(["Send this week's check-in", "Takes two minutes.", "checkin"]); }
   if ((role === "setter" || role === "closer") && has("leads")) tips.push(["Work through your leads", "Hot leads first; every reply is a draft.", "leads"]);
   if (role === "coach" && has("students")) tips.push(["See who needs a nudge", "Check-ins and accountability in one list.", "accountability"]);
   return (

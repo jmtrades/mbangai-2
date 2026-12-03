@@ -1,9 +1,10 @@
-"""live-fixes-3 (#1): live check on 04f06593 as E2E Tester 23 (joined with a single invite): "What's the first step to land a growth
-partner client? Cite the lessons." answered from the method with the note "general guidance from the built-in method ... no lesson to
-cite". That note is only written when the workspace is NOT a programme member (agent.t_coach: _prog False). Single-invite workspaces are
-neutral by design (tenancy.is_programme: community code, the owner's per-workspace switch, or PROGRAMME_DEFAULT_FOR_NEW_MEMBERS, default
-off), so lessons are never named there. Same question, same fixtures: programme on -> lesson cites; programme off -> none.
-CONTROLLED: no network, no AI."""
+"""live-fixes-4 (supersedes the live-fixes-3 gate test). Junior, 3 Dec: members must still get answers grounded in the training, but are
+never told which lesson advice comes from. The programme switch used to decide BOTH whether a workspace got the grounded, evidence-backed
+path and whether it saw lesson names; E2E Tester 23 (single invite, programme off) got neither. Now grounding does not depend on the
+switch (every member workspace gets it), and nothing member-facing is attributed. The true sources stay internal (run output + the
+owner-only attribution log). CONTROLLED: no network, no AI."""
+import re
+
 import pytest
 
 from operator_ai import config
@@ -14,7 +15,7 @@ Q = "What's the first step to land a growth partner client? Cite the lessons."
 
 
 @pytest.mark.parametrize("programme", [True, False])
-def test_lesson_cites_follow_the_programme_switch(ws, tmp_path, monkeypatch, programme):
+def test_same_grounded_answer_with_or_without_the_programme_switch(ws, tmp_path, monkeypatch, programme):
     from types import SimpleNamespace as NS
     from operator_ai import index, mbang_method, member_method
     from operator_ai.agents import coach
@@ -24,14 +25,34 @@ def test_lesson_cites_follow_the_programme_switch(ws, tmp_path, monkeypatch, pro
     monkeypatch.setattr(member_method, "_roots", lambda: (root,))
     monkeypatch.setattr(index, "get_index", lambda *a, **k: NS(search=lambda *a, **k: [], idf=lambda t: 1.0))
     out = coach.run(Q, [], "priya")
-    if programme:
-        assert out["citations"] and any("client" in (c.get("title") or "").lower() for c in out["citations"]), out.get("citations")
-    else:
-        assert not out.get("citations"), out.get("citations")
+    a = out["answer"]
+    # grounded in the training in BOTH cases: the Client-fit framework's content, evidence kept internally for the owner
+    assert "value per customer" in a, a
+    assert out["citations"] and any("client" in (c.get("title") or "").lower() for c in out["citations"]), out.get("citations")
+    # ...and attributed in neither: no lesson title, marker, provenance line or "no lesson to cite" note in what the member reads
+    assert not re.search(r"\[S\d+\]|From your (?:playbook|programme)|Related lessons|Where this comes from|no lesson to cite|built-in method", a, re.I), a
     mbang_method.load.cache_clear()
 
 
-def test_single_invite_workspace_is_not_a_programme_member_by_default(monkeypatch):
+def test_single_invite_member_is_grounded_without_the_owner_switch(ws, monkeypatch):
+    """The gate: cites_on() (the evidence-backed grounding) is on for a member who is NOT a programme member."""
+    from operator_ai import member_method, tenancy
+    monkeypatch.setattr(tenancy, "is_programme", lambda: False)
+    assert tenancy.is_client() and member_method.cites_on() is True
+    monkeypatch.setenv("OPERATOR_PROGRAMME_RETRIEVAL", "0")
+    assert member_method.cites_on() is False   # the existing off switch still works
+
+
+def test_quick_answer_retrieval_is_not_withheld_from_a_non_programme_member(ws, monkeypatch):
+    from operator_ai import agent_plus, tenancy
+    _wire(monkeypatch, [("Client Fit", "Score each prospect on value per customer and funding ability before you pitch. A slow, scared owner is a poor fit whatever the fee.")], LIVE_ANSWER, False)
+    monkeypatch.setattr(tenancy, "is_programme", lambda: False)
+    pr = agent_plus.programme_retrieve(Q)
+    assert pr is not None and pr["ev"], pr
+
+
+def test_programme_default_for_new_members_is_unchanged(monkeypatch):
+    """No default flip is needed any more: branding (speaking as MBang AI) stays the owner's switch; the training is not behind it."""
     from operator_ai import tenancy
     monkeypatch.delenv("PROGRAMME_DEFAULT_FOR_NEW_MEMBERS", raising=False)
     assert tenancy.programme_default_for_new() is False

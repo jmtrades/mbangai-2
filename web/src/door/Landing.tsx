@@ -176,9 +176,8 @@ function ProductStage() {
                 <p className="text-[13.5px] leading-relaxed text-[#2b2a22]"><Words text={ANSWER} start={0.9} step={0.018} /></p>
                 <p className="mt-2.5 rounded-[10px] border-l-2 border-[#c4410e] bg-[#fbfaf7] px-3 py-2 text-[13.5px] font-medium leading-snug ring-1 ring-[#e2dfd5]"><Words text={HOOK} start={1.6} step={0.02} /></p>
                 <div className="lx-fade mt-3 flex flex-wrap items-center gap-1.5" style={d(2.0)}>
-                  <CiteChip lib refId="L14" label="Programme library · Webinar hooks" />
                   <CiteChip label="Your offer profile" />
-                  <span className="text-[11.5px] text-[#66645b]">Where this comes from · 2 sources</span>
+                  <CiteChip label="Your webinar dates" />
                 </div>
               </div>
               <div className="lx-slide mt-1 hidden flex-wrap items-center sm:flex justify-between gap-3 rounded-[12px] bg-[#fbfaf7] px-3.5 py-3 ring-1 ring-[#e2dfd5]" style={d(2.3)}>
@@ -246,7 +245,7 @@ function Bento() {
         <Panel>
           <p className="max-w-[85%] text-[13px] font-medium">Why do people register for my webinar but not turn up?</p>
           <p className="mt-2 text-[13px] leading-relaxed text-[#2b2a22]">Usually the gap between sign-up and start is too long and too quiet. Shorten it to 48 hours and send three reminders, each with a reason to show up.</p>
-          <div className="mt-3 flex flex-wrap gap-1.5"><CiteChip lib refId="L22" label="Programme library · Show-up rate" /><CiteChip label="Your webinar dates" /></div>
+          <div className="mt-3 flex flex-wrap gap-1.5"><CiteChip label="Your webinar dates" /></div>
         </Panel>
       </Card>
       <Card className="md:col-span-2" title="Pages that publish when you say" text="Landing, registration, sales and thank-you pages, written for your buyer.">
@@ -343,9 +342,9 @@ function Walkthrough() {
 /* ------------------------------------------------------------------ why it's different (dark rows) */
 function DiffRows() {
   const rows: { t: string; r: string; d: string; v: React.ReactNode }[] = [
-    { t: "It knows the method.", r: "Not the whole internet.", d: "Answers follow the programme's method and your own business profile, and show where each part comes from. If it doesn't know, it says so.",
-      v: (<div className="grid gap-2 text-[13px]"><div className="rounded-[12px] bg-white/[0.06] p-4 ring-1 ring-white/10"><p className="text-white/85">Where this comes from · 2 sources</p>
-        <ul className="mt-3 grid gap-2 text-white/70"><li className="border-l-2 border-white/20 pl-3"><span className="text-white">L14 · Programme library</span><span className="block">Webinar hooks that hold attention</span></li><li className="border-l-2 border-white/20 pl-3"><span className="text-white">Your offer profile</span><span className="block">Buyer: new coaches, first high-ticket clients</span></li></ul></div></div>) },
+    { t: "It knows the method.", r: "Not the whole internet.", d: "Answers follow the programme's method and your own business profile. If it doesn't know, it says so.",
+      v: (<div className="grid gap-2 text-[13px]"><div className="rounded-[12px] bg-white/[0.06] p-4 ring-1 ring-white/10"><p className="text-white/85">Built on your business</p>
+        <ul className="mt-3 grid gap-2 text-white/70"><li className="border-l-2 border-white/20 pl-3"><span className="text-white">Your offer profile</span><span className="block">Buyer: new coaches, first high-ticket clients</span></li></ul></div></div>) },
     { t: "It talks you through it.", r: "Out loud, if you like.", d: "Answers can be read aloud by a labelled AI avatar, so it feels like a session, not a search box. It's always marked as AI, and the text is always there.",
       v: (<div className="flex items-center gap-4 rounded-[12px] bg-white/[0.06] p-4 ring-1 ring-white/10"><Avatar size={88} still /><div className="grid gap-2"><AvatarLabel /><p className="text-[13.5px] leading-snug text-white/80">“Let's fix your show-up rate first. Three reminders, starting 48 hours out.”</p></div></div>) },
     { t: "It asks before it acts.", r: "Every time.", d: "Nothing is sent, posted, published or spent until you approve it. Ad spend stays inside caps you set. Every build shows its credit cost first.",
@@ -371,7 +370,7 @@ function DiffRows() {
    page says so ("Rolling out"). Source of truth for statuses: the 15 Nov readiness review. Never add an item that doesn't exist. */
 type Item = string | [string, "R"];
 const RUNS: { g: string; items: Item[] }[] = [
-  { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Cited lessons on every answer", "R"]] },
+  { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Answers grounded in the programme's method", "R"]] },
   { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
   { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },

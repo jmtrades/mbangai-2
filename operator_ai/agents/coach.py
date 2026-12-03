@@ -105,7 +105,7 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
             r.note(f"AI step failed ({err}) and the rules-only search failed too ({type(e2).__name__}).")
             return _fb.mark(r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
                                         "that's furthest from where you want it, write down the step just before it in your funnel, and change only "
-                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it." + ("" if tenancy_client() else "\n\n" + GENERAL_NOTE)),   # F-021
+                                        "that step this week. Ask me again in a minute and I'll answer it properly." + ("" if tenancy_client() else "\n\n" + GENERAL_NOTE)),   # F-021
                              "covered": "no", "coverage_signal": "error", "citations": [], "related": [], "queries": [], "excluded": [],
                              "provenance": "general", "general_advice": True, "label": GENERAL_LABEL,
                              "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"}))
@@ -328,12 +328,12 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         except Exception as _e: print(f"[coach] method_citations failed: {type(_e).__name__}", flush=True)
         clean, used, bad = r.tool("verify_citations", {"refs_available": len(ev)}, lambda: tools.verify_citations(answer, ev), plan_idx=5,
                                   summarize=lambda o: {"used": o[1], "invalid_removed": o[2]})
-        answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
+        answer = re.sub(r"(?<![\[\w])(?:in |from )?S\d{1,2}\b(?![\]\w])", "" if tenancy_client() else "in the lesson", answer)   # bare 'S3' outside brackets means nothing to a student
         answer = drop_promise_examples(re.sub(r"\s*\[(?:previous|earlier|prev|above|conversation|history)\]", "", voice_style.lead_cites(clean), flags=re.I), keep_cited=True)
         if covered == "no":
             used = []  # a 'not covered' answer must not look sourced; nearest passages are shown as 'related' instead
             titles = {e["ref"]: e["title"] for e in ev}
-            answer = tools.REF.sub(lambda m: ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)
+            answer = tools.REF.sub(lambda m: "" if tenancy_client() else ", ".join(dict.fromkeys(f'"{titles[x.strip()]}"' for x in re.split(r"[,;]", m.group(1)) if titles.get(x.strip()))), answer)   # live-fixes-4: a member's text never names a lesson
             answer = re.sub(r"\(\s*\)", "", re.sub(r"\s{2,}", " ", answer)).strip()
         if covered == "no" and not used:
             bp = _best_practice(question, r, history)
@@ -450,11 +450,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if real and not stills:   # P8 #3: no image is attached, so the text may not point at one
         _a3 = no_still_claims(answer)
         if _a3 != answer: r.note("Still guard: the text referred to stills/screenshots but none is attached; those words were removed."); answer = _a3
-    if cites and real and tenancy_client() and not _has_lesson_line(answer):   # ui-search-fixes: one provenance line, never "_From your programme: From your playbook: X_" under "_From your playbook: X_"   # FINAL A2: a neutral marker on grounded member answers
-        answer = answer.rstrip() + "\n\n" + grounded_marker(cites)
-    elif tenancy_client() and answer and covered in ("yes", "partial") and not general and not _has_lesson_line(answer):
-        rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
-        if rel: answer = answer.rstrip() + "\n\n" + rel; r.note("No citation survived verification: the nearest lessons are named by neutral title.")
+    # live-fixes-4 (Junior, 3 Dec): no "_From your programme: ..._" / "_Related lessons: ..._" line for a member. The answer is still grounded in the training.
     if answer and member_method_fit(question):   # live-fixes-2 (#1): "in two sentences" means two sentences
         _fa = _mm_fit(question, answer)
         if _fa != answer: r.note(f"Reply length: kept to the {member_method_fit(question)} sentence(s) asked for."); answer = _fa
@@ -480,6 +476,10 @@ def visible_refs(question):
     """Package 03 policy: visible [S#] refs and 'the lesson says' pointers are OPTIONAL in member-facing text. They are shown when the
     member asks where something comes from (_SRC_Q) or OPERATOR_MEMBER_CITES=1 forces them; OPERATOR_MEMBER_CITES=0 never shows them.
     The verified citations always stay in the returned payload for the owner/provenance view."""
+    try:
+        from .. import tenancy as _tn
+        if _tn.is_client(): return False   # live-fixes-4: a member is never shown lesson pointers, even when they ask where something comes from
+    except Exception: pass
     v = os.environ.get("OPERATOR_MEMBER_CITES")
     if v == "1": return True
     if v == "0": return False
@@ -490,13 +490,13 @@ def inline_refs(question):
     citations list beside it. On by default for the owner workspace and programme members; OPERATOR_MEMBER_CITES=0 switches them off,
     =1 forces them. A buyer / white-label workspace keeps the earlier rule (source-free text unless the member asks where it comes from),
     and so does anything spoken (voice uses visible_refs)."""
+    try:
+        from .. import tenancy as _tn
+        if _tn.is_client(): return False   # live-fixes-4: a member never gets inline lesson markers, whatever they ask or the env says
+    except Exception: pass
     v = os.environ.get("OPERATOR_MEMBER_CITES")
     if v == "1": return True
     if v == "0": return False
-    try:
-        from .. import tenancy as _tn
-        if _tn.is_client() and not _tn.is_programme(): return bool(_SRC_Q.search(question or ""))
-    except Exception: pass
     return True
 
 def keep_refs(text, refs):
@@ -701,13 +701,12 @@ def empty_honest(answer):
     return bool(a) and NOT_COVERED_BP not in a and a.startswith(NOT_COVERED_LINE.split("{")[0])
 
 
-WRITER_FAILED = ("Your playbook does cover this, but I couldn't write the answer up cleanly just now, so nothing was charged. "
-                 "Ask me again and I'll answer from these lessons.")
+WRITER_FAILED = ("I found what I need for this, but couldn't write the answer up cleanly just now, so nothing was charged. "
+                 "Ask me again and I'll answer it.")
 def writer_failed_answer(titles):
-    """ui-search-fixes: the lessons were found but the writer's drafts failed the member wording checks (or the AI call failed).
-    Saying "the programme doesn't cover this" there was false. Lesson names only (neutral titles), no passage text, no invented steps."""
-    ts = [t for t in (titles or []) if t][:3]
-    return WRITER_FAILED + ("\n\n_Related lessons: " + "; ".join(ts) + "_" if ts else "")
+    """ui-search-fixes: the training was found but the writer's drafts failed the member wording checks (or the AI call failed).
+    Saying "the programme doesn't cover this" there was false. live-fixes-4: a member is never told which lessons (no titles, no "from these lessons")."""
+    return WRITER_FAILED
 
 def _visual_q(question):
     try:
@@ -766,13 +765,15 @@ def _has_lesson_line(answer):
 
 def related_lessons_line(ev, n=2):
     """'_Related lessons: <title>; <title>_' from the passages an answer was retrieved against (neutral titles only), or ''."""
-    from .. import member_method
+    from .. import member_method, tenancy
+    if tenancy.is_client(): return ""   # live-fixes-4: members are never told which lessons
     ts = list(dict.fromkeys(t for t in (member_method.neutral_title((e or {}).get("title")) for e in (ev or [])) if len(t) >= 4))[:n]
     return ("_Related lessons: " + "; ".join(ts) + "_") if ts else ""
 
 def grounded_marker(cites):
     """FINAL A2: '_From your programme: Programme, <lesson>, <time>; ..._' (member-safe labels only: no teacher, brand or provider
     names; the label is attribution.member_cite's 'Programme, <lesson>, <time>' or the programme library's topic label)."""
+    if tenancy_client(): return ""   # live-fixes-4: members are never told which lessons
     labels = []
     for c in cites or []:
         lab = re.sub(r"\s+", " ", _NO_NAMES.sub("", str((c or {}).get("label") or ""))).strip(" ,;:-")
@@ -1139,7 +1140,6 @@ def _method_answer(question, r):
         if member_method.cites_on(): r.method_cites = member_method.framework_cites(question, body)
     except Exception: traceback.print_exc()
     r.note(f"AI off: answered from the programme framework '{fw.get('neutral') or fw.get('name')}'" + (f", {len(r.method_cites)} lesson citation(s) checked at the cited line." if getattr(r, "method_cites", None) else "."))
-    if getattr(r, "method_cites", None): body += "\n\n" + member_method.playbook_line(r.method_cites)
     return f"{_fb.MARK}\n\n" + body   # own line: inline, the closing underscore was lost in chat
 
 
@@ -1166,10 +1166,8 @@ def _client_ai_paused(question, ev):
     if card:
         title, steps = card
         out += f"\n\n**{title}**\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1))
-    if titles:
-        out += "\n\nYour lessons cover this in: " + ", ".join(titles[:4]) + ". Ask again when the AI is back for a full answer with citations."
-    elif not card:
-        out += "\n\nAsk again when the AI is back for a full answer with citations."
+    if titles or not card:   # live-fixes-4: never names the lessons that cover it
+        out += "\n\nAsk again when the AI is back for a full answer."
     return out
 
 
@@ -1561,8 +1559,5 @@ def _best_practice(question, r=None, history=None):
     if r is not None: r.method_used = bool(_used_notes)   # P0-3: the answer really rests on these method notes (coach._run decides coverage + charge on it)
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
-    if client and _used_notes:   # live fix A5: a member answer built on the playbook says which lessons, by neutral title only
-        pl = member_method.playbook_line(_used_notes)   # retest 29b01706: only notes the answer really rests on, never every retrieved note
-        if pl and pl not in ans: ans = ans.rstrip() + "\n\n" + pl
-        if r is not None and pl: r.playbook = pl
+    # live-fixes-4: a member answer no longer says which lessons it rests on (the old "_From your playbook: <lesson>_" line); the owner's log has them.
     return ans if client else f"{BP_LABEL}\n\n{ans}"   # fix3: no banner on every member answer (it read as one canned reply); provenance is metadata

@@ -517,6 +517,7 @@ async def _bind_db(request: Request, call_next):
                 from . import attribution as _at   # attribution-v1: citation dicts rebuilt (whitelist), slugs/paths/outside names out
                 if len(raw) < 20000: raw = _at.member_text(raw) if _at.needs_pass(raw) else raw
                 else: raw = await asyncio.to_thread(lambda: _at.member_text(raw) if _at.needs_pass(raw) else raw)
+                raw = _at.no_lessons_json_text(raw) if len(raw) < 20000 else await asyncio.to_thread(_at.no_lessons_json_text, raw)   # live-fixes-4: members are never told which lesson advice comes from
                 txt = member_json_text(raw, _pg) if len(raw) < 20000 else await asyncio.to_thread(member_json_text, raw, _pg)
                 txt = _msurface.unmask(txt, _keep)
                 return _rebuilt(resp, txt.encode(), "application/json")
@@ -564,6 +565,7 @@ async def _student_json(resp):
     body = b"".join([c async for c in resp.body_iterator]); raw = body.decode("utf-8", "ignore")
     def _clean(x):
         x = _at.member_text(x) if _at.needs_pass(x) else x
+        x = _at.no_lessons_json_text(x)   # live-fixes-4
         return member_json_text(x, True)   # programme member: MBang stays, outside authors / paths / owner name / vendors go
     txt = _clean(raw) if len(raw) < 20000 else await asyncio.to_thread(_clean, raw)
     return _rebuilt(resp, txt.encode(), "application/json")
@@ -1455,6 +1457,8 @@ def member_run_view(r):
     out = r.get("output")
     if isinstance(out, dict):
         keep = {k: out[k] for k in MEMBER_ANSWER_KEYS if k in out}
+        if isinstance(keep.get("answer"), str):
+            from . import attribution as _atl; keep["answer"] = _atl.no_lessons_text(keep["answer"])   # live-fixes-4: no marker or provenance line in a member's coach answer
         if "stills" in keep:   # P8 #2: only our own sealed /api/coach/still/<token> URLs (brand re-checked on every fetch)
             from . import attribution as _at
             keep["stills"] = [x for x in (keep["stills"] if isinstance(keep["stills"], list) else []) if _at._still_ok(x)][:2]
