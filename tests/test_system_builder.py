@@ -227,3 +227,22 @@ def test_from_chat_returns_downloadable_files():
 def test_from_chat_leaves_ordinary_questions_alone():
     assert S.from_chat(OWNER, "How should I structure a webinar that sells a high-ticket coaching offer?") is None
     assert S.from_chat(OWNER, "Make me a webinar slide deck") is None
+
+
+def test_from_chat_answer_includes_download_links():
+    out = S.from_chat(OWNER, "Make me a spreadsheet with columns for name, phone, source and status")
+    assert "Download:" in out["answer"] and "/api/assistant/agent/builds/" in out["answer"]
+    for f in out["files"]:
+        assert f"({f['url']})" in out["answer"]
+
+
+def test_member_run_view_keeps_file_download_links():
+    """Members polling a coach file-build run still see the files (the allow-list used to drop them)."""
+    from operator_ai import app as A
+    from inspect import getsource
+    from operator_ai.agents import coach
+    assert "_started(r.id)" in getsource(coach._file_build)
+    out = S.from_chat(OWNER, "Make me a spreadsheet with columns for name and email")
+    view = A.member_run_view({"agent": "coach", "id": 1, "status": "done", "title": "File build", "output": out, "input": {"question": "x"}})
+    assert view["output"].get("files") and view["output"]["files"][0]["url"].startswith("/api/assistant/agent/builds/")
+    assert "Download:" in (view["output"].get("answer") or "")

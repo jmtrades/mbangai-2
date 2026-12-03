@@ -1481,7 +1481,7 @@ def can_see_run(u, r):
     return (r.get("subject") or "") == u["username"] or r.get("agent") in RUN_ROLE_AGENTS.get(u["role"], set())
 # F-022 / NR-78: what a member may receive for a coach answer. Search queries, provenance, coverage, method notes, excluded passages,
 # memory flags, labels, citations and the model list stay in the saved run for the owner's audit only.
-MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id", "stills", "ai", "fallback", "fallback_label")   # P9 #3   # P8 #2: sealed still URLs only
+MEMBER_ANSWER_KEYS = ("answer", "mode", "replayed", "status", "cost_credits", "actions", "_run_id", "stills", "ai", "fallback", "fallback_label", "files", "title", "file_build")   # P9 #3   # P8 #2: sealed still URLs only
 MEMBER_RUN_KEYS = ("id", "agent", "title", "status", "started", "finished", "subject", "replayed_from")
 MEMBER_DENY_KEYS = ("queries", "provenance", "coverage_signal", "method", "excluded", "unsourced_figures", "best_practice", "memory", "general_advice",
                     "label", "citations", "covered", "launch_state", "launch_reason", "missing_env", "vendor", "provider", "model", "llm", "trace")

@@ -106,7 +106,10 @@ def from_chat(user, text):
     except Exception:
         pass
     res = build(user, text, kind)
-    note = "\n\nThese files are private to your workspace. Nothing was published, sent or spent." if res.get("files") else ""
+    note = ""
+    if res.get("files"):
+        links = " · ".join(f"[{f['fmt']}]({f['url']})" for f in res["files"])
+        note = f"\n\nDownload: {links}\n\nThese files are private to your workspace. Nothing was published, sent or spent."
     return {"answer": (res.get("text") or "") + note, "files": res.get("files") or [], "title": res.get("title"),
             "file_build": kind, "status": res.get("status"), "citations": [], "covered": "yes"}
 

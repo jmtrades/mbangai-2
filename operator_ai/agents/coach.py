@@ -67,7 +67,7 @@ def _cite_template(text, out):
     return text
 
 
-def _file_build(question, student):
+def _file_build(question, student, _started=None):
     """A 'make me a spreadsheet / Word doc / slides' ask builds the real file and attaches download links, instead of a how-to reply."""
     try:
         from .. import system_builder as S
@@ -75,6 +75,7 @@ def _file_build(question, student):
         out = S.from_chat(user, question)
         if not out: return None
         r = Run("coach", f"File build: {str(question)[:80]}", {"question": question, "student": student, "file_build": out.get("file_build")}, subject=student or "")
+        if _started: _started(r.id)
         return r.finish(out)
     except Exception:
         traceback.print_exc()
@@ -85,7 +86,7 @@ def _run_student(question, history=None, student=None, _started=None, no_budget=
     try:
         from .. import usage
         with usage.one_charge("coach") as box:   # F-001: every model call for this question is ONE ledger row, written when it's done
-            built = _file_build(question, student)
+            built = _file_build(question, student, _started)
             if built:
                 out = built
             else:
