@@ -42,12 +42,18 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
   const home = useAsync(() => api<Home>("/api/voice/agent"), []);
   const [tab, setTab] = React.useState<"talk" | "call" | "audio" | "phone" | "clone">("talk");
   const owner = me.user.role === "owner" && !me.tenant;   // voice cloning is the operator's own consent flow; not offered in client workspaces
-  const items: [string, string][] = [["talk", "Talk to it (browser)"], ["call", "Call (voice or video)"], ["audio", "Push-to-talk"], ["phone", "Phone line"], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
   const h = home.data;
+  // launch-push: no speech engine on the server = live calls and talking out loud are Coming soon; no phone number = the line is too
+  const noSpeech = !!h && !h.stt.installed; const noPhone = !!h && h.phone.gates.length > 0;
+  const soon = (label: string, off: boolean) => (off ? `${label} · Coming soon` : label);
+  const items: [string, string][] = [["talk", "Talk to it (browser)"], ["call", soon("Call (voice or video)", noSpeech)], ["audio", soon("Push-to-talk", noSpeech)], ["phone", soon("Phone line", noPhone)], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
   return (
     <>
       <PageHeader title="AI voice agent" subtitle={<>Speak to the coach or the appointment setter. Speech is transcribed on this server, the answer comes from the course material, and it is read back in a neutral stock voice. Bookings and follow-ups wait in the approval queue. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
+      {(noSpeech || noPhone) && <p data-testid="voice-coming-soon" className="mb-4 rounded-[12px] border border-dashed border-rule px-4 py-3 text-[13px] text-muted-foreground">
+        <span className="mr-1.5 rounded-full border border-border px-2 py-0.5 text-[10.5px] text-foreground">Coming soon</span>
+        {noSpeech ? "Talking out loud and live voice and video calls aren't switched on yet. " : ""}{noPhone ? "The phone line isn't switched on yet. " : ""}You can type to the coach or the appointment setter under “Talk to it”.</p>}
       <Tabs className="mb-4" value={tab} onChange={(v) => setTab(v as typeof tab)} items={items} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {tab === "talk" && <Talk modes={h?.modes ?? { coach: "Student coach" }} onTurn={home.reload} />}

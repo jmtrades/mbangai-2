@@ -142,3 +142,29 @@ def test_what_can_you_do_names_no_supplier(monkeypatch):
     from operator_ai import agent
     monkeypatch.setattr(agent, "client", lambda: None)
     assert "Higgsfield" not in agent._can_do(False) and "Higgsfield" not in agent._can_do(True)
+
+
+# ------------------------------------------------------------------ 7. calls say Coming soon on every member entry point
+def test_voice_screens_say_coming_soon_when_the_server_has_no_speech_or_phone():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "web" / "src"
+    va = (root / "views" / "VoiceAgent.tsx").read_text(encoding="utf-8")
+    assert 'data-testid="voice-coming-soon"' in va and "!h.stt.installed" in va and "h.phone.gates.length > 0" in va
+    assert 'soon("Call (voice or video)", noSpeech)' in va and 'soon("Phone line", noPhone)' in va
+    mc = (root / "components" / "MemberCall.tsx").read_text(encoding="utf-8")
+    assert "Voice and video calls are Coming soon" in mc and "No speech engine on this server" not in mc
+    menu = (root / "components" / "SimpleMenu.tsx").read_text(encoding="utf-8")
+    for label in ("Your computer", "Voice and video calls", "Phone line"): assert f'label: "{label}"' in menu
+
+
+def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citations():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "web"
+    land = (root / "src" / "door" / "Landing.tsx").read_text(encoding="utf-8")
+    assert "Rolling out" not in land and "rolling out" not in land and "Cited lessons" not in land
+    for soon in ("Its own computer and browser", "Fills in forms and books on websites, with your approval", "Runs code for you",
+                 "Full web apps with their own database", "Live voice and video calls with the AI", "Books calls into your calendar"):
+        assert f'["{soon}", "R"]' in land, soon
+    assert "$497 a month or $4,970 a year" in land
+    door = (root / "door.html").read_text(encoding="utf-8")
+    assert "booking and reporting" not in door and "run for you" not in door
