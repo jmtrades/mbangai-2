@@ -160,7 +160,7 @@ export function Door() {
   const [cookieOpen, setCookieOpen] = React.useState(false);   // read after hydration so the prerendered HTML matches
   React.useEffect(() => { try { setCookieOpen(localStorage.getItem("cookie_notice_ok") !== "1"); } catch { setCookieOpen(true); } }, []);
   React.useEffect(() => {
-    document.title = { home: `${brand}: everything it takes to scale your business, run for you 24/7`, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
+    document.title = { home: `${brand}: everything it takes to scale your business, with an AI on call 24/7`, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
   }, [view, brand]);
 
   return (

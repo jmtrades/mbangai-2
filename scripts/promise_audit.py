@@ -34,7 +34,8 @@ MAP = {
     "Niche and ideal client": "/api/profile", "Offer stack": "/api/profile", "Unique mechanism": "/api/profile",
     "Price and value logic": "/api/profile", "Messaging in your buyer's words": "/api/ops/creative-brief",
     # research
-    "Market research": "/api/mbang/capabilities", "Competitor ad breakdowns": "/api/mbang/ads-analysis/runs", "Reads any web page": "/api/browser/capabilities",
+    "Market research": "/api/mbang/capabilities", "Competitor ad breakdowns": "/api/mbang/ads-analysis/runs", "Reads any web page": "/api/browser/capabilities", "Live web search, with linked sources": "/api/mbang/capabilities",
+    "Reads the files and images you upload": "/api/mbang/capabilities",
     "Where your buyers hang out": "/api/ops/creative-brief", "Who to contact, and how many a day": "/api/outreach/prospects",
     # getting clients
     "Outreach plan": "/api/outreach", "DM, email and video-pitch scripts": "/api/outreach/loops", "Follow-up sequences": "/api/growth/followup",

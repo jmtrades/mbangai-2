@@ -30,7 +30,8 @@ def test_a_new_landing_item_without_a_route_fails():
 def test_parser_reads_the_real_landing_page():
     items = PA.landing_items()
     assert ("Accountability", "Check-ins", False) in items
-    assert any(i == "Cited lessons on every answer" and ro for _, i, ro in items)
+    assert any(i == "Runs code for you" and ro for _, i, ro in items)   # launch-push: Coming soon
+    assert not any(i == "Cited lessons on every answer" for _, i, ro in items)   # members aren't told which lesson advice came from
 
 
 class _NoCalls:

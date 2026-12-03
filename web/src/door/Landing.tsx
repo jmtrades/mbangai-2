@@ -1,5 +1,5 @@
 /* Public landing v3 (15 Nov 2026): autonomy-led copy, the full "everything it runs for you" inventory (items not live for
-   everyone carry a "Rolling out" tag), the one-AI team stack (roles only, no money figures) and an example day.
+   everyone carry a "Coming soon" tag), the one-AI team stack (roles only, no money figures) and an example day.
    Built on v2: Prerendered into door.html at build time (scripts/prerender-door.mjs) and hydrated, so the headline
    paints before any JavaScript runs. Section order (layout backbone kept from the reference study): hero with a working product
    visual, commitments strip, what it does (bento), who it's for, how it works (4-step walkthrough), why it's different (3 rows),
@@ -368,31 +368,31 @@ function DiffRows() {
 
 /* ------------------------------------------------------------------ everything it runs for you (the full inventory)
    Every item maps to a real part of the product. Items marked R are built but not switched on for every member yet, and the
-   page says so ("Rolling out"). Source of truth for statuses: the 15 Nov readiness review. Never add an item that doesn't exist. */
+   page says so ("Coming soon"). Source of truth for statuses: the 15 Nov readiness review. Never add an item that doesn't exist. */
 type Item = string | [string, "R"];
 const RUNS: { g: string; items: Item[] }[] = [
-  { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Cited lessons on every answer", "R"]] },
+  { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached in the programme's method", "Remembers your business", "Finds your one bottleneck", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste"] },
   { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
   { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },
-  { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Reads any web page", "Where your buyers hang out", "Who to contact, and how many a day"] },
+  { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Live web search, with linked sources", "Reads any web page", "Reads the files and images you upload", "Where your buyers hang out", "Who to contact, and how many a day"] },
   { g: "Getting clients", items: ["Outreach plan", "DM, email and video-pitch scripts", "Follow-up sequences", "Sales call scripts", "Objection handling", "Lead qualifying", ["Books calls into your calendar", "R"]] },
-  { g: "Funnels and pages", items: ["Funnel maps", "Landing pages", "Registration pages", "Sales pages", "Thank-you pages", "Lead magnets", "Publishes when you approve", ["Your own domain", "R"]] },
+  { g: "Funnels and pages", items: ["Funnel maps", "Landing pages", "Registration pages", "Sales pages", "Thank-you pages", "Lead magnets", "Publishes when you approve", ["Your own domain", "R"], ["Full web apps with their own database", "R"]] },
   { g: "VSLs", items: ["Full scripts with timings", "Hooks", "Story, mechanism, offer, call to action", "VSL reviews", ["VSL funnel builds", "R"]] },
   { g: "Webinars", items: ["Webinar plan", "Slide-by-slide script", "The pitch", "Registration page", "Scheduling and the webinar room", "Calendar invites", "Show-up plan"] },
-  { g: "Ads", items: ["Angles and hooks", "Ad copy, 3+ variations", "Creative briefs", "Static ad creatives", "Ads cut from your own footage", "Video ad scripts", "Carousels", "Campaign plans with kill and scale rules", "Practice campaigns that spend nothing", ["UGC-style and studio video ads", "R"], ["Launch and optimise in your Meta account", "R"]] },
+  { g: "Ads", items: ["Angles and hooks", "Ad copy, 3+ variations", "Creative briefs", "Static ad creatives", ["Ads cut from your own footage", "R"], "Video ad scripts", "Carousels", "Campaign plans with kill and scale rules", "Practice campaigns that spend nothing", ["UGC-style and studio video ads", "R"], ["Launch and optimise in your Meta account", "R"]] },
   { g: "Follow-up", items: ["Lead follow-up sequences", "Show-up reminders", "Win-back emails", "Renewal scripts", "Saved as drafts until your inbox is connected", ["Sends from your connected inbox", "R"]] },
   { g: "Onboarding and your scaling plan", items: ["Guided set-up", "Business memory", "A scaling plan on your numbers", "90-day client delivery plans", "Kickoff agendas and welcome messages", ["Goals that turn into a running plan", "R"]] },
   { g: "Accountability", items: ["Check-ins", "Weekly scorecard", "This week's actions, with owners", "Progress against your plan"] },
   { g: "Reporting", items: ["Weekly report", "KPI tree and targets", "Financial model", "Client reports, drafted", "Credits used per action", "A log of everything it did"] },
   { g: "Content and team", items: ["Content pillars", "Two-week posting plan", "Short-form scripts", "Fulfilment system and SOPs", "Retention and upsell plans", "Hiring plan and role scorecards"] },
-  { g: "Watch it work", items: ["Live progress on every job", "Every step it took, on the record", ["Its own computer and browser", "R"], ["Recurring jobs on a schedule", "R"], ["Connects to the apps you use", "R"]] },
+  { g: "Watch it work", items: ["Live progress on every job", "Every step it took, on the record", ["Its own computer and browser", "R"], ["Fills in forms and books on websites, with your approval", "R"], ["Runs code for you", "R"], ["Recurring jobs on a schedule", "R"], ["Connects to the apps you use", "R"]] },
   { g: "Your command centre", items: ["Everything in one view", "What's waiting for you", "Credits and usage", "Activity across your workspace"] },
   { g: "Control and approvals", items: ["One queue for everything outgoing", "Approve, edit or bin", "Spend caps you set", "Cost shown before it starts", "Practice mode", "Private workspace", "Plain warnings: “This spends money”"] },
 ];
 const RUNS_SOON = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string").length, 0);
 const RUNS_LIVE = RUNS.reduce((n, x) => n + x.items.length, 0) - RUNS_SOON;
-const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Rolling out</span>;
+const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Coming soon</span>;
 function Inventory() {
   return (
     <div className="mt-12 grid gap-x-10 sm:mt-16 md:grid-cols-2 lg:grid-cols-3">
@@ -420,8 +420,8 @@ const TEAM: [string, string, boolean?][] = [
   ["Funnel builder", "Maps the funnel, builds the pages, publishes on your yes"],
   ["VSL and webinar writer", "Timed scripts, slide-by-slide decks, the pitch"],
   ["Ad creative and editor", "Static ads, carousels and cuts from your own footage"],
-  ["Media buyer", "Campaign plans, budgets, kill and scale rules; live launches rolling out", true],
-  ["Appointment setter", "Qualifies leads and drafts every follow-up; calendar booking rolling out", true],
+  ["Media buyer", "Campaign plans, budgets, kill and scale rules; live launches coming soon", true],
+  ["Appointment setter", "Qualifies leads and drafts every follow-up; calendar booking coming soon", true],
   ["Sales call reviewer", "Reviews your calls and fixes the objections"],
   ["Ops and reporting", "Weekly report, scorecard and check-ins"],
 ];
@@ -433,7 +433,7 @@ function TeamStack() {
           <li key={role} className="grid gap-1 px-5 py-4 sm:grid-cols-[240px_1fr_auto] sm:items-center sm:gap-6 sm:px-8 sm:py-5">
             <span className="flex items-center gap-2.5 text-[16px] font-semibold text-white"><Tick className="text-[#ff8a52]" />{role}</span>
             <span className="pl-[26px] text-[14.5px] leading-snug text-[#b9b7d0] sm:pl-0">{what}</span>
-            <span className={cx("hidden text-[12.5px] font-medium sm:block", soon ? "text-[#ffb48f]" : "text-[#8f8dab]")}>{soon ? "Partly rolling out" : "Included"}</span>
+            <span className={cx("hidden text-[12.5px] font-medium sm:block", soon ? "text-[#ffb48f]" : "text-[#8f8dab]")}>{soon ? "Partly coming soon" : "Included"}</span>
           </li>
         ))}
       </ul>
@@ -452,7 +452,7 @@ const DAY: [string, string, string, "done" | "wait" | "you"][] = [
   ["09:30", "Reviews your sales call", "Flags the moment the price objection landed, and the line to use next time.", "done"],
   ["11:00", "Builds Thursday's registration page", "Written for your buyer. Publishes when you approve it.", "wait"],
   ["13:00", "Researches three competitors' ads", "Turns what it found into three new angles for your offer.", "done"],
-  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, in the method. Voice is rolling out.", "you"],
+  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, in the method. Voice is coming soon.", "you"],
   ["16:00", "Cuts two ads from your own footage", "Set up paused in the practice account: no real spend until you connect an account and approve.", "wait"],
   ["18:00", "Drafts follow-ups for today's new leads", "One per lead, from what they told you.", "wait"],
   ["21:00", "Logs the day", "What it did, what it used, and the two things it needs from you tomorrow.", "done"],
@@ -472,21 +472,21 @@ function Day() {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#a8a6c4]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are rolling out.</p>
+      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#a8a6c4]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are coming soon.</p>
     </div>
   );
 }
 
 const FAQ: [string, string][] = [
-  [`What is ${PRODUCT_BRAND}?`, "An AI that runs the growth side of your business for you. It coaches you 24/7 in a step-by-step method, reviews your calls and marketing, and builds and runs the work: offer, funnels, VSLs, webinars, ads, follow-up and reporting. Anything that sends or spends waits for your approval."],
+  [`What is ${PRODUCT_BRAND}?`, "An AI that runs the growth side of your business for you. It coaches you 24/7 in a step-by-step method, reviews your calls and marketing, and builds the work: offer, funnels, VSLs, webinars, ads, follow-up and reporting. Anything that sends or spends waits for your approval."],
   ["How much does it do on its own?", "It plans, researches, writes, builds, reviews and reports without you asking for each step. Anything that sends a message, publishes a page or spends money waits in one queue for your yes. Ad spend stays inside caps you set."],
-  ["What does “Rolling out” mean?", "The feature is built and is being switched on for members now, so it may not be in your workspace yet. Everything else on this page is live today."],
+  ["What does “Coming soon” mean?", "The feature isn't switched on for members yet, so it isn't in your workspace and it isn't part of what you pay for until it is. Everything else on this page is live today."],
   ["Is it a person?", `No. ${PRODUCT_BRAND} is an AI assistant, not a person, and it never pretends to be one. The avatar is AI-generated and labelled. It can be wrong, so check anything important before you act on it.`],
   ["Will it email, message or post for me?", "Only when you approve each one. Until an email account is connected, anything it writes is saved as a draft."],
   ["Will it touch my ad account or spend money?", "Only with your approval and inside the caps you set. Ad work runs in practice mode, which spends nothing, until you connect an account and approve a live change."],
   ["How is it different from a general AI chat app?", `A chat app answers and leaves the work to you. ${PRODUCT_BRAND} keeps your business on file, builds the finished assets, runs the follow-up once you approve it and reports what happened.`],
   ["Do you promise results?", "No. Nobody can honestly promise income or results. It helps you do the work faster and more consistently; what happens next depends on your offer, your market and what you do with it."],
-  ["What does it cost?", "Start free with 500 credits a month, one seat, no card. Every action shows its credit price before it starts. The pricing page lists paid plans and credit packs in pounds, and says whether paid plans are open yet."],
+  ["What does it cost?", "Start free with 500 credits a month, one seat, no card. Every action shows its credit price before it starts. The full membership is $497 a month or $4,970 a year; the pricing page says when card payments open."],
   ["How do I get access?", "Enter your email and we send a single-use link to finish your account. Invite and community codes work too. Not ready? Join the waitlist."],
   ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up."],
 ];
@@ -537,7 +537,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           </h1>
           <div className="mt-7 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
             <p className="max-w-[36rem] text-pretty text-[17px] leading-relaxed text-[#c3c1d9] sm:text-[19px]">
-              It plans, builds, launches and follows up on its own: your offer, funnels, VSLs, webinars, ads, lead follow-up, call reviews and round-the-clock coaching. You approve anything that spends money or goes out.
+              It plans and builds the work with you: your offer, funnels, VSLs, webinars, ads, lead follow-up, call reviews and round-the-clock coaching. You approve anything that spends money or goes out.
             </p>
             <div className="grid gap-3 sm:flex sm:items-center">
               <StartCta id="hero-cta" className="h-[52px] px-7 text-[16px]" />
@@ -564,8 +564,8 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <Eyebrow>Everything it runs for you</Eyebrow>
           <H2 id="runs" className="mt-4 max-w-[22ch]" lead={`${RUNS_LIVE} jobs. One AI.`} rest="On call 24/7." />
           <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-            <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#55534a]">It doesn't just tell you what to do. It does it. Here's every job {PRODUCT_BRAND} takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more rolling out.</p>
-            <p className="flex items-center gap-2 text-[13px] text-[#66645b]"><span className="inline-flex items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Rolling out</span> Built, being switched on for members now</p>
+            <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#55534a]">It doesn't just tell you what to do. It does it. Here's every job {PRODUCT_BRAND} takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more coming soon.</p>
+            <p className="flex items-center gap-2 text-[13px] text-[#66645b]"><span className="inline-flex items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Coming soon</span> Not switched on for members yet</p>
           </div>
           <Inventory />
         </div>
@@ -623,8 +623,8 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <H2 id="price" className="mt-4" lead="Start free." rest="Pay only when you need more." />
-            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#55534a]">Every action shows its credit price before it starts, and nothing is used until you say go. The pricing page lists paid plans and credit packs in pounds, and says whether paid plans are open yet.</p>
-            <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#d8d4c8] underline-offset-4 hover:decoration-[#17160f]">See all plans <Arrow /></a>
+            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#55534a]">Every action shows its credit price before it starts, and nothing is used until you say go. The full membership is $497 a month or $4,970 a year; the pricing page says when card payments open.</p>
+            <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#d8d4c8] underline-offset-4 hover:decoration-[#17160f]">See pricing <Arrow /></a>
           </div>
           <div className="lx-reveal rounded-[24px] bg-[#0b0a1f] p-7 text-white sm:p-9">
             <p className="text-[15px] font-semibold">Free</p>
