@@ -78,12 +78,12 @@ def test_spreadsheet_is_a_real_xlsx_and_csv_with_the_asked_columns():
     assert "AI writing is off" in res["text"]
 
 
-def test_document_is_grounded_in_the_method_with_lesson_citations():
+def test_document_is_grounded_in_the_method_without_showing_lessons():
     res = S.build(OWNER, "Make me a Word document SOP for speed to lead follow-up on new enquiries", "docx")
     assert {f["fmt"] for f in res["files"]} == {"DOCX", "PDF", "Preview"}
-    assert "Built on the method" in res["text"] and "Lessons:" in res["text"], res["text"]
+    assert "Built on the method" not in res["text"] and "Lessons:" not in res["text"], res["text"]   # master 3 Dec rule 6
     doc = zipfile.ZipFile(io.BytesIO(_file(res, "DOCX"))).read("word/document.xml").decode()
-    assert "Built on these lessons" in doc
+    assert "Built on these lessons" not in doc
     assert _file(res, "PDF")[:4] == b"%PDF"
     assert "structure to fill in" in res["text"]   # AI off: labelled outline, never passed off as a finished draft
 

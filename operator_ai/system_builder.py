@@ -397,9 +397,7 @@ def blocks_for(spec, ground):
     for s in spec["sections"]:
         B.append(("h2", s["heading"]))
         B += [("p", p) for p in s["paragraphs"] if p] + [("li", b) for b in s["bullets"] if b] + [("check", c) for c in s["checklist"] if c]
-    cites = [c for f in ground for c in f.get("cites") or []]
-    if cites: B += [("h2", "Built on these lessons")] + [("li", c) for c in dict.fromkeys(cites)]
-    return B
+    return B   # no 'Built on these lessons' list in a member's file (rule 6); the cites are in the build meta
 
 def pptx_bytes(spec):
     from pptx import Presentation
@@ -463,10 +461,9 @@ def build_file(bid: str, name: str, u=Depends(R("mbang"))):
 def _slug(s): return re.sub(r"[^a-z0-9]+", "-", (s or "build").lower()).strip("-")[:40] or "build"
 
 def _cite_line(ground):
-    cites = list(dict.fromkeys(c for f in ground for c in f.get("cites") or []))[:4]
-    names = list(dict.fromkeys(f["name"] for f in ground))[:2]
-    if not names: return ""
-    return ("\n\nBuilt on the method: " + ", ".join(f"**{n}**" for n in names) + (". Lessons: " + "; ".join(cites) + "." if cites else "."))
+    """Master prompt 3 Dec rule 6: members never see lesson names or citations, in the reply or in the file. The lessons a build drew on
+    stay in the build's saved meta ("cites") for the owner. Kept as a function so every return path stays the same shape."""
+    return ""
 
 CODE_SYS = ("You write short, safe Python 3 (standard library only: no network, no subprocess, no files outside ./out) that answers the request. "
             "Print a clear plain-text result. If a table helps, also write it to out/result.csv. Return JSON only: {\"code\": str, \"explain\": str (one sentence)}.")
