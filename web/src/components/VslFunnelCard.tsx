@@ -159,7 +159,7 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
   return (
     <div data-testid="vsl-setup" className="grid gap-4 border-t border-border/70 px-5 py-4 text-[12.5px] sm:grid-cols-2">
       {row("brand", "Business name", "e.g. Dad Strong Coaching", "Shown at the top of every page.")}
-      {row("booking_url", "Booking link", "https://calendly.com/you/call", "Calendly, Cal.com, Google or GoHighLevel. Blank: people pick 3 times and you confirm.")}
+      {row("booking_url", "Booking link", "https://calendly.com/you/call", "Your booking page or calendar. Blank: people pick 3 times and you confirm.")}
       <div className="grid gap-1"><span className="font-medium">Your video (main page)</span>
         <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video: v.video })}>Save</button></span>

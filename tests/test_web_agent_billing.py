@@ -26,7 +26,8 @@ def test_charged_member_pays_only_for_the_steps_taken(app):
     with tenancy.use(tid):
         assert credits._charged()
         per = float(credits.cost("browser_minute", 1)); assert per > 0
-        assert WA.task_price() == pytest.approx(per * WA.WEB_TASK_MINUTES)
+        assert WA.task_price() == pytest.approx(per * WA.billable_minutes())
+        assert WA.billable_minutes() == min(WA.WEB_TASK_MINUTES, int(float((credits.balance() or {}).get('available', credits.balance().get('balance')) or 0) // per))
         before = float(credits.balance()["balance"])
         run = WA._meter("fill in the enquiry form")
         want = min(WA.WEB_TASK_MINUTES, int(before // per))                                       # never more than the balance covers

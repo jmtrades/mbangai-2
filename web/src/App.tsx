@@ -155,7 +155,7 @@ export const SCREENS: Screen[] = [
   { key: "critique", label: "Self-critique", feature: "critique", group: "Get clients", el: Critique },
   { key: "pipeline", label: "Pipeline", feature: "office", group: "Get clients", el: PipelineView },
   { key: "flows", label: "Automations", feature: "flows", group: "Get clients", el: Flows },
-  { key: "crm", label: "CRM (GoHighLevel)", feature: "crm_ghl", group: "Get clients", el: Crm },
+  { key: "crm", label: "CRM", feature: "crm_ghl", group: "Get clients", el: Crm },
   { key: "deck", label: "Voice note to deck", feature: "deck", group: "Get clients", el: Deck },
   { key: "studio", label: "Studio", feature: "studio", group: "Marketing", el: Studio },
   { key: "ads", label: "Ads ops", feature: "ads", group: "Marketing", el: AdsOps },

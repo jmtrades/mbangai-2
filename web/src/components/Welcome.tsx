@@ -11,37 +11,60 @@ interface OStep { id: string; title: string; why: string; done: boolean; fields:
 export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
 
 /* master I-5: the wizard covers the screen only until the business name and offer are saved. After that, "Finish Get started" is a small
-   banner bottom-left, clear of the help button (launch L-D5); "Later" holds for the browser session; it opens the same steps on request and can be dismissed for this visit. */
+   banner bottom-left, clear of the help button (launch L-D5); the full wizard auto-opens only on the home screen; Billing and Credits never show it. "Later" is remembered in localStorage. */
 /** Retest 29b01706 item 9 (A22): an existing member reopens the same 7-step wizard, prefilled with what they saved, from Get started,
  *  Profile or Settings ("Open the setup wizard"), or by going to #/setup-wizard. Reopening changes nothing on the server until they save. */
 export const WIZARD_HASH = /^#\/(setup-wizard|wizard)(?:[/?]|$)/;
+export const HOME_HASH = /^#\/?(?:agent|start|home)?(?:[/?]|$)/;          // home, #/agent, #/start only
+export const BILLING_OR_CREDITS = /^#\/(billing|credits)(?:[/?]|$)/;      // never auto-show the wizard or banner here
 export const openSetupWizard = () => window.dispatchEvent(new Event("open-setup-wizard"));
 export const canOpenSetupWizard = (me: Me) => !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
+const LATER_KEY = "onboard_later";
+const readLater = () => {
+  try { if (localStorage.getItem(LATER_KEY) === "1") return true; } catch { /* private mode */ }
+  try { return sessionStorage.getItem(LATER_KEY) === "1"; } catch { return false; }
+};
+const writeLater = (v: boolean) => {
+  const x = v ? "1" : "0";
+  try { localStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
+  try { sessionStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
+};
 
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
   const [s, setS] = React.useState<OnboardState | null>(null);
   const [open, setOpen] = React.useState(false);
   const [reopen, setReopen] = React.useState(() => WIZARD_HASH.test(location.hash));   // read at first render: the router then forwards the hash to #/setup
-  /* launch L-D5: "Later" holds for this browser session, not just until the next navigation */
-  const [hide, setHideState] = React.useState(() => { try { return sessionStorage.getItem("onboard_later") === "1"; } catch { return false; } });
-  const setHide = (v: boolean) => { try { sessionStorage.setItem("onboard_later", v ? "1" : "0"); } catch { /* private mode */ } setHideState(v); };
+  const [hash, setHash] = React.useState(() => location.hash || "#/");
+  /* "Later" is remembered in localStorage so it survives a new visit, not just this tab */
+  const [hide, setHideState] = React.useState(() => readLater());
+  const setHide = (v: boolean) => { writeLater(v); setHideState(v); };
   const eligible = canOpenSetupWizard(me);
+  const home = HOME_HASH.test(hash);
+  const money = BILLING_OR_CREDITS.test(hash);
   React.useEffect(() => { if (eligible) api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); if (reopen) setOpen(true); }, () => setS(null)); }, [eligible]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     if (!eligible) return;
     const show = () => { api<OnboardState>("/api/tenant/onboard").then((r) => { setS(r); setReopen(true); setOpen(true); }, () => undefined); };
-    const onHash = () => { if (WIZARD_HASH.test(location.hash)) show(); };
+    const onHash = () => {
+      const h = location.hash || "#/";
+      setHash(h);
+      if (WIZARD_HASH.test(h)) show();
+      else if (BILLING_OR_CREDITS.test(h)) { setOpen(false); setReopen(false); }
+    };
     window.addEventListener("open-setup-wizard", show); window.addEventListener("hashchange", onHash);
     return () => { window.removeEventListener("open-setup-wizard", show); window.removeEventListener("hashchange", onHash); };
   }, [eligible]);
   const left = s ? s.steps.filter((x) => !x.done).length : 0;
-  return <>{s?.banner && !s.needed && !open && !hide && left > 0 && (
+  const auto = !!(s?.needed && !hide && home && !money);
+  const showWelcome = !!(s && !money && (auto || open || WIZARD_HASH.test(hash)));
+  const showBanner = !!(s && (s.banner || s.needed) && !showWelcome && !open && !hide && !money && left > 0);
+  return <>{showBanner && (
       <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(440px,calc(100%-170px))] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg lg:left-[272px]" data-testid="onboard-banner">
         <span className="flex-1">Finish Get started: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{(s?.needed || (open && s)) && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setOpen(false); setReopen(false); setS({ ...s!, needed: false, banner: false }); }} />}</>;
+    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false }); }} />}</>;
 }
 
 export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {

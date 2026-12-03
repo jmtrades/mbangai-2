@@ -137,6 +137,16 @@ def quote(text):
             return {"credits_max": tot, "free": False, "asks_first": False, "render": rc,
                     "label": f"Up to {tot:g} credits: up to {cap:g} for this reply, up to {cp:g} to write the ad copy and {rc:g} for the render. "
                              "Never more; a render that fails is given back. A question back to you is free."}
+    try:
+        from .agentpc import web_agent as _wa
+        if _wa.wants(t) and _wa.task_price() > 0:
+            cost = float(_wa.task_price())
+            mins = _wa.billable_minutes()
+            return {"credits_max": cost, "free": False, "asks_first": cost >= 100, "web_task": True, "browse": cost,
+                    "label": (f"This browser task costs at most {cost:g} credits ({mins} minute{'s' if mins != 1 else ''} in the browser). "
+                              "Unused minutes come back. Waiting for you is free.")}
+    except Exception:
+        pass
     if asks_browse(t):
         bc = _browse_part()
         if bc:
@@ -170,7 +180,7 @@ def confirm_web(text):
         q = quote(text)
     except Exception:
         return None
-    if not q.get("web"): return None
+    if not (q.get("web") or q.get("web_task")): return None
     n = float(q.get("credits_max") or 0)
     if n < cost_confirm.THRESHOLD: return None
     try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0)

@@ -732,6 +732,12 @@ def plan_rules(text, tid, owner):
     ck = creative_intent(t)
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
     ks, how = mbang.route_rules(t)
+    try:
+        from . import ads_intent as _adsr
+        if _adsr.wants(t):
+            return {"action": "tools", "calls": [{"tool": "build", "skill": "ads", "request": t}]}
+    except Exception:
+        pass
     if COACH_Q.search(t) and ks != ["optimise"]: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
     if ks and _coachq(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
@@ -1054,6 +1060,12 @@ def plan(text, tid, user):
         from . import system_builder as _sbld
         sr = _sbld.route(text, tid, user)
         if sr: return sr
+    except ImportError: pass
+    try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
+        from . import ads_intent as _ads
+        if _ads.wants(text):
+            return {"action": "tools", "say": "On it. I'm building your ads now — hooks, copy and creatives — and they'll appear below when they're ready.",
+                    "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
     except ImportError: pass
     if not (tid and _latest_deliverable(tid)) and "[Attached " not in t0:   # capmap: a course play named word for word builds that play
         try:

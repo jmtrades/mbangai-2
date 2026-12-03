@@ -1,0 +1,34 @@
+"""Route a coach or agent 'make ads' / 'ad creative' ask to the ads builder, not a how-to answer."""
+from __future__ import annotations
+import re
+
+HOW = re.compile(
+    r"^\s*(?:how\s+(?:do\s+i|to|can\s+i|should\s+i)|what\s+(?:is|are)|why\s+|explain|tips\s+for|advice\s+on)\b",
+    re.I,
+)
+REVIEW = re.compile(
+    r"\b(?:review|audit|diagnose|analyse|analyze|how are|how is|performance of)\b.{0,30}\bads?\b",
+    re.I,
+)
+# launch-on-Meta and research-first phrasing stay with those tools; this hook is for a finished ad pack only
+DEFER = re.compile(
+    r"\band run them\b|\blaunch (?:them|these|it|the ads)\b"
+    r"|\bbased on (?:what(?:'s| is) (?:working|winning)|winners|winning ads)\b",
+    re.I,
+)
+WANT = re.compile(
+    r"\b(?:make|create|build|design|generate|write|produce)\b.{0,60}\b(?:an?\s+)?(?:ad|ads|ad set|ad sets|ad creatives?|ad images?|facebook ads?|meta ads?|image ads?)\b"
+    r"|\b(?:ad|ads|ad set|ad sets|ad creatives?)\b.{0,40}\b(?:with images?|for (?:my|the|our) (?:main )?offer)\b"
+    r"|\bad creatives?\b",
+    re.I,
+)
+
+
+def wants(text) -> bool:
+    """True when the member is asking for a finished ad set / creatives, not a lesson on how ads work."""
+    t = (text or "").strip()
+    if not t or HOW.search(t) or DEFER.search(t):
+        return False
+    if REVIEW.search(t) and not WANT.search(t):
+        return False
+    return bool(WANT.search(t))

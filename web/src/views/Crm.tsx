@@ -17,12 +17,12 @@ export default function Crm({ go }: { me: Me; go: (k: string) => void }) {
   const d = h.data; const pipe = d?.pipelines[0];
   const propose = async (action: string, args: Record<string, string>, why: string) => {
     setErr(undefined); setMsg(undefined);
-    try { const r = await api<{ queue_id: number; mode: string }>("/api/crm/ghl/propose", { action, args, why }); setMsg(`Proposed. Waiting for owner approval (queue #${r.queue_id}, ${r.mode === "live" ? "LIVE GoHighLevel" : "practice GoHighLevel"}). Nothing changes until it's approved.`); }
+    try { const r = await api<{ queue_id: number; mode: string }>("/api/crm/ghl/propose", { action, args, why }); setMsg(`Proposed. Waiting for owner approval (queue #${r.queue_id}, ${r.mode === "live" ? "LIVE CRM" : "practice CRM"}). Nothing changes until it's approved.`); }
     catch (e) { setErr(e); }
   };
   return (
     <>
-      <PageHeader title="CRM (GoHighLevel)" subtitle={<>Contacts, pipeline and calendar booking through the GoHighLevel adapter. The agents read freely; every change (new contact, stage move, note, booking) is proposed and applied only after the owner approves it. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
+      <PageHeader title="CRM" subtitle={<>Contacts, pipeline and calendar booking. The agents read freely; every change (new contact, stage move, note, booking) is proposed and applied only after you approve it. {d?.mode !== "live" && <Demo className="ml-1 align-middle" />}</>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       {h.error !== undefined && <ErrorBox error={h.error} />}
       {d && <div className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px]"><Badge tone={d.mode === "live" ? "ok" : "neutral"}>{d.mode === "live" ? "LIVE adapter" : "Practice mode"}</Badge><span className="text-muted-foreground">{d.verify.location}</span>
