@@ -253,8 +253,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.mark(4, "skipped"); r.mark(5, "skipped")
         bp = _best_practice(question, r, history)
         if bp: answer = bp
-        elif _ten.is_client():   # live-fixes-2 (#1, AI off): the matched programme framework answers it; never "the programme doesn't cover this"
-            _ma = _method_answer(question, r)
+        elif _ten.is_client() and not getattr(r, "writer_failed", None):   # live-fixes-2 (#1, AI off): the matched programme framework answers it; never "the programme doesn't cover this"
+            try: _ma = _method_answer(question, r)
+            except Exception: traceback.print_exc(); _ma = None
             if _ma: answer = _ma
     else:
         try:
