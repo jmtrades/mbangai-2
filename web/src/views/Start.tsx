@@ -33,6 +33,13 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
       <p className="eyebrow flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-signal" />{brand}</p>
       <h1 className="mt-4 font-display text-[44px] leading-[1.02] text-balance sm:text-[60px]">What are we <em className="text-signal">building</em> today?</h1>
       <p className="mt-4 max-w-[56ch] text-[15px] leading-[1.55] text-muted-foreground">Pick a job. It plans the work with a proven coaching playbook and builds the whole thing while you watch.</p>
+      <div className="mt-6 flex flex-col gap-3 rounded-[18px] bg-card p-5 ring-1 ring-signal/25 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[11px] font-medium tracking-[0.12em] text-signal uppercase">First win in 10 minutes</p>
+          <p className="mt-1 max-w-[54ch] text-[14px] leading-[1.5] text-muted-foreground">Ask the coach one question about your offer or a stuck student. You'll get a usable answer in about a minute, and it uses at most 30 credits. Bigger builds (webinars and funnels) are here when you're ready.</p>
+        </div>
+        <button type="button" onClick={() => go("coach")} className="h-11 shrink-0 rounded-[12px] bg-signal px-5 text-[14px] font-semibold text-[var(--signal-foreground,white)] hover:opacity-90">Ask the coach now</button>
+      </div>
 
       <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {JOBS.map((j) => {

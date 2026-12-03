@@ -34,4 +34,5 @@ def test_simple_home_is_one_question_and_one_box():
     g = read("views/Agent.tsx")
     home = g.split('data-testid="simple-home"')[1].split("  );\n")[0]
     assert "{composer}" in home and "QuickWin" not in home and "Checklist" not in home and "ScalingWelcome" not in home
+    assert "First win in 10 minutes" in home and "#/deliverables" in home
     assert 'data-testid="simple-rail"' in g and "<SimpleMenu" in g

@@ -192,7 +192,7 @@ export function Button({
   );
 }
 
-export function Empty({ title, hint, art }: { title: string; hint?: string; art?: boolean }) {
+export function Empty({ title, hint, art, action }: { title: string; hint?: string; art?: boolean; action?: React.ReactNode }) {
   return (
     <div className="grid place-items-center px-6 py-14 text-center">
       {art && (
@@ -212,11 +212,12 @@ export function Empty({ title, hint, art }: { title: string; hint?: string; art?
       )}
       <p className="font-display text-[24px] leading-[1.15]">{title}</p>
       {hint && <p className="mt-2 max-w-[40ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{hint}</p>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
+export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const out = outOfCreditsBody(error);   // F-002: a paid action at 0 credits shows the one out-of-credits card, button included
   if (out) return <OutOfCredits message={out.message} button={out.button} />;
   return (
@@ -224,7 +225,8 @@ export function ErrorBox({ error }: { error: unknown }) {
       role="alert"
       className="border-l-2 border-bad bg-[color-mix(in_oklab,var(--bad)_6%,transparent)] px-4 py-3 text-[14px] text-bad"
     >
-      {error instanceof Error ? error.message : String(error)}
+      <p>{error instanceof Error ? error.message : String(error)}</p>
+      {onRetry && <button type="button" onClick={onRetry} className="mt-2 text-[13px] font-medium underline decoration-current/40 underline-offset-2 hover:decoration-current">Try again</button>}
     </div>
   );
 }

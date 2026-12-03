@@ -29,7 +29,7 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
   if (id) return (
     <div>
       <button type="button" onClick={() => { location.hash = "/deliverables"; }} className="mb-8 inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft size={14} aria-hidden />All deliverables</button>
-      {err !== undefined ? <ErrorBox error={err} /> : !doc ? <div className="grid gap-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} onNew={(nd) => { setDoc(nd); location.hash = `/deliverables?id=${nd.id}`; load(); }} />}
+      {err !== undefined ? <ErrorBox error={err} onRetry={load} /> : !doc ? <div className="grid gap-3" aria-busy><p role="status" className="text-[14px] text-muted-foreground">Loading your work…</p><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div> : <DeliverableDoc d={doc} go={go} onDelete={() => del(doc)} onNew={(nd) => { setDoc(nd); location.hash = `/deliverables?id=${nd.id}`; load(); }} />}
     </div>
   );
   const used = new Set(lib?.items.map((i) => i.skill));
@@ -43,8 +43,9 @@ export default function Deliverables({ go }: { me: Me; go: (k: string) => void }
             <button key={s.key} role="tab" aria-selected={skill === s.key} onClick={() => setSkill(s.key)}
               className={cn("rounded-full px-3 py-1.5 text-[12.5px] transition-colors", skill === s.key ? "bg-primary text-primary-foreground" : "text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] hover:text-foreground")}>{s.stage}</button>))}
         </div>)}
-      {err !== undefined ? <ErrorBox error={err} /> : !lib ? <div className="grid gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[68px]" />)}</div>
-        : !lib.items.length ? <Empty art title="No deliverables yet" hint={`Ask ${brand} for an ad, a VSL, a funnel or a media-buying plan. Each one lands here.`} />
+      {err !== undefined ? <ErrorBox error={err} onRetry={load} /> : !lib ? <div className="grid gap-2" aria-busy><p role="status" className="text-[14px] text-muted-foreground">Loading your work…</p>{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[68px]" />)}</div>
+        : !lib.items.length ? <Empty art title="No deliverables yet" hint={`Ask ${brand} for an ad, a VSL, a funnel or a media-buying plan. Each one lands here, so you can find it later.`}
+            action={<Button variant="primary" onClick={() => go("agent")}>Get a first win in 10 minutes</Button>} />
         : <ul className="grid border-t border-rule">
           {lib.items.map((it) => {
             const I = it.practice ? Megaphone : it.queued ? Send : FileText;

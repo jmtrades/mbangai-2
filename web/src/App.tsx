@@ -373,7 +373,7 @@ const ALIASES: Record<string, string[]> = {
   creatives: ["studio", "ads"], creative: ["studio", "ads"], billing: ["credits"], wallet: ["credits"],
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
-  emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
+  emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"], work: ["deliverables", "agent?lib"], "your-work": ["deliverables", "agent?lib"], "my-work": ["deliverables", "agent?lib"],
   analytics: ["insights"], signups: ["insights"], "members-usage": ["insights"],
   owner: ["insights", "console", "start"], "owner-console": ["insights", "console", "start"], "owner-dashboard": ["insights", "console", "start"],
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],

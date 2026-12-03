@@ -103,7 +103,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       <Card>
         <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
-        {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
+        {err !== undefined && <div className="mb-4"><ErrorBox error={err} onRetry={() => { setErr(undefined); c.reload(); }} /></div>}
         <div className="grid gap-3 sm:grid-cols-3">
           {packs.map(([id, p]) => (
             <div key={id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
@@ -133,7 +133,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       <Card>
         <CardHeader title="Usage history" subtitle="Most recent first. Times are in your browser's time zone." />
         {usedLine(d.used_for) && <p className="mb-3 text-[13px] text-muted-foreground">This cycle: {usedLine(d.used_for)}.</p>}
-        {!d.history?.length ? <Empty title="Nothing used yet" /> :
+        {!d.history?.length ? <Empty title="Nothing used yet" hint="Ask the coach a question or start a build from Home. Each one shows up here, so you can see what your credits bought." action={<Button size="sm" onClick={() => { location.hash = "#/agent"; }}>Ask the coach now</Button>} /> :
           <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
             <tbody>{d.history.map((h, i) => (
               <tr key={i} className="border-t border-rule">
