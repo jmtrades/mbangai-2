@@ -20,6 +20,8 @@ def _src(*parts):
 def test_onboard_gate_is_home_only_and_remembers_dismissal():
     w = _src("components", "Welcome.tsx")
     assert "HOME_HASH" in w and "BILLING_OR_CREDITS" in w
+    # only the home screens, never #/crm or #/billing (the earlier looser pattern matched every #/… route)
+    assert r"/^#\/?$|^#\/(agent|start|home)(?:[/?]|$)/" in w
     assert "localStorage.setItem" in w and 'sessionStorage.setItem(LATER_KEY' in w
     assert "showWelcome" in w and "money" in w
     assert "BILLING_OR_CREDITS.test(h)" in w
@@ -120,3 +122,14 @@ def test_composer_quote_equals_the_web_task_hold(app):
             assert float(credits.cost("browser_minute", run.held_minutes)) == pytest.approx(q["credits_max"])
         finally:
             run.void("test quote vs hold")
+
+
+def test_home_hash_does_not_match_crm_or_billing():
+    import re
+    home = re.compile(r"^#/?$|^#/(agent|start|home)(?:[/?]|$)")
+    money = re.compile(r"^#/(billing|credits)(?:[/?]|$)")
+    for h in ("#", "#/", "#/agent", "#/agent?x", "#/start", "#/home"):
+        assert home.search(h), h
+    for h in ("#/crm", "#/billing", "#/credits", "#/settings", "#/connections", "#/deliverables"):
+        assert not home.search(h), h
+    assert money.search("#/billing") and money.search("#/credits") and not money.search("#/crm")
