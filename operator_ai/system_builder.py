@@ -42,8 +42,20 @@ DATA_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?(?
                       r"\b(?:of|from|with) (?:my|our|the) (?:leads?|pipeline|deals|crm|contacts|clients|followers?|ads? (?:data|stats|results))\b", re.I)
 COMING_SOON_WEBAPP = ("A working web app with its own database runs on the member computer, which isn't switched on for this server yet, "
                       "so that part is **Coming soon** here. What I can build right now: an instant tool on its own link (calculator, quiz, "
-                      "checklist, intake form or tracker), a spreadsheet, a document, a slide deck, or a calculation run in a safe sandbox. "
+                      "checklist, intake form or tracker), a spreadsheet, a document or a slide deck. "
                       "Say which one and I'll build it.")
+# launch-push (security A11): running code is OFF by default. build_runner is an audit hook + rlimits inside the web container, not a VM,
+# so neither member-pasted nor AI-written code runs unless the owner opts in (OPERATOR_CODE_RUN=1) AND this host gives the run its own
+# network namespace. Off means the member is told it's Coming soon; nothing is executed and nothing is charged for the run.
+COMING_SOON_CODE = ("Running code for you is **Coming soon**: it needs a fully isolated computer, which isn't switched on for this server yet, "
+                    "so nothing was run. I can still work the numbers out with you in chat, or build a spreadsheet that does the calculation. "
+                    "Say which you'd like.")
+
+def code_run_on() -> bool:
+    import os
+    if os.environ.get("OPERATOR_CODE_RUN", "0").strip().lower() not in ("1", "true", "yes", "on"): return False
+    from . import build_runner
+    return build_runner.netns_ok()
 
 # ------------------------------------------------------------------ routing
 def kind_of(text: str):
@@ -434,6 +446,7 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
     """-> {status, title, files: [{fmt,url,name}], text}. Pure enough to test without a chat turn."""
     step = (lambda d: turn.step(sid, detail=d)) if turn is not None and sid is not None else (lambda d: None)
     if kind == "webapp": return {"status": "coming_soon", "title": "Web app", "files": [], "text": COMING_SOON_WEBAPP}
+    if kind == "code" and not code_run_on(): return {"status": "coming_soon", "title": "Calculation", "files": [], "text": COMING_SOON_CODE}
     ground = grounding(text)
     step("planned: " + {"xlsx": "spreadsheet", "docx": "document", "pptx": "slide deck", "code": "calculation"}[kind])
     if kind == "code": return _build_code(user, text, ground, step)

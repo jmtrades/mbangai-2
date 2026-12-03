@@ -33,7 +33,8 @@ PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "{COMPANY_LEGAL_NAME}", "OPERATOR_LEGAL_
 PLACEHOLDER_RX = re.compile(r"\{[A-Z][A-Z_]{2,}\}|\[\[[^\]]*\]\]")   # any {COMPANY_LEGAL_NAME}-style (or old [[...]]) token
 NOT_APPLICABLE = {"none", "n/a", "na", "not applicable"}
 PAGES = {"terms": "Terms of Service", "privacy": "Privacy Policy", "refunds": "Refunds and Credits", "acceptable-use": "Acceptable Use Policy",
-         "cookies": "Cookie Policy", "ai-disclaimer": "AI Disclaimer", "data-deletion": "Data Deletion", "support": "Support"}
+         "cookies": "Cookie Policy", "ai-disclaimer": "AI Disclaimer", "data-deletion": "Data Deletion", "support": "Support",
+         "dpa": "Data Processing Agreement"}   # launch-push: /dpa was a 404 (gap A8)
 DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
 # Fix 13 Nov (legal P1): a visitor never sees a raw {TOKEN} or the yellow draft banner. An unset detail reads "details on request" with the
 # contact address; nothing is invented. The owner still sees what is missing at /api/legal/readiness. OPERATOR_LEGAL_SHOW_DRAFT=1 brings the
@@ -363,11 +364,12 @@ def terms():
 <h2>The service</h2><p>MBang AI drafts content, analyses results and, when you connect your own accounts and approve, takes actions in them (for example launching or pausing ads). You stay responsible for your accounts, your ad spend, your content and compliance with each platform's policies.</p>
 <h2>Accounts and eligibility</h2><p>You must be 18 or over and using MBang AI for a business. Keep your login safe; you are responsible for what happens in your workspace.</p>
 <h2>Your content</h2><p>You own what you put in and what the app makes for you. You give us permission to store and process it only to run the service for you.</p>
-<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers cite programme material where it exists and say so when they have no source; they are not the words of any real person. See the <a href='/ai-disclaimer'>AI Disclaimer</a>.</p>
+<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers are grounded in the programme's method where it covers your question and say so when it doesn't; they are not the words of any real person. See the <a href='/ai-disclaimer'>AI Disclaimer</a>.</p>
 <h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You are responsible for what you approve. You can switch any connection off or disconnect it at any time.</p>
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
 <h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them.</p>
+<h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
 <h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
 <h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
@@ -394,6 +396,34 @@ def refunds():
 <h2>Failed payments</h2><p>If a payment fails your credits keep working while the card is retried for about {BS.PAST_DUE_DAYS} days, then {BS.GRACE_DAYS} more days of grace. After that the workspace moves to the Free plan. Your data is kept for {BS.DATA_KEEP_DAYS} days and live pages stay up for {BS.FUNNELS_LIVE_DAYS} days, then show a "paused" page. Paying restores everything.</p>
 <h2>Disputes</h2><p>If you dispute a card payment with your bank, paid actions are paused until the dispute is resolved.</p>
 <h2>VAT and sales tax</h2><p>Prices exclude VAT and sales tax. Where it applies, tax is calculated for your billing address and added at checkout. Business customers can add a tax ID.</p>""", "refunds", "How MBang AI credits work, when unused credits roll over, and how refunds are handled.")
+
+def _membership_line():
+    from . import price_book
+    return price_book.membership_price_line()
+
+
+@router.get("/dpa", include_in_schema=False)
+def dpa():
+    """launch-push (gap A8/C13): the data processing terms that apply when a member's workspace holds personal data about THEIR clients and
+    leads. Business details come from the same settings as every legal page (placeholders and the draft banner until Junior gives them)."""
+    return _page("Data Processing Agreement", f"""
+<p>This Data Processing Agreement ("DPA") forms part of the <a href='/terms'>Terms of Service</a> between you (the "customer") and {_v('OPERATOR_LEGAL_ENTITY')} (address: {_v('OPERATOR_LEGAL_ADDRESS')}) for MBang AI. It applies when you put personal data about other people (your clients, leads, contacts or team) into MBang AI. Contact: {_contact()}</p>
+<h2>Roles</h2><p>For personal data about the people in your workspace, you are the controller and we are your processor. For your own account details (name, email, billing) we are the controller, as described in the <a href='/privacy'>Privacy Policy</a>.</p>
+<h2>What we process and why</h2><p>Contact details, messages, call recordings and transcripts, notes, lead and pipeline records, files and anything else you add, only to run MBang AI for you: storing it, answering your questions, drafting and, when you approve, sending or publishing through the accounts you connect. We keep it for as long as your workspace exists, then delete it as set out in <a href='/data-deletion'>Data Deletion</a>.</p>
+<h2>Our commitments</h2><ul>
+<li>We process the data only on your documented instructions (your use of the app and its settings), unless the law requires otherwise, in which case we tell you first where we lawfully can.</li>
+<li>Everyone who can access it is bound by confidentiality.</li>
+<li>We keep appropriate technical and organisational security measures: encryption in transit, encrypted storage of connected-account tokens, a separate database per workspace, and access limited to the people who run the service.</li>
+<li>We use only the subprocessors listed on <a href='/subprocessors'>Subprocessors</a>, each under written terms at least as protective as these, and give at least 30 days' notice before adding a new core one so you can object.</li>
+<li>We help you answer requests from people exercising their data-protection rights, and with security, breach notification, impact assessments and consultations where they relate to our processing.</li>
+<li>We tell you without undue delay after becoming aware of a personal data breach affecting your data.</li>
+<li>At the end of the service we delete your data (or return it, using the export in Settings), unless the law requires us to keep it.</li>
+<li>We make available the information needed to show we meet these terms, and allow reasonable audits on notice.</li>
+</ul>
+<h2>International transfers</h2><p>{transfers_text()}</p>
+<h2>Your commitments</h2><p>You have a lawful basis to put the data into MBang AI and to ask us to contact the people concerned, and you have given them any notices the law requires.</p>
+<h2>Order of precedence</h2><p>If this DPA and the Terms conflict about personal data, this DPA wins. The UK GDPR and, where it applies, the EU GDPR Article 28 terms are incorporated by this DPA.</p>""", "dpa", "How MBang AI processes personal data on your behalf: roles, security, subprocessors, breaches and deletion.")
+
 
 @router.get("/acceptable-use", include_in_schema=False)
 def acceptable_use():

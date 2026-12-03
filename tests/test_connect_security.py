@@ -15,6 +15,7 @@ def _connectors_switched_visible(monkeypatch):
     OAuth plumbing they will use once unhidden, so it runs with them switched visible; hidden = 404 is covered by test_L08_*."""
     from operator_ai import member_features as MF
     for k in [k for k in MF.FEATURES if k.startswith("connect.")]: monkeypatch.setitem(MF.FEATURES, k, {**MF.FEATURES[k], "visible": True})
+    import os; monkeypatch.setenv("OPERATOR_PROVIDERS_READY", ",".join(x for x in (os.environ.get("OPERATOR_PROVIDERS_READY", ""), "stripe") if x))   # launch-push: Stripe Connect is gated until MBang's own Connect app is confirmed
 
 def _vault_plain(tid):
     with tenancy.use(tid): return json.dumps(connections._load())

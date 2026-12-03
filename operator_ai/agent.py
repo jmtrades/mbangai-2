@@ -879,7 +879,7 @@ def _can_do(owner):
                 "4. Find your bottleneck from your funnel numbers.\n5. Answer questions from your own material, with sources.\n"
                 "Nothing gets sent. Outreach is drafted for your approval.\n\nWhere do you want to start?")
     return ("Simple. Here's what I do:\n1. Build the pieces: offer, webinar, VSL, ads, outreach. From your profile, in minutes.\n"
-            "2. Make the ad itself: an image or a 9:16 video. On Higgsfield when it has credits, in-house when it doesn't.\n"
+            "2. Make the ad itself: an image or a 9:16 video.\n"
             "3. Review your work: sales calls, ad copy, landing pages, PDFs. Straight feedback, no fluff.\n"
             "4. Find your bottleneck: give me the funnel numbers and I do the math.\n"
             "5. Coach you from the lessons, with the source on every point.\n"
@@ -999,6 +999,11 @@ def plan(text, tid, user):
         from . import chat_howto as _howto
         hw = _howto.route(t0)
         if hw: return hw, "fast"
+    except Exception: traceback.print_exc()
+    try:   # launch-push: a request for a Coming soon capability (acting on websites, calls, sending texts) gets one honest answer, never improvised
+        from . import launch_soon as _ls
+        ls = _ls.route(t0)
+        if ls: return ls, "fast"
     except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
         from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own

@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 router = APIRouter()
 BRAND = Path(__file__).resolve().parent / "static" / "brand"
 WEB_PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
-PUBLIC_PATHS = ["/", "/about", "/pricing", "/contact", "/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion", "/ai-disclaimer", "/support"]
+PUBLIC_PATHS = ["/", "/about", "/pricing", "/contact", "/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion", "/ai-disclaimer", "/support", "/dpa"]
 DISALLOW = ["/api/", "/app/", "/classic/", "/preview/", "/d/", "/s/", "/owner", "/console", "/meta/"]
 ALLOW_ASSETS = ["/preview/assets/", "/preview/door-route.js", "/preview/theme-init.js", "/preview/icon.svg", "/preview/icon-maskable.svg",
                 "/preview/brand-mark.png", "/preview/brand-mark.svg", "/preview/manifest.webmanifest"]   # c87 E-16: the landing loads its CSS/JS/fonts from here; app shells stay disallowed

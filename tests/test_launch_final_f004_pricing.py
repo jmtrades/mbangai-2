@@ -20,15 +20,12 @@ def _pounds(html):
     return set(re.findall(r"£([\d,]+)", html))
 
 
-def test_pricing_page_is_in_pounds_only():
+def test_pricing_page_shows_the_one_membership_in_dollars():
+    """launch-push (Junior, 3 Dec 2026): the public page quotes ONE membership, $497 a month or $4,970 a year, and no old £ plan table."""
     h = TestClient(A).get("/pricing").text
-    assert "£" in h and "$" not in h and "TEST" not in h
-    b = price_book.current()
-    for pid in ("starter", "growth", "scale", "agency"):
-        assert f"£{b['plans'][pid]['prices']['gbp']['m']:,.0f} a month" in h
-    for k, pk in b["packs"].items():
-        assert f"{pk['credits']:,} credits: £{pk['prices']['gbp']:,.0f}" in h
-        if not pk.get("free_ok"): assert f"{pk['credits']:,} credits: £{pk['prices']['gbp']:,.0f} (needs a paid plan)" in h
+    assert "$497 a month" in h and "$4,970 a year" in h and "TEST" not in h
+    assert "£" not in h and "Starter" not in h and "opening soon" not in h.lower()
+    assert "Card payments open shortly" in h and "no card is needed" in h      # honest until Stripe live mode is on
 
 
 def test_credits_payload_matches_pricing_page_and_has_no_test_mode(app, boss):
@@ -36,10 +33,8 @@ def test_credits_payload_matches_pricing_page_and_has_no_test_mode(app, boss):
     j = c.get("/api/credits").json()
     assert j["currency"] == "gbp" and j["paid_open"] is False
     assert "payments" not in j and "test_mode" not in j and "TEST mode" not in str(j)
-    page = TestClient(A).get("/pricing").text
     for k, p in j["topup"]["packs"].items():
         assert p["currency"] == "gbp"
-        assert f"{p['credits']:,} credits: £{p['price_minor'] / 100:,.0f}" in page   # identical numbers on both
         assert p["free_ok"] == bool(price_book.current()["packs"][k].get("free_ok", True))
     assert "payments" not in c.get("/api/credits/billing").json()
 

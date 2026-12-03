@@ -206,7 +206,10 @@ def provider_state(p):
     if p in KNOWN and not (p in REVIEW_GATED and p in _confirmed()): return KNOWN[p]
     return "ready_to_connect", ""
 
-REVIEW_GATED = ("google", "tiktok")
+# launch-push: "stripe" (Stripe Connect for members' own accounts) is gated too. The Connect client id on the server belongs to another
+# platform, so Stripe's page said "Connect with ramsey elkhatib". Members see Coming soon until MBang's own Connect app is registered
+# and the owner confirms it (OPERATOR_PROVIDERS_READY=stripe). Pasting a restricted key on the card still works.
+REVIEW_GATED = ("google", "tiktok", "stripe")
 
 def start_blocked(p):
     """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still

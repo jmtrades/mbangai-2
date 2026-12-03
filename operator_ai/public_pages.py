@@ -43,40 +43,35 @@ def _email():
 
 @router.get("/pricing", include_in_schema=False)
 def pricing():
+    """launch-push (3 Dec 2026): one membership at $497 a month or $4,970 a year (price_book.MEMBERSHIP), plus the free start. The old
+    £79-£1,199 plan table is gone from the public page. Card checkout is not open until Stripe live mode is on, and the page says so."""
     from . import price_book
-    b = price_book.current(); e = html.escape
+    b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
     free = b.get("free", {}); live = _plans_live(b)
-    rows = []
-    for pid in ("starter", "growth", "scale", "agency"):
-        p = b["plans"].get(pid)
-        if not p: continue
-        pr = p.get("prices", {})
-        f = b.get("plan_features", {}).get(pid, {})
-        seats = f.get("seats"); doms = f.get("custom_domains")
-        rows.append(f"<tr><td><b>{e(p['label'])}</b></td><td>{_money(pr.get(CUR, {}).get('m'), CUR)} a month</td><td>{p['monthly_credits']:,} credits a month</td>"
-                    f"<td>{seats} seat{'s' if seats != 1 else ''}, {doms} custom domain{'s' if doms != 1 else ''}</td></tr>")
-    packs = []
-    for k, pk in sorted(b.get("packs", {}).items(), key=lambda kv: kv[1]["credits"]):
-        if CUR not in pk.get("prices", {}): continue
-        packs.append(f"<li>{pk['credits']:,} credits: {_money(pk['prices'][CUR], CUR)}"
-                     + ("" if pk.get("free_ok") else " (needs a paid plan)") + "</li>")
-    status = ("<p>Paid plans are open: choose one under Credits after you sign in.</p>" if live else
-              "<p><b>Paid plans are opening soon.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
-              "The prices below are the published list prices we will charge when paid plans open.</p>")
+    status = ("<p>Membership is open: choose monthly or yearly under Billing after you sign in.</p>" if live else
+              "<p><b>Card payments open shortly.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
+              "The membership price below is the price we will charge when payments open.</p>")
+    inc = (f"{m['included_credits']:,} credits a month included, " if m.get("included_credits") else "")
     body = f"""{_site_nav()}
-<p>MBang AI uses credits. {_pb_sentence()}</p>
-<p>{_free_tools_line(b)}</p>
 {status}
+<h2 id='membership'>{e(m['label'])}</h2>
+<div class='tw'><table><thead><tr><th>Billing</th><th>Price</th></tr></thead><tbody>
+<tr><td><b>Monthly</b></td><td id='price-monthly'>${m['monthly']:,} a month</td></tr>
+<tr><td><b>Yearly</b></td><td id='price-yearly'>${m['yearly']:,} a year (two months free)</td></tr>
+</tbody></table></div>
+<p>The full assistant: answers grounded in the coaching method, live web research, reading links, files and images you upload,
+spreadsheets, documents and slide decks, funnels and pages, and drafts that wait for your approval before anything is sent. {e(inc)}Larger
+actions use credits. {_pb_sentence()}</p>
+<p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
+<p>{_free_tools_line(b)}</p>
 <h2>Free</h2>
 <p>{free.get('monthly_credits', 0):,} credits a month, one seat, one live page on mbangai.com. No card needed.
 <a href='/#/signup'>Create your account</a>.</p>
-<h2>Plans</h2>
-<div class='tw'><table><thead><tr><th>Plan</th><th>Price</th><th>Credits</th><th>Includes</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p class='muted'>Prices are in pounds sterling and exclude VAT where it applies. Annual billing is ten times the monthly price. <span id='rollover-paid'>{e(price_book.rollover_text(True))}</span> <span id='rollover-free'>{e(price_book.rollover_text(False))}</span></p>
-<h2>Credit packs</h2>
-<ul>{''.join(packs)}</ul>
+<p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. Subscriptions renew automatically each month or year until
+you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.
+<span id='rollover-paid'>{e(price_book.rollover_text(True))}</span> <span id='rollover-free'>{e(price_book.rollover_text(False))}</span></p>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""
-    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free with 500 credits a month, then Starter, Growth, Scale and Agency plans and credit packs.")
+    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free, then the MBang AI membership at $497 a month or $4,970 a year.")
 
 
 @router.get("/about", include_in_schema=False)

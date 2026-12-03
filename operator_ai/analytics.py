@@ -19,7 +19,7 @@ from . import auth, db
 ENV = "OPERATOR_ANALYTICS"
 KEEP_DAYS = 400   # about 13 months of aggregates
 PUBLIC = {"/", "/pricing", "/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/ai-disclaimer", "/support", "/data-deletion",
-          "/subprocessors"}
+          "/subprocessors", "/dpa"}
 SITE = re.compile(r"^/s/([a-z0-9][a-z0-9-]{0,62})(?:/.*)?$")
 _SALT = {}
 router = APIRouter()

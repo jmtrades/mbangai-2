@@ -64,11 +64,14 @@ COMING_SOON = {
     "ads.spend_changes": {"label": None, "why": "ad spend changes need a live Meta sandbox ad account (AG-F4); spend stays behind the approval card"},
     "send.sms_whatsapp": {"label": None, "why": "SMS / WhatsApp sending needs a paid sender (Twilio / WhatsApp Business) not set up"},
     "calendar.booking_notify": {"label": None, "why": "calendar booking that notifies the client is not proven on live (Google connect hidden, O-2)"},
+    # launch-push (3 Dec 2026)
+    "build.code_run": {"label": None, "why": "build_runner is an audit hook + rlimits in the web container, not a VM (security A11); off unless OPERATOR_CODE_RUN=1 on a host with network namespaces"},
+    "browser.actions": {"label": None, "why": "filling forms, posting or booking on websites for a member runs in the member browser, which has never been started on live (no session in the logs) and shares a 2 GB box"},
+    "connect.stripe": {"label": None, "why": "Stripe Connect uses another platform's client id; it opens when MBang's own Connect app is registered (OPERATOR_PROVIDERS_READY=stripe)"},
 }
 PROVEN = {   # capability -> the check that proves it offline (live check id once it has run on live with Junior's 'deploy')
     "build.files": {"test": "tests/test_system_builder_chat.py", "live": None},
     "build.tools": {"test": "tests/test_member_office_cards.py", "live": None},
-    "build.code_sandboxed": {"test": "tests/test_system_builder.py", "live": None},
     "course.answers": {"test": "tests/test_live_fixes_sb_coach.py", "live": None},
     "web.research": {"test": "tests/test_live_fixes_sb_web_calls.py", "live": None},
 }

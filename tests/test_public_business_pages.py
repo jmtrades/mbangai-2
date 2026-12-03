@@ -17,10 +17,11 @@ def test_public_pages_answer_logged_out_with_real_content(c, path, needle):
 
 
 def test_pricing_uses_the_price_book_and_is_honest_before_bootstrap(c):
-    b = price_book.current()
+    b = price_book.current(); m = price_book.MEMBERSHIP
     t = c.get("/pricing").text
-    assert f"{b['plans']['starter']['monthly_credits']:,}" in t and "£79" in t and "$97" not in t   # F-004: pounds only
-    if not b.get("plan_prices"): assert "opening soon" in t
+    assert f"${m['monthly']:,} a month" in t and f"${m['yearly']:,} a year" in t and "£79" not in t   # launch-push: the one membership
+    assert f"{b['free']['monthly_credits']:,} credits a month" in t
+    if not b.get("plan_prices"): assert "Card payments open shortly" in t
 
 
 def test_robots_allows_public_pages_on_mbangai_host_only(c):

@@ -144,6 +144,20 @@ DEFAULT_BOOK = {
 PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before you start it, and nothing is charged without you."
 
 
+# launch-push (Junior, 3 Dec 2026, widget t884s5461: "$497 a month"): the ONE public membership price, in US dollars. Yearly is the
+# planned $4,970 (ten times monthly: two months free) and is still waiting on Junior's confirmation. The versioned books above keep
+# their own credit plans for the ledger; this is what the public site and the terms quote. Card checkout opens only when Stripe live
+# mode is switched on (OPERATOR_PAID_PLANS_OPEN / plan_prices), never from here.
+MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 497, "yearly": 4970,
+              "yearly_confirmed": False, "included_credits": None}   # None: Junior hasn't set the monthly credit allowance yet
+
+
+def membership_price_line(m=None):
+    """'$497 a month, or $4,970 a year (two months free)'."""
+    m = m or MEMBERSHIP
+    return f"{m['symbol']}{m['monthly']:,} a month, or {m['symbol']}{m['yearly']:,} a year (two months free)"
+
+
 # MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the
 # owner screen (price_book.publish); code never publishes it and DEFAULT_BOOK stays as it is, so old ledger rows keep their version.
 _PAID_INCLUDED = {"coach_answer": 300, "chat_quick": 600}

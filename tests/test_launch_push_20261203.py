@@ -1,0 +1,144 @@
+"""launch-push (3 Dec 2026, Junior t886u: launch in 5 hours). Offline, no keys, no network.
+
+1  Running code is OFF by default (security report A11: build_runner is an audit hook + rlimits in the web container, not a VM).
+2  /pricing quotes the one membership: $497 a month or $4,970 a year; no £ plan table; honest that card payments aren't open yet.
+3  Terms carry membership renewal and cancelling; /dpa exists (it was a 404) with the same placeholders and draft banner as every legal page.
+4  Stripe Connect (the card that said "Connect with ramsey elkhatib") is Coming soon for members until MBang's own Connect app is confirmed.
+5  Chat requests for Coming soon capabilities (acting on websites, calls, sending texts) get one honest answer: nothing opened, dialled or sent.
+6  No supplier name in the "what can you do" answer."""
+import pytest
+from fastapi.testclient import TestClient
+
+from operator_ai import build_runner, connector_states as cs, launch_soon as LS, member_features as MF, price_book, system_builder as S
+
+MEMBER = {"username": "m1", "role": "student"}
+
+
+# ------------------------------------------------------------------ 1. code run off by default
+def test_code_run_is_off_by_default_and_runs_nothing(monkeypatch):
+    monkeypatch.delenv("OPERATOR_CODE_RUN", raising=False)
+    ran = []
+    monkeypatch.setattr(build_runner, "run", lambda *a, **k: ran.append(1) or {"ok": True, "files": [], "stdout": ""})
+    r = S.build(MEMBER, "Run this:\n```python\nprint(2+2)\n```", "code")
+    assert r["status"] == "coming_soon" and "Coming soon" in r["text"] and not r["files"] and not ran
+    assert "nothing was run" in r["text"]
+    assert MF.coming_soon("build.code_run") and "build.code_sandboxed" not in MF.PROVEN
+
+
+def test_code_run_needs_the_owner_opt_in_and_a_network_namespace(monkeypatch):
+    monkeypatch.setenv("OPERATOR_CODE_RUN", "1")
+    monkeypatch.setattr(build_runner, "netns_ok", lambda: False)
+    assert S.code_run_on() is False                       # opted in, but this host can't cut the network: still off
+    monkeypatch.setattr(build_runner, "netns_ok", lambda: True)
+    assert S.code_run_on() is True
+    monkeypatch.setenv("OPERATOR_CODE_RUN", "0")
+    assert S.code_run_on() is False
+
+
+def test_web_app_answer_no_longer_offers_a_sandbox_calculation():
+    assert "calculation" not in S.COMING_SOON_WEBAPP and "Coming soon" in S.COMING_SOON_WEBAPP
+
+
+# ------------------------------------------------------------------ 2. pricing
+@pytest.fixture
+def c():
+    from operator_ai.app import app
+    return TestClient(app)
+
+
+def test_pricing_page_quotes_497_a_month_and_4970_a_year(c):
+    t = c.get("/pricing").text
+    assert "$497 a month" in t and "$4,970 a year (two months free)" in t
+    assert "£" not in t and "Starter" not in t and "Agency" not in t
+    assert "Card payments open shortly" in t and "nothing is charged" in t
+    assert "renew automatically" in t and "cancel any time" in t
+    assert "Coming soon" in t                                   # unproven features are not part of what is paid for
+    m = price_book.MEMBERSHIP
+    assert (m["monthly"], m["yearly"], m["currency"]) == (497, 4970, "usd") and m["yearly_confirmed"] is False
+
+
+# ------------------------------------------------------------------ 3. legal
+def test_terms_cover_membership_renewal_and_cancelling(c):
+    t = c.get("/terms").text
+    assert "Membership, renewal and cancelling" in t and "$497 a month, or $4,970 a year" in t
+    assert "renews automatically" in t and "Cancel any time in Billing" in t
+    assert "cite programme material" not in t                  # members are not told which lesson advice came from
+
+
+def test_dpa_page_exists_with_placeholders_not_an_invented_entity(c, monkeypatch):
+    for k in ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS"): monkeypatch.delenv(k, raising=False)
+    r = c.get("/dpa")
+    assert r.status_code == 200
+    t = r.text
+    assert "Data Processing Agreement" in t and "processor" in t and "/subprocessors" in t
+    assert "Draft: pending legal review" in t                    # same banner as every legal page until Junior gives the details
+    assert "Ltd" not in t and "Limited" not in t                 # nothing invented
+
+
+# ------------------------------------------------------------------ 4. Stripe Connect card
+def test_stripe_connect_is_coming_soon_for_members_until_confirmed(monkeypatch):
+    monkeypatch.delenv("OPERATOR_PROVIDERS_READY", raising=False)
+    assert cs.start_blocked("stripe") is True and MF.coming_soon("connect.stripe")
+    monkeypatch.setenv("OPERATOR_PROVIDERS_READY", "stripe")
+    assert cs.start_blocked("stripe") is False
+
+
+def test_stripe_card_shows_coming_soon_to_a_member(monkeypatch):
+    monkeypatch.delenv("OPERATOR_PROVIDERS_READY", raising=False)
+    from operator_ai import connections
+    info = connections.connect_info("stripe_pay", ("stripe", "stripe_pay"), member=True)
+    assert info["available"] is False and info.get("status_text") == "Coming soon"
+    assert "ramsey" not in str(info).lower()
+
+
+# ------------------------------------------------------------------ 5. chat asks for Coming soon capabilities
+@pytest.mark.parametrize("text,key", [
+    ("Can you go on calendly.com and book me a slot for Friday?", "browser.actions"),
+    ("Go to https://example.com/apply and fill in the application for me", "browser.actions"),
+    ("please fill out the contact form on their website for me", "browser.actions"),
+    ("use my computer to sign up for this", "browser.actions"),
+    ("Post this to my Instagram", "browser.actions"),
+    ("can you log in to my Shopify account and change the price", "browser.actions"),
+    ("I want you to open amazon.co.uk and order paper", "browser.actions"),
+    ("Can you call my leads tomorrow?", "voice.calls"),
+    ("call these 5 prospects", "voice.calls"),
+    ("start a voice call", "voice.calls"),
+    ("Text my leads that the webinar starts at 7", "send.sms_whatsapp"),
+    ("send an SMS to all my leads about the offer", "send.sms_whatsapp"),
+])
+def test_requests_for_coming_soon_capabilities_get_the_honest_answer(text, key):
+    assert LS.which(text) == key
+    r = LS.route(text)
+    assert r["action"] == "reply" and "Coming soon" in r["reply"] and r["reply"] == LS.ANSWERS[key]
+    assert MF.coming_soon(key)
+
+
+@pytest.mark.parametrize("text", [
+    "How do I call my leads?", "Should I call my leads or text them?", "Write a script for when I call my leads",
+    "Use my website https://acme.com to build a funnel with a book a call button", "Draft an Instagram post about my offer",
+    "What's on https://example.com/pricing?", "Open https://example.com and tell me what they sell", "Make me a booking page",
+    "call me Junior from now on", "Review my sales call https://fathom.video/x", "Write an SMS for my leads",
+    "Write 3 texts I can send my leads", "Research acme.com and their offer", "Send my leads an email about the webinar",
+])
+def test_ordinary_asks_and_coaching_questions_are_not_caught(text):
+    assert LS.which(text) is None and LS.route(text) is None
+
+
+def test_every_coming_soon_answer_says_nothing_happened_and_offers_what_works():
+    for k, a in LS.ANSWERS.items():
+        assert "Coming soon" in a and "nothing was" in a.lower() and a.rstrip().endswith("?"), k
+
+
+def test_the_chat_planner_answers_before_any_tool_runs(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "client", lambda: None)
+    out = agent.plan("Can you call my leads tomorrow?", None, MEMBER)
+    p = out[0] if isinstance(out, tuple) else out
+    assert p["action"] == "reply" and p["reply"] == LS.ANSWERS["voice.calls"]
+
+
+# ------------------------------------------------------------------ 6. no supplier names
+def test_what_can_you_do_names_no_supplier(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "client", lambda: None)
+    assert "Higgsfield" not in agent._can_do(False) and "Higgsfield" not in agent._can_do(True)

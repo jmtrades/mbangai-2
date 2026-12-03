@@ -127,24 +127,30 @@ def test_ai_written_specs_are_used_and_claim_sentences_are_dropped(monkeypatch):
 
 
 # ---------------------------------------------------------------- code
-def test_members_own_code_runs_in_the_safe_runner_and_returns_files():
+@pytest.fixture
+def code_on(monkeypatch):
+    """launch-push: running code is off by default (security A11); these tests exercise the runner as if the owner opted in."""
+    monkeypatch.setattr(S, "code_run_on", lambda: True)
+
+
+def test_members_own_code_runs_in_the_safe_runner_and_returns_files(code_on):
     res = S.build(OWNER, "Run this code\n```python\nprint(sum(i*i for i in range(10)))\nopen('out/sq.csv','w').write('n,sq\\n3,9\\n')\n```", "code")
     assert res["status"] == "done" and "285" in res["text"]
     names = {f["url"].rsplit("/", 1)[-1] for f in res["files"]}
     assert {"main.py", "output.txt", "sq.csv"} <= names
 
 
-def test_code_that_reaches_for_the_network_is_stopped_and_said_plainly():
+def test_code_that_reaches_for_the_network_is_stopped_and_said_plainly(code_on):
     res = S.build(OWNER, "Run this code\n```python\nimport urllib.request\nurllib.request.urlopen('https://example.com')\n```", "code")
     assert res["status"] == "partial" and "not available in this runner" in res["text"]
 
 
-def test_no_ai_and_no_code_runs_nothing():
+def test_no_ai_and_no_code_runs_nothing(code_on):
     res = S.build(OWNER, "Run some python to calculate compound growth of 5% a month for 12 months", "code")
     assert res["status"] == "needs" and not res["files"] and "switched off" in res["text"]
 
 
-def test_ai_written_code_gets_one_fix_up_round(monkeypatch):
+def test_ai_written_code_gets_one_fix_up_round(monkeypatch, code_on):
     monkeypatch.setattr(S, "_llm_on", lambda: True)
     calls = []
     def fake(system, prompt, **k):
