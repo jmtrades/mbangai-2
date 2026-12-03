@@ -2,6 +2,7 @@
 counts match the workspace databases, test/E2E workspaces are flagged and left out by default, chat text never leaves the member
 workspace, the metrics maths and the CSV export are right, and auth.current records last_seen + one active_day row per day."""
 import csv, io, json, time, uuid
+from pathlib import Path
 from fastapi.testclient import TestClient
 from operator_ai import auth, buyer, db, tenancy, owner_analytics as oa
 from tests.test_api_exec import app, P, PW  # noqa: F401
@@ -202,3 +203,16 @@ def test_member_browser_gets_html_not_json_on_owner_console(app):
 def test_signed_in_owner_is_sent_to_the_insights_dashboard(boss):
     r = boss.get("/owner", headers={"accept": "text/html"}, follow_redirects=False)
     assert r.status_code == 302 and r.headers.get("location", "").endswith("/preview/#/insights")
+
+
+def test_owner_dashboard_loading_copy_is_visible():
+    """A slow insights or credits load must show readable 'Loading your dashboard…' text, not unlabelled grey bars."""
+    ui = (Path(__file__).resolve().parents[1] / "web/src/components/ui.tsx").read_text()
+    app = (Path(__file__).resolve().parents[1] / "web/src/App.tsx").read_text()
+    insights = (Path(__file__).resolve().parents[1] / "web/src/views/OwnerInsights.tsx").read_text()
+    credits = (Path(__file__).resolve().parents[1] / "web/src/views/OwnerCredits.tsx").read_text()
+    assert 'Loading your dashboard…' in ui
+    assert 'className="sr-only">Loading' not in ui
+    assert 'Loading your dashboard…' in app
+    assert "Loading your dashboard…" in insights and "<PageLoading" in credits
+    assert 'owner: ["insights", "console", "start"]' in app

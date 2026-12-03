@@ -238,7 +238,7 @@ export function PageLoading({ title, eyebrow, rows = 2 }: { title: string; eyebr
   return (
     <div className="grid gap-6" aria-busy="true">
       <PageHeader eyebrow={eyebrow} title={title} />
-      <p role="status" className="sr-only">Loading {title}…</p>
+      <p role="status" className="text-[14px] text-muted-foreground">Loading your dashboard…</p>
       {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={i ? "h-28" : "h-44"} />)}
     </div>
   );

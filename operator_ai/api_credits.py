@@ -4,6 +4,7 @@ adjustments). These are owner workspace only, and /api/owner/credits is not on t
 from fastapi import APIRouter, Depends, HTTPException, Body, Request
 from . import auth, tenancy, credits, db
 from .api_usage import _owner_only
+import concurrent.futures
 
 router = APIRouter()
 R = auth.require
@@ -446,17 +447,26 @@ def owner_revshare(period: str, format: str = "json", u=Depends(R("usage_admin")
     return M.revshare(period)
 
 # ------------------------------------------------------------------ platform owner
+def _credits_row(t):
+    if t.get("status") != "active":
+        return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}
+    try:
+        with tenancy.use(t): b = credits.balance()
+        return {"tenant": t["id"], "name": t.get("name") or t["id"], "status": "active",
+                **{k: b.get(k) for k in ("plan", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}}
+    except Exception as e:
+        return {"tenant": t["id"], "error": type(e).__name__}
+
+
 @router.get("/api/owner/credits")
 def all_credits(u=Depends(R("usage_admin"))):
-    _owner_only(); out = []
-    for t in tenancy.all_tenants():
-        if t.get("legacy") or t.get("kind") != "client": continue
-        if t.get("status") != "active": out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "status": t.get("status")}); continue
-        try:
-            with tenancy.use(t): b = credits.balance()
-            out.append({"tenant": t["id"], "name": t.get("name") or t["id"], "status": "active",
-                        **{k: b.get(k) for k in ("plan", "allowance", "allowance_left", "topup_left", "balance", "low", "out", "cycle_end")}})
-        except Exception as e: out.append({"tenant": t["id"], "error": type(e).__name__})
+    _owner_only()
+    tenants = [t for t in tenancy.all_tenants() if not t.get("legacy") and t.get("kind") == "client"]
+    if len(tenants) <= 1:
+        out = [_credits_row(t) for t in tenants]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, len(tenants))) as pool:
+            out = list(pool.map(_credits_row, tenants))
     return {"workspaces": out, "config": credits.public_config(), "payments": credits.stripe_mode(), "clock": "UTC"}
 
 @router.get("/api/owner/credits/config")

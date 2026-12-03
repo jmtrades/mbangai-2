@@ -225,7 +225,12 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Members and usage" subtitle="Who signed up, who is using it, what they use, what it costs you and what it earns. Real members only unless you tick test accounts." actions={toggle} />
-      {s.error ? <ErrorBox error={s.error} /> : !s.data ? <Skeleton className="h-64" /> : <Overview d={s.data} />}
+      {s.error ? <ErrorBox error={s.error} /> : !s.data ? (
+        <div aria-busy className="grid gap-3">
+          <p role="status" className="text-[14px] text-muted-foreground">Loading your dashboard…</p>
+          <Skeleton className="h-44" />
+        </div>
+      ) : <Overview d={s.data} />}
       <Members inc={inc} />
       {s.data && (
         <Card>
