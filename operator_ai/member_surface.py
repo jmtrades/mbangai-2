@@ -33,6 +33,10 @@ _RULES = [
     (re.compile(r"Hybrid recall:[^\"\n]*"), "Finding the right lessons"),
     (re.compile(r"\bBM25\b(?:\s*\+\s*local embeddings)?"), "keyword search"),
     (re.compile(r"\bRRF(?:\s+fusion)?\b"), "ranking"),
+    (re.compile(r"\b(?:needs|no|the|an?)\s+AI budget\b", re.I), "AI help paused for now"),   # LB-13
+    (re.compile(r"\bAI budget\b", re.I), "AI allowance"),
+    (re.compile(r"\b(?:gpt|grok|claude|gemini|o\d)-[\w.:-]+", re.I), "the AI model"),   # LB-13: model ids (gpt-4o-mini, grok-4, claude-...)
+    (re.compile(r"\b(?:OpenAI|Anthropic|Claude|Gemini(?:\s+[\d.]+(?:\s+\w+)?)?|ElevenLabs|Higgsfield)\b"), "the AI service"),
     (re.compile(r"\bxAI\b"), "the AI service"),
     (re.compile(r"\bGrok\b"), "the AI service"),
     (re.compile(r"\b(?:Jeremy\s+)?Haynes(?:'s|')?\b"), "the course"),
@@ -46,7 +50,7 @@ _RULES = [
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
                        "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
-TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy", re.I)
+TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|OpenAI|Anthropic|Claude|Gemini|ElevenLabs|Higgsfield|AI budget|gpt-", re.I)
 
 
 def text(s, protect=()):
@@ -68,7 +72,8 @@ def clean(obj, protect=None, _key=None):
     return _clean(obj, prot, _key)
 
 
-_VALUE = {"mock": "practice", "delivered_mock": "delivered_practice"}   # C-15: enum values the member web reads (both spellings)
+_VALUE = {"mock": "practice", "delivered_mock": "delivered_practice",   # C-15: enum values the member web reads (both spellings)
+          "xai": "ai_image", "xai_video": "ai_video"}   # LB-13: a creative's source never names the provider (web: labels.aiMade)
 
 
 def _rename(k):

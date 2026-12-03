@@ -490,6 +490,8 @@ def sop_adapt(wf: str, b: dict = Depends(J), u=Depends(MEMBER)): return run(F.so
 def sop_check(wf: str, b: dict = Depends(J), u=Depends(MEMBER)): return run(F.sop_check, u, wf, b)
 @router.get(P + "/grok-parity")
 def grok(u=Depends(OWNER)): return F.grok_status()
+@router.get(P + "/ai-parity")   # LB-13: the same owner page under a neutral path (the web bundle never names the provider)
+def ai_parity(u=Depends(OWNER)): return F.grok_status()
 
 
 @router.get(P + "/ai-budget")   # E3 (c0c8e26a): the owner's AI budget panel (platform owner only, read-only)
@@ -516,7 +518,7 @@ def _allow_member_workspaces():
     m = sys.modules.get(__package__ + ".app")
     if m is None or not hasattr(m, "CLIENT_ALLOW"): return False
     if P not in m.CLIENT_ALLOW: m.CLIENT_ALLOW = tuple(m.CLIENT_ALLOW) + (P,)
-    for x in (P + "/errors", P + "/grok-parity", P + "/ai-budget"):   # C7: the internal stack page is platform-owner only
+    for x in (P + "/errors", P + "/grok-parity", P + "/ai-parity", P + "/ai-budget"):   # C7: the internal stack page is platform-owner only
         if x not in m.CLIENT_DENY: m.CLIENT_DENY = tuple(m.CLIENT_DENY) + (x,)
     return True
 _allow_member_workspaces()

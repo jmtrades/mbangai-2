@@ -4,6 +4,7 @@ import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, useAsync } from "@/components/ui";
 import { Field, GoLive, Input, Select, Tabs, TextArea } from "@/components/form";
 import { cn } from "@/lib/utils";
+import { practiceSent } from "@/lib/labels";
 
 type Ch = "telegram" | "slack" | "email" | "sms" | "phone" | "whatsapp";
 interface Msg { id: number; direction: string; chat_id: string; chat_type: string; username: string | null; text: string; status: string; queue_id: number | null; created: number }
@@ -105,7 +106,7 @@ function Simulator({ ch, onSent, canMembers }: { ch: Exclude<Ch, "phone" | "what
           <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{x.direction === "in" ? (x.username ?? "unlinked member") : "Coach"} · {when(x.created)}
-              {x.direction === "out" && <Badge tone={(x.status === "delivered_mock" || x.status === "delivered_practice") ? "ok" : "warn"}>{(x.status === "delivered_mock" || x.status === "delivered_practice") ? "Approved (simulated delivery)" : "Waiting for approval"}</Badge>}</p>
+              {x.direction === "out" && <Badge tone={practiceSent(x.status) ? "ok" : "warn"}>{practiceSent(x.status) ? "Approved (simulated delivery)" : "Waiting for approval"}</Badge>}</p>
           </li>))}
         {!list.length && <li className="text-[13px] text-muted-foreground">No messages yet. Make a link code, then send it as the member.</li>}
       </ol>

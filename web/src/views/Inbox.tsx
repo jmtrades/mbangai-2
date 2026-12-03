@@ -4,6 +4,7 @@ import { api, when, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useAsync } from "@/components/ui";
 import { Field, GoLive, Input, Select, Tabs, TextArea } from "@/components/form";
 import { cn } from "@/lib/utils";
+import { practiceSent } from "@/lib/labels";
 
 interface Conv { channel: string; label: string; chat_id: string; who: string; messages: number; pending: number; updated: number; last: string; last_direction: string; language: string; lang: string; live: boolean }
 interface ChState { label: string; live: boolean; reasons: string[] }
@@ -74,7 +75,7 @@ function Thread({ conv, owner, onBack }: { conv: Conv; owner: boolean; onBack: (
           <li key={x.id} className={cn("min-w-0 max-w-[70ch] rounded-[14px] px-3.5 py-2.5 text-[13px]", x.direction === "in" ? "justify-self-end bg-[var(--color-bg-secondary)]" : "bg-card")}>
             <p className="whitespace-pre-wrap break-words">{x.text}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">{x.direction === "in" ? (x.username ?? "member") : "Draft reply"} · {when(x.created)}
-              {x.direction === "out" && <Badge tone={x.status.startsWith("delivered") ? "ok" : x.queue_status === "rejected" ? "bad" : "warn"}>{(x.status === "delivered_mock" || x.status === "delivered_practice") ? "Approved (practice: not sent)" : x.status === "delivered_live" ? "Sent" : x.queue_status === "rejected" ? "Rejected" : "Waiting for approval"}</Badge>}</p>
+              {x.direction === "out" && <Badge tone={x.status.startsWith("delivered") ? "ok" : x.queue_status === "rejected" ? "bad" : "warn"}>{practiceSent(x.status) ? "Approved (practice: not sent)" : x.status === "delivered_live" ? "Sent" : x.queue_status === "rejected" ? "Rejected" : "Waiting for approval"}</Badge>}</p>
             {x.direction === "out" && x.queue_id && x.queue_status === "pending" && <div className="mt-2 flex gap-1.5">
               <Button size="sm" variant="primary" onClick={() => decide(x.queue_id!, "approved")}><Check size={13} />Approve</Button>
               <Button size="sm" variant="ghost" onClick={() => decide(x.queue_id!, "rejected")}><X size={13} />Reject</Button></div>}
@@ -105,7 +106,7 @@ function ChannelSim({ onSent }: { onSent: () => void }) {
   };
   return (
     <Card>
-      <CardHeader title="Telegram, SMS and Slack simulator" subtitle="Runs the same handler the provider webhook uses (full simulators are on Channels). Mock transport: nothing leaves the server." />
+      <CardHeader title="Telegram, SMS and Slack simulator" subtitle="Runs the same handler the provider webhook uses (full simulators are on Channels). Practice transport: nothing leaves the server." />
       <div className="grid gap-2">
         <Select aria-label="Channel" value={ch} onChange={(e) => pick(e.target.value)} className="h-8 w-auto">{Object.entries(SIMS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>
         <Field label="Message"><TextArea rows={2} value={text} onChange={(e) => setText(e.target.value)} /></Field>

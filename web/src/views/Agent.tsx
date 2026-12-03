@@ -8,6 +8,7 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
+import { aiMade } from "@/lib/labels";
 import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
@@ -769,7 +770,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : (cur?.source ?? j0?.source) === "xai" ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · Made in-house{cur?.aspect ? ` · ${cur.aspect}` : ""}{Number(card?.credits ?? 0) > 0 ? ` · ${Number(card?.credits)} credits when it's delivered` : ""}</> : aiMade(cur?.source ?? j0?.source) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -1027,7 +1028,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : x.source === "xai" ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : aiMade(x.source) ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">

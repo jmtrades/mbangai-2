@@ -109,7 +109,7 @@ export const PANELS: OpsPanel[] = [
   {
     key: "parity", label: "Agent parity status", role: "ops_owner",
     intro: "What the bundled agent product has here, and what's still missing. Read only.",
-    views: [{ path: "/api/ops/grok-parity", label: "Status" }],
+    views: [{ path: "/api/ops/ai-parity", label: "Status" }],
     actions: [],
   },
 ];

@@ -334,7 +334,7 @@ def test_cancelled_lifecycle_steps_stay_readable_over_http():
 def test_every_member_screen_gap_now_has_an_entry_point_on_a_real_route():
     grow = Path("web/src/views/OpsGrowth.tsx").read_text(encoding="utf-8"); money = Path("web/src/views/OpsMoney.tsx").read_text(encoding="utf-8"); team = Path("web/src/views/OpsTeam.tsx").read_text(encoding="utf-8")
     ops = Path("operator_ai/api_ops.py").read_text(encoding="utf-8")
-    for screen, path in ((grow, "/sop/workflows/{wf}/adapt"), (grow, "/book-funnel"), (grow, "/challenge/manifest"), (grow, "/profile-funnel/align"), (grow, "/local-seo/plans"), (money, "/cohort-economics/readiness"), (money, "/grok-parity"), (team, "/cleaner/assign")):
+    for screen, path in ((grow, "/sop/workflows/{wf}/adapt"), (grow, "/book-funnel"), (grow, "/challenge/manifest"), (grow, "/profile-funnel/align"), (grow, "/local-seo/plans"), (money, "/cohort-economics/readiness"), (money, "/ai-parity"), (team, "/cleaner/assign")):
         assert f"/api/ops{path}" in screen and f'P + "{path}"' in ops, path
     assert "/api/ops/sales-review" in grow and 'P + "/sales-review"' in ops
 

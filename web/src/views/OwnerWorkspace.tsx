@@ -110,7 +110,7 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
     <>
       <PageHeader eyebrow="Workspace" title="Plan and usage" subtitle="Your own instance. No card on file and nothing billed from here; client workspaces have their own plan page." />
       <div className="grid max-w-[880px] gap-4 sm:grid-cols-2">
-        <Card><CardHeader title="AI budget" subtitle="Approved token budgets. Changed only by you, outside the app." />
+        <Card><CardHeader title="AI spend limit" subtitle="Approved token budgets. Changed only by you, outside the app." />
           {s.data ? <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Builds and answers</dt><dd className="font-mono">{n(s.data.ai_token_budget)} tokens</dd></div>
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
         <AiBudgetCard />

@@ -57,6 +57,10 @@ rule(existsSync(join(dist, "index.html")), "dist/index.html missing: run vite bu
 if (existsSync(dist)) for (const f of walk(dist).filter((x) => /\.(js|css|html)$/.test(x))) {
   const t = readFileSync(f, "utf8");
   rule(!/https?:\/\/(?:fonts|cdn|unpkg|esm\.sh)[^"'\s)]*/.test(t), `${relative(root, f)}: loads from an external CDN`);
+  // LB-13: any member can download every chunk, so no internal label, switch name or provider/model name is in the built bundle
+  // (mock, mock_delivered, delivered_mock, uncollected, OPERATOR_, live_web_read_enabled, AI budget, Grok, xAI, model ids).
+  const lb13 = t.match(/(?<![-\w])mock(?![-\w])|mock_delivered|delivered_mock|\buncollected\b|OPERATOR_|live_web_read_enabled|\bAI budget\b|\bGrok\b|\bxAI\b|\bOpenAI\b|\bAnthropic\b|\bClaude\b|\bgpt-\d|\bgrok-\d|\bclaude-\w|\bGemini\b|\bElevenLabs\b|\bHiggsfield\b/i);
+  rule(!lb13, `${relative(root, f)}: LB-13 internal or provider wording in the bundle: "${lb13?.[0]}"`);
 }
 if (fail.length) { console.error("UI checks failed:\n- " + fail.join("\n- ")); process.exit(1); }
 console.log(`UI checks passed (${src.length} source files).`);

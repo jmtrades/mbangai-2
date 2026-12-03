@@ -37,7 +37,7 @@ export default function KbImport({ me, go }: { me: Me; go: (k: string) => void }
             <input type="file" multiple accept=".txt,.md,.csv" className="hidden" onChange={(e) => addFiles(e.target.files)} /></label>
           {docs.length > 0 && <ul className="mt-1 grid gap-0.5 text-[12.5px]">{docs.map((d, i) => <li key={i}><FileText size={12} className="inline" /> {d.title}</li>)}</ul>}
           <div className="mt-4 flex flex-wrap items-center gap-2"><Button variant="primary" onClick={run} disabled={busy || (!urls.trim() && !docs.length)}>{busy ? "Reading…" : "Read, check and stage"}</Button>
-            {h.data && !h.data.live && <GoLive>Live URL reads: owner switch live_web_read_enabled is OFF (the DEMO pages work).</GoLive>}</div>
+            {h.data && !h.data.live && <GoLive>Live URL reads are switched off for this workspace (the DEMO pages work).</GoLive>}</div>
           {err !== undefined && <div className="mt-3"><ErrorBox error={err} /></div>}
           {res && <div className="mt-4 text-[13px]">
             <div className="mb-2 flex flex-wrap gap-2">{Object.entries(res.counts).filter(([, n]) => n).map(([k, n]) => <Badge key={k} tone={TONE[k]}>{n} {k}</Badge>)}

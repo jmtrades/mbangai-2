@@ -81,7 +81,7 @@ function PersonalityTab() {
         <div className="grid gap-3">
           <Field label="Rules, one per line"><TextArea rows={6} value={d.rules.join("\n")} onChange={(e) => setD({ ...d, rules: e.target.value.split("\n") })} /></Field>
           <Field label="Example answers in his voice, one per line"><TextArea rows={6} value={d.examples.join("\n")} onChange={(e) => setD({ ...d, examples: e.target.value.split("\n") })} /></Field>
-          <div className="flex items-center gap-2"><Button size="sm" variant="primary" onClick={save}>Save</Button><GoLive>Applying the style needs AI budget</GoLive></div>
+          <div className="flex items-center gap-2"><Button size="sm" variant="primary" onClick={save}>Save</Button><GoLive>Applying the style needs approved AI spend</GoLive></div>
           {msg && <p className="text-[12.5px] text-ok">{msg}</p>}{err !== undefined && <ErrorBox error={err} />}
         </div>
       </Card>
