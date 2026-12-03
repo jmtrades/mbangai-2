@@ -82,8 +82,34 @@ def _file_build(question, student, _started=None):
         return None
 
 
+def _ads_from_chat(question, student, _started=None):
+    """A 'make ads' / 'ad creative' ask builds the ad pack, instead of a how-to coaching reply."""
+    try:
+        from .. import ads_intent, mbang, runtime
+        if not ads_intent.wants(question): return None
+        run_id = runtime.launch(mbang.run, question, {"username": student or "", "role": "student"}, ["ads"])
+        payload = {
+            "answer": ("I'm building your ads now — hooks, copy and a finished set, not a how-to. "
+                       "Open **Deliverables** in a moment for the pack, including creatives."),
+            "run_id": run_id, "skill": "ads", "covered": "yes", "citations": [], "related": [], "queries": [],
+            "excluded": [], "provenance": "general",
+        }
+        try:
+            r = Run("mbang", f"Ads: {str(question)[:80]}", {"question": question, "student": student, "skill": "ads"}, subject=student or "")
+            if _started: _started(r.id)
+            return r.finish(payload)
+        except Exception:
+            traceback.print_exc()
+            return payload
+    except Exception:
+        traceback.print_exc()
+        return None
+
+
 def _run_student(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     try:
+        ads = _ads_from_chat(question, student, _started)
+        if ads: return ads
         from .. import usage
         with usage.one_charge("coach") as box:   # F-001: every model call for this question is ONE ledger row, written when it's done
             built = _file_build(question, student, _started)

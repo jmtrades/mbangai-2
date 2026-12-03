@@ -93,7 +93,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
           {err !== undefined && <ErrorBox error={err} />}
         </div>
-        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <Card data-testid="connections-link"><CardHeader title="Connections" subtitle="GoHighLevel, ads, payments, calendars, messaging and every other tool now have their own page." /><Button size="sm" onClick={() => { location.hash = "#/connections"; }}>Open Connections</Button></Card>}
+        {pitch ? <DemoCard s={orig} onDone={st.reload} /> : <Card data-testid="connections-link"><CardHeader title="Connections" subtitle="Your CRM, ads, payments, calendars, messaging and every other tool now have their own page." /><Button size="sm" onClick={() => { location.hash = "#/connections"; }}>Open Connections</Button></Card>}
         {!pitch && _.me.user.role === "owner" && <PrivacyCard />}
         {!pitch && _.me.user.role === "owner" && <VideoLinkConsent />}
       </div>

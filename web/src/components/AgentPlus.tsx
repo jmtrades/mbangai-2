@@ -632,7 +632,7 @@ export function CrmCard({ c }: { c: Any }) {
   const live = c.mode === "live";
   return (
     <div className={shell}>
-      <p className={eyebrow}>{live ? "GoHighLevel · waiting for your approval" : "Pipeline · DEMO practice CRM"}</p>
+      <p className={eyebrow}>{live ? "CRM · waiting for your approval" : "Pipeline · DEMO practice CRM"}</p>
       {bulk.length > 0 ? (
         <>
           <p className="font-display mt-1 text-[20px] leading-[1.2] tracking-[-0.01em]">{bulk.length} lead{bulk.length === 1 ? "" : "s"} added as {String(c.stage)}</p>
