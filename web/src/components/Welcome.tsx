@@ -15,7 +15,7 @@ export interface OnboardState { steps: OStep[]; answers: Record<string, string |
 /** Retest 29b01706 item 9 (A22): an existing member reopens the same 7-step wizard, prefilled with what they saved, from Get started,
  *  Profile or Settings ("Open the setup wizard"), or by going to #/setup-wizard. Reopening changes nothing on the server until they save. */
 export const WIZARD_HASH = /^#\/(setup-wizard|wizard)(?:[/?]|$)/;
-export const HOME_HASH = /^#\/?(?:agent|start|home)?(?:[/?]|$)/;          // home, #/agent, #/start only
+export const HOME_HASH = /^#\/?$|^#\/(agent|start|home)(?:[/?]|$)/;      // only #/, #/agent, #/start, #/home
 export const BILLING_OR_CREDITS = /^#\/(billing|credits)(?:[/?]|$)/;      // never auto-show the wizard or banner here
 export const openSetupWizard = () => window.dispatchEvent(new Event("open-setup-wizard"));
 export const canOpenSetupWizard = (me: Me) => !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
