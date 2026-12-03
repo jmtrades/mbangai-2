@@ -25,9 +25,10 @@ def _tid():
 
 
 def consent_text(pack_id, threshold, cap):
-    p = credits.packs()[pack_id]
+    p = credits.member_packs()[pack_id]
     sym = {"usd": "$", "gbp": "£"}.get(p["currency"], "")
-    return CONSENT.format(threshold=f"{int(threshold):,}", pack=p["label"], price=f"{sym}{p['price_minor'] / 100:,.2f}", cap=int(cap))
+    price = "the pack price shown when card payments open" if p.get("price_pending") else f"{sym}{p['price_minor'] / 100:,.2f}"
+    return CONSENT.format(threshold=f"{int(threshold):,}", pack=p["label"], price=price, cap=int(cap))
 
 
 def get():

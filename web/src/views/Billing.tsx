@@ -13,7 +13,7 @@ interface Summary {
   charged: boolean; message?: string; plan?: string; plan_label?: string; balance?: number; allowance?: number; cycle_end?: number;
   state?: string | null; frozen?: boolean; interval?: string; term_end?: number | null; founding?: boolean;
   lots: { source: string; remaining: number; expires_at: number }[]; plans: Plan[]; actions: Record<string, ActionPrice>;
-  packs_book: Record<string, PackBook>; member_discount_pct?: number | null; auto_refill: AutoRefill | null;
+  packs_book: Record<string, PackBook>; pack_prices?: Record<string, { currency: string; price_minor: number | null; price_pending: boolean }>; member_discount_pct?: number | null; auto_refill: AutoRefill | null;
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
@@ -147,7 +147,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           {Object.entries(d.packs_book).filter(([, p]) => onPaid || p.free_ok).map(([id, p]) => (
             <div key={id} className="rounded-lg p-4 ring-1 ring-border">
               <p className="font-medium">{fmt(p.credits)} credits</p>
-              <p className="text-[13.5px] tabular-nums">{cur(ccy, memberPrice(p.prices[ccy] ?? 0, d.member_discount_pct, onPaid))}{onPaid && d.member_discount_pct ? <span className="text-muted-foreground"> plan member price</span> : null}</p>
+              {(() => { const pp = d.pack_prices?.[id]; return !pp || pp.price_minor == null   /* master 3 Dec item 5: packs are in dollars; no pound price */
+                ? <p className="text-[13.5px] text-muted-foreground" data-testid="pack-price-pending">Price coming soon</p>
+                : <p className="text-[13.5px] tabular-nums">{cur("usd", memberPrice(pp.price_minor / 100, d.member_discount_pct, onPaid))}{onPaid && d.member_discount_pct ? <span className="text-muted-foreground"> plan member price</span> : null}</p>; })()}
               <div className="mt-2">{closed ? <Button size="sm" onClick={() => joinList(id)} disabled={busy === id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => buy(id)} disabled={busy === id}>Buy</Button>}</div>
             </div>))}
         </div>

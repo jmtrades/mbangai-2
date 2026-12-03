@@ -34,7 +34,7 @@ def test_credits_payload_matches_pricing_page_and_has_no_test_mode(app, boss):
     assert j["currency"] == "gbp" and j["paid_open"] is False
     assert "payments" not in j and "test_mode" not in j and "TEST mode" not in str(j)
     for k, p in j["topup"]["packs"].items():
-        assert p["currency"] == "gbp"
+        assert p["currency"] == "usd"   # master prompt 3 Dec item 5: packs in dollars next to the dollar membership, never pounds
         assert p["free_ok"] == bool(price_book.current()["packs"][k].get("free_ok", True))
     assert "payments" not in c.get("/api/credits/billing").json()
 

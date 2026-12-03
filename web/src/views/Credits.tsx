@@ -108,8 +108,8 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           {packs.map(([id, p]) => (
             <div key={id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
               <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>
-              <p className="text-[13px] text-muted-foreground">credits · {money(p.price_minor, p.currency)}</p>
-              {d.answer_cost ? <p className="text-[12.5px] text-muted-foreground">per answer ≈ {money(Math.round(p.price_minor * d.answer_cost / p.credits), p.currency)}</p> : null}
+              <p className="text-[13px] text-muted-foreground">credits · {p.price_minor == null ? "Price coming soon" : money(p.price_minor, p.currency)}</p>
+              {d.answer_cost && p.price_minor != null ? <p className="text-[12.5px] text-muted-foreground">per answer ≈ {money(Math.round(p.price_minor * d.answer_cost / p.credits), p.currency)}</p> : null}
               {p.free_ok === false && d.plan === "free" ? <p className="text-[13px] text-muted-foreground">Needs a paid plan</p>
                 : !d.paid_open ? <Button size="sm" disabled={!!busy} onClick={() => joinList(id)}>{busy === id ? "Adding you…" : "Join the paid-plan list"}</Button>
                 : <Button variant="primary" size="sm" disabled={!owner || !!busy} onClick={() => buy(id)}>{busy === id ? "Starting…" : `Buy ${p.label}`}</Button>}

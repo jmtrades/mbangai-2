@@ -3,7 +3,7 @@ import * as React from "react";
 import { api, creditSignal, type CreditState } from "@/lib/api";
 import { createCreditStore, type CreditEvent } from "@/lib/creditStore";
 
-export interface Pack { label: string; credits: number; price_minor: number; currency: string; free_ok?: boolean }
+export interface Pack { label: string; credits: number; price_minor: number | null; currency: string; free_ok?: boolean; price_pending?: boolean }
 export interface Ledger { ts: number; kind: string; amount: number; bucket: string; username: string; ref: string; detail: string; label?: string }
 export interface Order { id: string; pack: string; credits: number; price_minor: number; currency: string; mode: string; status: string; created: number; paid: number | null }
 export interface Credits {

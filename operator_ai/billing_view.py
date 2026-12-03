@@ -75,7 +75,8 @@ def summary():
     return {**b, "state": st, "frozen": bool(w.get("frozen")), "interval": w.get("interval") or "m", "term_end": w.get("term_end"),
             "founding": bool(db.q("SELECT 1 FROM audit WHERE action='credits_subscribe_started' AND detail LIKE '%founding=True%'", one=True)),
             "lots": lots, "plans": plans, "actions": credits.action_costs(book),
-            "packs_book": book.get("packs") or {}, "member_discount_pct": (book.get("pack_member_discount") or {}).get("pct"),
+            "packs_book": book.get("packs") or {}, "pack_prices": {k: price_book.pack_display(k) for k in (book.get("packs") or {})},
+            "member_discount_pct": (book.get("pack_member_discount") or {}).get("pct"),
             "auto_refill": dict(ar) if ar else None, "spend_cap_minor": spend_cap(), "spent_this_month_minor": spent_this_month(),
             "upgrade_hint": hint, "paused_jobs": _paused_jobs(), "roi": _roi(), "charges": _charges(book)}
 

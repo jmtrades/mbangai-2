@@ -194,7 +194,19 @@ def set_config(patch, by="owner"):
     return public_config()
 
 def packs():
-    return {k: v for k, v in config()["packs"].items() if v}
+    """The packs as charged. A pack with a dollar price in price_book.PACK_PRICES_USD is charged in dollars at that price."""
+    from . import price_book
+    out = {}
+    for k, v in config()["packs"].items():
+        if not v: continue
+        if price_book.PACK_PRICES_USD.get(k): v = {**v, **{f: price_book.pack_display(k)[f] for f in ("currency", "price_minor")}}
+        out[k] = v
+    return out
+
+def member_packs():
+    """The packs as members see them: in dollars, or price_pending (shown as 'Price coming soon') until Junior sets the dollar prices."""
+    from . import price_book
+    return {k: {**v, **price_book.pack_display(k)} for k, v in packs().items()}
 
 def public_config():
     c = config(); c["packs"] = packs(); c["rate_credits"] = {k: rate(k, c) for k in c["rates"]}
@@ -356,7 +368,7 @@ def balance():
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
             "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
             "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
-            "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": packs()},
+            "clock": "UTC", "topup": {"action": "POST /api/credits/topup", "packs": member_packs()},
             "reserved": reserved,
             "reserved_note": (f"{reserved:,.0f} credits are reserved for work in progress. They're only spent if the work runs, and "
                               "anything unused comes back.") if reserved > 0 else "",

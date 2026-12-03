@@ -116,7 +116,7 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
           <div key={id} className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[120px_1fr_120px_120px_90px]"><code className="text-[12px] text-muted-foreground">{id}</code>
             <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.packs[id].label = e.target.value; })} />
             {n(p.credits, (x, v) => { x.packs[id].credits = v; }, `${id} credits`, "1")}
-            {n(p.price_minor / 100, (x, v) => { x.packs[id].price_minor = Math.round(v * 100); }, `${id} price`, "0.01")}
+            {n((p.price_minor ?? 0) / 100, (x, v) => { x.packs[id].price_minor = Math.round(v * 100); }, `${id} price`, "0.01")}
             <span className="text-[12.5px] text-muted-foreground">{money(p.price_minor || 0, p.currency)}</span></div>))}
       </Sub>
       <Sub title="Rates (credits per action)">

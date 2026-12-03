@@ -151,6 +151,17 @@ PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before 
 MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 497, "yearly": 4000,
               "yearly_confirmed": True, "included_credits": 50000}   # Junior t890s5547, 3 Dec 2026: 50,000 a month, and the same each month on yearly
 
+# Master prompt 3 Dec 2026 item 5: credit packs are sold in US dollars, like the membership, and Junior sets the prices. Fill in
+# dollars per pack id, e.g. {"pack_1k": 19, "pack_5k": 79} (suggested, NOT confirmed). While a pack has no entry here, members see
+# "Price coming soon" for it (never a pound price next to the dollar membership). Once filled, credits.packs() charges these.
+PACK_PRICES_USD: dict = {}
+
+
+def pack_display(pack_id):
+    """What a member sees for a pack's price: {"currency": "usd", "price_minor": cents or None, "price_pending": bool}."""
+    usd = PACK_PRICES_USD.get(pack_id)
+    return {"currency": "usd", "price_minor": int(round(float(usd) * 100)) if usd else None, "price_pending": not usd}
+
 
 def membership_price_line(m=None):
     """'$497 a month, or $4,000 a year (save $1,964)'. The saving is worked out, never typed, so it can't drift from the prices."""
