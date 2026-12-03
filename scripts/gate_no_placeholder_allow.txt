@@ -49,3 +49,10 @@ web/src/views/OwnerWorkspace.tsx:say "Coming soon"  # excluded seam: owner setup
 operator_ai/member_features.py:Coming soon  # B-06g: the allow-list of capabilities shown as Coming soon, with Junior's decision t854u/t858u recorded in the file
 operator_ai/connections.py:Coming soon  # ui-search-fixes: a provider not usable yet shows a "Coming soon" row with a one-line reason (B-05 (5)); honest label, not unfinished UI
 operator_ai/system_builder.py:Coming soon  # system-builder: a database web app needs the member computer, not installed on this server; chat says so plainly (B-06g build.webapp)
+operator_ai/agent.py:Coming soon capability  # launch-push 3 Dec: comment on the honest Coming soon reply hook (Junior rule: unproven features are labelled Coming soon)
+operator_ai/launch_soon.py:[Cc]oming soon  # launch-push 3 Dec: the member-facing honest reply for capabilities not live at launch (browser actions, calls, texts); label, not unfinished code
+operator_ai/legal.py:Coming soon  # launch-push 3 Dec: terms say features labelled Coming soon are not part of the membership until switched on
+operator_ai/public_pages.py:Coming soon  # launch-push 3 Dec: pricing page says Coming soon features are not included until switched on
+web/src/components/MemberCall.tsx:coming-soon|Coming soon  # launch-push 3 Dec: calls are labelled Coming soon (no speech engine/telephony live)
+web/src/door/Landing.tsx:Coming soon|soon  # launch-push 3 Dec (Junior t854u/t858u): features not proven on live carry an honest Coming soon tag on the landing page
+web/src/views/VoiceAgent.tsx:[Cc]oming soon  # launch-push 3 Dec: talking/calls labelled Coming soon when the server has no speech engine

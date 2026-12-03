@@ -37,6 +37,7 @@ GET /d/{domain}/
 GET /d/{domain}/{page}
 GET /data-deletion
 GET /data-deletion/status
+GET /dpa
 GET /embed.js
 GET /favicon.ico
 GET /fx/fonts/{name}.woff2

@@ -233,12 +233,10 @@ def test_c3_billing_credits_and_pricing_show_the_same_gbp_prices(ws):
     assert credits.currency() == "gbp"
     html = public_pages.pricing()
     html = html if isinstance(html, str) else getattr(html, "body", b"").decode()
-    book = price_book.current()
-    for pid, p in book["plans"].items():
-        m = ((p.get("prices") or {}).get("gbp") or {}).get("m")
-        if m: assert f"£{m:,}" in html or f"£{m:,.2f}" in html, (pid, m)
-    for pk in book["packs"].values():
-        if pk.get("free_ok"): assert f"£{pk['prices']['gbp']}" in html
+    # launch-push 3 Dec (Junior): /pricing shows the one membership in USD from price_book.MEMBERSHIP, not the old £ plan table
+    mem = price_book.MEMBERSHIP
+    assert f"${mem['monthly']:,}" in html and f"${mem['yearly']:,}" in html
+    assert "£" not in html
     src = (Path(__file__).resolve().parents[1] / "web/src/views/Billing.tsx").read_text(encoding="utf-8")
     assert "navigator.language" not in src and "d.currency" in src            # the workspace currency, never the browser locale
     assert "closed ? <Button" in src and "Join the paid-plan list" in src     # no checkout from Billing while plans are closed
