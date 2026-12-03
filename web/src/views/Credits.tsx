@@ -97,6 +97,9 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           : `This cycle: ${day(d.cycle_start)} to ${day(d.cycle_end)}. ${d.rollover_text ?? ""}`.trim()}
           actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
       </Card>
+      {d.membership && <Card data-testid="membership">
+        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`} />
+      </Card>}
       <Card>
         <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}

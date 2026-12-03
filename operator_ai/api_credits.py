@@ -71,7 +71,10 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
     if lg.get("given"): b = credits.balance()   # a grant just landed: show the new balance
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
     # F-004: no payments/TEST mode for members (the owner console shows it); one flag says whether buying is open, one currency
+    from . import price_book as _pbm   # launch-push: the one membership price, shown beside the balance (same numbers as /pricing)
+    _m = _pbm.MEMBERSHIP
     return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
+            "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"], "line": _pbm.membership_price_line(_m)},
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance

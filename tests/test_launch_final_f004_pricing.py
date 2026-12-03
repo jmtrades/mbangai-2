@@ -66,3 +66,11 @@ def test_f148_cost_quote_says_whether_credits_cover_it(monkeypatch):
     assert short["credits"] == 1650 and short["balance"] == 500 and short["action"] == "webinar_build" and short["detail"]
     ok = cost_confirm.ConfirmCost("webinar_build", 120, 500, "Small build").body()
     assert ok["covered"] is True and ok["balance_after"] == 380
+
+
+def test_credits_payload_carries_the_membership_price_from_the_one_source(app, boss):
+    """launch-push: the Credits screen shows the same membership line as /pricing ($497 a month or $4,970 a year)."""
+    c, _ = owner(app)
+    m = c.get("/api/credits").json()["membership"]
+    assert (m["monthly"], m["yearly"], m["symbol"]) == (497, 4970, "$") and m["line"] == price_book.membership_price_line()
+    assert m["line"] in TestClient(A).get("/terms").text
