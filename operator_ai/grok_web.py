@@ -72,6 +72,21 @@ def _usage_counts(j, out_items):
     return {"web_search": int(web or 0), "x_posts": posts, "x_profiles": users, "prompt_tokens": pt, "completion_tokens": ct + (0 if ct >= rt else rt)}
 
 
+def source_title(title, url) -> str:
+    """live-fixes-2 (#3): the live web's citation annotations often carry the citation NUMBER as their title ("1", "[2]"), so the sources
+    list read [1] 1, [2] 2 ... A title that is only a number, a bracket ref, the URL itself or under 3 letters is replaced by the page's
+    domain plus its last path segment in words ("openai.com: introducing gpt 5"), or the domain alone."""
+    t = re.sub(r"\s+", " ", str(title or "")).strip()
+    u = str(url or "")
+    if t and not re.fullmatch(r"[\[\(]?\s*\d{1,3}\s*[\]\)]?\.?", t) and t.rstrip("/") != u.rstrip("/") and not t.startswith(("http://", "https://")) and len(re.sub(r"[^A-Za-z]", "", t)) >= 3:
+        return t
+    m = re.match(r"^https?://(?:www\.)?([^/?#]+)([^?#]*)", u)
+    if not m: return t or "source"
+    dom, path = m.group(1), [x for x in m.group(2).split("/") if x]
+    slug = re.sub(r"\.(?:html?|php|aspx?)$", "", path[-1]) if path else ""
+    words = re.sub(r"[-_+]+", " ", slug).strip()
+    return f"{dom}: {words[:70]}" if words and re.search(r"[A-Za-z]{3}", words) and not re.fullmatch(r"[\d ]+|[a-f0-9]{8,}", words) else dom
+
 def parse(j) -> dict:
     """Responses-API JSON -> {text, sources[{n,title,url}], counts}. Inline [[N]](url) links become [n] with one numbered list."""
     out_items = j.get("output") or []
@@ -95,7 +110,7 @@ def parse(j) -> dict:
         num(a["url"]) if a["url"] not in order and len(order) < 12 else None
     for u in (j.get("citations") or []):
         if isinstance(u, str) and u.startswith("http") and u not in order and len(order) < 12: order.append(u)
-    srcs = [{"n": i + 1, "url": u, "title": titles.get(u) or re.sub(r"^https?://(www\.)?", "", u).split("/")[0]} for i, u in enumerate(order)]
+    srcs = [{"n": i + 1, "url": u, "title": source_title(titles.get(u), u)} for i, u in enumerate(order)]
     return {"text": text.strip(), "sources": srcs, "counts": _usage_counts(j, out_items)}
 
 

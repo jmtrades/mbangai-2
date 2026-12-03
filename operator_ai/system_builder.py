@@ -31,6 +31,12 @@ CODE_RX = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 DECK = re.compile(r"\b(?:power ?point|\.?pptx|slide ?deck|slides?\b|deck\b|presentation)", re.I)
 SHEET = re.compile(r"\b(?:excel|\.?xlsx|spreadsheet|workbook|google sheet|\.?csv)\b", re.I)
 WORD = re.compile(r"\b(?:word (?:doc|document|file)|\.?docx|document|doc)\b", re.I)
+# live-fixes-2: every file noun a member uses for "give me a file" (the computer's OFFICE pattern has no PDF / CSV / "doc")
+FILE_NOUN = (r"(?:word (?:doc|document|file)|\.?docx|google doc|\bdoc\b|power ?point|\.?pptx|slide ?deck|(?:\d+|five|six|seven|eight|ten)[- ]slides?|"
+             r"excel(?: (?:spreadsheet|sheet|file|workbook))?|\.?xlsx|spreadsheet|workbook|google sheet|\.?csv(?: file)?|\.?pdf)")
+FILE_ASK = re.compile(r"\b(?:make|create|build|generate|give|draft|write|put together|prepare|produce|turn|send|need|want)\b(?:\s+(?:me|us))?\b.{0,40}?\b" + FILE_NOUN + r"(?![\w-])", re.I | re.S)
+REFERS_BACK = re.compile(r"\b(?:this|that|it|these|those|the above|the last one|what you (?:made|wrote))\b\s*(?:as|into|in)?\s*(?:an?\s+)?" + FILE_NOUN + r"|"
+                         r"\b(?:turn|convert|export|save|download)\b\s+(?:this|that|it|these|those)\b", re.I)
 # exports of the member's own data and webinar decks have their own flows (office exports, webinar_system)
 DATA_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
                       r"\b(?:of|from|with) (?:my|our|the) (?:leads?|pipeline|deals|crm|contacts|clients|followers?|ads? (?:data|stats|results))\b", re.I)
@@ -47,11 +53,25 @@ def kind_of(text: str):
     if not t or len(t) > 8000: return None
     if A.WEBAPP.search(t) and not A.WEBAPP_NOT.search(t): return "webapp"
     if A.CODEJOB.search(t) or CODE_RX.search(t): return "code"
-    if A.OFFICE.search(t) and not DATA_NOT.search(t):   # wider than the computer's OFFICE_NOT: "a deck for my offer" is a build, not an export
+    if (A.OFFICE.search(t) or FILE_ASK.search(t)) and not DATA_NOT.search(t):   # wider than the computer's OFFICE_NOT: "a deck for my offer" is a build
         if DECK.search(t): return "pptx"
-        if SHEET.search(t): return "xlsx"
+        if SHEET.search(t) and not re.search(r"\bpdf\b|word doc|docx", t, re.I): return "xlsx"
         return "docx"
     return None
+
+def early_plan(text, tid, user):
+    """The turn's first look (agent.run_turn, before the webinar / VSL-funnel / growth-system / office shortcuts): a clear file ask goes to
+    the file builder, or to the member computer where it is installed. "Turn this into a PDF" about a piece this chat made is left to the
+    normal edit/export path."""
+    body = (text or "").split("\n\n[Attached ")[0].strip()
+    if not body or len(body) > 2000 or not FILE_ASK.search(body) or REFERS_BACK.search(body): return None
+    k = kind_of(body)
+    if k not in ("xlsx", "docx", "pptx"): return None
+    try:
+        from .agentpc import chat as A
+        if A.enabled_for(user): return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": body}]}
+    except Exception: pass
+    return {"action": "tools", "say": "", "calls": [{"tool": "system_build", "request": body, "kind": k}]}
 
 def route(text, tid, user):
     """Only when the member computer can't take the job (not installed / switched off) and the ask is one it would have taken."""
@@ -115,7 +135,7 @@ def _ai(system, prompt, max_tokens=3000):
 
 def _clip(s, n=400): return re.sub(r"\s+", " ", str(s or "")).strip()[:n]
 _LEAD = re.compile(r"^\W*(?:(?:please|can you|could you|i need|i want)\s+)*(?:make|create|build|generate|give|draft|write|put together|prepare|produce|run|use)\b(?:\s+(?:me|us))?\s+"
-                   r"(?:an?\s+|the\s+|my\s+|some\s+)?(?:(?:\d+|five|six|seven|eight|ten)[- ]slides?\s+)?(?:word (?:doc|document|file)|\.?docx|power ?point|\.?pptx|slide ?deck|deck|"
+                   r"(?:an?\s+|the\s+|my\s+|some\s+)?(?:(?:simple|quick|short|basic|clean|one[- ]page|single[- ]page|printable|editable)\s+)*(?:(?:\d+|five|six|seven|eight|ten)[- ]slides?\s+)?(?:word (?:doc|document|file)|\.?docx|power ?point|\.?pptx|slide ?deck|deck|"
                    r"excel(?: spreadsheet| sheet| workbook)?|\.?xlsx|spreadsheet|workbook|google sheet|python|code|script)?\s*(?:of|for|with|to|that|on|about)?\s*", re.I)
 def _title_from(text, kind):
     t = re.sub(r"```.*?(?:```|$)", " ", text or "", flags=re.S).strip()
@@ -123,11 +143,12 @@ def _title_from(text, kind):
     rest = re.split(r"[.?!\n]", _LEAD.sub("", t, count=1))[0].strip(" ,:-")
     rest = re.sub(r"^(?:track(?:ing)?|calculate|columns? (?:for|of))\s+", "", rest, flags=re.I)
     rest = re.sub(r"\s+(?:with|using|that has)\b.*$", "", rest, flags=re.I)
-    rest = re.sub(r"^(?:my|our|the|your)\s+", "", rest, flags=re.I)
+    rest = re.sub(r"^(?:outlining|listing|covering|showing|explaining|containing|for|of|on|about)\s+", "", rest, flags=re.I)
+    rest = re.sub(r"^(?:an?|my|our|the|your)\s+", "", rest, flags=re.I)
     if not rest or len(rest) < 3 or rest.count(",") >= 2: return base
     rest = rest[:60].rsplit(" ", 1)[0] if len(rest) > 60 else rest
     rest = rest[0].upper() + rest[1:]
-    return rest if kind != "xlsx" or re.search(r"tracker|sheet|log|plan|budget|list", rest, re.I) else f"{rest} tracker"
+    return rest if kind != "xlsx" or re.search(r"tracker|sheet|log|plan|budget|list|calendar|schedule|checklist|planner|calculator", rest, re.I) else f"{rest} tracker"
 
 # Outlines for common business documents when no method framework matches the ask (AI off): a structure to fill in, labelled as such
 DOC_OUTLINES = [
@@ -154,6 +175,25 @@ def _cols_from_text(text):
     parts = [p.strip(" .'\"") for p in re.split(r",|\band\b", m.group(1)) if p.strip(" .'\"")]
     return [p[:40].capitalize() for p in parts if 1 <= len(p.split()) <= 5][:15]
 
+_WORDN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "eight": 8, "twelve": 12}
+def _calendar_rows(text, ground):
+    """AI off: a real dated calendar (N weeks x 3 posting days from next Monday) with themes from the matched method, labelled to edit."""
+    import datetime as _dt
+    m = re.search(r"\b(\d{1,2}|one|two|three|four|five|six|eight|twelve)[- ]?(?:week|wk)", text, re.I)
+    n = m.group(1) if m else "4"
+    weeks = max(1, min(12, int(n) if n.isdigit() else _WORDN.get(n.lower(), 4)))
+    themes = [x for f in ground for x in (f.get("sequence") or [])][:8] or ["Problem your client has", "Myth you disagree with", "How it works (your method)",
+                                                                           "Client result story (your own, with permission)", "Behind the scenes", "Clear offer and next step"]
+    ctas = ["Comment for the free guide", "Book a call (link in bio)", "Reply with a question", "Save this for later"]
+    d0 = _dt.date.today() + _dt.timedelta(days=(7 - _dt.date.today().weekday()) % 7 or 7)
+    rows, i = [], 0
+    for w in range(weeks):
+        for off, day in ((0, "Mon"), (2, "Wed"), (4, "Fri")):
+            d = d0 + _dt.timedelta(days=7 * w + off)
+            rows.append([f"Week {w + 1}", d.isoformat(), day, "Instagram" if off != 2 else "Instagram + Facebook", _clip(themes[i % len(themes)], 90),
+                         "(write the post in your words)", "(first line that stops the scroll)", ctas[i % len(ctas)], "Planned"]); i += 1
+    return rows
+
 def sheet_spec(text, ground):
     spec = None
     if _llm_on():
@@ -171,12 +211,20 @@ def sheet_spec(text, ground):
                        "totals": [c for c in (sh.get("totals") or []) if c in cols][:6]})
     ai = bool(sheets)
     if not sheets:
-        cols = _cols_from_text(text) or next((c for rx, c in PRESETS if rx.search(text)), None) or ["Date", "Item", "Status", "Owner", "Next step", "Notes"]
-        ex = ["Example (delete me)"] + [""] * (len(cols) - 1)
-        sheets = [{"name": "Tracker", "columns": cols, "rows": [ex], "totals": [c for c in cols if "£" in c]}]
+        cal = re.search(r"\bcalendar|schedule|planner\b", text, re.I)
+        cols = _cols_from_text(text) or (["Week", "Date", "Day", "Platform", "Theme", "Post idea", "Hook", "Call to action", "Status"] if cal else None) \
+            or next((c for rx, c in PRESETS if rx.search(text)), None) or ["Date", "Item", "Status", "Owner", "Next step", "Notes"]
+        if cal and cols[0] == "Week":
+            rows = _calendar_rows(text, ground)
+        else:
+            rows = [["Example (delete me)"] + [""] * (len(cols) - 1)]
+        sheets = [{"name": "Calendar" if cal else "Tracker", "columns": cols, "rows": rows, "totals": [c for c in cols if "£" in c]}]
         mets = [m for f in ground for m in f.get("metrics") or []][:8]
         if mets: sheets.append({"name": "Weekly numbers", "columns": ["Week starting"] + [m[:40].capitalize() for m in mets], "rows": [["Example (delete me)"] + [""] * len(mets)], "totals": []})
     return {"title": _clip((spec or {}).get("title") or _title_from(text, "xlsx"), 80), "sheets": sheets, "notes": [_clip(n, 300) for n in ((spec or {}).get("notes") or [])[:6]], "ai": ai}
+
+ONBOARD_CHECK = ["Payment received and receipt sent", "Welcome message sent the same day", "Intake form sent and completed", "Kickoff call booked",
+                 "Access to the programme / portal given", "Goals and starting numbers recorded", "First check-in date set", "Who to contact for help shared"]
 
 def doc_spec(text, ground, kind):
     spec = None
@@ -206,14 +254,23 @@ def doc_spec(text, ground, kind):
                      "bullets": [_clip(b, 300) for b in (s.get("bullets") or [])[:12]], "checklist": [_clip(b, 300) for b in (s.get("checklist") or [])[:12]]})
     intro = _clip((spec or {}).get("intro"), 1500) if ai else "Outline built from the programme's method (AI writing is off on this server). It is a starting structure, not a finished draft: fill it in your own words."
     if not secs:
-        for f in ground[:2]:
+        # live-fixes-2 (#5): "a one-page Word doc outlining a client onboarding checklist" is a checklist first; a one-page / checklist ask
+        # gets one framework (the best match), and a second framework only when it is about the same thing as the title
+        _chk = re.search(r"\bcheck\s?lists?\b|\bto-?do\b", text, re.I)
+        if _chk:
+            items = ONBOARD_CHECK if re.search(r"welcome|onboard", text, re.I) else ([x for x in (ground[0]["sequence"] if ground else [])][:10] or ["(add yours)"])
+            secs.append({"heading": "Checklist", "paragraphs": [], "bullets": [], "checklist": items})
+        _tw = set(re.findall(r"[a-z]{5,}", (title or "").lower()))
+        _g = ground[:1] if (_chk or re.search(r"\b(?:one|single)[- ]page\b", text, re.I)) else [f for i, f in enumerate(ground[:2])
+                                                                                                if i == 0 or _tw & set(re.findall(r"[a-z]{5,}", (f["name"] + " " + f["summary"]).lower()))]
+        for f in _g:
             secs.append({"heading": f["name"], "paragraphs": [f["summary"]] if f["summary"] else [], "bullets": [], "checklist": []})
             if f["first_move"]: secs.append({"heading": "Do this first", "paragraphs": [f["first_move"]], "bullets": [], "checklist": []})
             if f["sequence"]: secs.append({"heading": "Then, in order", "paragraphs": [], "bullets": f["sequence"], "checklist": []})
             if f["rules"]: secs.append({"heading": "Rules that decide it", "paragraphs": [], "bullets": f["rules"], "checklist": []})
-        if not ground or len(secs) < 2:
+        if (not ground or len(secs) < 2) and not _chk:
             heads = next((h for rx, h in DOC_OUTLINES if rx.search(text)), ["Purpose", "Key points", "Steps", "Next step"])
-            secs += [{"heading": h, "paragraphs": [], "bullets": [], "checklist": ["(add yours)"] if h == "Checklist" else []} for h in heads]
+            secs += [{"heading": h, "paragraphs": [], "bullets": [], "checklist": (ONBOARD_CHECK if re.search(r"welcome|onboard", text, re.I) else ["(add yours)"]) if h == "Checklist" else []} for h in heads]
         secs.append({"heading": "Your details", "paragraphs": ["Add your offer, who it is for, and the numbers you track."], "bullets": [], "checklist": ["Reviewed and written in my own words"]})
     return {"title": title, "intro": intro, "sections": secs, "ai": ai}
 

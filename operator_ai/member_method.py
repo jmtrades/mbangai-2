@@ -51,6 +51,102 @@ _PLATFORMS = re.compile(r"\b(?:kajabi|wistia)(?:'s)?\b", re.I)
 _FORMAT_ASK = re.compile(r"\b(?:in|using|with)\s+(?:just\s+|only\s+)?(?:one|two|three|four|five|a few|\d{1,2})\s+(?:short\s+)?(?:sentences?|lines?|words?|bullets?|bullet points?|points?|paragraphs?)\b"
                          r"|\b(?:in\s+a\s+nutshell|briefly|quickly|short answer|tl;?dr|in short|keep it short|quick question|one-liner)\b", re.I)
 
+# live-fixes-2 (#1): "in two sentences" is a hard reply length. The writer's own "Your move today:" line counts as one of them: when the
+# body is short it becomes the last sentence ("Today, ..."), when the body already has N sentences it is left off. Provenance lines
+# (_From your playbook: X_) and the sources card are not part of the reply's length.
+_NUMW = {"one": 1, "a": 1, "a single": 1, "single": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+_SENT_ASK = re.compile(r"\b(?:in|using|with|as)\s+(?:just\s+|only\s+|exactly\s+)?(a single|a|one|two|three|four|five|six|[1-6])\s+(?:short\s+)?sentences?\b"
+                       r"|\b(one|two|three|single)[- ]sentence\s+(?:answer|reply|summary|version)\b", re.I)
+
+def sentence_ask(q):
+    """The sentence count the member asked for ("in two sentences" -> 2), else None."""
+    m = _SENT_ASK.search(q or "")
+    if not m: return None
+    w = (m.group(1) or m.group(2) or "").lower()
+    return int(w) if w.isdigit() else _NUMW.get(w)
+
+_MOVE = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?your move today:?(?:\*\*|_)?:?[ \t]*(.+)$")
+_TRAILER = re.compile(r"^\s*(?:_[^_\n].*_|\*[^*\n].*\*|Sources?:.*)\s*$")
+
+def _split_sents(t):
+    t = re.sub(r"(?m)^\s*(?:[-*\u2022]|\d+[.)])\s+", "", t or "")
+    t = re.sub(r"\s*\n+\s*", " ", t).strip()
+    return [x.strip() for x in re.split(r"(?<=[.!?])\s+(?=[\"'(\[]?[A-Z0-9])", t) if x.strip()]
+
+def fit_sentences(answer, n):
+    """`answer` cut or completed to exactly n sentences (see _SENT_ASK). Trailing provenance lines are kept after it."""
+    if not answer or not n: return answer
+    lines = answer.rstrip().split("\n"); tail = []
+    while lines and (not lines[-1].strip() or _TRAILER.match(lines[-1])):
+        tail.insert(0, lines.pop())
+    body = "\n".join(lines)
+    m = _MOVE.search(body)
+    move = m.group(1).strip() if m else ""
+    if m: body = body[:m.start()] + body[m.end():]
+    ss = _split_sents(body)
+    if len(ss) > n: ss = ss[:n]
+    elif len(ss) < n and move:
+        mv = re.sub(r"^(?:\*\*|_)+|(?:\*\*|_)+$", "", move).strip()
+        mv = "Today, " + mv[:1].lower() + mv[1:] if not re.match(r"(?i)today\b", mv) else mv
+        ss.append(mv if mv[-1:] in ".!?" else mv + ".")
+    out = " ".join(ss)
+    t = "\n".join(x for x in tail if x.strip())
+    return out + ("\n\n" + t if t else "")
+
+def fit_reply(question, answer):
+    n = sentence_ask(question)
+    return fit_sentences(answer, n) if n else answer
+
+# live-fixes-2 (#1): the live answer to "first step to land a growth partner client" came from the built-in method's Client-fit screen
+# (persona block), not from the retrieved notes, so no [S#] ref and no note overlap: 0 citations, labelled general advice. The method's
+# frameworks carry their own lesson cites (file + line). When the answer clearly rests on a matched programme framework, those lessons
+# are cited: the passage is read from the licensed transcript at that line and the preview is a verbatim excerpt of it.
+_CW = lambda t: set(re.findall(r"[a-z]{4,}", (t or "").lower())) - {"that", "this", "with", "your", "they", "them", "then", "than", "what",
+                                                                    "when", "from", "have", "will", "into", "each", "only", "more", "make"}
+
+def _method_src(fname, line, anchor="", span=24):
+    """The licensed transcript passage at a method cite's line (+-span lines), profane lines left out (the preview is a verbatim span)."""
+    from pathlib import Path
+    from . import voice_style
+    for root in _roots():
+        for cand in (Path(root) / fname, Path(root) / Path(fname).name, Path(root).parent / fname):
+            try:
+                if not cand.is_file(): continue
+                ls = cand.read_text(errors="replace").split("\n")
+                i = max(0, int(line or 1) - 1)
+                win = [x for x in ls[max(0, i - span):i + span] if x.strip() and not voice_style.profanity(x)]
+                txt = "\n".join(win).strip()
+                if anchor and not re.search(anchor, txt, re.I): return str(cand), ""   # the method build's own anchor is not at that line any more
+                return str(cand), txt
+            except Exception:
+                continue
+    return None, ""
+
+def framework_cites(question, answer, k=2):
+    """Lesson cites for an answer built on a matched programme framework (see above). [] when no framework clearly supports it."""
+    from . import attribution, mbang_method as _mm
+    aw = _CW(re.sub(r"\[S\d+\]", "", answer or ""))
+    if len(aw) < 4: return []
+    out, seen = [], set()
+    for fw in _mm.match(retrieval_query(question), None, 3) or []:
+        if fw.get("origin", "programme") != "programme": continue
+        ft = " ".join([fw.get("summary", ""), fw.get("first_move", "")] + list(fw.get("sequence") or []) + list(fw.get("decision_rules") or []))
+        if len(aw & _CW(ft)) < 4: continue
+        for c in fw.get("cites") or []:
+            if len(out) >= k: break
+            if c.get("title") in seen: continue
+            path, txt = _method_src(c.get("file") or "", c.get("line"), c.get("anchor") or "")
+            if not txt: continue
+            seen.add(c.get("title"))
+            src = {"ref": f"M{len(out) + 1}", "title": c.get("title") or "Programme lesson", "kind": "SOP" if str(c.get("kind")).lower() == "sop" else "lesson",
+                   "_origin": "programme", "_path": path}
+            mc = attribution.member_cite(src, answer, source_text=txt)
+            if not mc.get("quote_verified"): continue
+            nt = neutral_title(src["title"]) or "Programme lesson"
+            out.append({**mc, "label": "From your playbook: " + nt, "title": nt, "_origin": "programme", "_path": path, "_lines": f"{c.get('line')}"})
+        if out: break
+    return out
+
 def retrieval_query(q):
     """The question without reply-format instructions ("in two sentences", "briefly"), for searching the training."""
     out = re.sub(r"\s{2,}", " ", _FORMAT_ASK.sub(" ", q or "")).strip(" ,;:-")

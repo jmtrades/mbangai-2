@@ -44,11 +44,57 @@ EMAIL_RX = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 ACT_RX = re.compile(r"^\s*(?:please\s+)?(?:send|email|e-mail|text|dm|message|reply|post|publish|launch|schedule|book|draft|write|create|make|build|set\s+up|add|update|delete|remove|cancel|follow\s+up|remind)\b", re.I)
 
 
+# live-fixes-2 (#7): a person's name in an ordinary question ("What did Tom say about price?", "When is Sarah's call?", "What should I
+# tell Mark Davies yesterday's quote was?") is the member's own contact, not a web topic. Those names are never web-searched unless the
+# member asked for research on that person ("who is Sarah Jones", "look up Tom Hill", "research Mark Davies before my call").
+_NOT_PERSON = re.compile(r"^(?:I|I'm|I've|I'd|I'll|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|"
+                         r"August|September|October|November|December|Today|Tomorrow|Yesterday|Instagram|Facebook|Meta|Google|Youtube|YouTube|Tiktok|TikTok|"
+                         r"Linkedin|LinkedIn|Twitter|Reddit|Amazon|Apple|Microsoft|Netflix|Tesla|Shopify|Stripe|Zoom|Slack|Notion|Canva|Excel|Word|"
+                         r"Christmas|Easter|Black|Friday|Cyber|Q[1-4]|UK|US|USA|EU|AI|CEO|CRM|SEO|VSL|SMS|ROI|ROAS|CPL|CPM|CTR|Dubai|London|Manchester|"
+                         r"England|Britain|America|Europe|Australia|Canada|Ireland|Scotland|Wales)$")
+_ORG_TAIL = re.compile(r"^(?:League|Cup|City|York|Kingdom|States|Street|Inc|Ltd|Group|Media|Labs|Bank|University|College|Park|Island|Islands|Times|News|Post|Journal|Agency|Studio|Studios|Capital|Partners|Ventures|Holdings|Digital|Marketing|Fitness|Coaching|Academy|Club|Store|Shop)$")
+_PERSON_AFTER = re.compile(r"^\s+(?:said|says|say|asked|asks|ask|wants?|wanted|replied|thinks?|thought|needs?|booked|called|emailed|texted|messaged|mentioned|told|is\s+(?:a\s+)?(?:good|bad|great|lead|prospect|client)|a\s+good\s+fit)\b", re.I)
+_PERSON_BEFORE = re.compile(r"\b(?:tell|ask|call|email|text|message|dm|reply\s+to|(?:call|meeting|chat|session)\s+with|lead|prospect|client)\s+$", re.I)
+_CAP = re.compile(r"\b[A-Z][a-z]+(?:'s)?(?:\s+[A-Z][a-z]+(?:'s)?){0,2}\b")
+PERSON_RESEARCH = re.compile(r"\b(?:who\s+is|who's|who\s+was|tell\s+me\s+(?:all\s+)?about|what\s+do\s+you\s+know\s+about|look\s+up|google|search\s+(?:for|up)?|"
+                             r"research|background\s+(?:check\s+)?on|dig\s+into|deep[\s-]?dive|find\s+(?:out\s+)?(?:about|everything|info|information))\b", re.I)
+
+def person_names(text):
+    """Title-case 1-3 word spans that read like a person's name (not the first word of the sentence on its own, not a brand,
+    day, month, place or acronym). Camel-case brands (OpenAI, HubSpot) and words with digits never count."""
+    t = text or ""; out = []
+    for m in _CAP.finditer(t):
+        words = [w[:-2] if w.endswith("'s") else w for w in m.group(0).split()]
+        if any(_NOT_PERSON.match(w) for w in words): continue
+        start = m.start() == len(t) - len(t.lstrip()) or bool(re.search(r"[.!?]\s*$", t[:m.start()]))
+        if start and len(words) == 1: continue   # "What", "Should" ... a sentence opener on its own
+        if start: words = words[1:]
+        if not words: continue
+        if len(words) >= 2 and _ORG_TAIL.match(words[-1]): continue   # "Premier League", "New York", "Acme Media"
+        if len(words) == 1:   # one capitalised word is a person only in a person's context: "Tom's", "Tom said", "ask Tom", "call with Sarah"
+            after, before = t[m.end():m.end() + 24], t[max(0, m.start() - 16):m.start()]
+            if not (m.group(0).endswith("'s") or _PERSON_AFTER.match(after) or _PERSON_BEFORE.search(before)): continue
+        out.append(" ".join(words))
+    return out
+
+def asked_person_research(text): return bool(PERSON_RESEARCH.search(text or "") or DEEP_VERB.search(text or ""))
+
+def _person_only_q(t):
+    """True when the capitalised words in a question are only person names and the member didn't ask to research that person."""
+    if asked_person_research(t): return False
+    names = person_names(t)
+    if not names: return False
+    other = [m.group(0) for m in re.finditer(r"\b[A-Z][\w&'.-]+", t) if m.start() > 0 and not any(m.group(0).rstrip("'s") in n.split() or m.group(0) in n for n in names)
+             and not re.search(r"[.!?]\s*$", t[:m.start()])]
+    return not [o for o in other if not _NOT_PERSON.match(o.rstrip("'s").rstrip("?.,!"))] and not re.search(r"\b(?:news|headlines|price\s+of|weather|who\s+won|stock|share\s+price)\b", t, re.I)
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
+    if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked
     if ACT_RX.match(t): return False   # "send an email to sam@example.com…", "publish my funnel…": a task, not a lookup
     if OWN.search(t) and not re.search(r"\b(?:competitors?|market|industry|news|trends?)\b", t, re.I): return False
     personal = re.search(r"\b(?:my|our|me|i|i'm|i've|we|we're|us)\b", t, re.I) and not re.search(r"\b(?:news|headlines|price\s+of|weather|who\s+won)\b", t, re.I)

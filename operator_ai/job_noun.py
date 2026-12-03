@@ -254,9 +254,91 @@ def t_crm_enrol(turn, sid, c, user):
     return {"tool": "crm_enrol", "status": b.get("status"), "lead": lead["id"], "final": True}
 
 
+# ---------------------------------------------------------------------------------------------------------------- written SMS sequence
+# live-fixes-2 (#9): "Write a 5-message SMS sequence for no-shows" matched the written-EMAIL sequence ("5-message") and came back as
+# emails. Texts are their own job: short messages (<= 160 characters each, the opt-out line on the first), written and saved as a draft.
+_SMS = re.compile(r"\b(?:sms(?:es)?|text\s+messages?|texts|text\s+(?:sequence|series|follow[\s-]?ups?|reminders?|campaign)|whatsapp\s+(?:messages?|sequence|series))\b", re.I)
+_SMS_SEQ = re.compile(r"\b(?:sequence|series|campaign|follow[\s-]?ups?|reminders?|drip|cadence|flow)\b|\b(?:\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:sms(?:es)?|texts?|messages?)\b", re.I)
+
+def is_sms_sequence(text):
+    t = str(text or "")
+    if len(t) >= 400 or not _SMS.search(t) or not _SMS_SEQ.search(t) or _ADDR.search(t) or _Q.search(t): return False
+    if _SYSTEMY.search(t) and not re.search(r"\b(?:write|draft|compose|give me|put together|prepare|type up|word)\b", t, re.I): return False
+    return bool(re.search(r"\b" + _WRITE + r"\b", t, re.I))
+
+def _sms_n(t):
+    m = re.search(r"\b(\d{1,2}|two|three|four|five|six|seven)[\s-]*(?:part[\s-]+|step[\s-]+)?(?:sms(?:es)?|texts?|messages?|text\s+messages?)\b", t, re.I)
+    if not m: return 5
+    v = m.group(1).lower()
+    return max(2, min(int(v) if v.isdigit() else _NUM.get(v, 5), 10))
+
+SMS_PURPOSE = [   # (match, label, the messages in order); {b} = business name, {{first_name}} = the CRM merge field
+    (r"no[\s-]?shows?|missed (?:call|appointment|session)|didn't show|did not show", "No-show recovery", [
+        "Hi {{first_name}}, it's {b}. We missed you today. No problem, things come up. Want me to send a couple of new times?",
+        "Hi {{first_name}}, just checking you saw my last text. Reply with a day that suits and I'll hold a slot for you.",
+        "{{first_name}}, a slot opened up this week. Reply YES and I'll book it in, or tell me a better time.",
+        "Hi {{first_name}}, I don't want you to lose your place. Reply with a time and it's yours.",
+        "Last one from me, {{first_name}}. If now isn't right, no worries. Reply BOOK any time and I'll sort a new slot."]),
+    (r"remind|reminder|before (?:the|their|your) (?:call|appointment|session)|appointment|booking confirm", "Appointment reminders", [
+        "Hi {{first_name}}, you're booked in with {b}. Reply C to confirm or R to rearrange.",
+        "Hi {{first_name}}, a reminder: we're on tomorrow. Anything you'd like to cover? Reply here.",
+        "Hi {{first_name}}, see you in 2 hours. Running late or need to move it? Just reply.",
+        "Hi {{first_name}}, starting in 15 minutes. The link/address is in your confirmation.",
+        "Thanks for your time today, {{first_name}}. Reply here with any questions."]),
+    (r"re-?activat|win[\s-]?back|old leads?|cold leads?|past clients?|dormant|re-?engag", "Lead reactivation", [
+        "Hi {{first_name}}, it's {b}. You asked about working with us a while back. Is that still something you want help with?",
+        "{{first_name}}, quick one: what's the main thing stopping you right now? Reply with one word and I'll send something useful.",
+        "Hi {{first_name}}, we've opened a few spots this month. Want me to send the details?",
+        "{{first_name}}, happy to answer any questions by text. What would you like to know?",
+        "Last check-in from me, {{first_name}}. Reply YES if you'd like a quick call, or STOP and I won't text again."]),
+    (r"welcome|onboard|new (?:client|member|customer)s?", "Welcome / onboarding", [
+        "Welcome to {b}, {{first_name}}! Your first step is in your email. Reply here if anything's unclear.",
+        "Hi {{first_name}}, did the welcome pack land OK? Reply YES and I'll send your next step.",
+        "{{first_name}}, a quick tip for week one: book your first session in the next 48 hours so we can start strong.",
+        "Hi {{first_name}}, how's it going so far? Reply 1-10 and tell me one thing to improve.",
+        "{{first_name}}, you're one week in. Reply with your biggest win so far, we'd love to hear it."]),
+]
+SMS_DEFAULT = ("Enquiry follow-up", [
+    "Hi {{first_name}}, it's {b}. Thanks for getting in touch. What's the main thing you'd like help with?",
+    "Hi {{first_name}}, just following up. Would a quick 15-minute call this week help? Reply with a day.",
+    "{{first_name}}, here's what most people ask us first: how fast they'll see a change. Happy to explain on a call. Reply CALL.",
+    "Hi {{first_name}}, a couple of slots are free this week. Want one? Reply YES and I'll send times.",
+    "Last nudge from me, {{first_name}}. If now isn't right, no problem. Reply any time and we'll pick it up."])
+
+def sms_sequence(text, biz=""):
+    t = str(text or ""); n = _sms_n(t)
+    label, msgs = next(((l, m) for rx, l, m in SMS_PURPOSE if re.search(rx, t, re.I)), SMS_DEFAULT)
+    b = (biz or "us").strip()[:40]
+    days = [0, 1, 3, 5, 7, 10, 14, 21, 28, 35]
+    out = []
+    for i in range(n):
+        body = msgs[i % len(msgs)].replace("{b}", b)
+        if i >= len(msgs): body = f"Hi {{{{first_name}}}}, just checking in again from {b}. Reply here whenever suits."
+        if i == 0: body += " Reply STOP to opt out."
+        out.append({"n": i + 1, "day": days[i], "text": body[:160]})
+    return label, out
+
+def t_write_sms(turn, sid, c, user):
+    from .roles import core
+    p = _profile(user); biz = _biz(p)
+    turn.step(sid, label="Writing the text messages", status="running", detail="short texts, saved as a draft; nothing is sent")
+    label, msgs = sms_sequence(turn.user_text, biz)
+    md = "\n".join([f"# SMS sequence: {label}" + (f" ({biz})" if biz else ""), "",
+                    "Each text is under 160 characters (one SMS). {{first_name}} is your CRM's first-name merge field.", ""]
+                   + [f"**Text {m['n']} (day {m['day']}, {len(m['text'])} chars):** {m['text']}" for m in msgs]
+                   + ["", "Only text people who agreed to receive texts. The first text carries the opt-out line; STOP replies are honoured. Nothing has been sent."])
+    did = core.save(user, "sms_sequence", f"SMS sequence: {label}", turn.user_text, md, meta={"ai": False, "channel": "sms", "count": len(msgs)})
+    core.emit_deliverable(turn, did, user)
+    turn.step(sid, label=f"{len(msgs)} text messages written and saved", status="done", detail="Not sent")
+    turn.say(f"Here's your {len(msgs)}-text {label.lower()} SMS sequence. Each one fits in a single SMS. It's saved as a draft and nothing was sent.\n\n"
+             + core.inline(core.scrub(md), did, "SMS sequence")
+             + "\n\nNothing was switched on. If you want these to go out on a schedule, connect texting under Connections and say \"build me a follow-up system\".")
+    return {"tool": "write_sms", "ids": [did], "count": len(msgs), "final": True}
+
+
 # ---------------------------------------------------------------------------------------------------------------- routing
-TOOLS = {"job_ad": t_job_ad, "write_sequence": t_write_sequence, "crm_enrol": t_crm_enrol}
-LABELS = {"job_ad": "Job ad", "write_sequence": "Write the emails", "crm_enrol": "CRM workflow"}
+TOOLS = {"job_ad": t_job_ad, "write_sequence": t_write_sequence, "crm_enrol": t_crm_enrol, "write_sms": t_write_sms}
+LABELS = {"job_ad": "Job ad", "write_sequence": "Write the emails", "crm_enrol": "CRM workflow", "write_sms": "Write the texts"}
 
 
 def is_job_ad(text):
@@ -267,7 +349,7 @@ def is_job_ad(text):
 
 def claims(text):
     """True when one of the job-noun routes owns this message (growth_systems.wants and other topic routers stand down)."""
-    return bool(is_written_sequence(text) or crm_ask(text))
+    return bool(is_sms_sequence(text) or is_written_sequence(text) or crm_ask(text))
 
 
 def route(text, tid, user):
@@ -277,6 +359,7 @@ def route(text, tid, user):
     go = lambda call: ({"action": "tools", "say": "", "calls": [call]}, "job_noun")
     ca = crm_ask(t)
     if ca: return go({"tool": "crm_enrol", **ca})
+    if is_sms_sequence(t): return go({"tool": "write_sms"})   # live-fixes-2 (#9): texts, not emails
     if is_written_sequence(t): return go({"tool": "write_sequence"})
     if is_job_ad(t):
         role, emp = role_in_thread(tid, t)

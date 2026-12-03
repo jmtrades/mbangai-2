@@ -2668,6 +2668,10 @@ def _register_plus():
         agent_deep_research.register()
     except ImportError: pass
     try:
+        from . import site_ask   # live-fixes-2 (#10): website / booking page builds
+        site_ask.register()
+    except ImportError: pass
+    try:
         from . import agent_video
         if hasattr(agent_video, "register"): agent_video.register()
     except ImportError: pass
@@ -2813,7 +2817,34 @@ def run_turn(tid, mid, user, text):
             if ig["options"]: turn.question(ig["say"], ig["options"])
             else: turn.say(ig["say"])
             return turn.finish()
+        if not getattr(turn, "att_kinds", None):   # live-fixes-2 (#4/#5): a file ask ("a spreadsheet of…", "a one-page Word doc…") is built as a FILE, before
+            try:                                    # the webinar / VSL-funnel ("page") / content-calendar / office shortcuts below can read it as their job
+                from . import system_builder as _sbe
+                fp = _sbe.early_plan(text, tid, user)
+            except Exception: traceback.print_exc(); fp = None
+            if fp:
+                c0 = fp["calls"][0]
+                turn.emit({"t": "plan", "how": "file_build", "tools": [_lab(c0["tool"])]})
+                turn.step("s1", label=_lab(c0["tool"]), tool=c0["tool"], status="running")
+                r = _call_tool(turn, "s1", c0, user)
+                if r and not r.get("final"): _wrap(turn, [r])
+                return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
+        from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
+        _sk = None if getattr(turn, "att_kinds", None) else _sa.kind(text)
+        _sc = {"tool": "site_build", "kind": _sk}
+        if not _sk and tid and GO_BUILD.match((text or "").strip()) and len(text.split()) <= 8:   # "yes, build my booking page" on the price card
+            _po = _pending_offer(tid) or {}
+            _c0 = next((x for x in (_po.get("calls") or []) if x.get("tool") == "site_build"), None)
+            if _c0: _sk, _sc = _c0.get("kind") or "website", dict(_c0)
+        if _sk and not vslfunnel._pending(tid):
+            turn.emit({"t": "plan", "how": "site_build", "tools": [_lab("site_build")]})
+            turn.step("s1", label=_lab("site_build"), tool="site_build", status="running")
+            r = _call_tool(turn, "s1", _sc, user)
+            if r and not r.get("final"): _wrap(turn, [r])
+            return turn.finish()
+        from . import crm_setup as _crs   # live-fixes-2 (#11): pipeline set-up answered without AI, never the clarify dead end
+        if not getattr(turn, "att_kinds", None) and _crs.chat_turn(turn, tid, user, text): return turn.finish()
         _ab, _abref = _already_built_ref(user, tid, text)   # AG-10: "yes, go ahead and build it" after a finished build: its link, no rebuild, 0 credits
         if _ab:
             turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build

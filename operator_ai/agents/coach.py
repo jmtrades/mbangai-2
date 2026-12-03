@@ -303,9 +303,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                                  **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
-            lines = polish_extract(tools.extractive(question, ev, n=8))
+            from .. import tenancy as _ten2
+            lines = [] if _ten2.is_client() else polish_extract(tools.extractive(question, ev, n=8))
             rules_mode = True
-            answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
+            if _ten2.is_client():   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
+                answer = _client_no_cover(question)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
+                r.note("AI unavailable for a member: clean out-of-credits / built-in method summary shown instead of raw lesson lines.")
+            else: answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
                      "_The lessons touch on this in the passages below, but none of them answers it directly._"
         answer, red = guardrails.redact_deceptive(answer, note_if_empty=True)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
@@ -447,12 +451,24 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     elif tenancy_client() and answer and covered in ("yes", "partial") and not general and not _has_lesson_line(answer):
         rel = related_lessons_line(locals().get("ev") or [])   # addendum c87a9f85 P0-3: a core-topic answer always names a lesson (neutral title)
         if rel: answer = answer.rstrip() + "\n\n" + rel; r.note("No citation survived verification: the nearest lessons are named by neutral title.")
+    if answer and member_method_fit(question):   # live-fixes-2 (#1): "in two sentences" means two sentences
+        _fa = _mm_fit(question, answer)
+        if _fa != answer: r.note(f"Reply length: kept to the {member_method_fit(question)} sentence(s) asked for."); answer = _fa
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
                      "charge": "no_charge" if honest else "coach_answer", **({"not_covered_honest": True} if honest else {}),
                      **({"unsourced_figures": figs} if figs else {}), **({"stills": stills} if stills else {}),
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
+
+def member_method_fit(q):
+    from .. import member_method
+    return member_method.sentence_ask(q)
+
+def _mm_fit(q, a):
+    from .. import member_method
+    return member_method.fit_reply(q, a)
+
 
 def tools_threshold(): return WEAK_SCORE
 
@@ -1456,6 +1472,12 @@ def _best_practice(question, r=None, history=None):
         if not (inline_refs(question) and used): ans = _mg.strip_pointers(ans)   # R6: verified [S#] stay inline beside method_cites; with none (or switched off) the text is source-free
     elif cite:
         ans = tools.REF.sub("", ans)
+    if cite and r is not None and not getattr(r, "method_cites", None):   # live-fixes-2 (#1): built on a matched programme framework -> its lessons, verified at the cited line
+        try: _fc = member_method.framework_cites(question, ans)
+        except Exception: traceback.print_exc(); _fc = []
+        if _fc:
+            r.method_cites = _fc
+            r.note(f"Programme member: {len(_fc)} lesson citation(s) from the matched built-in method framework, each checked against the lesson passage at its cited line.")
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
     # Retest 29b01706: the notes the answer really rests on (verified refs) decide coverage; a note that only lists the platform once in
     # passing (a help-centre topic list) does not cover it.

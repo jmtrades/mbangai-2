@@ -65,43 +65,84 @@ _CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": 
 _HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback", re.I)
 
 
-# system-builder (live 2 Dec): a live-web answer said "the AI model" where its cited source said "OpenAI". The vendor rules above exist so
-# the product never names ITS OWN suppliers; a third-party company named in a cited web fact is not that. cited() marks such names with an
-# invisible word joiner (U+2060) after the first letter, so no rule above (and no later pass of this module, in chat events or in the
-# member JSON middleware) matches them, while the member still reads "OpenAI". People-name scrubs (client_scrub_text) are untouched.
+# live-fixes-2 (live check on 46129fd5): the vendor-name rules rewrote the member's OWN prompt, the chat title and the header ("What's the latest
+# news about OpenAI?" -> "about the AI model"), and the earlier fix (a U+2060 word joiner inside cited names) broke five inline links
+# (o\u2060penai.com). Junior's rule: the product must not reveal which model or provider powers IT. So:
+#   - supplier and model NAMES (OpenAI, xAI, Grok, Higgsfield, Kling, SendGrid, ElevenLabs, Deepgram, LiveKit, gpt-image ids) are replaced
+#     only inside a sentence that talks about the product itself (I / we / our / this app / powered by / built on / under the hood ...);
+#   - env-var names, internal paths, job ids and internal budget wording are replaced everywhere (they are never a member's words);
+#   - the member's own messages, titles, search queries, topics and every URL are never rewritten, and no invisible character is ever added
+#     (any U+2060 left in stored answers by 46129fd5 is removed on the way out).
 WJ = "\u2060"
-_VENDOR_WORDS = re.compile(r"\b(?:OpenAI|xAI|Grok(?=\b)|SendGrid|ElevenLabs|Deepgram|LiveKit|Higgsfield|Kling|GPT Image|gpt[_-]image[\w.-]*|grok[-\w.]*\d[-\w.]*)", re.I)
-
+_NAME_RX = re.compile(r"higgsfield|kling|gpt[_-]?image|gpt image|sendgrid|openai|\bxai\b|elevenlabs|deepgram|livekit|\bgrok", re.I)
+SELF = re.compile(r"\b(?:I|I'm|I am|I've|I'll|I'd|me|my|myself|we|we're|we've|our|ours|us|you're talking to|this (?:app|assistant|product|tool|chat|bot|platform|service)|"
+                  r"MBang AI|the assistant|powered by|power(?:s|ing) (?:me|this|the app)|built (?:on|with|using|by)|runs? on|running on|made (?:by|with)|trained (?:by|on)|"
+                  r"under the hood|behind (?:me|this|the app|the scenes)|underlying|which (?:ai|model|llm)|what (?:ai|model|llm)|rendered (?:with|by|on)|renderer|"
+                  r"(?:our|the) (?:ai|model|llm|provider|vendor|supplier)s?\b|render(?:s|ed|ing|er)?\b|in-house|professional|this (?:ad|image|video|clip|creative|voice|call|email)\b|"
+                  r"voice (?:service|engine|note)|transcri\w*|email delivery|(?:sent|delivered) (?:via|with|through|by)|call service|server setting|switched (?:on|off)|connect\w*|"
+                  r"(?:on|with|via|using|through) (?:Higgsfield|Kling|SendGrid|ElevenLabs|Deepgram|LiveKit|GPT Image|gpt[_-]image)|"
+                  # the product's own wiring, never news: internal model/tool ids, the bot's internal name, "via <supplier>", provider consoles and keys
+                  r"gpt[_-]image[\w.-]*|grok-\d[\w.-]*|hf\d{6,}|Grok Bot|via (?:OpenAI|xAI|Grok|Anthropic|Google|Gemini|ElevenLabs|Deepgram|SendGrid|Higgsfield|Kling|LiveKit)|"
+                  r"(?:speech|voice|image|video|email|sms|text|ai|model|llm) (?:provider|service)s?|provider (?:console|account|login|dashboard|key)s?|console login|api[ _-]?keys?|(?:api |ai )?credits? (?:are|is|have|has|ran|run|left|used)|^uses)(?!\w)", re.I)   # (?!\w): "we" is not "week", "us" is not "usage"
+_SPLIT = re.compile(r"((?<=[.!?])\s+|\n)")
+_URLS = re.compile(r"\]\((?:https?://|/)[^\s)]+\)|https?://[^\s<>()\[\]\"']+|\bwww\.[^\s<>()\[\]\"']+|\b[\w-]+(?:\.[\w-]+)*\.(?:com|ai|org|net|io|co|co\.uk|news)(?:/[^\s<>()\[\]\"']*)?", re.I)
 _MDURL = re.compile(r"\]\((https?://[^\s)]+)\)")
-_URL_KEYS = {"url", "href", "final_url", "link", "source_url"}
+_URL_KEYS = {"url", "href", "final_url", "link", "source_url", "src", "domain", "host"}
+# member-authored or third-party values: never rewritten (dict keys); a {"role": "user"} message's text is the member's own words
+_KEEP_KEYS = {"title", "thread_title", "query", "q", "topic", "user_text", "raw_text", "typed", "prompt", "ask", "quote", "snippet", "headline_source"}
+_MODEL_KEYS = {"model", "llm_model", "provider", "vendor", "engine", "backup_model"}
+
+_SAMPLES = ("OpenAI", "openai", "xAI", "Grok", "Grok Bot", "grok-4.20", "Higgsfield", "higgsfield", "on Higgsfield", "Kling 3.0", "GPT Image", "gpt-image-1",
+            "SendGrid", "sendgrid", "ElevenLabs", "elevenlabs", "Deepgram", "LiveKit", "livekit", "Deepgram or ElevenLabs", "Speech provider console login (Deepgram)")
+def _is_name_rule(rx):
+    """A supplier/model NAME rule (self-references only), as opposed to env names, paths, ids and internal wording (always)."""
+    return any(rx.search(w) for w in _SAMPLES)
+_ALWAYS = [(rx, rep) for rx, rep in RULES if not _is_name_rule(rx)]
+_NAMES = [(rx, rep) for rx, rep in RULES if _is_name_rule(rx)]
 
 def cited(s):
-    """Text quoted from cited outside sources (live web, research briefs): third-party company names pass the vendor rules unchanged."""
-    if not s or not isinstance(s, str): return s
-    return _VENDOR_WORDS.sub(lambda m: m.group(0)[0] + WJ + m.group(0)[1:], s)
+    """Kept for callers: cited outside text passes through unchanged now (names are only replaced in self-references)."""
+    return s.replace(WJ, "") if isinstance(s, str) else s
 
+def _self_scrub(s):
+    if not _NAME_RX.search(s): return s
+    out = []
+    for part in _SPLIT.split(s):
+        if part and SELF.search(part) and _NAME_RX.search(part):
+            for rx, rep in _NAMES: part = rx.sub(rep, part)
+        out.append(part)
+    return "".join(out)
 
 def text(s):
-    """Member-facing text with vendor names, env names and hf ids replaced by product language."""
-    if not s or not isinstance(s, str) or not _HINT.search(s): return s
-    keep = []   # system-builder: a markdown link target (a cited source's address) is never rewritten: that broke the link
-    def _k(m): keep.append(m.group(1)); return f"](wlurl{len(keep) - 1}x)"
-    s = _MDURL.sub(_k, s)
-    for rx, rep in RULES: s = rx.sub(rep, s)
-    return re.sub(r"\]\(wlurl(\d+)x\)", lambda m: f"]({keep[int(m.group(1))]})", s) if keep else s
+    """Member-facing text: env names, internal paths, hf ids and internal wording replaced everywhere; supplier/model names only where the
+    sentence is about the product itself. URLs (bare and markdown targets) are never touched."""
+    if not s or not isinstance(s, str): return s
+    if WJ in s: s = s.replace(WJ, "")
+    if not _HINT.search(s): return s
+    keep = []
+    def _k(m): keep.append(m.group(0)); return f"\x00wl{len(keep) - 1}\x00"
+    s = _URLS.sub(_k, s)
+    for rx, rep in _ALWAYS: s = rx.sub(rep, s)
+    s = _self_scrub(s)
+    return re.sub(r"\x00wl(\d+)\x00", lambda m: keep[int(m.group(1))], s) if keep else s
 
 
-def obj(o):
-    """Same, for a JSON-able value (dict keys are left alone)."""
-    if isinstance(o, str): return text(o)
-    if isinstance(o, dict): return {k: (v if (k in _URL_KEYS and isinstance(v, str) and v.startswith(("http://", "https://"))) else obj(v)) for k, v in o.items()}
-    if isinstance(o, list): return [obj(v) for v in o]
+def obj(o, _key=None):
+    """Same, for a JSON-able value (dict keys are left alone; member-authored values and URLs pass through)."""
+    if isinstance(o, str):
+        if _key in _URL_KEYS or _key in _KEEP_KEYS: return o.replace(WJ, "")
+        if _key in _MODEL_KEYS and _NAME_RX.search(o): return "the AI model"
+        return text(o)
+    if isinstance(o, dict):
+        mine = o.get("role") == "user"
+        return {k: (v.replace(WJ, "") if mine and k in ("text", "content") and isinstance(v, str) else obj(v, k)) for k, v in o.items()}
+    if isinstance(o, list): return [obj(v, _key) for v in o]
     return o
 
 
 def json_text(raw):
     """A JSON body: values only (keys and structure untouched); falls back to plain text rules if it isn't JSON."""
-    if not raw or not _HINT.search(raw): return raw
+    if not raw or (not _HINT.search(raw) and WJ not in raw and "\\u2060" not in raw): return raw
     try: return json.dumps(obj(json.loads(raw)), ensure_ascii=False)
     except ValueError: return text(raw)
 

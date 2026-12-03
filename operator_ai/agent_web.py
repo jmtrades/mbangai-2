@@ -111,7 +111,8 @@ def md_link(title, url):
     """system-builder (live 2 Dec): a source as a markdown link the chat renders as a clickable link ([title](https://...)); the chat's
     link pattern takes https only, titles up to 80 characters with no brackets, and URLs with no spaces or ')'."""
     from . import whitelabel as WL
-    t = re.sub(r"\s{2,}", " ", re.sub(r"[\[\]\n]+", " ", str(title or ""))).strip() or re.sub(r"^https?://(?:www\.)?", "", str(url or "")).split("/")[0] or "source"
+    from .grok_web import source_title   # live-fixes-2 (#3): a bare citation number is never shown as a title
+    t = re.sub(r"\s{2,}", " ", re.sub(r"[\[\]\n]+", " ", source_title(title, url))).strip() or "source"
     t = WL.cited(t[:78] + ("…" if len(t) > 78 else ""))
     u = str(url or "").strip().replace(" ", "%20").replace(")", "%29").replace("(", "%28")
     if u.startswith("http://"): u = "https://" + u[7:]
@@ -124,6 +125,11 @@ def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
+    from . import agent_deep_research as _adr
+    if _adr._person_only_q(turn.user_text or "") and not _adr.asked_person_research(str(c.get("query") or "")) and not c.get("confirmed"):   # live-fixes-2 (#7)
+        turn.step(sid, label="Answering from your workspace", tool="research", status="done", detail="no web search: a contact's name is not searched unless you ask")
+        from . import agent_general as _ag
+        return _ag.t_answer(turn, sid, {}, user)
     turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
     from . import grok_web   # deep-research (t880u): the model's own live web first; it decides how many searches and which pages to open
     if grok_web.enabled():
@@ -131,7 +137,7 @@ def t_research(turn, sid, c, user):
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
             if src:
-                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": ""} for s in src]})
+                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(grok_web.source_title(s["title"], s["url"]))[:150], "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
             refs = source_lines(src, A.safe)

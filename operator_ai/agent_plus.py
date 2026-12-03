@@ -334,6 +334,16 @@ def t_quick_answer(turn, sid, c, user):
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)
     cited = set()
+    from . import member_method as _mmf
+    _nsent = _mmf.sentence_ask(q); _said = [0]
+    def _fit_seg(x):   # live-fixes-2 (#1): "in two sentences" = two sentences, the 'Your move today' line included
+        if not x.strip(): return x
+        left = _nsent - _said[0]
+        if left <= 0: return ""
+        lead = " " if _said[0] else ""
+        out = _mmf.fit_sentences(x, left)
+        _said[0] += len(_mmf._split_sents(out))
+        return lead + out.strip()
     def _post(x):   # runs on each segment BEFORE it is shown, so nothing already on screen is ever rewritten
         x, _red = guardrails.redact_deceptive(x)
         x = voice_style.depersonalise(x)
@@ -341,7 +351,8 @@ def t_quick_answer(turn, sid, c, user):
             x, _used, _bad = tools.verify_citations(x, ev); cited.update(_used or [])
         except Exception: cited.update(e["ref"] for e in ev)
         if prog: x = _co.deattribute(x)   # a programme member's answer never says "the course teaches" or names a person
-        return agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
+        x = agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
+        return _fit_seg(x) if _nsent else x
     got = turn.stream(tools.persona() + QUICK_SYS + (PROG_QUICK if prog else ""), f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
