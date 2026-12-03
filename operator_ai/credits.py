@@ -37,13 +37,14 @@ DEFAULT_CONFIG = {
               "media_render": {"cost_usd": 0.04, "per": 1}, "send": {"cost_usd": 0.001, "per": 1},
               "llm_call": {"credits": 0}, "tool_call": {"credits": 0}, "api_action": {"credits": 0}},
     "plans": {"starter": {"label": "Starter", "monthly_credits": 5000}, "growth": {"label": "Growth", "monthly_credits": 20000},
-              "scale": {"label": "Scale", "monthly_credits": 60000}},
+              "scale": {"label": "Scale", "monthly_credits": 60000},
+              "membership": {"label": "MBang AI membership", "monthly_credits": 50000}},
     "packs": {"pack_1k": {"label": "1,000 credits", "credits": 1000, "price_minor": 1500, "currency": "gbp"},
               "pack_5k": {"label": "5,000 credits", "credits": 5000, "price_minor": 6500, "currency": "gbp"},
               "pack_20k": {"label": "20,000 credits", "credits": 20000, "price_minor": 24000, "currency": "gbp"}},
     # Stripe subscription price id or lookup_key -> plan id. Set this when the subscription products exist in Stripe. A price can
     # also carry metadata.plan, and a subscription metadata.plan; the first match wins.
-    "plan_prices": {},
+    "plan_prices": {"opai_membership_m_usd": "membership", "opai_membership_y_usd": "membership"},
 }
 _lock = db.PathLock(reentrant=True); _ready = set()   # per workspace db (was process-wide)
 
@@ -59,7 +60,7 @@ def config():
     if _cc["m"] == m and _cc["v"]: c = json.loads(json.dumps(_cc["v"]))
     else:
         c = _load(); _cc.update(m=m, v=c); c = json.loads(json.dumps(c))
-    return _v2_overlay(c) if _v2() else c
+    return _with_membership(_v2_overlay(c) if _v2() else c)
 
 def _v2():
     """Billing v2 (price book) on? Off in production until the box flag says so; on in dev/test (price_book.flag)."""
@@ -78,6 +79,21 @@ def _v2_overlay(c):
     c["default_plan"] = "free"; c["plan_prices"] = {**c.get("plan_prices", {}), **(b.get("plan_prices") or {})}
     c["price_book_version"] = b["version"]; c["actions"] = {k: a["credits"] for k, a in b["actions"].items()}
     return c
+def _with_membership(c):
+    """launch-push (Junior t890s5547): the public membership always grants 50,000 credits a month (yearly too), from price_book.MEMBERSHIP."""
+    try:
+        from . import price_book
+        m = price_book.MEMBERSHIP
+        n = int(m.get("included_credits") or 0)
+        c.setdefault("plans", {})["membership"] = {"label": m["label"], "monthly_credits": n}
+        pp = c.setdefault("plan_prices", {})
+        for k in ("opai_membership_m_usd", "opai_membership_y_usd"):
+            pp.setdefault(k, "membership")
+    except Exception:
+        pass
+    return c
+
+
 def currency(book=None):
     """F-004: the currency members see AND pay in. MBang AI is a UK product, so pounds, unless the owner sets this workspace's
     billing_currency to usd (a US-billed member). Chosen in code so a saved price book with default_currency usd can't flip it."""
@@ -235,6 +251,7 @@ def _init():
                 from_topup REAL, cycle_start REAL, status TEXT, username TEXT, detail TEXT)""")
         db.x("CREATE TABLE IF NOT EXISTS credit_events(event_id TEXT PRIMARY KEY, type TEXT, ts REAL, result TEXT)")
         for tbl, col in (("credit_wallet", "sub_id TEXT"), ("credit_wallet", "sub_status TEXT"), ("credit_wallet", "sub_customer TEXT"),
+                         ("credit_wallet", "interval TEXT"), ("credit_wallet", "term_end REAL"),
                          ("credit_orders", "payment_intent TEXT"), ("credit_orders", "refunded_minor INTEGER DEFAULT 0"),
                          ("credit_orders", "clawed REAL DEFAULT 0")):
             try: db.x(f"ALTER TABLE {tbl} ADD COLUMN {col}")
@@ -280,8 +297,20 @@ def _wallet(now=None):
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     _sweep_holds(now)
     if w.get("sub_id"):
-        # Subscription-managed: the allowance refreshes when Stripe confirms the renewal (invoice.paid), never on the calendar.
-        # Past the period end with no renewal, the unused allowance expires and nothing new is granted; top-ups keep working.
+        # Subscription-managed: a monthly plan refreshes on invoice.paid. A yearly plan still grants this month's allowance
+        # each month inside the paid term (Junior t890s5547: yearly members get the same 50,000 each month), then expires
+        # leftover credits if the term ends without a renewal. Top-ups keep working either way.
+        annual = (w.get("interval") or "m") == "y"
+        term = float(w.get("term_end") or 0)
+        if annual and term and now >= w["cycle_end"] and w["cycle_end"] < term - 60:
+            while now >= w["cycle_end"] and w["cycle_end"] < term - 60:
+                allow = float(config()["plans"].get(w["plan"], {}).get("monthly_credits", w["allowance"]))
+                start, end = w["cycle_end"], _add_month(w["cycle_end"], w["anchor_day"])
+                db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, allowance=?, allowance_left=allowance_left+?, updated=? WHERE id=1",
+                     (start, end, allow, allow, now))
+                _ledger("grant", allow, "allowance", "cycle", f"{w['plan']} monthly allowance (annual plan)", "system")
+                w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+            return w
         if now >= w["cycle_end"] and w["allowance_left"] > 0:
             _ledger("expire", -w["allowance_left"], "allowance", "cycle", "period ended without a paid renewal", "system")
             db.x("UPDATE credit_wallet SET allowance_left=0, updated=? WHERE id=1", (now,))
@@ -1095,16 +1124,20 @@ def renew(inv):
         w = _wallet()
         if not w.get("sub_id"):
             db.x("UPDATE credit_wallet SET sub_id=?, sub_customer=? WHERE id=1", (sid, inv.get("customer"))); _link("sub:" + str(sid), _tid())
-        if start <= w["cycle_start"] + 60 and w.get("sub_id") and w["cycle_end"] >= end - 60:
+        annual = (end - start) > 40 * 86400
+        already = (start <= w["cycle_start"] + 60 and w.get("sub_id") and
+                   ((annual and float(w.get("term_end") or 0) >= end - 60) or (not annual and w["cycle_end"] >= end - 60)))
+        if already:
             return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
         if plan and plan != w["plan"]: db.x("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,))
         plan = plan or w["plan"]; allow = float(config()["plans"].get(plan, {}).get("monthly_credits", w["allowance"]))
         carry = _close_cycle(w)
-        db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, allowance_left=?, sub_status='active', updated=? WHERE id=1",
-             (start, end, time.gmtime(end).tm_mday, allow, allow + carry, time.time()))
+        first_end = _add_month(start, time.gmtime(start).tm_mday) if annual else end
+        db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, allowance_left=?, sub_status='active', interval=?, term_end=?, updated=? WHERE id=1",
+             (start, first_end, time.gmtime(start).tm_mday, allow, allow + carry, "y" if annual else "m", end if annual else None, time.time()))
         _ledger("grant", allow, "allowance", str(inv.get("id") or sid), f"{plan} monthly allowance (subscription renewed)", "stripe")
     db.audit("stripe", "credits_renewed", str(sid), f"{plan} {allow:g}")
-    return {"renewal": "applied", "plan": plan, "allowance": allow, "cycle_end": end}
+    return {"renewal": "applied", "plan": plan, "allowance": allow, "cycle_end": first_end, "annual": annual}
 
 def claw_back(charge):
     """A credit pack was refunded (fully or partly): take back the matching share of its credits from the top-up balance. If they

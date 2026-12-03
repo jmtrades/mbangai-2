@@ -98,7 +98,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
       </Card>
       {d.membership && <Card data-testid="membership">
-        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`} />
+        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`} />
       </Card>}
       <Card>
         <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />

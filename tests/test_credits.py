@@ -188,3 +188,25 @@ def test_credit_pack_refund_claws_back(app, monkeypatch):
     with tenancy.use(ta):
         assert db.q("SELECT status FROM credit_orders WHERE id=?", (co["order"],), one=True)["status"] == "refunded"
     assert b.get("/api/credits").json()["balance"] == 5000
+
+
+def test_yearly_membership_grants_50000_each_month(app):
+    """Junior t890s5547: a yearly membership grants 50,000 credits at the start of the term and again each month inside it."""
+    c, tid = owner(app)
+    start = int(time.time())
+    term = start + 365 * 86400
+    inv = {"id": "in_mem_y", "customer": "cus_mem_y",
+           "parent": {"subscription_details": {"subscription": "sub_mem_y"}},
+           "lines": {"data": [{"period": {"start": start, "end": term},
+                               "price": {"lookup_key": "opai_membership_y_usd", "metadata": {"plan": "membership"}}}]}}
+    with tenancy.use(tid):
+        r = credits.renew(inv)
+        assert r["annual"] and r["renewal"] == "applied" and r["plan"] == "membership" and r["allowance"] == 50000
+        w = credits._wallet()
+        assert w["plan"] == "membership" and w["interval"] == "y" and w["term_end"] == term
+        assert w["allowance_left"] == 50000 and w["cycle_end"] == r["cycle_end"]
+        assert 20 * 86400 < (w["cycle_end"] - w["cycle_start"]) < 40 * 86400   # one month, not the whole year
+        assert credits.renew(inv)["renewal"] == "already applied"
+        later = w["cycle_end"] + 10
+        w2 = credits._wallet(later)
+        assert w2["allowance_left"] == 100000 and w2["cycle_start"] == w["cycle_end"]

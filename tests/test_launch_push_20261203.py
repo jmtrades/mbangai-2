@@ -185,7 +185,7 @@ def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citati
         assert f'["{soon}", "R"]' in land, soon
     assert '"Builds web apps with their own database (publishing is Beta)"' in land and "Full web apps with their own database" not in land   # webapps-domains merged
     assert '"Does tasks on websites for you, with your approval (Beta)"' in land and "Fills in forms and books on websites" not in land   # Junior t888u: Beta, live
-    assert "$497 a month or $4,000 a year" in land and "4,970" not in land
+    assert "$497 a month or $4,000 a year" in land and "50,000 credits included each month" in land and "4,970" not in land
     door = (root / "door.html").read_text(encoding="utf-8")
     assert "booking and reporting" not in door and "run for you" not in door
 
@@ -195,19 +195,23 @@ def test_yearly_saving_is_worked_out_from_the_prices():
     assert price_book.membership_yearly_saving() == 12 * 497 - 4000 == 1964
     assert price_book.membership_price_line() == "$497 a month, or $4,000 a year (save $1,964)"
     assert price_book.membership_price_line({**price_book.MEMBERSHIP, "yearly": 6000}).endswith("(save $0)")
+    assert price_book.MEMBERSHIP["included_credits"] == 50000
+    assert price_book.membership_credits_line() == "50,000 credits a month included (the same each month on yearly)"
 
 
 def test_refunds_page_quotes_the_membership_and_yearly_cancelling(c):
     t = c.get("/refunds").text
     assert "id='refund-membership'" in t and "$497 a month, or $4,000 a year (save $1,964)" in t and "4,970" not in t
     assert "the year on yearly" in t and "renews every year" in t
+    assert "50,000 credits a month included (the same each month on yearly)" in t
 
 
 def test_api_credits_membership_carries_the_yearly_price():
     from operator_ai import api_credits
     import inspect
     assert '"yearly": _m["yearly"]' in inspect.getsource(api_credits)
-    assert price_book.MEMBERSHIP["yearly"] == 4000
+    assert price_book.MEMBERSHIP["yearly"] == 4000 and price_book.MEMBERSHIP["included_credits"] == 50000
+    assert '"included_credits": _pbm.membership_included_credits' in inspect.getsource(api_credits)
 
 
 def test_stripe_test_catalogue_has_the_membership_at_49700_and_400000_usd():
@@ -218,3 +222,20 @@ def test_stripe_test_catalogue_has_the_membership_at_49700_and_400000_usd():
     assert {"id": "opai_membership", "name": "MBang AI membership", "kind": "membership", "ref": "membership"} in products
     mem = {p["lookup_key"]: (p["unit_amount"], p["currency"], p["interval"]) for p in prices if p["product"] == "opai_membership"}
     assert mem == {"opai_membership_m_usd": (49700, "usd", "month"), "opai_membership_y_usd": (400000, "usd", "year")}
+    assert all(p["meta"].get("plan") == "membership" and p["meta"].get("credits") == "50000" for p in prices if p["product"] == "opai_membership")
+
+def test_pricing_and_terms_quote_the_included_credits(c):
+    for path in ("/pricing", "/terms"):
+        t = c.get(path).text
+        assert "50,000 credits a month included (the same each month on yearly)" in t, path
+
+
+def test_membership_plan_grants_50000_and_maps_from_the_stripe_catalogue():
+    from operator_ai import credits
+    c = credits.config()
+    assert c["plans"]["membership"]["monthly_credits"] == 50000
+    assert c["plan_prices"]["opai_membership_m_usd"] == "membership"
+    assert c["plan_prices"]["opai_membership_y_usd"] == "membership"
+    assert credits._plan_for({"lookup_key": "opai_membership_m_usd", "metadata": {"plan": "membership"}}) == "membership"
+    assert credits._plan_for({"lookup_key": "opai_membership_y_usd"}) == "membership"
+

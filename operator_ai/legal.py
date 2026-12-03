@@ -369,7 +369,7 @@ def terms():
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
 <h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them.</p>
-<h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
+<h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. It includes {e(_membership_credits())}. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
 <h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
 <h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
@@ -385,7 +385,7 @@ def refunds():
     e = html.escape; rd = billing_ops.REFUND_DAYS
     return _page("Refunds and Credits", f"""
 <p>This page explains cancelling, refunds and how credits work. Contact: {_contact()}</p>
-<h2>Membership price</h2><p id='refund-membership'>The MBang AI membership is {e(_membership_line())}, in US dollars. Monthly renews every month and yearly renews every year, until you cancel.</p>
+<h2>Membership price</h2><p id='refund-membership'>The MBang AI membership is {e(_membership_line())}, in US dollars. It includes {e(_membership_credits())}. Monthly renews every month and yearly renews every year, until you cancel.</p>
 <h2>Cancel any time</h2><p>Cancel in Billing (Manage billing). It takes effect at the end of the period you've already paid for (the month, or the year on yearly); you keep your plan and credits until then and we don't charge again.</p>
 <h2>Cooling-off</h2><p>If you buy as a consumer you can cancel within <span id='refund-days'>{rd}</span> days of starting a plan or buying a pack and get the price back, less the value of credits you have already used. By using credits during those {rd} days you ask us to start the service straight away.</p>
 <h2>Credit packs</h2><ul><li>An unused pack can be refunded in full within {rd} days of purchase.</li><li>Credits that have been used can't be refunded.</li>
@@ -401,6 +401,11 @@ def refunds():
 def _membership_line():
     from . import price_book
     return price_book.membership_price_line()
+
+
+def _membership_credits():
+    from . import price_book
+    return price_book.membership_credits_line() or "the monthly credit allowance shown on Pricing"
 
 
 @router.get("/dpa", include_in_schema=False)

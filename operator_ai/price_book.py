@@ -149,7 +149,7 @@ PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before 
 # their own credit plans for the ledger; this is what the public site and the terms quote. Card checkout opens only when Stripe live
 # mode is switched on (OPERATOR_PAID_PLANS_OPEN / plan_prices), never from here.
 MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 497, "yearly": 4000,
-              "yearly_confirmed": True, "included_credits": None}   # None: Junior hasn't set the monthly credit allowance yet
+              "yearly_confirmed": True, "included_credits": 50000}   # Junior t890s5547, 3 Dec 2026: 50,000 a month, and the same each month on yearly
 
 
 def membership_price_line(m=None):
@@ -166,6 +166,19 @@ def membership_yearly_saving(m=None):
 def membership_saving_text(m=None):
     m = m or MEMBERSHIP
     return f"save {m['symbol']}{membership_yearly_saving(m):,}"
+
+
+def membership_included_credits(m=None):
+    m = m or MEMBERSHIP
+    try: return int(m.get("included_credits") or 0)
+    except (TypeError, ValueError): return 0
+
+
+def membership_credits_line(m=None):
+    """'50,000 credits a month included (the same each month on yearly)'. Empty until a number is set."""
+    n = membership_included_credits(m)
+    if n <= 0: return ""
+    return f"{n:,} credits a month included (the same each month on yearly)"
 
 
 # MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the

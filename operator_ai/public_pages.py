@@ -51,7 +51,7 @@ def pricing():
     status = ("<p>Membership is open: choose monthly or yearly under Billing after you sign in.</p>" if live else
               "<p><b>Card payments open shortly.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
               "The membership price below is the price we will charge when payments open.</p>")
-    inc = (f"{m['included_credits']:,} credits a month included, " if m.get("included_credits") else "")
+    inc = ((price_book.membership_credits_line(m) + ". ") if price_book.membership_included_credits(m) else "")
     body = f"""{_site_nav()}
 {status}
 <h2 id='membership'>{e(m['label'])}</h2>
@@ -60,8 +60,8 @@ def pricing():
 <tr><td><b>Yearly</b></td><td id='price-yearly'>${m['yearly']:,} a year ({price_book.membership_saving_text(m)})</td></tr>
 </tbody></table></div>
 <p>The full assistant: answers grounded in the coaching method, live web research, reading links, files and images you upload,
-spreadsheets, documents and slide decks, funnels and pages, and drafts that wait for your approval before anything is sent. {e(inc)}Larger
-actions use credits. {_pb_sentence()}</p>
+spreadsheets, documents and slide decks, funnels and pages, and drafts that wait for your approval before anything is sent.
+{e(inc)}Larger actions use credits. {_pb_sentence()}</p>
 <p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
 <p>{_free_tools_line(b)}</p>
 <h2>Free</h2>
