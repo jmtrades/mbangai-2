@@ -91,7 +91,7 @@ def test_f04_billing_currency_is_labelled_and_lead_revenue_uses_the_offer_symbol
     settings.put("business", {"currency": "USD", "price": "$2,000"})
     lab = credits.billing_label()
     assert lab["billing_currency"] == "GBP" and lab["offer_currency"] == "USD"
-    assert "$297" in lab["currency_note"] and "$2,997" in lab["currency_note"] and "50,000" in lab["currency_note"]
+    assert "$297" in lab["currency_note"] and "$2,497" in lab["currency_note"] and "50,000" in lab["currency_note"]
     assert "£79" not in lab["currency_note"] and "Starter" not in lab["currency_note"] and "use USD" in lab["currency_note"]
     b = credits.balance(); assert b["billing_currency"] == "GBP" and b["currency_note"] == lab["currency_note"]
     assert billing_view.summary()["currency_note"] == lab["currency_note"]

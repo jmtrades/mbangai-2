@@ -66,7 +66,7 @@ def catalogue(book=None):
         for cur, amt in (a.get("prices") or {}).items():
             prices.append({"lookup_key": f"opai_addon_{x}_m_{cur}", "product": prod, "currency": cur, "unit_amount": int(round(float(amt) * 100)),
                            "interval": "month", "meta": {"opai_kind": "addon", "addon": ak}})
-    # launch-push (Junior 3 Dec 2026): the one public membership, USD, from price_book.MEMBERSHIP ($297 a month, $2,997 a year since 3 Dec 2026 evening; Whop sells it now,
+    # launch-push (Junior 3 Dec 2026): the one public membership, USD, from price_book.MEMBERSHIP ($297 a month, $2,497 a year since 3 Dec 2026 evening; Whop sells it now,
     # 50,000 credits a month included, the same each month on yearly — Junior t890s5547).
     m = (b.get("membership") if isinstance(b.get("membership"), dict) else None) or price_book.MEMBERSHIP
     products.append({"id": "opai_membership", "name": m["label"], "kind": "membership", "ref": "membership"})

@@ -145,12 +145,12 @@ PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before 
 
 
 # launch-push (Junior, 3 Dec 2026, widget t884s5461: "$497 a month"; t887u 12:10 UK: "$4000 as yearly"): the ONE public membership
-# price, in US dollars (now $297 a month or $2,997 a year, see below). The versioned books above keep
+# price, in US dollars (now $297 a month or $2,497 a year, see below). The versioned books above keep
 # their own credit plans for the ledger; this is what the public site and the terms quote. Card checkout opens only when Stripe live
 # mode is switched on (OPERATOR_PAID_PLANS_OPEN / plan_prices), never from here.
-# Whop (Junior t900u-t902u, 3 Dec 2026 evening): "Embed whop instead", "297 and 2997". The membership is now $297 a month or
-# $2,997 a year, sold through Whop's embedded checkout (whop_billing.py); 50,000 credits a month included on both.
-MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 297, "yearly": 2997,
+# Whop (Junior t900u-t902u, then t908s5688: drop yearly to $2,497 so it fits under Whop's $2,500 cap). $297 a month or
+# $2,497 a year, sold through Whop's embedded checkout (whop_billing.py); 50,000 credits a month included on both.
+MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 297, "yearly": 2497,
               "yearly_confirmed": True, "included_credits": 50000}   # Junior t890s5547, 3 Dec 2026: 50,000 a month, and the same each month on yearly
 
 # Master prompt 3 Dec 2026 item 5: credit packs are sold in US dollars, like the membership, and Junior sets the prices. Fill in
@@ -166,7 +166,7 @@ def pack_display(pack_id):
 
 
 def membership_price_line(m=None):
-    """'$297 a month, or $2,997 a year (save $567)'. The saving is worked out, never typed, so it can't drift from the prices."""
+    """'$297 a month, or $2,497 a year (save $1,067)'. The saving is worked out, never typed, so it can't drift from the prices."""
     m = m or MEMBERSHIP
     return f"{m['symbol']}{m['monthly']:,} a month, or {m['symbol']}{m['yearly']:,} a year ({membership_saving_text(m)})"
 

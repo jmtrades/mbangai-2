@@ -1,6 +1,6 @@
 """Whop embedded checkout (Junior t900u-t902u, 3 Dec 2026: "Embed whop instead", "297 and 2997"). Offline, no keys, no network.
 
-1  Prices: $297 a month, $2,997 a year, 50,000 credits a month on both; /pricing and the membership line say so.
+1  Prices: $297 a month, $2,497 a year, 50,000 credits a month on both; /pricing and the membership line say so.
 2  Webhook: Standard Webhooks signature (HMAC-SHA256 keyed with the literal ws_ secret), 5-minute tolerance, 503 without a secret.
 3  payment.succeeded for our product moves the workspace to the membership plan (50,000 a month); the same webhook-id twice is
    applied once; membership.deactivated moves it back to Free; another product's events are ignored.
@@ -51,18 +51,19 @@ def _post(c, ev, **kw):
 
 
 # ------------------------------------------------------------------ 1
-def test_prices_are_297_and_2997_with_50k_credits():
+def test_prices_are_297_and_2497_with_50k_credits():
     m = price_book.MEMBERSHIP
-    assert (m["monthly"], m["yearly"], m["currency"], m["included_credits"]) == (297, 2997, "usd", 50000)
-    assert price_book.membership_price_line() == "$297 a month, or $2,997 a year (save $567)"
+    assert (m["monthly"], m["yearly"], m["currency"], m["included_credits"]) == (297, 2497, "usd", 50000)
+    assert price_book.membership_price_line() == "$297 a month, or $2,497 a year (save $1,067)"
     assert credits.config()["plans"]["membership"]["monthly_credits"] == 50000
 
 
 def test_pricing_page_shows_new_prices_and_whop_join(app, secret):  # noqa: F811
     t = TestClient(app).get("/pricing").text
-    assert "$297 a month" in t and "$2,997 a year (save $567)" in t and "$497" not in t and "4,000" not in t
+    assert "$297 a month" in t and "$2,497 a year (save $1,067)" in t and "$497" not in t and "4,000" not in t
     assert "/checkout/whop?plan=monthly" in t and "Secure checkout by Whop" in t
-    assert "Yearly checkout opens shortly" in t          # yearly variant not wired until Whop allows $2,997
+    assert "/checkout/whop?plan=yearly" in t and "Join yearly: $2,497 a year" in t
+    assert "Yearly checkout opens shortly" not in t
 
 
 def test_pricing_page_without_secret_stays_honest(app, monkeypatch):  # noqa: F811
@@ -158,10 +159,10 @@ def test_checkout_page_hidden_until_ready_preview_and_csp(app, monkeypatch):  # 
     assert "script-src 'nonce-" in csp and "https://cdn.whop.com" in csp and "unsafe-inline" not in csp.split("script-src")[1].split(";")[0]
     assert "frame-ancestors 'none'" in csp
     monkeypatch.setenv("WHOP_WEBHOOK_SECRET", SECRET)
-    y = c.get("/checkout/whop?plan=yearly").text
-    assert "Yearly checkout opens shortly" in y and "elements.js" not in y
-    monkeypatch.setenv("WHOP_PLAN_YEARLY", "plan_yearly2997")
-    assert "plan_yearly2997" in c.get("/checkout/whop?plan=yearly").text
+    y = c.get("/checkout/whop?plan=yearly")
+    assert W.ELEMENTS_JS in y.text and W.PLAN_YEARLY_DEFAULT in y.text and "$2,497 a year" in y.text
+    monkeypatch.setenv("WHOP_PLAN_YEARLY", "plan_yearlyoverride")
+    assert "plan_yearlyoverride" in c.get("/checkout/whop?plan=yearly").text
     ok = c.get("/checkout/whop/return?status=succeeded").text
     assert "you're in" in ok
     assert "No money was taken" in c.get("/checkout/whop/return?status=failed").text

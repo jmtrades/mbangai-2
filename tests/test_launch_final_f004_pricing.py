@@ -21,9 +21,9 @@ def _pounds(html):
 
 
 def test_pricing_page_shows_the_one_membership_in_dollars():
-    """launch-push (Junior, 3 Dec 2026): the public page quotes ONE membership, $297 a month or $2,997 a year, and no old £ plan table."""
+    """launch-push (Junior, 3 Dec 2026): the public page quotes ONE membership, $297 a month or $2,497 a year, and no old £ plan table."""
     h = TestClient(A).get("/pricing").text
-    assert "$297 a month" in h and "$2,997 a year" in h and "50,000 credits a month included" in h and "TEST" not in h
+    assert "$297 a month" in h and "$2,497 a year" in h and "50,000 credits a month included" in h and "TEST" not in h
     assert "£" not in h and "Starter" not in h and "opening soon" not in h.lower()
     assert "Card payments open shortly" in h and "no card is needed" in h      # honest until Stripe live mode is on
 
@@ -69,9 +69,9 @@ def test_f148_cost_quote_says_whether_credits_cover_it(monkeypatch):
 
 
 def test_credits_payload_carries_the_membership_price_from_the_one_source(app, boss):
-    """launch-push: the Credits screen shows the same membership line as /pricing ($297 a month or $2,997 a year)."""
+    """launch-push: the Credits screen shows the same membership line as /pricing ($297 a month or $2,497 a year)."""
     c, _ = owner(app)
     m = c.get("/api/credits").json()["membership"]
-    assert (m["monthly"], m["yearly"], m["symbol"]) == (297, 2997, "$") and m["line"] == price_book.membership_price_line()
+    assert (m["monthly"], m["yearly"], m["symbol"]) == (297, 2497, "$") and m["line"] == price_book.membership_price_line()
     assert m["included_credits"] == 50000 and m["credits_line"] == price_book.membership_credits_line()
     assert m["line"] in TestClient(A).get("/terms").text

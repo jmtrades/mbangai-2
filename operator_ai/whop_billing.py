@@ -1,4 +1,4 @@
-"""Whop embedded checkout for the MBang AI membership (Junior, 3 Dec 2026: "Embed whop instead"; t902u: $297 a month, $2,997 a year).
+"""Whop embedded checkout for the MBang AI membership (Junior, 3 Dec 2026: "Embed whop instead"; yearly is $2,497 after t908s5688).
 
 Whop is the merchant of record for the membership. The member pays inside Whop's own Checkout element, which we mount on our page
 /checkout/whop. Fulfilment never trusts the browser: it comes only from Whop's signed webhook at /api/webhooks/whop.
@@ -23,10 +23,9 @@ router = APIRouter()
 COMPANY_ID = "biz_DeYdFHsRVZ4UMY"
 PRODUCT_ID = "prod_tfpQBYjPXJ04W"
 PLAN_MONTHLY = "plan_acmrKEv2tK69N"    # $297 / 30 days (USD), set 3 Dec 2026
-# The yearly variant plan_3CWDtivV2PUYB still carries the EUR 2,297 Junior first entered: Whop refuses $2,997 on this account
-# ("Purchases over $2,500 USD are not enabled for this account"). Yearly checkout opens when WHOP_PLAN_YEARLY names a variant
-# that is really $2,997 a year; until then the yearly button says it opens soon, so nobody is charged a price the site doesn't show.
-PLAN_YEARLY_DEFAULT = ""
+# Yearly variant, set 3 Dec 2026 evening (Junior t908s5688): $2,497 USD every 365 days, under Whop's $2,500 cap.
+# WHOP_PLAN_YEARLY can override this id without a code change.
+PLAN_YEARLY_DEFAULT = "plan_3CWDtivV2PUYB"
 ELEMENTS_JS = "https://cdn.whop.com/elements/amber/elements.js"
 TOLERANCE_S = 300
 ACTIVE = ("active", "trialing", "completed", "past_due")   # past_due is Whop's grace period: access stays until it is canceled

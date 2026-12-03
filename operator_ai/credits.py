@@ -389,7 +389,7 @@ def billing_label():
         oc = member_context.workspace_offer_currency() or ""
     except Exception: pass
     from . import price_book as _pb
-    # Membership is priced in USD ($297 / $2,997, 50,000 credits a month; Whop checkout). Never quote the retired £79 Starter plan to members.
+    # Membership is priced in USD ($297 / $2,497, 50,000 credits a month; Whop checkout). Never quote the retired £79 Starter plan to members.
     m = _pb.MEMBERSHIP
     line = _pb.membership_price_line(m)
     credits_line = _pb.membership_credits_line(m)

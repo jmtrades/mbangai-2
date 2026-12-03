@@ -43,7 +43,7 @@ def _email():
 
 @router.get("/pricing", include_in_schema=False)
 def pricing():
-    """launch-push (3 Dec 2026): one membership at $297 a month or $2,997 a year (price_book.MEMBERSHIP), plus the free start. The old
+    """launch-push (3 Dec 2026): one membership at $297 a month or $2,497 a year (price_book.MEMBERSHIP), plus the free start. The old
     £79-£1,199 plan table is gone from the public page. Card checkout is not open until Stripe live mode is on, and the page says so."""
     from . import price_book
     b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
