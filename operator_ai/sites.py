@@ -489,7 +489,7 @@ def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
     if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
-    if m.get("kind") in ("vslf", "webr"): raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
+    if m.get("kind") in ("vslf", "webr") and set(changes) - {"design"}: raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
         v = changes.get(k)
@@ -505,6 +505,18 @@ def edit(slug, user, changes):
         if v: c["brand"] = v; m["brand"] = v; done.append(f"business name → “{v}”")
     if changes.get("accent"):
         c["accent"] = changes["accent"]; done.append(f"main colour → {changes.get('accent_name') or changes['accent']}")
+        if m.get("design"):
+            try:
+                from . import design_system as DS
+                m["design"] = DS.recolour(m["design"], changes["accent"]); c["accent"] = m["design"]["accent"]   # palette rebuilt, still AA
+            except Exception: pass
+    if changes.get("design"):   # design-variety: 'give it a new look', 'serif fonts', 'make it darker', 'different layout'
+        from . import design_system as DS
+        tw = dict(changes["design"]) if isinstance(changes["design"], dict) else {"regenerate": True}
+        if c.get("accent") and changes.get("accent"): tw["accent"] = c["accent"]
+        t = DS.regenerate(user["username"], tw, brand=c.get("brand") or "")
+        m["design"] = t; c["accent"] = t["accent"]
+        done.append(f"design → {DS.describe(t)}")
     if "video" in changes:
         emb = video_embed(changes["video"]) if changes["video"] else None
         if changes["video"] and not emb: raise ValueError("I can embed YouTube, Vimeo, Loom or Wistia links. Paste one of those.")
@@ -845,9 +857,9 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     except Exception: prof = {}
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
-        from . import funnel_design as FD
-        design = FD.design_for(prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
-        c["accent"] = c.get("accent") or design["accent"]
+        from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
+        design = DS.for_member(user["username"], prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
+        c["accent"] = design["accent"]
     except Exception:
         design = None
     when = _agreed_when(ask, title, md) if kind == "webinar" else None

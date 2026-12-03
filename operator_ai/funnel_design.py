@@ -1,104 +1,36 @@
 """funnelpro: the in-house "graphic designer". One design system per member, derived from their own brand and profile.
 
-design_for(profile, brand, website_kit=None) -> tokens:
-  palette   accent from the member's site colours (ad_design.site_colours) or a named colour, else a niche-matched family picked
-            stably by business name; ink/paper/soft tinted toward the accent hue; every text pair checked to WCAG AA (4.5:1)
-  type      one of 6 heading/body pairings (self-hosted OFL woff2 under /fx/fonts, latin subset, ~20-60 KB each, font-display swap)
-            matched to tone and niche; a modular type scale (1.2 / 1.25 / 1.333) by tone
-  space     8-pt rhythm, section padding and radius by tone (sharp for finance/B2B, soft for wellness)
-  layout    hero variant (split | centred | band) and section order variant, so two members never get the same page skeleton
-css(tokens) -> a CSS layer that goes on top of sites.CSS / vslfunnel.XCSS (variables, fonts, scale, variants). No JS, no third-party requests.
-Rules: MB-CPY-0059 (one accent + ink/paper), MB-WEB-0075 (white space), MB-WEB-0103 (mobile-first, fast), STANDARDS S-P5..S-P7, S-X1/S-X2."""
+The generator itself lives in design_system.py (fonts, AA palettes, layout archetypes, ad styles, per-member persistence).
+This module turns those tokens into the CSS layer + section order that goes on every rendered funnel / webinar / landing page:
+
+design_for(profile, brand, website_kit=None, named_colour=None) -> tokens (pure, deterministic; for_member() is the persisted one)
+css(tokens)   a CSS layer on top of sites.CSS / vslfunnel.XCSS: variables, self-hosted fonts, type scale, light/tinted/dark mode,
+              hero style (split | split-rev | centred | band | poster | editorial | offset), CTA style, section surfaces
+apply(html, tokens)  injects the layer, sets body classes and reorders the movable sections (benefits / who / proof / questions /
+              closing ask) to the member's archetype, so two members never get the same page skeleton. No JS, no third-party requests.
+Rules: MB-CPY-0059 (one accent + ink/paper), MB-WEB-0075 (white space), MB-WEB-0103 (mobile-first, fast), STANDARDS S-P5..S-P7, S-X1/S-X2.
+Every text colour the layer sets is a token that design_system.contrast_checks() verifies at WCAG AA."""
 from __future__ import annotations
-import colorsys, hashlib, re
+import re
+from urllib.parse import quote
 from . import ad_design as D
+from . import design_system as DS
 
-FONTS = {"fraunces": "Fraunces", "spacegrotesk": "Space Grotesk", "playfair": "Playfair Display", "outfit": "Outfit", "intertight": "Inter Tight",
-         "lora": "Lora", "inter": "Inter", "manrope": "Manrope", "plexsans": "IBM Plex Sans"}
-FALLBACK = {"serif": 'Georgia,"Iowan Old Style","Times New Roman",serif', "sans": 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif'}
-# (id, heading font, heading kind, body font, heading weight, tracking em, label)
-PAIRS = [("editorial", "fraunces", "serif", "inter", 650, -0.02, "Editorial serif + clean sans"),
-         ("grotesk", "spacegrotesk", "sans", "inter", 700, -0.035, "Bold grotesk"),
-         ("premium", "playfair", "serif", "manrope", 700, -0.01, "Premium display serif"),
-         ("friendly", "outfit", "sans", "manrope", 700, -0.025, "Friendly geometric"),
-         ("direct", "intertight", "sans", "inter", 800, -0.04, "Direct tight sans"),
-         ("advisor", "lora", "serif", "plexsans", 650, -0.01, "Calm professional serif")]
-FAMILIES = {   # niche word -> accent candidates (all pass AA on white as button fills after _fill())
-    "fitness": ["#0f766e", "#c2410c", "#15803d", "#1d4ed8", "#be123c"], "health": ["#0f766e", "#15803d", "#0e7490", "#7c3aed"],
-    "finance": ["#1e3a8a", "#0f4c5c", "#14532d", "#3730a3", "#7c2d12"], "b2b": ["#1e3a8a", "#0f4c5c", "#334155", "#4338ca"],
-    "agency": ["#6d28d9", "#be185d", "#c2410c", "#0f766e"], "coach": ["#7e22ce", "#9a3412", "#0f766e", "#b91c1c", "#1d4ed8"],
-    "property": ["#14532d", "#78350f", "#1e3a8a", "#0f4c5c"], "relationship": ["#be185d", "#9d174d", "#7e22ce", "#b45309"],
-    "default": ["#1d4ed8", "#0f766e", "#7c3aed", "#c2410c", "#be123c", "#15803d", "#0e7490"]}
-NICHE_MAP = [(r"fit|gym|weight|fat|nutrition|strength|body|run", "fitness"), (r"health|wellness|yoga|sleep|therap|mind", "health"),
-             (r"financ|cfo|account|tax|wealth|invest|bookkeep|money", "finance"), (r"saas|b2b|software|consult|cyber|engineer|legal|law", "b2b"),
-             (r"agency|marketing|ads|lead gen|seo|brand|content", "agency"), (r"property|real estate|realtor|landlord|mortgage|airbnb|rental", "property"),
-             (r"dating|relationship|marriage|love", "relationship"), (r"coach|mentor|course|life|career|business", "coach")]
-NAMED = {"blue": "#1d4ed8", "navy": "#1e3a8a", "green": "#15803d", "teal": "#0f766e", "red": "#b91c1c", "purple": "#7c3aed", "pink": "#be185d",
-         "orange": "#c2410c", "gold": "#a16207", "black": "#111827", "brown": "#78350f"}
-
-def _h(s): return int(hashlib.sha256(str(s or "").lower().strip().encode()).hexdigest()[:8], 16)
-def family(niche):
-    n = str(niche or "").lower()
-    for rx, f in NICHE_MAP:
-        if re.search(rx, n): return f
-    return "default"
-
-def _hls(hx):
-    r, g, b = D._rgb(hx); return colorsys.rgb_to_hls(r, g, b)
-def _from_hls(h, l, s): return D._hex(colorsys.hls_to_rgb(h, max(0, min(1, l)), max(0, min(1, s))))
-def _fill(hx, on="#ffffff", need=4.6):
-    """Darken (or lighten) the accent until text `on` it passes AA. Keeps the hue: the member's colour, just usable."""
-    h, l, s = _hls(hx)
-    for _ in range(40):
-        c = _from_hls(h, l, s)
-        if D.contrast(c, on) >= need: return c
-        l += -0.025 if D.lum(on) > 0.5 else 0.025
-    return "#111827" if D.lum(on) > 0.5 else "#ffffff"
-def delta(a, b):
-    """Perceptual-ish colour distance (CIE76 on Lab), used by the personalisation tests (S-X1: > 20 = clearly different)."""
-    def lab(hx):
-        rgb = [((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in D._rgb(hx)]
-        x = (rgb[0] * .4124 + rgb[1] * .3576 + rgb[2] * .1805) / .95047; y = rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722
-        z = (rgb[0] * .0193 + rgb[1] * .1192 + rgb[2] * .9505) / 1.08883
-        f = lambda t: t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
-        return 116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))
-    p, q = lab(a), lab(b); return sum((i - j) ** 2 for i, j in zip(p, q)) ** .5
-
-def tone_of(profile):
-    t = str((profile or {}).get("tone") or "").lower()
-    if re.search(r"blunt|direct|no[- ]nonsense|bold|punchy|aggressive", t): return "direct"
-    if re.search(r"warm|kind|caring|gentle|friendly|empath", t): return "warm"
-    if re.search(r"play|fun|cheeky|light", t): return "playful"
-    if re.search(r"calm|professional|formal|expert|authorit|premium|luxury", t): return "pro"
-    return "neutral"
+FONTS, FALLBACK, PAIRS = DS.FONTS, DS.FALLBACK, DS.PAIRS
+family, tone_of, delta = DS.family, DS.tone_of, DS.delta
 
 def design_for(profile=None, brand="", website_kit=None, named_colour=None):
-    p = profile or {}; fam = family(p.get("niche") or p.get("offer")); tone = tone_of(p)
-    seed = _h(brand or p.get("business_name") or p.get("offer") or "member")
-    src = "niche"
-    if named_colour and str(named_colour).lower() in NAMED: acc0, src = NAMED[str(named_colour).lower()], "named"
-    elif named_colour and re.fullmatch(r"#[0-9a-fA-F]{6}", str(named_colour)): acc0, src = str(named_colour), "named"
-    elif website_kit and website_kit.get("source") == "website" and website_kit.get("accent"): acc0, src = website_kit["accent"], "website"
-    else: acc0 = FAMILIES[fam][seed % len(FAMILIES[fam])]
-    acc = _fill(acc0)
-    h, l, s = _hls(acc)
-    ink = _from_hls(h, 0.09, min(s, 0.35)); muted = _from_hls(h, 0.36, min(s, 0.14))
-    if D.contrast(muted, "#ffffff") < 5.0: muted = _from_hls(h, 0.30, min(s, 0.14))
-    warm_paper = tone in ("warm", "playful") or fam in ("health", "relationship", "coach")
-    paper = _from_hls(h, 0.975, 0.35 if warm_paper else 0.18); soft = _from_hls(h, 0.94, min(0.6, s)); line = _from_hls(h, 0.89, min(s, 0.2))
-    pref = {"direct": ["direct", "grotesk"], "warm": ["editorial", "friendly"], "playful": ["friendly", "grotesk"], "pro": ["advisor", "premium"],
-            "neutral": ["editorial", "grotesk", "advisor", "friendly", "direct", "premium"]}[tone]
-    if fam in ("finance", "b2b") and tone == "neutral": pref = ["advisor", "premium", "grotesk"]
-    if fam == "fitness" and tone == "neutral": pref = ["direct", "grotesk", "friendly"]
-    pair = next(x for x in PAIRS if x[0] == pref[(seed >> 3) % len(pref)])
-    ratio = {"direct": 1.333, "playful": 1.3, "warm": 1.25, "pro": 1.2, "neutral": 1.25}[tone]
-    radius = 4 if fam in ("finance", "b2b") or tone == "pro" else (18 if fam in ("health", "relationship") or tone in ("warm", "playful") else 10)
-    hero = ["split", "centred", "band"][(seed >> 6) % 3]
-    if fam in ("finance", "b2b") and hero == "band": hero = "split"
-    order = ["learn-first", "who-first"][(seed >> 9) % 2]
-    return {"v": 1, "family": fam, "tone": tone, "source": src, "accent": acc, "accent_in": acc0, "ink": ink, "muted": muted, "paper": paper, "soft": soft,
-            "line": line, "on_accent": "#ffffff", "pair": pair[0], "pair_label": pair[6], "head_font": pair[1], "head_kind": pair[2], "body_font": pair[3],
-            "head_weight": pair[4], "tracking": pair[5], "ratio": ratio, "base": 17, "radius": radius, "hero": hero, "order": order, "space": 8}
+    return DS.generate(profile, brand, website_kit=website_kit, named_colour=named_colour)
+
+def _full(t):
+    """Tokens from an older build (v1: no mode/cta/surface/accent_text) get safe defaults so old funnels still render."""
+    if t.get("v") == DS.V: return t
+    x = dict(t); x.setdefault("mode", "light"); x.setdefault("card", "#ffffff"); x.setdefault("accent_text", t.get("accent"))
+    x.setdefault("band", t.get("ink")); x.setdefault("band_ink", "#ffffff"); x.setdefault("band_muted", "#e5e7eb")
+    x.setdefault("band_accent", DS.ensure(t.get("accent", "#2f5bff"), t.get("ink", "#111827"))); x.setdefault("body_kind", "sans")
+    x.setdefault("cta", "block"); x.setdefault("surface", "lines"); x.setdefault("archetype", None)
+    if ">" not in str(x.get("order") or ""): x["order"] = None   # v1 'learn-first' / 'who-first' was never applied
+    return x
 
 def scale(t):
     b, r = t["base"], t["ratio"]
@@ -110,41 +42,140 @@ def font_faces(t, base=""):
         out.append(f'@font-face{{font-family:"{FONTS[f]}";src:url("{base}/fx/fonts/{f}.woff2") format("woff2");font-weight:300 900;font-display:swap}}')
     return "".join(out)
 
+def _tick(colour):
+    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 12.5l4 4 8-9' fill='none' stroke='{colour}' "
+           "stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>")
+    return 'url("data:image/svg+xml;utf8,' + quote(svg, safe="/:=' ") + '")'
+
+def _hero_css(t, s):
+    h = t["hero"]
+    if h == "band":
+        return ("body.v-band .hero{background:var(--band);color:var(--band-ink)}body.v-band .hero h1,body.v-band .hero .mark{color:var(--band-ink)}"
+                "body.v-band .hero .sub,body.v-band .hero .trust{color:var(--band-muted)}body.v-band .hero .trust span::before{color:var(--band-accent)}"
+                "body.v-band .hero .pill{background:transparent;border:1px solid var(--band-muted);color:var(--band-ink)}body.v-band .hero .pill i{background:var(--band-accent)}"
+                "body.v-band .hero h1 em{color:var(--band-accent)}body.v-band .hero .card{color:var(--ink)}")
+    if h == "centred":
+        return ("body.v-centred .hero .grid{grid-template-columns:1fr;max-width:760px;margin:0 auto;text-align:center}body.v-centred .hero .sub{margin:0 auto}"
+                "body.v-centred .hero .trust{justify-content:center}body.v-centred .hero .card,body.v-centred .hero form{text-align:left}")
+    if h == "split-rev":
+        return "@media(min-width:861px){body.v-split-rev .hero .grid{grid-template-columns:.85fr 1.15fr}body.v-split-rev .hero .grid>:first-child{order:2}}"
+    if h == "poster":
+        return (f"body.v-poster .hero .grid{{grid-template-columns:1fr;gap:40px}}body.v-poster .hero h1{{font-size:clamp(40px,7.4vw,{round(s['h1'] * 1.3)}px);line-height:.98;max-width:16ch}}"
+                "body.v-poster .hero .sub{max-width:680px}body.v-poster .hero .grid>:nth-child(2){max-width:640px}")
+    if h == "editorial":
+        return ("body.v-editorial .hero .wrap{border-top:3px solid var(--ink);padding-top:36px}body.v-editorial .hero .grid{grid-template-columns:1.4fr .6fr;gap:64px}"
+                "body.v-editorial .hero .pill{background:none;padding:0;color:var(--ink);letter-spacing:.14em}body.v-editorial .hero .pill i{display:none}"
+                "body.v-editorial .hero h1 em{font-style:italic;color:var(--accent-t)}body.v-editorial .hero .sub{border-left:3px solid var(--acc);padding-left:16px}")
+    if h == "offset":
+        return ("body.v-offset .hero{background:var(--soft);border-radius:0 0 calc(var(--r) * 2 + 12px) calc(var(--r) * 2 + 12px);margin-bottom:24px}"
+                "@media(min-width:861px){body.v-offset .hero .grid>:nth-child(2){transform:translateY(48px)}}"
+                "body.v-offset .hero .card{box-shadow:0 30px 60px -24px rgba(0,0,0,.35)}")
+    return ""
+
+def _cta_css(t):
+    c, r = t["cta"], t["radius"]
+    base = ".btn,.navcta{transition:transform .15s ease,filter .15s ease}"
+    if c == "pill": return base + ".btn,.navcta{border-radius:999px}"
+    if c == "sharp": return base + ".btn,.navcta{border-radius:0;text-transform:uppercase;letter-spacing:.07em;font-size:15px}"
+    if c == "outline":
+        return base + (f".btn{{background:transparent;color:var(--accent-t);border:2px solid var(--accent-t);box-shadow:none;border-radius:{max(4, r - 2)}px}}"
+                       ".btn:hover{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}"
+                       ".band .btn,body.v-band .hero .btn,.player~.btn{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}")
+    if c == "raised":
+        return base + (f".btn{{border-radius:{max(6, r)}px;box-shadow:0 5px 0 color-mix(in srgb,var(--acc) 62%,#000),0 14px 24px -12px var(--acc)}}"
+                       ".btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(3px);box-shadow:0 2px 0 color-mix(in srgb,var(--acc) 62%,#000)}")
+    if c == "arrow": return base + '.btn,.navcta{border-radius:999px}.btn::after{content:" \\2192";margin-left:.35em}'
+    return base + f".btn{{border-radius:{max(4, r - 2)}px}}"
+
+def _surface_css(t):
+    s, sp = t["surface"], t["space"]
+    if s == "alt":
+        return "section{border-top:0}section:nth-of-type(even){background:var(--soft)}section:nth-of-type(even) .tile{background:var(--card)}"
+    if s == "cards":
+        return (f"section{{border-top:0;padding:{sp * 3}px 0}}section>.wrap{{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) + 6px);"
+                f"padding-top:{sp * 6}px;padding-bottom:{sp * 6}px}}section .tile{{background:var(--bg)}}section:has(.band)>.wrap{{background:none;border:0;padding-top:0;padding-bottom:0}}"
+                "@media(max-width:860px){section>.wrap{margin:0 12px;padding-top:28px;padding-bottom:28px}}")
+    if s == "plain": return f"section{{border-top:0;padding:{sp * 12}px 0}}footer{{border-top:0}}"
+    return ""
+
 def css(t, base=""):
     """The design layer. Goes AFTER sites.CSS (+ vslfunnel.XCSS) so it wins; class names stay the same, so every template keeps working."""
-    s = scale(t); hf = f'"{FONTS[t["head_font"]]}",{FALLBACK[t["head_kind"]]}'; bf = f'"{FONTS[t["body_font"]]}",{FALLBACK["sans"]}'
-    r = t["radius"]; sp = t["space"]; h1min = max(32, round(s["h1"] * 0.62))
-    band = t["hero"] == "band"
+    t = _full(t)
+    s = scale(t); hf = f'"{FONTS[t["head_font"]]}",{FALLBACK[t["head_kind"]]}'; bf = f'"{FONTS[t["body_font"]]}",{FALLBACK[t.get("body_kind") or "sans"]}'
+    r = t["radius"]; sp = t["space"]; h1min = max(32, round(s["h1"] * 0.62)); dark = t.get("mode") == "dark"
     return (font_faces(t, base) +
-            f":root{{--acc:{t['accent']};--acc-ink:{t['on_accent']};--soft:{t['soft']};--ink:{t['ink']};--muted:{t['muted']};--bg:{t['paper']};--line:{t['line']};"
-            f"--r:{r}px;--hf:{hf};--bf:{bf}}}"
+            f":root{{--acc:{t['accent']};--acc-ink:{t['on_accent']};--accent-t:{t['accent_text']};--soft:{t['soft']};--ink:{t['ink']};--muted:{t['muted']};"
+            f"--bg:{t['paper']};--card:{t['card']};--line:{t['line']};--band:{t['band']};--band-ink:{t['band_ink']};--band-muted:{t['band_muted']};"
+            f"--band-accent:{t['band_accent']};--r:{r}px;--hf:{hf};--bf:{bf}{';color-scheme:dark' if dark else ''}}}"
             f"body{{font-family:var(--bf);font-size:{s['body']}px;line-height:1.6;background:var(--bg);color:var(--ink)}}"
             f"h1,h2,h3,.mark{{font-family:var(--hf);font-weight:{t['head_weight']};letter-spacing:{t['tracking']}em}}"
             f"h1{{font-size:clamp({h1min}px,5.4vw,{s['h1']}px);line-height:1.06;text-wrap:balance}}h2{{font-size:clamp({max(24, round(s['h2'] * .72))}px,3.4vw,{s['h2']}px);line-height:1.14;text-wrap:balance}}"
-            f"h3{{font-size:{s['lg']}px;line-height:1.3}}.sub{{font-size:{s['lg']}px;line-height:1.5}}"
-            f"section{{padding:{sp * 9}px 0}}.hero,.hero2{{padding:{sp * 10}px 0 {sp * 8}px}}"
-            f".card,.tile,.band,.player,.bo,.proof,details,.steps div,.ph{{border-radius:var(--r)}}.btn,input,textarea,select{{border-radius:{max(4, r - 2)}px}}"
-            f".btn{{min-height:52px;font-family:var(--bf);font-weight:700;letter-spacing:.005em;box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 20px -10px {t['accent']}}}"
-            f"nav{{background:color-mix(in srgb,var(--bg) 92%,transparent)}}.navcta{{background:var(--ink);border-radius:{max(4, r - 2)}px}}"
-            f".pill{{text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700}}"
-            f".n{{color:var(--acc)}}.dot{{border-radius:{min(r, 6)}px}}"
-            + (f"body.v-band .hero{{background:var(--ink);color:#fff}}body.v-band .hero h1,body.v-band .hero .mark{{color:#fff}}body.v-band .hero .sub,body.v-band .hero .trust{{color:rgba(255,255,255,.82)}}"
-               f"body.v-band .hero .pill{{background:rgba(255,255,255,.1);color:#fff}}body.v-band .hero h1 em{{color:{_fill(t['accent'], t['ink'], 4.6) if D.contrast(t['accent'], t['ink']) < 4.6 else t['accent']}}}"
-               f"body.v-band .hero .card{{color:var(--ink)}}" if band else "")
-            + ("body.v-centred .hero .grid{grid-template-columns:1fr;max-width:760px;margin:0 auto;text-align:center}body.v-centred .hero .sub{margin:0 auto}"
-               "body.v-centred .hero .trust{justify-content:center}body.v-centred .hero .card{text-align:left}" if t["hero"] == "centred" else "")
-            + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}}")
+            f"h3{{font-size:{s['lg']}px;line-height:1.3}}.sub{{font-size:{s['lg']}px;line-height:1.5;color:var(--muted)}}"
+            f"section{{padding:{sp * 9}px 0;border-top-color:var(--line)}}.hero,.hero2{{padding:{sp * 10}px 0 {sp * 8}px}}"
+            f".card,.tile,.band,.player,.bo,.proof,details,.steps div,.ph{{border-radius:var(--r)}}input,textarea,select{{border-radius:{max(4, r - 2)}px}}"
+            f".card,.tile,.steps div{{background:var(--card);border-color:var(--line);color:var(--ink)}}input,textarea,select{{background:var(--card);color:var(--ink);border-color:var(--line)}}"
+            f".btn{{min-height:52px;font-family:var(--bf);font-weight:700;letter-spacing:.005em;background:var(--acc);color:var(--acc-ink)}}"
+            f"nav{{background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom-color:var(--line)}}.navcta{{background:var(--acc);color:var(--acc-ink)}}"
+            f".pill{{text-transform:uppercase;letter-spacing:.08em;font-size:12px;font-weight:700;color:var(--accent-t);background:var(--soft)}}"
+            f".n,h1 em,.trust span::before,summary::after,.check{{color:var(--accent-t)}}.dot{{border-radius:{min(r, 6)}px}}.check{{background:var(--soft)}}"
+            f".card .hint,.fine,details p,footer,.trust{{color:var(--muted)}}footer{{border-top-color:var(--line)}}details{{border-bottom-color:var(--line)}}"
+            f".list div::before{{background-color:var(--soft);background-image:{_tick(t['accent_text'])}}}"
+            f".steps div::before{{background:var(--acc);color:var(--acc-ink)}}.band{{background:var(--band);color:var(--band-ink)}}.band h2{{color:var(--band-ink)}}"
+            + _hero_css(t, s) + _cta_css(t) + _surface_css(t)
+            + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2){transform:none}}")
 
-def body_class(t): return f"v-{t['hero']} p-{t['pair']}"
+def body_class(t):
+    t = _full(t)
+    return " ".join(x for x in (f"v-{t['hero']}", f"p-{t['pair']}", f"m-{t.get('mode', 'light')}", f"c-{t.get('cta', 'block')}",
+                                f"s-{t.get('surface', 'lines')}", f"a-{t['archetype']}" if t.get("archetype") else "") if x)
+
+# ------------------------------------------------------------------ section order
+_SEC = re.compile(r"<section\b[^>]*>.*?</section>", re.S)
+def section_kind(s):
+    if 'class="band"' in s: return "band"
+    if "data-proof" in s or 'class="proof' in s or "Real results" in s or "Results across" in s: return "proof"
+    if "<details" in s: return "faq"
+    if "Who this is for" in s or "This is for you if" in s: return "who"
+    if 'class="cols"' in s or "What you&#39;ll learn" in s or "What you&#39;ll get" in s: return "learn"
+    return None
+
+def reorder(html_doc, order):
+    """Reorder the movable sections (benefits / who / proof / faq / closing ask) of the first run of consecutive sections to the
+    member's archetype. Sections we don't recognise (sales letter, offer, forms, video) never move; nothing is added or removed."""
+    if not order: return html_doc
+    secs = list(_SEC.finditer(html_doc))
+    if len(secs) < 2: return html_doc
+    run = [secs[0]]
+    for m in secs[1:]:
+        if html_doc[run[-1].end():m.start()].strip() == "": run.append(m)
+        elif len(run) < 2: run = [m]
+        else: break
+    if len(run) < 2: return html_doc
+    blocks = [m.group(0) for m in run]
+    if any(b.count("<section") > 1 for b in blocks): return html_doc   # nested sections: leave it alone
+    kinds = [section_kind(b) for b in blocks]
+    movable = [i for i, k in enumerate(kinds) if k]
+    rank = {k: n for n, k in enumerate(order)}
+    picked = sorted((blocks[i] for i in movable), key=lambda b: rank.get(section_kind(b), 99))
+    out = list(blocks)
+    for slot, b in zip(movable, picked): out[slot] = b
+    return html_doc[:run[0].start()] + "".join(out) + html_doc[run[-1].end():]
 
 def apply(html_doc, t, base=""):
     """Put the design layer on any rendered funnel page (sites.render / vslfunnel.render_page output)."""
     if not t: return html_doc
+    t = _full(t)
     h = html_doc.replace("</head>", f"<style>{css(t, base)}</style></head>", 1)
-    return re.sub(r"<body(?:\s+class=\"([^\"]*)\")?>", lambda m: f'<body class="{(m.group(1) + " ") if m.group(1) else ""}{body_class(t)}">', h, count=1)
+    h = re.sub(r"<body(?:\s+class=\"([^\"]*)\")?>", lambda m: f'<body class="{(m.group(1) + " ") if m.group(1) else ""}{body_class(t)}">', h, count=1)
+    o = t.get("order")
+    return reorder(h, o.split(">") if isinstance(o, str) and ">" in o else (o if isinstance(o, list) else None))
 
 def ad_kit(t, brand="", images=None):
     """The same brand on the ads (ad_design kit format), so the ad and the page look like one business (S-P1, S-AD7)."""
-    h, l, s = _hls(t["accent"])
-    return {**D.DEFAULT, "ink": t["ink"], "paper": t["paper"], "accent": t["accent"], "accent2": _from_hls((h + 0.08) % 1, 0.62, min(1, s + 0.1)),
-            "source": "funnelpro", "name": (brand or "")[:40], "images": images or {}, "font": FONTS[t["head_font"]]}
+    t = _full(t)
+    h, l, s = DS._hls(t["accent"])
+    ink = t["ink"] if t.get("mode") != "dark" else t["paper"]; paper = t["paper"] if t.get("mode") != "dark" else t["ink"]
+    a2 = DS.ensure(DS._from_hls((h + 0.08) % 1, 0.62, min(1, s + 0.1)), ink)   # second accent sits on the dark ground in the ads: AA on it
+    return {**D.DEFAULT, "ink": ink, "paper": paper, "accent": t["accent"], "accent2": a2,
+            "source": "funnelpro", "name": (brand or "")[:40], "images": images or {}, "font": FONTS[t["head_font"]],
+            "head_font": t["head_font"], "body_font": t["body_font"], "head_weight": t["head_weight"], "style": t.get("ad_style") or "bold-type"}

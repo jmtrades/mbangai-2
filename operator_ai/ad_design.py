@@ -137,7 +137,46 @@ def kit(user=None, profile=None, fetch=None):
     if site: k.update({x: site[x] for x in ("accent", "accent2", "ink") if site.get(x)}); k["source"] = "website"
     k["name"] = str(prof.get("business_name") or "")[:40]
     k["images"] = assets(user)
+    try:   # design-variety: the member's own design system (fonts, palette, ad style) so their ads match their pages and differ from others'
+        un = (user or {}).get("username") if isinstance(user, dict) else (str(user) if user else "")
+        if un:
+            from . import design_system as DS
+            t = DS.for_member(un, prof)
+            k.update({"style": t.get("ad_style"), "head_font": t["head_font"], "body_font": t["body_font"], "head_weight": t["head_weight"], "font": DS.FONTS[t["head_font"]]})
+            if k.get("source") != "website":
+                dark = t.get("mode") == "dark"
+                k.update({"accent": t["accent"], "accent2": t["accent2"], "ink": t["paper"] if dark else t["ink"], "paper": t["ink"] if dark else t["paper"], "source": "member"})
+    except Exception: pass
     return k
+
+_FONT_URI = {}
+def _font_uri(fid):
+    """Self-hosted OFL font as a data: URI (ads render from set_content, so no file or network fetch)."""
+    if fid not in _FONT_URI:
+        f = Path(__file__).parent / "static" / "fonts" / f"{fid}.woff2"
+        _FONT_URI[fid] = ("data:font/woff2;base64," + base64.b64encode(f.read_bytes()).decode()) if re.fullmatch(r"[a-z0-9]+", fid or "") and f.is_file() else ""
+    return _FONT_URI[fid]
+
+AD_STYLE_CSS = {   # per-member ad creative style (design_system.AD_STYLES); colours stay the AA-checked kit ones
+    "bold-type": "h1{text-transform:uppercase;letter-spacing:-.005em!important}.btn{border-radius:6px}.cta{border-radius:10px}.pill{border-radius:4px;text-transform:uppercase;letter-spacing:.1em}",
+    "editorial": "h1{font-weight:500!important;letter-spacing:-.02em!important}h1 em{font-style:italic}.btn{box-shadow:none;border-radius:4px}.cta{border-radius:6px}",
+    "minimal-frame": ".ad:after{content:'';position:absolute;inset:26px;border:2px solid var(--accent);border-radius:4px;z-index:6;pointer-events:none;opacity:.6}.btn{box-shadow:none;border-radius:4px}",
+    "sticker": "h1 em{background:var(--stk);color:var(--stk-ink)!important;padding:0 .14em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}.pill{transform:rotate(-3deg)}",
+    "soft-round": ".cta{border-radius:56px}.btn{border-radius:999px}.pill{border-radius:999px}.row,.player{border-radius:8cqw}",
+    "underline": "h1 em{text-decoration:underline;text-decoration-thickness:.09em;text-underline-offset:.1em}.btn{border-radius:0;box-shadow:none;text-decoration:underline;text-underline-offset:.18em}",
+}
+def style_css(k):
+    """The member's fonts + ad style as a CSS layer on top of the layout CSS."""
+    if not (k.get("style") or k.get("head_font")): return ""
+    out = []
+    for role, fid in (("hf", k.get("head_font")), ("bf", k.get("body_font"))):
+        u = _font_uri(fid) if fid else ""
+        if u: out.append(f"@font-face{{font-family:'mb-{role}';src:url({u}) format('woff2');font-weight:300 900}}")
+    if k.get("head_font"): out.append(f".ad h1,.ad h1 *,.ad h2,.ad h2 *,.fd .q,.fd .q *{{font-family:'mb-hf','Bricolage Grotesque',sans-serif!important;font-weight:{k.get('head_weight') or 800}}}")
+    if k.get("body_font"): out.append(".ad :where(*:not(h1,h2,em,.q,.mark)){font-family:'mb-bf','DM Sans',sans-serif!important}")
+    stk = next((x for x in (k.get("accent2"), shade(k.get("accent", "#ff5a1f"), l=.8)) if x and contrast(x, k.get("ink", "#101218")) >= 4.5), "#ffffff")
+    out.append(f":root{{--stk:{stk};--stk-ink:{k.get('ink', '#101218')}}}" + AD_STYLE_CSS.get(k.get("style") or "", ""))
+    return "".join(out)
 
 # ---------------------------------------------------------------- research -> layout order
 def research_order(res=None):
@@ -266,7 +305,7 @@ def _wrap(k, w, h, body, extra=""):
     pt, pb = (200, 330) if tall else (64, 64)
     v = (f"--w:{w}px;--h:{h}px;--pt:{pt}px;--pb:{pb}px;--px:{70 if not square else 64}px;--ink:{k['ink']};--paper:{k['paper']};"
          f"--accent:{k['accent']};--accent2:{k['accent2']};--hid:{hid};--hil:{hil};--pw:{460 if tall else 390 if not square else 370}px")
-    return (f"<!doctype html><html><head><meta charset='utf-8'><style>:root{{{v}}}{CSS}{extra}</style></head>"
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>:root{{{v}}}{CSS}{extra}{style_css(k)}</style></head>"
             f"<body><div class='ad {'tall' if tall else 'sq' if square else 'pt'}'>{body}</div></body></html>")
 
 # ---------------------------------------------------------------- the four layouts

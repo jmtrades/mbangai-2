@@ -523,9 +523,9 @@ def build(user, a, thread_id=None):
          "flow": "form_first" if a.get("flow") in ("form_first", "hydra") else "vsl_first"}
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
-        from . import funnel_design as FD
+        from . import design_system as DS   # design-variety: persisted per member, matches their other pages and ads
         prof = member_context.profile(user["username"])
-        design = FD.design_for({**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
+        design = DS.for_member(user["username"], {**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
                                 "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
         c["accent"] = design["accent"]
     except Exception:
