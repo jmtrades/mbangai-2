@@ -4,7 +4,7 @@ import * as React from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
 
 const LABEL: Record<string, string> = { google_ads: "Google Ads", booking: "Google Calendar", sheets: "Google Sheets", email_send: "Gmail", tiktok_ads: "TikTok Ads",
-  stripe_pay: "Stripe", publish_site: "Netlify", calendly: "Calendly", ghl_full: "HighLevel", notify: "Slack" };
+  stripe_pay: "Stripe", publish_site: "Netlify", calendly: "Calendly", ghl_full: "CRM", notify: "Slack" };
 
 export function OAuthReturn() {
   const [note, setNote] = React.useState<{ ok: boolean; text: string } | null>(null);

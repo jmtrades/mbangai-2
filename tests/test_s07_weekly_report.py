@@ -30,7 +30,7 @@ def test_weekly_report_includes_crm_and_ads(env):
     with db.use(db.DB):
         _connect_ads()
         rep = WR.build("sbx-owner"); n = _by(rep["numbers"])
-    src = "GoHighLevel (MBang AI Sandbox)"
+    src = "your CRM (MBang AI Sandbox)"
     # GoHighLevel: the figures are the stand-in's fixtures exactly, each with its source
     assert n["GoHighLevel appointments booked"]["value"] == 2 and n["GoHighLevel appointments booked"]["source"].startswith(src)
     assert "TEST Strategy Call 2" in n["GoHighLevel appointments booked"]["source"]

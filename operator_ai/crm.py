@@ -26,7 +26,7 @@ class GHLProvider:
             except Exception: self._label = ""
         return self._label
     @property
-    def label(self): return f"GoHighLevel ({self.location_name})" if self.location_name else "GoHighLevel"
+    def label(self): return f"your CRM ({self.location_name})" if self.location_name else "your CRM"   # master 3 Dec item 2: no provider name in member copy
 
     # ---- contacts
     def contacts(self, query="", limit=200): return self.a.contacts(query=query, limit=limit)

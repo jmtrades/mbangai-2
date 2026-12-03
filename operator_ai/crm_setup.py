@@ -52,9 +52,9 @@ def chat_turn(turn, tid, user, text):
     except Exception:
         prov = None
     turn.step("s1", label="Pipeline set up: 6 stages", status="done", detail="Lead, Contacted, Call booked, Proposal, Won, Lost")
-    ext = (f"{prov.label} is connected, but I haven't created or changed anything in it: map these stages onto your pipeline there, or tell me "
+    ext = (f"{prov.label[:1].upper()}{prov.label[1:]} is connected, but I haven't created or changed anything in it: map these stages onto your pipeline there, or tell me "
            "which of its stages match and I'll use those names." if prov else
-           "If you use GoHighLevel or another CRM, connect it on the Connections page and I'll read your pipeline from it. Nothing was created there.")
+           "If you use a CRM, connect it on the Connections page and I'll read your pipeline from it. Nothing was created there.")
     turn.say("Your workspace's built-in pipeline (Office, Pipeline) is ready with these stages, and the plan is saved as a document:\n\n" + md.split("\n", 2)[2]
              + "\n\nAdd a deal on the Pipeline page and move it as each step happens. " + ext + " Nobody was messaged.")
     return True

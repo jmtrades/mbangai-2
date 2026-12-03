@@ -20,7 +20,7 @@ def test_n9_week_in_three_bullets(env):
     bullets = [l for l in t.splitlines() if l.startswith("- ")]
     assert len(bullets) == 3, t
     assert _gets(g, "/calendars/events") and _gets(g, "/opportunities/search"), t
-    assert "GoHighLevel (MBang AI Sandbox)" in t and "plain-language version" not in t.lower()
+    assert "your CRM (MBang AI Sandbox)" in t and "plain-language version" not in t.lower()
     assert bullets[0].startswith("- New contacts") and bullets[1].startswith("- Calls") and bullets[2].startswith("- Deals")
 
 def test_n8_one_deal_with_reasons(env):

@@ -39,6 +39,7 @@ _RULES = [
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
+    (re.compile(r"\bGo ?High ?Level(?:'s)?\b|\bHighLevel\b"), "your CRM"),   # master 3 Dec item 2: the CRM provider name never reaches a member
 ]
 
 
@@ -46,7 +47,7 @@ _RULES = [
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
                        "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
-TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy", re.I)
+TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|HighLevel", re.I)
 
 
 def text(s, protect=()):

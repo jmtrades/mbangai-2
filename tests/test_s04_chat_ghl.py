@@ -30,7 +30,7 @@ def test_chat_uses_connected_ghl(env):
     # a) pipeline by stage, with the stand-in's real counts and the source named
     n0 = len(g.requests); _, m = K.turn(o, A)
     assert _gets(g, "/opportunities/pipelines") and _gets(g, "/opportunities/search"), m["text"]
-    assert "From GoHighLevel (MBang AI Sandbox)" in m["text"] and "TEST Sales Pipeline" in m["text"]
+    assert "From your CRM (MBang AI Sandbox)" in m["text"] and "TEST Sales Pipeline" in m["text"]
     assert "New Lead 1" in m["text"] and "Booked 1" in m["text"] and "no deals tracked" not in m["text"]
     # b) free slots from GET /calendars/{id}/free-slots, in the workspace timezone, never invented
     _, m = K.turn(o, B)
@@ -56,7 +56,7 @@ def test_chat_uses_connected_ghl(env):
     # e) this week's report: stage counts, appointments and the source
     _, m = K.turn(o, E)
     assert _gets(g, "/calendars/events"), m["text"]
-    assert "From GoHighLevel (MBang AI Sandbox)" in m["text"] and "New Lead 1" in m["text"] and "2 appointments booked" in m["text"]
+    assert "From your CRM (MBang AI Sandbox)" in m["text"] and "New Lead 1" in m["text"] and "2 appointments booked" in m["text"]
     # every one of them really read GoHighLevel
     assert len(g.requests) > n0 and env.violations == []
 
@@ -78,4 +78,4 @@ def test_without_a_crm_the_in_app_routes_answer_and_ghl_named_says_not_connected
         for cid in ("ghl", "ghl_full"): connections.clear(cid, "test")
         settings.put("live_ghl_enabled", False, "box"); settings.put("ex_live_ghl_full", False, "test")
     _, m = K.turn(o, A)
-    assert "GoHighLevel isn't connected" in m["text"] and standins.ghl.requests == []
+    assert "Your CRM isn't connected" in m["text"] and standins.ghl.requests == []

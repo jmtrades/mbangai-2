@@ -28,7 +28,7 @@ def test_followups_read_crm_contacts(env):
     with db.use(db.DB):
         assert len(LF.open_leads()) == 6                                   # the CRM's contacts, not the (empty) in-app leads table
         r = LF.sweep(owner="sbx-owner")
-        assert r["source"] == "GoHighLevel (MBang AI Sandbox)"
+        assert r["source"] == "your CRM (MBang AI Sandbox)"
         assert r["checked"] == 6 and r["drafted"] == 3, r
         assert r["skipped"] == {"do_not_disturb": 2, "booked": 1}, r["skipped"]
         assert sorted(x["name"] for x in r["skipped_list"] if x["code"] == "do_not_disturb") == ["MBANG-TEST Dn0 Disturb", "MBANG-TEST Dn1 Disturb"]

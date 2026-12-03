@@ -61,9 +61,9 @@ def pipeline_text(p, report=False):
 
 
 def _not_connected(turn, what):
-    turn.step("crm", label="GoHighLevel isn't connected", tool="crm_status", status="done")
-    turn.say(f"GoHighLevel isn't connected and live in this workspace, so I can't read your {what} from it and I won't guess. "
-             "Connect it on the Connections page (say 'connect GoHighLevel'), then ask again. " + NO_SEND)
+    turn.step("crm", label="Your CRM isn't connected", tool="crm_status", status="done")
+    turn.say(f"Your CRM isn't connected and live in this workspace, so I can't read your {what} from it and I won't guess. "
+             "Connect it on the Connections page, then ask again. " + NO_SEND)
     return True
 
 
@@ -82,7 +82,7 @@ def t_slots(turn, p, text):
     from . import booking_notify as BN
     cal = p.calendar()
     if not cal:
-        turn.step("crm", label="No GoHighLevel calendar found", tool="crm_slots", status="done")
+        turn.step("crm", label="No CRM calendar found", tool="crm_slots", status="done")
         names = ", ".join(c.get("name") or "?" for c in p.calendars())
         turn.say(f"From {p.label}: " + (f"there are several calendars ({names}). Tell me which one." if names else "there is no calendar in this location yet.") + " " + NO_SEND)
         return True
@@ -115,7 +115,7 @@ def t_book(turn, p, text, user):
     if not c:
         turn.step("crm", label="No matching contact", status="done")
         turn.say(f"From {p.label}: I couldn't find " + (f"a single contact matching '{asked}'" if asked else "who this booking is for")
-                 + ". Give me their email as it is in GoHighLevel and I'll prepare the booking. " + NO_SEND)
+                 + ". Give me their email as it is in your CRM and I'll prepare the booking. " + NO_SEND)
         return True
     cal = p.calendar()
     if not cal:
@@ -166,7 +166,7 @@ def t_contacts(turn, p, text):
         return True
     rows = p.contacts(limit=500); real = [c for c in rows if not p.is_example(c)]
     turn.step("crm", label=f"{len(rows)} contacts in {p.label}", status="done")
-    turn.say(f"From {p.label}: {len(rows)} contact{'s' if len(rows) != 1 else ''}" + (f" ({len(rows) - len(real)} are GoHighLevel's own example contacts)" if len(real) != len(rows) else "")
+    turn.say(f"From {p.label}: {len(rows)} contact{'s' if len(rows) != 1 else ''}" + (f" ({len(rows) - len(real)} are the CRM's own example contacts)" if len(real) != len(rows) else "")
              + ". " + ("Most recent: " + ", ".join(p.display(c) for c in real[:5]) + ". " if real else "") + "Nothing was changed.")
     return True
 
@@ -269,8 +269,8 @@ def route(turn, text, user, tid=None):
     except Exception as e:
         try:
             from . import provider_errors
-            msg = provider_errors.plain(e, "GoHighLevel")
-        except Exception: msg = "GoHighLevel didn't answer, so I have nothing to show from it."
-        turn.step("crm", label="GoHighLevel read failed", status="blocked")
+            msg = provider_errors.plain(e, "your CRM")
+        except Exception: msg = "Your CRM didn't answer, so I have nothing to show from it."
+        turn.step("crm", label="CRM read failed", status="blocked")
         turn.say(f"{msg} {NO_SEND}")
         return True
