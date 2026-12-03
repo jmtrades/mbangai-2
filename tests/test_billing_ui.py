@@ -48,8 +48,10 @@ def test_summary_contract(member):
     for k in ("balance", "lots", "plans", "actions", "packs_book", "auto_refill", "spend_cap_minor", "spent_this_month_minor", "upgrade_hint",
               "paused_jobs", "roi", "state"):
         assert k in j, k
-    assert {p["id"] for p in j["plans"]} >= {"free", "starter", "growth", "scale", "agency"}
-    assert [p["id"] for p in j["plans"] if p["highlight"]] == ["growth"]
+    ids = {p["id"] for p in j["plans"]}
+    assert ids.isdisjoint({"starter", "growth", "scale", "agency"})   # retired £79 plans must not be offered to members
+    assert "membership" in ids or j.get("membership")
+    assert "starter" not in ids
     assert j["lots"] and j["lots"][0]["source"] == "allowance"
 
 
@@ -74,3 +76,9 @@ def test_spend_cap_blocks_top_ups_above_it(member):
 def test_history_csv(member):
     r = member.get("/api/credits/history.csv")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv") and r.text.startswith("date_utc,what,credits,action,detail")
+
+
+def test_billing_page_does_not_advertise_retired_starter_prices():
+    src = (ROOT / "web/src/views/Billing.tsx").read_text(encoding="utf-8")
+    assert "d.membership" in src and 'data-testid="membership"' in src
+    assert "£79" not in src and "Starter" not in src

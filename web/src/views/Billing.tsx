@@ -17,7 +17,7 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
-  paid_open?: boolean; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
+  paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
@@ -113,23 +113,30 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       {d.upgrade_hint && <Card><p className="text-[13.5px]">{d.upgrade_hint.label} would have saved you {cur("usd", d.upgrade_hint.saved_usd)} this month, based on your top-ups.</p></Card>}
 
       <Card>
-        <CardHeader title="Plans" actions={<div className="flex items-center gap-2 text-[13px]">
-          <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
-          <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div>} />
+        <CardHeader title="Plans" />
         {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
-        {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Join the list and we'll tell you here when you can choose one. Your free credits keep working.</p>}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {d.plans.filter((p) => p.id !== "free").map((p) => {
-            const pr = p.prices[ccy] || {}; const price = annual ? monthlyEquivalent(pr.y ?? 0) : pr.m ?? 0;
-            return (
-              <div key={p.id} className={"rounded-lg p-4 ring-1 " + (p.highlight ? "ring-2 ring-foreground" : "ring-border")}>
-                <div className="flex items-center justify-between"><h3 className="font-medium">{p.label}</h3>{p.highlight && <Badge>Most chosen</Badge>}</div>
-                <p className="mt-2 text-[20px] tabular-nums">{cur(ccy, price)}<span className="text-[13px] text-muted-foreground"> / month{annual ? ", billed yearly" : ""}</span></p>
-                <p className="mt-1 text-[13px] text-muted-foreground">{fmt(p.credits)} credits a month · {outcomeSentence(p.credits, d.actions)}</p>
-                <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList(p.id)} disabled={busy === p.id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
-              </div>);
-          })}
-        </div>
+        {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Card checkout is not open yet — you'll be able to join from here. Your free credits keep working, and nothing is charged until then.</p>}
+        {d.membership ? (
+          <div className="rounded-lg p-5 ring-1 ring-border" data-testid="membership">
+            <h3 className="font-medium">{d.membership.label}</h3>
+            <p className="mt-2 text-[20px] tabular-nums">{d.membership.line}.</p>
+            {d.membership.credits_line && <p className="mt-1 text-[13px] text-muted-foreground">{d.membership.credits_line}.</p>}
+            <div className="mt-3">{d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList("membership")} disabled={busy === "membership"}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe("membership")} disabled={busy === "membership"}>Choose {d.membership.label}</Button>}</div>
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {d.plans.filter((p) => p.id !== "free").map((p) => {
+              const pr = p.prices[ccy] || {}; const price = annual ? monthlyEquivalent(pr.y ?? 0) : pr.m ?? 0;
+              return (
+                <div key={p.id} className={"rounded-lg p-4 ring-1 " + (p.highlight ? "ring-2 ring-foreground" : "ring-border")}>
+                  <div className="flex items-center justify-between"><h3 className="font-medium">{p.label}</h3>{p.highlight && <Badge>Most chosen</Badge>}</div>
+                  <p className="mt-2 text-[20px] tabular-nums">{cur(ccy, price)}<span className="text-[13px] text-muted-foreground"> / month{annual ? ", billed yearly" : ""}</span></p>
+                  <p className="mt-1 text-[13px] text-muted-foreground">{fmt(p.credits)} credits a month · {outcomeSentence(p.credits, d.actions)}</p>
+                  <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList(p.id)} disabled={busy === p.id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
+                </div>);
+            })}
+          </div>
+        )}
       </Card>
 
       <Card>
