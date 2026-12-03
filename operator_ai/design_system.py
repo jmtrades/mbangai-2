@@ -240,7 +240,7 @@ def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=N
     if lock.get("pair") in PAIR: pair = PAIR[lock["pair"]]
     else:
         pool = [x for x in ranked if not lock.get("pair_kind") or x[2] == lock["pair_kind"]] or ranked
-        top = pool[:8]; pair = top[bits(25, len(top))] if not nonce else pool[(bits(25, 8) + nonce * 5) % len(pool)]
+        k = bits(25, 4); pair = pool[(k + nonce) % len(pool)]   # nonce 0: one of the 4 best fits; later nonces walk down the fit ranking
     ratio = {"direct": 1.333, "playful": 1.3, "warm": 1.25, "pro": 1.2, "neutral": 1.25}[tone]
     radius = [0, 4, 8, 12, 18, 24][bits(29, 6)] if not (fam in ("finance", "b2b") or tone == "pro") else [0, 2, 4, 6][bits(29, 4)]
     arche = lock.get("archetype") if lock.get("archetype") in ARCH else ARCHETYPES[bits(33, len(ARCHETYPES))][0]
