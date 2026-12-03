@@ -68,6 +68,7 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
     if u.get("role") and u.get("role") not in auth.ACCESS["usage"]:
         return {**b, "team_view": True, "currency": credits.currency(), "actions": credits.action_costs(), "estimates": estimates()}
     _client()
+    if _whop_claim(): b = credits.balance()   # a Whop purchase made from the public pricing page with this login's email
     lg = _launch_grant(b)
     if lg.get("given"): b = credits.balance()   # a grant just landed: show the new balance
     orders = db.q("SELECT id, pack, credits, price_minor, currency, status, created, paid FROM credit_orders ORDER BY created DESC LIMIT 20")
@@ -77,12 +78,29 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
     return {**b, "history": credits.history(50), "orders": orders, "paid_open": _paid_open(), "currency": credits.currency(),
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m)},
+                           "line": _pbm.membership_price_line(_m), "checkout": _whop_view()},
             "rates": {k: round(v, 4) for k, v in credits.public_config()["rate_credits"].items()},
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
             "actions": credits.action_costs(), "estimates": estimates(),
             "launch_grant": lg.get("view"), "build_needs": _build_needs(b)}
+
+
+def _whop_view():
+    """3 Dec 2026: the Whop embedded checkout links for this workspace (None while fulfilment isn't ready)."""
+    try:
+        from . import whop_billing
+        t = tenancy.current()
+        return whop_billing.view(t["id"] if t and tenancy.is_client() else None)
+    except Exception: return {"provider": "whop", "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
+
+
+def _whop_claim():
+    try:
+        from . import whop_billing
+        r = whop_billing.claim_for(tenancy.current())
+        return bool(r and r.get("changed"))
+    except Exception: return False
 
 
 def _launch_grant(b):
@@ -286,7 +304,7 @@ def billing_summary(u=Depends(R("usage"))):
     return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
             "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
                            "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
-                           "line": _pbm.membership_price_line(_m)}}
+                           "line": _pbm.membership_price_line(_m), "checkout": _whop_view()}}
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

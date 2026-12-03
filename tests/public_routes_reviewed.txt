@@ -166,3 +166,7 @@ POST /api/public/unsubscribe
 POST /api/owner/view-as/end
 GET /subprocessors
 POST /api/auth/link/check
+GET /api/billing/whop/config
+GET /checkout/whop
+GET /checkout/whop/return
+POST /api/webhooks/whop

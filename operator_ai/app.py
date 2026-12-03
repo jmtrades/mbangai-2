@@ -677,6 +677,8 @@ import operator_ai.webinar_system as _webinar
 app.include_router(_webinar.router)   # webinar system: plan/build/run, evergreen watch room, ics, deck (webinar_system.py)
 from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
+from . import whop_billing as _whop_billing
+app.include_router(_whop_billing.router)   # 3 Dec 2026: Whop embedded checkout for the membership + signed webhook (whop_billing.py)
 from . import legal as _legal
 from . import public_pages as _public_pages
 app.include_router(_public_pages.router)   # 13 Nov: /pricing, /about, /contact (public business info, no login)

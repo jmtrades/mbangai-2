@@ -43,7 +43,7 @@ def summary():
     from . import credits, price_book, auto_refill
     b = credits.balance(); w = credits._wallet(); now = time.time(); book = price_book.current()
     lots = db.q("SELECT source, remaining, expires_at FROM credit_lots WHERE remaining>0 ORDER BY expires_at") if credits._v2() else []
-    # Retired £79 Starter / Growth / Scale / Agency must never be offered to members. The live product is the $497 membership.
+    # Retired £79 Starter / Growth / Scale / Agency must never be offered to members. The live product is the $297 a month / $2,997 a year membership.
     RETIRED = {"starter", "growth", "scale", "agency"}
     plans = []
     for pid, p in (book.get("plans") or {}).items():

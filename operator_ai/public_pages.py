@@ -43,12 +43,21 @@ def _email():
 
 @router.get("/pricing", include_in_schema=False)
 def pricing():
-    """launch-push (3 Dec 2026): one membership at $497 a month or $4,000 a year (price_book.MEMBERSHIP), plus the free start. The old
+    """launch-push (3 Dec 2026): one membership at $297 a month or $2,997 a year (price_book.MEMBERSHIP), plus the free start. The old
     £79-£1,199 plan table is gone from the public page. Card checkout is not open until Stripe live mode is on, and the page says so."""
     from . import price_book
     b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
-    free = b.get("free", {}); live = _plans_live(b)
-    status = ("<p>Membership is open: choose monthly or yearly under Billing after you sign in.</p>" if live else
+    free = b.get("free", {})
+    from . import whop_billing
+    wv = whop_billing.view(None) if whop_billing.provider() == "whop" else None
+    live = bool(wv and wv["open"]) if wv is not None else _plans_live(b)
+    join = ""
+    if wv and wv["open"]:
+        join = (f"<p id='join'><a class='btn' href='{e(wv['monthly_url'])}'><b>Join monthly: ${m['monthly']:,} a month</b></a>"
+                + (f" &nbsp;·&nbsp; <a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year</b></a>" if wv.get("yearly_url")
+                   else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
+                "</p><p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
+    status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
               "<p><b>Card payments open shortly.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
               "The membership price below is the price we will charge when payments open.</p>")
     inc = ((price_book.membership_credits_line(m) + ". ") if price_book.membership_included_credits(m) else "")
@@ -71,7 +80,7 @@ spreadsheets, documents and slide decks, funnels and pages, and drafts that wait
 you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.
 <span id='rollover-paid'>{e(price_book.rollover_text(True))}</span> <span id='rollover-free'>{e(price_book.rollover_text(False))}</span></p>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""
-    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free, then the MBang AI membership at $497 a month or $4,000 a year.")
+    return legal._page("Pricing", body, "pricing", f"MBang AI pricing: start free, then the MBang AI membership at ${m['monthly']:,} a month or ${m['yearly']:,} a year.")
 
 
 @router.get("/about", include_in_schema=False)

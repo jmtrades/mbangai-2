@@ -98,7 +98,15 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
       </Card>
       {d.membership && <Card data-testid="membership">
-        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`} />
+        <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.membership.checkout?.open || d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`}
+          actions={d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : undefined} />
+        {d.plan !== "membership" && d.membership.checkout?.open && <div className="flex flex-wrap items-center gap-2 px-1 pb-1" data-testid="whop-join">
+          {d.membership.checkout.monthly_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.membership.checkout.monthly_url}>Join monthly · {d.membership.symbol}{d.membership.monthly.toLocaleString("en-US")}</a>}
+          {d.membership.checkout.yearly_url
+            ? <a className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" href={d.membership.checkout.yearly_url}>Join yearly · {d.membership.symbol}{d.membership.yearly.toLocaleString("en-US")}</a>
+            : <span className="text-[12.5px] text-muted-foreground">Yearly checkout opens shortly.</span>}
+          <span className="text-[12px] text-muted-foreground">Secure checkout by Whop.</span>
+        </div>}
       </Card>}
       <Card>
         <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />

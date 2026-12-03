@@ -3,7 +3,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
-import { day, fmt } from "@/lib/credits";
+import { day, fmt, type WhopCheckout } from "@/lib/credits";
 import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, priceText, shortfall, type ActionPrice } from "@/lib/billing";
 
 interface Plan { id: string; label: string; credits: number; highlight: boolean; prices: Record<string, { m?: number; y?: number; founding_m?: number }> }
@@ -17,7 +17,7 @@ interface Summary {
   spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
   paused_jobs: { id: string; kind: string; title?: string; status?: string; need_credits?: number; message?: string | null }[]; roi: Record<string, number>; payments?: string;
   subscription?: { linked: boolean; status: string; renews: number | null };
-  paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
+  paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string; checkout?: WhopCheckout }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
   canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
@@ -123,7 +123,10 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
             <h3 className="font-medium">{d.membership.label}</h3>
             <p className="mt-2 text-[20px] tabular-nums">{d.membership.line}.</p>
             {d.membership.credits_line && <p className="mt-1 text-[13px] text-muted-foreground">{d.membership.credits_line}.</p>}
-            <div className="mt-3">{d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList("membership")} disabled={busy === "membership"}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe("membership")} disabled={busy === "membership"}>Choose {d.membership.label}</Button>}</div>
+            <div className="mt-3">{d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : d.membership.checkout?.open ? <span className="flex flex-wrap items-center gap-2" data-testid="whop-join">
+              {d.membership.checkout.monthly_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.membership.checkout.monthly_url}>Join monthly</a>}
+              {d.membership.checkout.yearly_url ? <a className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" href={d.membership.checkout.yearly_url}>Join yearly</a> : <span className="text-[12.5px] text-muted-foreground">Yearly checkout opens shortly.</span>}
+            </span> : closed ? <Button size="sm" onClick={() => joinList("membership")} disabled={busy === "membership"}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe("membership")} disabled={busy === "membership"}>Choose {d.membership.label}</Button>}</div>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
