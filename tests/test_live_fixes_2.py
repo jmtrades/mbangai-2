@@ -78,6 +78,9 @@ def test_live_spreadsheet_prompt_builds_a_real_calendar_xlsx(member):
     rows = _xlsx_rows(r.content)
     head = [str(v or "") for v in rows[0]]
     assert {"Week", "Date", "Post idea", "Hook"} <= set(head), head
+    pi, hk = head.index("Post idea"), head.index("Hook")
+    assert all(r[pi] and not r[pi].startswith("(") and r[hk] and not r[hk].startswith("(") for r in rows[1:13]), rows[1:4]   # real ideas, not placeholders
+    assert len({r[pi] for r in rows[1:13]}) >= 10
     body = [r_ for r_ in rows[1:] if any(v not in (None, "") for v in r_)]
     assert len(body) >= 12, len(body)   # 4 weeks x 3 posts, every row filled in
     wk = head.index("Week"); idea = head.index("Post idea")

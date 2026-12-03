@@ -182,16 +182,30 @@ def _calendar_rows(text, ground):
     m = re.search(r"\b(\d{1,2}|one|two|three|four|five|six|eight|twelve)[- ]?(?:week|wk)", text, re.I)
     n = m.group(1) if m else "4"
     weeks = max(1, min(12, int(n) if n.isdigit() else _WORDN.get(n.lower(), 4)))
-    themes = [x for f in ground for x in (f.get("sequence") or [])][:8] or ["Problem your client has", "Myth you disagree with", "How it works (your method)",
-                                                                           "Client result story (your own, with permission)", "Behind the scenes", "Clear offer and next step"]
+    # live-fixes-2 (#4): real post ideas and hooks (a content-pillar rotation), not "(write the post in your words)" placeholders
+    plan = [("Problem", "The one mistake that keeps your ideal client stuck, and what it costs them", "Most people get this wrong, and it costs them every week."),
+            ("Myth", "A common belief in your market you disagree with, and why", "Unpopular opinion: the advice you keep hearing is backwards."),
+            ("Method", "Your process in 3 steps, one line each", "Here's exactly how we do it, in 3 steps."),
+            ("Proof", "A real client result (your own, with permission): before, what changed, after", "Here's what changed for one client."),
+            ("Behind the scenes", "What a normal working day looks like for you", "What nobody sees about running this business."),
+            ("Offer", "Who your offer is for, what they get and the next step", "If this sounds like you, read this."),
+            ("FAQ", "Answer the question prospects ask most before buying", "The question I get asked every single week."),
+            ("Quick win", "One tip your client can use today", "Try this today. It takes 5 minutes."),
+            ("Story", "Why you started doing this work", "I didn't plan to do this. Here's what happened."),
+            ("Objection", "The main reason people hesitate, answered honestly", "\"I don't have time\" is the reason I hear most."),
+            ("Comparison", "Your way versus the usual way, side by side", "Two ways to do this. Only one works long-term."),
+            ("Call to action", "Invite people to book a call or ask for the free guide", "I'm opening a few spots this week.")]
+    themes = [x for f in ground if re.search(r"content|brand|post|social", str(f.get("name") or f.get("id") or ""), re.I) for x in (f.get("sequence") or [])][:3]
     ctas = ["Comment for the free guide", "Book a call (link in bio)", "Reply with a question", "Save this for later"]
     d0 = _dt.date.today() + _dt.timedelta(days=(7 - _dt.date.today().weekday()) % 7 or 7)
     rows, i = [], 0
     for w in range(weeks):
         for off, day in ((0, "Mon"), (2, "Wed"), (4, "Fri")):
             d = d0 + _dt.timedelta(days=7 * w + off)
-            rows.append([f"Week {w + 1}", d.isoformat(), day, "Instagram" if off != 2 else "Instagram + Facebook", _clip(themes[i % len(themes)], 90),
-                         "(write the post in your words)", "(first line that stops the scroll)", ctas[i % len(ctas)], "Planned"]); i += 1
+            th, idea, hook = plan[i % len(plan)]
+            if themes and i < len(themes): idea = f"{idea} (method: {_clip(themes[i], 60)})"
+            rows.append([f"Week {w + 1}", d.isoformat(), day, "Instagram" if off != 2 else "Instagram + Facebook", th,
+                         idea, hook, ctas[i % len(ctas)], "Planned"]); i += 1
     return rows
 
 def sheet_spec(text, ground):
