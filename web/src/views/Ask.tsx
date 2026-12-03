@@ -91,7 +91,7 @@ function AskHome({ me, go, brand }: { me: Me; go: (k: string) => void; brand: st
   return (
     <div>
       <AskHero autoFocus title={first ? ov(`What are we fixing today, ${first}?`, `What are we building today, ${first}?`) : ov("What are we fixing today?", "What are we building today?")}
-        subtitle={`${brand} runs the whole growth-operator cycle: offer, ads, copy, VSL, funnel, webinar, media buying, outreach, sales calls, delivery and the numbers. Ask for the thing; it plans the steps, pulls the playbook, and hands you a cited draft.`} />
+        subtitle={`${brand} runs the whole growth-operator cycle: offer, ads, copy, VSL, funnel, webinar, media buying, outreach, sales calls, delivery and the numbers. Ask for the thing; it plans the steps, pulls the playbook, and hands you a draft to review.`} />
       <div className="mt-14 grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
         <section aria-label="What it can do">
           <div className="mb-4 flex items-baseline justify-between"><p className="eyebrow">The cycle, end to end</p><button className="text-[12.5px] text-muted-foreground hover:text-foreground" onClick={() => go("capabilities")}>All capabilities <ArrowRight size={12} className="inline" aria-hidden /></button></div>

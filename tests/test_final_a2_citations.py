@@ -21,9 +21,11 @@ def test_member_label_shape_is_programme_lesson_time(monkeypatch):
     c = attribution.member_cite({"ref": "S1", "title": "Booking calls, 12:04", "kind": "lesson", "_origin": "programme"}, "")
     assert c["label"].startswith("Programme, ") and "12:04" in c["label"] and "mbang" not in c["label"].lower()
 
-def test_coach_adds_marker_on_grounded_member_answers():
-    src = inspect.getsource(coach._run)
-    assert "grounded_marker(cites)" in src and "tenancy_client()" in src
+def test_coach_adds_no_marker_on_grounded_member_answers(monkeypatch):
+    """live-fixes-4: members are never told which lesson advice comes from, so a member answer carries no 'From your programme' marker."""
+    assert "grounded_marker(cites)" not in inspect.getsource(coach._run)
+    monkeypatch.setattr(coach, "tenancy_client", lambda: True)
+    assert coach.grounded_marker([{"label": "Programme, Booking calls, 12:04"}]) == ""
 
 def test_ad_review_answer_carries_references():
     src = inspect.getsource(reviewer.run)

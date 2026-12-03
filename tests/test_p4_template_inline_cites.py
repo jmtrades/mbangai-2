@@ -33,3 +33,13 @@ def test_p4_unsupported_template_carries_no_citations(monkeypatch):
     out = _run(monkeypatch, UNRELATED)
     assert "You don't have a client result on file yet" in out["answer"]
     assert out["citations"] == [] and not re.search(r"\[S\d+\]", out["answer"])
+
+
+def test_p4_member_template_shows_no_inline_marker(monkeypatch):
+    """live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): the owner's answer keeps its inline [S#];
+    a member's answer shows no marker (the template itself is the same)."""
+    from operator_ai import tenancy
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    out = _run(monkeypatch, SUPPORTING)
+    assert "You don't have a client result on file yet" in out["answer"]
+    assert not re.search(r"\[S\d+\]", out["answer"]), out["answer"]

@@ -6,7 +6,7 @@ export interface Article { id: string; title: string; roles: string[]; body: str
 export const HELP: Article[] = [
   { id: "start", title: "Getting started", roles: ["owner"], body: [
     "Open Get started and work through the five steps: your business, the assistant's voice, your knowledge, integrations and your team. You can skip any step and come back.",
-    "Until you add your own material the assistant answers from built-in general guidance and says so. Add your docs, transcripts and SOPs under Your knowledge so answers cite your material.",
+    "Until you add your own material the assistant answers from built-in general guidance and says so. Add your docs, transcripts and SOPs under Your knowledge so answers use your material.",
     "Everything runs in practice mode first. Nothing is posted, emailed or sent to an ad account; drafts wait in the Approval queue."] },
   { id: "knowledge", title: "Adding your knowledge", roles: ["owner", "coach"], body: [
     "Paste text, upload a file (.txt, .md, .pdf, .docx, .srt, .vtt, .csv, .html) or save a link with its text. Each document becomes searchable for your workspace only.",
@@ -26,7 +26,7 @@ export const HELP: Article[] = [
     "Students and Accountability show check-ins and who needs a nudge this week."] },
   { id: "student", title: "For students: using your portal", roles: ["student"], body: [
     "My week shows your goal, your last check-ins and what to do next.",
-    "Ask the coach anything about the programme; answers cite your programme's material and say when a person needs to help.",
+    "Ask the coach anything about the programme; answers draw on your programme's material and say when a person needs to help.",
     "Submit your ad, funnel page, VSL script or a Loom link's transcript for review under Work reviewer, and send your weekly check-in every week."] },
   { id: "privacy", title: "Your data and safety", roles: ["owner", "coach", "setter", "closer", "student"], body: [
     "Each workspace has its own separate database and file store. Other customers can't see your students, leads, notes or knowledge.",

@@ -12,10 +12,10 @@ def _prog(tid):
 
 def test_owner_switch_marks_a_member_workspace_and_clears(app, net, boss):
     c, tid = owner(app)
-    assert _prog(tid) == (False, False, True)                                        # joined without a community code: neutral
+    assert _prog(tid) == (False, True, True)                                         # joined without a community code: neutral voice, but grounded in the training (live-fixes-4)
     r = boss.post(f"/api/owner/workspaces/{tid}/programme", json={"on": True})
     assert r.status_code == 200 and r.json()["effective"] is True
-    assert _prog(tid) == (True, True, False)                                         # programme member: lessons applied and cited
+    assert _prog(tid) == (True, True, False)                                         # programme member: speaks as MBang AI (lessons are applied, never named, for everyone)
     w = next(x for x in boss.get("/api/owner/workspaces").json()["workspaces"] if x["id"] == tid)
     assert w["programme"] is True and w["programme_mark"] is True
     assert boss.post(f"/api/owner/workspaces/{tid}/programme", json={"on": False}).json()["effective"] is False

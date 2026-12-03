@@ -229,8 +229,8 @@ def test_course_question_with_ai_off_answers_from_the_method_not_not_covered(ws,
     assert "doesn't cover" not in a and not out.get("not_covered_honest"), a
     body = re.sub(r"^\s*_[^_\n]+_\s*", "", a)
     assert len(_split(body)) == 2, a
-    assert "value per customer" in a and out["citations"] and "_From your playbook:" in a, a
-    assert "From your programme: From your playbook" not in a
+    assert "value per customer" in a and out["citations"], a      # grounded in the method; the evidence stays internal (owner log)
+    assert "From your playbook" not in a and "From your programme" not in a, a   # live-fixes-4: a member is never told which lesson
     mbang_method.load.cache_clear()
 
 
@@ -267,7 +267,7 @@ def test_member_with_ai_paused_gets_no_raw_transcript_lines(ws, monkeypatch):
     assert "ten direct messages a day" not in a and "what the lessons say" not in a.lower() and "about this:\n-" not in a, a   # no raw transcript lines
     assert "paused" in a.lower() or "credits" in a.lower(), a          # says why there is no full answer
     assert "don't cover this" not in a, a                              # the lessons do cover it; never claim otherwise
-    assert "Prospecting" in a, a                                       # names the lesson that covers it
+    assert "Prospecting" not in a and "lesson" not in a.lower(), a    # live-fixes-4: grounded, but never names the lesson that covers it
 
 
 def test_member_out_of_credits_gets_the_plain_out_of_credits_line(ws, monkeypatch):

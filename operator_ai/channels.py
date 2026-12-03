@@ -183,8 +183,16 @@ def handle_update(update, bot_username=None):
     if not q: return {"action": "empty", "reply": _reply(chat, frm, user, HELP)}
     out, label = ask_coach(q, user["username"], private=not group)
     cites = [f"[{c.get('ref')}] {c.get('title')}" + (f" at {c['at']}" if c.get("at") else f", lines {c['lines']}" if c.get("lines") else "") for c in (out.get("citations") or []) if c.get("title")][:4]
-    body = _plain(out.get("answer", "")) + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
+    if _lessons_hidden(user): cites = []   # live-fixes-4: a member is never told which lesson advice comes from
+    ans_t = _plain(out.get("answer", ""))
+    if _lessons_hidden(user):
+        from . import attribution as _atc; ans_t = _atc.no_lessons_text(ans_t)
+    body = ans_t + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
     return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"), coaching=True)}
+
+def _lessons_hidden(user=None):
+    from . import attribution
+    return attribution.hide_lessons(user)
 
 def deliver_mock(queue_row):
     """Called when a channel queue item (telegram/slack/email/sms) is approved: MOCK delivery only (no network)."""
@@ -245,10 +253,13 @@ def voice_say(sid, user, text):
     thinking = "One moment, checking the course material…"
     out, label = ask_coach(text, user["username"])
     ans = _plain(out.get("answer", ""), 900)
-    tr.append({"who": "coach", "text": ans, "t": time.time(), "run_id": out.get("_run_id"), "citations": out.get("citations", [])[:4], "label": label})
+    _cites = [] if _lessons_hidden(user) else out.get("citations", [])[:4]   # live-fixes-4
+    if _lessons_hidden(user):
+        from . import attribution as _atc; ans = _atc.no_lessons_text(ans)
+    tr.append({"who": "coach", "text": ans, "t": time.time(), "run_id": out.get("_run_id"), "citations": _cites, "label": label})
     secs = (len(text.split()) + len(ans.split())) / WORDS_PER_SEC
     db.x("UPDATE voice_sessions SET transcript=?, seconds=seconds+? WHERE id=?", (json.dumps(tr, default=str), secs, sid))
-    return {"thinking": thinking, "answer": ans, "label": label, "tts": "mock (no audio: needs a voice provider)", "citations": out.get("citations", [])[:4],
+    return {"thinking": thinking, "answer": ans, "label": label, "tts": "mock (no audio: needs a voice provider)", "citations": _cites,
             "action_item": bool(ACTION_RX.search(text)), "quota": voice_quota(user["username"])}
 
 def voice_end(sid, user):

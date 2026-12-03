@@ -429,7 +429,7 @@ def programme_evidence(q, start, seen, k=2):
     shown to the model as the rule, never to the member. [] for the owner, buyer/white-label workspaces or on any error."""
     try:
         from .. import tenancy, member_method
-        if not (tenancy.is_client() and tenancy.is_programme() and member_method.cites_on()): return []
+        if not (tenancy.is_client() and member_method.cites_on()): return []   # live-fixes-4: every member's review is grounded in the training (never attributed)
         out = []
         for nt in member_method.notes_meta(q):
             key = (nt.get("_path"), nt.get("title"))

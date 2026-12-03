@@ -25,9 +25,9 @@ def test_programme_member_gets_programme_evidence_with_lesson_and_time(monkeypat
     ev = reviewer.programme_evidence("hook ad", 1, set())
     assert [e["ref"] for e in ev] == ["E1", "E2"] and ev[0]["_origin"] == "programme"
     labs = [attribution.member_cite(e) for e in ev]
+    assert all("12:04" in labs[0]["label"] or "3:10" in labs[1]["label"] for _ in [0])   # the owner-side label still carries lesson and time
     m = coach.grounded_marker(labs)
-    assert m.startswith("_From your programme:") and "Programme, " in m and "12:04" in m and "3:10" in m
-    assert "haynes" not in m.lower() and "transcripts" not in m
+    assert m == ""   # live-fixes-4: a member is never told which lessons the review was checked against
 
 
 def test_no_duplicate_notes_across_criteria(monkeypatch):
@@ -37,14 +37,14 @@ def test_no_duplicate_notes_across_criteria(monkeypatch):
     assert len(a) == 2 and b == []
 
 
-def test_non_programme_and_owner_get_nothing(monkeypatch):
-    _member(monkeypatch, programme=False)
-    assert reviewer.programme_evidence("hook", 1, set()) == []
+def test_every_member_is_grounded_and_the_owner_workspace_gets_nothing_from_this_path(monkeypatch):
+    _member(monkeypatch, programme=False)   # live-fixes-4: the training is not behind the programme switch
+    assert [e["ref"] for e in reviewer.programme_evidence("hook", 1, set())] == ["E1", "E2"]
     monkeypatch.setattr(tenancy, "is_client", lambda: False)
     assert reviewer.programme_evidence("hook", 1, set()) == []
 
 
-def test_full_review_answer_carries_the_marker_for_a_programme_member(monkeypatch):
+def test_full_review_answer_carries_no_lesson_marker_for_a_member(monkeypatch):
     """Rules-only run (AI off) of an ad review in a programme member workspace: the answer and output carry the programme refs."""
     _member(monkeypatch)
     from operator_ai import tools
@@ -56,8 +56,8 @@ def test_full_review_answer_carries_the_marker_for_a_programme_member(monkeypatc
     with db.use(db.DB):
         db.init()
         out = reviewer.run("Busy dads: lose the belly without giving up your evenings. Book a free 15-minute call to see if it's right for you.", "ad")
-    assert "From your programme" in out["answer"] and "12:04" in out["answer"], out["answer"][-300:]
-    assert out.get("programme_refs", "").startswith("_From your programme")
+    assert "From your programme" not in out["answer"] and "12:04" not in out["answer"] and "Ad hooks that stop the scroll" not in out["answer"], out["answer"][-300:]
+    assert not out.get("programme_refs")
 
 
 def test_chat_review_tells_the_reply_to_end_with_the_refs():

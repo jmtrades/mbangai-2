@@ -231,14 +231,17 @@ def _lib_ok(c, out):
     return o == "programme" or sum(1 for n in out if n.get("_origin") != "programme") < LIBRARY_MAX
 
 def cites_on():
-    """fix7: members who joined through MBang's programme (tenancy.is_programme) are his students, so answers built on his lessons/SOPs
-    point to the lesson by name ([S#] + a sources card: title and kind only, never the passage, a path or a timestamp). Buyer /
-    white-label workspaces stay on the private, uncited method layer. Switch off with OPERATOR_MEMBER_CITES=0."""
+    """live-fixes-4 (Junior, 3 Dec: "They shouldn't be told what lesson advice comes from"): True for EVERY member workspace, paying or
+    invited, programme switch or not: the member's answers, reviews and builds are grounded in the licensed training (numbered notes
+    + claim verification run internally, and the true sources go to the owner-only attribution log). This no longer decides what a
+    member SEES: nothing member-facing shows a lesson name, title, [S#] marker, sources card or provenance line (attribution.no_lessons_*,
+    applied in Turn._emit, the stream, the JSON net and the deliverable renderer). Whether the workspace SPEAKS as MBang AI is still
+    tenancy.is_programme(), the owner's switch; this gate used to tie the two together. Off with OPERATOR_MEMBER_CITES=0 / OPERATOR_PROGRAMME_RETRIEVAL=0."""
     if os.environ.get("OPERATOR_MEMBER_CITES", "1") == "0": return False
     if not programme_retrieval_on(): return False   # P0-3: OPERATOR_PROGRAMME_RETRIEVAL (default 1)
     try:
         from . import tenancy
-        return tenancy.is_client() and tenancy.is_programme()
+        return tenancy.is_client()
     except Exception:
         return False
 
@@ -270,6 +273,10 @@ def neutral_title(t):
 
 def playbook_line(nm, n=2):
     """'_From your playbook: <title>; <title>_' for the lessons/SOPs an answer was built on (neutral titles only), or ''."""
+    try:
+        from . import tenancy
+        if tenancy.is_client(): return ""   # live-fixes-4: members are never told which lessons an answer rests on
+    except Exception: pass
     ts = list(dict.fromkeys(x for x in (neutral_title(m.get("title")) for m in (nm or [])) if len(x) >= 4))[:n]
     return ("_From your playbook: " + "; ".join(ts) + "_") if ts else ""
 

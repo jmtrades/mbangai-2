@@ -102,7 +102,7 @@ def test_member_thread_clean_and_owner_sees_truth(app, boss):
     r = c.get(f"/api/mbang/agent/threads/{th}"); assert r.status_code == 200, r.text
     assert not _banned_text(r.text), _banned_text(r.text)
     assert not (_keys(r.json()) & BANNED_KEYS)
-    assert at.LIB_ADS in r.text
+    assert at.LIB_ADS not in r.text and '"kind": "sources"' not in r.text   # live-fixes-4: a member is never told which lesson advice comes from: the old stored card is gone too
     for path in ("/api/owner/attribution/sources", f"/api/owner/attribution/{tid}"):
         assert c.get(path).status_code in (401, 403, 404), path      # members never see the verification view
     v = boss.get(f"/api/owner/attribution/{tid}"); assert v.status_code == 200, v.text
@@ -170,5 +170,4 @@ def test_owner_workspace_student_json_net(monkeypatch):
     txt = asyncio.run(run())
     low = txt.lower()
     for w in [w.lower() for w in LIB_AUTHOR.split()] + ["sops/", "thunderdome_campaign", "high-ticket ads method"]: assert w not in low, w
-    c = _j.loads(txt)["citations"][0]
-    assert c["group"].startswith("Programme library") and "file" not in c
+    assert _j.loads(txt)["citations"] == []   # live-fixes-4: no lesson citation reaches a student either

@@ -422,3 +422,86 @@ def needs_pass(raw):
     if any(h in low for h in _HINTS) or any(r.lower() in low for r in _server_roots()): return True
     _, a = _corpora()
     return bool(a) and any(p.lower() in low for p in a.split())
+
+# ---------------- live-fixes-4: members are never told which lesson advice comes from ----------------
+# Junior, 3 Dec: "They shouldn't be told what lesson advice comes from." Answers stay grounded in the training (retrieval, the method
+# layer and claim verification all still run); what a MEMBER receives carries no lesson/module titles, no [S#] markers, no sources
+# chip or card, no "From your playbook" / "Related lessons" / "Where this comes from" lines. The true sources still go to this
+# workspace's attribution_log (record()) and the owner's saved runs, read owner-only at /api/owner/attribution. The one exception is
+# the live web: a web answer keeps its titles and links (card kind "web", inline links), which this module never touches.
+_PROVENANCE_LINE = re.compile(r"(?im)^[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related lessons|where this comes from|sources? used)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*")
+_REF_MARK = re.compile(r"[ \t]*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\]")
+_EMPTY_SOURCES = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?sources?:?(?:\*\*|_)?:?[ \t]*$\n?")
+_LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used", re.I)
+_CITE_LISTS = ("citations", "method_cites", "cites", "sources_used", "related_lessons")
+_TEXT_KEYS = ("text", "answer", "body", "markdown", "reply", "say", "summary", "message", "content")
+_USER_ROLES = ("user", "student", "caller", "member")
+
+def hide_lessons(user=None):
+    """True when what is built for this request reaches a member: any member workspace, or a student-role user of the owner workspace."""
+    try:
+        from . import tenancy
+        if tenancy.is_client(): return True
+    except Exception: return True
+    return bool(isinstance(user, dict) and user.get("role") == "student")
+
+def no_lessons_text(t):
+    """A reply with every lesson pointer taken out: [S#] markers, the provenance lines, and a bare 'Sources:' left behind. Nothing else changes."""
+    if not isinstance(t, str) or not t or not _LESSON_HINT.search(t): return t
+    o = _PROVENANCE_LINE.sub("", t)
+    o = _REF_MARK.sub("", o)
+    o = _EMPTY_SOURCES.sub("", o)
+    o = re.sub(r"[ \t]+([.,;:!?])", r"\1", o)
+    o = re.sub(r"\n{3,}", "\n\n", o)
+    return o.strip() if o != t else t
+
+def _lesson_cite(d):
+    """A citation that points at the programme's lessons / SOPs / library, in any shape (internal or the member shape). The member's own
+    documents and the house rules are not lessons and stay."""
+    if not isinstance(d, dict): return False
+    if d.get("group") in GROUP_ORIGIN and "label" in d: return d.get("group") not in (OWN_DOCS, HOUSE)
+    if d.get("method") == "MBang's programme": return True
+    if not _is_cite(d): return False
+    o = d.get("_origin") or origin_of(d.get("_path") or d.get("path") or d.get("file") or "", d.get("doc_id") or d.get("chunk_id") or "",
+                                      d.get("title") or "", d.get("method") or "", d.get("kind") or "")
+    return o in ("programme", "library_ads", "library_ref")
+
+_DROP = object()
+
+def _walk_lessons(o, role=""):
+    if isinstance(o, dict):
+        if o.get("t") == "card" and o.get("kind") == "sources": return _DROP
+        if _lesson_cite(o): return _DROP
+        r = o.get("role") if isinstance(o.get("role"), str) else role
+        out = {}
+        for k, v in o.items():
+            if k in _CITE_LISTS and isinstance(v, list):
+                out[k] = [x for x in (_walk_lessons(i, r) for i in v) if x is not _DROP and not (isinstance(x, dict) and _lesson_cite(x))]
+            elif k in _TEXT_KEYS and isinstance(v, str):
+                out[k] = v if str(r).lower() in _USER_ROLES else no_lessons_text(v)
+            else:
+                w = _walk_lessons(v, r)
+                if w is not _DROP: out[k] = w
+        return out
+    if isinstance(o, list): return [x for x in (_walk_lessons(i, role) for i in o) if x is not _DROP]
+    return o
+
+def no_lessons_obj(o):
+    """A JSON value for a member: citation dicts, citation lists and 'sources' cards removed, markers and provenance lines out of the
+    assistant's text fields. A member's own words (role user/student/caller) and web sources ({title,url,snippet}) are never touched."""
+    r = _walk_lessons(o)
+    return {} if r is _DROP else r
+
+def no_lessons_event(ev):
+    """One chat stream event for a member -> the event, or None when it exists only to show lessons (the sources card)."""
+    r = _walk_lessons(ev)
+    return None if r is _DROP else r
+
+_RAW_HINT = re.compile(r'"(?:citations|method_cites|cites|sources_used|related_lessons)"|"kind":\s*"sources"|\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|"group":\s*"(?:Programme|MBang programme|Programme library)', re.I)
+
+def no_lessons_json_text(raw):
+    """Middleware pass over a member's JSON body (cheap hint test first). Non-JSON is returned as is."""
+    if not isinstance(raw, str) or not _RAW_HINT.search(raw): return raw
+    try: o = json.loads(raw)
+    except Exception: return raw
+    return json.dumps(no_lessons_obj(o), default=str, ensure_ascii=False)
