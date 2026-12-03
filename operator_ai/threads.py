@@ -73,7 +73,8 @@ def messages(tid):
             run = db.q("SELECT status, output FROM runs WHERE id=?", (r["run_id"],), one=True)
             if run and run["status"] != "running" and run["output"]:
                 o = json.loads(run["output"]); r["text"] = o.get("answer", ""); r["meta"].update(citations=o.get("citations"), covered=o.get("covered"),
-                    label=(o.get("replayed") or {}).get("label") or o.get("budget_note"))
+                    label=(o.get("replayed") or {}).get("label") or o.get("budget_note"),
+                    **({"files": o["files"], "file_title": o.get("title")} if o.get("files") else {}))
                 db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (r["text"], json.dumps(r["meta"], default=str), r["id"]))
             else: r["pending"] = True
     return rows

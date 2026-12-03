@@ -6,11 +6,12 @@ import { Field, GoLive, Input, Select } from "@/components/form";
 import { Md } from "@/components/agent";
 import { SourceList, type Source } from "@/components/sources";
 import { cn } from "@/lib/utils";
+import { FileButtons } from "@/components/OfficeCards";
 
 interface Project { name: string; threads: number; memories: number }
 interface Thread { id: number; title: string; project: string; source: string; updated: number }
 interface Upload { id: number; name: string; method: string; status: string; words: number; what_i_read?: { lines: number; first_lines: string[]; note: string } }
-interface Msg { id: number; role: string; text: string; created: number; pending?: boolean; meta: { citations?: Source[]; covered?: string; label?: string; uploads?: Upload[]; voice?: boolean } }
+interface Msg { id: number; role: string; text: string; created: number; pending?: boolean; meta: { citations?: Source[]; covered?: string; label?: string; uploads?: Upload[]; voice?: boolean; files?: { fmt: string; url: string }[]; file_title?: string } }
 interface ThreadFull extends Thread { messages: Msg[]; uploads: Upload[] }
 interface Memory { id: number; fact: string; project: string; source: string }
 
@@ -100,7 +101,7 @@ function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () 
         {t.data.messages.map((m) => (
           <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
             {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Checking the course material…</p> :
-              m.role === "assistant" ? <><Md text={m.text} /><div className="mt-2 flex flex-wrap gap-1.5">{staff && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div><SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
+              m.role === "assistant" ? <><Md text={m.text} />{!!m.meta.files?.length && <div className="mt-2.5"><FileButtons files={m.meta.files} /></div>}<div className="mt-2 flex flex-wrap gap-1.5">{staff && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div><SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
           </li>
         ))}

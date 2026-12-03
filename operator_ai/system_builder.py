@@ -38,7 +38,10 @@ FILE_ASK = re.compile(r"\b(?:make|create|build|generate|give|draft|write|put tog
 REFERS_BACK = re.compile(r"\b(?:this|that|it|these|those|the above|the last one|what you (?:made|wrote))\b\s*(?:as|into|in)?\s*(?:an?\s+)?" + FILE_NOUN + r"|"
                          r"\b(?:turn|convert|export|save|download)\b\s+(?:this|that|it|these|those)\b", re.I)
 # exports of the member's own data and webinar decks have their own flows (office exports, webinar_system)
-DATA_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
+# A bare "webinar" word is not enough to skip the file builder: "a spreadsheet to track webinar registrations" is a file.
+# Webinar *decks* and "build/run a webinar" still stay with webinar_system.
+DATA_NOT = re.compile(r"\bexport\b|\bwebinar (?:slide )?deck\b|\b(?:make|create|build|run|start)\b(?:\s+(?:me|us))?(?:\s+a|\s+an|\s+the)?\s+webinar\b|"
+                      r"\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
                       r"\b(?:of|from|with) (?:my|our|the) (?:leads?|pipeline|deals|crm|contacts|clients|followers?|ads? (?:data|stats|results))\b", re.I)
 WEBAPP_STUDIO = "/api/mbang/webapps/studio"
 # launch-push (3 Dec 2026): web apps with their own database are built by the web app builder (webapp_*.py), not the member computer.
@@ -88,6 +91,25 @@ def early_plan(text, tid, user):
         if A.enabled_for(user): return {"action": "tools", "say": "", "calls": [{"tool": "computer", "request": body}]}
     except Exception: pass
     return {"action": "tools", "say": "", "calls": [{"tool": "system_build", "request": body, "kind": k}]}
+
+def from_chat(user, text):
+    """If this chat message is a file-build ask (spreadsheet, Word/PDF, slides), build the files and return a coach-shaped
+    payload (answer + files). None means the normal chat path should run. Quote and charge stay with the caller."""
+    fp = early_plan(text, None, user)
+    if not fp: return None
+    c0 = (fp.get("calls") or [{}])[0]
+    if c0.get("tool") != "system_build": return None
+    kind = c0.get("kind") or kind_of(text) or "docx"
+    try:
+        from . import usage
+        usage.relabel("File build: " + {"xlsx": "spreadsheet", "docx": "document", "pptx": "slide deck"}.get(kind, "files"))
+    except Exception:
+        pass
+    res = build(user, text, kind)
+    note = "\n\nThese files are private to your workspace. Nothing was published, sent or spent." if res.get("files") else ""
+    return {"answer": (res.get("text") or "") + note, "files": res.get("files") or [], "title": res.get("title"),
+            "file_build": kind, "status": res.get("status"), "citations": [], "covered": "yes"}
+
 
 def route(text, tid, user):
     """Only when the member computer can't take the job (not installed / switched off) and the ask is one it would have taken."""

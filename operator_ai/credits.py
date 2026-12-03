@@ -376,13 +376,18 @@ def billing_label():
         from . import member_context
         oc = member_context.workspace_offer_currency() or ""
     except Exception: pass
-    from . import price_book
-    try: m = (price_book.plan("starter").get("prices") or {}).get(bc.lower(), {}).get("m")
-    except Exception: m = None
-    sym = {"GBP": "£", "USD": "$", "EUR": "€"}.get(bc, "")
-    eg = f" ({sym}{m:g} a month for Starter)" if m else ""
+    from . import price_book as _pb
+    # Membership is priced in USD ($497 / $4,000, 50,000 credits a month). Never quote the retired £79 Starter plan to members.
+    m = _pb.MEMBERSHIP
+    line = _pb.membership_price_line(m)
+    credits_line = _pb.membership_credits_line(m)
+    extra = f", with {credits_line}" if credits_line else ""
     # NEW-03: the brand helper, so a white-label workspace sees its own name
-    note = f"{_brand()} is billed in {bc}{eg}." + (f" Your business figures use {oc}." if oc and oc != bc else "")
+    note = f"{_brand()} membership is {line}{extra}."
+    if oc and oc.upper() != "USD":
+        note += f" Your business figures use {oc}."
+    elif oc and oc.upper() == "USD" and (currency() or "").lower() != "usd":
+        note += f" Your business figures use {oc}."
     return {"billing_currency": bc, "offer_currency": oc or None, "currency_note": note}
 
 def _rules(plan):
