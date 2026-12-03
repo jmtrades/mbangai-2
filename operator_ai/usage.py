@@ -179,6 +179,19 @@ def cap_open(credits_max):
         box["cap"] = min(float(box.get("cap") or n), n)
     return True
 
+def build_cap(credits_max):
+    """LB-05: a chat turn that builds something with its own published estimate (a script webinar) is held to THAT figure instead of
+    the chat-turn cap. It may raise the box cap, but _settle_one still takes the lower of it and the turn's quote, so a turn whose
+    composer quote was the plain chat figure is never charged more than that. No-op outside a box."""
+    box = _ONE.get()
+    try: n = float(credits_max)
+    except (TypeError, ValueError): _sw.note("usage.build_cap"); return False
+    if box is None or n <= 0: return False
+    with _ONE_LOCK:
+        if box.get("closed"): return False
+        box["cap"] = n; box["what"] = "build"   # "build" has no _BOX_CAP rule, so the chat cap no longer overrides it
+    return True
+
 # ---- P0-02 / AG-33: one quote per chat turn covers EVERY spend the turn starts (the chat part, renders, browser minutes). The agent
 # sets the quoted total on the open one_charge() box (turn_budget); a side step asks turn_reserve() before it holds anything and is
 # refused (the agent asks first, at 0) when it would go past the quote; the chat part is then charged at most what is left.
@@ -279,9 +292,18 @@ def review_cap():
         return float(price_book.estimate("work_review")["credits"])
     except Exception: _sw.note("usage.review_cap"); return 20.0
 
+def webinar_cap():
+    """LB-05: the most one script-and-slides webinar build can cost, from the chat or the Webinars page: the price book's
+    estimates.webinar_script figure, the same number both places show before it starts."""
+    try:
+        from . import price_book
+        return float(price_book.estimate("webinar_script")["credits"])
+    except Exception: _sw.note("usage.webinar_cap"); return 80.0
+
 # fix-all P0-9: ONE table for how each metered action is really charged. _settle_one caps a box by its "what" from here and Billing
 # shows the same cap as "up to N", so the published price can never be lower than a charge.
-_BOX_CAP = {"AI chat": "chat_cap", "coach": "answer_cap", "agent reviewer": "review_cap"}   # names, so a patched/updated cap is read live
+_BOX_CAP = {"AI chat": "chat_cap", "coach": "answer_cap", "agent reviewer": "review_cap",
+            "Webinar build": "webinar_cap"}   # LB-05: the Webinars page "Build my webinar" box (api_mbang.ask) is held to its estimate   # names, so a patched/updated cap is read live
 METERED = {"chat_quick": "AI chat", "vsl_script": "AI chat", "coach_answer": "coach", "ad_review": "agent reviewer", "funnel_review": "agent reviewer"}
 _PLAIN = {"AI chat": "Chat answer", "coach": "Coach answer", "agent reviewer": "Work review", "agent fulfilment": "Client fulfilment",
           "agent sales": "Lead qualifying", "agent onboarding": "Onboarding", "agent accountability": "Check-in review",

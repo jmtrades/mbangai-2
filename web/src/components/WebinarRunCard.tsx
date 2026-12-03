@@ -291,7 +291,7 @@ export function WebinarBuildCard({ onBuilt }: { onBuilt?: () => void }) {
         {opt("script", "Script and slides only", "The slide-by-slide script, the pitch and the close, ready in Webinar ops.")}
         {opt("hosted", "Hosted and run for you", "Registration page, room, slides, reminders and replay on your link, run on the day.")}
       </div>
-      <CostLines className="mt-3" items={choice === "hosted" ? [{ key: "webinar_build", label: "Hosted webinar" }] : [{ key: "webinar_script", label: "Script and slides only", note: "charged by the AI work it takes" }]} />
+      <CostLines className="mt-3" items={choice === "hosted" ? [{ key: "webinar_build", label: "Hosted webinar" }] : [{ key: "webinar_script", label: "Script and slides only", note: "charged by the AI work it takes, never more than this" }]} />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button data-testid="webinar-build-submit" type="submit" disabled={!ok || busy} className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40">
           {busy && <Loader2 size={14} className="animate-spin" />} Build</button>

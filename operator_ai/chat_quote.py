@@ -100,6 +100,26 @@ def _page_build(t):
         return None
 
 
+# LB-05: "build / write / plan my webinar" is the script-and-slides build the Webinars page prices as estimates.webinar_script. The chat
+# names that same figure before the message is sent, and the build is held to it (usage.build_cap). A question about webinars is not a build.
+WEBINAR_BUILD = re.compile(r"\b(?:build|write|make|create|draft|plan|prepare|outline|put\s+together|give\s+me|do)\b[^.?!\n]{0,60}?\bwebinars?\b"
+                           r"|\bwebinar\s+(?:script|slides|outline|deck)\b", re.I)
+
+
+def _webinar_script(t):
+    if not WEBINAR_BUILD.search(t or ""): return None
+    try:
+        from . import webinarrun
+        if webinarrun.wants_hosting(t): return None   # the hosted webinar is its own priced card (webinar_build)
+    except Exception:
+        pass
+    try:
+        from . import usage
+        return float(usage.webinar_cap())
+    except Exception:
+        return None
+
+
 def quote(text):
     t = (text or "").strip()
     from . import control_intent, identity_q
@@ -120,6 +140,11 @@ def quote(text):
         what = "hosted webinar" if act == "webinar_build" else "hosted funnel"
         return {"credits_max": c, "free": False, "asks_first": True, "action": act,
                 "label": f"A {what} build is {c:,.0f} credits. I'll show the cost on a card and ask before anything runs."}
+    w = _webinar_script(t)
+    if w:
+        return {"credits_max": w, "free": False, "asks_first": False, "action": "webinar_script",
+                "label": f"A webinar script and slides build is about {w:g} credits, charged by the AI work it takes and never more than {w:g}. "
+                         "A question back to you is free."}
     cap = _cap()
     if asks_render(t):
         rc, cp = _render_parts()

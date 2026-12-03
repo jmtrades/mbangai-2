@@ -39,7 +39,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
     <>
       <PageHeader title="Webinar ops" subtitle={ov("Tells you who'll actually show, plans the run of show, writes the reminders, replay and close emails, and hands the hot ones to sales. Every message waits for you.", "Forecasts show-up, plans the run of show, drafts reminders, replay and close sequences, and hands hot attendees to sales. Every message waits for approval.")} />
       {/* A21: the cost of each webinar path, against the live balance, before anything starts */}
-      <CostLines className="mb-3" items={[{ key: "webinar_script", label: "Build my webinar (script and slides)", note: "charged by the AI work it takes" },
+      <CostLines className="mb-3" items={[{ key: "webinar_script", label: "Build my webinar (script and slides)", note: "charged by the AI work it takes, never more than this" },
         { key: "webinar_build", label: "Hosted webinar (pages, room and reminders, run for you)", note: "ask for it in the AI chat" }]} />
       <div className="mb-6"><BuildPanel skill="webinar" title="Build my webinar" button="Build my webinar"
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."

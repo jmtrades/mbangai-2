@@ -51,7 +51,18 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
         if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
     if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
+    if skills == ["webinar"]:   # LB-05: the Webinars page build is ONE row, never above the estimate that page shows
+        return {"run_id": runtime.launch(webinar_build, text, {"username": u["username"], "role": u["role"]}, skills)}
     return {"run_id": runtime.launch(mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
+
+
+def webinar_build(text, user, skills, _started=None):
+    """LB-05: mbang.run for the "Build my webinar" button. runtime.launch boxes only operator_ai.agents.* runs, so without this every
+    model call of the build was its own uncapped debit while the page said "about 80". Here the whole build is one ledger row, held to
+    usage.webinar_cap() (price_book estimates.webinar_script), the same figure the page and the chat composer show."""
+    from . import usage
+    with usage.one_charge("Webinar build", label="Webinar build: script and slides", cap=usage.webinar_cap()):
+        return mbang.run(text, user, skills, _started=_started)
 
 @router.post("/api/mbang/deliverables/{did}/revise")
 def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):

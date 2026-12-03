@@ -1313,6 +1313,9 @@ def t_build(turn, sid, c, user):
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
     try: usage.relabel(_build_row_label(sk, title, dls))   # C16 / v4 N-7: the ledger row names what was built
     except Exception: pass
+    try:   # LB-05: a script webinar is held to the estimate the composer and the Webinars page show (never past this turn's quote)
+        if sk == "webinar": usage.build_cap(usage.webinar_cap())
+    except Exception: pass
     from . import webinarrun as _wr   # A5: a webinar script build offers hosting in one priced line; it never starts it
     _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}
     _ua = sum(int(d.get("unaddressed") or 0) for d in out.get("deliverables") or [])   # audit 596beae5 item 3
