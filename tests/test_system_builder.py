@@ -101,9 +101,10 @@ def test_slide_deck_opens_in_powerpoint_format():
     assert len(prs.slides) >= 2 and prs.slides[0].shapes.title.text
 
 
-def test_database_web_app_is_labelled_coming_soon_and_builds_nothing():
-    res = S.build(OWNER, "Build me a working booking app with a database", "webapp")
-    assert res["status"] == "coming_soon" and not res["files"] and "Coming soon" in res["text"]
+def test_database_web_app_routes_to_the_web_app_builder_labelled_beta():
+    res = S.build(OWNER, "Build me a working booking app with a database for my clients and invoices", "webapp")
+    assert res["status"] == "beta" and not res["files"] and res["link"] == "/api/mbang/webapps/studio"
+    assert "/api/mbang/webapps/studio" in res["text"] and "Beta" in res["text"] and "Coming soon" not in res["text"] and "Clients" in res["text"]
 
 
 # ---------------------------------------------------------------- AI on (fake model): spec used, claims dropped

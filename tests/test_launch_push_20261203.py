@@ -35,8 +35,8 @@ def test_code_run_needs_the_owner_opt_in_and_a_network_namespace(monkeypatch):
     assert S.code_run_on() is False
 
 
-def test_web_app_answer_no_longer_offers_a_sandbox_calculation():
-    assert "calculation" not in S.COMING_SOON_WEBAPP and "Coming soon" in S.COMING_SOON_WEBAPP
+def test_web_app_answer_points_to_the_builder_and_labels_publishing_beta():
+    assert "calculation" not in S.WEBAPP_BETA and "/api/mbang/webapps/studio" in S.WEBAPP_BETA and "Beta" in S.WEBAPP_BETA
 
 
 # ------------------------------------------------------------------ 2. pricing
@@ -181,8 +181,9 @@ def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citati
     land = (root / "src" / "door" / "Landing.tsx").read_text(encoding="utf-8")
     assert "Rolling out" not in land and "rolling out" not in land and "Cited lessons" not in land
     for soon in ("Its own computer and browser", "Runs code for you",
-                 "Full web apps with their own database", "Live voice and video calls with the AI", "Books calls into your calendar"):
+                 "Live voice and video calls with the AI", "Books calls into your calendar"):
         assert f'["{soon}", "R"]' in land, soon
+    assert '"Builds web apps with their own database (publishing is Beta)"' in land and "Full web apps with their own database" not in land   # webapps-domains merged
     assert '"Does tasks on websites for you, with your approval (Beta)"' in land and "Fills in forms and books on websites" not in land   # Junior t888u: Beta, live
     assert "$497 a month or $4,000 a year" in land and "4,970" not in land
     door = (root / "door.html").read_text(encoding="utf-8")

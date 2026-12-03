@@ -11,8 +11,8 @@ the asks the computer would have taken (agentpc.chat OFFICE / CODEJOB / WEBAPP p
   write     with AI writing on, the model fills a JSON spec (validated, capped); with it off, a labelled outline built from the method
   return    a "files" card: private download links (and a preview for documents) in this workspace only
 
-What it never does: publish, send, post or spend. A "working web app with a database" needs the member computer, so on this server it
-says so plainly (Coming soon here) and offers the instant tool builder instead."""
+What it never does: publish, send, post or spend. A "working web app with a database" goes to the web app builder (/api/mbang/webapps/studio):
+the chat answer points there; building, preview and download work; publishing is Beta."""
 from __future__ import annotations
 import html, io, json, re, secrets, time
 from pathlib import Path
@@ -40,10 +40,14 @@ REFERS_BACK = re.compile(r"\b(?:this|that|it|these|those|the above|the last one|
 # exports of the member's own data and webinar decks have their own flows (office exports, webinar_system)
 DATA_NOT = re.compile(r"\bexport\b|\bwebinar\b|\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
                       r"\b(?:of|from|with) (?:my|our|the) (?:leads?|pipeline|deals|crm|contacts|clients|followers?|ads? (?:data|stats|results))\b", re.I)
-COMING_SOON_WEBAPP = ("A working web app with its own database runs on the member computer, which isn't switched on for this server yet, "
-                      "so that part is **Coming soon** here. What I can build right now: an instant tool on its own link (calculator, quiz, "
-                      "checklist, intake form or tracker), a spreadsheet, a document or a slide deck. "
-                      "Say which one and I'll build it.")
+WEBAPP_STUDIO = "/api/mbang/webapps/studio"
+# launch-push (3 Dec 2026): web apps with their own database are built by the web app builder (webapp_*.py), not the member computer.
+# Describe it, edit the draft, try it in a private preview on its own temporary database, download the code. Publishing to a live address
+# and connecting a domain stay Beta until hosting is approved. Nothing here publishes, sends or spends.
+WEBAPP_BETA = ("I can build that as a **web app with its own database** (sign-up and sign-in included). Open the [web app builder](" + WEBAPP_STUDIO + "): "
+               "I've started you off with a first draft of the tables and fields, which you can rename and add to. Then try it in a private preview, "
+               "or download the code. **Publishing it live on your own domain is Beta** and isn't switched on yet, so nothing goes public until it is.")
+COMING_SOON_WEBAPP = WEBAPP_BETA   # old name kept for importers
 # launch-push (security A11): running code is OFF by default. build_runner is an audit hook + rlimits inside the web container, not a VM,
 # so neither member-pasted nor AI-written code runs unless the owner opts in (OPERATOR_CODE_RUN=1) AND this host gives the run its own
 # network namespace. Off means the member is told it's Coming soon; nothing is executed and nothing is charged for the run.
@@ -442,10 +446,20 @@ def _cite_line(ground):
 CODE_SYS = ("You write short, safe Python 3 (standard library only: no network, no subprocess, no files outside ./out) that answers the request. "
             "Print a clear plain-text result. If a table helps, also write it to out/result.csv. Return JSON only: {\"code\": str, \"explain\": str (one sentence)}.")
 
+def webapp_reply(text):
+    """The chat answer for a web app ask: where to build it, and the tables a first draft would have (never fails the turn)."""
+    try:
+        from . import webapp_spec as WS
+        d = WS.draft_from_text(text or "")
+        names = ", ".join(e.get("label") or e.get("name") for e in d.get("entities") or [] if isinstance(e, dict))[:200]
+    except Exception:
+        names = ""
+    return WEBAPP_BETA + (f"\n\nFirst draft has: {names}." if names else "")
+
 def build(user, text, kind, turn=None, sid=None) -> dict:
     """-> {status, title, files: [{fmt,url,name}], text}. Pure enough to test without a chat turn."""
     step = (lambda d: turn.step(sid, detail=d)) if turn is not None and sid is not None else (lambda d: None)
-    if kind == "webapp": return {"status": "coming_soon", "title": "Web app", "files": [], "text": COMING_SOON_WEBAPP}
+    if kind == "webapp": return {"status": "beta", "title": "Web app (Beta)", "files": [], "text": webapp_reply(text), "link": WEBAPP_STUDIO}
     if kind == "code" and not code_run_on(): return {"status": "coming_soon", "title": "Calculation", "files": [], "text": COMING_SOON_CODE}
     ground = grounding(text)
     step("planned: " + {"xlsx": "spreadsheet", "docx": "document", "pptx": "slide deck", "code": "calculation"}[kind])
@@ -519,7 +533,7 @@ def t_system_build(turn, sid, c, user):
         return {"tool": "system_build", "final": True, "status": "error"}
     if res["files"]:
         turn.emit({"t": "card", "kind": "files", "title": res["title"], "files": [{"fmt": f["fmt"], "url": f["url"]} for f in res["files"]]})
-    turn.step(sid, status="done" if res["status"] in ("done", "coming_soon", "needs") else "error", detail=f"{len(res['files'])} files" if res["files"] else res["status"])
+    turn.step(sid, status="done" if res["status"] in ("done", "coming_soon", "needs", "beta") else "error", detail=f"{len(res['files'])} files" if res["files"] else res["status"])
     turn.say(res["text"] + ("\n\nThese files are private to your workspace. Nothing was published, sent or spent." if res["files"] else ""))
     return {"tool": "system_build", "final": True, "status": res["status"], "files": [f["url"] for f in res["files"]]}
 

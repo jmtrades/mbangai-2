@@ -59,7 +59,6 @@ COMING_SOON = {
     "computer": {"label": "Your computer", "why": "the member computer needs bubblewrap and the root launcher, which the Render image does not have (GA-10)"},
     "voice.calls": {"label": "Voice and video calls", "why": "live voice/video calls are not proven on live (B-08)"},
     "phone.line": {"label": "Phone line", "why": "needs a paid Twilio number and a UK sender id or US A2P registration (J-13)"},
-    "build.webapp": {"label": None, "why": "a working web app with its own database runs on the member computer (see 'computer'); chat says Coming soon"},
     "publish.social": {"label": None, "why": "direct publishing to social accounts is not proven on live"},
     "ads.spend_changes": {"label": None, "why": "ad spend changes need a live Meta sandbox ad account (AG-F4); spend stays behind the approval card"},
     "send.sms_whatsapp": {"label": None, "why": "SMS / WhatsApp sending needs a paid sender (Twilio / WhatsApp Business) not set up"},
@@ -75,6 +74,9 @@ BETA = {
                         "why": "acting on websites for a member (forms, sign-ups, bookings, posts) in their own supervised browser: sign-ins by member takeover, "
                                "every consequential step approved by the member, 2 browsers at once on the 2 GB box with a queue"},
 }
+BETA["build.webapp"] = {"label": "Web apps (Beta)", "test": "tests/test_webapps_domains.py",
+                        "why": "web apps with their own database: chat routes to /api/mbang/webapps/studio; building, private preview and download work; "
+                               "publishing to a live address and connecting a domain are Beta until hosting is approved"}
 PROVEN = {   # capability -> the check that proves it offline (live check id once it has run on live with Junior's 'deploy')
     "build.files": {"test": "tests/test_system_builder_chat.py", "live": None},
     "build.tools": {"test": "tests/test_member_office_cards.py", "live": None},

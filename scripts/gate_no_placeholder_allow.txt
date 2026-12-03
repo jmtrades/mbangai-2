@@ -48,7 +48,7 @@ web/src/views/Channels.tsx:Coming soon  # excluded seam: points at Settings for 
 web/src/views/OwnerWorkspace.tsx:say "Coming soon"  # excluded seam: owner setup hint naming the state of providers awaiting external review (W3 rewords it)
 operator_ai/member_features.py:Coming soon  # B-06g: the allow-list of capabilities shown as Coming soon, with Junior's decision t854u/t858u recorded in the file
 operator_ai/connections.py:Coming soon  # ui-search-fixes: a provider not usable yet shows a "Coming soon" row with a one-line reason (B-05 (5)); honest label, not unfinished UI
-operator_ai/system_builder.py:Coming soon  # system-builder: a database web app needs the member computer, not installed on this server; chat says so plainly (B-06g build.webapp)
+operator_ai/system_builder.py:Coming soon  # system-builder: running code is Coming soon until isolated (COMING_SOON_CODE); web apps now route to the web app builder (Beta publishing)
 operator_ai/agent.py:Coming soon capability  # launch-push 3 Dec: comment on the honest Coming soon reply hook (Junior rule: unproven features are labelled Coming soon)
 operator_ai/launch_soon.py:[Cc]oming soon  # launch-push 3 Dec: the member-facing honest reply for capabilities not live at launch (browser actions, calls, texts); label, not unfinished code
 operator_ai/legal.py:Coming soon  # launch-push 3 Dec: terms say features labelled Coming soon are not part of the membership until switched on

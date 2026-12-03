@@ -37,5 +37,5 @@ def test_chat_never_starts_a_coming_soon_capability_for_a_member(monkeypatch):
     assert A.route("use my computer to scrape https://example.com into a csv", None, MEMBER) is None
     assert goals.route("hire me a VA and find me 10 prospects and draft openers", None, MEMBER) is None
     r = S.build(MEMBER, "Build me a working booking app with a database", "webapp")
-    assert r["status"] == "coming_soon" and "Coming soon" in r["text"] and not r["files"]
-    assert MF.coming_soon("build.webapp") and MF.coming_soon("computer")
+    assert r["status"] == "beta" and "/api/mbang/webapps/studio" in r["text"] and not r["files"]   # launch-push: web apps are Beta, not Coming soon
+    assert MF.beta("build.webapp") and not MF.coming_soon("build.webapp") and MF.coming_soon("computer")

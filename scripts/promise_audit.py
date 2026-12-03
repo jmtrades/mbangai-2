@@ -36,6 +36,7 @@ MAP = {
     # research
     "Market research": "/api/mbang/capabilities", "Competitor ad breakdowns": "/api/mbang/ads-analysis/runs", "Reads any web page": "/api/browser/capabilities", "Live web search, with linked sources": "/api/mbang/capabilities",
     "Reads the files and images you upload": "/api/mbang/capabilities",
+    "Builds web apps with their own database (publishing is Beta)": "/api/mbang/webapps/status",   # launch-push: webapp_*.py, tests/test_webapps_domains.py
     "Does tasks on websites for you, with your approval (Beta)": "/api/browser/capabilities",   # launch-push: agentpc/web_agent.py, tests/test_web_agent.py
     "Where your buyers hang out": "/api/ops/creative-brief", "Who to contact, and how many a day": "/api/outreach/prospects",
     # getting clients
