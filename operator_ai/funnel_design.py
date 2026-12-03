@@ -93,7 +93,7 @@ def _surface_css(t):
         return "section{border-top:0}section:nth-of-type(even){background:var(--soft)}section:nth-of-type(even) .tile{background:var(--card)}"
     if s == "cards":
         return (f"section{{border-top:0;padding:{sp * 3}px 0}}section>.wrap{{background:var(--card);border:1px solid var(--line);border-radius:calc(var(--r) + 6px);"
-                f"padding-top:{sp * 6}px;padding-bottom:{sp * 6}px}}section .tile{{background:var(--bg)}}"
+                f"padding-top:{sp * 6}px;padding-bottom:{sp * 6}px}}section .tile{{background:var(--bg)}}section:has(.band)>.wrap{{background:none;border:0;padding-top:0;padding-bottom:0}}"
                 "@media(max-width:860px){section>.wrap{margin:0 12px;padding-top:28px;padding-bottom:28px}}")
     if s == "plain": return f"section{{border-top:0;padding:{sp * 12}px 0}}footer{{border-top:0}}"
     return ""
@@ -175,6 +175,7 @@ def ad_kit(t, brand="", images=None):
     t = _full(t)
     h, l, s = DS._hls(t["accent"])
     ink = t["ink"] if t.get("mode") != "dark" else t["paper"]; paper = t["paper"] if t.get("mode") != "dark" else t["ink"]
-    return {**D.DEFAULT, "ink": ink, "paper": paper, "accent": t["accent"], "accent2": DS._from_hls((h + 0.08) % 1, 0.62, min(1, s + 0.1)),
+    a2 = DS.ensure(DS._from_hls((h + 0.08) % 1, 0.62, min(1, s + 0.1)), ink)   # second accent sits on the dark ground in the ads: AA on it
+    return {**D.DEFAULT, "ink": ink, "paper": paper, "accent": t["accent"], "accent2": a2,
             "source": "funnelpro", "name": (brand or "")[:40], "images": images or {}, "font": FONTS[t["head_font"]],
             "head_font": t["head_font"], "body_font": t["body_font"], "head_weight": t["head_weight"], "style": t.get("ad_style") or "bold-type"}

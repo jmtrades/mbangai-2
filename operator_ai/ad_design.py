@@ -172,8 +172,8 @@ def style_css(k):
     for role, fid in (("hf", k.get("head_font")), ("bf", k.get("body_font"))):
         u = _font_uri(fid) if fid else ""
         if u: out.append(f"@font-face{{font-family:'mb-{role}';src:url({u}) format('woff2');font-weight:300 900}}")
-    if k.get("head_font"): out.append(f".ad h1,.ad h1 *,.fd .q,.fd .q *{{font-family:'mb-hf','Bricolage Grotesque',sans-serif!important;font-weight:{k.get('head_weight') or 800}}}")
-    if k.get("body_font"): out.append(".ad *:not(h1):not(em):not(.q):not(.mark){font-family:'mb-bf','DM Sans',sans-serif!important}")
+    if k.get("head_font"): out.append(f".ad h1,.ad h1 *,.ad h2,.ad h2 *,.fd .q,.fd .q *{{font-family:'mb-hf','Bricolage Grotesque',sans-serif!important;font-weight:{k.get('head_weight') or 800}}}")
+    if k.get("body_font"): out.append(".ad :where(*:not(h1,h2,em,.q,.mark)){font-family:'mb-bf','DM Sans',sans-serif!important}")
     stk = next((x for x in (k.get("accent2"), shade(k.get("accent", "#ff5a1f"), l=.8)) if x and contrast(x, k.get("ink", "#101218")) >= 4.5), "#ffffff")
     out.append(f":root{{--stk:{stk};--stk-ink:{k.get('ink', '#101218')}}}" + AD_STYLE_CSS.get(k.get("style") or "", ""))
     return "".join(out)
