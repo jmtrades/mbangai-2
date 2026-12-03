@@ -227,8 +227,17 @@ def test_member_with_ai_paused_gets_no_raw_transcript_lines(ws, monkeypatch):
     monkeypatch.setattr(llm, "chat", blocked)
     out = coach.run("How do I get my first clients?", [], "priya")
     a = out["answer"]
-    assert any("AI unavailable for a member" in str(n) for n in json.dumps(out.get("trace") or {}).split("\\n")) or "Built-in" in a or "credits" in a.lower(), a
-    assert "Here's what the lessons say" not in a and "so yeah guys" not in a.lower() and "book the calls yourself right" not in a, a
+    assert "ten direct messages a day" not in a and "what the lessons say" not in a.lower() and "about this:\n-" not in a, a   # no raw transcript lines
+    assert "paused" in a.lower() or "credits" in a.lower(), a          # says why there is no full answer
+    assert "don't cover this" not in a, a                              # the lessons do cover it; never claim otherwise
+    assert "Prospecting" in a, a                                       # names the lesson that covers it
+
+
+def test_member_out_of_credits_gets_the_plain_out_of_credits_line(ws, monkeypatch):
+    from operator_ai import credits
+    from operator_ai.agents import coach
+    monkeypatch.setattr(credits, "empty", lambda *a, **k: True)
+    assert coach._client_ai_paused("How do I get my first clients?", [{"title": "Prospecting"}]) == credits.OUT_MSG
 
 
 # ------------------------------------------------------------------ 7: a contact's name is not a web search

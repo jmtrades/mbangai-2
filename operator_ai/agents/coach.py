@@ -307,7 +307,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             lines = [] if _ten2.is_client() else polish_extract(tools.extractive(question, ev, n=8))
             rules_mode = True
             if _ten2.is_client():   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
-                answer = _client_no_cover(question)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
+                answer = _client_ai_paused(question, ev)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
                 r.note("AI unavailable for a member: clean out-of-credits / built-in method summary shown instead of raw lesson lines.")
             else: answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \
                      "_The lessons touch on this in the passages below, but none of them answers it directly._"
@@ -1107,6 +1107,36 @@ def _method_card(question):
     for rx, title, steps in METHOD_CARDS:
         if re.search(rx, question or "", re.I): return title, steps
     return None
+
+def _client_ai_paused(question, ev):
+    """live-fixes-2 (#6): the lessons DO cover this but no AI answer is available. Never raw transcript lines: out of credits is said
+    plainly; otherwise say the writer is paused, give the built-in method card if one fits, and name the lessons that cover it."""
+    try:
+        from .. import credits as _cr
+        if _cr.empty(): return _cr.OUT_MSG
+    except Exception: pass
+    head = "The AI writer is paused right now, so this is a short built-in summary rather than a full answer."
+    try:
+        from .. import ai_ledger as _al
+        head = _al.member_pause_message(llm.spend_block_reason("chat")) or head
+    except Exception: pass
+    titles = []
+    for e in ev or []:
+        t = (e.get("title") or "").strip()
+        if t and t not in titles: titles.append(t)
+    out = f"{_fb.MARK} **{head}**"
+    card = None
+    try: card = _method_card(question)
+    except Exception: card = None
+    if card:
+        title, steps = card
+        out += f"\n\n**{title}**\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1))
+    if titles:
+        out += "\n\nYour lessons cover this in: " + ", ".join(titles[:4]) + ". Ask again when the AI is back for a full answer with citations."
+    elif not card:
+        out += "\n\nAsk again when the AI is back for a full answer with citations."
+    return out
+
 
 def _client_no_cover(question):
     """perfect-v1: a member's question with nothing in their docs and no AI answer available: never a dead end. Name what was missing and
