@@ -91,7 +91,8 @@ def test_f04_billing_currency_is_labelled_and_lead_revenue_uses_the_offer_symbol
     settings.put("business", {"currency": "USD", "price": "$2,000"})
     lab = credits.billing_label()
     assert lab["billing_currency"] == "GBP" and lab["offer_currency"] == "USD"
-    assert "billed in GBP" in lab["currency_note"] and "use USD" in lab["currency_note"]
+    assert "$497" in lab["currency_note"] and "$4,000" in lab["currency_note"] and "50,000" in lab["currency_note"]
+    assert "£79" not in lab["currency_note"] and "Starter" not in lab["currency_note"] and "use USD" in lab["currency_note"]
     b = credits.balance(); assert b["billing_currency"] == "GBP" and b["currency_note"] == lab["currency_note"]
     assert billing_view.summary()["currency_note"] == lab["currency_note"]
     from operator_ai.agents import sales
@@ -105,4 +106,4 @@ def test_new03_currency_note_uses_the_workspace_brand(ws, monkeypatch):
     """NEW-03: a white-label workspace's billing note names its own brand, never a hard-coded product name."""
     monkeypatch.setattr(credits, "_brand", lambda: "Acme Studio")
     note = credits.billing_label()["currency_note"]
-    assert note.startswith("Acme Studio is billed in") and "MBang" not in note
+    assert note.startswith("Acme Studio membership") and "MBang" not in note and "£79" not in note and "Starter" not in note

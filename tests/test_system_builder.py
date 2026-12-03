@@ -27,7 +27,10 @@ def _env(tmp_path, monkeypatch):
 @pytest.mark.parametrize("text,kind", [
     ("Make me an Excel spreadsheet to track my leads", "xlsx"),
     ("Make me a spreadsheet with columns for name, phone, source and status", "xlsx"),
+    ("Please build a simple spreadsheet to track webinar registrations with columns for name, email, date, showed up, and purchased.", "xlsx"),
     ("Make me a Word doc welcome pack for new clients", "docx"),
+    ("Please build a short Word document welcome letter for a new coaching client", "docx"),
+    ("Make me a PDF welcome letter for a new client", "docx"),
     ("Make me a 6-slide deck for my offer", "pptx"),
     ("Run some python to calculate compound growth of 5% a month for 12 months", "code"),
     ("Build me a working booking app with a database", "webapp"),
@@ -199,3 +202,28 @@ def test_downloads_are_private_to_the_member_who_built_them():
     pv = next(f["url"] for f in doc["files"] if f["fmt"] == "Preview")
     r = S.build_view(pv.split("/")[5], pv.split("/")[-1], me)
     assert "sandbox" in r.headers["content-security-policy"] and b"Private preview" in r.body
+
+
+def test_from_chat_returns_downloadable_files():
+    """A member chat ask builds the real spreadsheet / Word / slides, with private download links, not a how-to reply."""
+    for text, kind, fmts in (
+        ("Please build a simple spreadsheet to track webinar registrations with columns for name, email and date.", "xlsx", {"XLSX", "CSV"}),
+        ("Please build a short Word document welcome letter for a new coaching client", "docx", {"DOCX", "PDF"}),
+        ("Make me a 6-slide deck for my offer", "pptx", {"PPTX"}),
+    ):
+        out = S.from_chat(OWNER, text)
+        assert out and out["file_build"] == kind, text
+        assert out["files"] and {f["fmt"] for f in out["files"]} >= fmts, (text, out.get("files"))
+        assert all(f["url"].startswith("/api/assistant/agent/builds/") for f in out["files"]), out["files"]
+        assert "how-to" not in (out["answer"] or "").lower()
+        # the files really landed on disk
+        for f in out["files"]:
+            parts = f["url"].rstrip("/").split("/")
+            bid = parts[parts.index("builds") + 1]
+            name = parts[-1]
+            assert (Path(config.DATA_DIR) / "builds" / "main" / bid / name).is_file(), f
+
+
+def test_from_chat_leaves_ordinary_questions_alone():
+    assert S.from_chat(OWNER, "How should I structure a webinar that sells a high-ticket coaching offer?") is None
+    assert S.from_chat(OWNER, "Make me a webinar slide deck") is None
