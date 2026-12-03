@@ -260,7 +260,7 @@ def programme_retrieve(q):
     nm = member_method.notes_meta(q)
     try:
         roots = _LL.roots()
-        bm = [h for h in index.course_index().search(q, k=12) if _LL.allowed(getattr(h["chunk"], "path", ""), roots)][:3]
+        bm = [h for h in index.course_index().search(member_method.retrieval_query(q), k=12) if _LL.allowed(getattr(h["chunk"], "path", ""), roots)][:3]
     except Exception:
         traceback.print_exc(); bm = []
     top = max([x["score"] for x in bm] or [0]); cov = max([x.get("coverage", 1) for x in bm] or [0])

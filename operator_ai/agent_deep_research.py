@@ -113,14 +113,15 @@ def t_deep_research(turn, sid, c, user):
         turn.say("The research hit a problem and stopped, so nothing was charged. Try again in a minute, or give me a link to start from.")
         return {"tool": "deep_research", "error": True, "final": True}
     srcs = r["sources"]
-    turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + A.safe(s["title"])[:150], "url": s["url"], "snippet": A.safe(s.get("snippet") or "")[:200]} for s in srcs[:40]]})
+    from . import whitelabel as WL, agent_web as AW
+    turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]
     turn.step(sid, label=f"Brief ready: {k['sources']} sources, {len(r['profiles'])} social profiles, {len(r['lessons'])} lessons", status="done",
               detail=f"{r['secs']}s · " + ("live web + page reads" if k.get("live") else "search engine + page reads"))
-    refs = "\n".join(f"[{s['n']}] {A.safe(s['title'])[:100]} — {s['url']}" for s in srcs[:40])
+    refs = AW.source_lines(srcs, A.safe)
     les = "\n".join(f"[{e['ref']}] {A.safe(e.get('title') or '')[:100]}" for e in r["lessons"][:8])
-    extra = f"\n\nMeta Ad Library (open to see their live ads): {r['facts'].get('ad_library_link')}"
-    turn.say(f"{A.safe(r['brief'])}{extra}\n\nSources:\n{refs}" + (f"\n\nTraining used:\n{les}" if les else ""))
+    extra = f"\n\nMeta Ad Library (open to see their live ads): {AW.md_link('Meta Ad Library', r['facts'].get('ad_library_link'))}" if r["facts"].get("ad_library_link") else ""
+    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + (f"\n\nTraining used:\n{les}" if les else ""))
     return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "final": True}
 
 

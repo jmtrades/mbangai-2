@@ -19,8 +19,8 @@ def _menu_items():
 
 
 def test_b06_menu_coming_soon_items_equal_the_allow_list():
-    assert sorted(_menu_items()) == sorted(v["label"] for v in mf.COMING_SOON.values())
-    for k in ("autopilot_goals", "your_computer", "voice_video_calls", "phone_line"):   # the four the prompt names (E-08)
+    assert sorted(_menu_items()) == sorted(v["label"] for v in mf.COMING_SOON.values() if v["label"])   # chat-only items have no menu label
+    for k in ("autopilot.goals", "computer", "voice.calls", "phone.line"):   # the four the prompt names (E-08); keys from master's B-06g list
         assert mf.coming_soon(k) and mf.COMING_SOON[k]["why"], k
 
 

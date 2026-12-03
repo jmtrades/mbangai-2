@@ -165,14 +165,20 @@ def _bing(q, n, hx):
         if len(out) >= n: break
     return out
 
-KEYLESS_ENV = "OPERATOR_KEYLESS_SEARCH"   # B-06f: "1" = the owner allows scraping DuckDuckGo / Bing when no search API is set
-NOT_SET_UP = "I can't search the web right now: the live web didn't answer and no backup search is set up. Try again in a minute."
-def keyless_on(): return (os.environ.get(KEYLESS_ENV) or "").strip() == "1"
+def search_provider():
+    """B-06f: which engine browse.search uses, decided once from settings, never by falling through after a failure:
+    'brave' / 'serpapi' when that search API is configured (lead_search: OPERATOR_SEARCH_PROVIDER + its key); otherwise 'keyless'
+    (DuckDuckGo, then Bing, scraped) only while OPERATOR_KEYLESS_SEARCH is not '0'; else 'none' (search says it isn't set up).
+    Chat's own live web is the model provider's built-in search (grok_web), separate from this."""
+    try:
+        from . import lead_search as _ls
+        if _ls.connected(): return (_ls.provider()[0] or "brave")
+    except Exception: pass
+    return "keyless" if os.environ.get("OPERATOR_KEYLESS_SEARCH", "1") != "0" else "none"
 
 def search(q, n=6):
-    """Read-only web search for research (the fallback after the built-in live web, grok_web). B-06f (2 Dec 2026): the configured
-    search API (lead_search: Brave / SerpAPI) is the only engine by default. Scraping DuckDuckGo HTML / Lite and Bing is no longer a
-    silent fallback; it runs only when the owner sets OPERATOR_KEYLESS_SEARCH=1. Results are cached for 30 min per query."""
+    """Read-only web research: DuckDuckGo HTML, then DuckDuckGo Lite, then Bing when an engine comes back empty or rate-limited.
+    Results are cached for 30 min per query so a room full of members asking the same thing doesn't get the box throttled."""
     import httpx
     if not enabled(): raise BrowseError("Web research is switched off in this workspace.")
     q = re.sub(r"\s+", " ", q or "").strip()[:200]
@@ -180,15 +186,16 @@ def search(q, n=6):
     key, now = (q.lower(), n), time.time()
     hit = _SCACHE.get(key)
     if hit and now - hit[0] < _SCACHE_TTL: return [dict(x) for x in hit[1]]
-    from . import lead_search as _ls
-    if _ls.connected():
-        try: out = _ls.search(q, n)
-        except Exception as e: raise BrowseError("Web search didn't answer just now. Try again in a minute.") from e
+    prov = search_provider()
+    if prov in ("brave", "serpapi"):   # B-06f (system-builder): the configured search API is the ONLY engine; no silent scraping fallback
+        from . import lead_search as _ls
+        try: out = _ls.search(q, n) or []
+        except Exception as e: raise BrowseError("Web search didn't answer just now.") from e
         if out:
             if len(_SCACHE) > 500: _SCACHE.clear()
             _SCACHE[key] = (now, [dict(x) for x in out])
         return out
-    if not keyless_on(): raise BrowseError(NOT_SET_UP)
+    if prov != "keyless": raise BrowseError("Web search isn't set up in this workspace yet.")
     out, errs = [], 0
     with httpx.Client(timeout=15) as hx:
         for eng in (_ddg_html, _ddg_lite, _bing):

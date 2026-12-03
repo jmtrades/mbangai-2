@@ -46,6 +46,16 @@ def _clean(t):
 
 _PLATFORMS = re.compile(r"\b(?:kajabi|wistia)(?:'s)?\b", re.I)
 
+# system-builder (live 2 Dec): "In two sentences, what is ..." searched the lessons for "two" and "sentences" too, which pulled rambling
+# call transcripts above "How to Land BIG Clients". Length/format instructions are about the reply, not the topic: left out of the search.
+_FORMAT_ASK = re.compile(r"\b(?:in|using|with)\s+(?:just\s+|only\s+)?(?:one|two|three|four|five|a few|\d{1,2})\s+(?:short\s+)?(?:sentences?|lines?|words?|bullets?|bullet points?|points?|paragraphs?)\b"
+                         r"|\b(?:in\s+a\s+nutshell|briefly|quickly|short answer|tl;?dr|in short|keep it short|quick question|one-liner)\b", re.I)
+
+def retrieval_query(q):
+    """The question without reply-format instructions ("in two sentences", "briefly"), for searching the training."""
+    out = re.sub(r"\s{2,}", " ", _FORMAT_ASK.sub(" ", q or "")).strip(" ,;:-")
+    return out if len(out.split()) >= 2 else (q or "")
+
 def notes(question, k=5, maxc=520):
     """Up to k scrubbed method passages for a member question ([] when off, off-topic or nothing relevant). Prompt-only."""
     return [n["text"] for n in notes_meta(question, k, maxc)]
@@ -56,7 +66,7 @@ def notes_meta(question, k=5, maxc=520):
     try:
         from . import index, guardrails, config
         ix = index.course_index()
-        hits = ix.search(question, k=40)
+        hits = ix.search(retrieval_query(question), k=40)
     except Exception:
         return []
     _n = lambda x: str(x or "").replace("\\", "/")   # one separator on both sides (Windows chunk paths use '\', roots end in '/')

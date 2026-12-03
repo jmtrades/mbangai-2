@@ -65,17 +65,36 @@ _CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": 
 _HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback", re.I)
 
 
+# system-builder (live 2 Dec): a live-web answer said "the AI model" where its cited source said "OpenAI". The vendor rules above exist so
+# the product never names ITS OWN suppliers; a third-party company named in a cited web fact is not that. cited() marks such names with an
+# invisible word joiner (U+2060) after the first letter, so no rule above (and no later pass of this module, in chat events or in the
+# member JSON middleware) matches them, while the member still reads "OpenAI". People-name scrubs (client_scrub_text) are untouched.
+WJ = "\u2060"
+_VENDOR_WORDS = re.compile(r"\b(?:OpenAI|xAI|Grok(?=\b)|SendGrid|ElevenLabs|Deepgram|LiveKit|Higgsfield|Kling|GPT Image|gpt[_-]image[\w.-]*|grok[-\w.]*\d[-\w.]*)", re.I)
+
+_MDURL = re.compile(r"\]\((https?://[^\s)]+)\)")
+_URL_KEYS = {"url", "href", "final_url", "link", "source_url"}
+
+def cited(s):
+    """Text quoted from cited outside sources (live web, research briefs): third-party company names pass the vendor rules unchanged."""
+    if not s or not isinstance(s, str): return s
+    return _VENDOR_WORDS.sub(lambda m: m.group(0)[0] + WJ + m.group(0)[1:], s)
+
+
 def text(s):
     """Member-facing text with vendor names, env names and hf ids replaced by product language."""
     if not s or not isinstance(s, str) or not _HINT.search(s): return s
+    keep = []   # system-builder: a markdown link target (a cited source's address) is never rewritten: that broke the link
+    def _k(m): keep.append(m.group(1)); return f"](wlurl{len(keep) - 1}x)"
+    s = _MDURL.sub(_k, s)
     for rx, rep in RULES: s = rx.sub(rep, s)
-    return s
+    return re.sub(r"\]\(wlurl(\d+)x\)", lambda m: f"]({keep[int(m.group(1))]})", s) if keep else s
 
 
 def obj(o):
     """Same, for a JSON-able value (dict keys are left alone)."""
     if isinstance(o, str): return text(o)
-    if isinstance(o, dict): return {k: obj(v) for k, v in o.items()}
+    if isinstance(o, dict): return {k: (v if (k in _URL_KEYS and isinstance(v, str) and v.startswith(("http://", "https://"))) else obj(v)) for k, v in o.items()}
     if isinstance(o, list): return [obj(v) for v in o]
     return o
 

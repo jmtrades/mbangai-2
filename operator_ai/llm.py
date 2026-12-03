@@ -596,7 +596,8 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if json_mode:
         m = re.search(r"\{.*\}", text, re.S)
         try: return json.loads(m.group(0) if m else text), round(time.time() - t, 1)
-        except Exception: raise LLMError("model returned invalid JSON") from None
+        except Exception:   # system-builder: the (billed) text rides on the error, so a caller can still read a truncated answer
+            _er = LLMError("model returned invalid JSON"); _er.raw = text[:8000]; raise _er from None
     return text, round(time.time() - t, 1)
 
 

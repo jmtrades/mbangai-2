@@ -40,6 +40,78 @@ def _tenant_id():
 
 class ConsentError(Exception): pass
 
+# system-builder (live 2 Dec): the consent note on a reviewed Fathom call said "Jason Delray" while the recording's speaker label said
+# "Mason Delray": the names came from the chat planner's reading of the request, not from the call. The recording's own speaker labels
+# (or a pasted transcript's "Name:" labels) are now the source of truth for every name on the consent record and the review.
+_LABEL = re.compile(r"(?m)^\s*(?:\[?\(?\d{1,2}:\d{2}(?::\d{2})?\)?\]?\s*[-–]?\s*)?([A-Z][\w'’.-]*(?:\s+[A-Z][\w'’.-]*){0,3})\s*(?:\([^)\n]{0,40}\))?\s*:\s+\S")
+_NOT_NAMES = {"speaker", "note", "notes", "transcript", "summary", "action items", "q", "a", "question", "answer", "host", "title", "date", "time", "re", "subject"}
+
+def transcript_speakers(text, segments=None):
+    """Speaker names in the order they first speak: from recording segments (speaker labels) when given, else from 'Name:' lines of a
+    pasted transcript that appear at least twice. Generic labels ('Speaker 1', 'Note') are not names."""
+    out = []
+    if segments:
+        out = [re.sub(r"\s*\(.*?\)", "", str(x.get("speaker") or "")).strip() for x in segments if isinstance(x, dict) and x.get("speaker")]
+    else:
+        found = _LABEL.findall(text or "")
+        out = [n for n in found if found.count(n) >= 2]
+    out = [n for n in dict.fromkeys(out) if n and n.lower() not in _NOT_NAMES and not re.fullmatch(r"(?i)speaker\s*\d*|unknown|participant\s*\d*", n)]
+    return out[:6]
+
+def aliases(parties):
+    """{misspelling: speaker spelling} from reconcile_parties() rows it renamed (full name and first name)."""
+    out = {}
+    for p in parties or []:
+        was, nm = str(p.get("was") or ""), str(p.get("name") or "")
+        if was and nm and was != nm:
+            out[was] = nm
+            if was.split()[0] != nm.split()[0]: out[was.split()[0]] = nm.split()[0]
+    return out
+
+def fix_names(o, speakers, alias=None):
+    """A review spells people as the recording does: 'Jason Delray' -> 'Mason Delray' when Delray is a speaker's surname, and any
+    misspelling the planner used for a party (alias map from reconcile_parties) takes the speaker's spelling. Dicts and lists too."""
+    sp = [s for s in (speakers or []) if s]
+    al = dict(alias or {})
+    if not sp and not al: return o
+    lasts = {s.split()[-1]: s for s in sp if len(s.split()) >= 2}
+    def one(t):
+        if not isinstance(t, str) or not t: return t
+        for k in sorted(al, key=len, reverse=True): t = re.sub(r"\b" + re.escape(k) + r"\b", al[k], t)
+        def full(m):
+            f, l = m.group(1), m.group(2)
+            if l not in lasts or f == lasts[l].split()[0]: return m.group(0)
+            import difflib   # only a near spelling of that speaker's first name ('Jason' for 'Mason'), never 'Thanks Delray'
+            return lasts[l] if difflib.SequenceMatcher(None, f.lower(), lasts[l].split()[0].lower()).ratio() >= 0.6 else m.group(0)
+        return re.sub(r"\b([A-Z][a-z'’-]+)\s+([A-Z][a-z'’-]+)\b", full, t)
+    if isinstance(o, dict): return {k: fix_names(v, sp, al) for k, v in o.items()}
+    if isinstance(o, list): return [fix_names(v, sp, al) for v in o]
+    return one(o)
+
+def reconcile_parties(parties, speakers):
+    """Party names as the CALL spells them. A party the planner named is matched to a speaker label (same name ignoring case, same
+    surname, or a near spelling: 'Jason Delray' -> 'Mason Delray') and takes the label's spelling and keeps its role; a party that
+    matches no speaker is dropped when the call has two or more labelled speakers; every unmatched speaker is added as a party."""
+    import difflib
+    ps = [p for p in (parties or []) if isinstance(p, dict) and str(p.get("name") or "").strip()]
+    sp = [s for s in (speakers or []) if s]
+    if len(sp) < 2: return ps
+    out, used = [], set()
+    for p in ps:
+        nm = str(p["name"]).strip(); low = nm.lower()
+        best = next((s for s in sp if s.lower() == low and s not in used), None)
+        if not best:
+            last = low.split()[-1] if low.split() else ""
+            same_last = [s for s in sp if s not in used and len(last) > 2 and s.lower().split()[-1] == last]
+            best = same_last[0] if len(same_last) == 1 else None
+        if not best:
+            sc = sorted(((difflib.SequenceMatcher(None, low, s.lower()).ratio(), s) for s in sp if s not in used), reverse=True)
+            best = sc[0][1] if sc and sc[0][0] >= 0.6 else None
+        if best:
+            used.add(best); out.append({**p, "name": best, **({"was": nm} if nm != best else {})})
+    out += [{"name": s, "role": "party"} for s in sp if s not in used]
+    return out
+
 # ---------- consent ----------
 def record_consent(call_ref, parties, by, note=""):
     call_ref = scrub(str(call_ref or "")).strip()[:80]

@@ -8,8 +8,8 @@ Default launch visibility is the LAUNCH_TODAY proposal; Junior can change it (re
 Junior's decision t854u (recorded 2 Dec 2026, MASTER_LAUNCH_PROMPT_20261202 B-06): launch now without every agentic feature proven,
 and show the unproven ones as "Coming soon" (greyed, not clickable, never started from chat). This replaces the older C-21 rule
 "fix or hide, never coming soon" for exactly the capabilities in COMING_SOON below and nothing else: the placeholder gate
-(scripts/gate_no_placeholder.py) still fails on any other "coming soon" text, and tests/test_b06_coming_soon_allow_list.py fails when
-the menu's Coming soon items and this list differ. Connector cards awaiting a provider (connector_states.COMING_SOON) are the other,
+(scripts/gate_no_placeholder.py) still fails on any other "coming soon" text, and tests/test_b06_coming_soon_allow_list.py and
+tests/test_b06g_coming_soon_labels.py fail when the menu's Coming soon items and this list differ. Connector cards awaiting a provider (connector_states.COMING_SOON) are the other,
 separate allowed use (B-05 (5)). Move a capability out of this list only together with its live-proven check."""
 
 FEATURES = {
@@ -27,21 +27,6 @@ FEATURES = {
     "connect.ghl": {"visible": False, "why": "HighLevel connect path not proven on live yet"},
     "connect.tiktok": {"visible": False, "why": "TikTok needs app review on MBang's side"},
 }
-# The ONLY member capabilities that may be shown as "Coming soon" (Junior t854u). label = the exact menu text
-# (web/src/components/SimpleMenu.tsx COMING_SOON); why = what is not proven yet (B-06 / the all-agentic run's failing checks).
-COMING_SOON = {
-    "autopilot_goals": {"label": "Autopilot goals", "why": "goal run cycles (ads, qualification) and pause / resume / replan are not proven end to end (B-06a-e)"},
-    "your_computer": {"label": "Your computer", "why": "the member's browser agent is not proven on live"},
-    "voice_video_calls": {"label": "Voice and video calls", "why": "live voice and video calls are not proven on live"},
-    "phone_line": {"label": "Phone line", "why": "the AI phone line needs the owner's telephony account and is not proven on live"},
-}
-
-
-def coming_soon(key):
-    """True when this capability is shown to members as Coming soon (greyed, not clickable, never started from chat)."""
-    return key in COMING_SOON
-
-
 _HIDDEN_CONN = {"google": "google", "google_ads": "google", "google_calendar": "google", "sheets": "google", "drive": "google",
                 "email_send": "google", "calendly": "calendly", "ghl": "ghl", "crm": "ghl", "highlevel": "ghl", "leadconnector": "ghl", "ghl_full": "ghl",
                 "tiktok": "tiktok", "tiktok_ads": "tiktok", "tiktok_content": "tiktok"}
@@ -68,3 +53,34 @@ def autopilot_domains():
 def member_view():
     """What the member UI may show: keys and visibility only, never the owner-facing reasons."""
     return {k: bool(f.get("visible")) for k, f in FEATURES.items()}
+
+
+# B-06g (MASTER_LAUNCH_PROMPT_20261202). Junior's decision, t854u / t858u (2 Dec 2026): launch now without every agentic feature
+# proven end to end; the unproven ones are SHOWN as "Coming soon" (greyed, not clickable, chat never starts them for a member) instead of
+# hidden. This replaces the older "never coming soon" rule ONLY for the capabilities listed here. Everything else must still be working
+# or hidden, and scripts/gate_no_placeholder.py still fails on any new placeholder text. A capability leaves COMING_SOON only by moving
+# to PROVEN with the check that proves it. tests/test_b06g_coming_soon_labels.py keeps this list, the menu and chat in step.
+COMING_SOON = {
+    "autopilot.goals": {"label": "Autopilot goals", "why": "the goal engine's 6 failing checks are fixed offline (B-06a-f) but not re-run on live with the all-agentic harness"},
+    "computer": {"label": "Your computer", "why": "the member computer needs bubblewrap and the root launcher, which the Render image does not have (GA-10)"},
+    "voice.calls": {"label": "Voice and video calls", "why": "live voice/video calls are not proven on live (B-08)"},
+    "phone.line": {"label": "Phone line", "why": "needs a paid Twilio number and a UK sender id or US A2P registration (J-13)"},
+    "build.webapp": {"label": None, "why": "a working web app with its own database runs on the member computer (see 'computer'); chat says Coming soon"},
+    "publish.social": {"label": None, "why": "direct publishing to social accounts is not proven on live"},
+    "ads.spend_changes": {"label": None, "why": "ad spend changes need a live Meta sandbox ad account (AG-F4); spend stays behind the approval card"},
+    "send.sms_whatsapp": {"label": None, "why": "SMS / WhatsApp sending needs a paid sender (Twilio / WhatsApp Business) not set up"},
+    "calendar.booking_notify": {"label": None, "why": "calendar booking that notifies the client is not proven on live (Google connect hidden, O-2)"},
+}
+PROVEN = {   # capability -> the check that proves it offline (live check id once it has run on live with Junior's 'deploy')
+    "build.files": {"test": "tests/test_system_builder_chat.py", "live": None},
+    "build.tools": {"test": "tests/test_member_office_cards.py", "live": None},
+    "build.code_sandboxed": {"test": "tests/test_system_builder.py", "live": None},
+    "course.answers": {"test": "tests/test_live_fixes_sb_coach.py", "live": None},
+    "web.research": {"test": "tests/test_live_fixes_sb_web_calls.py", "live": None},
+}
+
+
+def coming_soon(key):
+    """True when this capability is shown to members as Coming soon (greyed, not clickable, never started from chat)."""
+    return key in COMING_SOON
+

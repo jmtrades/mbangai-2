@@ -47,8 +47,7 @@ BLOCKED_HOSTS = re.compile(r"(?:^|\.)(?:localhost|local|internal|intranet|lan|ho
 OWN_TUNNEL_HOSTS = re.compile(r"(?:^|\.)(?:ts\.net|tailscale\.(?:net|com|io)|ngrok(?:-free)?\.(?:io|app|dev)|ngrok\.pizza|localhost\.run|lhr\.life|loca\.lt|trycloudflare\.com)$", re.I)
 WILDCARD_DNS = re.compile(r"(?:^|\.)(?:nip\.io|sslip\.io|xip\.io|traefik\.me|lvh\.me|vcap\.me|localhost\.run)$", re.I)
 EMBEDDED_V4 = re.compile(r"(?<![\d])(\d{1,3})[.-](\d{1,3})[.-](\d{1,3})[.-](\d{1,3})(?![\d])")
-from . import pin_proxy as _pin_proxy
-ALLOW_TEST_HOSTS: set[str] = _pin_proxy.ALLOW_TEST_HOSTS   # tests only: local fixture servers; the SAME set the pin proxy honours (B-03)
+ALLOW_TEST_HOSTS: set[str] = set()   # tests only: hostnames served by a local fixture server
 
 class BrowseError(Exception):
     def __init__(self, msg, kind="blocked"):
@@ -468,11 +467,14 @@ def search(q, n=6, retries=1):
         if gap > 0: time.sleep(gap)
         _SEARCH_LAST[0] = time.time()
         try:
-            # B-06f: browse.search uses the configured search API (Brave / SerpAPI) and scrapes DuckDuckGo / Bing only with the
-            # owner's OPERATOR_KEYLESS_SEARCH=1 (it used to fall back to them silently here).
-            from . import lead_search as _ls
-            eng = (_ls.provider()[0] or "api") if _ls.connected() else "keyless"
-            out = browse.search(q, n)
+            out, eng = None, "duckduckgo"   # keyless engine (browse.search_provider) unless a search API is configured
+            try:   # deep-research: the configured search API (Brave / SerpAPI, env names in lead_search) first, keyless engines after
+                from . import lead_search as _ls
+                if _ls.connected():
+                    out = _ls.search(q, n); eng = _ls.provider()[0] or "api"
+            except Exception: out = None
+            if not out and eng == "duckduckgo": out = browse.search(q, n)   # B-06f: keyless only when no search API is configured
+            elif not out: out = []
             try: _meter("search", f"{eng}:" + q[:120], 0)
             except Exception: pass
             return out

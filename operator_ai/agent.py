@@ -1030,6 +1030,11 @@ def plan(text, tid, user):
         ar = _apc.route(text, tid, user)
         if ar: return ar
     except ImportError: pass
+    try:   # system-builder: the same asks, when this server has no member computer (Render): files, decks, sheets, safe calculations
+        from . import system_builder as _sbld
+        sr = _sbld.route(text, tid, user)
+        if sr: return sr
+    except ImportError: pass
     if not (tid and _latest_deliverable(tid)) and "[Attached " not in t0:   # capmap: a course play named word for word builds that play
         try:
             from . import capmap as _cmn
@@ -2116,8 +2121,9 @@ def t_review_call(turn, sid, c, user):
         turn.question("Before I touch it: did everyone on this call agree to it being recorded and reviewed? Nothing gets scored or stored until they have.",
                       ["Yes, everyone agreed on the recording", "Not yet"])
         return {"tool": "review_call", "needs": "consent", "final": True}
-    names = [p for p in (c.get("parties") or []) if isinstance(p, dict) and str(p.get("name") or "").strip()]
-    if len(names) < 2: names = [{"name": "Rep", "role": "rep"}, {"name": "Prospect", "role": "prospect"}]
+    _spk = call_review.transcript_speakers(tr)   # system-builder: a pasted transcript's own "Name:" labels spell every name
+    names = call_review.reconcile_parties(c.get("parties"), _spk)
+    if len(names) < 2: names = [{"name": n, "role": "party"} for n in _spk] if len(_spk) >= 2 else [{"name": "Rep", "role": "rep"}, {"name": "Prospect", "role": "prospect"}]
     method = "written" if re.search(r"\bwritten|in writing\b", said, re.I) else "form" if re.search(r"\bform\b", said, re.I) else "verbal_on_recording"
     at = time.strftime("%Y-%m-%dT%H:%M")
     turn.step(sid, label="Recording consent", status="running")
@@ -2168,8 +2174,8 @@ def _review_call_link(turn, sid, c, user, link):
               detail=(got.get("title") or "")[:120])
     seen = _watch_call(turn, sid, got)
     speakers = list(dict.fromkeys(re.sub(r"\s*\(.*?\)", "", str(x.get("speaker") or "")).strip() for x in segs if x.get("speaker")))
-    speakers = [n for n in speakers if n and n != "Speaker"][:6]
-    names = [p for p in (c.get("parties") or []) if isinstance(p, dict) and str(p.get("name") or "").strip()]
+    speakers = [n for n in speakers if n and n != "Speaker"][:6] or call_review.transcript_speakers(tr)
+    names = call_review.reconcile_parties(c.get("parties"), speakers)   # system-builder: the recording's speaker labels spell every name
     if len(names) < 2: names = [{"name": n, "role": "party"} for n in speakers] if len(speakers) >= 2 else [{"name": "Rep", "role": "rep"}, {"name": "Prospect", "role": "prospect"}]
     method = "written" if re.search(r"\bwritten|in writing\b", said, re.I) else "form" if re.search(r"\bform\b", said, re.I) else "verbal_on_recording"
     at = time.strftime("%Y-%m-%dT%H:%M")
@@ -2181,7 +2187,10 @@ def _review_call_link(turn, sid, c, user, link):
     turn.step(sid, label="Reviewing the call (six-stage scorecard, moments with timestamps, better lines)", status="running", detail=f"consent #{cid}; rep: {rep}")
     res = call_review.review(cid, rep, user["username"], transcript=tr, demo=bool(db.is_demo_db()), segments=segs,
                              source_link={k: got.get(k) for k in ("source", "url", "title", "duration_s", "screen_events")}, frames=seen)
-    deep = res.get("deep") or {}
+    _al = call_review.aliases(names)
+    deep = call_review.fix_names(res.get("deep") or {}, speakers, _al)   # system-builder: names spelled as the recording's speaker labels
+    if res.get("biggest_leak"): res["biggest_leak"] = call_review.fix_names(res["biggest_leak"], speakers, _al)
+    if res.get("ai_coach"): res["ai_coach"] = call_review.fix_names(res["ai_coach"], speakers, _al)
     card_stages = res.get("stage_card") or res.get("stages") or []
     moments = [{"ts": m.get("ts"), "said": m.get("said"), "better": m.get("better"), "why": m.get("why")} for m in (deep.get("moments") or (res.get("ai_coach") or {}).get("moments") or [])][:6]
     if deep.get("score"): overall = round(float(deep["score"]) / 10, 1)   # the model's full review, when AI is on
@@ -2665,6 +2674,10 @@ def _register_plus():
     try:
         from .agentpc import chat as _apc   # agentpc-v1: the member's own computer
         _apc.register()
+    except ImportError: pass
+    try:
+        from . import system_builder as _sbld   # system-builder: real files on hosts without the member computer
+        _sbld.register()
     except ImportError: pass
     try:
         from . import agent_general   # grokparity: general chat on any topic

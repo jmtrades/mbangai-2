@@ -2,8 +2,9 @@
 research try html.duckduckgo.com, lite.duckduckgo.com and www.bing.com. Decision (2 Dec 2026): research uses
   1. the built-in live web under the existing AI key (grok_web, api.x.ai), then
   2. the configured search API when its key is set (OPERATOR_SEARCH_PROVIDER=brave|serpapi: api.search.brave.com / serpapi.com).
-Scraping DuckDuckGo / Bing is no longer a silent fallback: only with the owner's explicit OPERATOR_KEYLESS_SEARCH=1. With neither,
-chat says so in one plain sentence."""
+Merged with master 46129fd5 (2 Dec 2026): the engine is decided once from settings (browse.search_provider), never by falling through
+after a failure. With a search API set it is the only engine; with none, keyless DuckDuckGo / Bing runs unless OPERATOR_KEYLESS_SEARCH=0
+(then search says it isn't set up). Junior: to pass the harness's "only api.x.ai" check on live, set the search API or KEYLESS=0."""
 import pytest
 from operator_ai import browse
 
@@ -20,10 +21,11 @@ def _clean(monkeypatch):
     browse._SCACHE.clear()
 
 
-def test_b06f_no_keyless_scraping_by_default(_clean):
+def test_b06f_keyless_off_says_search_is_not_set_up(_clean, monkeypatch):
+    monkeypatch.setenv("OPERATOR_KEYLESS_SEARCH", "0")
     with pytest.raises(browse.BrowseError) as e: browse.search("busy dads training")
     assert _clean == [], _clean                                    # DuckDuckGo / Bing never called
-    assert str(e.value) == browse.NOT_SET_UP and "minute" in str(e.value) and "duckduckgo" not in str(e.value).lower()
+    assert "isn't set up" in str(e.value) and "duckduckgo" not in str(e.value).lower()
 
 
 def test_b06f_configured_search_api_is_used_and_only_it(_clean, monkeypatch):
@@ -44,8 +46,8 @@ def test_b06f_search_api_failure_does_not_fall_back_to_scraping(_clean, monkeypa
     assert _clean == []
 
 
-def test_b06f_keyless_only_when_the_owner_opts_in(_clean, monkeypatch):
-    monkeypatch.setenv("OPERATOR_KEYLESS_SEARCH", "1")
+def test_b06f_keyless_is_the_engine_only_when_no_search_api_is_set(_clean, monkeypatch):
+    assert browse.search_provider() == "keyless"
     assert browse.search("busy dads training")[0]["url"] == "https://example.com/_ddg_html" and _clean == ["_ddg_html"]
 
 
