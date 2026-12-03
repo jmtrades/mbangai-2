@@ -220,9 +220,9 @@ class Check:
         miss = [w for w in want if w not in ta]
         b = self.turn("What free slots do I have on my GHL calendar this week?"); tb = str(b.get("text") or "")
         e = self.turn("Give me this week's pipeline report from GoHighLevel."); te = str(e.get("text") or "")
-        ok = not miss and "From GoHighLevel" in ta and "isn't connected" not in tb and "From GoHighLevel" in tb and "From GoHighLevel" in te
+        ok = not miss and "From your CRM" in ta and "isn't connected" not in tb and "From your CRM" in tb and "From your CRM" in te
         self.decide_all(approve_internal=False)      # read-only turns: nothing they could have queued is approved
-        self.row("chat", "PASS" if ok else "FAIL", f"pipeline reply vs API stage counts {want}: missing {miss}; slots reply names the source={'From GoHighLevel' in tb}; report names the source={'From GoHighLevel' in te}")
+        self.row("chat", "PASS" if ok else "FAIL", f"pipeline reply vs API stage counts {want}: missing {miss}; slots reply names the source={'From your CRM' in tb}; report names the source={'From your CRM' in te}")
 
     def step_followups(self):
         """P-1: make one contact that qualifies (MBANG-TEST name, example.invalid, tagged needs-follow-up, no phone), run the follow-up
@@ -243,7 +243,7 @@ class Check:
         skipped = re.search(r"Skipped: (.*?)\. Each draft", text)
         reasons = not skipped or all(any(part.strip().endswith(": " + w) for w in plain) for part in skipped.group(1).split("; "))
         self.decide_all()      # every draft is person-reaching: rejected, never approved
-        ok = len(mine) == 1 and greet and not bad and "GoHighLevel" in text and reasons
+        ok = len(mine) == 1 and greet and not bad and "your CRM" in text and reasons
         self.row("followups", "PASS" if ok else "FAIL",
                  f"contact {cid} ({TAG} {first}, {email}); drafts for it: {len(mine)} (want 1), greets 'Hi {first},'={greet}; {len(new)} draft(s) in all, "
                  f"non-test recipients: {len(bad)}; skip reasons in plain words={reasons}; all rejected, nothing sent")
