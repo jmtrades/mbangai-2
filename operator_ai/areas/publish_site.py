@@ -345,6 +345,11 @@ def chat(X):
         if mc:
             name = (mc.group(1) or mc.group(2)).lower()
             ch["accent"] = name if name.startswith("#") else sites.COLORS[name]; ch["accent_name"] = name
+        try:   # design-variety: 'new look', 'serif fonts', 'make it darker', 'different layout' change the member's design system
+            from .. import design_system as _DS
+            tw = _DS.parse_tweak(t1)
+            if tw and not (mc and set(tw) <= {"colours"}): ch["design"] = tw
+        except Exception: pass
         mv = R_VIDEO.search(t1)
         if mv: ch["video"] = mv.group(0).rstrip(").,")
         elif re.search(r"\b(?:remove|delete|take out|drop)\b[^.?!\n]{0,20}\bvideo\b", t1, re.I): ch["video"] = ""
@@ -386,7 +391,7 @@ def chat(X):
             return {"tool": "funnel_edit", "final": True}
         added = ch.pop("_added", None)
         if sites.is_live(m):   # item 1: a live page never changes from a chat sentence. The change becomes a card for the owner's tap.
-            what = [f"{ {'sub': 'subheadline', 'cta': 'button text', 'accent': 'main colour', 'pay_url': 'payment link', 'eyebrow': 'line above the headline'}.get(k, k)} \u2192 {str(ch.get('accent_name') if k == 'accent' else v)[:80] or 'removed'}"
+            what = [f"{ {'sub': 'subheadline', 'cta': 'button text', 'accent': 'main colour', 'pay_url': 'payment link', 'eyebrow': 'line above the headline', 'design': 'design'}.get(k, k)} \u2192 {str(ch.get('accent_name') if k == 'accent' else (', '.join(a if b is True else f'{a} {b}' for a, b in v.items()) if k == 'design' and isinstance(v, dict) else v))[:80] or 'removed'}"
                     for k, v in ch.items() if k != "accent_name"]
             return _ask(turn, sid, user, s, "edit", {"changes": ch, "what": what}, "Live page change", "funnel_edit")
         try: pub, done = sites.edit(s["slug"], user, ch)
@@ -511,10 +516,14 @@ def chat(X):
             return {"action": "tools", "say": "", "calls": [{"tool": "netlify_publish"}]}, "fast"
         if about_site and (R_FIELD.search(t) or R_SAY.search(t) or R_COLOR.search(t) or R_VIDEO.search(t) or R_PAY.search(t) or R_PAYWANT.search(t)) and not re.search(r"\b(?:build|create|make me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", t, re.I):
             return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
+        if about_site and re.search(r"\b(?:make|change|give|use|switch|try|re-?generate|re-?design|re-?style|new|different|fresh|another)\b", t, re.I) \
+                and not re.search(r"\b(?:build|create|make me|draft)\s+(?:me\s+)?(?:a|an|another|new)\s+(?:funnel|page|site|landing|webinar)\b", t, re.I):
+            from .. import design_system as _DS   # design-variety: 'give my funnel a new look', 'use serif fonts', 'make the page darker'
+            if _DS.parse_tweak(t): return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
         if ts and R_BROAD.search(t) and not OTHER_THING.search(t):   # "make the page more aggressive on the offer": an AI rewrite of the funnel's copy
             return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
     FIRST[:] = [fast]
     X.add_area_chat({"netlify_publish": t_pub, "funnel_domain": t_dom, "netlify_domain": t_dom, "funnel_edit": t_edit}, "Funnel publishing", fast,
-                    "- funnel_edit: change the latest built funnel (headline, subheadline, button text, colour, embed a video, add a Stripe payment link order page). args: none\n"
+                    "- funnel_edit: change the latest built funnel (headline, subheadline, button text, colour, design: new look / serif or sans fonts / dark or light / different layout, embed a video, add a Stripe payment link order page). args: none\n"
                     "- netlify_publish: publish the latest built funnel (Netlify if connected, else the workspace's public link) and return the live URL. args: none\n"
                     "- funnel_domain: own domain for the funnel: check availability+price and give a registrar checkout link, or after purchase give the DNS settings and verify them. args: none")

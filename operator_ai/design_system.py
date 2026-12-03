@@ -253,7 +253,7 @@ def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=N
     return {"v": V, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
             "pair": pair[0], "pair_label": pair[7], "head_font": pair[1], "head_kind": pair[2], "body_font": pair[3], "body_kind": pair[4],
             "head_weight": pair[5], "tracking": pair[6], "ratio": ratio, "base": 17, "radius": radius, "space": 8 + bits(49, 3) - 1,
-            "archetype": arche, "order": order, "proof": proof, "hero": hero, "cta": cta, "surface": surface, "ad_style": ad_style,
+            "archetype": arche, "order": ">".join(order), "proof": proof, "hero": hero, "cta": cta, "surface": surface, "ad_style": ad_style,
             "nonce": nonce}
 
 def layout_sig(t): return (t.get("archetype"), t.get("hero"), t.get("cta"), t.get("surface"))

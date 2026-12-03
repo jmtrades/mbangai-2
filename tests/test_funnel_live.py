@@ -1,7 +1,7 @@
 """VSL funnel end to end: follow-up edits (headline, colour, video, Stripe order page), hosted publish, own-domain check/checkout hand-off,
 forwarding records and auto-verification. No network: RDAP / Porkbun / DoH / HTTP are faked."""
 import re, pytest, httpx
-from operator_ai import tenancy, sites, domains, agent_plus as AP, agent_exec as X, exec_hub as hub
+from operator_ai import tenancy, sites, domains, agent_plus as AP, agent_exec as X, exec_hub as hub, ad_design as D
 from operator_ai.areas import publish_site as PS
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 from tests.test_agent_exec import T
@@ -45,7 +45,8 @@ def test_edits_follow_ups_and_guards():
         assert sites._meta(s["slug"])["copy"]["headline"] == "See how one short video books your calls"
         tn = T("make it green", 77); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
         h = sites.finish(sites._meta(s["slug"]), sites.render("vsl", "watch", sites._meta(s["slug"])["copy"], lambda p: p))
-        assert "--acc:#16a34a" in h
+        d = sites._meta(s["slug"]).get("design")   # design-variety: the asked-for green, darkened just enough for white button text to pass WCAG AA
+        assert (f"--acc:{d['accent']}" in h and d["accent_in"] == "#16a34a" and D.contrast(d["accent"], "#ffffff") >= 4.5) if d else "--acc:#16a34a" in h
         tn = T("add my video https://www.youtube.com/watch?v=dQw4w9WgXcQ", 77); X.TOOLS["funnel_edit"](tn, 1, {}, OWNER)
         m = sites._meta(s["slug"]); h = sites.finish(m, sites.render("vsl", "watch", m["copy"], lambda p: p))
         assert 'src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"' in h and "Your VSL plays here" not in h
