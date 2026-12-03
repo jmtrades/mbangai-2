@@ -249,10 +249,10 @@ def _guard(spec):
 # ------------------------------------------------------------------ file writers
 def xlsx_bytes(spec):
     import xlsxwriter
-    buf = io.BytesIO(); wb = xlsxwriter.Workbook(buf, {"in_memory": True})
+    buf = io.BytesIO(); wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False})   # security-audit S-02: AI/web text is never a live formula
     hdr = wb.add_format({"bold": True, "bg_color": "#EEF2F7", "border": 1}); num = wb.add_format({"num_format": "#,##0.00"})
     for sh in spec["sheets"]:
-        ws = wb.add_worksheet(sh["name"][:31]); cols = sh["columns"]
+        ws = wb.add_worksheet(re.sub(r"[\[\]:*?/\\]", "", sh["name"])[:31] or "Sheet"); cols = sh["columns"]
         for j, c in enumerate(cols): ws.write(0, j, c, hdr); ws.set_column(j, j, max(12, min(40, len(c) + 4)))
         for i, r in enumerate(sh["rows"], 1):
             for j, v in enumerate(r): ws.write(i, j, v)
@@ -270,9 +270,13 @@ def xlsx_bytes(spec):
         for i, n in enumerate(spec["notes"]): ws.write(i, 0, n)
     wb.close(); return buf.getvalue()
 
+def _cell_safe(v):
+    """security-audit S-02: a CSV cell that a spreadsheet would run as a formula (=, +, -, @, tab, CR) gets a leading apostrophe."""
+    return ("'" + v) if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
 def csv_bytes(sheet):
     import csv
-    s = io.StringIO(); w = csv.writer(s); w.writerow(sheet["columns"]); [w.writerow(r) for r in sheet["rows"]]
+    s = io.StringIO(); w = csv.writer(s); w.writerow([_cell_safe(c) for c in sheet["columns"]]); [w.writerow([_cell_safe(c) for c in r]) for r in sheet["rows"]]
     return s.getvalue().encode("utf-8")
 
 def blocks_for(spec, ground):

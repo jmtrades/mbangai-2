@@ -37,8 +37,10 @@ SESSION_COOKIES = ("opai_session",)
 SESSION_COOKIE_PREFIXES = ("opai_t_",)
 EXEMPT = re.compile(
     r"^(?:/api/billing/stripe/webhook|/api/payments/mock/webhook|/api/higgsfield/webhook|/api/mail/events/[^/]+"
-    r"|/api/channels/[a-z0-9_-]+/(?:webhook(?:/[^/]+)?|inbound|events)|/api/growth/followup/[^/]+/webhook|/api/webhooks/.+"
+    r"|/api/channels/[a-z0-9_-]+/(?:webhook(?:/[^/]+)?|inbound|events)|/api/webhooks/.+"
     r"|/t/[^/]+/webhooks/.+|/api/public/.+|/api/widget/.+|/api/mini/.+)$")
+# security-audit S-04: /api/growth/followup/<sid>/webhook was exempt, but it is the signed-in member's SETTINGS route (it sets where
+# lead rows are delivered), not an inbound webhook, so it now needs the token like every other session write.
 REFUSED = "This request didn't come from the app, so it was refused. Refresh the page and try again."
 _HEADERS = {"Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
             "X-Frame-Options": "SAMEORIGIN", "Referrer-Policy": "strict-origin-when-cross-origin", "X-Content-Type-Options": "nosniff"}

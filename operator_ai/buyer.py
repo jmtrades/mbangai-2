@@ -207,6 +207,9 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
     username, password, display = _check_new_account(p)
     _check_signup_email(username)
     hint = None
+    if inv:   # security-audit S-03: one-time invite claimed atomically before provisioning (two racing sign-ups can't both use it)
+        if tenancy.reg_exec("UPDATE invites SET used_at=? WHERE code_hash=? AND used_at IS NULL", (time.time(), _h(code)), write="rowcount") != 1:
+            raise HTTPException(403, "That code isn't valid (or it's used up or expired). Check it with whoever shared it, or request access.")
     if not inv:
         hint = _use_community(code)
         if not hint: raise HTTPException(403, "That community code has just been used up. Ask whoever shared it for a new one.")
@@ -215,6 +218,7 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
                                       after=(lambda tid: tenancy.reg_exec("UPDATE invites SET used_at=?, used_tid=? WHERE code_hash=?", (time.time(), tid, _h(code)), write=True)) if inv else None)
     except Exception:
         if hint: _unuse_community(code)
+        if inv: tenancy.reg_exec("UPDATE invites SET used_at=NULL WHERE code_hash=? AND used_tid IS NULL", (_h(code),), write=True)
         raise
     _abuse_note(request, tid, username, p)
     from . import legal; legal.record_acceptance(username, tid, via="signup")   # launch C2: which terms wording was accepted
@@ -685,14 +689,19 @@ def join(request: Request, resp: Response, p: dict = Body(...)):
     with tenancy.use(t):
         init_team_tables()
         inv = db.q("SELECT * FROM team_invites WHERE code_hash=?", (_h(code),), one=True)
-        if not inv or inv["used_at"] or inv["revoked"] or (inv["expires"] and inv["expires"] < time.time()):
-            raise HTTPException(403, "That join code isn't valid (used, revoked or expired). Ask your workspace owner for a new one.")
+        bad = "That join code isn't valid (used, revoked or expired). Ask your workspace owner for a new one."
+        if not inv or inv["used_at"] or inv["revoked"] or (inv["expires"] and inv["expires"] < time.time()): raise HTTPException(403, bad)
+        # security-audit S-03: claim the one-time code atomically BEFORE the account is made. Two joins racing on one code used to
+        # both pass the check above and both create an account; now exactly one claim wins and the other is refused.
+        if db.xn("UPDATE team_invites SET used_at=?, used_by=? WHERE code_hash=? AND used_at IS NULL AND COALESCE(revoked,0)=0",
+                 (time.time(), username, _h(code))) != 1: raise HTTPException(403, bad)
         sid = None
         if inv["role"] == "student":
             sid = db.x("INSERT INTO students(name,email,niche,offer,joined,stage,goal,last_checkin,demo,profile) VALUES(?,?,?,?,?,?,?,?,0,?)",
                        (display, inv["email"] or "", "", "", time.strftime("%Y-%m-%d"), "onboarding", "", None, "{}"))
-        auth.create_user(username, inv["role"], display, pw=password, student_id=sid, demo=False)
-        db.x("UPDATE team_invites SET used_at=?, used_by=? WHERE code_hash=?", (time.time(), username, _h(code)))
+        try: auth.create_user(username, inv["role"], display, pw=password, student_id=sid, demo=False)
+        except Exception:
+            db.x("UPDATE team_invites SET used_at=NULL, used_by=NULL WHERE code_hash=? AND used_by=?", (_h(code), username)); raise
         db.audit(username, "team_joined", f"user:{username}", inv["role"])
         from . import legal; legal.record_acceptance(username, tid, via="join")
         u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)

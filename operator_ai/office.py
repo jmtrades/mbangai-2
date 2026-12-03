@@ -529,7 +529,7 @@ def _stripe_finance(exec_hub):
 # ======================================================================== finished files: PDF / XLSX / CSV
 def _xlsx(sheets):
     import xlsxwriter
-    buf = io.BytesIO(); wb = xlsxwriter.Workbook(buf, {"in_memory": True})
+    buf = io.BytesIO(); wb = xlsxwriter.Workbook(buf, {"in_memory": True, "strings_to_formulas": False})   # security-audit S-02: AI/web text is never a live formula
     hd = wb.add_format({"bold": True, "font_color": "#FFFFFF", "bg_color": "#121217", "border": 0})
     for name, head, rows in sheets:
         ws = wb.add_worksheet(re.sub(r"[\[\]:*?/\\]", "", name)[:31] or "Sheet")

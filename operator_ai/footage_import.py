@@ -63,7 +63,11 @@ def _http(url):
     cur = url
     for _ in range(6):
         _safe(cur)
-        r = requests.get(cur, stream=True, timeout=(10, 60), allow_redirects=False, headers={"User-Agent": "MBangAI-footage-import/1.0"})
+        # security-audit S-01: through pin_proxy, so the address _safe checked is the one dialled (no DNS rebinding to this host / metadata)
+        from . import pin_proxy
+        # explicit proxies always win over HTTP(S)_PROXY / NO_PROXY in requests (resolve_proxies only fills schemes left unset)
+        r = requests.get(cur, stream=True, timeout=(10, 60), allow_redirects=False, headers={"User-Agent": "MBangAI-footage-import/1.0"},
+                         proxies={"http": pin_proxy.url(), "https": pin_proxy.url()})
         if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
             cur = urllib.parse.urljoin(cur, r.headers["location"]); r.close(); continue
         if r.status_code >= 400: r.close(); raise ImportError_("That link didn't open (it may be private or deleted). Share it as 'anyone with the link', or upload the file.")
