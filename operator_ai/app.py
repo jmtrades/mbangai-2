@@ -382,6 +382,11 @@ from starlette.exceptions import HTTPException as _StarletteHTTP
 async def _http_error(request, exc):
     """Launch D6: a browser asking for a page that doesn't exist gets the branded 404; API and every other client keep FastAPI's JSON."""
     from . import public_site as _ps
+    if exc.status_code in (401, 403) and _ps.wants_browser_error(request) and request.url.path.startswith(("/api/owner/", "/owner")):
+        return _ps.owner_area_page(exc.status_code)
+    if exc.status_code in (401, 403) and _ps.wants_html(request):
+        detail = exc.detail if isinstance(exc.detail, str) else (exc.detail or {}).get("detail") or "This isn't available."
+        return _ps.browser_or_json(request, exc.status_code, str(detail))
     if exc.status_code == 404 and _ps.wants_html(request):
         if request.url.path.startswith(("/s/", "/p/")): return _ps.hosted_unavailable()
         return _ps.error_page(404)
@@ -488,9 +493,12 @@ async def _bind_db(request: Request, call_next):
         ten, live = await asyncio.to_thread(_lookup)   # sync SQLite off the event loop
         from . import view_as as _va   # master P1-11: the owner's "view as member" session reads, never writes, and ends on time
         if ten and live and _va.is_view(t):
-            if _va.expired(t): return JSONResponse({"detail": "The read-only view has ended. Start it again from Members."}, status_code=401)
+            if _va.expired(t):
+                from . import public_site as _ps
+                return _ps.browser_or_json(request, 401, "The read-only view has ended. Start it again from Members.")
             if _va.blocked(t, request.method, path):
-                return JSONResponse({"detail": _va.READ_ONLY.format(name=ten.get("name") or ten["id"])}, status_code=403)
+                from . import public_site as _ps
+                return _ps.browser_or_json(request, 403, _va.READ_ONLY.format(name=ten.get("name") or ten["id"]))
         if ten:
             if not live:
                 ten = None
@@ -499,12 +507,15 @@ async def _bind_db(request: Request, call_next):
                     try: return await call_next(request)
                     finally: db.unbind(tok)
         if path.startswith(_PROTECTED):
-            if not ten: return JSONResponse({"detail": "Your session has ended. Sign in again."}, status_code=401)
+            if not ten:
+                from . import public_site as _ps
+                return _ps.browser_or_json(request, 401, "Your session has ended. Sign in again.")
             # launch48: a client session may use its OWN /t/<tid>/... door (report, leads, bookings); other tenants stay denied
             if path.startswith("/t/"):
                 own = f"/t/{ten['id']}"
                 if path != own and not path.startswith(own + "/"):
-                    return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+                    from . import public_site as _ps
+                    return _ps.browser_or_json(request, 403, "Not available in your workspace")
             elif not client_path_ok(path) or path.rstrip("/") in __import__("operator_ai.api_member_areas", fromlist=["CLIENT_ALWAYS"]).CLIENT_ALWAYS:
                 from . import api_member_areas as _ma   # fix 13 Nov: an advertised area answers with its real data or one honest note
                 al = _ma.alias_for(path, request.method)
@@ -513,11 +524,14 @@ async def _bind_db(request: Request, call_next):
                 elif al:
                     return JSONResponse(_ma.honest_body(path, al[1]), status_code=200)
                 elif path.startswith("/api/owner/"):
-                    return JSONResponse({"detail": "This is the platform owner's console, not part of your workspace. Your own settings are under Settings."}, status_code=403)
+                    from . import public_site as _ps
+                    return _ps.browser_or_json(request, 403, "This is the platform owner's console, not part of your workspace. Your own settings are under Settings.", owner=True)
                 else:
-                    return JSONResponse({"detail": "Not available in your workspace"}, status_code=403)
+                    from . import public_site as _ps
+                    return _ps.browser_or_json(request, 403, "Not available in your workspace")
             if ten and ten["id"] == "sample-studio" and request.method not in ("GET", "HEAD") and path.startswith(SAMPLE_READONLY):
-                return JSONResponse({"detail": "This is the shared sample workspace: settings, keys and voice are read-only here. Create your own workspace to change them."}, status_code=403)
+                from . import public_site as _ps
+                return _ps.browser_or_json(request, 403, "This is the shared sample workspace: settings, keys and voice are read-only here. Create your own workspace to change them.")
         if not ten:
             tok = db.bind(db.DB)
             try: return await call_next(request)

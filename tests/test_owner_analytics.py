@@ -185,3 +185,20 @@ def test_ai_cost_read_incrementally_from_the_ledger(tmp_path, monkeypatch):
     assert sum(r["usd"] for r in oa.ai_rows()) == 0.2
     with open(led, "a") as f: f.write(rs("r3", "a", 0.4)[20:] + "\n")    # completed: an open reservation counts its estimate
     assert round(sum(r["usd"] for r in oa.ai_rows()), 3) == 0.6 and oa._AI["off"] == led.stat().st_size
+
+
+def test_member_browser_gets_html_not_json_on_owner_console(app):
+    c, _tid = member(app)
+    r = c.get("/api/owner/insights", headers={"accept": "text/html,application/xhtml+xml;q=0.9"})
+    assert r.status_code == 403
+    assert "text/html" in r.headers.get("content-type", "")
+    assert "This area is for the platform owner" in r.text and "Go to your workspace" in r.text
+    assert '{"detail"' not in r.text
+    j = c.get("/api/owner/insights")
+    assert j.status_code == 403 and j.headers.get("content-type", "").startswith("application/json")
+    assert "platform owner" in j.json()["detail"].lower() or "not part of your workspace" in j.json()["detail"].lower()
+
+
+def test_signed_in_owner_is_sent_to_the_insights_dashboard(boss):
+    r = boss.get("/owner", headers={"accept": "text/html"}, follow_redirects=False)
+    assert r.status_code == 302 and r.headers.get("location", "").endswith("/preview/#/insights")

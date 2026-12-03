@@ -170,6 +170,15 @@ def wants_html(request):
     if p.startswith(("/api/", "/oauth/", "/meta/", "/d/")) or request.method not in ("GET", "HEAD"): return False
     return "text/html" in (request.headers.get("accept") or "")
 
+def wants_browser_error(request):
+    """A tab or iframe navigation (Accept: text/html) should never render raw JSON, including /api/owner/* opened as a page.
+    fetch/XHR (Sec-Fetch-Dest: empty, or Accept without text/html) still get JSON."""
+    if request.method not in ("GET", "HEAD"): return False
+    if "text/html" not in (request.headers.get("accept") or ""): return False
+    dest = (request.headers.get("sec-fetch-dest") or "").lower()
+    if dest in ("empty", "audio", "font", "image", "script", "style", "video", "manifest", "object"): return False
+    return True
+
 
 def error_page(status, ref=""):
     from . import legal
@@ -201,3 +210,53 @@ def hosted_unavailable():
            "<p>It may have been taken offline, still be a private draft, or the link may be wrong. If it's yours, sign in and open it from your Library.</p>"
            "<a class='b' href='/'>Go to the home page</a></body></html>")
     return HTMLResponse(doc, status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+
+
+_PAGE_CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:80px auto;padding:0 20px;color:#111;background:#fbfaf7}"
+             "h1{font-size:26px}.m{color:#555;font-size:14px}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;"
+             "background:#e4521b;color:#fff;text-decoration:none;font-weight:600}")
+
+def refusal_page(status, title, message, cta_href="/", cta="Go to the home page"):
+    """Styled HTML for a 4xx that a browser opened as a page (never raw JSON)."""
+    from . import config as _cfg
+    e = html.escape; b = e(_cfg.BRAND); t, msg, href, lab = e(title), e(message), e(cta_href), e(cta)
+    doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+           f"<meta name='robots' content='noindex, nofollow'><title>{t} · {b}</title><link rel='icon' href='/favicon.ico'><style>{_PAGE_CSS}</style></head>"
+           f"<body><p class='m'><strong>{b}</strong></p><h1>{t}</h1><p>{msg}</p><a class='b' href='{href}'>{lab}</a></body></html>")
+    return HTMLResponse(doc, status_code=status, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
+
+def owner_area_page(status=403):
+    """A member or signed-out visitor who opened /api/owner/* or /owner in a browser tab."""
+    return refusal_page(status, "This area is for the platform owner",
+                        "This is the platform owner's console, not part of a member workspace. Go to your workspace to keep working.",
+                        "/#/", "Go to your workspace")
+
+def browser_or_json(request, status, detail, *, owner=False):
+    """Middleware/route helper: HTML for a browser navigation, JSON for API clients."""
+    from fastapi.responses import JSONResponse
+    path = request.url.path
+    if wants_browser_error(request):
+        if owner or path.startswith(("/api/owner/", "/owner")) or path == "/owner":
+            return owner_area_page(status)
+        title = {401: "Sign in first", 403: "This isn't available in your workspace", 404: "Page not found"}.get(status, "This page isn't available")
+        href, lab = ("/#/signin", "Sign in") if status == 401 else ("/#/", "Go to your workspace")
+        return refusal_page(status, title, detail, href, lab)
+    return JSONResponse({"detail": detail}, status_code=status)
+
+
+@router.get("/owner", include_in_schema=False)
+@router.get("/owner/", include_in_schema=False)
+def owner_door(request: Request):
+    """The owner dashboard lives in the app at /preview/#/insights. Take a signed-in platform owner there;
+    anyone else in a browser gets a styled explanation, not a 404 or a JSON body."""
+    from fastapi.responses import JSONResponse, RedirectResponse
+    try:
+        from . import auth, tenancy
+        u = auth.current(request)
+        if u and u.get("role") == "owner" and not tenancy.is_client():
+            return RedirectResponse("/preview/#/insights", status_code=302)
+    except Exception:
+        u = None
+    if wants_browser_error(request) or "text/html" in (request.headers.get("accept") or ""):
+        return owner_area_page(401 if not u else 403)
+    return JSONResponse({"detail": "This area is for the platform owner."}, status_code=401 if not u else 403)

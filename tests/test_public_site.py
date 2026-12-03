@@ -105,3 +105,33 @@ def test_branding_grep_over_ui_build_and_rendered_pages(c):
     for name, t in texts:
         for m in BANNED.finditer(t): hits.append(f"{name}: {m.group(0)[:30]}")
     assert not hits, hits[:10]
+
+
+BROWSER = {"accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"}
+
+
+def test_owner_api_is_html_for_browsers_json_for_api_clients(c):
+    r = c.get("/api/owner/insights", headers=BROWSER)
+    assert r.status_code in (401, 403)
+    assert "text/html" in r.headers.get("content-type", "")
+    assert "This area is for the platform owner" in r.text
+    assert "Go to your workspace" in r.text and "/#/" in r.text
+    assert '{"detail"' not in r.text
+    j = c.get("/api/owner/insights", headers={"accept": "application/json"})
+    assert j.status_code in (401, 403) and j.headers.get("content-type", "").startswith("application/json")
+    assert "detail" in j.json()
+
+
+def test_owner_door_is_html_for_browsers(c):
+    r = c.get("/owner", headers=BROWSER, follow_redirects=False)
+    assert r.status_code in (401, 403)
+    assert "text/html" in r.headers.get("content-type", "")
+    assert "This area is for the platform owner" in r.text
+    assert '{"detail"' not in r.text
+
+
+def test_fetch_to_owner_api_still_gets_json(c):
+    """A same-origin fetch (Sec-Fetch-Dest: empty) must keep JSON, even if Accept also lists text/html."""
+    r = c.get("/api/owner/insights", headers={"accept": "text/html,application/json", "sec-fetch-dest": "empty"})
+    assert r.status_code in (401, 403) and r.headers.get("content-type", "").startswith("application/json")
+    assert "detail" in r.json()
