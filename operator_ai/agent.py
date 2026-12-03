@@ -1008,6 +1008,13 @@ def plan(text, tid, user):
         hw = _howto.route(t0)
         if hw: return hw, "fast"
     except Exception: traceback.print_exc()
+    try:   # launch-push (Junior t888u): "go to <site> and fill in / book / sign up ..." runs as a supervised web task in the member's browser (Beta)
+        from .agentpc import web_agent as _wa
+        wa = _wa.route(t0, tid, user)
+        if wa:
+            if wa[0].get("action") == "tools": _wa.register()
+            return wa
+    except Exception: traceback.print_exc()
     try:   # launch-push: a request for a Coming soon capability (acting on websites, calls, sending texts) gets one honest answer, never improvised
         from . import launch_soon as _ls
         ls = _ls.route(t0, user)
@@ -2677,6 +2684,10 @@ def _register_plus():
     try:
         from . import site_ask   # live-fixes-2 (#10): website / booking page builds
         site_ask.register()
+    except Exception: traceback.print_exc()
+    try:
+        from .agentpc import web_agent   # launch-push: supervised web tasks in the member's browser (Beta)
+        web_agent.register()
     except ImportError: pass
     try:
         from . import agent_video

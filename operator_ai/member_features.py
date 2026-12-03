@@ -66,8 +66,14 @@ COMING_SOON = {
     "calendar.booking_notify": {"label": None, "why": "calendar booking that notifies the client is not proven on live (Google connect hidden, O-2)"},
     # launch-push (3 Dec 2026)
     "build.code_run": {"label": None, "why": "build_runner is an audit hook + rlimits in the web container, not a VM (security A11); off unless OPERATOR_CODE_RUN=1 on a host with network namespaces"},
-    "browser.actions": {"label": None, "why": "filling forms, posting or booking on websites for a member runs in the member browser, which has never been started on live (no session in the logs) and shares a 2 GB box"},
     "connect.stripe": {"label": None, "why": "Stripe Connect uses another platform's client id; it opens when MBang's own Connect app is registered (OPERATOR_PROVIDERS_READY=stripe)"},
+}
+# launch-push (Junior t888u, 3 Dec 2026): shipped to members, labelled Beta, with every approval gate on. Proven offline end to end with a real
+# headless browser against a local test site; not yet run on live. A Beta capability is started from chat (unlike Coming soon).
+BETA = {
+    "browser.actions": {"label": "Web tasks (Beta)", "test": "tests/test_web_agent.py",
+                        "why": "acting on websites for a member (forms, sign-ups, bookings, posts) in their own supervised browser: sign-ins by member takeover, "
+                               "every consequential step approved by the member, 2 browsers at once on the 2 GB box with a queue"},
 }
 PROVEN = {   # capability -> the check that proves it offline (live check id once it has run on live with Junior's 'deploy')
     "build.files": {"test": "tests/test_system_builder_chat.py", "live": None},
@@ -75,6 +81,11 @@ PROVEN = {   # capability -> the check that proves it offline (live check id onc
     "course.answers": {"test": "tests/test_live_fixes_sb_coach.py", "live": None},
     "web.research": {"test": "tests/test_live_fixes_sb_web_calls.py", "live": None},
 }
+
+
+def beta(key):
+    """True when this capability is live for members but labelled Beta."""
+    return key in BETA
 
 
 def coming_soon(key):

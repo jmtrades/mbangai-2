@@ -107,6 +107,28 @@ _FIELDS_JS = r"""(css) => Array.from(document.querySelectorAll('input, textarea,
           sensitive: el.matches(css) || !!el.closest('[data-sensitive]')};
 })"""
 
+# launch-push: what a planner may act on. Every visible field and clickable gets data-mbx="N" so a step can name it exactly; field VALUES
+# are never returned, and sensitive fields (passwords, codes, card numbers) are listed only as sensitive (the agent can't fill them).
+_CONTROLS_JS = r"""(css) => {
+  const vis = (el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el);
+    return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+  const out = []; let n = 0;
+  for (const el of document.querySelectorAll('input, textarea, select, button, a[href], [role=button], [role=link], input[type=submit]')) {
+    if (out.length >= 120) break;
+    if (!vis(el) || el.disabled) continue;
+    const tag = el.tagName.toLowerCase(); const type = (el.type || '').toLowerCase();
+    if (tag === 'input' && type === 'hidden') continue;
+    el.setAttribute('data-mbx', String(++n));
+    const lab = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.placeholder || el.innerText || el.value && (type === 'submit' || type === 'button') && el.value || el.title || '';
+    const field = tag === 'textarea' || tag === 'select' || (tag === 'input' && !['submit', 'button', 'image', 'reset'].includes(type));
+    out.push({ref: n, kind: field ? 'field' : 'click', tag, type: type.slice(0, 20), name: (el.name || el.id || '').slice(0, 60),
+              label: String(lab).replace(/\s+/g, ' ').trim().slice(0, 80), href: tag === 'a' ? (el.getAttribute('href') || '').slice(0, 200) : '',
+              submit: tag === 'button' ? (type === 'submit' || (!el.getAttribute('type') && !!el.form)) : type === 'submit',
+              sensitive: el.matches(css) || !!el.closest('[data-sensitive]')});
+  }
+  return out;
+}"""
+
 _SENSITIVE_EL_JS = "(el, css) => el.matches(css) || !!el.closest('[data-sensitive]') || el.closest('iframe') !== null"
 _FOCUS_SENSITIVE_JS = "(css) => { const el = document.activeElement; return !!el && el !== document.body && (el.matches(css) || !!el.closest('[data-sensitive]') || el.tagName === 'IFRAME'); }"
 
@@ -187,6 +209,92 @@ def guard(url):
     return raw
 
 
+# ------------------------------------------------------------------ launch-push (3 Dec 2026, Junior t888u): capacity, memory guard, sealed cookies
+# The web service shares a 2 GB box with every member browser (one headless Chrome is ~0.3-0.4 GB). At most MAX_LIVE run at once and a
+# new one only starts when the box has MIN_FREE_MB left, so a burst of web tasks queues instead of taking the site down.
+MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "2"))
+MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
+
+
+def free_mb():
+    """Memory this process may still use, in MB: the container limit (cgroup v2 / v1) when there is one, else MemAvailable."""
+    for lim, cur in (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
+                     ("/sys/fs/cgroup/memory/memory.limit_in_bytes", "/sys/fs/cgroup/memory/memory.usage_in_bytes")):
+        try:
+            l = open(lim).read().strip(); c = int(open(cur).read().strip())
+            if l != "max" and int(l) < (1 << 50): return max(0, (int(l) - c) // (1 << 20))
+        except (OSError, ValueError): pass
+    try:
+        for line in open("/proc/meminfo"):
+            if line.startswith("MemAvailable:"): return int(line.split()[1]) // 1024
+    except (OSError, ValueError): pass
+    return 1 << 20   # unknown platform (e.g. Windows dev box): don't block
+
+
+def live_count(manager=None):
+    m = manager or MANAGER
+    return sum(1 for x in m.all() if x.runtime == "browser" and x.driver is not None and x.state not in TERMINAL)
+
+
+def capacity(manager=None) -> dict:
+    """{ok, live, max, free_mb, why}: may one more member browser start right now?"""
+    live, fm = live_count(manager), free_mb()
+    if live >= MAX_LIVE: return {"ok": False, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": "at_capacity"}
+    if fm < MIN_FREE_MB: return {"ok": False, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": "low_memory"}
+    return {"ok": True, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": ""}
+
+
+# Cookies: a login survives between tasks, but never as plain text on disk. When a browser closes, its cookies are sealed
+# (AES-GCM, key in DATA_DIR/run/browser_jar.key, 0600, per box) into the member's own profile as cookies.jar, and Chrome's own cookie
+# database is deleted. The next session for the same member unseals them into the new browser. Deleting the key = every member
+# simply signs in again. Passwords and codes are never in the jar (the member typed them into the site; the agent never sees them).
+JAR = "cookies.jar"
+_PLAIN_COOKIE_FILES = ("Default/Cookies", "Default/Cookies-journal", "Default/Network/Cookies", "Default/Network/Cookies-journal")
+
+
+def _jar_key() -> bytes:
+    from .. import config
+    f = config.DATA_DIR / "run" / "browser_jar.key"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if not f.exists():
+        try:
+            fd = os.open(str(f), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try: os.write(fd, secrets.token_bytes(32))
+            finally: os.close(fd)
+        except FileExistsError: pass
+    k = f.read_bytes()
+    if len(k) < 32: raise BrowserError("jar_key", "cookie key unreadable", 500)
+    return k[:32]
+
+
+def seal_cookies(profile: Path, cookies: list, mkey: str = ""):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    nonce = secrets.token_bytes(12)
+    ct = AESGCM(_jar_key()).encrypt(nonce, json.dumps(cookies or []).encode(), ("jar|" + str(mkey or Path(profile).name)).encode())
+    tmp = Path(profile) / (JAR + ".tmp"); tmp.write_bytes(b"MBJ1" + nonce + ct)
+    try: os.chmod(tmp, 0o600)
+    except OSError: pass
+    os.replace(tmp, Path(profile) / JAR)
+
+
+def unseal_cookies(profile: Path, mkey: str = "") -> list:
+    f = Path(profile) / JAR
+    if not f.exists(): return []
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        b = f.read_bytes()
+        if b[:4] != b"MBJ1": return []
+        return json.loads(AESGCM(_jar_key()).decrypt(b[4:16], b[16:], ("jar|" + str(mkey or Path(profile).name)).encode()))
+    except Exception:
+        return []   # wrong key / tampered: the member signs in again; never a crash
+
+
+def wipe_plain_cookies(profile: Path):
+    for rel in _PLAIN_COOKIE_FILES:
+        try: (Path(profile) / rel).unlink()
+        except OSError: pass
+
+
 # ------------------------------------------------------------------ the real browser (Edge / Chrome via Playwright, one thread per session)
 def _channels():
     env = os.environ.get("OPERATOR_MEMBER_BROWSER_CHANNELS")
@@ -232,6 +340,10 @@ class PlaywrightDriver:
             self.ctx.route("**/*", self._route)
             self.ctx.on("page", self._on_page)
             self.ctx.on("close", lambda *_: setattr(self, "dead", True))   # the browser process went away under us
+            try:
+                jar = unseal_cookies(self.profile)
+                if jar: self.ctx.add_cookies(jar)
+            except Exception: pass
             self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
             for extra in self.ctx.pages[1:]:
                 try: extra.close()
@@ -256,7 +368,9 @@ class PlaywrightDriver:
             if fut.set_running_or_notify_cancel():
                 try: fut.set_result(fn(self))
                 except BaseException as e: fut.set_exception(e)
-        for f in (lambda: self.ctx.close(), lambda: pw.stop(), lambda: _no_session_restore(self.profile)):
+        try: seal_cookies(self.profile, self.ctx.cookies())   # sealed BEFORE the browser goes; Chrome's plain DB is deleted after
+        except Exception: pass
+        for f in (lambda: self.ctx.close(), lambda: pw.stop(), lambda: _no_session_restore(self.profile), lambda: wipe_plain_cookies(self.profile)):
             try: f()
             except Exception: pass
 
@@ -331,6 +445,9 @@ class PlaywrightDriver:
             return {"url": _safe_url_for_log(p.url), "title": (p.title() or "")[:200], "text": re.sub(r"\n\s*\n+", "\n", text).strip(),
                     "fields": p.evaluate(_FIELDS_JS, SENSITIVE_CSS)}
         return self.call(f)
+    def controls(self):
+        """launch-push: the page's visible fields and clickables, each tagged data-mbx=N (selector [data-mbx="N"]); never field values."""
+        return self.call(lambda d: d.page.evaluate(_CONTROLS_JS, SENSITIVE_CSS))
     def masked_png(self):
         """Agent-visible screenshot: every sensitive input and CAPTCHA widget is painted over (mask=) before the pixels leave the browser."""
         def f(d):
@@ -484,6 +601,9 @@ class Session:
         self.lock = threading.RLock(); self.run_lock = threading.Lock(); self.inputs = 0; self.result = None; self.shots: list[str] = []
         self.permits: dict = {}; self.effects: list[dict] = []; self.inflight: dict | None = None; self.viewers: dict = {}; self.view_epoch = 0
         self.last_obs: dict = {}; self.retained_until = None; self.artifacts_deleted = False; self.ended = None; self.hb_at = 0.0; self.verified: dict | None = None
+        # launch-push: a chat web task drives the browser one step at a time. planner(s, d) -> next step dict or None (done);
+        # shoot_every: a masked screenshot after every step (on_shot(s, name, png) may read it); planned: steps the planner added
+        self.planner = None; self.shoot_every = False; self.on_shot = None; self.planned = 0; self.summary = None
 
     @property
     def start_host(self):
@@ -601,6 +721,12 @@ class Manager:
                 if s.tenant == tenant and s.username == username: self._tick(s)
             if any(s.tenant == tenant and s.username == username and s.state not in TERMINAL for s in self._s.values()):
                 raise BrowserError("busy", "Your computer is already working on a task. Cancel it or hand it back first.", 409)
+        if runtime == "browser":
+            cap = capacity(self)
+            if not cap["ok"]:
+                if cap["why"] == "at_capacity":
+                    raise BrowserError("at_capacity", f"All {cap['max']} web browsers on this server are busy. Your task is queued and starts when one frees up.", 429)
+                raise BrowserError("low_memory", "The server is short of memory right now, so a new browser can't start safely. Your task is queued.", 503)
         mkey = member_key(tenant, username)
         root = root or root_dir()
         sid = secrets.token_urlsafe(12).replace("-", "a").replace("_", "b")
@@ -1092,6 +1218,8 @@ class Manager:
                 kinds = self._detect(s, d)
                 if kinds:
                     self._needs_human(s, d, kinds); return s.state
+                if s.cursor >= len(s.plan) and s.planner is not None:
+                    if not self._plan_next(s, d): return s.state
                 if s.cursor >= len(s.plan):
                     self._finish(s, d); return s.state
                 step = s.plan[s.cursor]
@@ -1132,6 +1260,33 @@ class Manager:
             return s.state
         finally:
             s.run_lock.release()
+
+    def _plan_next(self, s, d) -> bool:
+        """Ask the session's planner for one more step and append it to the plan (re-binding the plan hash, so an earlier go-ahead can
+        never cover a step the planner adds later). False = stop here (the planner failed the session or asked for the member)."""
+        try: nxt = s.planner(s, d)
+        except BrowserError as e:
+            with s.lock:
+                if s.state in AGENT_STATES: self._to(s, "failed", "agent", e.code)
+            return False
+        except Exception as e:
+            with s.lock:
+                if s.state in AGENT_STATES: self._to(s, "failed", "agent", f"planner_{type(e).__name__}"[:60])
+            return False
+        if not nxt: return True   # nothing more: the caller finishes the task
+        try: step = _check_plan([nxt], s.runtime)[0]
+        except BrowserError as e:
+            self._transcript(s, {"event": "planner_bad_step", "code": e.code})
+            with s.lock:
+                if s.state in AGENT_STATES: self._to(s, "failed", "agent", "planner_bad_step")
+            return False
+        with s.lock:
+            if s.state not in AGENT_STATES: return False
+            s.plan.append(step); s.planned += 1
+            s.binding["plan_hash"] = plan_hash(s.binding["task_id"], s.goal, s.start_url, s.plan)
+            s.approval["scope"] = s.binding["plan_hash"]
+            self._persist(s)
+        return True
 
     def _permitted(self, s, d, i):
         p = s.permits.get(i)
@@ -1175,6 +1330,13 @@ class Manager:
         with s.lock:
             if s.state not in AGENT_STATES: return
             obs = d.observe(); s.result = {"url": obs["url"], "title": obs["title"]}; s.last_obs = dict(s.result)
+            if s.summary:   # launch-push: a chat web task ends with the planner's plain summary, in the timeline and as a notification
+                s.result["summary"] = s.summary
+                self._emit(s, "observation", s.summary[:600], key="summary")
+                def _tell():
+                    from .. import notifications
+                    notifications.add(s.username, "Your web task finished", href=f"#/agent?browser={s.id}", kind="browser_done", body=s.summary[:600])
+                _in_ctx(s, _tell)
             self._transcript(s, {"event": "done", "url": obs["url"], "title": obs["title"]})
             pending = [e for e in s.effects if e["state"] != "verified"]
             n = len(s.history) + 1
@@ -1217,7 +1379,7 @@ class Manager:
         if step.get("label") and not step.get("confirm") and do != "goto":
             self._emit(s, "milestone", f"Step {s.cursor + 1}: {step['label']}", key=f"lbl{s.cursor}")
         self._transcript(s, entry)
-        if step.get("shot"): self._agent_shot(s, d, f"step{s.cursor}")
+        if step.get("shot") or s.shoot_every: self._agent_shot(s, d, f"step{s.cursor}")
         return True
 
     def _needs_human(self, s: Session, d, kinds):
@@ -1256,6 +1418,9 @@ class Manager:
         name = f"{len(s.shots):03d}_{re.sub(r'[^a-z0-9_]', '', label)[:20]}.png"
         (s.artifacts / "shots").mkdir(parents=True, exist_ok=True)
         (s.artifacts / "shots" / name).write_bytes(png); s.shots.append(name)
+        if s.on_shot is not None:
+            try: s.on_shot(s, name, png)
+            except Exception: pass
         return name
 
     def _transcript(self, s: Session, entry):

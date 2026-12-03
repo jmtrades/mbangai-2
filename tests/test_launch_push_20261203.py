@@ -94,11 +94,6 @@ def test_stripe_card_shows_coming_soon_to_a_member(monkeypatch):
 
 # ------------------------------------------------------------------ 5. chat asks for Coming soon capabilities
 @pytest.mark.parametrize("text,key", [
-    ("Can you go on calendly.com and book me a slot for Friday?", "browser.actions"),
-    ("Go to https://example.com/apply and fill in the application for me", "browser.actions"),
-    ("please fill out the contact form on their website for me", "browser.actions"),
-    ("can you log in to my Shopify account and change the price", "browser.actions"),
-    ("I want you to open amazon.co.uk and order paper", "browser.actions"),
     ("Can you call my leads tomorrow?", "voice.calls"),
     ("call these 5 prospects", "voice.calls"),
     ("start a voice call", "voice.calls"),
@@ -110,6 +105,16 @@ def test_requests_for_coming_soon_capabilities_get_the_honest_answer(text, key):
     r = LS.route(text)
     assert r["action"] == "reply" and "Coming soon" in r["reply"] and r["reply"] == LS.ANSWERS[key]
     assert MF.coming_soon(key)
+
+# Junior t888u (12:11 UK): acting on websites moved from Coming soon to a live Beta web task (agentpc/web_agent.py, tests/test_web_agent.py)
+@pytest.mark.parametrize("text", [
+    "Can you go on calendly.com and book me a slot for Friday?", "Go to https://example.com/apply and fill in the application for me",
+    "please fill out the contact form on their website for me", "can you log in to my Shopify account and change the price",
+    "I want you to open amazon.co.uk and order paper",
+])
+def test_requests_to_act_on_websites_go_to_the_beta_web_task_not_coming_soon(text):
+    from operator_ai.agentpc import web_agent as WA
+    assert LS.route(text) is None and WA.wants(text) and MF.beta("browser.actions") and not MF.coming_soon("browser.actions")
 
 
 @pytest.mark.parametrize("text", [
@@ -124,9 +129,9 @@ def test_requests_for_coming_soon_capabilities_get_the_honest_answer(text, key):
     "book a call with jane smith tomorrow at 3pm", "Make me a booking page", "post this to instagram https://cdn.example/class.jpg",
     "Book Jane Smith in for an initial assessment on Friday at 10am",
 ])
-
 def test_ordinary_asks_and_coaching_questions_are_not_caught(text):
-    assert LS.which(text) is None and LS.route(text) is None
+    from operator_ai.agentpc import web_agent as WA
+    assert LS.which(text) is None and LS.route(text) is None and not WA.wants(text)
 
 
 def test_use_my_computer_is_coming_soon_only_where_the_computer_is_off(monkeypatch):

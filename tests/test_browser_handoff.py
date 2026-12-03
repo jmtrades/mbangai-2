@@ -216,7 +216,8 @@ def test_cross_member_and_cross_tenant_denial(mgr, tmp_path):
     with pytest.raises(bsn.BrowserError): mgr.cancel(a, "bob")
     assert mgr.current("acme-co", "bob") is None and mgr.current("beta-co", "alice") is None
 
-def test_profiles_and_artifacts_are_per_member(mgr, tmp_path):
+def test_profiles_and_artifacts_are_per_member(mgr, tmp_path, monkeypatch):
+    monkeypatch.setattr(bsn, "MAX_LIVE", 3)   # launch-push: the 2 GB box runs 2 at once by default; this test needs three live
     a = start(mgr, tmp_path, user="alice", tenant="acme-co"); b = start(mgr, tmp_path, user="bob", tenant="acme-co")
     c = start(mgr, tmp_path, user="alice", tenant="beta-co")
     assert len({a.profile, b.profile, c.profile}) == 3 and len({a.artifacts, b.artifacts, c.artifacts}) == 3
