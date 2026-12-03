@@ -1139,7 +1139,7 @@ def _method_answer(question, r):
     except Exception: traceback.print_exc()
     r.note(f"AI off: answered from the programme framework '{fw.get('neutral') or fw.get('name')}'" + (f", {len(r.method_cites)} lesson citation(s) checked at the cited line." if getattr(r, "method_cites", None) else "."))
     if getattr(r, "method_cites", None): body += "\n\n" + member_method.playbook_line(r.method_cites)
-    return f"{_fb.MARK} " + body
+    return f"{_fb.MARK}\n\n" + body   # own line: inline, the closing underscore was lost in chat
 
 
 def _client_ai_paused(question, ev):
@@ -1158,7 +1158,7 @@ def _client_ai_paused(question, ev):
     for e in ev or []:
         t = (e.get("title") or "").strip()
         if t and t not in titles: titles.append(t)
-    out = f"{_fb.MARK} **{head}**"
+    out = f"{_fb.MARK}\n\n**{head}**"
     card = None
     try: card = _method_card(question)
     except Exception: card = None
