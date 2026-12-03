@@ -39,7 +39,9 @@ def fetch_page(url, limit=3500):
         # launch48 security: follow redirects by hand so every hop gets the same public-address check (a public page that 302s to
         # 127.0.0.1 / 169.254.169.254 / a private range is refused, not fetched)
         for _hop in range(6):
-            r = httpx.get(url, timeout=6, follow_redirects=False, headers={"User-Agent": "Mozilla/5.0 (OperatorAI research; read-only)"})
+            # security-audit S-01: pinned through pin_proxy (one checked lookup per hop, no DNS rebinding); no environment proxies
+            from . import pin_proxy
+            r = httpx.get(url, timeout=6, follow_redirects=False, proxy=pin_proxy.url(), trust_env=False, headers={"User-Agent": "Mozilla/5.0 (OperatorAI research; read-only)"})
             if r.status_code not in (301, 302, 303, 307, 308): break
             nxt = urljoin(url, r.headers.get("location", "")); nu = urlparse(nxt)
             if nu.scheme not in ("http", "https") or not nu.hostname or not _public(nu.hostname): return None

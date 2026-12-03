@@ -152,14 +152,18 @@ def robots_allowed(url) -> bool:
 
 # ------------------------------------------------------------------ plain fetch (no JS), redirects followed by hand
 def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/html,application/xhtml+xml,*/*;q=0.5"):
+    """security-audit S-01: the connection goes through pin_proxy (the name is resolved ONCE, checked, and that address is dialled), so a
+    name that answers a public address to guard_url and 127.0.0.1 / 169.254.169.254 to a second lookup (DNS rebinding) can't reach this
+    host's own ports or the cloud metadata service. trust_env=False: no HTTP(S)_PROXY / NO_PROXY from the environment can bypass it."""
     import httpx
+    from . import pin_proxy
     cur = url
     for hop in range(MAX_REDIRECTS + 1):
         u = guard_url(cur)
         if check_robots and not robots_allowed(cur): raise BrowseError(f"{u.hostname}'s robots.txt asks bots not to read that page, so I skipped it.", "robots")
         _pace(u.hostname)
         try:
-            with httpx.Client(follow_redirects=False, timeout=timeout, headers={"User-Agent": UA, "Accept": accept, "Accept-Language": "en"}) as c:
+            with httpx.Client(proxy=pin_proxy.url(), trust_env=False, follow_redirects=False, timeout=timeout, headers={"User-Agent": UA, "Accept": accept, "Accept-Language": "en"}) as c:
                 with c.stream("GET", cur) as r:
                     if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
                         cur = urllib.parse.urljoin(cur, r.headers["location"]); continue
