@@ -158,10 +158,15 @@ def llm_decide(system, prompt):
         return json.loads(m.group(0)) if m else {"do": "done", "summary": "I couldn't work out the next step on this page."}
 
 
-def make_planner(decide=None):
+def make_planner(decide=None, meter=None):
     """decide(system, prompt) -> dict. Default: the AI model. Tests pass a scripted decide (no model, no network)."""
     decide = decide or llm_decide
     def planner(s, d):
+        if meter is not None:
+            from .. import browser_meter as BM
+            try: meter.observe("web_task", {"url": (s.last_obs or {}).get("url"), "n": len(s.plan) if s.planned == 0 else s.plan[-1]})
+            except BM.Stop as e:
+                s.summary = str(e); return None
         if s.planned >= MAX_PLANNED:
             s.summary = f"Stopped after {MAX_PLANNED} steps without finishing, so nothing more was done. Tell me what to try next."
             return None
@@ -198,17 +203,90 @@ def vision_reader(goal):
     return on_shot
 
 
+# ------------------------------------------------------------------ billing: the agent's own browser work, never the time spent waiting for the member
+# Billed as browser minutes (the same "browser_minute" price as web research) counted from the steps the agent takes (STEPS_PER_MINUTE
+# steps = 1 minute), not from the clock, so time waiting for a sign-in or a go-ahead is free. At most WEB_TASK_MINUTES are held up front
+# (and never more than the balance covers); unused minutes go back when the task ends. The owner's own workspace is never charged.
+WEB_TASK_MINUTES = int(os.environ.get("OPERATOR_WEB_TASK_MINUTES", "8"))
+STEPS_PER_MINUTE = 4
+
+
+def _meter_cls():
+    from .. import browser_meter as BM
+
+    class StepRun(BM.BrowserRun):
+        steps = 0
+        def minutes(self, now=None):
+            return max(1, -(-self.steps // STEPS_PER_MINUTE)) if self.t0 is not None else 0
+        def observe(self, tool, args=None):
+            key = json.dumps([tool, args], sort_keys=True, default=str)
+            self._repeat = self._repeat + 1 if key == self._last else 1; self._last = key
+            if self._repeat >= BM.REPEAT_LIMIT:
+                self._halt("loop"); raise BM.Stop(f"Stopped: the same step came up {BM.REPEAT_LIMIT} times in a row without progress.", "loop")
+            self.steps += 1
+            if self.minutes() > self.held_minutes:
+                self.steps -= 1; why = "credits" if self.short else "cap"; self._halt(why)
+                raise BM.Stop("Paused: out of credits for this task. Nothing done so far is lost." if why == "credits"
+                              else f"Stopped at this task's limit of {self.held_minutes * STEPS_PER_MINUTE} steps.", why)
+    return StepRun
+
+
+def task_price():
+    """Most credits one web task can cost in this workspace (0 when it isn't charged)."""
+    try:
+        from .. import credits
+        if not credits._charged(): return 0.0
+        return float(credits.cost("browser_minute", WEB_TASK_MINUTES) or 0)
+    except Exception:
+        return 0.0
+
+
+def _meter(goal):
+    try:
+        from .. import credits
+        if not credits._charged(): return None
+    except Exception:
+        return None
+    from .. import browser_meter as BM
+    with BM.hold_cap(WEB_TASK_MINUTES):
+        try: return _meter_cls()(detail=("web task: " + (goal or ""))[:80]).start()
+        except BM.Stop as e: raise BS.BrowserError("no_credits", str(e) or "Not enough credits for a web task.", 402)
+
+
+def _settle(s):
+    run = getattr(s, "meter", None)
+    if run is None: return
+    try:
+        if run.steps <= 0: run.void("no steps taken")
+        else: run.stop(s.state)
+    except Exception: pass
+
+
 # ------------------------------------------------------------------ start now, or queue (2 live browsers on the 2 GB box)
 _Q: collections.deque = collections.deque(); _QL = threading.Lock(); _PUMP: dict = {}
 
 
 def _start(user, tenant, goal, url, decide=None, root=None, vision=True):
-    s = BS.MANAGER.start(user, tenant, start_url=url, plan=[{"do": "goto", "url": url, "label": f"Open {BS._safe_url_for_log(url)}"}],
-                         goal=goal, run=False, root=root)
-    s.planner = make_planner(decide); s.shoot_every = True
-    if vision: s.on_shot = vision_reader(goal)
-    BS.MANAGER.run_async(s)
-    return s
+    """Runs in a fresh copy of the caller's context with no chat-turn budget: the task outlives the chat turn that asked for it, so it is
+    metered on its own (browser minutes from steps, model tokens through the usage meter), never against that turn's small quote."""
+    def go():
+        try:
+            from .. import usage
+            usage._ONE.set(None)
+        except Exception: pass
+        run = _meter(goal)
+        try:
+            s = BS.MANAGER.start(user, tenant, start_url=url, plan=[{"do": "goto", "url": url, "label": f"Open {BS._safe_url_for_log(url)}"}],
+                                 goal=goal, run=False, root=root)
+        except BaseException:
+            if run is not None: run.void("browser didn't start")
+            raise
+        s.meter = run; s.on_end = _settle
+        s.planner = make_planner(decide, run); s.shoot_every = True
+        if vision: s.on_shot = vision_reader(goal)
+        BS.MANAGER.run_async(s)
+        return s
+    return contextvars.copy_context().run(go)
 
 
 def submit(user, tenant, goal, url, decide=None, root=None, vision=True):
@@ -311,7 +389,8 @@ def t_web_task(turn, sid, c, user):
     turn.say(f"Started in your browser on **{s.start_host}** ({LABEL}). Watch it in the [browser pane](#/agent?browser={s.id}).\n\n"
              "- If the site asks you to sign in or for a code, I stop and you take control and type it yourself. I never type or keep passwords or codes.\n"
              "- Before anything that submits, sends, posts, pays, books or signs up, I stop and wait for you to approve that exact step.\n"
-             "- I take a screenshot at every step, and you'll see a summary when it's done.")
+             "- I take a screenshot at every step, and you'll see a summary when it's done."
+             + (f"\n\nThis task costs at most {task_price():,.0f} credits for my time in the browser; waiting for you is free and unused credits go back." if task_price() else ""))
     return {"tool": "web_task", "final": True, "status": "started", "session": s.id}
 
 

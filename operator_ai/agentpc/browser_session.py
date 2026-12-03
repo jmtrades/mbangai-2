@@ -317,6 +317,7 @@ class PlaywrightDriver:
         errs = []
         from .. import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
         args = ["--disable-extensions", "--no-first-run", "--disable-sync", "--mute-audio", "--disable-background-networking",
+                "--disable-dev-shm-usage", "--renderer-process-limit=2",   # launch-push: small /dev/shm on the host; fewer renderers on 2 GB
                 "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args()]
         for ch in _channels():
             try:
@@ -603,7 +604,7 @@ class Session:
         self.last_obs: dict = {}; self.retained_until = None; self.artifacts_deleted = False; self.ended = None; self.hb_at = 0.0; self.verified: dict | None = None
         # launch-push: a chat web task drives the browser one step at a time. planner(s, d) -> next step dict or None (done);
         # shoot_every: a masked screenshot after every step (on_shot(s, name, png) may read it); planned: steps the planner added
-        self.planner = None; self.shoot_every = False; self.on_shot = None; self.planned = 0; self.summary = None
+        self.planner = None; self.shoot_every = False; self.on_shot = None; self.planned = 0; self.summary = None; self.on_end = None; self.meter = None
 
     @property
     def start_host(self):
@@ -852,6 +853,8 @@ class Manager:
         if d is not None:
             try: d.close()
             except Exception: pass
+        cb, s.on_end = getattr(s, "on_end", None), None   # launch-push: a web task settles its browser minutes once, when it ends
+        if cb is not None: _in_ctx(s, lambda: cb(s))
 
     def _tick(self, s: Session):
         """Lazy clock: session expiry, a dead runtime, a stale student lease (-> disconnected -> paused, never the agent), unanswered requests."""

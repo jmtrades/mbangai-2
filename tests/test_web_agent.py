@@ -268,3 +268,36 @@ def test_chat_tool_says_queued_plainly(monkeypatch):
     said.clear()
     out = WA.t_web_task(T(), "s1", {"request": "fill in my form please"}, {"username": "m"})
     assert out["status"] == "need_url" and "Which website" in said[0]
+
+
+# ------------------------------------------------------------------ billing: steps, not the clock; waiting for the member is free
+def test_web_task_minutes_come_from_steps_and_stop_at_the_hold(monkeypatch):
+    from operator_ai import browser_meter as BM
+    halted = []
+    run = WA._meter_cls()(); run.t0 = 1.0; run.held_minutes = 2
+    monkeypatch.setattr(run, "_halt", lambda why: halted.append(why))
+    for i in range(2 * WA.STEPS_PER_MINUTE): run.observe("web_task", {"n": i})
+    assert run.minutes() == 2 and run.steps == 8
+    with pytest.raises(BM.Stop) as e: run.observe("web_task", {"n": 99})
+    assert e.value.why == "cap" and halted == ["cap"] and run.steps == 8          # the refused step isn't billed
+    run2 = WA._meter_cls()(); run2.t0 = 1.0; run2.held_minutes = 50
+    monkeypatch.setattr(run2, "_halt", lambda why: None)
+    with pytest.raises(BM.Stop) as e:
+        for _ in range(BM.REPEAT_LIMIT): run2.observe("web_task", {"n": "same"})
+    assert e.value.why == "loop"
+    run3 = WA._meter_cls()(); run3.t0 = time.time() - 3600; run3.held_minutes = 2   # an hour waiting for the member: still 1 minute
+    run3.observe("web_task", {"n": 1}); assert run3.minutes() == 1
+
+
+def test_a_meter_stop_ends_the_task_with_a_plain_summary():
+    from operator_ai import browser_meter as BM
+    class M:
+        def observe(self, *a): raise BM.Stop("Paused: out of credits for this task. Nothing done so far is lost.", "credits")
+    class S: planned, plan, last_obs, summary = 0, [], {}, None
+    s = S()
+    assert WA.make_planner(lambda *a: {"do": "done"}, M())(s, None) is None
+    assert s.summary.startswith("Paused: out of credits")
+
+
+def test_owner_workspace_web_tasks_are_free():
+    assert WA.task_price() == 0.0 and WA._meter("x") is None
