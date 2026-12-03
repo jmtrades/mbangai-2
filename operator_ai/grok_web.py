@@ -173,4 +173,8 @@ def ask(question, system=None, x_search=True, images=True, max_tokens=1600, allo
         _um.record_llm({"prompt_tokens": c["prompt_tokens"], "completion_tokens": c["completion_tokens"] + int(fee / 0.002 * 1000)})
     except Exception: pass
     if not p["text"]: raise WebAskError("empty live-web reply")
+    try:   # a chat turn that really used live web is capped at the web price, not the plain chat cap (usage.web_cap)
+        from . import usage as _uw
+        _uw.mark_web_turn()
+    except Exception: pass
     return {**p, "cost_usd": cost, "secs": round(time.time() - t0, 1), "mode": "live_web"}

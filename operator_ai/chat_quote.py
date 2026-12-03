@@ -100,6 +100,15 @@ def _page_build(t):
         return None
 
 
+def _web_cap(t):
+    """The web turn cap when this message will go to the model's live web search (same test the router uses), else 0."""
+    try:
+        from . import agent_deep_research as adr, grok_web, usage
+        if grok_web.enabled() and adr.needs_web(t): return float(usage.web_cap())
+    except Exception: pass
+    return 0.0
+
+
 def quote(text):
     t = (text or "").strip()
     from . import control_intent, identity_q
@@ -135,5 +144,9 @@ def quote(text):
             return {"credits_max": tot, "free": False, "asks_first": False, "browse": bc,
                     "label": f"Up to {tot:g} credits: up to {cap:g} for this reply and up to {bc:g} for {BROWSE_MINUTES} minutes in the browser. "
                              "Never more; a page that doesn't open is free. A question back to you is free."}
+    wc = _web_cap(t)
+    if wc > cap:   # live web research: the turn is capped at the web price, quoted before sending
+        return {"credits_max": wc, "free": False, "asks_first": False, "web": True,
+                "label": f"Up to {wc:g} credits for this reply: it searches the live web. Never more. A question back to you is free."}
     return {"credits_max": cap, "free": False, "asks_first": False,
             "label": f"Up to {cap:g} credits for this reply, never more. A question back to you is free."}

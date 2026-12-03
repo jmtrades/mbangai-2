@@ -237,6 +237,25 @@ def chat_cap():
         return float(price_book.current().get("chat_turn_max_credits") or CHAT_TURN_MAX_CREDITS)
     except Exception: return CHAT_TURN_MAX_CREDITS
 
+# Live web research (the model's own web search): a measured $0.21 turn would price at about 315 credits uncapped but was held to the
+# 30-credit chat cap (a 58% margin, a loss at the cheapest credit). A turn that really used live web is capped at this number instead,
+# and chat_quote quotes it up front for messages that will search, so the charge never goes above the quote. Price book web_turn_max_credits.
+WEB_TURN_MAX_CREDITS = 160.0
+
+def web_cap():
+    try:
+        from . import price_book
+        return float(price_book.current().get("web_turn_max_credits") or WEB_TURN_MAX_CREDITS)
+    except Exception: return WEB_TURN_MAX_CREDITS
+
+def mark_web_turn():
+    """Called by grok_web.ask after a live-web answer inside a chat turn: this turn's cap becomes web_cap(). Nothing happens outside a
+    chat turn (deep research and other priced actions have their own price)."""
+    box = _ONE.get()
+    if box is None or _ACTION.get() is not None: return False
+    with _ONE_LOCK: box["web"] = True
+    return True
+
 def _settle_one(box, what):
     with _ONE_LOCK:
         if box.get("closed"): return box.get("credits") or 0
@@ -252,7 +271,8 @@ def _settle_one(box, what):
     from . import credits
     cap = box.get("cap") or answer_cap()
     rule = _BOX_CAP.get(box.get("what") or what)
-    if rule: cap = min(cap, globals()[rule]())   # fix-all P0-9: the cap Billing publishes ("up to N") is the cap enforced here
+    if box.get("web") and what == "AI chat": cap = web_cap()   # live-web turn: its own cap (the quote and turn budget still bound it)
+    elif rule: cap = min(cap, globals()[rule]())   # fix-all P0-9: the cap Billing publishes ("up to N") is the cap enforced here
     if box.get("budget") is not None:   # P0-02 / AG-33: renders and browser minutes this turn started come out of the same quote
         left = float(box["budget"]) - float(box.get("side") or 0) - float(box.get("extra_spent") or 0)
         if left <= 0: return 0
