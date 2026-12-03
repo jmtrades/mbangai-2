@@ -50,8 +50,9 @@ CTL = [{"ref": 1, "kind": "field", "tag": "input", "type": "text", "label": "You
 
 def test_consequential_clicks_always_wait_for_the_member():
     assert WA.to_step({"do": "click", "ref": 4}, CTL).get("confirm") is True                      # "Place order", even if the model forgot
-    assert WA.to_step({"do": "click", "ref": 3, "consequential": True}, CTL).get("confirm") is True
     assert "confirm" not in WA.to_step({"do": "click", "ref": 3}, CTL)                            # "Next" on a multi-step form
+    assert "confirm" not in WA.to_step({"do": "click", "ref": 3, "consequential": True}, CTL)      # even when the model over-flags plain "Next"
+    assert WA.to_step({"do": "click", "ref": 6, "consequential": True}, CTL + [{"ref": 6, "kind": "click", "tag": "button", "label": "Continue"}]).get("confirm") is True
     assert "confirm" not in WA.to_step({"do": "click", "ref": 5}, CTL)
     assert WA.to_step({"do": "fill", "ref": 2, "value": "x"}, CTL)[0] == "member"                # never types a password
     assert WA.to_step({"do": "fill", "ref": 1, "value": "Dana"}, CTL) == {"do": "fill", "selector": '[data-mbx="1"]', "value": "Dana", "label": "Type into 'Your name'"}
@@ -306,3 +307,40 @@ def test_owner_workspace_web_tasks_are_free():
 def test_browser_pane_says_beta_and_shows_the_task_summary():
     src = (Path(__file__).resolve().parents[1] / "web" / "src" / "components" / "BrowserPane.tsx").read_text(encoding="utf-8")
     assert 'data-testid="browser-beta"' in src and ">Beta</span>" in src and "summary?: string" in src
+
+
+def test_success_proof_must_really_be_on_the_page():
+    page = "Enquiry received\nThanks, we'll reply within a day."
+    assert WA._proof("Enquiry received. Thanks, we'll reply within a day.", page) == "Enquiry received"
+    assert WA._proof("'Enquiry   received'", page) == "Enquiry received"
+    assert WA._proof("Payment successful", page) is None and WA._proof("", page) is None
+
+
+def test_planner_stops_instead_of_repeating_a_step():
+    class D:
+        def observe(self): return {"url": "https://x.example/", "title": "t", "text": "form"}
+        def controls(self): return [{"ref": 1, "kind": "field", "tag": "textarea", "label": "Message", "value": "hi", "filled": True}]
+        def url(self): return "https://x.example/"
+    class S:
+        planned, last_obs, summary, effects, goal = 3, {}, None, [], "g"
+        plan = [{"do": "fill", "selector": '[data-mbx="1"]', "value": "hi", "label": "Type into 'Message'"}] * 2
+    s = S(); seen = []
+    def decide(system, prompt): seen.append(prompt); return {"do": "fill", "ref": 1, "value": "hi"}
+    assert WA.make_planner(decide)(s, D()) is None and s.summary.startswith("Stopped: I kept trying the same step")
+    assert '= "hi"' in seen[0]                                                  # the planner sees what the field already holds
+
+
+def test_a_quote_in_the_summary_can_prove_the_submitted_step():
+    class D:
+        def observe(self): return {"url": "https://x.example/sent", "title": "t", "text": "Enquiry received\nThanks, we'll reply within a day."}
+        def controls(self): return []
+        def url(self): return "https://x.example/sent"
+    class S:
+        planned, last_obs, summary, goal = 4, {}, None, "g"
+        plan = [{"do": "click", "selector": '[data-mbx="2"]', "label": "Press 'Send enquiry'", "confirm": True}]
+        effects = [{"step": 0, "label": "Press 'Send enquiry'", "state": "submitted"}]
+    s = S()
+    st = WA.make_planner(lambda *a: {"do": "done", "summary": "Sent. The page shows 'Enquiry received. Thanks, we'll reply within a day.'"})(s, D())
+    assert st["do"] == "expect_text" and st["text"] == "Enquiry received" and s.summary.startswith("Sent.")
+    s2 = S(); s2.effects = [{"step": 0, "label": "x", "state": "submitted"}]
+    assert WA.make_planner(lambda *a: {"do": "done", "summary": "Sent. It said 'Payment taken'"})(s2, D()) is None   # not on the page: stays unconfirmed

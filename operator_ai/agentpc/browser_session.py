@@ -108,7 +108,8 @@ _FIELDS_JS = r"""(css) => Array.from(document.querySelectorAll('input, textarea,
 })"""
 
 # launch-push: what a planner may act on. Every visible field and clickable gets data-mbx="N" so a step can name it exactly; field VALUES
-# are never returned, and sensitive fields (passwords, codes, card numbers) are listed only as sensitive (the agent can't fill them).
+# of sensitive fields (passwords, codes, card numbers) are never returned (only whether they are filled), and the agent can't fill them;
+# an ordinary field shows its first 60 characters so the planner can see what it already typed.
 _CONTROLS_JS = r"""(css) => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el);
     return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
@@ -121,10 +122,12 @@ _CONTROLS_JS = r"""(css) => {
     el.setAttribute('data-mbx', String(++n));
     const lab = (el.labels && el.labels[0] && el.labels[0].innerText) || el.getAttribute('aria-label') || el.placeholder || el.innerText || el.value && (type === 'submit' || type === 'button') && el.value || el.title || '';
     const field = tag === 'textarea' || tag === 'select' || (tag === 'input' && !['submit', 'button', 'image', 'reset'].includes(type));
+    const sens = el.matches(css) || !!el.closest('[data-sensitive]');
     out.push({ref: n, kind: field ? 'field' : 'click', tag, type: type.slice(0, 20), name: (el.name || el.id || '').slice(0, 60),
               label: String(lab).replace(/\s+/g, ' ').trim().slice(0, 80), href: tag === 'a' ? (el.getAttribute('href') || '').slice(0, 200) : '',
               submit: tag === 'button' ? (type === 'submit' || (!el.getAttribute('type') && !!el.form)) : type === 'submit',
-              sensitive: el.matches(css) || !!el.closest('[data-sensitive]')});
+              sensitive: sens, filled: field ? String(el.value || '').length > 0 : false,
+              value: field && !sens && !['checkbox', 'radio'].includes(type) ? String(el.value || '').slice(0, 60) : (type === 'checkbox' || type === 'radio') ? (el.checked ? 'checked' : '') : ''});
   }
   return out;
 }"""
@@ -1273,6 +1276,7 @@ class Manager:
                 if s.state in AGENT_STATES: self._to(s, "failed", "agent", e.code)
             return False
         except Exception as e:
+            self._transcript(s, {"event": "planner_error", "error": f"{type(e).__name__}: {str(e)[:200]}"})
             with s.lock:
                 if s.state in AGENT_STATES: self._to(s, "failed", "agent", f"planner_{type(e).__name__}"[:60])
             return False
