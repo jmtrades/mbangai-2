@@ -385,7 +385,7 @@ const RUNS: { g: string; items: Item[] }[] = [
   { g: "Accountability", items: ["Check-ins", "Weekly scorecard", "This week's actions, with owners", "Progress against your plan"] },
   { g: "Reporting", items: ["Weekly report", "KPI tree and targets", "Financial model", "Client reports, drafted", "Credits used per action", "A log of everything it did"] },
   { g: "Content and team", items: ["Content pillars", "Two-week posting plan", "Short-form scripts", "Fulfilment system and SOPs", "Retention and upsell plans", "Hiring plan and role scorecards"] },
-  { g: "Watch it work", items: ["Live progress on every job", "Every step it took, on the record", ["Its own computer and browser", "R"], ["Fills in forms and books on websites, with your approval", "R"], ["Runs code for you", "R"], ["Recurring jobs on a schedule", "R"], ["Connects to the apps you use", "R"]] },
+  { g: "Watch it work", items: ["Live progress on every job", "Every step it took, on the record", ["Its own computer and browser", "R"], "Does tasks on websites for you, with your approval (Beta)", ["Runs code for you", "R"], ["Recurring jobs on a schedule", "R"], ["Connects to the apps you use", "R"]] },
   { g: "Your command centre", items: ["Everything in one view", "What's waiting for you", "Credits and usage", "Activity across your workspace"] },
   { g: "Control and approvals", items: ["One queue for everything outgoing", "Approve, edit or bin", "Spend caps you set", "Cost shown before it starts", "Practice mode", "Private workspace", "Plain warnings: “This spends money”"] },
 ];

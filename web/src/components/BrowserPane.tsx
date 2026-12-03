@@ -195,7 +195,7 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
     <aside aria-label="Your browser" className="fixed inset-0 z-30 flex flex-col border-l border-border bg-background lg:static lg:inset-auto lg:z-auto lg:h-dvh">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/70 px-4">
         {s?.runtime === "desktop" ? <Monitor size={16} className="text-muted-foreground" aria-hidden /> : <Globe size={16} className="text-muted-foreground" aria-hidden />}
-        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-medium">Your {s?.runtime === "desktop" ? "computer" : "browser"}{s?.start_host ? <span className="text-muted-foreground"> · {s.start_host}</span> : null}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-medium">Your {s?.runtime === "desktop" ? "computer" : "browser"}{s?.runtime !== "desktop" ? <span data-testid="browser-beta" className="ml-1.5 rounded-full px-1.5 py-[1px] text-[10px] font-semibold uppercase tracking-[0.06em] ring-1 ring-border">Beta</span> : null}{s?.start_host ? <span className="text-muted-foreground"> · {s.start_host}</span> : null}</h2>
         {st && <span role="status" className={cn("inline-flex h-[22px] items-center rounded-full px-2 text-[11.5px] font-medium whitespace-nowrap", st.tone)}>{st.text}</span>}
         <button onClick={onClose} aria-label="Close browser" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"><X size={17} /></button>
       </header>
@@ -215,7 +215,7 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
         )}
         {s && ["paused", "disconnected"].includes(s.state) && s.reason && <p role="status" className="mb-3 rounded-[12px] border border-border bg-card px-3.5 py-3 text-[13px]">{WHY[s.reason] ?? s.why ?? `Paused: ${s.reason}`}</p>}
         {s && ["failed", "expired", "canceled", "retained_for_review"].includes(s.state) && s.reason && <p role="status" className="mb-3 rounded-[12px] border border-border bg-card px-3.5 py-3 text-[13px] text-muted-foreground">{WHY[s.reason] ?? s.why ?? s.reason}</p>}
-        {s?.state === "completed" && <p role="status" className="mb-3 rounded-[12px] border border-border bg-card px-3.5 py-3 text-[13px]">The steps ran{s.result?.title ? ` and ended on: ${s.result.title}` : ""}. The chat shows what was confirmed.</p>}
+        {s?.state === "completed" && <p role="status" className="mb-3 rounded-[12px] border border-border bg-card px-3.5 py-3 text-[13px]">{(s.result as { summary?: string } | null)?.summary || <>The steps ran{s.result?.title ? ` and ended on: ${s.result.title}` : ""}. The chat shows what was confirmed.</>}</p>}
         {s?.effects && s.effects.length > 0 && (
           <ul className="mb-3 grid gap-1 text-[12.5px]">{s.effects.map((e) => <li key={e.step}>{e.state === "verified" ? "Confirmed" : "Submitted, not confirmed"}: {e.label}</li>)}</ul>
         )}

@@ -180,9 +180,10 @@ def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citati
     root = Path(__file__).resolve().parents[1] / "web"
     land = (root / "src" / "door" / "Landing.tsx").read_text(encoding="utf-8")
     assert "Rolling out" not in land and "rolling out" not in land and "Cited lessons" not in land
-    for soon in ("Its own computer and browser", "Fills in forms and books on websites, with your approval", "Runs code for you",
+    for soon in ("Its own computer and browser", "Runs code for you",
                  "Full web apps with their own database", "Live voice and video calls with the AI", "Books calls into your calendar"):
         assert f'["{soon}", "R"]' in land, soon
+    assert '"Does tasks on websites for you, with your approval (Beta)"' in land and "Fills in forms and books on websites" not in land   # Junior t888u: Beta, live
     assert "$497 a month or $4,000 a year" in land and "4,970" not in land
     door = (root / "door.html").read_text(encoding="utf-8")
     assert "booking and reporting" not in door and "run for you" not in door

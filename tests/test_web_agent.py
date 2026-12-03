@@ -301,3 +301,8 @@ def test_a_meter_stop_ends_the_task_with_a_plain_summary():
 
 def test_owner_workspace_web_tasks_are_free():
     assert WA.task_price() == 0.0 and WA._meter("x") is None
+
+
+def test_browser_pane_says_beta_and_shows_the_task_summary():
+    src = (Path(__file__).resolve().parents[1] / "web" / "src" / "components" / "BrowserPane.tsx").read_text(encoding="utf-8")
+    assert 'data-testid="browser-beta"' in src and ">Beta</span>" in src and "summary?: string" in src
