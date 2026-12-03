@@ -281,8 +281,12 @@ def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
 @router.get("/api/credits/billing")
 def billing_summary(u=Depends(R("usage"))):
     if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
-    from . import billing_view
-    return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency()}   # C3: one currency per workspace; F-004: no payments/TEST mode in a member payload
+    from . import billing_view, price_book as _pbm
+    _m = _pbm.MEMBERSHIP
+    return {**billing_view.summary(), "paid_open": _paid_open(), "currency": credits.currency(),  # C3 / F-004
+            "membership": {"label": _m["label"], "monthly": _m["monthly"], "yearly": _m["yearly"], "symbol": _m["symbol"],
+                           "included_credits": _pbm.membership_included_credits(_m), "credits_line": _pbm.membership_credits_line(_m),
+                           "line": _pbm.membership_price_line(_m)}}
 
 @router.get("/api/credits/auto-refill/consent")
 def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):

@@ -43,10 +43,14 @@ def summary():
     from . import credits, price_book, auto_refill
     b = credits.balance(); w = credits._wallet(); now = time.time(); book = price_book.current()
     lots = db.q("SELECT source, remaining, expires_at FROM credit_lots WHERE remaining>0 ORDER BY expires_at") if credits._v2() else []
+    # Retired £79 Starter / Growth / Scale / Agency must never be offered to members. The live product is the $497 membership.
+    RETIRED = {"starter", "growth", "scale", "agency"}
     plans = []
     for pid, p in (book.get("plans") or {}).items():
+        if pid in RETIRED:
+            continue
         plans.append({"id": pid, "label": p.get("label"), "credits": p.get("monthly_credits"), "prices": p.get("prices") or {},
-                      "highlight": pid == book.get("highlight_plan")})
+                      "highlight": pid == "membership" or (pid == book.get("highlight_plan") and pid not in RETIRED)})
     try:
         from . import billing_state
         st = billing_state.state()["state"]
@@ -59,7 +63,7 @@ def summary():
     hint = None
     order = [p["id"] for p in plans if p["id"] != "free"]
     cur = w.get("plan")
-    if cur in order[:-1] or cur == "free":
+    if order and (cur in order[:-1] or cur == "free"):
         nxt = order[0] if cur == "free" else order[order.index(cur) + 1]
         two = db.q("SELECT COALESCE(SUM(price_minor),0) s FROM credit_orders WHERE status='paid' AND currency='usd' AND paid>=?",
                    (now - 61 * 86400,), one=True)["s"] / 100.0

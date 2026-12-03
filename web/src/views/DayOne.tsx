@@ -39,7 +39,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
   const { data: d, error, loading } = useAsync(() => api<Handover>("/api/handover"));
   const can = (f: string) => me.features.includes(f);
   if (error !== undefined) return <><PageHeader title="Day one" /><ErrorBox error={error} /></>;
-  if (loading || !d) return <><PageHeader title="Day one" /><Card><Skeleton className="mb-3 h-6 w-64" /><Skeleton className="h-24" /></Card></>;
+  if (loading || !d) return <><PageHeader title="Day one" /><Card aria-busy><p role="status" className="mb-3 text-[14px] text-muted-foreground">Loading your dashboard…</p><Skeleton className="mb-3 h-6 w-64" /><Skeleton className="h-24" /></Card></>;
   const B = PRODUCT_BRAND; /* platform name (addendum section 1): the stored brand setting can be the member's own business name */ const dm = me.user.demo ? "demo " : ""; const dt = me.user.demo ? " (demo)" : "";
   return (
     <>
