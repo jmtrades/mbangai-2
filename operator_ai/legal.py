@@ -385,7 +385,8 @@ def refunds():
     e = html.escape; rd = billing_ops.REFUND_DAYS
     return _page("Refunds and Credits", f"""
 <p>This page explains cancelling, refunds and how credits work. Contact: {_contact()}</p>
-<h2>Cancel any time</h2><p>Cancel in Billing (Manage billing). It takes effect at the end of the period you've already paid for; you keep your plan and credits until then and we don't charge again.</p>
+<h2>Membership price</h2><p id='refund-membership'>The MBang AI membership is {e(_membership_line())}, in US dollars. Monthly renews every month and yearly renews every year, until you cancel.</p>
+<h2>Cancel any time</h2><p>Cancel in Billing (Manage billing). It takes effect at the end of the period you've already paid for (the month, or the year on yearly); you keep your plan and credits until then and we don't charge again.</p>
 <h2>Cooling-off</h2><p>If you buy as a consumer you can cancel within <span id='refund-days'>{rd}</span> days of starting a plan or buying a pack and get the price back, less the value of credits you have already used. By using credits during those {rd} days you ask us to start the service straight away.</p>
 <h2>Credit packs</h2><ul><li>An unused pack can be refunded in full within {rd} days of purchase.</li><li>Credits that have been used can't be refunded.</li>
 <li>Top-up credits expire <span id='topup-months'>{months}</span> months after purchase. The expiry date is on your receipt and in your history. The oldest credits are used first.</li></ul>

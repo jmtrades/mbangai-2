@@ -144,18 +144,28 @@ DEFAULT_BOOK = {
 PRICE_SENTENCE = "Every action shows its price, or the most it can cost, before you start it, and nothing is charged without you."
 
 
-# launch-push (Junior, 3 Dec 2026, widget t884s5461: "$497 a month"): the ONE public membership price, in US dollars. Yearly is the
-# planned $4,970 (ten times monthly: two months free) and is still waiting on Junior's confirmation. The versioned books above keep
+# launch-push (Junior, 3 Dec 2026, widget t884s5461: "$497 a month"; t887u 12:10 UK: "$4000 as yearly"): the ONE public membership
+# price, in US dollars: $497 a month or $4,000 a year (saves $1,964 against twelve monthly payments). The versioned books above keep
 # their own credit plans for the ledger; this is what the public site and the terms quote. Card checkout opens only when Stripe live
 # mode is switched on (OPERATOR_PAID_PLANS_OPEN / plan_prices), never from here.
-MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 497, "yearly": 4970,
-              "yearly_confirmed": False, "included_credits": None}   # None: Junior hasn't set the monthly credit allowance yet
+MEMBERSHIP = {"label": "MBang AI membership", "currency": "usd", "symbol": "$", "monthly": 497, "yearly": 4000,
+              "yearly_confirmed": True, "included_credits": None}   # None: Junior hasn't set the monthly credit allowance yet
 
 
 def membership_price_line(m=None):
-    """'$497 a month, or $4,970 a year (two months free)'."""
+    """'$497 a month, or $4,000 a year (save $1,964)'. The saving is worked out, never typed, so it can't drift from the prices."""
     m = m or MEMBERSHIP
-    return f"{m['symbol']}{m['monthly']:,} a month, or {m['symbol']}{m['yearly']:,} a year (two months free)"
+    return f"{m['symbol']}{m['monthly']:,} a month, or {m['symbol']}{m['yearly']:,} a year ({membership_saving_text(m)})"
+
+
+def membership_yearly_saving(m=None):
+    m = m or MEMBERSHIP
+    return max(0, 12 * int(m["monthly"]) - int(m["yearly"]))
+
+
+def membership_saving_text(m=None):
+    m = m or MEMBERSHIP
+    return f"save {m['symbol']}{membership_yearly_saving(m):,}"
 
 
 # MASTER_FINAL PART 4 (Junior, 23 Nov 2026): the next price-book version, shipped as a DRAFT. Junior or the verifier publishes it from the

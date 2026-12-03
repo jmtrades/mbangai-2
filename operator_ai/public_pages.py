@@ -43,7 +43,7 @@ def _email():
 
 @router.get("/pricing", include_in_schema=False)
 def pricing():
-    """launch-push (3 Dec 2026): one membership at $497 a month or $4,970 a year (price_book.MEMBERSHIP), plus the free start. The old
+    """launch-push (3 Dec 2026): one membership at $497 a month or $4,000 a year (price_book.MEMBERSHIP), plus the free start. The old
     £79-£1,199 plan table is gone from the public page. Card checkout is not open until Stripe live mode is on, and the page says so."""
     from . import price_book
     b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
@@ -57,7 +57,7 @@ def pricing():
 <h2 id='membership'>{e(m['label'])}</h2>
 <div class='tw'><table><thead><tr><th>Billing</th><th>Price</th></tr></thead><tbody>
 <tr><td><b>Monthly</b></td><td id='price-monthly'>${m['monthly']:,} a month</td></tr>
-<tr><td><b>Yearly</b></td><td id='price-yearly'>${m['yearly']:,} a year (two months free)</td></tr>
+<tr><td><b>Yearly</b></td><td id='price-yearly'>${m['yearly']:,} a year ({price_book.membership_saving_text(m)})</td></tr>
 </tbody></table></div>
 <p>The full assistant: answers grounded in the coaching method, live web research, reading links, files and images you upload,
 spreadsheets, documents and slide decks, funnels and pages, and drafts that wait for your approval before anything is sent. {e(inc)}Larger
@@ -71,7 +71,7 @@ actions use credits. {_pb_sentence()}</p>
 you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.
 <span id='rollover-paid'>{e(price_book.rollover_text(True))}</span> <span id='rollover-free'>{e(price_book.rollover_text(False))}</span></p>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""
-    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free, then the MBang AI membership at $497 a month or $4,970 a year.")
+    return legal._page("Pricing", body, "pricing", "MBang AI pricing: start free, then the MBang AI membership at $497 a month or $4,000 a year.")
 
 
 @router.get("/about", include_in_schema=False)

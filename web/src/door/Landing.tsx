@@ -486,7 +486,7 @@ const FAQ: [string, string][] = [
   ["Will it touch my ad account or spend money?", "Only with your approval and inside the caps you set. Ad work runs in practice mode, which spends nothing, until you connect an account and approve a live change."],
   ["How is it different from a general AI chat app?", `A chat app answers and leaves the work to you. ${PRODUCT_BRAND} keeps your business on file, builds the finished assets, runs the follow-up once you approve it and reports what happened.`],
   ["Do you promise results?", "No. Nobody can honestly promise income or results. It helps you do the work faster and more consistently; what happens next depends on your offer, your market and what you do with it."],
-  ["What does it cost?", "Start free with 500 credits a month, one seat, no card. Every action shows its credit price before it starts. The full membership is $497 a month or $4,970 a year; the pricing page says when card payments open."],
+  ["What does it cost?", "Start free with 500 credits a month, one seat, no card. Every action shows its credit price before it starts. The full membership is $497 a month or $4,000 a year; the pricing page says when card payments open."],
   ["How do I get access?", "Enter your email and we send a single-use link to finish your account. Invite and community codes work too. Not ready? Join the waitlist."],
   ["I forgot my password.", "Ask for a reset link by email, or use the recovery code you saved when you signed up."],
 ];
@@ -623,7 +623,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <H2 id="price" className="mt-4" lead="Start free." rest="Pay only when you need more." />
-            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#55534a]">Every action shows its credit price before it starts, and nothing is used until you say go. The full membership is $497 a month or $4,970 a year; the pricing page says when card payments open.</p>
+            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#55534a]">Every action shows its credit price before it starts, and nothing is used until you say go. The full membership is $497 a month or $4,000 a year; the pricing page says when card payments open.</p>
             <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#d8d4c8] underline-offset-4 hover:decoration-[#17160f]">See pricing <Arrow /></a>
           </div>
           <div className="lx-reveal rounded-[24px] bg-[#0b0a1f] p-7 text-white sm:p-9">

@@ -66,6 +66,14 @@ def catalogue(book=None):
         for cur, amt in (a.get("prices") or {}).items():
             prices.append({"lookup_key": f"opai_addon_{x}_m_{cur}", "product": prod, "currency": cur, "unit_amount": int(round(float(amt) * 100)),
                            "interval": "month", "meta": {"opai_kind": "addon", "addon": ak}})
+    # launch-push (Junior 3 Dec 2026): the one public membership, USD, from price_book.MEMBERSHIP ($497 a month, $4,000 a year).
+    # Its own product so it never collides with the credit plans; the webhook maps it to a plan only once Junior sets its credits.
+    m = (b.get("membership") if isinstance(b.get("membership"), dict) else None) or price_book.MEMBERSHIP
+    products.append({"id": "opai_membership", "name": m["label"], "kind": "membership", "ref": "membership"})
+    for key, interval in (("monthly", "month"), ("yearly", "year")):
+        prices.append({"lookup_key": f"opai_membership_{interval[0]}_{m['currency']}", "product": "opai_membership", "currency": m["currency"],
+                       "unit_amount": int(round(float(m[key]) * 100)), "interval": interval,
+                       "meta": {"opai_kind": "membership", "plan": "membership", "interval": interval[0], "founding": "false"}})
     return products, prices
 
 
@@ -164,7 +172,7 @@ def run(apply=False, send=None, log=print, by="stripe_bootstrap"):
     log("coupon"); rep["coupon"] = ensure_coupon(st, book, log)
     plan_ids = {}
     for p in prices:
-        if p["meta"].get("opai_kind") == "plan" and p["meta"].get("founding") == "false": plan_ids.setdefault(p["product"], []).append(ids[p["lookup_key"]])
+        if p["meta"].get("opai_kind") in ("plan", "membership") and p["meta"].get("founding") == "false": plan_ids.setdefault(p["product"], []).append(ids[p["lookup_key"]])
     log("portal"); rep["portal"] = ensure_portal(st, plan_ids, log)
     rep["price_ids"] = ids
     if (book.get("plan_prices") or {}) != ids or book.get("stripe_portal_configuration") != rep["portal"]:

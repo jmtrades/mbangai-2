@@ -300,7 +300,7 @@ def test_p2_7_landing_defers_to_pricing_for_whether_paid_plans_are_open():
     import pathlib
     land = (pathlib.Path(__file__).resolve().parents[1] / "web" / "src" / "door" / "Landing.tsx").read_text(encoding="utf-8")
     assert "Paid plans and credit packs are on the pricing page" not in land and "in pounds on the pricing page" not in land
-    assert land.count("the pricing page says when card payments open") == 2   # launch-push: $497 / $4,970 membership
+    assert land.count("the pricing page says when card payments open") == 2   # launch-push: $497 / $4,000 membership
     from operator_ai import public_pages
     src = pathlib.Path(public_pages.__file__).read_text(encoding="utf-8")
     assert "Card payments open shortly" in src and "Membership is open" in src   # /pricing states which, from the live catalogue
