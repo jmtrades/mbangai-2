@@ -415,8 +415,8 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
   if (simple) return (   // t858u: the whole home screen is one question and one box, like a plain chat app
     <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-center px-4 py-10 sm:px-6" data-testid="simple-home">
       <div className="page-enter">
-        <div className="flex justify-center"><BrandMark size={40} /></div>
-        <h1 className="font-display mt-5 text-center text-[36px] leading-[1.06] tracking-[-0.02em] sm:text-[46px]">{hi}. <span className="text-muted-foreground">What can I help with?</span></h1>
+        <div className="flex justify-center"><span className="rounded-[14px] p-1.5 ring-1 ring-border"><span className="block rounded-[11px] p-1 ring-1 ring-[color-mix(in_oklab,var(--signal)_35%,transparent)]"><BrandMark size={36} /></span></span></div>
+        <h1 className="font-display mt-6 text-center text-[28px] leading-[1.12] sm:text-[36px]">{hi}. <span className="text-muted-foreground">What can I help with?</span></h1>
         <div className="mt-8">{composer}</div>
         {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
         {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
@@ -438,7 +438,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
     <div className="mx-auto flex min-h-full w-full max-w-[760px] flex-col justify-center px-4 py-10 sm:px-6">
       <div className="page-enter">
         <p className="flex items-center gap-2 text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase"><Sparkles size={13} className="text-signal" /> {brand}</p>
-        <h1 className="font-display mt-4 text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[58px]">{hi}.<br /><span className="text-muted-foreground">{ov("What are we fixing today?", "What are we building?")}</span></h1>
+        <h1 className="font-display mt-4 text-[34px] leading-[1.06] sm:text-[44px]">{hi}.<br /><span className="text-muted-foreground">{ov("What are we fixing today?", "What are we building?")}</span></h1>
         <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">{ov("Tell me the finished thing you want. I pick the tools, show you every step and hand it back right here. Then tell me what to change. Simple.", "Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.")}</p>
         <div className="mt-8">{composer}</div>
         {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
@@ -1014,7 +1014,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
   return (
     <div className="mx-auto w-full max-w-[980px] px-4 pt-8 pb-12 sm:px-6">
       <p className="text-[11.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase">Library</p>
-      <h1 className="font-display mt-2 text-[34px] leading-[1.05] tracking-[-0.02em]">Everything I've made for you</h1>
+      <h1 className="font-display mt-2 text-[28px] leading-[1.1]">Everything I've made for you</h1>
       <div className="mt-5 flex gap-2">{(["all", "site", "doc", "creative"] as const).map((k) => <button key={k} onClick={() => setF(k)} className={cn("rounded-full border px-3 py-1 text-[12.5px]", f === k ? "border-foreground bg-foreground text-background" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{k === "all" ? "All" : k === "doc" ? "Documents" : k === "site" ? "Pages" : "Ad creatives"}</button>)}</div>
       {err !== undefined ? <div className="mt-6 grid gap-3"><ErrorBox error={err} /><div><button type="button" onClick={load} className="rounded-full border border-border bg-card px-3 py-1.5 text-[13px] hover:bg-muted">Try again</button></div></div> :
         items === null ? <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-[14px] bg-muted" />)}</div> :

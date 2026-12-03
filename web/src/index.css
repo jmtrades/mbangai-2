@@ -1,105 +1,115 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
-@import "@fontsource/instrument-serif/400.css";
-@import "@fontsource/instrument-serif/400-italic.css";
 @import "tailwindcss";
 @source "./";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* MBang AI design tokens, v4 — editorial (29 Oct redesign).
- * Warm paper, ink type, one signal colour used sparingly. Serif display (Instrument Serif) over a tight grotesk (Geist).
- * Hairlines instead of boxes; space and type carry the hierarchy. No gradients, no glow, no glassmorphism.
- * Text tokens (foreground, muted-foreground, ok, warn, bad) keep >= 4.5:1 on every light surface (background, card, popover,
- * muted, primary-soft); signal keeps >= 4.5:1 on background/card/popover. tests/test_web_a11y_static.py recomputes this. */
+/* MBang AI design system, v5 "precision" (3 Dec 2026, t909u). Dark-first and precise: near-black neutral surfaces, hairline
+ * borders, one signal accent (brand orange) used for state and focus only. Geist for everything (tight display tracking), Geist
+ * Mono for labels, numbers and keys. No gradients, no glow, no glassmorphism, no serif.
+ * Tokens: colour (below), type scale (--text-*), spacing (--space-*), radius (--radius-*), motion (--ease-*, --dur-*).
+ * Text tokens (foreground, muted-foreground, ok, warn, bad) keep >= 4.5:1 on every surface (background, card, popover, muted,
+ * primary-soft); signal keeps >= 4.5:1 on background/card/popover. tests/test_web_a11y_static.py recomputes this. */
 :root {
-  --background: #f6f5f1;
-  --foreground: #17160f;
-  --card: #fbfaf7;
-  --card-foreground: #17160f;
-  --popover: #fffefb;
-  --popover-foreground: #17160f;
-  --muted: #ebe9e2;
-  --muted-foreground: #66645b;
-  --accent: #ebe9e2;
-  --border: #e2dfd5;
-  --rule: #d8d4c8;
+  --background: #fafafa;
+  --foreground: #0b0b0d;
+  --card: #ffffff;
+  --card-foreground: #0b0b0d;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b0d;
+  --muted: #f0f0f2;
+  --muted-foreground: #5d5f66;
+  --accent: #f0f0f2;
+  --border: #e4e4e8;
+  --rule: #d9d9de;
   --ring: #e4521b;
-  --primary: #17160f;
-  --primary-foreground: #fbfaf7;
-  --primary-soft: #f1ece2;
+  --primary: #0b0b0d;
+  --primary-foreground: #fafafa;
+  --primary-soft: #f3f3f5;
   --signal: #c4410e;
-  --signal-soft: #fbe7dd;
-  --ink: #17160f;
-  --ink-foreground: #fbfaf7;
-  --ok: #1a7049;
-  --warn: #985300;
-  --bad: #c42f1c;
-  --sidebar: #12110d;
-  --sidebar-foreground: #f1efe8;
-  --sidebar-muted: #8f8c81;
-  --sidebar-hover: #1f1d17;
-  --sidebar-border: #26241d;
+  --signal-soft: #fdebe3;
+  --ink: #0b0b0d;
+  --ink-foreground: #fafafa;
+  --ok: #157347;
+  --warn: #8f4f00;
+  --bad: #c22f1c;
+  --sidebar: #f4f4f6;
+  --sidebar-foreground: #0b0b0d;
+  --sidebar-muted: #5d5f66;
+  --sidebar-hover: #e9e9ec;
+  --sidebar-border: #e4e4e8;
   --chart-1: #c4410e;
-  --chart-2: #17160f;
-  --chart-3: #a8a496;
-  --chart-4: #c98a2b;
-  --chart-5: #1a7049;
+  --chart-2: #0b0b0d;
+  --chart-3: #a1a3aa;
+  --chart-4: #b97a16;
+  --chart-5: #157347;
   --color-fg: var(--foreground);
   --color-muted: var(--muted-foreground);
   --color-border: var(--border);
   --color-surface: var(--card);
-  --color-bg-secondary: #eeece5;
+  --color-bg-secondary: #f0f0f2;
   --color-accent: var(--primary);
   --color-accent-fg: var(--primary-foreground);
   --color-focus: var(--ring);
   --color-success: var(--ok);
-  --shadow-sm: 0 1px 0 rgba(23, 22, 15, 0.04);
-  --shadow-card: none;
-  --shadow-pop: 0 30px 80px rgba(23, 22, 15, 0.22), 0 0 0 1px rgba(23, 22, 15, 0.06);
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --space-page: 3rem;
-  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --hairline-hi: rgba(255, 255, 255, 0.9);
+  --grid-line: rgba(11, 11, 13, 0.05);
+  --shadow-sm: 0 1px 2px rgba(11, 11, 13, 0.05);
+  --shadow-card: 0 1px 2px rgba(11, 11, 13, 0.04);
+  --shadow-pop: 0 24px 64px -12px rgba(11, 11, 13, 0.22), 0 0 0 1px rgba(11, 11, 13, 0.06);
+  /* type scale */
+  --text-2xs: 11px; --text-xs: 12px; --text-sm: 13px; --text-base: 14px; --text-md: 15px; --text-lg: 17px;
+  --text-xl: 20px; --text-2xl: 24px; --text-3xl: 30px; --text-4xl: 38px; --text-5xl: 52px;
+  /* spacing (4px grid) */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+  --space-page: 2.5rem;
+  /* radius */
+  --radius-xs: 4px; --radius-sm: 6px; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 16px;
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 420ms;
   color-scheme: light;
 }
 .dark {
-  --background: #0f0e0b;
-  --foreground: #f1efe8;
-  --card: #16150f;
-  --card-foreground: #f1efe8;
-  --popover: #1c1a14;
-  --popover-foreground: #f1efe8;
-  --muted: #23211a;
-  --muted-foreground: #9a978b;
-  --accent: #23211a;
-  --border: #2a2820;
-  --rule: #34312a;
-  --ring: #ff6a2e;
-  --primary: #f1efe8;
-  --primary-foreground: #12110d;
-  --primary-soft: #26231b;
-  --signal: #ff6a2e;
-  --signal-soft: #3a1d10;
-  --ink: #f1efe8;
-  --ink-foreground: #12110d;
-  --ok: #4cc38a;
-  --warn: #e9b44c;
-  --bad: #ff6b57;
-  --sidebar: #0a0907;
-  --sidebar-foreground: #f1efe8;
-  --sidebar-muted: #8a877c;
-  --sidebar-hover: #1a1813;
-  --sidebar-border: #1f1d17;
-  --chart-1: #ff6a2e;
-  --chart-2: #f1efe8;
-  --chart-3: #6f6c62;
-  --chart-4: #e9b44c;
-  --chart-5: #4cc38a;
-  --color-bg-secondary: #1d1b15;
+  --background: #09090b;
+  --foreground: #ededef;
+  --card: #111113;
+  --card-foreground: #ededef;
+  --popover: #151517;
+  --popover-foreground: #ededef;
+  --muted: #19191c;
+  --muted-foreground: #8f9198;
+  --accent: #19191c;
+  --border: #222226;
+  --rule: #2a2a2f;
+  --ring: #ff6b2c;
+  --primary: #ededef;
+  --primary-foreground: #09090b;
+  --primary-soft: #18181b;
+  --signal: #ff6b2c;
+  --signal-soft: #2a150c;
+  --ink: #ededef;
+  --ink-foreground: #09090b;
+  --ok: #3ecf8e;
+  --warn: #f2b14c;
+  --bad: #ff6b5b;
+  --sidebar: #0c0c0e;
+  --sidebar-foreground: #ededef;
+  --sidebar-muted: #8f9198;
+  --sidebar-hover: #17171a;
+  --sidebar-border: #1d1d21;
+  --chart-1: #ff6b2c;
+  --chart-2: #ededef;
+  --chart-3: #5b5d64;
+  --chart-4: #f2b14c;
+  --chart-5: #3ecf8e;
+  --color-bg-secondary: #141416;
+  --hairline-hi: rgba(255, 255, 255, 0.045);
+  --grid-line: rgba(255, 255, 255, 0.035);
   --shadow-sm: none;
   --shadow-card: none;
-  --shadow-pop: 0 30px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-pop: 0 24px 72px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
   color-scheme: dark;
 }
 
@@ -129,16 +139,16 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
   --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --font-display: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 html, body { background: var(--background); color: var(--foreground); }
 body {
   font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.5;
-  letter-spacing: -0.006em;
+  font-size: 14.5px;
+  line-height: 1.55;
+  letter-spacing: -0.008em;
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -146,18 +156,32 @@ body {
 }
 .tabular-nums, [class*="tabular-nums"] { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-::selection { background: color-mix(in oklab, var(--signal) 26%, transparent); }
-/* The display face has one weight: never faux-bold it. */
-.font-display { font-family: var(--font-display); font-weight: 400 !important; letter-spacing: -0.012em; font-feature-settings: "lnum"; }
-.font-display.tabular-nums, .font-display [class*="tabular-nums"] { letter-spacing: -0.01em; }
+::selection { background: color-mix(in oklab, var(--signal) 30%, transparent); }
+input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--signal); }
+/* Display type: Geist, semibold, tight. (Was a serif; the class name stays so every screen picks it up.) */
+.font-display { font-family: var(--font-display); font-weight: 600 !important; letter-spacing: -0.035em; font-feature-settings: "ss01", "tnum" 0; }
+.font-display.tabular-nums, .font-display [class*="tabular-nums"] { letter-spacing: -0.03em; }
+.font-display .italic, .font-display.italic, .font-display i, .font-display em { font-style: normal; }
+.font-mono, code, kbd, samp { font-family: var(--font-mono); font-feature-settings: "zero" 0; }
+kbd { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 0.35em; border-radius: var(--radius-xs); border: 1px solid var(--border); background: var(--muted); font-size: 0.78em; color: var(--muted-foreground); }
+
+/* Panels: a hairline panel with a 1px top highlight (no blur, no glow). */
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: inset 0 1px 0 var(--hairline-hi), var(--shadow-card); }
+/* Fine engineering grid (an SVG, not a gradient), for heroes and empty canvases. */
+.tech-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M48 0H0v48' fill='none' stroke='%23808080' stroke-opacity='.12'/%3E%3C/svg%3E"); background-size: 48px 48px; }
+.dark .tech-grid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M48 0H0v48' fill='none' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E"); }
+/* Status dot with a slow pulse ring, for live / running states. */
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(2.6); opacity: 0; } }
+.live-dot { position: relative; display: inline-block; width: 6px; height: 6px; border-radius: 999px; background: var(--ok); }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: pulse-ring 1.8s var(--ease-out) infinite; }
 
 * { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--foreground) 18%, transparent) transparent; }
-.dark picture img, .dark video { filter: brightness(0.82) saturate(0.92); }
+.dark picture img, .dark video { filter: brightness(0.9) saturate(0.95); }
 
 /* Motion: one quiet rise on page change and on sections; off for reduced motion. */
-@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.page-enter { animation: rise 0.48s var(--ease-out) both; }
-.page-enter > * { animation: rise 0.56s var(--ease-out) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: rise 0.36s var(--ease-out) both; }
+.page-enter > * { animation: rise 0.42s var(--ease-out) both; }
 .page-enter > *:nth-child(2) { animation-delay: 40ms; }
 .page-enter > *:nth-child(3) { animation-delay: 80ms; }
 .page-enter > *:nth-child(4) { animation-delay: 120ms; }
@@ -167,14 +191,15 @@ body {
 }
 
 /* Editorial tables everywhere: no zebra, hairline rows, small caps headers. */
-main table thead th { font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+main table thead th { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+main table tbody tr { border-color: var(--border); }
 main table tbody tr { transition: background-color 120ms; }
 main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
 
 /* Page rhythm helpers used across rebuilt screens */
 .apple-page-pad { padding-block: 0.25rem; }
 .apple-section-gap { display: grid; gap: 2rem; }
-.eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted-foreground); }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
 .ask-input:focus-visible { outline: none; } /* the Ask bar frame shows focus via focus-within */
 
 /* C10 (mobile overflow): a wide table never widens the page. Every table sits in an overflow-x-auto wrapper (TableScroll or a div);
@@ -182,6 +207,9 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
 @media (max-width: 640px) {
   table:not(.sr-only table) { display: block; max-width: 100%; overflow-x: auto; }
   main, footer, td, th, p, li { overflow-wrap: anywhere; }
+  /* v5: table cells keep a readable minimum width and the table scrolls sideways, so headers never stack one letter per line */
+  main table th { white-space: nowrap; overflow-wrap: normal; }
+  main table td { min-width: 7.5rem; overflow-wrap: break-word; }
   /* G35: the floating "I'm stuck" button never sits on top of the last form field or button: the page scrolls clear of it */
   body:has([data-stuck-button]) main { padding-bottom: 4.5rem; }
   input, select, textarea { min-width: 0; max-width: 100%; }

@@ -71,7 +71,7 @@ const cx = (...a: (string | false | undefined | null)[]) => a.filter(Boolean).jo
 function Btn({ kind = "primary", className, ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: "primary" | "ghost" | "link" }) {
   return <button {...p} className={cx(
     "inline-flex h-11 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-60",
-    kind === "primary" && "bg-[var(--ink)] text-[var(--ink-foreground)] hover:bg-[#2b2a22]",
+    kind === "primary" && "bg-[var(--ink)] text-[var(--ink-foreground)] hover:bg-[#d4d4d8]",
     kind === "ghost" && "bg-transparent text-[var(--foreground)] ring-1 ring-[var(--rule)] hover:bg-[var(--muted)]",
     kind === "link" && "h-auto rounded-sm px-0 text-[14px] text-[var(--foreground)] underline decoration-[var(--rule)] underline-offset-4 hover:decoration-[var(--foreground)]",
     className)} />;
@@ -115,7 +115,7 @@ function StepBar({ n }: { n: 1 | 2 | 3 }) {
     <div className="mb-5 grid gap-2" data-testid="signup-steps">
       <p className="text-[13px] font-medium text-[var(--muted-foreground)]">Step {n} of 3 · {SIGNUP_STEPS[n - 1]}</p>
       <ol className="grid grid-cols-3 gap-1.5" aria-label={`Step ${n} of 3`}>
-        {SIGNUP_STEPS.map((t, i) => <li key={t} className={cx("h-1.5 rounded-full", i < n ? "bg-[#5b4dff]" : "bg-[var(--muted)]")}><span className="sr-only">{t}{i + 1 === n ? " (current step)" : i + 1 < n ? " (done)" : ""}</span></li>)}
+        {SIGNUP_STEPS.map((t, i) => <li key={t} className={cx("h-1.5 rounded-full", i < n ? "bg-signal" : "bg-[var(--muted)]")}><span className="sr-only">{t}{i + 1 === n ? " (current step)" : i + 1 < n ? " (done)" : ""}</span></li>)}
       </ol>
       <div className="grid grid-cols-3 gap-1.5 text-[12px] leading-snug" aria-hidden="true" data-testid="signup-step-names">
         {SIGNUP_STEPS.map((t, i) => <span key={t} className={i + 1 === n ? "font-semibold text-[var(--foreground)]" : "text-[var(--muted-foreground)]"}>{t}</span>)}
@@ -141,7 +141,7 @@ function Mark({ brand, onDark }: { brand: string; onDark?: boolean }) {
   return (
     <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className={cx("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm text-[15px] font-semibold tracking-[-0.015em] min-[380px]:gap-2.5 min-[380px]:text-[16.5px]", onDark && "text-white")} aria-label={`${brand} home`}>
       <BrandMark size={30} className={onDark ? "ring-1 ring-white/25" : "ring-1 ring-black/10"} />
-      <span>{brand.replace(/ AI$/, "")}<span className={onDark ? "text-[#a59bff]" : "text-[#5b4dff]"}> AI</span></span>
+      <span>{brand.replace(/ AI$/, "")}<span className={"text-signal"}> AI</span></span>
     </a>
   );
 }
@@ -165,7 +165,7 @@ export function Door() {
 
   return (
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)] antialiased">
-      <div className={view === "home" ? "sticky top-0 z-40 border-b border-white/[0.08] bg-[#0b0a1f]/90 text-white backdrop-blur-md" : undefined}>
+      <div className={view === "home" ? "sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090b]/90 text-white backdrop-blur-md" : undefined}>
       <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:h-[72px] sm:px-8">
         <Mark brand={brand} onDark={view === "home"} />
         <nav aria-label="Account" className="flex items-center gap-1.5 whitespace-nowrap min-[380px]:gap-2 sm:gap-3">
@@ -175,11 +175,11 @@ export function Door() {
           <a href="/pricing" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
           <a href="/contact" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
           {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap px-2.5 sm:h-10 text-[12px] min-[380px]:px-2.5 min-[380px]:text-[13px] sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/10")} onClick={() => go("signin")}>Sign in</Btn>}
-          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "!bg-[#ff6a2e] font-semibold !text-[#160b05] hover:!bg-[#ff8a52]")} onClick={() => go("signup")}>Start free</Btn></span>}
+          {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "!bg-[#ff6b2c] font-semibold !text-[#160b05] hover:!bg-[#ff8a52]")} onClick={() => go("signup")}>Start free</Btn></span>}
         </nav>
       </header>
       </div>
-      <main id="main">
+      <main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
           <AuthShell view={view} brand={brand}>
             {view === "signin" && <SignIn />}
@@ -227,8 +227,8 @@ function Footer({ brand, dark }: { brand: string; dark?: boolean }) {
   React.useEffect(() => { fetch("/api/legal/business", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then(setBiz).catch(() => null); }, []);
   const line = businessLine(biz);
   return (
-    <footer className={dark ? "border-t border-white/[0.08] bg-[#0b0a1f] [&_a:hover]:!text-white" : "border-t border-[var(--rule)]"}>
-      <div className={cx("mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8", dark ? "text-[#a8a6c4]" : "text-[var(--muted-foreground)]")}>
+    <footer className={dark ? "border-t border-white/[0.08] bg-[#09090b] [&_a:hover]:!text-white" : "border-t border-[var(--rule)]"}>
+      <div className={cx("mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8", dark ? "text-[#9a9ca3]" : "text-[var(--muted-foreground)]")}>
         <div className="min-w-0 break-words"><p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
           {line && <p data-testid="business-details" className="mt-1">{line}</p>}</div>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1 [&>a]:inline-flex [&>a]:min-h-[28px] [&>a]:items-center">
@@ -272,7 +272,7 @@ function AuthShell({ view, children }: { view: View; brand: string; children: Re
   return (
     <section className="mx-auto max-w-[440px] px-5 pb-16 pt-8 sm:pt-14">
       <h1 className="font-display text-[38px] leading-tight tracking-[-0.01em]">{t}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-[#4a483f]">{mailOff ? (view === "signup" ? "You get your own private workspace; no card needed, nothing is charged." : "Choose a new password for your account.") : s}</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "You get your own private workspace; no card needed, nothing is charged." : "Choose a new password for your account.") : s}</p>
       {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#e4521b]/40 bg-[#e4521b]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
       <div className="mt-7">{children}</div>
     </section>

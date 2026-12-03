@@ -16,7 +16,7 @@ export function EmptyCanvas({ eyebrow, title, hint, steps, actions = [], prompts
       <div className="grid items-stretch gap-6 overflow-hidden rounded-[16px] bg-card p-6 ring-1 ring-border lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:p-8">
         <div className="flex flex-col justify-center">
           {eyebrow && <p className="text-[11.5px] font-medium tracking-[0.08em] text-muted-foreground uppercase">{eyebrow}</p>}
-          <h2 className="mt-2 font-display text-[30px] leading-[1.1] tracking-[-0.01em] text-balance">{title}</h2>
+          <h2 className="mt-2 font-display text-[24px] leading-[1.15] text-balance">{title}</h2>
           <p className="mt-3 max-w-[52ch] text-[14px] leading-relaxed text-muted-foreground">{hint}</p>
           {actions.length > 0 && (
             <div className="mt-5 flex flex-wrap gap-2">

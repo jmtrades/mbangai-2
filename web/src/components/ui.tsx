@@ -1,4 +1,5 @@
-/* MBang AI primitives (v4 editorial, 29 Oct). Shared by every screen: hairline sections, serif display, quiet controls. */
+/* MBang AI primitives (v5 precision, 3 Dec 2026). Shared by every screen: hairline panels, tight Geist display, mono labels, quiet
+   precise controls (8px radius), one signal accent. Tokens live in index.css. */
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +12,7 @@ export function Card({ className, children, ...rest }: React.HTMLAttributes<HTML
   return (
     <section
       className={cn(
-        "min-w-0 border-t border-rule pt-6 pb-2 text-card-foreground",
+        "panel min-w-0 px-5 pt-5 pb-3 text-card-foreground sm:px-6 sm:pt-6",
         className,
       )}
       {...rest}
@@ -33,8 +34,8 @@ export function CardHeader({
   return (
     <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
       <div className="grid min-w-[12rem] flex-1 gap-1.5">
-        <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-foreground">{title}</h2>
-        {subtitle && <p className="max-w-[62ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{subtitle}</p>}
+        <h2 className="text-[15px] font-semibold tracking-[-0.018em] text-foreground">{title}</h2>
+        {subtitle && <p className="max-w-[62ch] text-[13px] leading-[1.5] text-muted-foreground text-pretty">{subtitle}</p>}
       </div>
       {actions && <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </header>
@@ -53,14 +54,14 @@ export function PageHeader({
   eyebrow?: React.ReactNode;
 }) {
   return (
-    <div className="mb-12 flex flex-wrap items-end justify-between gap-6">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-border pb-6">
       <div className="min-w-0 max-w-[54rem]">
-        {eyebrow && <p className="eyebrow mb-4 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />{eyebrow}</p>}
-        <h1 className="font-display text-[44px] leading-[1.02] text-balance sm:text-[56px]">
+        {eyebrow && <p className="eyebrow mb-3 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-[2px] bg-signal" />{eyebrow}</p>}
+        <h1 className="font-display text-[28px] leading-[1.1] text-balance sm:text-[34px]">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-4 max-w-[58ch] text-[16px] leading-[1.55] text-muted-foreground text-pretty">{subtitle}</p>
+          <p className="mt-2.5 max-w-[62ch] text-[14.5px] leading-[1.55] text-muted-foreground text-pretty">{subtitle}</p>
         )}
       </div>
       {actions && <div className="flex max-w-full flex-wrap items-center gap-2 pb-1">{actions}</div>}
@@ -81,13 +82,13 @@ import { NEUTRAL_BRAND, OWNER_BRAND } from "@/lib/brand";
 import { OutOfCredits, outOfCreditsBody } from "@/components/out-of-credits";
 export { NEUTRAL_BRAND, OWNER_BRAND };
 export const useBrand = () => (React.useContext(NeutralContext) ? NEUTRAL_BRAND : OWNER_BRAND);
-/** Brand mark: a signal tile with the product initial in the display italic. Neutral workspaces get the neutral initial. */
+/** Brand mark: a signal tile with the product initial, set tight in Geist. Neutral workspaces get the neutral initial. */
 export function BrandMark({ size = 28, letter, className }: { size?: number; letter?: string; className?: string }) {
   const l = letter ?? "M";   // the product mark for MBang AI, the same in every workspace (lib/brand.ts)
   return (
-    <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-[30%] bg-signal font-display text-white select-none", className)}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.56), lineHeight: 1 }}>
-      <span className="translate-y-[3%] italic">{l}</span>
+    <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-[26%] bg-signal font-sans font-bold tracking-[-0.06em] text-[#0b0b0d] select-none shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]", className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.5), lineHeight: 1 }}>
+      <span>{l}</span>
     </span>
   );
 }
@@ -108,7 +109,7 @@ export function Demo({
     <span
       title={title ?? "Fictional demo data, not real results"}
       className={cn(
-        "inline-flex h-5 items-center rounded-full bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] px-2 text-[10px] font-semibold tracking-[0.08em] text-warn uppercase",
+        "inline-flex h-5 items-center rounded-[4px] bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] px-1.5 font-mono text-[10px] font-medium tracking-[0.06em] text-warn uppercase ring-1 ring-inset ring-[color-mix(in_oklab,var(--warn)_28%,transparent)]",
         className,
       )}
     >
@@ -125,7 +126,7 @@ export function LiveBadge({ className }: { className?: string }) {
     <span
       title="Real data, owner only"
       className={cn(
-        "inline-flex h-5 items-center rounded-full bg-[color-mix(in_oklab,var(--bad)_12%,transparent)] px-2 text-[10px] font-semibold tracking-[0.08em] text-bad",
+        "inline-flex h-5 items-center rounded-[4px] bg-[color-mix(in_oklab,var(--bad)_12%,transparent)] px-1.5 font-mono text-[10px] font-medium tracking-[0.06em] text-bad",
         className,
       )}
     >
@@ -152,7 +153,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1 rounded-full px-2 text-[11.5px] font-medium whitespace-nowrap",
+        "inline-flex h-[22px] items-center gap-1 rounded-[6px] px-2 text-[11.5px] font-medium whitespace-nowrap",
         t,
         className,
       )}
@@ -173,8 +174,8 @@ export function Button({
 }) {
   const v = {
     default:
-      "bg-transparent text-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] hover:ring-[color-mix(in_oklab,var(--foreground)_28%,transparent)]",
-    primary: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklab,var(--primary)_86%,var(--signal))] active:translate-y-px",
+      "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] text-foreground ring-1 ring-inset ring-[color-mix(in_oklab,var(--foreground)_13%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)] hover:ring-[color-mix(in_oklab,var(--foreground)_22%,transparent)]",
+    primary: "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[color-mix(in_oklab,var(--primary)_88%,var(--background))] active:translate-y-px",
     ghost: "text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]",
     danger:
       "bg-transparent text-bad ring-1 ring-[color-mix(in_oklab,var(--bad)_30%,transparent)] hover:bg-[color-mix(in_oklab,var(--bad)_8%,transparent)]",
@@ -182,8 +183,8 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-full font-medium tracking-[-0.005em] transition-[background-color,box-shadow,color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
-        size === "sm" ? "h-8 px-3.5 text-[13px]" : "h-10 px-5 text-[14px]",
+        "inline-flex items-center justify-center gap-1.5 rounded-[8px] font-medium tracking-[-0.01em] transition-[background-color,box-shadow,color,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40",
+        size === "sm" ? "h-8 px-3 text-[13px]" : "h-9 px-4 text-[13.5px]",
         v,
         className,
       )}
@@ -194,7 +195,7 @@ export function Button({
 
 export function Empty({ title, hint, art, action }: { title: string; hint?: string; art?: boolean; action?: React.ReactNode }) {
   return (
-    <div className="grid place-items-center px-6 py-14 text-center">
+    <div className="tech-grid grid place-items-center rounded-[12px] border border-dashed border-border px-6 py-14 text-center">
       {art && (
         <picture className="mb-5 block h-14 w-14 overflow-hidden rounded-full opacity-90">
           <source srcSet={`${import.meta.env.BASE_URL}media/empty-stone.avif`} type="image/avif" />
@@ -210,7 +211,7 @@ export function Empty({ title, hint, art, action }: { title: string; hint?: stri
           />
         </picture>
       )}
-      <p className="font-display text-[24px] leading-[1.15]">{title}</p>
+      <p className="text-[16px] font-semibold tracking-[-0.02em] leading-[1.3]">{title}</p>
       {hint && <p className="mt-2 max-w-[40ch] text-[13.5px] leading-[1.5] text-muted-foreground text-pretty">{hint}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
@@ -223,7 +224,7 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
   return (
     <div
       role="alert"
-      className="border-l-2 border-bad bg-[color-mix(in_oklab,var(--bad)_6%,transparent)] px-4 py-3 text-[14px] text-bad"
+      className="rounded-[8px] border border-[color-mix(in_oklab,var(--bad)_30%,transparent)] bg-[color-mix(in_oklab,var(--bad)_7%,transparent)] px-4 py-3 text-[13.5px] text-bad"
     >
       <p>{error instanceof Error ? error.message : String(error)}</p>
       {onRetry && <button type="button" onClick={onRetry} className="mt-2 text-[13px] font-medium underline decoration-current/40 underline-offset-2 hover:decoration-current">Try again</button>}
@@ -232,7 +233,7 @@ export function ErrorBox({ error, onRetry }: { error: unknown; onRetry?: () => v
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]", className)} />;
+  return <div aria-hidden className={cn("animate-pulse rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] ring-1 ring-inset ring-[color-mix(in_oklab,var(--foreground)_4%,transparent)]", className)} />;
 }
 
 /** G33: while a page's data loads, its title paints at once with a labelled skeleton under it (never a blank or a bare grey box). */
@@ -240,7 +241,7 @@ export function PageLoading({ title, eyebrow, rows = 2 }: { title: string; eyebr
   return (
     <div className="grid gap-6" aria-busy="true">
       <PageHeader eyebrow={eyebrow} title={title} />
-      <p role="status" className="text-[14px] text-muted-foreground">Loading your dashboard…</p>
+      <p role="status" className="flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.06em] text-muted-foreground"><span aria-hidden className="live-dot" />Loading your dashboard…</p>
       {Array.from({ length: rows }, (_, i) => <Skeleton key={i} className={i ? "h-28" : "h-44"} />)}
     </div>
   );
@@ -251,7 +252,7 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
     <div className="grid gap-1">
       <span
         className={cn(
-          "font-display text-[40px] leading-[0.95] tabular-nums",
+          "font-display text-[30px] leading-[1] tabular-nums",
           tone === "bad" && "text-bad",
           tone === "warn" && "text-warn",
           tone === "ok" && "text-ok",
@@ -259,7 +260,7 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
       >
         {value}
       </span>
-      <span className="text-[12.5px] text-muted-foreground">{label}</span>
+      <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground">{label}</span>
     </div>
   );
 }

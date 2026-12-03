@@ -1,4 +1,4 @@
-/* App shell (v4 editorial, 29 Oct): ink sidebar with a signal marker, airy top bar, ⌘K finder kept. */
+/* App shell (v5 precision, 3 Dec 2026): hairline sidebar with a signal marker, compact top bar with mono breadcrumbs, ⌘K finder kept. */
 import * as React from "react";
 import { MessageSquareText, Plug,
   Activity, Building2, CalendarCheck, Clapperboard, Command, Contact, FileCheck2, FlaskConical, Gauge, GraduationCap,
@@ -24,15 +24,15 @@ type Theme = "system" | "light" | "dark";
 export function applyTheme(t: Theme) {
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f0e0b" : "#f6f5f1");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#09090b" : "#fafafa");
 }
 export function useTheme() {
   const [t, set] = React.useState<Theme>(() => {
-    try { return (localStorage.getItem("theme") as Theme) || "system"; } catch { return "system"; }
+    try { return (localStorage.getItem("mb-theme") as Theme) || "dark"; } catch { return "dark"; }   // v5: dark by default
   });
   React.useEffect(() => {
     applyTheme(t);
-    try { localStorage.setItem("theme", t); } catch { /* private mode */ }
+    try { localStorage.setItem("mb-theme", t); } catch { /* private mode */ }
     if (t !== "system") return;
     const q = matchMedia("(prefers-color-scheme: dark)");
     const on = () => applyTheme("system");
@@ -96,14 +96,14 @@ export function Sidebar({
   const [menu, setMenu] = React.useState(false);
   React.useEffect(() => { setMenu(false); }, [cur]);
   return (
-    <aside className="dark-surface relative z-10 min-w-0 bg-sidebar text-sidebar-foreground lg:overflow-hidden">
+    <aside className="dark-surface relative z-10 min-w-0 border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:overflow-hidden">
       <div className="lg:sticky lg:top-0 lg:flex lg:h-screen lg:min-w-0 lg:flex-col">
         <div className="flex items-center justify-between gap-3 px-5 pt-6 pb-5">
           <div className="min-w-0">{brand}</div>
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
             {mobile}
             <button type="button" onClick={() => setMenu((v) => !v)} aria-expanded={menu} aria-controls="app-screens" data-testid="nav-menu"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 px-3 text-[13px] text-sidebar-foreground hover:bg-[var(--sidebar-hover)] focus-visible:ring-2 focus-visible:ring-ring">
+              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-sidebar-border px-3 text-[13px] text-sidebar-foreground hover:bg-[var(--sidebar-hover)] focus-visible:ring-2 focus-visible:ring-ring">
               {menu ? <X size={15} aria-hidden /> : <Menu size={15} aria-hidden />}{menu ? "Close" : "Menu"}
             </button>
           </div>
@@ -115,7 +115,7 @@ export function Sidebar({
             return (
               <React.Fragment key={s.key}>
                 {(i === 0 || items[i - 1].group !== s.group) && (
-                  <p className="hidden px-3 pt-6 pb-2 text-[10.5px] font-medium tracking-[0.14em] text-sidebar-muted uppercase first:pt-1 lg:block">
+                  <p className="hidden px-3 pt-5 pb-1.5 font-mono text-[10px] font-medium tracking-[0.08em] text-sidebar-muted uppercase first:pt-1 lg:block">
                     {s.group}
                   </p>
                 )}
@@ -221,9 +221,9 @@ export function MobileUser({ demo, onLogout }: { demo: boolean; onLogout: () => 
 
 export function TopBar({ group, label, onFind, ask, extra }: { group?: string; label?: string; onFind: () => void; ask?: boolean; extra?: React.ReactNode }) {
   return (
-    <div className="sticky top-0 z-20 border-b border-transparent bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-3 px-6 lg:px-14">
-        <p className={cn("min-w-0 truncate text-[12.5px] text-muted-foreground", ask && "hidden xl:block xl:max-w-[260px]")}>
+    <div className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
+      <div className="mx-auto flex h-12 w-full max-w-[1200px] items-center justify-between gap-3 px-6 lg:px-14">
+        <p className={cn("min-w-0 truncate font-mono text-[11.5px] tracking-[0.02em] text-muted-foreground", ask && "hidden xl:block xl:max-w-[260px]")}>
           {group && (
             <>
               <span>{group}</span>
@@ -242,11 +242,11 @@ export function TopBar({ group, label, onFind, ask, extra }: { group?: string; l
           onClick={onFind}
           aria-label="Find a screen"
           title="Find a screen"
-          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground ring-1 ring-[color-mix(in_oklab,var(--foreground)_12%,transparent)] transition-colors hover:text-foreground hover:ring-[color-mix(in_oklab,var(--foreground)_24%,transparent)]"
+          className="inline-flex h-8 shrink-0 items-center gap-2 rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] px-2.5 text-[12.5px] text-muted-foreground ring-1 ring-inset ring-[color-mix(in_oklab,var(--foreground)_11%,transparent)] transition-colors hover:text-foreground hover:ring-[color-mix(in_oklab,var(--foreground)_22%,transparent)]"
         >
           <Search size={13} aria-hidden />
           <span className="hidden xl:inline">Find a screen</span>
-          <kbd className="hidden items-center gap-0.5 rounded-[5px] bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)] px-1.5 font-sans text-[11px] sm:inline-flex">
+          <kbd className="hidden items-center gap-0.5 rounded-[4px] border border-border bg-muted px-1.5 font-mono text-[10.5px] sm:inline-flex">
             <Command size={10} aria-hidden />K
           </kbd>
         </button>
@@ -290,7 +290,7 @@ export function Finder({
   };
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-start bg-[rgba(18,17,13,0.45)] px-4 pt-[14vh] backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 grid place-items-start bg-[rgba(0,0,0,0.55)] px-4 pt-[14vh]"
       onMouseDown={onClose}
     >
       <div
@@ -299,7 +299,7 @@ export function Finder({
         aria-modal
         aria-label="Find a screen"
         tabIndex={-1}
-        className="page-enter mx-auto w-full max-w-[560px] overflow-hidden rounded-[14px] bg-popover shadow-[var(--shadow-pop)]"
+        className="page-enter mx-auto w-full max-w-[560px] overflow-hidden rounded-[12px] border border-border bg-popover shadow-[var(--shadow-pop)]"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-border px-4 focus-within:border-ring">

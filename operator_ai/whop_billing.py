@@ -253,7 +253,7 @@ def _base():
 def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
     """Our page with Whop's Checkout element mounted on it. Shown to buyers only when fulfilment is ready (webhook secret set);
     ?preview=1 renders the element anyway so the owner can check it before then (a payment there would still be recorded by Whop)."""
-    from . import price_book, tenancy
+    from . import price_book, tenancy, public_style
     e = html.escape; m = price_book.MEMBERSHIP; p = plans()
     interval = "yearly" if plan == "yearly" else "monthly"
     plan_id = p[interval]
@@ -264,10 +264,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
     can = bool(plan_id) and (fulfilment_ready() or preview == "1")
     head = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<meta name='robots' content='noindex'><title>Join MBang AI ({e(interval)})</title>"
-            "<style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f7f6f2;color:#1f1e1a}"
-            "main{max-width:560px;margin:0 auto;padding:32px 18px}h1{font-size:24px;margin:0 0 6px}.muted{color:#6b6a62;font-size:14px}"
-            ".card{background:#fff;border:1px solid #e6e3d9;border-radius:14px;padding:18px;margin-top:18px}a{color:#1f1e1a}"
-            "#checkout{min-height:420px}</style>")
+            "<meta name='theme-color' content='#09090b'><style>" + public_style.CHECKOUT_CSS + "</style>")   # v5 design system
     intro = (f"<main><p class='muted'><a href='/'>MBang AI</a> · <a href='/pricing'>Pricing</a></p><h1>MBang AI membership</h1>"
              f"<p id='price'><b>{e(price)}</b>{(' · ' + e(credits_line)) if credits_line else ''}.</p>"
              "<p class='muted'>Secure checkout by Whop. Use the same email as your MBang AI account so your membership lands in the right "
@@ -298,6 +295,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
 @router.get("/checkout/whop/return", include_in_schema=False)
 def checkout_return(status: str = "", plan: str = "monthly", ws: str = ""):
     """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page."""
+    from . import public_style as _ps
     ok = status == "succeeded"
     msg = ("<h1>Thanks, you're in</h1><p>Your payment went through. Your MBang AI membership and 50,000 credits a month are added to "
            "your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (
@@ -305,7 +303,6 @@ def checkout_return(status: str = "", plan: str = "monthly", ws: str = ""):
           "'>Try again</a>.</p>" if status in ("failed", "canceled") else
           "<h1>Confirming your payment</h1><p>This usually takes a few seconds. Your membership appears under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>body{font-family:system-ui,sans-serif;max-width:560px;"
-            "margin:0 auto;padding:32px 18px;color:#1f1e1a}</style></head><body>" + msg + "</body></html>")
+            "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
                                        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})

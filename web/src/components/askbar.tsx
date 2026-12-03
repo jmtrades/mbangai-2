@@ -52,7 +52,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
   const go = () => { if (v.trim()) askAI(v.trim() + HOW[how]); };
   return (
     <section aria-label={`Ask ${brand}`} className="relative">
-      {title && <h1 className="font-display text-[40px] leading-[1.02] text-balance sm:text-[52px]">{title}</h1>}
+      {title && <h1 className="font-display text-[30px] leading-[1.08] text-balance sm:text-[38px]">{title}</h1>}
       {subtitle && <p className="mt-3 max-w-[60ch] text-[15.5px] leading-[1.55] text-muted-foreground text-pretty">{subtitle}</p>}
       <div className={cn("mt-7 rounded-[18px] bg-card p-2 shadow-[0_1px_0_rgba(0,0,0,0.03),0_12px_40px_-18px_rgba(30,20,10,0.25)] ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)] transition-shadow focus-within:ring-[color-mix(in_oklab,var(--signal)_60%,transparent)]")}>
         <textarea ref={ta} value={v} onChange={(e) => setV(e.target.value)} rows={2} aria-label={`Tell ${brand} what to do`}
@@ -124,7 +124,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-rule pb-6">
         <div className="min-w-0 max-w-[60ch]">
           <p className="eyebrow flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />{d.stage || d.skill_title}</p>
-          <h2 className="mt-3 font-display text-[32px] leading-[1.06] text-balance sm:text-[38px]">{scrub(doc.title || d.title)}</h2>
+          <h2 className="mt-3 font-display text-[26px] leading-[1.1] text-balance sm:text-[30px]">{scrub(doc.title || d.title)}</h2>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-muted-foreground">
             <span>Built by {brand} · {new Date(d.created * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
             <Badge tone={d.meta.ai ? "neutral" : "warn"}>{d.meta.ai ? "Written with AI" : "Built-in version (no AI used, no credits)"}</Badge>

@@ -128,12 +128,8 @@ def record_acceptance(username, tid, via="signup"):
     return VERSION
 
 # ------------------------------------------------------------------ pages
-CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111;background:#fff}"
-       "h1{font-size:28px;margin-bottom:4px}h2{font-size:19px;margin-top:28px}.muted{color:#555;font-size:14px}"
-       ".draft{border:2px solid #c60;background:#fff4e5;padding:12px 16px;border-radius:8px;margin:16px 0}.ph{background:#ffe08a;padding:0 3px;font-weight:600}"
-       "nav a,footer a{margin-right:14px;display:inline-block;min-height:24px}footer{margin-top:40px;border-top:1px solid #ddd;padding-top:12px}"
-       "code{background:#f3f3f3;padding:1px 4px;border-radius:4px}body{overflow-wrap:anywhere}.tw{overflow-x:auto;max-width:100%}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}"
-       "blockquote{border-left:3px solid #ccc;margin:8px 0;padding:4px 12px;color:#333}")
+from .public_style import LEGAL_CSS as CSS   # v5 design system (public_style.py); keeps overflow-wrap and .tw table scrolling
+
 _NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service', '')}</a>" for k, v in PAGES.items()) + "<a href='/subprocessors'>Subprocessors</a>"
 
 def _v(k):
@@ -152,7 +148,7 @@ def _page(title, body, slug="", desc=None):
     canon = (f"<link rel='canonical' href='{e(base)}/{e(slug)}'><meta property='og:url' content='{e(base)}/{e(slug)}'>"
              f"<meta property='og:image' content='{e(base)}/og-image.png'>") if base and slug else ""
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#111111'>"
+           f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#09090b'>"
            f"<meta property='og:title' content='{e(title)} · MBang AI'><meta property='og:description' content='{e(desc)}'><meta property='og:type' content='website'>"
            f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
            f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"

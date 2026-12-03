@@ -14,7 +14,7 @@ import avatarLoop from "./media/avatar-loop.mp4";
 import avatarPoster from "./media/avatar-poster.webp";
 
 const cx = (...a: (string | false | undefined | null)[]) => a.filter(Boolean).join(" ");
-const INK = "bg-[#0b0a1f] text-white";
+const INK = "bg-[#09090b] text-white";   // v5: one near-black canvas; sections are separated by hairlines, not by alternating paper
 const WRAP = "mx-auto w-full max-w-[1200px] px-5 sm:px-8";
 const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -22,10 +22,10 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(pre
 function CtaLink({ href, children, kind = "solid", className, id, onClick, tabIndex }: { href: string; children: React.ReactNode; kind?: "solid" | "ghost" | "ink"; className?: string; id?: string; onClick?: (e: React.MouseEvent) => void; tabIndex?: number }) {
   return (
     <a id={id} href={href} onClick={onClick} tabIndex={tabIndex} className={cx(
-      "inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold tracking-[-0.01em] transition-[background-color,transform] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff6a2e]",
-      kind === "solid" && "bg-[#ff6a2e] text-[#160b05] hover:bg-[#ff7f4a]",
-      kind === "ghost" && "text-white ring-1 ring-white/20 hover:bg-white/[0.07]",
-      kind === "ink" && "bg-[#17160f] text-white hover:bg-[#2b2a22]",
+      "inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-6 text-[15px] font-semibold tracking-[-0.01em] transition-[background-color,transform] duration-200 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff6b2c]",
+      kind === "solid" && "bg-[#ff6b2c] text-[#160b05] shadow-[inset_0_1px_0_rgba(255,255,255,0.3)] hover:bg-[#ff7f4a]",
+      kind === "ghost" && "bg-white/[0.03] text-white ring-1 ring-inset ring-white/[0.14] hover:bg-white/[0.07]",
+      kind === "ink" && "bg-[#ededef] text-[#09090b] hover:bg-[#d4d4d8]",
       className)}>{children}</a>
   );
 }
@@ -48,7 +48,7 @@ function StartCta({ className, id, tabIndex, label = "Start free with 500 credit
   return (
     <span className={cx("grid gap-2", center && "justify-items-center text-center")} data-google-signup="">
       <CtaLink id={id} href={GOOGLE_SIGNUP_HREF} className={cx("!bg-white !text-[#1f1f1f] ring-1 ring-black/15 hover:!bg-[#f4f4f4]", className)} tabIndex={tabIndex}><GoogleG /> Continue with Google</CtaLink>
-      <span className="max-w-[26rem] text-[12px] leading-snug text-[#a8a6c4]">
+      <span className="max-w-[26rem] text-[12px] leading-snug text-[#9a9ca3]">
         Free, 500 credits a month. By continuing with Google you agree to the <a className="underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
       </span>
     </span>
@@ -57,18 +57,18 @@ function StartCta({ className, id, tabIndex, label = "Start free with 500 credit
 const Arrow = () => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Example = ({ dark, className }: { dark?: boolean; className?: string }) => (
   <span className={cx("inline-flex items-center rounded-full px-2 py-[3px] text-[10.5px] font-semibold uppercase leading-none tracking-[0.08em]",
-    dark ? "bg-white/10 text-white/80" : "bg-[#f1ece2] text-[#7a3a12] ring-1 ring-[#e6dccb]", className)}>Example</span>
+    dark ? "bg-white/10 text-white/80" : "bg-[#2a150c] text-[#ffb48f] ring-1 ring-[#4a2a1a]", className)}>Example</span>
 );
 const Tick = ({ className }: { className?: string }) => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={cx("shrink-0", className)}><circle cx="8" cy="8" r="8" fill="currentColor" opacity=".14" /><path d="M4.8 8.2l2.1 2.1 4.3-4.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Dash = ({ className }: { className?: string }) => <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" className={cx("shrink-0", className)}><circle cx="8" cy="8" r="8" fill="currentColor" opacity=".14" /><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>;
 const Eyebrow = ({ children, dark }: { children: React.ReactNode; dark?: boolean }) => (
-  <p className={cx("text-[11.5px] font-medium uppercase tracking-[0.1em] sm:text-[12.5px] sm:tracking-[0.14em]", dark ? "text-[#a8a6c4]" : "text-[#66645b]")}>{children}</p>
+  <p className={cx("inline-flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[0.08em] sm:text-[12px]", dark ? "text-[#9a9ca3]" : "text-[#8f9198]")}><span aria-hidden="true" className="h-1.5 w-1.5 rounded-[2px] bg-[#ff6b2c]" />{children}</p>
 );
 /* Two-tone section heading: a statement, then a quieter supporting clause in the same sentence. */
 function H2({ id, lead, rest, dark, className }: { id: string; lead: string; rest?: string; dark?: boolean; className?: string }) {
   return (
-    <h2 id={id} className={cx("lx-tight text-balance text-[34px] font-semibold leading-[1.04] sm:text-[48px] lg:text-[56px]", dark ? "text-white" : "text-[#17160f]", className)}>
-      {lead}{rest ? <> <span className={dark ? "text-[#8f8dab]" : "text-[#7b786d]"}>{rest}</span></> : null}
+    <h2 id={id} className={cx("lx-tight text-balance text-[34px] font-semibold leading-[1.04] sm:text-[48px] lg:text-[56px]", dark ? "text-white" : "text-[#ededef]", className)}>
+      {lead}{rest ? <> <span className={dark ? "text-[#74767e]" : "text-[#74767e]"}>{rest}</span></> : null}
     </h2>
   );
 }
@@ -88,15 +88,15 @@ function Avatar({ size, className, still }: { size: number; className?: string; 
     return () => { window.clearTimeout(t); io?.disconnect(); };
   }, [still]);
   return (
-    <span className={cx("relative block shrink-0 overflow-hidden rounded-full bg-[#1d1a4a] ring-1 ring-white/15", className)} style={{ width: size, height: size }}>
+    <span className={cx("relative block shrink-0 overflow-hidden rounded-full bg-[#18181b] ring-1 ring-white/15", className)} style={{ width: size, height: size }}>
       <video ref={ref} poster={avatarPoster} muted loop playsInline preload="none" aria-hidden="true" tabIndex={-1} width={size} height={size}
         className="h-full w-full scale-[1.04] object-cover" />
     </span>
   );
 }
 const AvatarLabel = ({ className }: { className?: string }) => (
-  <span className={cx("inline-flex items-center gap-1.5 rounded-full bg-[#17160f] px-2 py-[3px] text-[11px] font-medium leading-none text-white ring-1 ring-white/15", className)}>
-    <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" aria-hidden="true" />AI avatar
+  <span className={cx("inline-flex items-center gap-1.5 rounded-full bg-[#ededef] px-2 py-[3px] text-[11px] font-medium leading-none text-[#09090b] ring-1 ring-white/15", className)}>
+    <span className="h-1.5 w-1.5 rounded-full bg-[#3ecf8e]" aria-hidden="true" />AI avatar
   </span>
 );
 
@@ -114,29 +114,29 @@ const d = (s: number) => ({ animationDelay: `${s}s` });
 function CiteChip({ refId, label, lib }: { refId?: string; label: string; lib?: boolean }) {
   return (
     <span className={cx("inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11.5px] leading-5",
-      lib ? "border-dashed border-[#cfcabd] bg-[#ebe9e2]/60 text-[#55534a]" : "border-[#e2dfd5] bg-[#fbfaf7] text-[#17160f]")}>
-      {refId ? <span className="text-[10px] font-medium tabular-nums text-[#66645b]">{refId}</span> : null}<span className="truncate">{label}</span>
+      lib ? "border-dashed border-[#3a3a40] bg-[#1a1a1d]/60 text-[#a1a3aa]" : "border-[#222226] bg-[#111113] text-[#ededef]")}>
+      {refId ? <span className="text-[10px] font-medium tabular-nums text-[#8f9198]">{refId}</span> : null}<span className="truncate">{label}</span>
     </span>
   );
 }
 function ApprovalCard({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <div className={cx("w-[300px] max-w-full rounded-[14px] bg-[#fffefb] p-4 text-[#17160f] shadow-[0_24px_60px_-12px_rgba(5,4,20,0.55)] ring-1 ring-[#e2dfd5]", className)} style={style}>
+    <div className={cx("w-[300px] max-w-full rounded-[14px] bg-[#141416] p-4 text-[#ededef] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] ring-1 ring-[#222226]", className)} style={style}>
       <div className="flex items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[12px] font-semibold"><span className="h-1.5 w-1.5 rounded-full bg-[#c4410e]" />Ready for your approval</p>
-        <span className="text-[11px] text-[#66645b]">Ads</span>
+        <p className="flex items-center gap-1.5 text-[12px] font-semibold"><span className="h-1.5 w-1.5 rounded-full bg-[#ff6b2c]" />Ready for your approval</p>
+        <span className="text-[11px] text-[#8f9198]">Ads</span>
       </div>
       <p className="mt-2 text-[14px] font-semibold leading-snug">Webinar campaign, 3 angles</p>
-      <p className="mt-1 text-[12px] font-medium text-[#985300]">This spends money</p>
-      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-[#f6f5f1] px-3 py-2.5 text-[12px]">
-        <dt className="text-[#66645b]">Daily budget</dt><dd className="text-right font-medium tabular-nums">£20</dd>
-        <dt className="text-[#66645b]">Your cap</dt><dd className="text-right font-medium tabular-nums">£140 a week</dd>
-        <dt className="text-[#66645b]">Status</dt><dd className="text-right font-medium">Paused</dd>
+      <p className="mt-1 text-[12px] font-medium text-[#f2b14c]">This spends money</p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 rounded-[10px] bg-[#09090b] px-3 py-2.5 text-[12px]">
+        <dt className="text-[#8f9198]">Daily budget</dt><dd className="text-right font-medium tabular-nums">£20</dd>
+        <dt className="text-[#8f9198]">Your cap</dt><dd className="text-right font-medium tabular-nums">£140 a week</dd>
+        <dt className="text-[#8f9198]">Status</dt><dd className="text-right font-medium">Paused</dd>
       </dl>
       <div className="mt-3 flex gap-2 text-[12.5px] font-semibold">
-        <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#17160f] text-white"><Tick className="text-white" />Approve</span>
-        <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 ring-1 ring-[#d8d4c8]">Edit</span>
-        <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 text-[#55534a]">Not now</span>
+        <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#ededef] text-[#09090b]"><Tick className="text-[#09090b]" />Approve</span>
+        <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 ring-1 ring-[#2e2e33]">Edit</span>
+        <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 text-[#a1a3aa]">Not now</span>
       </div>
     </div>
   );
@@ -149,60 +149,60 @@ function ProductStage() {
     <figure className="relative mx-auto w-full" aria-labelledby="stage-cap">
       <div aria-hidden="true" className="relative">
         {/* app window */}
-        <div className="lx-rise overflow-hidden rounded-[16px] bg-[#f6f5f1] text-left text-[#17160f] ring-1 ring-white/15" style={d(0.15)}>
-          <div className="relative flex h-11 items-center gap-3 border-b border-[#e2dfd5] bg-[#fbfaf7] px-4">
-            <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#d8d4c8]" /><i className="h-2.5 w-2.5 rounded-full bg-[#d8d4c8]" /><i className="h-2.5 w-2.5 rounded-full bg-[#d8d4c8]" /></span>
-            <span className="absolute left-1/2 hidden -translate-x-1/2 text-[12px] font-medium text-[#55534a] md:block">Ask · Webinar launch for the 12-week programme</span>
-            <span className="ml-auto flex items-center gap-2 text-[12px] text-[#66645b]"><span className="hidden sm:inline">Your workspace</span><Example /></span>
+        <div className="lx-rise overflow-hidden rounded-[16px] bg-[#09090b] text-left text-[#ededef] ring-1 ring-white/15" style={d(0.15)}>
+          <div className="relative flex h-11 items-center gap-3 border-b border-[#222226] bg-[#111113] px-4">
+            <span className="flex gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-[#2a2a2f]" /><i className="h-2.5 w-2.5 rounded-full bg-[#2a2a2f]" /><i className="h-2.5 w-2.5 rounded-full bg-[#2a2a2f]" /></span>
+            <span className="absolute left-1/2 hidden -translate-x-1/2 text-[12px] font-medium text-[#a1a3aa] md:block">Ask · Webinar launch for the 12-week programme</span>
+            <span className="ml-auto flex items-center gap-2 text-[12px] text-[#8f9198]"><span className="hidden sm:inline">Your workspace</span><Example /></span>
           </div>
           <div className="grid md:grid-cols-[176px_1fr] lg:grid-cols-[176px_1fr_300px]">
             {/* sidebar (the app's dark sidebar) */}
-            <div className="hidden flex-col gap-0.5 bg-[#12110d] p-3 text-[13px] text-[#c9c6bb] md:flex">
-              <p className="px-2 pb-2 pt-1 text-[11px] font-medium uppercase tracking-[0.1em] text-[#8f8c81]">Workspace</p>
+            <div className="hidden flex-col gap-0.5 bg-[#0c0c0e] p-3 text-[13px] text-[#c4c6cc] md:flex">
+              <p className="px-2 pb-2 pt-1 text-[11px] font-medium uppercase tracking-[0.1em] text-[#8f9198]">Workspace</p>
               {NAV.map(([t, on]) => (
-                <span key={t} className={cx("flex items-center justify-between rounded-[8px] px-2 py-1.5", on && "bg-[#1f1d17] text-white")}>
-                  {t}{t === "Approvals" ? <span className="rounded-full bg-[#ff6a2e] px-1.5 text-[10.5px] font-semibold leading-[18px] text-[#160b05]">3</span> : null}
+                <span key={t} className={cx("flex items-center justify-between rounded-[8px] px-2 py-1.5", on && "bg-[#1c1c20] text-white")}>
+                  {t}{t === "Approvals" ? <span className="rounded-full bg-[#ff6b2c] px-1.5 text-[10.5px] font-semibold leading-[18px] text-[#160b05]">3</span> : null}
                 </span>
               ))}
-              <div className="mt-auto rounded-[10px] bg-[#1a1813] p-2.5 text-[11.5px] leading-snug text-[#a9a69a]">Credits<span className="mt-1 block text-[15px] font-semibold tabular-nums text-white">380</span>left this month</div>
+              <div className="mt-auto rounded-[10px] bg-[#151518] p-2.5 text-[11.5px] leading-snug text-[#a1a3aa]">Credits<span className="mt-1 block text-[15px] font-semibold tabular-nums text-white">380</span>left this month</div>
             </div>
             {/* chat */}
             <div className="grid content-start gap-3.5 p-4 pb-12 sm:min-h-[392px] sm:p-6">
-              <p className="lx-rise ml-auto max-w-[88%] rounded-[14px] rounded-br-[4px] bg-[#17160f] px-3.5 py-2.5 text-[13.5px] leading-snug text-white" style={d(0.3)}>
+              <p className="lx-rise ml-auto max-w-[88%] rounded-[14px] rounded-br-[4px] bg-[#ededef] px-3.5 py-2.5 text-[13.5px] leading-snug text-[#09090b]" style={d(0.3)}>
                 Plan and build my webinar launch. My buyers are new coaches who've never sold a high-ticket offer.
               </p>
               <div className="relative max-w-[96%]">
-                <span className="lx-think absolute left-0 top-1 flex gap-1" style={d(0.5)}><i className="h-1.5 w-1.5 rounded-full bg-[#66645b]" /><i className="h-1.5 w-1.5 rounded-full bg-[#66645b]" /><i className="h-1.5 w-1.5 rounded-full bg-[#66645b]" /></span>
-                <p className="text-[13.5px] leading-relaxed text-[#2b2a22]"><Words text={ANSWER} start={0.9} step={0.018} /></p>
-                <p className="mt-2.5 rounded-[10px] border-l-2 border-[#c4410e] bg-[#fbfaf7] px-3 py-2 text-[13.5px] font-medium leading-snug ring-1 ring-[#e2dfd5]"><Words text={HOOK} start={1.6} step={0.02} /></p>
+                <span className="lx-think absolute left-0 top-1 flex gap-1" style={d(0.5)}><i className="h-1.5 w-1.5 rounded-full bg-[#5b5d64]" /><i className="h-1.5 w-1.5 rounded-full bg-[#5b5d64]" /><i className="h-1.5 w-1.5 rounded-full bg-[#5b5d64]" /></span>
+                <p className="text-[13.5px] leading-relaxed text-[#d4d5da]"><Words text={ANSWER} start={0.9} step={0.018} /></p>
+                <p className="mt-2.5 rounded-[10px] border-l-2 border-[#ff6b2c] bg-[#111113] px-3 py-2 text-[13.5px] font-medium leading-snug ring-1 ring-[#222226]"><Words text={HOOK} start={1.6} step={0.02} /></p>
                 <div className="lx-fade mt-3 flex flex-wrap items-center gap-1.5" style={d(2.0)}>
                   <CiteChip label="Your offer profile" />
                   <CiteChip label="Your webinar dates" />
                 </div>
               </div>
-              <div className="lx-slide mt-1 hidden flex-wrap items-center sm:flex justify-between gap-3 rounded-[12px] bg-[#fbfaf7] px-3.5 py-3 ring-1 ring-[#e2dfd5]" style={d(2.3)}>
-                <div className="text-[12.5px] leading-snug"><p className="font-semibold">Run the whole launch build?</p><p className="text-[#66645b]">240 credits · 140 left after · nothing used until you say go</p></div>
-                <span className="flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#17160f] px-3 py-1.5 text-white">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#d8d4c8]">Cancel</span></span>
+              <div className="lx-slide mt-1 hidden flex-wrap items-center sm:flex justify-between gap-3 rounded-[12px] bg-[#111113] px-3.5 py-3 ring-1 ring-[#222226]" style={d(2.3)}>
+                <div className="text-[12.5px] leading-snug"><p className="font-semibold">Run the whole launch build?</p><p className="text-[#8f9198]">240 credits · 140 left after · nothing used until you say go</p></div>
+                <span className="flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#ededef] px-3 py-1.5 text-[#09090b]">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#2e2e33]">Cancel</span></span>
               </div>
             </div>
             {/* build panel */}
-            <div className="hidden border-l border-[#e2dfd5] bg-[#fbfaf7] p-5 lg:block">
-              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#66645b]">Running on its own · Webinar launch</p>
+            <div className="hidden border-l border-[#222226] bg-[#111113] p-5 lg:block">
+              <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-[#8f9198]">Running on its own · Webinar launch</p>
               <ul className="mt-3 grid gap-2">
                 {BUILD.map(([t, s, l], i) => (
-                  <li key={t} className="lx-rise rounded-[10px] bg-[#fffefb] px-3 py-2.5 text-[12.5px] ring-1 ring-[#e2dfd5]" style={d(0.5 + i * 0.2)}>
+                  <li key={t} className="lx-rise rounded-[10px] bg-[#141416] px-3 py-2.5 text-[12.5px] ring-1 ring-[#222226]" style={d(0.5 + i * 0.2)}>
                     <span className="flex items-center justify-between gap-2"><span className="font-medium">{t}</span>
-                      <span className={cx("text-[11px] font-medium", s === "done" ? "text-[#1a7049]" : s === "run" ? "text-[#c4410e]" : "text-[#66645b]")}>{l}</span></span>
-                    {s === "run" ? <span className="mt-2 block h-1 overflow-hidden rounded-full bg-[#ebe9e2]"><span className="lx-fill block h-full w-full scale-x-[0.72] rounded-full bg-[#c4410e]" style={d(1.2)} /></span> : null}
+                      <span className={cx("text-[11px] font-medium", s === "done" ? "text-[#3ecf8e]" : s === "run" ? "text-[#ff6b2c]" : "text-[#8f9198]")}>{l}</span></span>
+                    {s === "run" ? <span className="mt-2 block h-1 overflow-hidden rounded-full bg-[#1a1a1d]"><span className="lx-fill block h-full w-full scale-x-[0.72] rounded-full bg-[#ff6b2c]" style={d(1.2)} /></span> : null}
                   </li>
                 ))}
               </ul>
-              <div className="lx-rise mt-4 rounded-[10px] bg-[#fffefb] p-3 ring-1 ring-[#e2dfd5]" style={d(1.4)}>
-                <p className="text-[11px] text-[#66645b]">Registration page · preview</p>
-                <div className="mt-2 rounded-[8px] bg-[#17160f] p-3">
+              <div className="lx-rise mt-4 rounded-[10px] bg-[#141416] p-3 ring-1 ring-[#222226]" style={d(1.4)}>
+                <p className="text-[11px] text-[#8f9198]">Registration page · preview</p>
+                <div className="mt-2 rounded-[8px] bg-[#1a1a1d] p-3 ring-1 ring-[#2a2a2f]">
                   <span className="block h-2 w-3/4 rounded-full bg-white/80" /><span className="mt-1.5 block h-2 w-1/2 rounded-full bg-white/80" />
                   <span className="mt-3 block h-1.5 w-full rounded-full bg-white/25" /><span className="mt-1 block h-1.5 w-5/6 rounded-full bg-white/25" />
-                  <span className="mt-3 inline-block h-5 w-24 rounded-full bg-[#ff6a2e]" />
+                  <span className="mt-3 inline-block h-5 w-24 rounded-full bg-[#ff6b2c]" />
                 </div>
               </div>
             </div>
@@ -211,7 +211,7 @@ function ProductStage() {
         {/* floating approval card */}
         <ApprovalCard className="lx-slide relative mx-auto -mt-8 sm:absolute sm:-bottom-10 sm:right-6 sm:mt-0 lg:-right-6" style={d(2.6)} />
         {/* floating labelled avatar: the assistant reading its answer aloud */}
-        <div className="lx-pop absolute -top-8 left-3 flex items-center gap-3 rounded-full bg-[#14123a] py-1.5 pl-1.5 pr-4 ring-1 ring-white/15 sm:-left-6 sm:-top-9" style={d(0.6)}>
+        <div className="lx-pop absolute -top-8 left-3 flex items-center gap-3 rounded-full bg-[#141416] py-1.5 pl-1.5 pr-4 ring-1 ring-white/15 sm:-left-6 sm:-top-9" style={d(0.6)}>
           <Avatar size={56} />
           <span className="grid gap-1">
             <AvatarLabel />
@@ -221,7 +221,7 @@ function ProductStage() {
           </span>
         </div>
       </div>
-      <figcaption id="stage-cap" className="mt-8 text-center text-[12.5px] text-[#a8a6c4] sm:mt-16">
+      <figcaption id="stage-cap" className="mt-8 text-center text-[12.5px] text-[#9a9ca3] sm:mt-16">
         Example: the {PRODUCT_BRAND} workspace with sample content, not a real member's work or results. The avatar is AI-generated.
       </figcaption>
     </figure>
@@ -230,13 +230,13 @@ function ProductStage() {
 
 /* ------------------------------------------------------------------ bento visuals (small, honest, each labelled Example) */
 const Card = ({ className, children, title, text }: { className?: string; children: React.ReactNode; title: string; text: string }) => (
-  <article className={cx("lx-reveal flex flex-col overflow-hidden rounded-[20px] bg-[#fbfaf7] ring-1 ring-[#e2dfd5]", className)}>
-    <div className="p-6 pb-0 sm:p-7 sm:pb-0"><h3 className="text-[18px] font-semibold tracking-[-0.02em]">{title}</h3><p className="mt-1.5 max-w-[34rem] text-[15px] leading-relaxed text-[#55534a]">{text}</p></div>
+  <article className={cx("lx-reveal flex flex-col overflow-hidden rounded-[20px] bg-[#111113] ring-1 ring-[#222226]", className)}>
+    <div className="p-6 pb-0 sm:p-7 sm:pb-0"><h3 className="text-[18px] font-semibold tracking-[-0.02em]">{title}</h3><p className="mt-1.5 max-w-[34rem] text-[15px] leading-relaxed text-[#a1a3aa]">{text}</p></div>
     <div className="relative mt-6 flex-1 px-6 pb-6 sm:px-7 sm:pb-7" aria-hidden="true">{children}</div>
   </article>
 );
 const Panel = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cx("relative h-full rounded-[14px] bg-[#f6f5f1] p-4 ring-1 ring-[#e2dfd5]", className)}><Example className="absolute right-3 top-3" />{children}</div>
+  <div className={cx("relative h-full rounded-[14px] bg-[#09090b] p-4 ring-1 ring-[#222226]", className)}><Example className="absolute right-3 top-3" />{children}</div>
 );
 function Bento() {
   return (
@@ -244,37 +244,37 @@ function Bento() {
       <Card className="md:col-span-4" title="A coach that knows the method" text="Ask anything about growing your business. Answers follow the programme's method, step by step, and show where they come from.">
         <Panel>
           <p className="max-w-[85%] text-[13px] font-medium">Why do people register for my webinar but not turn up?</p>
-          <p className="mt-2 text-[13px] leading-relaxed text-[#2b2a22]">Usually the gap between sign-up and start is too long and too quiet. Shorten it to 48 hours and send three reminders, each with a reason to show up.</p>
+          <p className="mt-2 text-[13px] leading-relaxed text-[#d4d5da]">Usually the gap between sign-up and start is too long and too quiet. Shorten it to 48 hours and send three reminders, each with a reason to show up.</p>
           <div className="mt-3 flex flex-wrap gap-1.5"><CiteChip label="Your webinar dates" /></div>
         </Panel>
       </Card>
       <Card className="md:col-span-2" title="Pages that publish when you say" text="Landing, registration, sales and thank-you pages, written for your buyer.">
         <Panel className="grid place-items-center">
-          <div className="w-full max-w-[220px] rounded-[10px] bg-[#fffefb] p-3 ring-1 ring-[#e2dfd5]">
-            <span className="block h-2 w-4/5 rounded-full bg-[#17160f]" /><span className="mt-1.5 block h-2 w-3/5 rounded-full bg-[#17160f]" />
-            <span className="mt-3 block h-1.5 w-full rounded-full bg-[#d8d4c8]" /><span className="mt-1 block h-1.5 w-11/12 rounded-full bg-[#d8d4c8]" /><span className="mt-1 block h-1.5 w-4/5 rounded-full bg-[#d8d4c8]" />
-            <span className="mt-3 block h-6 w-28 rounded-full bg-[#ff6a2e]" />
+          <div className="w-full max-w-[220px] rounded-[10px] bg-[#141416] p-3 ring-1 ring-[#222226]">
+            <span className="block h-2 w-4/5 rounded-full bg-[#ededef]" /><span className="mt-1.5 block h-2 w-3/5 rounded-full bg-[#ededef]" />
+            <span className="mt-3 block h-1.5 w-full rounded-full bg-[#2a2a2f]" /><span className="mt-1 block h-1.5 w-11/12 rounded-full bg-[#2a2a2f]" /><span className="mt-1 block h-1.5 w-4/5 rounded-full bg-[#2a2a2f]" />
+            <span className="mt-3 block h-6 w-28 rounded-full bg-[#ff6b2c]" />
           </div>
         </Panel>
       </Card>
       <Card className="md:col-span-2" title="VSLs and webinars" text="Scripts, outlines and slides, timed and structured.">
-        <Panel><ul className="mt-5 grid gap-2 text-[12.5px]">{[["00:00", "Hook: the cost of waiting"], ["02:10", "The three mistakes"], ["09:30", "Proof you can show"], ["14:45", "The offer, plainly"]].map(([t, s]) => <li key={t} className="flex gap-3"><span className="tabular-nums text-[#66645b]">{t}</span><span className="font-medium">{s}</span></li>)}</ul></Panel>
+        <Panel><ul className="mt-5 grid gap-2 text-[12.5px]">{[["00:00", "Hook: the cost of waiting"], ["02:10", "The three mistakes"], ["09:30", "Proof you can show"], ["14:45", "The offer, plainly"]].map(([t, s]) => <li key={t} className="flex gap-3"><span className="tabular-nums text-[#8f9198]">{t}</span><span className="font-medium">{s}</span></li>)}</ul></Panel>
       </Card>
       <Card className="md:col-span-2" title="Ads in several angles" text="Hooks, copy and creative briefs. Practice mode spends nothing.">
-        <Panel><ul className="mt-5 grid gap-2 text-[12.5px]">{["Angle 1 · The cost of waiting", "Angle 2 · The first call", "Angle 3 · Proof, not promises"].map((a) => <li key={a} className="rounded-[8px] bg-[#fffefb] px-2.5 py-2 font-medium ring-1 ring-[#e2dfd5]">{a}</li>)}</ul></Panel>
+        <Panel><ul className="mt-5 grid gap-2 text-[12.5px]">{["Angle 1 · The cost of waiting", "Angle 2 · The first call", "Angle 3 · Proof, not promises"].map((a) => <li key={a} className="rounded-[8px] bg-[#141416] px-2.5 py-2 font-medium ring-1 ring-[#222226]">{a}</li>)}</ul></Panel>
       </Card>
       <Card className="md:col-span-2" title="Follow-up that actually happens" text="Reminders and follow-ups, queued for your yes.">
-        <Panel><ol className="mt-5 grid gap-2.5 border-l border-[#d8d4c8] pl-3 text-[12.5px]">{[["Day 0", "Thanks for booking"], ["Day 1", "What to prepare"], ["On the day", "See you at 3pm"]].map(([a, b]) => <li key={a}><span className="text-[#66645b]">{a}</span> · <span className="font-medium">{b}</span></li>)}</ol></Panel>
+        <Panel><ol className="mt-5 grid gap-2.5 border-l border-[#2e2e33] pl-3 text-[12.5px]">{[["Day 0", "Thanks for booking"], ["Day 1", "What to prepare"], ["On the day", "See you at 3pm"]].map(([a, b]) => <li key={a}><span className="text-[#8f9198]">{a}</span> · <span className="font-medium">{b}</span></li>)}</ol></Panel>
       </Card>
       <Card className="md:col-span-3" title="A weekly report you can read in a minute" text="What was done, what happened, what's next, and the credits each action used.">
         <Panel>
-          <div className="mt-6 flex h-20 items-end gap-2">{[34, 52, 41, 66, 58, 74, 62].map((h, i) => <span key={i} className={cx("flex-1 rounded-t-[4px]", i === 5 ? "bg-[#c4410e]" : "bg-[#d8d4c8]")} style={{ height: `${h}%` }} />)}</div>
-          <p className="mt-3 text-[12px] text-[#55534a]">Registrations by day, sample week</p>
+          <div className="mt-6 flex h-20 items-end gap-2">{[34, 52, 41, 66, 58, 74, 62].map((h, i) => <span key={i} className={cx("flex-1 rounded-t-[4px]", i === 5 ? "bg-[#ff6b2c]" : "bg-[#2a2a2f]")} style={{ height: `${h}%` }} />)}</div>
+          <p className="mt-3 text-[12px] text-[#a1a3aa]">Registrations by day, sample week</p>
         </Panel>
       </Card>
       <Card className="md:col-span-3" title="One queue for everything outgoing" text="Emails, messages, posts, pages and ad changes wait here. Approve, edit or bin.">
         <Panel><ul className="mt-5 grid gap-2 text-[12.5px]">{[["Email", "Webinar reminder", "This sends a message"], ["Ad", "New campaign, paused", "This spends money"], ["Page", "Registration page", "This publishes a page"]].map(([k, t, g]) => (
-          <li key={k} className="flex items-center justify-between gap-3 rounded-[8px] bg-[#fffefb] px-3 py-2 ring-1 ring-[#e2dfd5]"><span><span className="font-medium">{k}</span> · {t}<span className="block text-[11.5px] text-[#985300]">{g}</span></span><span className="rounded-[6px] bg-[#17160f] px-2 py-1 text-[11.5px] font-semibold text-white">Approve</span></li>))}</ul></Panel>
+          <li key={k} className="flex items-center justify-between gap-3 rounded-[8px] bg-[#141416] px-3 py-2 ring-1 ring-[#222226]"><span><span className="font-medium">{k}</span> · {t}<span className="block text-[11.5px] text-[#f2b14c]">{g}</span></span><span className="rounded-[6px] bg-[#ededef] px-2 py-1 text-[11.5px] font-semibold text-[#09090b]">Approve</span></li>))}</ul></Panel>
       </Card>
     </div>
   );
@@ -285,22 +285,22 @@ const STEPS: { t: string; d: string; screen: () => React.ReactNode }[] = [
   { t: "Tell it about your business", d: "A guided set-up covers your offer, your buyer, your price, the proof you can actually show and how you talk. Once. Edit it any time.",
     screen: () => (<Screen title="Business profile">{[["Offer", "12-week coaching programme"], ["Buyer", "New coaches, first high-ticket clients"], ["Price", "£1,500"], ["Proof you can show", "2 case studies, with permission"], ["How you sound", "Direct, warm, no hype"]].map(([k, v]) => <Row key={k} k={k} v={v} />)}</Screen>) },
   { t: "Get your plan", d: "It finds what's holding you back right now (offer, funnel, traffic or follow-up) and coaches you through the next moves.",
-    screen: () => (<Screen title="Your plan this week"><p className="rounded-[10px] bg-[#fbe7dd] px-3 py-2.5 text-[13px]"><span className="font-semibold">Bottleneck:</span> follow-up. Leads go quiet after they register.</p>
-      <ul className="mt-3 grid gap-2 text-[13px]">{["Shorten the gap to the webinar to 48 hours", "Add three show-up reminders", "Call back everyone who missed it"].map((x, i) => <li key={x} className="flex items-center gap-2.5 rounded-[10px] bg-[#fffefb] px-3 py-2.5 ring-1 ring-[#e2dfd5]"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#17160f] text-[11px] font-semibold text-white">{i + 1}</span>{x}</li>)}</ul></Screen>) },
+    screen: () => (<Screen title="Your plan this week"><p className="rounded-[10px] bg-[#2a150c] px-3 py-2.5 text-[13px] text-[#ffd2bd] ring-1 ring-[#4a2a1a]"><span className="font-semibold">Bottleneck:</span> follow-up. Leads go quiet after they register.</p>
+      <ul className="mt-3 grid gap-2 text-[13px]">{["Shorten the gap to the webinar to 48 hours", "Add three show-up reminders", "Call back everyone who missed it"].map((x, i) => <li key={x} className="flex items-center gap-2.5 rounded-[10px] bg-[#141416] px-3 py-2.5 ring-1 ring-[#222226]"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#ededef] text-[11px] font-semibold text-[#09090b]">{i + 1}</span>{x}</li>)}</ul></Screen>) },
   { t: "Let it build", d: "Ask for a page, a VSL script, a webinar, an ad campaign or a follow-up sequence. It's written for your offer, and the credit cost is shown before it starts.",
-    screen: () => (<Screen title="Build · Show-up reminders"><div className="rounded-[10px] bg-[#fffefb] p-3 ring-1 ring-[#e2dfd5] text-[13px]"><p className="font-semibold">Write 3 reminder emails?</p><p className="text-[#66645b]">60 credits · nothing used until you say go</p>
-      <div className="mt-2.5 flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#17160f] px-3 py-1.5 text-white">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#d8d4c8]">Cancel</span></div></div>
-      <ul className="mt-3 grid gap-2 text-[13px]">{[["48 hours before", "Ready"], ["Morning of", "Ready"], ["10 minutes before", "Writing"]].map(([a, b]) => <li key={a} className="flex justify-between rounded-[10px] bg-[#fffefb] px-3 py-2.5 ring-1 ring-[#e2dfd5]"><span>{a}</span><span className={b === "Ready" ? "text-[#1a7049]" : "text-[#c4410e]"}>{b}</span></li>)}</ul></Screen>) },
+    screen: () => (<Screen title="Build · Show-up reminders"><div className="rounded-[10px] bg-[#141416] p-3 ring-1 ring-[#222226] text-[13px]"><p className="font-semibold">Write 3 reminder emails?</p><p className="text-[#8f9198]">60 credits · nothing used until you say go</p>
+      <div className="mt-2.5 flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#ededef] px-3 py-1.5 text-[#09090b]">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#2e2e33]">Cancel</span></div></div>
+      <ul className="mt-3 grid gap-2 text-[13px]">{[["48 hours before", "Ready"], ["Morning of", "Ready"], ["10 minutes before", "Writing"]].map(([a, b]) => <li key={a} className="flex justify-between rounded-[10px] bg-[#141416] px-3 py-2.5 ring-1 ring-[#222226]"><span>{a}</span><span className={b === "Ready" ? "text-[#3ecf8e]" : "text-[#ff6b2c]"}>{b}</span></li>)}</ul></Screen>) },
   { t: "Approve it, then it runs", d: "Every email, message, post, page and ad change waits for your yes. Approve it and it goes out, then it follows up and reports back every week.",
     screen: () => (<Screen title="Waiting for your approval"><div className="grid place-items-center py-1"><ApprovalCard className="!shadow-none" /></div></Screen>) },
 ];
 function Row({ k, v }: { k: string; v: string }) {
-  return <div className="flex items-baseline justify-between gap-4 border-b border-[#e2dfd5] py-2.5 text-[13px] last:border-0"><span className="text-[#66645b]">{k}</span><span className="text-right font-medium">{v}</span></div>;
+  return <div className="flex items-baseline justify-between gap-4 border-b border-[#222226] py-2.5 text-[13px] last:border-0"><span className="text-[#8f9198]">{k}</span><span className="text-right font-medium">{v}</span></div>;
 }
 function Screen({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[18px] bg-[#f6f5f1] p-2 ring-1 ring-[#e2dfd5]" aria-hidden="true">
-      <div className="rounded-[13px] bg-[#fbfaf7] p-4 ring-1 ring-[#e2dfd5] sm:p-5">
+    <div className="rounded-[18px] bg-[#09090b] p-2 ring-1 ring-[#222226]" aria-hidden="true">
+      <div className="rounded-[13px] bg-[#111113] p-4 ring-1 ring-[#222226] sm:p-5">
         <div className="mb-3 flex items-center justify-between gap-2"><p className="text-[13px] font-semibold">{title}</p><Example /></div>
         {children}
       </div>
@@ -319,10 +319,10 @@ function Walkthrough() {
       <ol className="grid gap-6 lg:gap-0">
         {STEPS.map((s, i) => (
           <li key={s.t} ref={(el) => { refs.current[i] = el; }} data-i={i} className="lx-reveal lg:flex lg:min-h-[48vh] lg:items-center">
-            <div className={cx("w-full border-l-2 pl-5 transition-colors duration-300 sm:pl-6", active === i ? "border-[#c4410e]" : "border-[#e2dfd5]")}>
-              <p className="text-[13px] font-semibold tabular-nums text-[#c4410e]">Step {i + 1} of 4</p>
-              <h3 className={cx("mt-1.5 text-[24px] font-semibold tracking-[-0.03em] transition-colors duration-300 sm:text-[30px]", active === i ? "text-[#17160f]" : "lg:text-[#8a877c]")}>{s.t}</h3>
-              <p className="mt-2 max-w-[30rem] text-[16px] leading-relaxed text-[#55534a]">{s.d}</p>
+            <div className={cx("w-full border-l-2 pl-5 transition-colors duration-300 sm:pl-6", active === i ? "border-[#ff6b2c]" : "border-[#222226]")}>
+              <p className="text-[13px] font-semibold tabular-nums text-[#ff6b2c]">Step {i + 1} of 4</p>
+              <h3 className={cx("mt-1.5 text-[24px] font-semibold tracking-[-0.03em] transition-colors duration-300 sm:text-[30px]", active === i ? "text-[#ededef]" : "lg:text-[#8f9198]")}>{s.t}</h3>
+              <p className="mt-2 max-w-[30rem] text-[16px] leading-relaxed text-[#a1a3aa]">{s.d}</p>
               <div className="mt-5 lg:hidden">{s.screen()}</div>
             </div>
           </li>
@@ -355,8 +355,8 @@ function DiffRows() {
       {rows.map((x, i) => (
         <div key={x.t} className="lx-reveal grid items-center gap-8 md:grid-cols-2 md:gap-16">
           <div className={i % 2 ? "md:order-2" : undefined}>
-            <h3 className="lx-tight text-[28px] font-semibold leading-[1.08] text-white sm:text-[36px]">{x.t} <span className="text-[#8f8dab]">{x.r}</span></h3>
-            <p className="mt-4 max-w-[30rem] text-[16.5px] leading-relaxed text-[#b9b7d0]">{x.d}</p>
+            <h3 className="lx-tight text-[28px] font-semibold leading-[1.08] text-white sm:text-[36px]">{x.t} <span className="text-[#74767e]">{x.r}</span></h3>
+            <p className="mt-4 max-w-[30rem] text-[16.5px] leading-relaxed text-[#b0b2b9]">{x.d}</p>
           </div>
           <div className="relative" aria-hidden="true"><Example dark className="absolute -top-3 right-0 z-10" />{x.v}</div>
         </div>
@@ -391,17 +391,17 @@ const RUNS: { g: string; items: Item[] }[] = [
 ];
 const RUNS_SOON = RUNS.reduce((n, x) => n + x.items.filter((i) => typeof i !== "string").length, 0);
 const RUNS_LIVE = RUNS.reduce((n, x) => n + x.items.length, 0) - RUNS_SOON;
-const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Coming soon</span>;
+const Soon = () => <span className="ml-1 inline-flex -translate-y-px items-center rounded-full bg-[#2a150c] px-1.5 py-[2px] align-middle text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#ffb48f] ring-1 ring-[#4a2a1a]">Coming soon</span>;
 function Inventory() {
   return (
     <div className="mt-12 grid gap-x-10 sm:mt-16 md:grid-cols-2 lg:grid-cols-3">
       {RUNS.map(({ g, items }) => (
-        <article key={g} className="lx-reveal border-t border-[#d8d4c8] py-6">
-          <h3 className="flex items-baseline gap-3 text-[17px] font-semibold tracking-[-0.02em]"><span className="lx-tight w-9 shrink-0 text-[28px] font-semibold leading-none tabular-nums text-[#c4410e]">{items.length}</span>{g}</h3>
-          <p className="mt-3 text-[14.5px] leading-[1.75] text-[#4a483f] sm:pl-12">
+        <article key={g} className="lx-reveal border-t border-[#2e2e33] py-6">
+          <h3 className="flex items-baseline gap-3 text-[17px] font-semibold tracking-[-0.02em]"><span className="lx-tight w-9 shrink-0 text-[28px] font-semibold leading-none tabular-nums text-[#ff6b2c]">{items.length}</span>{g}</h3>
+          <p className="mt-3 text-[14.5px] leading-[1.75] text-[#b4b6bc] sm:pl-12">
             {items.map((it, i) => {
               const [t, r] = typeof it === "string" ? [it, ""] : it;
-              return <React.Fragment key={t}>{i ? <span aria-hidden="true" className="px-1.5 text-[#b5b1a5]">·</span> : null}<span className={r ? "text-[#7b786d]" : undefined}>{t}{r ? <Soon /> : null}</span></React.Fragment>;
+              return <React.Fragment key={t}>{i ? <span aria-hidden="true" className="px-1.5 text-[#b0b2b9]">·</span> : null}<span className={r ? "text-[#74767e]" : undefined}>{t}{r ? <Soon /> : null}</span></React.Fragment>;
             })}
           </p>
         </article>
@@ -431,13 +431,13 @@ function TeamStack() {
         {TEAM.map(([role, what, soon]) => (
           <li key={role} className="grid gap-1 px-5 py-4 sm:grid-cols-[240px_1fr_auto] sm:items-center sm:gap-6 sm:px-8 sm:py-5">
             <span className="flex items-center gap-2.5 text-[16px] font-semibold text-white"><Tick className="text-[#ff8a52]" />{role}</span>
-            <span className="pl-[26px] text-[14.5px] leading-snug text-[#b9b7d0] sm:pl-0">{what}</span>
-            <span className={cx("hidden text-[12.5px] font-medium sm:block", soon ? "text-[#ffb48f]" : "text-[#8f8dab]")}>{soon ? "Partly coming soon" : "Included"}</span>
+            <span className="pl-[26px] text-[14.5px] leading-snug text-[#b0b2b9] sm:pl-0">{what}</span>
+            <span className={cx("hidden text-[12.5px] font-medium sm:block", soon ? "text-[#ffb48f]" : "text-[#74767e]")}>{soon ? "Partly coming soon" : "Included"}</span>
           </li>
         ))}
       </ul>
       <div className="flex flex-col gap-4 bg-white/[0.05] px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8">
-        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#a8a6c4]">Start free with 500 credits a month. No card.</span></p>
+        <p className="text-[17px] font-semibold text-white">All of it, in one AI: {PRODUCT_BRAND}<span className="block text-[14px] font-normal text-[#9a9ca3]">Start free with 500 credits a month. No card.</span></p>
         <StartCta label="Start free" />
       </div>
     </div>
@@ -465,13 +465,13 @@ function Day() {
         {DAY.map(([t, h, x, s]) => (
           <li key={t} className="lx-reveal relative grid gap-1 py-5 sm:grid-cols-[88px_1fr_auto] sm:items-baseline sm:gap-8">
             <span aria-hidden="true" className={cx("absolute -left-[29px] top-[26px] h-2.5 w-2.5 rounded-full ring-4 ring-[#0b0a1f] sm:-left-[45px]", s === "wait" ? "bg-[#ff8a52]" : s === "you" ? "bg-white" : "bg-[#7fd6a8]")} />
-            <span className="text-[14px] font-medium tabular-nums text-[#a8a6c4]">{t}</span>
-            <span><span className="block text-[18px] font-semibold tracking-[-0.02em] text-white sm:text-[20px]">{h}</span><span className="mt-1 block max-w-[38rem] text-[15px] leading-relaxed text-[#b9b7d0]">{x}</span></span>
+            <span className="text-[14px] font-medium tabular-nums text-[#9a9ca3]">{t}</span>
+            <span><span className="block text-[18px] font-semibold tracking-[-0.02em] text-white sm:text-[20px]">{h}</span><span className="mt-1 block max-w-[38rem] text-[15px] leading-relaxed text-[#b0b2b9]">{x}</span></span>
             <span className={cx("text-[12.5px] font-medium", tag[s][1])}>{tag[s][0]}</span>
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#a8a6c4]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are coming soon.</p>
+      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#9a9ca3]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are coming soon.</p>
     </div>
   );
 }
@@ -502,7 +502,7 @@ function StickyCta({ hidden }: { hidden: boolean }) {
   }, []);
   const on = show && !hidden;
   return (
-    <div className={cx("lx-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0b0a1f] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden", on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0")}
+    <div className={cx("lx-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#09090b] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden", on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0")}
       aria-hidden={!on}>
       <StartCta className="w-full" tabIndex={on ? 0 : -1} center />
     </div>
@@ -528,14 +528,14 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
     <>
       {/* HERO */}
       <section className={cx(INK, "relative overflow-hidden")} aria-labelledby="hero-h">
-        <svg className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.05]" aria-hidden="true"><defs><pattern id="lx-grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0v56" fill="none" stroke="currentColor" /></pattern></defs><rect width="100%" height="100%" fill="url(#lx-grid)" /></svg>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full text-white/[0.045]" aria-hidden="true"><defs><pattern id="lx-grid" width="56" height="56" patternUnits="userSpaceOnUse"><path d="M56 0H0v56" fill="none" stroke="currentColor" /></pattern></defs><rect width="100%" height="100%" fill="url(#lx-grid)" /></svg>
         <div className={cx(WRAP, "relative pb-20 pt-12 sm:pb-28 sm:pt-20 lg:pt-24")}>
           <div><Eyebrow dark>For coaches, creators and course sellers</Eyebrow></div>
           <h1 id="hero-h" className="lx-tighter mt-5 max-w-[16ch] text-[42px] font-semibold leading-[0.98] sm:text-[64px] lg:max-w-[18ch] lg:text-[84px]">
-            <span className="text-balance">Everything it takes to scale your business.</span> <span className="block text-balance text-[#9896b8]">Run by <span className="whitespace-nowrap">{PRODUCT_BRAND},</span> <span className="whitespace-nowrap">24/7.</span></span>
+            <span className="text-balance">Everything it takes to scale your business.</span> <span className="block text-balance text-[#9a9ca3]">Run by <span className="whitespace-nowrap">{PRODUCT_BRAND},</span> <span className="whitespace-nowrap">24/7.</span></span>
           </h1>
           <div className="mt-7 grid gap-8 lg:grid-cols-[1fr_auto] lg:items-end">
-            <p className="max-w-[36rem] text-pretty text-[17px] leading-relaxed text-[#c3c1d9] sm:text-[19px]">
+            <p className="max-w-[36rem] text-pretty text-[17px] leading-relaxed text-[#b8bac1] sm:text-[19px]">
               It plans and builds the work with you: your offer, funnels, VSLs, webinars, ads, lead follow-up, call reviews and round-the-clock coaching. You approve anything that spends money or goes out.
             </p>
             <div className="grid gap-3 sm:flex sm:items-center">
@@ -543,7 +543,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
               <CtaLink href="#how" kind="ghost" className="h-[52px]" onClick={toHow}>See how it works</CtaLink>
             </div>
           </div>
-          <p className="mt-5 text-[13.5px] text-[#a8a6c4] lg:text-right">Free to start, no card · You approve what sends or spends · An AI assistant, not a person</p>
+          <p className="mt-5 text-[13.5px] text-[#9a9ca3] lg:text-right">Free to start, no card · You approve what sends or spends · An AI assistant, not a person</p>
           <div className="mt-16 sm:mt-20"><ProductStage /></div>
         </div>
       </section>
@@ -552,19 +552,19 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
       <section aria-label="Our commitments" className={cx(INK, "border-y border-white/[0.08]")}>
         <ul className={cx(WRAP, "grid grid-cols-2 gap-x-5 lg:grid-cols-4")}>
           {[["Approval first", "Nothing is sent, posted or spent without your yes."], ["Costs shown first", "Every build quotes its credits before it starts."], ["Your caps", "Ad spend stays inside the limits you set."], ["No promises", "No income claims. An AI assistant, not a person."]].map(([t, x]) => (
-            <li key={t} className="py-5 sm:py-8 sm:pr-6"><p className="flex items-center gap-2 text-[14.5px] font-semibold text-white sm:text-[15px]"><Tick className="text-[#ff8a52]" />{t}</p><p className="mt-1.5 text-[13.5px] leading-relaxed text-[#a8a6c4] sm:pl-6 sm:text-[14.5px]">{x}</p></li>
+            <li key={t} className="py-5 sm:py-8 sm:pr-6"><p className="flex items-center gap-2 text-[14.5px] font-semibold text-white sm:text-[15px]"><Tick className="text-[#ff8a52]" />{t}</p><p className="mt-1.5 text-[13.5px] leading-relaxed text-[#9a9ca3] sm:pl-6 sm:text-[14.5px]">{x}</p></li>
           ))}
         </ul>
       </section>
 
       {/* EVERYTHING IT RUNS FOR YOU */}
-      <section id="everything" aria-labelledby="runs" className="scroll-mt-20 bg-[#f6f5f1] text-[#17160f]">
+      <section id="everything" aria-labelledby="runs" className="scroll-mt-20 border-t border-white/[0.07] bg-[#09090b] text-[#ededef]">
         <div className={cx(WRAP, "py-20 sm:py-32")}>
           <Eyebrow>Everything it runs for you</Eyebrow>
           <H2 id="runs" className="mt-4 max-w-[22ch]" lead={`${RUNS_LIVE} jobs. One AI.`} rest="On call 24/7." />
           <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_auto] lg:items-end">
-            <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#55534a]">It doesn't just tell you what to do. It does it. Here's every job {PRODUCT_BRAND} takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more coming soon.</p>
-            <p className="flex items-center gap-2 text-[13px] text-[#66645b]"><span className="inline-flex items-center rounded-full bg-[#f1ece2] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#7a3a12] ring-1 ring-[#e6dccb]">Coming soon</span> Not switched on for members yet</p>
+            <p className="max-w-[40rem] text-[17px] leading-relaxed text-[#a1a3aa]">It doesn't just tell you what to do. It does it. Here's every job {PRODUCT_BRAND} takes off your plate, from the first offer to the weekly report, plus {RUNS_SOON} more coming soon.</p>
+            <p className="flex items-center gap-2 text-[13px] text-[#8f9198]"><span className="inline-flex items-center rounded-full bg-[#2a150c] px-1.5 py-[2px] text-[10px] font-semibold uppercase leading-none tracking-[0.06em] text-[#ffb48f] ring-1 ring-[#4a2a1a]">Coming soon</span> Not switched on for members yet</p>
           </div>
           <Inventory />
         </div>
@@ -575,13 +575,13 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
         <div className={cx(WRAP, "py-20 sm:py-32")}>
           <Eyebrow dark>The team you'd otherwise hire</Eyebrow>
           <H2 id="team" dark className="mt-4 max-w-[20ch]" lead="One AI." rest="Eleven roles. No hiring." />
-          <p className="mt-5 max-w-[38rem] text-[17px] leading-relaxed text-[#b9b7d0]">Coaches, creators and course sellers who already have an offer usually need a team to scale it. This is the work that team would do, run by one assistant you approve.</p>
+          <p className="mt-5 max-w-[38rem] text-[17px] leading-relaxed text-[#b0b2b9]">Coaches, creators and course sellers who already have an offer usually need a team to scale it. This is the work that team would do, run by one assistant you approve.</p>
           <TeamStack />
         </div>
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how" aria-labelledby="how-h" className="scroll-mt-20 bg-[#f6f5f1] text-[#17160f]">
+      <section id="how" aria-labelledby="how-h" className="scroll-mt-20 border-t border-white/[0.07] bg-[#09090b] text-[#ededef]">
         <div className={cx(WRAP, "py-20 sm:py-32")}>
           <Eyebrow>How it works</Eyebrow>
           <H2 id="how-h" className="mt-4" lead="Four steps." rest="Then it runs." />
@@ -599,7 +599,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
       </section>
 
       {/* WHAT THE WORK LOOKS LIKE */}
-      <section aria-labelledby="what" className="bg-[#f6f5f1] text-[#17160f]">
+      <section aria-labelledby="what" className="border-t border-white/[0.07] bg-[#09090b] text-[#ededef]">
         <div className={cx(WRAP, "py-20 sm:py-32")}>
           <Eyebrow>What the work looks like</Eyebrow>
           <H2 id="what" className="mt-4 max-w-[22ch]" lead="Finished work." rest="Not just answers." />
@@ -617,43 +617,43 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
       </section>
 
       {/* PRICE + FIT */}
-      <section aria-labelledby="price" className="bg-[#f6f5f1] text-[#17160f]">
+      <section aria-labelledby="price" className="border-t border-white/[0.07] bg-[#09090b] text-[#ededef]">
         <div className={cx(WRAP, "grid gap-12 py-20 sm:py-32 lg:grid-cols-[1fr_440px] lg:gap-20")}>
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <H2 id="price" className="mt-4" lead="Start free." rest="Pay only when you need more." />
-            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#55534a]">Every action shows its credit price before it starts, and nothing is used until you say go. The full membership is $297 a month or $2,497 a year, with 50,000 credits included each month; the pricing page says when card payments open.</p>
-            <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#d8d4c8] underline-offset-4 hover:decoration-[#17160f]">See pricing <Arrow /></a>
+            <p className="mt-5 max-w-[32rem] text-[16.5px] leading-relaxed text-[#a1a3aa]">Every action shows its credit price before it starts, and nothing is used until you say go. The full membership is $297 a month or $2,497 a year, with 50,000 credits included each month; the pricing page says when card payments open.</p>
+            <a href="/pricing" className="mt-6 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold underline decoration-[#3a3a40] underline-offset-4 hover:decoration-[#ededef]">See pricing <Arrow /></a>
           </div>
-          <div className="lx-reveal rounded-[24px] bg-[#0b0a1f] p-7 text-white sm:p-9">
+          <div className="lx-reveal rounded-[24px] bg-[#09090b] p-7 text-white sm:p-9">
             <p className="text-[15px] font-semibold">Free</p>
-            <p className="mt-3 flex items-baseline gap-2"><span className="lx-tight text-[64px] font-semibold leading-none">£0</span><span className="text-[15px] text-[#a8a6c4]">a month</span></p>
-            <ul className="mt-6 grid gap-3 text-[15px] text-[#d9d7ea]">{["500 credits every month", "One seat, your own private workspace", "No card needed", "Every action priced before it runs"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#ff8a52]" />{x}</li>)}</ul>
+            <p className="mt-3 flex items-baseline gap-2"><span className="lx-tight text-[64px] font-semibold leading-none">£0</span><span className="text-[15px] text-[#9a9ca3]">a month</span></p>
+            <ul className="mt-6 grid gap-3 text-[15px] text-[#d4d5da]">{["500 credits every month", "One seat, your own private workspace", "No card needed", "Every action priced before it runs"].map((x) => <li key={x} className="flex items-center gap-2.5"><Tick className="text-[#ff8a52]" />{x}</li>)}</ul>
             <span className="mt-8 grid"><StartCta className="w-full" center /></span>
           </div>
         </div>
         <div className={cx(WRAP, "pb-20 sm:pb-32")}>
           <h2 className="lx-tight text-[28px] font-semibold sm:text-[36px]">Is it right for you?</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <div className="lx-reveal rounded-[20px] bg-[#fbfaf7] p-7 ring-1 ring-[#e2dfd5]"><h3 className="text-[17px] font-semibold">It's built for you if you're</h3>
-              <ul className="mt-4 grid gap-3 text-[15px] leading-relaxed text-[#3d3b33]">{[["Ready to scale.", "You sell, or are about to sell, a coaching programme, course or service, and you want more of the right clients."], ["Done guessing.", "You want the one thing holding you back found, and the fix built, not another theory."], ["Short on time.", "You want the work done for you, not another course to get through alone."]].map(([h, x]) => <li key={h} className="flex gap-2.5"><Tick className="mt-1 text-[#1a7049]" /><span><span className="font-semibold text-[#17160f]">{h}</span> {x}</span></li>)}</ul></div>
-            <div className="lx-reveal rounded-[20px] bg-[#fbfaf7] p-7 ring-1 ring-[#e2dfd5]"><h3 className="text-[17px] font-semibold">It's not for you if</h3>
-              <ul className="mt-4 grid gap-3 text-[15px] leading-relaxed text-[#3d3b33]">{["You want guaranteed income. Nobody can honestly promise that.", "You want something that sends or spends without asking.", "You won't approve or use what it builds. Honestly, save your credits."].map((x) => <li key={x} className="flex gap-2.5"><Dash className="mt-1 text-[#66645b]" />{x}</li>)}</ul></div>
+            <div className="lx-reveal rounded-[20px] bg-[#111113] p-7 ring-1 ring-[#222226]"><h3 className="text-[17px] font-semibold">It's built for you if you're</h3>
+              <ul className="mt-4 grid gap-3 text-[15px] leading-relaxed text-[#c4c6cc]">{[["Ready to scale.", "You sell, or are about to sell, a coaching programme, course or service, and you want more of the right clients."], ["Done guessing.", "You want the one thing holding you back found, and the fix built, not another theory."], ["Short on time.", "You want the work done for you, not another course to get through alone."]].map(([h, x]) => <li key={h} className="flex gap-2.5"><Tick className="mt-1 text-[#3ecf8e]" /><span><span className="font-semibold text-[#ededef]">{h}</span> {x}</span></li>)}</ul></div>
+            <div className="lx-reveal rounded-[20px] bg-[#111113] p-7 ring-1 ring-[#222226]"><h3 className="text-[17px] font-semibold">It's not for you if</h3>
+              <ul className="mt-4 grid gap-3 text-[15px] leading-relaxed text-[#c4c6cc]">{["You want guaranteed income. Nobody can honestly promise that.", "You want something that sends or spends without asking.", "You won't approve or use what it builds. Honestly, save your credits."].map((x) => <li key={x} className="flex gap-2.5"><Dash className="mt-1 text-[#8f9198]" />{x}</li>)}</ul></div>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section aria-labelledby="faq" className="border-t border-[#e2dfd5] bg-[#f6f5f1] text-[#17160f]">
+      <section aria-labelledby="faq" className="border-t border-white/[0.07] bg-[#09090b] text-[#ededef]">
         <div className={cx(WRAP, "grid gap-10 py-20 sm:py-32 lg:grid-cols-[1fr_1.6fr] lg:gap-20")}>
-          <div><H2 id="faq" lead="Straight answers." /><p className="mt-4 text-[16px] text-[#55534a]">Anything else? Email <a className="underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p></div>
-          <div className="divide-y divide-[#e2dfd5] border-y border-[#e2dfd5]">
+          <div><H2 id="faq" lead="Straight answers." /><p className="mt-4 text-[16px] text-[#a1a3aa]">Anything else? Email <a className="underline underline-offset-4" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p></div>
+          <div className="divide-y divide-[#222226] border-y border-[#222226]">
             {FAQ.map(([q, a]) => (
               <details key={q} className="group">
                 <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16.5px] font-medium [&::-webkit-details-marker]:hidden">
-                  {q}<span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[18px] leading-none text-[#66645b] ring-1 ring-[#d8d4c8] transition-transform group-open:rotate-45">+</span>
+                  {q}<span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[18px] leading-none text-[#8f9198] ring-1 ring-[#2e2e33] transition-transform group-open:rotate-45">+</span>
                 </summary>
-                <p className="pb-5 pr-10 text-[15.5px] leading-relaxed text-[#4a483f]">{a}</p>
+                <p className="pb-5 pr-10 text-[15.5px] leading-relaxed text-[#b4b6bc]">{a}</p>
               </details>
             ))}
           </div>
@@ -665,12 +665,12 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
         <div className={cx(WRAP, "relative py-24 text-center sm:py-36")}>
           <div className="mx-auto flex w-fit flex-col items-center gap-3"><Avatar size={88} /><AvatarLabel /></div>
           <h2 id="final" className="lx-tighter mx-auto mt-8 max-w-[18ch] text-balance text-[40px] font-semibold leading-[1.0] sm:text-[64px]">Don't settle for doing it all yourself.</h2>
-          <p className="mx-auto mt-5 max-w-[30rem] text-[17px] leading-relaxed text-[#c3c1d9]">Let {PRODUCT_BRAND} run it. 500 free credits a month, no card, and nothing goes out without your yes.</p>
+          <p className="mx-auto mt-5 max-w-[30rem] text-[17px] leading-relaxed text-[#b8bac1]">Let {PRODUCT_BRAND} run it. 500 free credits a month, no card, and nothing goes out without your yes.</p>
           <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <StartCta className="h-[52px] px-7 text-[16px]" center />
             <CtaLink href="#/signin" kind="ghost" className="h-[52px]">Sign in</CtaLink>
           </div>
-          <p className="mt-6 text-[14px] text-[#a8a6c4]">Have an invite code? Use it when you sign up. Not ready? <a href="#/request" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">Join the waitlist</a></p>
+          <p className="mt-6 text-[14px] text-[#9a9ca3]">Have an invite code? Use it when you sign up. Not ready? <a href="#/request" className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-white">Join the waitlist</a></p>
         </div>
       </section>
       <StickyCta hidden={cookieOpen} />

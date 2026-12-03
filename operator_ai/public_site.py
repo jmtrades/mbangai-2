@@ -212,9 +212,7 @@ def hosted_unavailable():
     return HTMLResponse(doc, status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})
 
 
-_PAGE_CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:80px auto;padding:0 20px;color:#111;background:#fbfaf7}"
-             "h1{font-size:26px}.m{color:#555;font-size:14px}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;"
-             "background:#e4521b;color:#fff;text-decoration:none;font-weight:600}")
+from .public_style import REFUSAL_CSS as _PAGE_CSS   # v5 design system (public_style.py)
 
 def refusal_page(status, title, message, cta_href="/", cta="Go to the home page"):
     """Styled HTML for a 4xx that a browser opened as a page (never raw JSON)."""
