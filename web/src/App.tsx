@@ -375,6 +375,7 @@ const ALIASES: Record<string, string[]> = {
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
   analytics: ["insights"], signups: ["insights"], "members-usage": ["insights"],
+  owner: ["insights", "console", "start"], "owner-console": ["insights", "console", "start"], "owner-dashboard": ["insights", "console", "start"],
   approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], roleplay: ["practice-calls"], "role-play": ["practice-calls"], drills: ["practice-calls"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
   "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["agent", "start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
@@ -438,7 +439,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {showsSupport(me) && <StatusBanner />}
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
           <CostConfirmHost />
-          {cur ? <React.Suspense fallback={<div aria-busy className="grid gap-4"><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {cur ? <React.Suspense fallback={<div role="status" aria-busy className="grid gap-4"><p className="text-[14px] font-medium">Loading your dashboard…</p><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
         </main>
   );

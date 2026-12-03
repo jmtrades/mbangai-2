@@ -12,7 +12,7 @@ Owner-only: GET routes need the 'usage_admin' feature (owner role), refuse a cli
 /api/owner/* off the client allowlist. Test, QA, E2E and demo workspaces are flagged and left out of every number unless include_test=1."""
 from __future__ import annotations
 
-import csv, datetime as dt, io, json, re, threading, time
+import concurrent.futures, csv, datetime as dt, io, json, re, threading, time
 from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -189,23 +189,41 @@ def _registry():
     return out
 
 
+def _scan_one(t, sig, reg, now):
+    try: s = scan(t, reg, now)
+    except Exception as e:
+        s = {"id": t["id"], "workspace": t.get("name") or t["id"], "name": t.get("name") or t["id"],
+             "error": type(e).__name__, "test": oc.is_demo(t) or tenancy.is_test(t), "test_why": "", "created": t.get("created")}
+    s["_at"] = now
+    with _L: _CACHE[t["id"]] = (sig, s)
+    return t["id"], s
+
+
 def scans(now=None):
-    """Every member workspace, re-read only when its tenant.db (or its WAL) changed."""
-    now = now or time.time(); reg = _registry(); out = []
+    """Every member workspace, re-read only when its tenant.db (or its WAL) changed. Stale workspaces are scanned in parallel."""
+    now = now or time.time(); reg = _registry()
     ts = oc._members(); ids = {t["id"] for t in ts}
     with _L:
         for k in [k for k in _CACHE if k not in ids]: _CACHE.pop(k, None)
+    hits, miss = {}, []
     for t in ts:
         try: sig = (oc._sig(oc._path(t)), t.get("status"), t.get("name"), json.dumps(reg["signups"].get(t["id"]) or {}, default=str), reg["emails"].get(t["id"]))
         except Exception: sig = None
         cur = _CACHE.get(t["id"])
-        if cur and sig is not None and cur[0] == sig and now - cur[1].get("_at", 0) < 3600: out.append(cur[1]); continue
-        try: s = scan(t, reg, now)
-        except Exception as e: s = {"id": t["id"], "workspace": t.get("name") or t["id"], "name": t.get("name") or t["id"], "error": type(e).__name__, "test": oc.is_demo(t) or tenancy.is_test(t), "test_why": "", "created": t.get("created")}
-        s["_at"] = now
-        with _L: _CACHE[t["id"]] = (sig, s)
-        out.append(s)
-    return out
+        if cur and sig is not None and cur[0] == sig and now - cur[1].get("_at", 0) < 3600:
+            hits[t["id"]] = cur[1]; continue
+        miss.append((t, sig))
+    scanned = {}
+    if miss:
+        workers = min(8, len(miss))
+        if workers == 1:
+            tid, s = _scan_one(miss[0][0], miss[0][1], reg, now); scanned[tid] = s
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                for tid, s in pool.map(lambda item: _scan_one(item[0], item[1], reg, now), miss):
+                    scanned[tid] = s
+    by = {**hits, **scanned}
+    return [by[t["id"]] for t in ts if t["id"] in by]
 
 
 # ---------------------------------------------------------------- AI spend (ledger) and platform revenue

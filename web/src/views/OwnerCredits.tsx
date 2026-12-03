@@ -2,7 +2,7 @@
    (plans, packs, rates, margin, Stripe price -> plan mapping). Every save is validated and audited server-side. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select } from "@/components/form";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
 import { FirstWeek } from "@/components/FirstWeek";
@@ -15,7 +15,7 @@ const th = "py-2 font-medium";
 export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
   const o = useAsync(() => api<O>("/api/owner/credits"), []);
   if (o.error) return <ErrorBox error={o.error} />;
-  if (!o.data) return <Skeleton className="h-64" />;
+  if (!o.data) return <PageLoading eyebrow="Control" title="Client credits" />;
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Control" title="Client credits"

@@ -440,12 +440,18 @@ def duplicate_of(name, jid):
 
 
 def carousel_slides(copy):
-    """Cover (the headline), one card per point (bullets, then the hook lines), and a CTA end card: 3-7 slides, all from the copy."""
+    """Cover (the headline), one card per point (bullets, then the hook lines), and a CTA end card: 3-7 slides, all from the copy.
+
+    Mid-cards set `pain` to the point as well as `headline`: the in-house callout layout (used for every
+    carousel slide) paints `pain` as the hook, so a headline-only change used to render five identical PNGs."""
     pts = list(dict.fromkeys([x for x in (copy.get("bullets") or []) + (copy.get("hook_lines") or [])[1:] if x]))[:5]
-    slides = [{**copy, "eyebrow": copy.get("eyebrow") or "", "bullets": []}]
+    slides = [{**copy, "eyebrow": copy.get("eyebrow") or ""}]  # keep bullets on the cover so "the new way" is not empty
     for i, p in enumerate(pts, 1):
-        slides.append({**copy, "eyebrow": f"{i} / {len(pts)}", "headline": p, "highlight": "", "sub": "", "bullets": [], "cta": ""})
-    slides.append({**copy, "eyebrow": copy.get("offer") or "", "headline": copy.get("cta") or copy.get("headline"), "highlight": "", "bullets": copy.get("bullets") or []})
+        slides.append({**copy, "eyebrow": f"{i} / {len(pts)}", "headline": p, "pain": p, "highlight": "", "sub": "",
+                       "bullets": [], "cta": "", "old_way": []})
+    end_h = copy.get("cta") or copy.get("headline")
+    slides.append({**copy, "eyebrow": copy.get("offer") or "", "headline": end_h, "pain": end_h or copy.get("pain"),
+                   "highlight": "", "bullets": copy.get("bullets") or []})
     return slides
 
 

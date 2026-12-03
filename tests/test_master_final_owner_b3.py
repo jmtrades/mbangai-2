@@ -170,6 +170,8 @@ def test_client_credits_never_lands_on_students():
     assert N.match("take me to my clients")["href"] == "#/students"                    # unchanged
     app_tsx = web("App.tsx")
     assert '"client-credits": ["client-credits", "credits", "billing"]' in app_tsx
+    assert 'owner: ["insights", "console", "start"]' in app_tsx
+    assert '"owner-console": ["insights", "console", "start"]' in app_tsx
     assert '{ key: "client-credits", label: "Client credits", feature: "usage_admin"' in app_tsx
     assert re.search(r"\n\s*fulfillment: \[\"fulfilment\", \"client-ops\"\]", app_tsx)      # was swallowed by a comment
     oc_tsx = web("views/OwnerCredits.tsx")
