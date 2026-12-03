@@ -152,6 +152,7 @@ CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progres
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/membership", "/api/billing/whop")   # t909u: the member's own membership state and the Join links
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/link",)   # C-16: the door checks an emailed link (read-only) even when a session cookie is present
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
@@ -499,6 +500,11 @@ async def _bind_db(request: Request, call_next):
             if _va.blocked(t, request.method, path):
                 from . import public_site as _ps
                 return _ps.browser_or_json(request, 403, _va.READ_ONLY.format(name=ten.get("name") or ten["id"]))
+        if ten and live and not _va.is_view(t):   # t909u paywall: a member workspace without a paid plan gets only the account basics and the way to pay
+            from . import paywall as _pw
+            if not _pw.member_may(path, request.method):
+                _paid = await asyncio.to_thread(_pw.tenant_paid, ten)
+                if not _paid: return _pw.refuse(request, ten, unknown=_paid is None)
         if ten:
             if not live:
                 ten = None
@@ -679,6 +685,7 @@ from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import whop_billing as _whop_billing
 app.include_router(_whop_billing.router)   # 3 Dec 2026: Whop embedded checkout for the membership + signed webhook (whop_billing.py)
+from . import paywall as _paywall; app.include_router(_paywall.router)   # t909u: /membership (plain paywall page) and /api/membership
 from . import legal as _legal
 from . import public_pages as _public_pages
 app.include_router(_public_pages.router)   # 13 Nov: /pricing, /about, /contact (public business info, no login)
@@ -1121,6 +1128,10 @@ def me(request: Request):
     if tenancy.is_client():
         ten = tenancy.current()
         out["tenant"] = {"id": ten["id"], "name": ten["name"], "sample": bool(settings.get("sample_workspace", False)), "programme": tenancy.is_programme()}
+        try:
+            from . import paywall as _pw
+            out["membership"] = _pw.status(ten)   # t909u: the app shows the paywall when this is not active
+        except Exception: out["membership"] = {"required": True, "active": False}
     try:   # addendum c87a9f85 P1-3: the member app shows money in the member's own currency (ISO code; "" when not set, never guessed)
         from . import member_context, workers
         cur = str((member_context.profile(u.get("username")) or {}).get("currency") or "").upper()

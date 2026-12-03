@@ -219,13 +219,28 @@ MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "2"))
 MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
 
 
+def _reclaimable(stat_path, key):
+    """Bytes of inactive file cache the kernel drops before it would OOM (cgroup memory.stat). t909u: the container's usage counter
+    includes page cache (reading the 1.6 GB knowledge store fills it), so without this a box with plenty of real memory said 'low memory'
+    and every web task sat in the queue. Same working-set rule the host platform uses: usage - inactive_file."""
+    try:
+        for line in open(stat_path):
+            k, _, v = line.partition(" ")
+            if k == key: return int(v.strip())
+    except (OSError, ValueError): pass
+    return 0
+
+
 def free_mb():
-    """Memory this process may still use, in MB: the container limit (cgroup v2 / v1) when there is one, else MemAvailable."""
-    for lim, cur in (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current"),
-                     ("/sys/fs/cgroup/memory/memory.limit_in_bytes", "/sys/fs/cgroup/memory/memory.usage_in_bytes")):
+    """Memory this process may still use, in MB: the container limit (cgroup v2 / v1) minus its working set when there is one, else MemAvailable."""
+    for lim, cur, stat, key in (("/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory.stat", "inactive_file"),
+                                ("/sys/fs/cgroup/memory/memory.limit_in_bytes", "/sys/fs/cgroup/memory/memory.usage_in_bytes",
+                                 "/sys/fs/cgroup/memory/memory.stat", "total_inactive_file")):
         try:
             l = open(lim).read().strip(); c = int(open(cur).read().strip())
-            if l != "max" and int(l) < (1 << 50): return max(0, (int(l) - c) // (1 << 20))
+            if l != "max" and int(l) < (1 << 50):
+                ws = max(0, c - _reclaimable(stat, key))
+                return max(0, (int(l) - ws) // (1 << 20))
         except (OSError, ValueError): pass
     try:
         for line in open("/proc/meminfo"):

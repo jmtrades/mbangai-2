@@ -12,6 +12,7 @@ export const creditSignal = {
 };
 function noteCredits(r: Response, body?: Record<string, unknown>) {
   const h = r.headers.get("X-Credits");
+  if (r.status === 402 && body?.code === "membership_required" && typeof location !== "undefined" && location.pathname !== "/membership") { location.assign("/membership"); return; }   // t909u paywall
   if (r.status === 402 && body?.code === "out_of_credits") creditSignal.set("out");
   else if (h === "low" || h === "out") creditSignal.set(h);
   else if (r.ok && new URL(r.url, location.href).pathname.startsWith("/api/")) creditSignal.set("");

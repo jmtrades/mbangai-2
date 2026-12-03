@@ -1,0 +1,164 @@
+"""Membership paywall (Junior t909u, 3 Dec 2026: "make sure that no one can just access the system unless they've paid and they have an
+account").
+
+Who gets the app:
+  * the platform owner's workspace (owner, admins and staff it created): unchanged, never billed;
+  * a member workspace (a "T.<tenant>." session) only while it holds a paid plan. Whop's signed webhook moves it onto the membership
+    plan on payment / activation and back to Free on cancel / expiry (whop_billing). A plan the owner set from the console (audited
+    admin action) or a legacy paid subscription counts as paid too. Credits on their own (codes, grants, top-ups) never unlock access.
+
+A signed-in member without a paid plan reaches only the paths in UNPAID_OK: the account basics (who am I, sign out, password and
+two-factor), the public pages and the way to pay. Everything else is refused at the door, before any route runs: API calls get 402
+{"code": "membership_required"} and a browser page load is sent to /membership (plain page with the Join buttons). Deny by default:
+a new route is covered without being listed anywhere.
+
+OPERATOR_PAYWALL=0 switches the gate off (the offline test suite sets it; production never does). Default: on."""
+import html, os, secrets, threading, time
+
+from fastapi import APIRouter, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+
+router = APIRouter()
+
+TTL_S = 15.0   # how long one worker trusts a paid/unpaid answer; a cancel lands within this, and invalidate() clears it at once
+_CACHE: dict = {}
+_LOCK = threading.Lock()
+
+MSG = "Your MBang AI membership isn't active. Join to unlock the app; your account and anything you saved are kept."
+
+# A member session without a paid plan may open exactly these. Exact paths, then prefixes (a prefix ends with "/").
+UNPAID_EXACT = {
+    "/membership", "/api/membership", "/pricing", "/checkout/whop", "/checkout/whop/return", "/api/billing/whop/config",
+    "/api/me", "/api/config", "/api/health", "/api/door", "/api/auth/logout", "/api/auth/sessions/revoke-others",
+    "/health", "/healthz", "/ready", "/readyz", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/icon-192.png",
+    "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/og-image.png", "/security.txt", "/embed.js", "/mini-widget.js",
+    "/about", "/contact", "/privacy", "/terms", "/refunds", "/cookies", "/dpa", "/acceptable-use", "/ai-disclaimer", "/security",
+    "/subprocessors", "/support", "/data-deletion", "/data-deletion/status", "/meta/data-deletion",
+    "/api/signup", "/api/join", "/api/owner/view-as/end",   # account creation / joining / ending the owner's read-only view
+}
+UNPAID_PREFIX = (
+    "/api/auth/", "/api/signup/", "/api/security/", "/api/webhooks/", "/.well-known/", "/fx/fonts/",
+    # public pages members publish (shared funnels, domains, webinar rooms, widgets, share-link previews): read by the public, not the app
+    "/s/", "/d/", "/w/", "/mini/", "/p/",
+)
+UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing"}   # read the balance / billing card (also applies a purchase made from /pricing)
+
+
+def enforced():
+    return (os.environ.get("OPERATOR_PAYWALL") or "1").strip() != "0"
+
+
+def member_may(path, method="GET"):
+    """True when a member WITHOUT a paid plan may open this path."""
+    p = path if path == "/" else path.rstrip("/")
+    if p in UNPAID_EXACT or path in UNPAID_EXACT: return True
+    if p in UNPAID_GET_ONLY and method in ("GET", "HEAD"): return True
+    if p in ("/api/security",): return True
+    return path.startswith(UNPAID_PREFIX)
+
+
+def invalidate(tid=None):
+    with _LOCK:
+        if tid is None: _CACHE.clear()
+        else: _CACHE.pop(tid, None)
+
+
+def _plan_now(ten):
+    from . import tenancy, credits, whop_billing
+    try: whop_billing.claim_for(ten)   # a purchase made on the public page with this login's email lands first
+    except Exception: pass
+    with tenancy.use(ten):
+        return str((credits._wallet() or {}).get("plan") or "free")
+
+
+def tenant_paid(ten):
+    """True / False for a member workspace; None when it couldn't be checked (the caller refuses with 503, never lets it through)."""
+    if not enforced(): return True
+    if not ten or ten.get("kind") != "client": return True   # not a member workspace: the owner's own workspace is never billed
+    tid = ten.get("id"); now = time.time()
+    with _LOCK:
+        hit = _CACHE.get(tid)
+        if hit and hit[1] > now: return hit[0]
+    try: paid = _plan_now(ten) != "free"
+    except Exception as e:
+        try:
+            from . import ops_alerts; ops_alerts.report("paywall.check", e)
+        except Exception: pass
+        return None
+    with _LOCK:
+        if len(_CACHE) > 20000: _CACHE.clear()
+        _CACHE[tid] = (paid, now + TTL_S)
+    return paid
+
+
+def join_links(tid=None):
+    from . import whop_billing, price_book
+    v = whop_billing.view(tid); m = price_book.MEMBERSHIP
+    return {"open": v["open"], "monthly_url": v["monthly_url"], "yearly_url": v["yearly_url"], "monthly": m["monthly"], "yearly": m["yearly"],
+            "currency": m["currency"], "pricing": "/pricing", "page": "/membership"}
+
+
+def status(ten=None):
+    """What /api/me and /api/membership report."""
+    if not ten or ten.get("kind") != "client": return {"required": False, "active": True, "owner_workspace": True}
+    paid = tenant_paid(ten)
+    out = {"required": enforced(), "active": bool(paid)}
+    if not paid: out.update({"message": MSG, "join": join_links(ten.get("id"))})
+    return out
+
+
+def _wants_page(request):
+    return request.method in ("GET", "HEAD") and "text/html" in (request.headers.get("accept") or "") and not request.url.path.startswith("/api/")
+
+
+def refuse(request, ten, unknown=False):
+    """The answer for a member without a paid plan (or 503 when the check itself failed)."""
+    if unknown:
+        return JSONResponse({"detail": "We couldn't check your membership just now. Try again in a moment.", "code": "membership_check_failed"},
+                            status_code=503, headers={"Retry-After": "5", "Cache-Control": "no-store"})
+    if _wants_page(request):
+        return RedirectResponse("/membership", status_code=303, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"detail": MSG, "message": MSG, "code": "membership_required", "join": join_links((ten or {}).get("id"))},
+                        status_code=402, headers={"Cache-Control": "no-store"})
+
+
+# ------------------------------------------------------------------ the plain paywall page (the UI worker may restyle it)
+@router.get("/api/membership")
+def membership_api(request: Request):
+    from . import auth, tenancy
+    u = auth.current(request)
+    if not u: return JSONResponse({"detail": "Sign in first"}, status_code=401)
+    return status(tenancy.current() if tenancy.is_client() else None)
+
+
+@router.get("/membership", include_in_schema=False)
+def membership_page(request: Request):
+    from . import auth, tenancy
+    u = auth.current(request)
+    if not u: return RedirectResponse("/#/signin", status_code=303)
+    ten = tenancy.current() if tenancy.is_client() else None
+    if not ten or tenant_paid(ten): return RedirectResponse("/", status_code=303)
+    e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
+    if j["open"] and j["monthly_url"]:
+        btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month</a></p>"
+        if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year</a></p>"
+    else:
+        btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
+    body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta name='robots' content='noindex'><title>Join MBang AI</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"
+            "sans-serif;margin:0;background:#0b0d12;color:#e8eaf0}main{max-width:560px;margin:0 auto;padding:48px 20px}h1{font-size:26px;margin:0 0 8px}"
+            ".muted{color:#9aa1b2;font-size:14px}.btn{display:inline-block;padding:12px 18px;border-radius:10px;background:#e8eaf0;color:#0b0d12;"
+            "text-decoration:none;font-weight:600}.btn.alt{background:transparent;color:#e8eaf0;border:1px solid #3a4152}a{color:#c9d1ff}"
+            "button{background:none;border:0;color:#9aa1b2;text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style></head><body><main>"
+            f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
+            "<h1>Unlock MBang AI</h1><p>Your account is ready. The app opens as soon as your membership is active: "
+            f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"
+            f"<div id='join'>{btns}</div>"
+            "<p class='muted'>Use the same email as this account at checkout. Already paid? It can take a minute to confirm; "
+            "<a href='/membership'>refresh this page</a>.</p>"
+            "<p class='muted'><button id='signout' type='button'>Sign out</button></p></main>"
+            f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"
+            "fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':m?decodeURIComponent(m[1]):''}})"
+            ".finally(function(){location.href='/'})});</script></body></html>")
+    csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})

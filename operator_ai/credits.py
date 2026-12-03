@@ -817,8 +817,20 @@ def _history_rows(limit=100):
     return db.q("SELECT ts, kind, amount, bucket, username, ref, detail FROM credit_ledger ORDER BY id DESC LIMIT ?", (int(limit),))
 
 # ---------------------------------------------------------------- owner adjustments
+def _paywall_bust():
+    """t909u: a plan change (Whop, owner console, subscription) is seen by the paywall at once in this worker (others within 15 s)."""
+    try:
+        from . import paywall; paywall.invalidate(_tid())
+    except Exception: pass
+
 def set_plan(plan, by="owner"):
-    if _v2(): return _v2_set_plan(plan, by)
+    if _v2():
+        try: return _v2_set_plan(plan, by)
+        finally: _paywall_bust()
+    try: return _v1_set_plan(plan, by)
+    finally: _paywall_bust()
+
+def _v1_set_plan(plan, by="owner"):
     c = config()
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
