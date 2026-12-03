@@ -207,6 +207,10 @@ def check(text, profile=None, member_text="", money=True, mode=None):
     return res, list(dict.fromkeys(found + gaps))
 
 
+_WEB_CITED = re.compile(r"\[\[?\d{1,2}\]\]?(?:\(https?://[^)\s]+\))?")
+_PERSONAL = re.compile(r"\b(?:I|I'm|I've|me|my|we|we're|we've|our|us|you|you're|you'll|your|yours)\b", re.I)
+
+
 def _line(line, ctx, found):
     lead = _LEAD.match(line).group(0); body = line[len(lead):]
     if _HEAD_BACK.search(_norm(lead)) and not _told(lead, ctx["told"]):   # "**My own low point:** …"
@@ -219,6 +223,8 @@ def _line(line, ctx, found):
             if r != label + s:
                 parts.append(r); last = r; lead = mark; follow = _FOLLOW_OF.get(r); continue
         n0 = len(found)
+        if _WEB_CITED.search(s) and not _PERSONAL.search(s):   # live-fixes-2: a third-party fact with its web citation ([3] / [[3]](url)) is sourced, not invented
+            parts.append(s); last = s; follow = None; continue
         r = _sentence(s, ctx, found)
         if r == s and follow and follow.search(_norm(s)) and not _told(_norm(s), ctx["told"]):
             continue   # A3: the rest of the removed claim ("No questions, no hassle.", "He switched…") goes with it

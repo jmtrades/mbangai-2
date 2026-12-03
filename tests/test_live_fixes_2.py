@@ -123,6 +123,7 @@ def test_openai_news_prompt_title_links_and_sources_are_untouched(member, monkey
     assert WJ not in raw and "\\u2060" not in json.dumps(m), "no zero-width characters anywhere"
     assert "the AI model" not in raw, m["text"][:400]
     assert "OpenAI announced a partnership with AWS" in m["text"]
+    assert "burn about $45 billion this year" in m["text"], "a cited third-party figure is sourced, never dropped as an invented claim"
     hrefs = re.findall(r"\]\((https?://[^)\s]+)\)", m["text"])
     assert "https://openai.com/index/openai-aws-reinvent-2026/" in hrefs, hrefs
     assert not re.search(r"\[\d\] \d\b", m["text"]), "sources must show page titles, not bare numbers"
@@ -135,6 +136,15 @@ def test_openai_news_prompt_title_links_and_sources_are_untouched(member, monkey
     assert user_msgs[0]["text"] == q
     lst = c.get(f"{A}/threads").text
     assert "the AI model" not in lst and "\\u2060" not in lst and "OpenAI" in lst
+
+
+def test_claim_guard_keeps_cited_web_figures_but_not_personal_ones():
+    from operator_ai import claim_check as CC
+    prof = {"business": "Alpha Physio DEMO", "price": "£300"}
+    t, _ = CC.check("OpenAI is projected to burn about $45 billion this year [3].", prof, "", money=True)
+    assert "$45 billion" in t
+    t2, _ = CC.check("Our clients made $45,000 in their first month [1].", prof, "", money=True)
+    assert "$45,000" not in t2
 
 
 def test_self_reference_is_still_white_labelled():
@@ -194,6 +204,29 @@ def test_course_question_is_two_sentences_and_cites_the_method_lessons(ws, tmp_p
     assert out["citations"], out.get("citations")
     assert not out.get("general_advice"), out
     assert any("client" in (c_.get("title") or "").lower() for c_ in out["citations"])
+    mbang_method.load.cache_clear()
+
+
+def test_course_question_with_ai_off_answers_from_the_method_not_not_covered(ws, tmp_path, monkeypatch):
+    """Local repro on the real pack (AI off): 'The programme doesn't cover this.' although the Client-fit framework answers it."""
+    from operator_ai import member_method, mbang_method
+    from operator_ai.agents import coach
+    monkeypatch.setattr(config, "METHOD_FILE", PKG_METHOD); mbang_method.load.cache_clear()
+    root = _transcripts(tmp_path)
+    _wire(monkeypatch, [("Unique Mechanism Mastery", "Name the mechanism your offer runs on and repeat it in every ad.")], "unused", True)
+    from operator_ai import llm
+    monkeypatch.setattr(llm, "available", lambda: False)   # AI off (no key / paused)
+    monkeypatch.setattr(member_method, "_roots", lambda: (root,))
+    from types import SimpleNamespace as NS
+    from operator_ai import index
+    monkeypatch.setattr(index, "get_index", lambda *a, **k: NS(search=lambda *a, **k: [], idf=lambda t: 1.0))
+    out = coach.run(Q1, [], "priya")
+    a = out["answer"]
+    assert "doesn't cover" not in a and not out.get("not_covered_honest"), a
+    body = re.sub(r"^\s*_[^_\n]+_\s*", "", a)
+    assert len(_split(body)) == 2, a
+    assert "value per customer" in a and out["citations"] and "_From your playbook:" in a, a
+    assert "From your programme: From your playbook" not in a
     mbang_method.load.cache_clear()
 
 

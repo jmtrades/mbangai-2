@@ -253,6 +253,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         r.mark(4, "skipped"); r.mark(5, "skipped")
         bp = _best_practice(question, r, history)
         if bp: answer = bp
+        elif _ten.is_client():   # live-fixes-2 (#1, AI off): the matched programme framework answers it; never "the programme doesn't cover this"
+            _ma = _method_answer(question, r)
+            if _ma: answer = _ma
     else:
         try:
             sysmsg = tools.persona() + (
@@ -1107,6 +1110,37 @@ def _method_card(question):
     for rx, title, steps in METHOD_CARDS:
         if re.search(rx, question or "", re.I): return title, steps
     return None
+
+def _method_answer(question, r):
+    """live-fixes-2 (#1): no AI answer, but the question matches a programme framework: answer from the framework itself (our own
+    wording), at the sentence count asked for, and cite its lessons for programme members (each checked at the cited line).
+    None when credits are empty (OUT_MSG stands) or nothing matches."""
+    try:
+        from .. import credits as _cr
+        if _cr.empty(): return None
+    except Exception: pass
+    from .. import member_method, mbang_method as _m
+    fws = [f for f in (_m.match(member_method.retrieval_query(question), None, 3) or []) if f.get("origin", "programme") == "programme"]
+    if not fws: return None
+    fw = fws[0]
+    pts = [x for x in [fw.get("first_move")] + list(fw.get("decision_rules") or []) + list(fw.get("sequence") or []) if x]
+    n = member_method.sentence_ask(question)
+    if n:
+        body = " ".join(x.rstrip(".") + "." for x in pts[:n])
+    else:
+        card = _method_card(question)
+        if not card: return None
+        title, steps = card
+        body = f"**{title}**\n" + "\n".join(f"{i}. {x}" for i, x in enumerate(steps, 1))
+    r.method_used = True; r.method_n = 1
+    r.method_texts = [" ".join([fw.get("summary", "")] + pts)]
+    try:
+        if member_method.cites_on(): r.method_cites = member_method.framework_cites(question, body)
+    except Exception: traceback.print_exc()
+    r.note(f"AI off: answered from the programme framework '{fw.get('neutral') or fw.get('name')}'" + (f", {len(r.method_cites)} lesson citation(s) checked at the cited line." if getattr(r, "method_cites", None) else "."))
+    if getattr(r, "method_cites", None): body += "\n\n" + member_method.playbook_line(r.method_cites)
+    return f"{_fb.MARK} " + body
+
 
 def _client_ai_paused(question, ev):
     """live-fixes-2 (#6): the lessons DO cover this but no AI answer is available. Never raw transcript lines: out of credits is said

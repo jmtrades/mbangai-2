@@ -80,6 +80,9 @@ def fit_sentences(answer, n):
     while lines and (not lines[-1].strip() or _TRAILER.match(lines[-1])):
         tail.insert(0, lines.pop())
     body = "\n".join(lines)
+    hm = re.match(r"\s*(\*\*[^*\n]+\*\*:?|_[^_\n]+_)[ \t]*(?:\n+|(?=\S))", body)   # a leading label ("_Built-in version ..._", a pause line) is not a sentence
+    head = hm.group(1) if hm else ""
+    if hm: body = body[hm.end():]
     m = _MOVE.search(body)
     move = m.group(1).strip() if m else ""
     if m: body = body[:m.start()] + body[m.end():]
@@ -89,7 +92,7 @@ def fit_sentences(answer, n):
         mv = re.sub(r"^(?:\*\*|_)+|(?:\*\*|_)+$", "", move).strip()
         mv = "Today, " + mv[:1].lower() + mv[1:] if not re.match(r"(?i)today\b", mv) else mv
         ss.append(mv if mv[-1:] in ".!?" else mv + ".")
-    out = " ".join(ss)
+    out = (head + " " if head else "") + " ".join(ss)
     t = "\n".join(x for x in tail if x.strip())
     return out + ("\n\n" + t if t else "")
 
