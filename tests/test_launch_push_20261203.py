@@ -96,8 +96,6 @@ def test_stripe_card_shows_coming_soon_to_a_member(monkeypatch):
     ("Can you go on calendly.com and book me a slot for Friday?", "browser.actions"),
     ("Go to https://example.com/apply and fill in the application for me", "browser.actions"),
     ("please fill out the contact form on their website for me", "browser.actions"),
-    ("use my computer to sign up for this", "browser.actions"),
-    ("Post this to my Instagram", "browser.actions"),
     ("can you log in to my Shopify account and change the price", "browser.actions"),
     ("I want you to open amazon.co.uk and order paper", "browser.actions"),
     ("Can you call my leads tomorrow?", "voice.calls"),
@@ -116,12 +114,26 @@ def test_requests_for_coming_soon_capabilities_get_the_honest_answer(text, key):
 @pytest.mark.parametrize("text", [
     "How do I call my leads?", "Should I call my leads or text them?", "Write a script for when I call my leads",
     "Use my website https://acme.com to build a funnel with a book a call button", "Draft an Instagram post about my offer",
-    "What's on https://example.com/pricing?", "Open https://example.com and tell me what they sell", "Make me a booking page",
+    "What's on https://example.com/pricing?", "Open https://example.com and tell me what they sell",
     "call me Junior from now on", "Review my sales call https://fathom.video/x", "Write an SMS for my leads",
     "Write 3 texts I can send my leads", "Research acme.com and their offer", "Send my leads an email about the webinar",
+    "Write an email asking them to book a call with me", "Build me a landing page", "Make a VSL funnel with a book a call page",
+    "How do I get more people to book a call with me?", "schedule my posts for next week",
+    # real approval-gated flows keep these: exec booking, the booking-request page, the social publisher
+    "book a call with jane smith tomorrow at 3pm", "Make me a booking page", "post this to instagram https://cdn.example/class.jpg",
+    "Book Jane Smith in for an initial assessment on Friday at 10am",
 ])
+
 def test_ordinary_asks_and_coaching_questions_are_not_caught(text):
     assert LS.which(text) is None and LS.route(text) is None
+
+
+def test_use_my_computer_is_coming_soon_only_where_the_computer_is_off(monkeypatch):
+    from operator_ai.agentpc import chat as PC
+    monkeypatch.setattr(PC, "enabled_for", lambda u: False)
+    assert LS.which("use my computer to sign up for this", MEMBER) == "browser.actions"
+    monkeypatch.setattr(PC, "enabled_for", lambda u: True)
+    assert LS.which("use your computer to make me a spreadsheet", MEMBER) is None
 
 
 def test_every_coming_soon_answer_says_nothing_happened_and_offers_what_works():

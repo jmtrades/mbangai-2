@@ -1002,7 +1002,7 @@ def plan(text, tid, user):
     except Exception: traceback.print_exc()
     try:   # launch-push: a request for a Coming soon capability (acting on websites, calls, sending texts) gets one honest answer, never improvised
         from . import launch_soon as _ls
-        ls = _ls.route(t0)
+        ls = _ls.route(t0, user)
         if ls: return ls, "fast"
     except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs

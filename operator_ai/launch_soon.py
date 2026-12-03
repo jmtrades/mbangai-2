@@ -18,8 +18,9 @@ BROWSER = re.compile(
     _ASK + r"(?:go\s+(?:on|to|into)|open|visit|get\s+on|log\s*(?:in|on)(?:\s*to)?|sign\s+in(?:\s*to)?)\s+[^.?!\n]{0,60}?\b" + _SITE + r"[^.?!\n]{0,80}?\b" + _DO + r"\b"
     r"|" + _ASK + r"(?:fill\s+(?:in|out)|submit|complete)\s+(?:the|this|that|my|a|an)\s+[^.?!\n]{0,40}?\b(?:form|application|checkout|sign[- ]?up)\b[^.?!\n]{0,40}?\b(?:on|at|for me)\b"
     r"|" + _ASK + r"(?:log|sign)\s*(?:in|on)\s*(?:to|into)?\s+(?:my|their|his|her|our|the)\s+[^.?!\n]{0,40}?\b(?:account|dashboard|portal|admin|store|shop)\b"
-    r"|\b(?:use|control|drive|take over)\s+(?:my|a|the|your)\s+(?:computer|browser|pc|laptop)\b"
-    r"|" + _ASK + r"(?:post|publish|upload)\s+(?:this|that|it|these|them|my\s+\w+)\s+(?:on|to)\s+(?:my\s+)?(?:instagram|facebook|tiktok|linkedin|youtube|twitter|x)\b", re.I)
+    , re.I)
+
+COMPUTER = re.compile(r"\b(?:use|control|drive|take over)\s+(?:my|a|the|your)\s+(?:computer|browser|pc|laptop)\b", re.I)
 
 ANSWERS = {
     "browser.actions": ("Doing things on websites for you (filling in forms, booking, buying or posting) is **Coming soon**. It runs in your own "
@@ -33,19 +34,28 @@ ANSWERS = {
 }
 
 
-def which(text):
-    """-> the Coming soon capability key a request asks for, or None."""
+def _computer_on(user):
+    try:
+        from .agentpc import chat as _pc
+        return bool(user) and bool(_pc.enabled_for(user))
+    except Exception: return False
+
+
+def which(text, user=None):
+    """-> the Coming soon capability key a request asks for, or None. Booking, the booking-request page and social publishing are NOT here:
+    they have real approval-gated flows (exec booking, live-fixes-2 #10, the publisher)."""
     t = (text or "").strip()
     if not t or len(t) > 600 or "[Attached " in t: return None
     if re.match(r"\s*(?:how|what|why|when|should|do|does|is|are|who|which)\b", t, re.I): return None   # a question about doing it themselves
     if BROWSER.search(t): return "browser.actions"
+    if COMPUTER.search(t) and not _computer_on(user): return "browser.actions"   # the member computer route takes it where it runs
     if CALL.search(t) or VOICE.search(t): return "voice.calls"
     if SEND_TEXT.search(t): return "send.sms_whatsapp"
     return None
 
 
-def route(text):
+def route(text, user=None):
     from . import member_features as MF
-    k = which(text)
+    k = which(text, user)
     if not k or not MF.coming_soon(k): return None
     return {"action": "reply", "reply": ANSWERS[k]}
