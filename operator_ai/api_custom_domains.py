@@ -71,3 +71,7 @@ def cd_owner_done(domain: str, u=Depends(R("mbang"))):
     _platform_owner(u)
     try: return CD.owner_mark_done(domain, u)
     except CD.DomainError as e: raise _err(e)
+
+# webapps-domains (3 Dec 2026): the web app builder and its 'Connect your domain' flow ride on this router (operator_ai/api_webapps.py).
+from . import api_webapps as _api_webapps
+router.include_router(_api_webapps.router)
