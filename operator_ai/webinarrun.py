@@ -629,10 +629,19 @@ def build(user, a, thread_id=None, demo=False):
           "mode": mode, "stream_url": stream if (mode == "zoom" and ZOOM_RX.match(stream)) or (mode == "youtube" and sites.video_embed(stream)) else "",
           "recording_file": "", "why_video": "", "why_file": "", "show_video": "", "show_file": "", "replay_url": "", "group_url": "", "ends": None,
           "qa_staffed": bool(a.get("qa_staffed")), "schedule_kind": "single", "sms_variant": "ladder", "offer_expiry": {}, "proven_live": {}}
+    design = None
+    try:
+        from . import design_system as DS, member_context
+        prof = member_context.profile(user["username"])
+        design = DS.for_member(user["username"], {**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
+                                "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
+        c["accent"] = design["accent"]
+    except Exception:
+        design = None
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
-         "pages": list(PAGES), "copy": c, "ai": bool(j), "credits": None if j else 0,
+         "pages": list(PAGES), "copy": c, "ai": bool(j), "credits": None if j else 0, **({"design": design} if design else {}),
          "source": "ai" if j else "template", "source_label": "" if j else FALLBACK_LABEL, "brand": brand, "event": ev, "run": {"log": []}, "host_key": secrets.token_urlsafe(18),
          "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))}, "demo": bool(demo)}
     notes = []

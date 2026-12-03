@@ -48,28 +48,32 @@ def _tick(colour):
     return 'url("data:image/svg+xml;utf8,' + quote(svg, safe="/:=' ") + '")'
 
 def _hero_css(t, s):
+    """Hero-variant rules. Webinar register pages use .hero2, VSL/landing use .hero: both must pick up the member's layout."""
     h = t["hero"]
+    def sel(rest=""):
+        r = rest or ""
+        return f"body.v-{h} .hero{r},body.v-{h} .hero2{r}"
     if h == "band":
-        return ("body.v-band .hero{background:var(--band);color:var(--band-ink)}body.v-band .hero h1,body.v-band .hero .mark{color:var(--band-ink)}"
-                "body.v-band .hero .sub,body.v-band .hero .trust{color:var(--band-muted)}body.v-band .hero .trust span::before{color:var(--band-accent)}"
-                "body.v-band .hero .pill{background:transparent;border:1px solid var(--band-muted);color:var(--band-ink)}body.v-band .hero .pill i{background:var(--band-accent)}"
-                "body.v-band .hero h1 em{color:var(--band-accent)}body.v-band .hero .card{color:var(--ink)}")
+        return (f"{sel()}{{background:var(--band);color:var(--band-ink)}}{sel(' h1')},{sel(' .mark')}{{color:var(--band-ink)}}"
+                f"{sel(' .sub')},{sel(' .trust')}{{color:var(--band-muted)}}{sel(' .trust span::before')}{{color:var(--band-accent)}}"
+                f"{sel(' .pill')}{{background:transparent;border:1px solid var(--band-muted);color:var(--band-ink)}}{sel(' .pill i')}{{background:var(--band-accent)}}"
+                f"{sel(' h1 em')}{{color:var(--band-accent)}}{sel(' .card')}{{color:var(--ink)}}")
     if h == "centred":
-        return ("body.v-centred .hero .grid{grid-template-columns:1fr;max-width:760px;margin:0 auto;text-align:center}body.v-centred .hero .sub{margin:0 auto}"
-                "body.v-centred .hero .trust{justify-content:center}body.v-centred .hero .card,body.v-centred .hero form{text-align:left}")
+        return (f"{sel(' .grid')}{{grid-template-columns:1fr;max-width:760px;margin:0 auto;text-align:center}}{sel(' .sub')}{{margin:0 auto}}"
+                f"{sel(' .trust')}{{justify-content:center}}{sel(' .card')},{sel(' form')}{{text-align:left}}")
     if h == "split-rev":
-        return "@media(min-width:861px){body.v-split-rev .hero .grid{grid-template-columns:.85fr 1.15fr}body.v-split-rev .hero .grid>:first-child{order:2}}"
+        return (f"@media(min-width:861px){{{sel(' .grid')}{{grid-template-columns:.85fr 1.15fr}}{sel(' .grid>:first-child')}{{order:2}}}}")
     if h == "poster":
-        return (f"body.v-poster .hero .grid{{grid-template-columns:1fr;gap:40px}}body.v-poster .hero h1{{font-size:clamp(40px,7.4vw,{round(s['h1'] * 1.3)}px);line-height:.98;max-width:16ch}}"
-                "body.v-poster .hero .sub{max-width:680px}body.v-poster .hero .grid>:nth-child(2){max-width:640px}")
+        return (f"{sel(' .grid')}{{grid-template-columns:1fr;gap:40px}}{sel(' h1')}{{font-size:clamp(40px,7.4vw,{round(s['h1'] * 1.3)}px);line-height:.98;max-width:16ch}}"
+                f"{sel(' .sub')}{{max-width:680px}}{sel(' .grid>:nth-child(2)')}{{max-width:640px}}")
     if h == "editorial":
-        return ("body.v-editorial .hero .wrap{border-top:3px solid var(--ink);padding-top:36px}body.v-editorial .hero .grid{grid-template-columns:1.4fr .6fr;gap:64px}"
-                "body.v-editorial .hero .pill{background:none;padding:0;color:var(--ink);letter-spacing:.14em}body.v-editorial .hero .pill i{display:none}"
-                "body.v-editorial .hero h1 em{font-style:italic;color:var(--accent-t)}body.v-editorial .hero .sub{border-left:3px solid var(--acc);padding-left:16px}")
+        return (f"{sel(' .wrap')}{{border-top:3px solid var(--ink);padding-top:36px}}{sel(' .grid')}{{grid-template-columns:1.4fr .6fr;gap:64px}}"
+                f"{sel(' .pill')}{{background:none;padding:0;color:var(--ink);letter-spacing:.14em}}{sel(' .pill i')}{{display:none}}"
+                f"{sel(' h1 em')}{{font-style:italic;color:var(--accent-t)}}{sel(' .sub')}{{border-left:3px solid var(--acc);padding-left:16px}}")
     if h == "offset":
-        return ("body.v-offset .hero{background:var(--soft);border-radius:0 0 calc(var(--r) * 2 + 12px) calc(var(--r) * 2 + 12px);margin-bottom:24px}"
-                "@media(min-width:861px){body.v-offset .hero .grid>:nth-child(2){transform:translateY(48px)}}"
-                "body.v-offset .hero .card{box-shadow:0 30px 60px -24px rgba(0,0,0,.35)}")
+        return (f"{sel()}{{background:var(--soft);border-radius:0 0 calc(var(--r) * 2 + 12px) calc(var(--r) * 2 + 12px);margin-bottom:24px}}"
+                f"@media(min-width:861px){{{sel(' .grid>:nth-child(2)')}{{transform:translateY(48px)}}}}"
+                f"{sel(' .card')}{{box-shadow:0 30px 60px -24px rgba(0,0,0,.35)}}")
     return ""
 
 def _cta_css(t):
@@ -122,7 +126,7 @@ def css(t, base=""):
             f".list div::before{{background-color:var(--soft);background-image:{_tick(t['accent_text'])}}}"
             f".steps div::before{{background:var(--acc);color:var(--acc-ink)}}.band{{background:var(--band);color:var(--band-ink)}}.band h2{{color:var(--band-ink)}}"
             + _hero_css(t, s) + _cta_css(t) + _surface_css(t)
-            + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2){transform:none}}")
+            + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2),body.v-offset .hero2 .grid>:nth-child(2){transform:none}}")
 
 def body_class(t):
     t = _full(t)

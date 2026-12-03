@@ -788,6 +788,12 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
             f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc} {trk_footer}</span></div></footer>'
             f'{_pixel(c, allowed, eids)}</body></html>')
     design = m.get("design")
+    if not design and m.get("username"):
+        try:
+            from . import design_system as DS
+            design = DS.for_member(m["username"], brand=(c.get("brand") or ""), persist=False)
+        except Exception:
+            design = None
     if design:
         try:
             from . import funnel_design as FD

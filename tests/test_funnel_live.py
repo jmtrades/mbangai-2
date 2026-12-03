@@ -75,7 +75,7 @@ def test_hosted_publish_and_csp(net):
         tn = T("now publish it", 9); X.TOOLS["netlify_publish"](tn, 1, {}, OWNER)          # live now: the chat shows the card and the link
         assert tn.cards("site")[-1]["site"]["published"]["url"] == url and url in " ".join(tn.said) and not tn.cards("ex_action")
         m = sites._meta(s["slug"]); h = sites.finish(m, sites.render("vsl", "watch", m["copy"], lambda p: p))
-        assert "Preview, not live" not in h and "Template copy · the business can edit it anytime" in h and "drafted with AI" not in h   # build1: AI-off build
+        assert "Preview, not live" not in h and "Built-in draft · the business can edit it anytime" in h and "drafted with AI" not in h   # build1: AI-off build
     assert net.calls == []
 
 def test_domain_search_checkout_and_verify(monkeypatch):

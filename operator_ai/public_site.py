@@ -164,8 +164,10 @@ TITLES = {404: ("Page not found", "We couldn't find that page. It may have moved
 
 
 def wants_html(request):
+    """Browsers get a branded HTML error page; API clients keep JSON. /s/ is a public page (shared funnels and webinars), so a
+    signed-out visitor who opens a missing, unpublished or typo'd share link must not see a blank tab with raw JSON."""
     p = request.url.path
-    if p.startswith(("/api/", "/oauth/", "/meta/", "/s/", "/d/")) or request.method not in ("GET", "HEAD"): return False
+    if p.startswith(("/api/", "/oauth/", "/meta/", "/d/")) or request.method not in ("GET", "HEAD"): return False
     return "text/html" in (request.headers.get("accept") or "")
 
 
@@ -183,3 +185,19 @@ def error_page(status, ref=""):
            f"</style></head><body><p class='m'><strong>{e(b)}</strong></p><h1>{e(t)}</h1><p>{e(msg)}</p>{r}<a class='b' href='/'>Go to the home page</a>{links}"
            f"<p class='m'>Need help? Email <a href='mailto:{e(em)}'>{e(em)}</a>.</p></body></html>")
     return HTMLResponse(doc, status_code=status, headers={"Cache-Control": "no-store"})
+
+
+def hosted_unavailable():
+    """A signed-out visitor opening /s/<slug> for a missing, unpublished or taken-down page. Same words for all three so
+    drafts cannot be enumerated. Inline styles only: these pages use a strict default CSP."""
+    from . import config as _cfg
+    e = html.escape; b = e(_cfg.BRAND)
+    doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+           f"<meta name='robots' content='noindex, nofollow'><title>This page isn't available · {b}</title><link rel='icon' href='/favicon.ico'><style>"
+           "body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:80px auto;padding:0 20px;color:#111;background:#fbfaf7}"
+           "h1{font-size:26px}.m{color:#555;font-size:14px}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;"
+           "background:#e4521b;color:#fff;text-decoration:none;font-weight:600}</style></head>"
+           f"<body><p class='m'><strong>{b}</strong></p><h1>This page isn't available</h1>"
+           "<p>It may have been taken offline, still be a private draft, or the link may be wrong. If it's yours, sign in and open it from your Library.</p>"
+           "<a class='b' href='/'>Go to the home page</a></body></html>")
+    return HTMLResponse(doc, status_code=404, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow"})

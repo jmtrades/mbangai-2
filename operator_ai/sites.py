@@ -28,6 +28,24 @@ MAX_SUBS = 5000
 def root() -> Path:
     d = Path(config.DATA_DIR) / "sites"; d.mkdir(parents=True, exist_ok=True); return d
 def _tid(): return (tenancy.current() or {}).get("id") or "main"
+
+_PUB_SLUG = re.compile(r"^/s/([a-z0-9]{12})(?:/|$)")
+_PUB_KIT = re.compile(r"^/p/k([a-z0-9]{12})(?:/|$)")
+def tenant_for_public_path(path):
+    """Workspace that owns a public /s/<slug> or /p/k<slug> URL. Used to bind that workspace for signed-out visitors
+    (page render is file-based; registrations and room state live in the workspace DB)."""
+    m = _PUB_SLUG.match(path or "") or _PUB_KIT.match(path or "")
+    if not m: return None
+    slug = m.group(1)
+    try:
+        meta = json.loads((root() / slug / "site.json").read_text())
+    except (OSError, ValueError):
+        return None
+    tid = meta.get("tenant")
+    if not tid or tid == "main": return None
+    try: return tenancy.get(tid)
+    except Exception: return None
+
 def _dir(slug):
     if not SLUG_RX.match(slug or ""): raise HTTPException(404, "not found")
     d = root() / slug
@@ -452,8 +470,8 @@ def finish(m, h):
         h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_PUB if m.get("published") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
     return h
 
-TEMPLATE_NOTE = "template copy (AI writing was off): edit it anytime, before or after it goes live"
-TEMPLATE_PUB = "Template copy · the business can edit it anytime"   # visitor-facing (published / downloaded): no instruction to the member
+TEMPLATE_NOTE = "built-in draft (AI writing was off): edit it anytime, before or after it goes live"
+TEMPLATE_PUB = "Built-in draft · the business can edit it anytime"   # visitor-facing; must not contain copy_gate HOLD_RX ("template copy") or the live page is replaced with PAGE_HELD
 _PREVIEW_RE = re.compile(r"Preview, not live · form entries stay in your workspace, nothing is emailed · (page drafted with AI|" + re.escape(TEMPLATE_NOTE) + ")")
 def ai_footer_on():
     """Launch D5 (decision pending with Junior): show 'Page drafted with AI' on LIVE member pages? Per-workspace owner setting

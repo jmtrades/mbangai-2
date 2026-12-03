@@ -382,7 +382,9 @@ from starlette.exceptions import HTTPException as _StarletteHTTP
 async def _http_error(request, exc):
     """Launch D6: a browser asking for a page that doesn't exist gets the branded 404; API and every other client keep FastAPI's JSON."""
     from . import public_site as _ps
-    if exc.status_code == 404 and _ps.wants_html(request): return _ps.error_page(404)
+    if exc.status_code == 404 and _ps.wants_html(request):
+        if request.url.path.startswith(("/s/", "/p/")): return _ps.hosted_unavailable()
+        return _ps.error_page(404)
     from fastapi.exception_handlers import http_exception_handler
     return await http_exception_handler(request, exc)
 
@@ -459,6 +461,23 @@ _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/clas
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
+    # Shared /s and /p pages must run in the workspace that owns the slug, including for signed-out visitors.
+    # Otherwise a published webinar renders from site.json (global files) but registrations land in the owner DB.
+    if path.startswith(("/s/", "/p/")):
+        try:
+            from . import sites as _sites, tenancy as _tn
+            pub = _sites.tenant_for_public_path(path)
+        except Exception:
+            pub = None
+        if pub and pub.get("status") == "active":
+            try:
+                with _tn.use(pub):
+                    resp = await call_next(request)
+                    if path.startswith("/s/") and resp.status_code == 200 and "text/html" in (resp.headers.get("content-type") or ""):
+                        return await _public_page_brand(resp)
+                    return resp
+            except _tn.TenantError:
+                pass
     if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login", "/api/owner/view-as/end") and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset", "/api/auth/link", "/api/auth/google")):   # a stale T. cookie must not block a password reset link
         def _lookup():
             ten = client_tenant_for(t)

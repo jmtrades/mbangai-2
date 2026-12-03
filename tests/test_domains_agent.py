@@ -58,7 +58,7 @@ def test_autofunnel_builds_serves_captures_leads_and_bundles():
     r = c.get(f"/d/{d}/watch"); assert r.status_code == 200 and "SANDBOX DOMAIN" in r.text and "Proof placeholder" in r.text
     body = r.text.replace(autofunnel.PROOF_PLACEHOLDER, "")
     for bad in ("MBang", "Haynes", "Fladlien", "Devin", "testimonial", "£", "$"): assert bad.lower() not in body.lower()
-    assert "template copy (AI writing was off)" in r.text and "drafted with AI" not in r.text   # build1: AI-off build is labelled as template copy
+    assert "built-in draft (AI writing was off)" in r.text and "drafted with AI" not in r.text   # build1: AI-off build is labelled as a built-in draft
     r = c.get("/apply", headers={"host": d}); assert r.status_code == 200 and 'action="/submit"' in r.text
     assert c.get("/api/health", headers={"host": d}).status_code == 404
     r = c.post("/submit", headers={"host": d}, data={"_page": "apply", "name": "QA Lead", "email": "qa@example.com"})
