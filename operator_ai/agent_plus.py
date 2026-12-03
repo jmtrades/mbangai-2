@@ -428,6 +428,10 @@ def t_scaling_plan(turn, sid, c, user):
              + f" The one constraint is **{con['label'].lower()}**: moving it from {con['from']:g}{con['unit'] if con['unit'] == '%' else ''} to {con['to']:g}{con['unit'] if con['unit'] == '%' else ''} "
              f"is worth about £{con['uplift']:,.0f} a month on today's numbers, more than any other lever. Weeks 1-2 measure, weeks 3-8 fix that, weeks 9-12 work the next lever."
              f"\n\nThe mistake to avoid: {pl['mistake']}\n\nEvery target below is editable, and you can log each week's actual number on the card. These are planning targets, not promises.")
+    if cites:   # LB-10: a scaling answer ends with the lessons it drew on, by neutral title only (no course, file, platform or creator name)
+        from .agents import coach as _co
+        rel = _co.related_lessons_line(cites, n=3)
+        if rel and rel not in turn.text: turn.say("\n\n" + rel, pace=False)
     turn.emit({"t": "card", "kind": "scaling_plan", "plan": pl})
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": True})
     turn.emit({"t": "suggest", "items": ["Build the fix for my " + con["label"].lower(), "Every Monday send me my numbers summary", "Make me ads"]})

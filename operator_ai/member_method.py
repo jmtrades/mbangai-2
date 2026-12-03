@@ -162,6 +162,10 @@ def neutral_title(t):
     """Live fix A5: a lesson/SOP title as a member sees it: no person, brand or provider name, no file noise."""
     t = re.sub(r"\.(?:txt|md|pdf|docx?)$", "", str(t or ""), flags=re.I)
     t = _NAMES.sub("", re.sub(r"[_]+", " ", t))
+    # LB-10: a title that was already brand-scrubbed upstream carries the scrub's stand-in phrases ("The library material VSL Masterclass
+    # (the course platform module 4)"); they are not part of a lesson's name either
+    t = re.sub(r"\b(?:the|your) (?:library material|course platform|video player)\b", "", t, flags=re.I)
+    t = re.sub(r"^\s*the course\b\s*", "", t, flags=re.I)
     t = re.sub(r"\s*,\s*\d{1,2}:\d{2}(?::\d{2})?\s*$", "", t)                  # no timestamps
     t = re.sub(r"\((?:library|signed)\)", "", t, flags=re.I)
     t = re.sub(r"\(\s*(?:module|lesson|video|part)?\s*\d*\s*\)", "", t, flags=re.I)   # P0-3: "(Kajabi module 4)" leaves no "( module 4)"
