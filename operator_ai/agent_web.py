@@ -79,11 +79,17 @@ def t_browse(turn, sid, c, user):
     turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=url[:120])
     try:
         pg = bs.run_in_thread(bs.read_page, url)
-    except bs.BrowseError as e:
-        if getattr(e, "kind", "") not in ("blocked", "credits"):   # t865u: no browser free / renderer failed: a guarded plain read still gets the words
-            try: got = _lr.read_page(url)
-            except _lr.LinkError: got = None
-            if got and got.get("words", 0) >= 40:
+    except Exception as e:   # t919u: a browser that fails to LAUNCH raises Playwright's TargetClosedError, not BrowseError, so the
+        # guarded plain read below never ran and the member saw "Browser didn't finish". Any launch/renderer failure now falls back.
+        if isinstance(e, bs.BrowseError) and getattr(e, "kind", "") in ("blocked", "credits"): raise_blocked = True
+        else: raise_blocked = False
+        if not isinstance(e, bs.BrowseError):
+            import traceback; traceback.print_exc()
+        if not raise_blocked:   # t865u: no browser free / renderer failed: a guarded plain read still gets the words
+            try: got = _lr._plain(url)   # plain HTTP only: link_reader.read_page would retry with the same broken browser
+            except Exception: got = None
+            if got and got.get("wall") not in ("bot_check", "login_wall") and _lr._words(got.get("text")) >= 40:
+                got = {**got, "words": _lr._words(got.get("text"))}
                 from . import untrusted as _ut
                 turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
                 return {"tool": "browse", "url": got.get("final_url"), "title": got.get("title"), "words": got.get("words"),

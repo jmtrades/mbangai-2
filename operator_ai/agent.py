@@ -1458,9 +1458,13 @@ def _site_kind(sk, text):
     # skill wrote the copy (e.g. "make me a page that gets leads" was routed to outreach and only produced a document)
     ask = (text or "").split(" \u0001 ")[0]
     if BUILD_PAGE_ASK.search(ask) and not SOCIAL_PAGE.search(ask) and not REVIEW_ASK.search(ask):
+        if READ_LINK_ASK.search(ask) and not BUILD_FOR_ME.search(ask):
+            return None   # t919u: "Read <link> and give me 5 takeaways for a coaching landing page" is a read, not a page build
         return "webinar" if re.search(r"\bwebinar|masterclass", ask, re.I) else "vsl"
     return None
 
+READ_LINK_ASK = re.compile(r"https?://\S+.*\b(?:read|summari[sz]e|summary|takeaways?|key points|what does (?:it|this|the page) say)\b|\b(?:read|summari[sz]e|summary of|takeaways? from|key points (?:from|of))\b.*https?://\S+", re.I | re.S)
+BUILD_FOR_ME = re.compile(r"\b(?:build|make|create|design|set ?up|put together)\b(?:\W+\w+){0,3}?\W+(?:me|us|my|our)\b(?:\W+\w+){0,4}?\W+(?:page|funnel|website|site)s?\b", re.I)
 BUILD_PAGE_ASK = re.compile(r"\b(?:make|build|create|design|set ?up|put together|give)\b(?:\W+\w+){0,8}?\W+(?:landing|sales|opt-?in|squeeze|lead|capture|booking|registration)?\s*(?:page|funnel|website|site)s?\b", re.I)
 REVIEW_ASK = re.compile(r"\b(?:feedback|review|critique|audit|analy[sz]e|why (?:is|isn't|does)|what's wrong|convert(?:s|ing)? at|what should i (?:fix|change)|diagnos\w*)\b", re.I)
 SOCIAL_PAGE = re.compile(r"\b(?:facebook|instagram|linkedin|youtube|tiktok|business manager|ads? manager|google business)\b", re.I)

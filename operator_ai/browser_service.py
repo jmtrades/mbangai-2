@@ -316,11 +316,13 @@ class Session:
         try:
             from playwright.sync_api import sync_playwright
             from . import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
+            from .inhouse_ad import _chrome_env   # writable HOME/XDG for Chromium (same fix as ad rendering, 13 Nov)
             self._pw = sync_playwright().start()
             self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True, proxy=pin_proxy.playwright_proxy(),
                                                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
                                                      "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256",
-                                                     *pin_proxy.hardening_args(), f"--opai-session={self.context_id}"])
+                                                     *pin_proxy.hardening_args(), f"--opai-session={self.context_id}"],
+                                               env=_chrome_env())   # t919u: live launch died with "chrome_crashpad_handler: --database is required" (HOME not writable)
             # Hard watchdog: Playwright's evaluate()/screenshot() have no timeout, so a hung renderer could hold a browser slot forever
             # and block every member's research. At deadline + 60s this session's own Chrome (tagged above) is killed; the pending call
             # then raises, __exit__ runs and the slot is freed.
