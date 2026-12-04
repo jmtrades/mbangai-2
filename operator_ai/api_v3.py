@@ -311,8 +311,12 @@ def v_end(sid: int, u=Depends(R("voice"))): return _e(channels.voice_end, sid, u
 # ---------- owner console ----------
 @router.get("/api/owner/personality")
 def get_pers(u=Depends(R("chat"))):
+    from . import tenancy
     p = console.personality()
-    return p if u["role"] == "owner" else {"owner_display_name": console.member_owner_name(), "assistant_name": p["assistant_name"]}
+    # Final 3 Dec 1.2.4: the full voice instructions are the platform's own. A member workspace's owner gets the short view too:
+    # the Console is hidden in member workspaces (auth.TENANT_HIDE), and the server must not rely on the UI hiding it.
+    if u["role"] == "owner" and not tenancy.is_client(): return p
+    return {"owner_display_name": console.member_owner_name(), "assistant_name": p["assistant_name"]}
 @router.put("/api/owner/personality")
 def put_pers(p: dict = Body(...), u=Depends(R("console"))): return _e(console.set_personality, p, u["username"])
 @router.get("/api/owner/kb")
