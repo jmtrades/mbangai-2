@@ -39,7 +39,7 @@ MAX_BYTES = 4_000_000
 MAX_TEXT = 60_000
 TIMEOUT_S = 15
 MAX_HOPS = 5
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (+https://mbangai.com/support; read-only)"   # t935u: a contact URL, as Wikimedia's robot policy requires (403 without it)
 URL_RX = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 
 # ---------------------------------------------------------------- honest messages (one per situation, each says what to do)
@@ -368,18 +368,27 @@ def _json_after(htm, marker):
     return None
 
 
-def read_youtube(url):
-    vid = youtube_id(url)
-    if not vid or not re.fullmatch(r"[\w-]{6,20}", vid): raise LinkError(NOT_FOUND, "youtube_bad_link")
-    r = get(f"https://www.youtube.com/watch?v={vid}&hl=en")
-    if r.status >= 400: raise LinkError(NOT_FOUND if r.status == 404 else NO_ANSWER, f"http_{r.status}")
-    pr = _json_after(r.text, "ytInitialPlayerResponse") or {}
-    status = (pr.get("playabilityStatus") or {}).get("status")
-    tracks = (((pr.get("captions") or {}).get("playerCaptionsTracklistRenderer") or {}).get("captionTracks")) or []
-    title = ((pr.get("videoDetails") or {}).get("title")) or ""
-    if not tracks:
-        if status in ("LOGIN_REQUIRED", "UNPLAYABLE") or re.search(r"confirm you.re not a bot", r.text or "", re.I): raise LinkError(YT_BLOCKED, "youtube_bot_check")
-        raise LinkError(YT_NO_CAPTIONS, "youtube_no_captions")
+_YT_PLAYER_CLIENT = {"clientName": "ANDROID_VR", "clientVersion": "1.62.27", "deviceMake": "Oculus", "deviceModel": "Quest 3",
+                     "androidSdkVersion": 32, "osName": "Android", "osVersion": "12L", "hl": "en"}
+
+
+def _yt_player_api(vid):
+    """t935u: the watch page's caption links now need a proof-of-origin token and come back empty, so ask YouTube's public player
+    endpoint (the one its own apps use) for the caption tracks instead. Read-only POST through the same guarded HTTP."""
+    body = json.dumps({"context": {"client": _YT_PLAYER_CLIENT}, "videoId": vid}).encode()
+    try:
+        r = HTTP("POST", "https://www.youtube.com/youtubei/v1/player?prettyPrint=false", accept="application/json", body=body,
+                 headers={"Content-Type": "application/json"})
+        return r.json() if r.status < 400 else {}
+    except (LinkError, ValueError): return {}
+
+
+def _yt_tracks(pr):
+    return (((pr.get("captions") or {}).get("playerCaptionsTracklistRenderer") or {}).get("captionTracks")) or []
+
+
+def _yt_segments(tracks):
+    """-> (segments, last caption response status)"""
     def rank(t):
         lang = str(t.get("languageCode") or "")
         return (0 if lang.startswith("en") else 1, 1 if t.get("kind") == "asr" else 0)
@@ -395,13 +404,41 @@ def read_youtube(url):
             if segs and t - segs[-1]["t"] < 20 and len(segs[-1]["text"]) < 500: segs[-1]["text"] += " " + text
             else: segs.append({"t": t, "ts": ts(t), "speaker": "Speaker", "text": text})
     except Exception: segs = []
-    if not segs: raise LinkError(YT_BLOCKED if c.status in (403, 429) else YT_NO_CAPTIONS, "youtube_no_captions")
+    return segs, c.status
+
+
+def read_youtube(url):
+    vid = youtube_id(url)
+    if not vid or not re.fullmatch(r"[\w-]{6,20}", vid): raise LinkError(NOT_FOUND, "youtube_bad_link")
+    page_err = None
+    try:
+        r = get(f"https://www.youtube.com/watch?v={vid}&hl=en")
+        if r.status >= 400: page_err = LinkError(NOT_FOUND if r.status == 404 else NO_ANSWER, f"http_{r.status}")
+    except LinkError as e:
+        r, page_err = None, e
+    pr = (_json_after(r.text, "ytInitialPlayerResponse") or {}) if r is not None and not page_err else {}
+    status = (pr.get("playabilityStatus") or {}).get("status")
+    tracks = _yt_tracks(pr)
+    title = ((pr.get("videoDetails") or {}).get("title")) or ""
+    segs, cstatus = (_yt_segments(tracks) if tracks else ([], 0))
+    if not segs:   # t935u: empty caption reply (token needed) or no page: the player endpoint's tracks
+        api = _yt_player_api(vid)
+        if api:
+            pr = pr or api; title = title or ((api.get("videoDetails") or {}).get("title")) or ""
+            status = status or (api.get("playabilityStatus") or {}).get("status")
+            atr = _yt_tracks(api)
+            if atr: tracks = tracks or atr; segs, cstatus = _yt_segments(atr)
+    if not segs:
+        if page_err and not tracks: raise page_err
+        if not tracks and (status in ("LOGIN_REQUIRED", "UNPLAYABLE") or (r is not None and re.search(r"confirm you.re not a bot", r.text or "", re.I))):
+            raise LinkError(YT_BLOCKED, "youtube_bot_check")
+        if not tracks: raise LinkError(YT_NO_CAPTIONS, "youtube_no_captions")
+        raise LinkError(YT_BLOCKED if cstatus in (403, 429) else YT_NO_CAPTIONS, "youtube_no_captions")
     dur = (pr.get("videoDetails") or {}).get("lengthSeconds")
-    return _result("recording", "youtube", url, r.url, title or "YouTube video", _as_text(segs), segs, recording=True,
+    return _result("recording", "youtube", url, (r.url if r is not None else url), title or "YouTube video", _as_text(segs), segs, recording=True,
                    duration_s=int(dur) if str(dur or "").isdigit() else None, note="Read from the video's caption track (speakers aren't labelled in captions).")
 
 
-# ---------------------------------------------------------------- Google Docs / Drive
 def _google_private(r):
     return r.status in (401, 403) or _host(r.url) == "accounts.google.com" or "ServiceLogin" in r.url
 
