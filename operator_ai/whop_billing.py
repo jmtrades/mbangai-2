@@ -264,7 +264,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
     can = bool(plan_id) and (fulfilment_ready() or preview == "1")
     head = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<meta name='robots' content='noindex'><title>Join MBang AI ({e(interval)})</title>"
-            "<meta name='theme-color' content='#09090b'><style>" + public_style.CHECKOUT_CSS + "</style>")   # v5 design system
+            "<meta name='theme-color' content='#030303'><style>" + public_style.CHECKOUT_CSS + "</style>")   # v5 design system
     intro = (f"<main><p class='muted'><a href='/'>MBang AI</a> · <a href='/pricing'>Pricing</a></p><h1>MBang AI membership</h1>"
              f"<p id='price'><b>{e(price)}</b>{(' · ' + e(credits_line)) if credits_line else ''}.</p>"
              "<p class='muted'>Secure checkout by Whop. Use the same email as your MBang AI account so your membership lands in the right "

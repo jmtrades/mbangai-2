@@ -148,7 +148,7 @@ def _page(title, body, slug="", desc=None):
     canon = (f"<link rel='canonical' href='{e(base)}/{e(slug)}'><meta property='og:url' content='{e(base)}/{e(slug)}'>"
              f"<meta property='og:image' content='{e(base)}/og-image.png'>") if base and slug else ""
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#09090b'>"
+           f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#030303'>"
            f"<meta property='og:title' content='{e(title)} · MBang AI'><meta property='og:description' content='{e(desc)}'><meta property='og:type' content='website'>"
            f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
            f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"

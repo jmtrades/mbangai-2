@@ -433,7 +433,8 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   const cr = useCredits(metered);
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
   const page = (
-        <main className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
+        <main data-console={cur && (cur.feature === "usage_admin" || ["console", "insights", "client-credits", "members", "team"].includes(cur.key)) ? "" : undefined}
+          className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
           {me.view_as && <div role="note" data-testid="view-as-banner" className="mb-6 flex flex-wrap items-center gap-3 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">Viewing as {me.view_as.name} (read-only).</span><span className="text-muted-foreground">Nothing can be changed from here.</span><button type="button" className="underline" onClick={async () => { await fetch("/api/owner/view-as/end", { method: "POST", credentials: "same-origin" }); location.hash = "#/members"; location.reload(); }}>End view</button></div>}
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
           {showsSupport(me) && <StatusBanner />}

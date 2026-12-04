@@ -1,12 +1,15 @@
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/unbounded";
 @import "@fontsource-variable/geist-mono";
 @import "tailwindcss";
 @source "./";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* MBang AI design system, v5 "precision" (3 Dec 2026, t909u). Dark-first and precise: near-black neutral surfaces, hairline
- * borders, one signal accent (brand orange) used for state and focus only. Geist for everything (tight display tracking), Geist
- * Mono for labels, numbers and keys. No gradients, no glow, no glassmorphism, no serif.
+/* MBang AI design system, v6 "engraved metal" (4 Dec 2026, Junior t913u/t914u: black and platinum gold, direction C).
+ * True-black layered surfaces, champagne/platinum gold as the one accent, calm flat chrome. Unbounded (wide, light) for display
+ * type, Manrope for text, Geist Mono for numbers, labels and keys. The brushed-metal gradient is allowed ONLY through the named
+ * --metal* tokens below (scripts/check.mjs strips exactly those token lines before banning gradients) and is used only on
+ * display type (.metal-text), primary buttons (.metal-fill) and key edges (.metal-edge). No glow, no glassmorphism.
  * Tokens: colour (below), type scale (--text-*), spacing (--space-*), radius (--radius-*), motion (--ease-*, --dur-*).
  * Text tokens (foreground, muted-foreground, ok, warn, bad) keep >= 4.5:1 on every surface (background, card, popover, muted,
  * primary-soft); signal keeps >= 4.5:1 on background/card/popover. tests/test_web_a11y_static.py recomputes this. */
@@ -22,12 +25,12 @@
   --accent: #f0f0f2;
   --border: #e4e4e8;
   --rule: #d9d9de;
-  --ring: #e4521b;
+  --ring: #8a7445;
   --primary: #0b0b0d;
   --primary-foreground: #fafafa;
   --primary-soft: #f3f3f5;
-  --signal: #c4410e;
-  --signal-soft: #fdebe3;
+  --signal: #6f5a2c;
+  --signal-soft: #f4efe2;
   --ink: #0b0b0d;
   --ink-foreground: #fafafa;
   --ok: #157347;
@@ -38,10 +41,10 @@
   --sidebar-muted: #5d5f66;
   --sidebar-hover: #e9e9ec;
   --sidebar-border: #e4e4e8;
-  --chart-1: #c4410e;
+  --chart-1: #8a7445;
   --chart-2: #0b0b0d;
   --chart-3: #a1a3aa;
-  --chart-4: #b97a16;
+  --chart-4: #b08a3e;
   --chart-5: #157347;
   --color-fg: var(--foreground);
   --color-muted: var(--muted-foreground);
@@ -69,47 +72,53 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-fast: 120ms; --dur-base: 200ms; --dur-slow: 420ms;
+  --metal: linear-gradient(100deg, #5e4f2c 0%, #8a7445 30%, #4f4224 55%, #7d6a3f 80%, #5e4f2c 100%);
+  --metal-fill: linear-gradient(100deg, #8e7d55 0%, #efe3c2 22%, #b5a274 40%, #f6edd4 55%, #a08d5f 72%, #d9c79b 100%);
+  --metal-edge: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #b8a679, #e6dcc2 40%, #8a7a52 70%, #cbbb8f) border-box;
   color-scheme: light;
 }
 .dark {
-  --background: #09090b;
-  --foreground: #ededef;
-  --card: #111113;
-  --card-foreground: #ededef;
-  --popover: #151517;
-  --popover-foreground: #ededef;
-  --muted: #19191c;
-  --muted-foreground: #8f9198;
-  --accent: #19191c;
-  --border: #222226;
-  --rule: #2a2a2f;
-  --ring: #ff6b2c;
-  --primary: #ededef;
-  --primary-foreground: #09090b;
-  --primary-soft: #18181b;
-  --signal: #ff6b2c;
-  --signal-soft: #2a150c;
-  --ink: #ededef;
-  --ink-foreground: #09090b;
-  --ok: #3ecf8e;
-  --warn: #f2b14c;
-  --bad: #ff6b5b;
-  --sidebar: #0c0c0e;
-  --sidebar-foreground: #ededef;
-  --sidebar-muted: #8f9198;
-  --sidebar-hover: #17171a;
-  --sidebar-border: #1d1d21;
-  --chart-1: #ff6b2c;
-  --chart-2: #ededef;
-  --chart-3: #5b5d64;
-  --chart-4: #f2b14c;
-  --chart-5: #3ecf8e;
-  --color-bg-secondary: #141416;
-  --hairline-hi: rgba(255, 255, 255, 0.045);
+  --background: #030303;
+  --foreground: #ebe6da;
+  --card: #0b0b0a;
+  --card-foreground: #ebe6da;
+  --popover: #111110;
+  --popover-foreground: #ebe6da;
+  --muted: #141412;
+  --muted-foreground: #948d80;
+  --accent: #141412;
+  --border: #1f1d19;
+  --rule: #2b2820;
+  --ring: #d4c29a;
+  --primary: #d4c29a;
+  --primary-foreground: #14110a;
+  --primary-soft: #15130e;
+  --signal: #d4c29a;
+  --signal-soft: #1c1910;
+  --ink: #ebe6da;
+  --ink-foreground: #030303;
+  --ok: #8ccf9f;
+  --warn: #e8b960;
+  --bad: #ff8270;
+  --sidebar: #050505;
+  --sidebar-foreground: #ebe6da;
+  --sidebar-muted: #948d80;
+  --sidebar-hover: #12110e;
+  --sidebar-border: #1a1915;
+  --chart-1: #d4c29a;
+  --chart-2: #ebe6da;
+  --chart-3: #57524a;
+  --chart-4: #9c8a5e;
+  --chart-5: #8ccf9f;
+  --color-bg-secondary: #0e0e0c;
   --grid-line: rgba(255, 255, 255, 0.035);
   --shadow-sm: none;
   --shadow-card: none;
-  --shadow-pop: 0 24px 72px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-pop: 0 24px 72px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(212, 194, 154, 0.12);
+  --hairline-hi: rgba(255, 240, 205, 0.05);
+  --metal: linear-gradient(100deg, #8e7d55 0%, #efe3c2 22%, #b5a274 40%, #f6edd4 55%, #a08d5f 72%, #d9c79b 100%);
+  --metal-fill: linear-gradient(100deg, #8e7d55 0%, #efe3c2 22%, #b5a274 40%, #f6edd4 55%, #a08d5f 72%, #d9c79b 100%);
+  --metal-edge: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, #6d6042, #2a261c 40%, #8a7a52 70%, #2a261c) border-box;
   color-scheme: dark;
 }
 
@@ -138,8 +147,8 @@
   --color-rule: var(--rule);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-muted: var(--sidebar-muted);
-  --font-sans: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --font-display: "Geist Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-display: "Unbounded Variable", "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: "Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
@@ -148,8 +157,7 @@ body {
   font-family: var(--font-sans);
   font-size: 14.5px;
   line-height: 1.55;
-  letter-spacing: -0.008em;
-  font-feature-settings: "ss01", "cv11";
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -158,9 +166,17 @@ body {
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 ::selection { background: color-mix(in oklab, var(--signal) 30%, transparent); }
 input[type="checkbox"], input[type="radio"], input[type="range"], progress { accent-color: var(--signal); }
-/* Display type: Geist, semibold, tight. (Was a serif; the class name stays so every screen picks it up.) */
-.font-display { font-family: var(--font-display); font-weight: 600 !important; letter-spacing: -0.035em; font-feature-settings: "ss01", "tnum" 0; }
-.font-display.tabular-nums, .font-display [class*="tabular-nums"] { letter-spacing: -0.03em; }
+/* Display type: Unbounded, light and wide (the class name stays so every screen picks it up). Numbers set in display type use the
+   mono face so figures line up (tabular). */
+.font-display { font-family: var(--font-display); font-weight: 350 !important; letter-spacing: -0.025em; }
+.font-display.tabular-nums, .font-display [class*="tabular-nums"] { font-family: var(--font-mono); font-weight: 500 !important; letter-spacing: -0.02em; }
+/* v6 metal: brushed platinum gold, only through the --metal* tokens and only on display type, primary buttons and key edges */
+.metal-text { background-image: var(--metal); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; }
+@media (forced-colors: active) { .metal-text { background: none; color: CanvasText; -webkit-text-fill-color: CanvasText; } }
+.metal-fill { background-image: var(--metal-fill); color: #14110a; box-shadow: inset 0 1px 0 rgba(255, 246, 220, 0.85), inset 0 -1px 0 rgba(80, 68, 40, 0.6); }
+.metal-fill:hover { filter: brightness(1.06); }
+.metal-edge { border: 1px solid transparent; background: var(--metal-edge); }
+.engraved { box-shadow: inset 0 1px 0 var(--hairline-hi), 0 30px 60px -36px rgba(0, 0, 0, 0.9); }
 .font-display .italic, .font-display.italic, .font-display i, .font-display em { font-style: normal; }
 .font-mono, code, kbd, samp { font-family: var(--font-mono); font-feature-settings: "zero" 0; }
 kbd { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; padding: 0 0.35em; border-radius: var(--radius-xs); border: 1px solid var(--border); background: var(--muted); font-size: 0.78em; color: var(--muted-foreground); }
@@ -191,15 +207,22 @@ kbd { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em
 }
 
 /* Editorial tables everywhere: no zebra, hairline rows, small caps headers. */
-main table thead th { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground); }
+main table td { font-variant-numeric: tabular-nums; }
+main table thead th { font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
 main table tbody tr { border-color: var(--border); }
 main table tbody tr { transition: background-color 120ms; }
 main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
 
+/* v6 owner console (direction B density in C's materials): tighter rows, mono tabular figures, gold row marker on hover */
+main[data-console] table tbody td { padding-top: 0.5rem; padding-bottom: 0.5rem; font-size: 13px; }
+main[data-console] table tbody td:is(.tabular-nums, [class*="tabular-nums"], [class*="text-right"]) { font-family: var(--font-mono); font-size: 12.5px; }
+main[data-console] table tbody tr:hover { box-shadow: inset 2px 0 0 var(--signal); }
+main[data-console] .font-display.tabular-nums, main[data-console] .font-display [class*="tabular-nums"] { font-size: 0.92em; }
+
 /* Page rhythm helpers used across rebuilt screens */
 .apple-page-pad { padding-block: 0.25rem; }
 .apple-section-gap { display: grid; gap: 2rem; }
-.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
+.eyebrow { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted-foreground); }
 .ask-input:focus-visible { outline: none; } /* the Ask bar frame shows focus via focus-within */
 
 /* C10 (mobile overflow): a wide table never widens the page. Every table sits in an overflow-x-auto wrapper (TableScroll or a div);

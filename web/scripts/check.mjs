@@ -21,7 +21,11 @@ for (const f of src) {
   const t = readFileSync(f, "utf8"), rel = relative(root, f).split("\\").join("/");   // forward slashes on Windows too, so the lib/ exemptions below match
   rule(!EMOJI.test(t), `${rel}: emoji character`);
   rule(!GRADIENT_UTIL.test(t), `${rel}: gradient utility class`);
-  rule(!/linear-gradient\(|radial-gradient\(/.test(t), `${rel}: CSS gradient`);
+  // v6 (Junior t913u/t914u, direction C "engraved metal"): the brushed-metal gradient is allowed ONLY as the named --metal,
+  // --metal-fill and --metal-edge token definitions in src/index.css. Those exact lines are stripped before the ban; any other
+  // gradient anywhere (a class, an inline style, another token, another file) still fails.
+  const noMetalTokens = rel === "src/index.css" ? t.replace(/^[ \t]*--metal(?:-fill|-edge)?:[^;\n]*;[ \t]*$/gm, "") : t;
+  rule(!/linear-gradient\(|radial-gradient\(|conic-gradient\(/.test(noMetalTokens), `${rel}: CSS gradient (only the --metal* tokens in index.css may hold one)`);
   rule(!GLOW.test(t), `${rel}: glow/blur effect`);
   rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font from a CDN or inline @font-face (self-hosted @fontsource packages only)`);
   rule(!/\.method_internal|\["method_internal"\]/.test(t), `${rel}: renders meta.method_internal (internal source names)`);

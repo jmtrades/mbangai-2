@@ -55,7 +55,11 @@ def test_the_checked_in_allow_list_is_small_and_every_entry_has_a_reason():
     entries = G.load_allow()
     assert 0 < len(entries) <= 6
     text = (ROOT / "scripts" / "gate_names_allow.txt").read_text(encoding="utf-8")
-    assert "MBang" not in text and "Jeremy" not in text          # no entry excuses a person's name
+    assert "MBang" not in text and "Jeremy" not in text          # no entry excuses a person's name...
+    # ...except the one founder-approved landing line (Junior t913s5736): only the exact "Joël Mbang" match, only on GET / and the door files
+    import re as _re
+    mb = [l for l in text.splitlines() if _re.search(r"(?i)m[\s-]?bang(?!\s+AI)", l.split("  # ")[0]) and not l.startswith("#")]
+    assert all(" :: Joël Mbang  # founder-approved" in l and ("^GET /(preview/\\{path:path\\})?$ ::" in l or "door\\.html" in l) for l in mb), mb
 
 
 def test_member_computer_flags_keep_their_states_and_carry_no_server_path_for_a_member(monkeypatch):

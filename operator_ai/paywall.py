@@ -146,7 +146,7 @@ def membership_page(request: Request):
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#09090b'><style>" + _ps.PAYWALL_CSS + "</style></head><body><main>"
+            "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#030303'><style>" + _ps.PAYWALL_CSS + "</style></head><body><main>"
             f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
             "<h1>Unlock MBang AI</h1><p>Your account is ready. The app opens as soon as your membership is active: "
             f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"

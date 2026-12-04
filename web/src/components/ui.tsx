@@ -57,7 +57,7 @@ export function PageHeader({
     <div className="mb-8 flex flex-wrap items-end justify-between gap-5 border-b border-border pb-6">
       <div className="min-w-0 max-w-[54rem]">
         {eyebrow && <p className="eyebrow mb-3 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-[2px] bg-signal" />{eyebrow}</p>}
-        <h1 className="font-display text-[28px] leading-[1.1] text-balance sm:text-[34px]">
+        <h1 className="font-display text-[24px] leading-[1.15] text-balance sm:text-[30px]">
           {title}
         </h1>
         {subtitle && (
@@ -86,8 +86,8 @@ export const useBrand = () => (React.useContext(NeutralContext) ? NEUTRAL_BRAND 
 export function BrandMark({ size = 28, letter, className }: { size?: number; letter?: string; className?: string }) {
   const l = letter ?? "M";   // the product mark for MBang AI, the same in every workspace (lib/brand.ts)
   return (
-    <span aria-hidden className={cn("relative inline-grid shrink-0 place-items-center rounded-[26%] bg-signal font-sans font-bold tracking-[-0.06em] text-[#0b0b0d] select-none shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]", className)}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.5), lineHeight: 1 }}>
+    <span aria-hidden className={cn("metal-fill relative inline-grid shrink-0 place-items-center rounded-full font-display font-medium tracking-[-0.04em] select-none", className)}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.42), lineHeight: 1 }}>
       <span>{l}</span>
     </span>
   );
@@ -175,7 +175,7 @@ export function Button({
   const v = {
     default:
       "bg-[color-mix(in_oklab,var(--foreground)_3%,transparent)] text-foreground ring-1 ring-inset ring-[color-mix(in_oklab,var(--foreground)_13%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)] hover:ring-[color-mix(in_oklab,var(--foreground)_22%,transparent)]",
-    primary: "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.25)] hover:bg-[color-mix(in_oklab,var(--primary)_88%,var(--background))] active:translate-y-px",
+    primary: "metal-fill font-semibold active:translate-y-px",   // v6: the one brushed-metal button
     ghost: "text-foreground hover:bg-[color-mix(in_oklab,var(--foreground)_6%,transparent)]",
     danger:
       "bg-transparent text-bad ring-1 ring-[color-mix(in_oklab,var(--bad)_30%,transparent)] hover:bg-[color-mix(in_oklab,var(--bad)_8%,transparent)]",

@@ -22,6 +22,10 @@ if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
 MAP = {
     # 24/7 coaching
     "Ask anything, day or night": "/api/coach/status", "Coached in the programme's method": "/api/coach/status",
+    # v6 landing (copy brief t914ua0, 4 Dec 2026): the renamed items map to the same routes
+    "Coached on my method, telling you exactly what to do": "/api/coach/status", "Runs a bottleneck analysis on your seven numbers": "/api/journey",
+    "Show-up value emails": "/api/outreach/loops", "Fulfillment system and SOPs": "/api/ops/sop/workflows",
+    "Show-up plan, with value before the webinar": "/api/mbang/webinarrun",
     "Remembers your business": "/api/mbang/agent/memory", "Finds your one bottleneck": "/api/journey", "Your next moves, in order": "/api/studio/next",
     "Objection and script practice": "/api/practice/roleplay",   # B9: the role-play page's own data endpoint
     "Feedback on anything you paste": "/api/practice/roast/docs",

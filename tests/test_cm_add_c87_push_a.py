@@ -37,7 +37,9 @@ def test_p09_rules_payload_matches_pricing(monkeypatch):
 
 def test_p09_public_pricing_and_credits_page_say_the_same_rule():
     pp = (ROOT / "operator_ai" / "public_pages.py").read_text(encoding="utf-8")
-    assert "price_book.rollover_text(True)" in pp and "price_book.rollover_text(False)" in pp   # next-da246 F-07: one source
+    assert "price_book.rollover_text(True)" in pp   # next-da246 F-07: one source
+    # v6 (copy brief t914ua0): /pricing no longer describes a free plan, so it drops the free rollover sentence
+    assert "price_book.rollover_text(False)" not in pp
     tsx = (ROOT / "web" / "src" / "views" / "Credits.tsx").read_text(encoding="utf-8")
     assert "doesn't carry over" not in tsx.replace("d.rollover_text", "")   # the page reads the rule, it doesn't hardcode one
     assert "up to {fmt(d.answer_max" in tsx and "d.actions" in tsx   # coach "up to N" and the price book (Image 140), not old rates

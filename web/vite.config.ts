@@ -12,6 +12,8 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { port: 5173, proxy: { "/api": "http://127.0.0.1:8850" } },
   build: {
+    // v6: fonts are never inlined as data: URLs (the app CSP is font-src 'self'); a few tiny font subsets were under the 4 KB limit
+    assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
     outDir: "dist", emptyOutDir: true, sourcemap: false, chunkSizeWarningLimit: 900, manifest: true,
     // DOOR_ONLY=1: build just the public door (a low-memory check; never deploy that output)
     rollupOptions: { input: process.env.DOOR_ONLY === "1" ? { door: fileURLToPath(new URL("./door.html", import.meta.url)) }

@@ -25,7 +25,8 @@ def test_pricing_page_shows_the_one_membership_in_dollars():
     h = TestClient(A).get("/pricing").text
     assert "$297 a month" in h and "$2,497 a year" in h and "50,000 credits a month included" in h and "TEST" not in h
     assert "£" not in h and "Starter" not in h and "opening soon" not in h.lower()
-    assert "Card payments open shortly" in h and "no card is needed" in h      # honest until Stripe live mode is on
+    assert "Card payments open shortly" in h and "nothing is charged until then" in h      # honest until card payments are on
+    assert "free plan; no card" not in h and "<h2>Free" not in h and "there is no free plan" in h.lower()   # v6 copy brief: no free tier
 
 
 def test_credits_payload_matches_pricing_page_and_has_no_test_mode(app, boss):

@@ -24,7 +24,7 @@ type Theme = "system" | "light" | "dark";
 export function applyTheme(t: Theme) {
   const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#09090b" : "#fafafa");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#030303" : "#fafafa");
 }
 export function useTheme() {
   const [t, set] = React.useState<Theme>(() => {

@@ -32,5 +32,17 @@ export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neut
 /** Method labels for the customise/ask controls (visible citations are no longer promised, so none of these say "cited"). */
 export const METHOD_LABEL = { ownerShort: "The programme's method", ownerRebuild: "Rebuild on the programme's method", ownerAsk: " Build it on the programme's method, step by step." };
 
+/** 4 Dec 2026, the one named exception to "no line may imply a named teacher speaks through the product": the founder approved these
+ * first-person landing lines and both numbers word for word (Junior t913s5736, copy brief t914ua0). They appear ONLY in the public
+ * landing hero and FAQ, next to "An AI assistant, not a person". Member answers, the app and the server scrub are unchanged. */
+export const FOUNDER_HERO = {
+  headline: "My brain, on demand, 24/7, and it actually does the work.",
+  headlineLead: "My brain, on demand, 24/7, and it",
+  headlineMetal: "actually does the work.",
+  intro: "I'm Joël Mbang. We did over $30 million in webinar sales, and we have seven offers that scaled past a million dollars a month.",
+  body: "MBang AI is trained on all of our SOPs, it tells you exactly what to do, and it can actually do the work, audit your webinars, build your slides, write your pages, your ads and your follow-ups, so you never go to sleep with the same problem.",
+  faqWhat: "It's my brain on demand, 24/7. It's trained on all of our SOPs, it tells you exactly what to do, and it can actually do the work: audit your webinars, build your slides, write your pages, your ads and your follow-ups. Anything that sends or spends waits for your yes.",
+};
+
 /** 13 Nov 2026: the public contact address shown on the logged-out landing (a receiving address; the app never mails it). */
 export const CONTACT_EMAIL = "hello@mbangai.com";

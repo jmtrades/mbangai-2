@@ -3,3 +3,5 @@
 * :: GET /(privacy|subprocessors)$ :: .  # legal sub-processor disclosure: privacy law requires naming each processor (rule conflict logged for the owner)
 * :: GET /(openapi\.json|docs|redoc)$ :: .  # developer schema: 404 on the public host (mbangai.com/openapi.json = 404), reachable on a local dev host only
 * :: POST /api/twilio/voice :: bad Twilio signature  # provider webhook endpoint: the reply goes to the phone provider's servers, never to a member screen
+* :: ^GET /(preview/\{path:path\})?$ :: Joël Mbang  # founder-approved first-person landing hero line (Junior t913s5736, copy brief t914ua0); the public landing (/ and its /preview/ copy) only, never member answers
+bundle :: ^web/dist/(door\.html|assets/[^/]+\.js)$ :: Joël Mbang  # founder-approved landing line (same as above), prerendered into door.html and the door chunk

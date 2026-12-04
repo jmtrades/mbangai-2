@@ -20,7 +20,7 @@ def test_pricing_uses_the_price_book_and_is_honest_before_bootstrap(c):
     b = price_book.current(); m = price_book.MEMBERSHIP
     t = c.get("/pricing").text
     assert f"${m['monthly']:,} a month" in t and f"${m['yearly']:,} a year" in t and "£79" not in t   # launch-push: the one membership
-    assert f"{b['free']['monthly_credits']:,} credits a month" in t
+    assert f"{b['free']['monthly_credits']:,} credits a month" not in t and "no free plan" in t   # v6 copy brief (t914ua0): membership only
     if not b.get("plan_prices"): assert "Card payments open shortly" in t
 
 

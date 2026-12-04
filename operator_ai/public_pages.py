@@ -47,7 +47,6 @@ def pricing():
     £79-£1,199 plan table is gone from the public page. Card checkout is not open until Stripe live mode is on, and the page says so."""
     from . import price_book
     b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
-    free = b.get("free", {})
     from . import whop_billing
     wv = whop_billing.view(None) if whop_billing.provider() == "whop" else None
     live = bool(wv and wv["open"]) if wv is not None else _plans_live(b)
@@ -58,8 +57,8 @@ def pricing():
                    else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
                 "</p><p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
     status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
-              "<p><b>Card payments open shortly.</b> Today you can start on the free plan; no card is needed and nothing is charged. "
-              "The membership price below is the price we will charge when payments open.</p>")
+              "<p><b>Card payments open shortly.</b> Membership is the only way in: there is no free plan. "
+              "The membership price below is the price we will charge when payments open, and nothing is charged until then.</p>")
     inc = ((price_book.membership_credits_line(m) + ". ") if price_book.membership_included_credits(m) else "")
     body = f"""{_site_nav()}
 {status}
@@ -73,22 +72,21 @@ spreadsheets, documents and slide decks, funnels and pages, and drafts that wait
 {e(inc)}Larger actions use credits. {_pb_sentence()}</p>
 <p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
 <p>{_free_tools_line(b)}</p>
-<h2>Free</h2>
-<p>{free.get('monthly_credits', 0):,} credits a month, one seat, one live page on mbangai.com. No card needed.
-<a href='/#/signup'>Create your account</a>.</p>
+<p>Answers follow our SOPs step by step. There is no free plan: the app opens once your membership is active.
+<a href='/#/signup'>Create your account</a>, then <a href='#membership'>join the membership</a>.</p>
 <p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. Subscriptions renew automatically each month or year until
 you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.
-<span id='rollover-paid'>{e(price_book.rollover_text(True))}</span> <span id='rollover-free'>{e(price_book.rollover_text(False))}</span></p>
+<span id='rollover-paid'>{e(price_book.rollover_text(True))}</span></p>
 <p>Questions about pricing: <a href='mailto:{_email()}'>{_email()}</a>. Refund terms: <a href='/refunds'>Refunds and Credits</a>.</p>"""
-    return legal._page("Pricing", body, "pricing", f"MBang AI pricing: start free, then the MBang AI membership at ${m['monthly']:,} a month or ${m['yearly']:,} a year.")
+    return legal._page("Pricing", body, "pricing", f"MBang AI pricing: the MBang AI membership at ${m['monthly']:,} a month or ${m['yearly']:,} a year.")
 
 
 @router.get("/about", include_in_schema=False)
 def about():
     body = f"""{_site_nav()}
 <p><b>MBang AI is an AI assistant for coaching businesses.</b> Coaches, consultants and course creators tell it about their offer once. It then
-drafts their ads, landing pages, webinars, follow-up emails and weekly reports in their own voice, and answers coaching questions from their own
-course material with sources.</p>
+drafts their ads, landing pages, webinars, follow-up emails and weekly reports in their own voice, and answers coaching questions step by step,
+following our SOPs.</p>
 <h2>How it works</h2>
 <ul><li><b>Tell it once.</b> A short guided set-up: your offer, who it is for, your price, results you can prove, and how you sound.</li>
 <li><b>It does the work.</b> Plans, ad copy, landing pages, webinar outlines and follow-up messages, written from your own details.</li>

@@ -79,7 +79,7 @@ def test_f07_one_rollover_sentence_on_credits_billing_and_pricing(ws):
     assert paid == "Unused plan credits roll over once, up to half." and free == "Free credits don't roll over."
     page = public_pages.pricing()
     body = page.body.decode() if hasattr(page, "body") else str(page)
-    assert paid in body and free.replace("'", "&#x27;") in body
+    assert paid in body and free.replace("'", "&#x27;") not in body   # v6: /pricing has no free plan to describe (copy brief t914ua0)
     assert credits.balance()["rollover_text"] == paid               # growth plan
     assert billing_view.summary()["rollover_text"] == paid
     credits.set_plan("free")
