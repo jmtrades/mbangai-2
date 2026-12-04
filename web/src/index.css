@@ -219,3 +219,14 @@ main table tbody tr:hover { background: color-mix(in oklab, var(--foreground) 2.
    everything inside it (chat list, thread items), so the same components read dark-on-light here. */
 .rail-light { --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-muted: var(--muted-foreground); --sidebar-hover: var(--muted); --sidebar-border: var(--border); }
 .dark .rail-light { --sidebar: var(--card); }
+
+/* v5: legacy light status boxes (amber/emerald/red utility tints in a few cards) read as quiet tinted hairline boxes in dark mode */
+.dark .bg-amber-50, .dark .bg-amber-100, .dark .bg-yellow-50 { background-color: color-mix(in oklab, var(--warn) 9%, transparent); }
+.dark .border-amber-200, .dark .border-amber-300 { border-color: color-mix(in oklab, var(--warn) 32%, transparent); }
+.dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900 { color: var(--warn); }
+.dark .bg-emerald-50, .dark .bg-green-50 { background-color: color-mix(in oklab, var(--ok) 9%, transparent); }
+.dark .border-emerald-200, .dark .border-emerald-300 { border-color: color-mix(in oklab, var(--ok) 32%, transparent); }
+.dark .text-emerald-700, .dark .text-emerald-800, .dark .text-emerald-900, .dark .text-green-700 { color: var(--ok); }
+.dark .bg-red-50 { background-color: color-mix(in oklab, var(--bad) 9%, transparent); }
+.dark .border-red-200, .dark .border-red-300 { border-color: color-mix(in oklab, var(--bad) 32%, transparent); }
+.dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: var(--bad); }

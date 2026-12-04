@@ -138,6 +138,7 @@ def membership_page(request: Request):
     if not u: return RedirectResponse("/#/signin", status_code=303)
     ten = tenancy.current() if tenancy.is_client() else None
     if not ten or tenant_paid(ten): return RedirectResponse("/", status_code=303)
+    from . import public_style as _ps   # v5 design system
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
     if j["open"] and j["monthly_url"]:
         btns = f"<p><a class='btn' href='{e(j['monthly_url'])}'>Join monthly: ${j['monthly']:,} a month</a></p>"
@@ -145,11 +146,7 @@ def membership_page(request: Request):
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<meta name='robots' content='noindex'><title>Join MBang AI</title><style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"
-            "sans-serif;margin:0;background:#0b0d12;color:#e8eaf0}main{max-width:560px;margin:0 auto;padding:48px 20px}h1{font-size:26px;margin:0 0 8px}"
-            ".muted{color:#9aa1b2;font-size:14px}.btn{display:inline-block;padding:12px 18px;border-radius:10px;background:#e8eaf0;color:#0b0d12;"
-            "text-decoration:none;font-weight:600}.btn.alt{background:transparent;color:#e8eaf0;border:1px solid #3a4152}a{color:#c9d1ff}"
-            "button{background:none;border:0;color:#9aa1b2;text-decoration:underline;cursor:pointer;font:inherit;padding:0}</style></head><body><main>"
+            "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#09090b'><style>" + _ps.PAYWALL_CSS + "</style></head><body><main>"
             f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
             "<h1>Unlock MBang AI</h1><p>Your account is ready. The app opens as soon as your membership is active: "
             f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"

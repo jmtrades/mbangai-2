@@ -55,3 +55,17 @@ REFUSAL_CSS = (
     + "body{max-width:560px;margin:0 auto;padding:96px 22px}h1{font-size:28px;margin:10px 0 8px}p{color:#c4c6cc}"
     + "a.b{display:inline-flex;align-items:center;margin-top:14px;min-height:44px;padding:0 18px;border-radius:10px;background:var(--sig);color:#160b05;text-decoration:none;font-weight:600}"
 )
+
+PAYWALL_CSS = (
+    _BASE
+    + "body{margin:0;min-height:100vh;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M48 0H0v48' fill='none' stroke='%23ffffff' stroke-opacity='.045'/%3E%3C/svg%3E\");background-size:48px 48px}"
+    + "main{max-width:520px;margin:10vh auto 48px;padding:32px 28px;background:var(--card);border:1px solid var(--bd);border-radius:16px;"
+      "box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 32px 80px -24px rgba(0,0,0,.85)}"
+    + f"main>p.muted:first-child{{font-family:{MONO};font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding-bottom:16px;border-bottom:1px solid var(--bd);margin:0 0 22px}}"
+    + "h1{font-size:30px;margin:0 0 10px}p{color:#d4d5da}#join{display:grid;gap:10px;margin:22px 0}#join p{margin:0}"
+    + ".btn{display:flex;justify-content:center;align-items:center;min-height:46px;padding:0 18px;border-radius:10px;background:var(--sig);color:#160b05;"
+      "text-decoration:none;font-weight:600;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}.btn:hover{background:#ff7f4a}"
+    + ".btn.alt{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--rule)}.btn.alt:hover{background:rgba(255,255,255,.05)}"
+    + "button{background:none;border:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;padding:0}button:hover{color:var(--fg)}"
+    + "@media (max-width:560px){main{margin:16px 12px;padding:24px 18px}h1{font-size:26px}}"
+)
