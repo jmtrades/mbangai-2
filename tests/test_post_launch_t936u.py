@@ -85,3 +85,16 @@ def test_pounds_written_by_the_model_go_back_to_dollars_only_for_a_dollar_reques
     assert RC.keep_currency("Investment: £2,000", "write setter scripts") == "Investment: £2,000"
     assert RC.keep_currency("£2,000 or €1,800", "$2k or €1.8k") == "£2,000 or €1,800"   # mixed currencies: leave it
     assert "currency the member wrote" in RC.ART_SYS
+
+
+# ---------------- member progress notes and empty list items
+def test_member_method_note_has_no_citation_wording():
+    assert "cited by lesson name (no passages shown)" not in open("operator_ai/agents/coach.py").read()
+
+
+def test_pointer_only_list_items_leave_no_empty_number():
+    from operator_ai import meaning_guard as M, attribution as A
+    assert M.strip_pointers("Do this:\n1. Ask the goal.\n2. Build the model.\n3. [S8]\n4. Add risk reversal.") == "Do this:\n1. Ask the goal.\n2. Build the model.\n3. Add risk reversal."
+    assert M.tidy_numbering("1. Ask. 2. Build. 3. 4. Add risk reversal.") == "1. Ask. 2. Build. 3. Add risk reversal."
+    assert A.no_lessons_text("1. Ask [S2].\n2. [S8]\n3. Close [S3].") == "1. Ask.\n2. Close."
+    assert M.tidy_numbering("Version 2. 1. Then") == "Version 2. 1. Then" and M.tidy_numbering("Pay $2.50 or 3. 5 items") == "Pay $2.50 or 3. 5 items"

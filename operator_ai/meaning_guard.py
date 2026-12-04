@@ -74,6 +74,31 @@ def strip_pointers(text):
         body = REF.sub("", body)
         for rx in POINTERS: body = rx.sub("", body)
         out.append(lead + _tidy(body) if body.strip() else (lead.rstrip() if lead.strip() else ""))
+    return tidy_numbering("\n".join(out))
+
+
+_EMPTY_ITEM = re.compile(r"(?m)^[ \t]*(?:[-*•]|\d{1,2}[.)])[ \t]*\n?(?=^|\Z)")
+_INLINE_EMPTY = re.compile(r"(?m)(?:^|(?<=[.!?:] ))(\d{1,2})\.\s+\d{1,2}\.(?=\s)")
+_NUM_LINE = re.compile(r"^(\s*)(\d{1,2})([.)])(\s+)")
+
+
+def tidy_numbering(text):
+    """t936u: a list item whose only content was a source pointer left '3.' on its own line, or '3. 4. Add risk reversal' inline.
+    Empty items go and the numbers that follow close up; nothing else changes. Code blocks are left alone."""
+    if not isinstance(text, str) or not text or not re.search(r"\d[.)]", text): return text
+    if "```" in text: return text
+    t = _EMPTY_ITEM.sub("", text)
+    t = _INLINE_EMPTY.sub(lambda m: m.group(1) + ".", t)
+    out, want = [], None
+    for line in t.split("\n"):
+        m = _NUM_LINE.match(line)
+        if m:
+            n = int(m.group(2))
+            if want is None: want = n
+            if n != want: line = f"{m.group(1)}{want}{m.group(3)}{m.group(4)}" + line[m.end():]
+            want += 1
+        elif line.strip() and not line.startswith((" ", "\t")): want = None
+        out.append(line)
     return "\n".join(out)
 
 # ---------------------------------------------------------------- protected clauses

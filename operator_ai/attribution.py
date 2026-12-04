@@ -453,6 +453,9 @@ def no_lessons_text(t):
     o = _EMPTY_SOURCES.sub("", o)
     o = re.sub(r"[ \t]+([.,;:!?])", r"\1", o)
     o = re.sub(r"\n{3,}", "\n\n", o)
+    if o != t:
+        from .meaning_guard import tidy_numbering   # t936u: no '3.' left behind where a pointer-only item was
+        o = tidy_numbering(o)
     return o.strip() if o != t else t
 
 def _lesson_cite(d):

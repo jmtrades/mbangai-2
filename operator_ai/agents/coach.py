@@ -1479,7 +1479,7 @@ def _best_practice(question, r=None, history=None):
         nm = member_method.notes_meta(nq) if client else []   # same rows notes() returns; non-programme members still get text only (uncited)
         ns = [n["text"] for n in nm]
         if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns); r.method_used = False; r.not_covered = None
-        if ns and r: r.note(f"Member method layer: {len(ns)} programme method note(s) used" + (" and cited by lesson name (no passages shown)." if cite else " as private guidance (names scrubbed, never quoted or cited)."))
+        if ns and r: r.note(f"Member method layer: {len(ns)} method note(s) used as private guidance.")   # t936u: progress events reach the member; no citation wording
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
         if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
