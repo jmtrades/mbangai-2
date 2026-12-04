@@ -37,7 +37,7 @@ _OFFER_LABEL = re.compile(r"\b(?:my |our |the )?offer(?: name)?\s*(?:is|:|=|-|ca
 _OFFER_QUOTED = re.compile(r"\b(?:offer|programme|program|course|product|service)\s*[\"“]([^\"”]{3,60})[\"”]|[\"“]([^\"”]{3,60})[\"”]\s*(?:programme|program|course|offer|membership)", re.I)
 _OFFER_SELL = re.compile(r"\b(?:i|we)\s+(?:sell|offer|run|launch(?:ed)?|am launching|are launching)\s+(?:a |an |the |my |our )?([a-z0-9][\w' &/-]{2,60}?)" + _STOP, re.I)
 _AUD_LABEL = re.compile(r"\b(?:audience|niche|avatar|ideal client|target(?: market)?)\s*(?:is|:|=|-)\s*([^\n.;]{3,60}?)" + r"(?=\s*(?:[.;\n]|,\s*(?:price|promise|offer)\b|$))", re.I)
-_PRICE_RX = re.compile(r"(?:price(?:d)?(?: is| at|:)?\s*|costs?\s*|at\s+)?([£$€]\s?\d[\d,]*(?:\.\d{2})?(?:\s*(?:/|per|a)\s*(?:month|mo|week|year))?)", re.I)
+_PRICE_RX = re.compile(r"(?:price(?:d)?(?: is| at|:)?\s*|costs?\s*|at\s+)?([£$€]\s?\d[\d,]*(?:\.\d{1,2})?(?:k\b)?(?:\s*(?:/|per|a)\s*(?:month|mo|week|year))?)", re.I)   # t936u: '$2k' is $2k, not $2
 _PROMISE_RX = re.compile(r"\b(?:promise|outcome|result|goal)\s*(?:is|:|=|-)\s*([^\n.;]{4,90}?)(?=\s*(?:[.;\n]|,\s*(?:price|audience|offer)\b|$))|\bhelps?\s+(?:them|people|clients|[a-z' -]{3,40}?)\s+(?:to\s+)?((?:get|lose|book|sign|land|grow|build|fill|hit|make|win)\b[^\n.;,]{3,70})", re.I)
 
 def from_request(request):
@@ -175,7 +175,15 @@ ART_SYS = ("You are the member's growth operator. Build the requested working as
            "placeholders like 'Hook from bank #1' - write the actual hooks, lines, steps or numbers. Apply the method guidance in your own words. "
            "Never invent testimonials, results, income figures, client counts or guarantees; mark where real proof goes as [PROOF: ...] and where an "
            "assumption is used say it is an assumption. Anything that would be sent, posted or would spend money is a draft that waits for approval. "
-           "Never mention any course, programme author or person by name. Reply as JSON {\"markdown\": str}.")
+           "Never mention any course, programme author or person by name. Keep every price in the currency the member wrote it in "
+           "($2k stays $2,000; never convert it to pounds or another currency). Reply as JSON {\"markdown\": str}.")
+
+def keep_currency(md, request):
+    """t936u: the lead wrote '$2k', the script said '£2,000'. When the request names prices in one currency only and that isn't pounds,
+    amounts the model wrote in pounds go back to the member's own symbol. A request with no price, or with pounds in it, is left alone."""
+    syms = set(re.findall(r"[£$€](?=\s?\d)", str(request or "")))
+    if len(syms) != 1 or "£" in syms: return md
+    return re.sub(r"£(?=\s?\d)", syms.pop(), md)
 
 def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
     """fix3/t211: AI-written role artifact grounded in the method + the member's business. Returns markdown or None (caller then uses the
@@ -188,6 +196,7 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
                            + (f"REAL DATA TO USE AS-IS (don't change these values):\n{data_md[:2500]}\n" if data_md else "") + ctx, max_tokens=max_tokens)
     md = (out or {}).get("markdown")
     if not isinstance(md, str) or len(md.strip()) < 200: return None
+    md = keep_currency(md, request)
     if member():
         if NAMES.search(md): return None
         try:

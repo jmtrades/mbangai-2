@@ -68,3 +68,20 @@ def test_answer_lists_connected_and_available_from_the_cards():
     assert "Saved but not tested yet: Microsoft 365 (Outlook mail)." in a and "Whop (token expired)" in a
     assert "- Ads: Meta Ads" in a and "Platform thing" not in a and "Settings > Connections" in a
     assert CQ.answer([c for c in cards if c["id"] == "meta_ads"]).startswith("None of your accounts are connected yet.")
+
+
+# ---------------- setter scripts keep the lead's currency
+from operator_ai.roles import core as RC
+
+
+def test_request_price_keeps_the_k():
+    assert RC.from_request("my demo offer 'Demo Gym Growth' ($2k, 6 weeks)")["price"] == "$2k"
+    assert RC.from_request("priced at £497")["price"] == "£497"
+
+
+def test_pounds_written_by_the_model_go_back_to_dollars_only_for_a_dollar_request():
+    assert RC.keep_currency("Investment: £2,000 for 6 weeks", "Set up a setter for my offer ($2k, 6 weeks)") == "Investment: $2,000 for 6 weeks"
+    assert RC.keep_currency("Investment: £2,000", "my offer is £2k") == "Investment: £2,000"
+    assert RC.keep_currency("Investment: £2,000", "write setter scripts") == "Investment: £2,000"
+    assert RC.keep_currency("£2,000 or €1,800", "$2k or €1.8k") == "£2,000 or €1,800"   # mixed currencies: leave it
+    assert "currency the member wrote" in RC.ART_SYS
