@@ -22,7 +22,7 @@ from pathlib import Path
 
 from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # Chrome, Chromium or Playwright's Chromium, whichever this host has (chrome_bin)
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (+https://mbangai.com/support; read-only)"   # t935u: a contact URL, as Wikimedia's robot policy requires (403 without it)
 ROBOTS_UA = "MBangAI-reader"
 MAX_BYTES = 2_000_000
 MAX_TEXT = 20000

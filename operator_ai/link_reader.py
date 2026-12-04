@@ -39,7 +39,7 @@ MAX_BYTES = 4_000_000
 MAX_TEXT = 60_000
 TIMEOUT_S = 15
 MAX_HOPS = 5
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (+https://mbangai.com/support; read-only)"   # t935u: a contact URL, as Wikimedia's robot policy requires (403 without it)
 URL_RX = re.compile(r"https?://[^\s<>\"')\]]+", re.I)
 
 # ---------------------------------------------------------------- honest messages (one per situation, each says what to do)

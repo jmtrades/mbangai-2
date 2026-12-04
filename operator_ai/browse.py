@@ -13,7 +13,7 @@ HARD_LIMIT_S = 90   # a single page read is killed after this (a hung renderer m
 from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
 MAX_TEXT = 20000
-UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (+https://mbangai.com/support; read-only)"   # t935u: a contact URL, as Wikimedia's robot policy requires (403 without it)
 _HOST_OK = {}          # host -> (verdict, checked at)
 HOST_OK_TTL = 30.0     # seconds a verdict is reused (it had no expiry: one public answer covered every later request to that name)
 

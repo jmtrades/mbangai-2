@@ -63,7 +63,8 @@ export function AttendanceItem({ w, onChanged }: { w: W; onChanged: () => void }
       </div>
       {c.demo > 0 && <p className="mt-2 text-[12px] text-muted-foreground">{c.demo} of these are DEMO people.</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2 text-[12.5px]">
-        <Button size="sm" variant="primary" disabled={!!busy || follow === 0} onClick={triage}>{busy === "triage" ? "Drafting" : "Triage no-shows"}</Button>
+        <Button size="sm" variant="primary" disabled={!!busy || follow === 0} onClick={triage} title={follow === 0 ? (c.registered ? "No one has missed or left this webinar yet" : "No one has registered yet") : undefined}>{busy === "triage" ? "Drafting" : "Triage no-shows"}</Button>
+        {follow === 0 && !busy && <span className="text-muted-foreground">{c.registered ? "No one to follow up yet." : "No registrants yet."}</span>}
         {w.people.length > 0 && <Button size="sm" variant="ghost" onClick={() => setShowPeople((v) => !v)} aria-expanded={showPeople}>{showPeople ? "Hide people" : `Show people (${w.people.length})`}</Button>}
         {light && <>
           <label className="inline-flex items-center gap-1.5">

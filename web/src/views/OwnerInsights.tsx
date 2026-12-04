@@ -298,7 +298,7 @@ function Overview({ d }: { d: Summary }) {
           <Stat label="Messages (30 days)" value={n(u.messages_30d)} />
           <Stat label="Replies (30 days)" value={n(u.replies_30d)} />
           <Stat label="Replies that errored" value={`${u.error_rate_pct}%`} tone={u.error_rate_pct > 5 ? "bad" : undefined} />
-          <Stat label="Approvals waiting" value={n(d.approvals.pending)} tone={d.approvals.pending ? "warn" : undefined} />
+          <Stat label="Approvals waiting (all members)" value={n(d.approvals.pending)} tone={d.approvals.pending ? "warn" : undefined} />
         </div>
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <Bars days={d.days} values={d.messages_daily} label="Member messages per day" />
@@ -310,7 +310,7 @@ function Overview({ d }: { d: Summary }) {
           <List title="Top tools in chat" rows={u.top_tools} />
           <List title="Connected apps (members)" rows={u.connectors} />
         </div>
-        <p className="mt-4 text-[12.5px] text-muted-foreground">Approvals: {n(d.approvals.pending)} waiting · {n(d.approvals.approved)} approved · {n(d.approvals.rejected)} rejected · {n(d.approvals.held_by_guardrail)} held by the safety check · {n(d.approvals.failed)} failed</p>
+        <p className="mt-4 text-[12.5px] text-muted-foreground">Approvals across all members' workspaces (your own queue is on the Approvals page): {n(d.approvals.pending)} waiting · {n(d.approvals.approved)} approved · {n(d.approvals.rejected)} rejected · {n(d.approvals.held_by_guardrail)} held by the safety check · {n(d.approvals.failed)} failed</p>
       </Card>
       <Card>
         <CardHeader title="AI cost" subtitle={d.ai_cost.note} />
