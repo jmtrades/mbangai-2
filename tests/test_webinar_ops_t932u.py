@@ -199,3 +199,30 @@ def test_real_chat_routes_attendance_and_triage_before_webinar_builder(app, monk
     _, m = K.turn(c, "Triage the no-shows from my webinar")
     assert "Nothing has been sent" in m["text"] and "Cy Absent" in m["text"], m["text"]
     assert len(_queue(tid)) == 1
+
+
+def test_api_triage_one_webinar_only_and_attendance_auto_flags(app):
+    c, tid = owner(app); u = _user(tid)
+    now = time.time()
+    e1 = _event(tid, u, now - 3 * 3600); e2 = _event(tid, u, now - 4 * 3600)
+    _person(tid, e1, "One No", f"one{e1}@example.com"); _person(tid, e2, "Two No", f"two{e2}@example.com")
+    r = c.post("/api/webinar/ops/triage", json={"id": e1}).json()
+    assert [x["name"] for x in r["queued"]] == ["One No"] and r["sent"] == 0
+    assert {x["recipient"] for x in _queue(tid)} == {f"one{e1}@example.com"}
+    assert c.post("/api/webinar/ops/triage", json={"id": secrets.token_hex(7)}).status_code == 404
+    assert c.post(f"/api/webinar/ops/{e1}/auto", json={"auto_rejoin": True, "auto_noshow": True}).status_code == 200
+    w = next(x for x in c.get("/api/webinar/ops/attendance").json()["webinars"] if x["id"] == e1)
+    assert w["auto_rejoin"] is True and w["auto_noshow"] is True
+    w2 = next(x for x in c.get("/api/webinar/ops/attendance").json()["webinars"] if x["id"] == e2)
+    assert w2["auto_rejoin"] is False and w2["source"] == "webinar"
+
+
+def test_webinar_page_has_attendance_card():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "web" / "src"
+    card = (root / "components" / "WebinarAttendance.tsx").read_text()
+    page = (root / "views" / "WebinarOps.tsx").read_text()
+    assert "<WebinarAttendance />" in page and 'from "@/components/WebinarAttendance"' in page
+    for path in ("/api/webinar/ops/attendance", "/api/webinar/ops/triage", "/auto"):
+        assert path in card
+    assert "Triage no-shows" in card and "auto_rejoin" in card and "Nothing has been sent" in card

@@ -5,6 +5,7 @@ import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, WorkspaceContext } from "@/components/ui";
 import { BuildPanel } from "@/components/BuildPanel";
+import { WebinarAttendance } from "@/components/WebinarAttendance";
 import { CostLines } from "@/components/credits";
 import { AiOffNote, EvidenceList, ExternalList, Inline, Md, RunButton, RunLabel, plain, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
 
@@ -45,6 +46,7 @@ export default function WebinarOps({ me, go }: { me: Me; go: (k: string) => void
         hint="Writes the whole thing: word-for-word presenter script, a slide deck (.pptx + browser), registration page, confirmation and reminder emails, replay and follow-up. About a minute."
         defaultText="Build my webinar: a 60-minute webinar (recorded or live, I'll choose) that sells my main offer to cold traffic" /></div>
       {!pitch && <ScheduledWebinars />}
+      {!pitch && <WebinarAttendance />}
       <h2 className="mb-3 font-display text-[22px]">Forecast and run of show</h2>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">

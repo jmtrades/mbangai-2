@@ -238,13 +238,14 @@ def callback_task(ev, person, now=None):
                      "following up on the webinar; if they ask, say plainly whether you're a person or an AI assistant. Offer the room link or a short call.")}
 
 
-def triage(user, evs, only_name=None, now=None, base=None):
+def triage(user, evs, only_name=None, now=None, base=None, only_event=None):
     """Queue one held draft per real no-show / leaver (idempotent); DEMO and named fictional people get practice drafts shown, not queued."""
     from . import db, webinar_system as W
     now = now or time.time(); base = _base() if base is None else base; booking = _booking(user)
     queued, practice, skipped, tasks = [], [], [], []
     want = (only_name or "").replace("DEMO", "").strip().lower()
     for ev in evs:
+        if only_event and str(ev["id"]) != str(only_event): continue
         for p in ev["people"]:
             if p["status"] not in ("no_show", "left_early", "left_live"): continue
             if want and want not in (p["name"] or "").lower(): continue
@@ -386,13 +387,17 @@ router = APIRouter()
 def api_attendance(u=Depends(auth.require("mbang"))):
     evs = collect(u)
     return {"webinars": [{"source": e["source"], "id": e["id"], "title": e["title"], "starts": e["starts"], "live": e["live"], "over": e["over"],
+                          "auto_rejoin": bool((e.get("event") or {}).get("auto_rejoin")), "auto_noshow": bool((e.get("event") or {}).get("auto_noshow")),
                           "counts": counts(e), "people": [{k: p[k] for k in ("name", "status", "watch_min", "demo")} for p in e["people"]]} for e in evs],
             "note": "Names and statuses only. Emails and phone numbers stay in each webinar's registrant list."}
 
 
 @router.post("/api/webinar/ops/triage")
 def api_triage(b: dict = Body(default={}), u=Depends(auth.require("mbang"))):
-    res = triage(u, collect(u), only_name=(b or {}).get("name"))
+    eid = (b or {}).get("id") or None
+    evs = collect(u)
+    if eid and not any(str(e["id"]) == str(eid) for e in evs): raise HTTPException(404, "not found")   # not this member's webinar
+    res = triage(u, evs, only_name=(b or {}).get("name"), only_event=eid)
     return {"queued": [{k: x[k] for k in ("name", "kind", "subject", "qid")} for x in res["queued"]], "practice": len(res["practice"]),
             "skipped": res["skipped"], "callback_tasks": len(res["tasks"]), "sent": 0}
 
