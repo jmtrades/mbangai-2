@@ -25,7 +25,7 @@ def _roots():
     from . import library_licences
     return library_licences.roots()
 
-LIBRARY_MAX = 2   # at most this many library (non-programme) notes per answer: the programme's own lessons lead
+LIBRARY_MAX = int(os.environ.get("OPERATOR_LIBRARY_MAX", "3") or 3)   # t915u: both licensed libraries feed every answer (was 2 of 5); the programme's own lessons still lead on a tie
 
 _OFFTOPIC = re.compile(r"\b(?:capital of|weather|recipe|football|jokes?|poems?|haikus?|limericks?|song lyrics|who won|translate|population of|how tall|what time is it|birthday)\b", re.I)
 _BIZ = re.compile(r"\b(?:client|customer|patient|lead|sale|sell|offer|price|pricing|ad|ads|funnel|webinar|vsl|email|content|post|hook|call|close|closing|"
@@ -245,13 +245,14 @@ def cites_on():
     except Exception:
         return False
 
-CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, numbered [S#] with the lesson name; a note tagged LIBRARY is "
-               "reference material from the programme library, NOT MBang's own teaching: never present a LIBRARY idea as MBang's): base your answer on the "
-               "principles, order and frameworks in these notes and apply them to the member's situation. After each point that comes from a note put its "
+CITE_PROMPT = ("\n\nPROGRAMME NOTES (passages from the programme's lessons, SOPs and library, numbered [S#] with the lesson name). "
+               "t915u: every note is the programme's method, and all of it is taught in ONE voice, the programme's coaching voice: teach a library "
+               "idea exactly like any other point, as the method's own advice. Never attribute anything to a person, author, course, lesson or library, "
+               "never 'X says' or 'according to'. Base your answer on the principles, order and frameworks in these notes and apply them to the member's situation. After each point that comes from a note put its "
                "ref in square brackets, e.g. [S2]; only cite a note that really says it. Put every idea in your own words: never quote or copy a sentence, "
                "never name any person, never write 'the course says'. If the notes don't fit the question, answer from solid practice with no refs.\n")
 
-def fmt_cite(ns): return "".join(f"\n[S{i}] ({'LIBRARY ' if str(n.get('_origin', 'library')).startswith('library') else ''}{n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
+def fmt_cite(ns): return "".join(f"\n[S{i}] ({n['kind']}: {n['title']}) {n['text']}" for i, n in enumerate(ns, 1))
 
 def evidence(ns):
     """Internal ev rows for tools.prune_citations / verify_citations (quote = the note text; never shown to the member)."""

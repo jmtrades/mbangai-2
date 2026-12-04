@@ -74,8 +74,23 @@ def is_programme():
     if tid in _PROG: return True
     try: v = bool(reg_exec("SELECT 1 AS x FROM signups WHERE tid=? AND via='community' LIMIT 1", (tid,), one=True))
     except Exception: v = False
-    if v: _PROG.add(tid)
-    return v
+    if v: _PROG.add(tid); return v
+    return _paid_member(t)
+
+_IN_PAID = contextvars.ContextVar("opai_prog_paid", default=False)
+def _paid_member(t):
+    """t915u (Junior, 4 Dec 2026: Joel Mbang and Jeremy Haynes both approved; "all of their information is coming out as Joel's voice"):
+    a member workspace holding a paid MBang AI membership speaks as MBang AI in the programme voice (both licensed libraries, one voice),
+    like a community-code member. The owner's explicit switch above still wins. Only while the paywall is enforced (production): with
+    OPERATOR_PAYWALL=0 every workspace counts as paid, so this stays off and the older neutral-workspace behaviour is unchanged."""
+    if _IN_PAID.get(): return False
+    tok = _IN_PAID.set(True)
+    try:
+        from . import paywall
+        if not paywall.enforced(): return False
+        return paywall.tenant_paid(t) is True
+    except Exception: return False
+    finally: _IN_PAID.reset(tok)
 def programme_mark(tid):
     """The owner's explicit programme-member switch for a client workspace: True / False, or None when never set (sign-up path decides)."""
     try: r = reg_exec("SELECT on_ FROM programme_marks WHERE tid=?", (tid,), one=True)
