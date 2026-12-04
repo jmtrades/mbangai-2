@@ -1016,6 +1016,11 @@ def plan(text, tid, user):
         if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
     if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
+    try:   # t936u: "which connectors do I have?" is answered from this workspace's Connections list, free, never a coaching answer
+        from . import connectors_q as _cq
+        cq = _cq.route(t0)
+        if cq: return cq, "fast"
+    except Exception: traceback.print_exc()
     try:   # F-144: product how-to questions (upload my own footage? which formats?) are answered, never a paid job
         from . import chat_howto as _howto
         hw = _howto.route(t0)

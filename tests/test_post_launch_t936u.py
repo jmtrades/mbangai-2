@@ -39,3 +39,32 @@ def test_youtube_rate_limited_everywhere_keeps_the_honest_message(net):
     net({"https://www.youtube.com/watch": (429, "slow down"), "https://www.youtube.com/youtubei/v1/player": (429, "")})
     with pytest.raises(LR.LinkError) as e: LR.read("https://youtu.be/abcdefghijk")
     assert e.value.reason == "http_429"
+
+
+# ---------------- connectors question
+from operator_ai import connectors_q as CQ
+
+
+@pytest.mark.parametrize("t", ["Which connectors can I use and which are connected?", "Which connectors do I have?", "Show my connections in Settings",
+                               "What apps and integrations can I connect, and which ones are connected right now?", "what is connected"])
+def test_connector_questions_are_recognised(t):
+    assert CQ.asks(t)
+
+
+@pytest.mark.parametrize("t", ["How do I get warm introductions from my connections?", "connect with prospects on LinkedIn", "build me a website",
+                               "Write a cold email to a gym owner"])
+def test_networking_and_other_asks_are_not(t):
+    assert not CQ.asks(t)
+
+
+def test_answer_lists_connected_and_available_from_the_cards():
+    cards = [{"id": "ghl", "title": "GoHighLevel", "group": "CRM", "badge": "Connected · tested 2 min ago"},
+             {"id": "meta_ads", "title": "Meta Ads (run ads: launch, monitor, pause, scale)", "group": "Ads", "badge": "Not connected"},
+             {"id": "microsoft_mail", "title": "Microsoft 365 (Outlook mail)", "group": "Email", "badge": "Saved, not tested yet"},
+             {"id": "whop", "title": "Whop", "group": "Payments", "badge": "Error: token expired"},
+             {"id": "notify", "title": "Platform thing", "group": "Messaging", "badge": "Connected", "platform": True}]
+    a = CQ.answer(cards)
+    assert a.startswith("Connected right now: GoHighLevel.")
+    assert "Saved but not tested yet: Microsoft 365 (Outlook mail)." in a and "Whop (token expired)" in a
+    assert "- Ads: Meta Ads" in a and "Platform thing" not in a and "Settings > Connections" in a
+    assert CQ.answer([c for c in cards if c["id"] == "meta_ads"]).startswith("None of your accounts are connected yet.")
