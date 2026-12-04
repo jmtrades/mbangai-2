@@ -31,7 +31,7 @@ export function CreditsBanner({ credits, signal, onTopUp }: { credits: Credits |
   return (   // F-002 / M-1: below 20% of the allowance, a calm line with the answers left; dismissable
     <div role="status" className="mb-8 flex items-center justify-between gap-3 border-l-2 border-warn py-1 pl-4 text-[13.5px]">
       <p className="min-w-0 max-w-[70ch]">
-        {n !== undefined ? `You've used most of your free credits: about ${fmt(n)} answer${n === 1 ? "" : "s"} left.` : `${fmt(credits?.balance)} credits left this cycle.`}{" "}
+        {n !== undefined ? `You've used most of this month's credits: about ${fmt(n)} answer${n === 1 ? "" : "s"} left.` : `${fmt(credits?.balance)} credits left this cycle.`}{" "}
         <button type="button" className="underline underline-offset-2" onClick={onTopUp}>See credits</button>
       </p>
       <button type="button" aria-label="Hide this notice" onClick={() => setHidden(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground">×</button>

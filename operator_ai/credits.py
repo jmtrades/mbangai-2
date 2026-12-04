@@ -363,7 +363,7 @@ def balance():
     reserved = round(sum(float(h["amount"] or 0) for h in held), 2)
     low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
     per = answer_cost(); left = max(0, int(tot // per))
-    msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of your free credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
+    msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
     return {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
             "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,

@@ -72,7 +72,7 @@ def test_low_balance_line_counts_answers_left(app, boss):
         credits.grant(-(b0["balance"] - 26), why="TEST DELETE ME low")   # 26 credits left at the default ~13 per answer
         b = credits.balance()
     assert b["low"] and not b["out"] and b["answers_left"] == 26 // b["answer_cost"]
-    assert b["message"] == f"You've used most of your free credits: about {b['answers_left']} answer{'' if b['answers_left'] == 1 else 's'} left."
+    assert b["message"] == f"You've used most of this month's credits: about {b['answers_left']} answer{'' if b['answers_left'] == 1 else 's'} left."
 
 
 def test_button_says_top_up_once_paid_plans_open(monkeypatch):

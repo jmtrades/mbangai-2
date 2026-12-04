@@ -109,10 +109,19 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
         </div>}
       </Card>}
       <Card>
-        <CardHeader title="Buy more credits" subtitle={!d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
+        <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once Whop confirms the payment." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
         {err !== undefined && <div className="mb-4"><ErrorBox error={err} onRetry={() => { setErr(undefined); c.reload(); }} /></div>}
-        <div className="grid gap-3 sm:grid-cols-3">
+        {(d.whop_credit_packs?.length ?? 0) > 0 ? <div className="grid gap-3 sm:grid-cols-3" data-testid="whop-credit-packs">
+          {d.whop_credit_packs!.map((p) => (
+            <div key={p.plan_id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
+              <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>
+              <p className="text-[13px] text-muted-foreground">credits{p.price == null ? "" : ` · ${p.currency === "usd" ? "$" : p.currency.toUpperCase() + " "}${p.price.toLocaleString("en-US")}`}</p>
+              <a className="inline-flex h-8 items-center justify-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={p.checkout_url}>Buy more credits</a>
+              <span className="text-[12px] text-muted-foreground">Secure checkout by Whop.</span>
+            </div>
+          ))}
+        </div> : <div className="grid gap-3 sm:grid-cols-3">
           {packs.map(([id, p]) => (
             <div key={id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
               <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>
@@ -123,7 +132,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
                 : <Button variant="primary" size="sm" disabled={!owner || !!busy} onClick={() => buy(id)}>{busy === id ? "Starting…" : `Buy ${p.label}`}</Button>}
             </div>
           ))}
-        </div>
+        </div>}
         {/* addendum c87a9f85 P0-9: the same price book as /pricing (Image 140, not the old per-render rate) */}
         {d.actions && Object.keys(d.actions).length ? <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.actions).filter(([k, v]) => (v.credits ?? 0) > 0 && ACTION[k]).map(([k, v]) => `${ACTION[k]} ${k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits ?? 0)}` : k === "work_review" ? `up to ${fmt(v.credits ?? 0)}` : priceText(v as { mode?: string; credits?: number })}${v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}`).join(" · ")}. Settings are free.{d.currency_note ? ` ${d.currency_note}` : ""}</p>
           : d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}

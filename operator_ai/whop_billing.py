@@ -84,6 +84,9 @@ def _init():
                 status TEXT, applied TEXT, updated REAL)""")
         try: db.x("ALTER TABLE whop_memberships ADD COLUMN ev_ts REAL")   # t918u: time of the newest event applied to this membership
         except Exception: pass
+        db.x("""CREATE TABLE IF NOT EXISTS whop_credit_pack_orders(purchase_key TEXT PRIMARY KEY, event_id TEXT, payment_id TEXT,
+                membership_id TEXT, plan TEXT, tenant TEXT, email TEXT, credits REAL, credited REAL DEFAULT 0,
+                clawed REAL DEFAULT 0, status TEXT, created REAL)""")
 
 
 def _get(d, *path):
@@ -121,7 +124,65 @@ def parse(ev):
             "status": _first(d.get("status")).lower()}
 
 
+def credit_packs():
+    """t930s5821: Whop credit packs, dormant until WHOP_CREDIT_PACKS is set. JSON, either
+    {"plan_xxx": {"credits": 10000, "price": 49, "currency": "usd", "label": "10,000 credits"}}
+    or [{"plan_id": "plan_xxx", "credits": 10000, "price": 49}].
+    A membership plan id is never a pack. Empty, missing or invalid JSON means no packs, and nothing changes."""
+    raw = (os.environ.get("WHOP_CREDIT_PACKS") or "").strip()
+    if not raw: return {}
+    try: data = json.loads(raw)
+    except ValueError: return {}
+    items = []
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if isinstance(v, dict): items.append((k, v))
+    elif isinstance(data, list):
+        for v in data:
+            if isinstance(v, dict): items.append((v.get("plan_id") or v.get("plan"), v))
+    membership = {i for i in (PLAN_MONTHLY, plans()["yearly"], "plan_3CWDtivV2PUYB") if i}
+    out = {}
+    for pid, v in items:
+        pid = str(pid or "").strip()
+        if not (pid.startswith("plan_") and ID_RX.match(pid)) or pid in membership: continue
+        try: credits_n = float(v.get("credits"))
+        except (TypeError, ValueError): continue
+        if not (credits_n > 0) or credits_n > 10_000_000: continue
+        price = v.get("price", v.get("price_usd"))
+        try: price = float(price) if price is not None and price != "" else None
+        except (TypeError, ValueError): price = None
+        if price is not None and not (price >= 0): price = None
+        cur = str(v.get("currency") or "usd").strip().lower() or "usd"
+        label = str(v.get("label") or "").strip() or f"{credits_n:,.0f} credits"
+        out[pid] = {"plan_id": pid, "credits": credits_n, "price": price, "currency": cur, "label": label}
+    return out
+
+
+def _pack_plan(ev, f):
+    """The plan a pack event is about. Refund and dispute payloads nest the payment (data.payment.plan.id)."""
+    packs = credit_packs()
+    if not packs: return None, packs
+    if f.get("plan") in packs: return f["plan"], packs
+    d = ev.get("data") if isinstance(ev, dict) and isinstance(ev.get("data"), dict) else {}
+    pay = d.get("payment") if isinstance(d.get("payment"), dict) else {}
+    nested = _first(pay.get("plan_id"), _get(pay, "plan", "id"), pay.get("variant_id"))
+    if nested in packs: return nested, packs
+    d0 = ev.get("data") if isinstance(ev, dict) and isinstance(ev.get("data"), dict) else {}
+    md = d0.get("metadata") if isinstance(d0.get("metadata"), dict) else {}
+    pmd = pay.get("metadata") if isinstance(pay.get("metadata"), dict) else {}
+    marked = _first(md.get("mbang_pack"), pmd.get("mbang_pack"))
+    if marked in packs: return marked, packs
+    # A refund or chargeback may not repeat the plan. Match the stored pack purchase by payment or membership id.
+    typ = str((ev or {}).get("type") or "")
+    if typ in PACK_REFUND or typ in PACK_DISPUTE:
+        payment, membership, _, _ = _ids(ev, f)
+        order = _pack_purchase(payment, membership, "")
+        if order and order["plan"] in packs: return order["plan"], packs
+    return None, packs
+
+
 def ours(f):
+    if f.get("plan") and f["plan"] in credit_packs(): return False   # a credit pack is never the membership, even on the same product
     ids = {i for i in (PLAN_MONTHLY, plans()["yearly"], "plan_3CWDtivV2PUYB") if i}
     return f["product"] == PRODUCT_ID or (bool(f["plan"]) and f["plan"] in ids) or f["app"] == "mbangai"
 
@@ -184,8 +245,175 @@ def _set(tid, active, why):
     return {"plan": want, "changed": True}
 
 
+
+PACK_BUY = ("payment.succeeded",)
+PACK_REFUND = ("refund.created", "refund.updated", "payment.refunded")
+PACK_DISPUTE = ("dispute.created", "dispute.updated")
+
+
+def _ids(ev, f):
+    d = ev.get("data") if isinstance(ev, dict) and isinstance(ev.get("data"), dict) else {}
+    pay = d.get("payment") if isinstance(d.get("payment"), dict) else {}
+    typ = f["type"]
+    payment = _first(d.get("id") if typ.startswith("payment.") else "", d.get("payment_id"), pay.get("id"))
+    membership = f["membership"] or _first(_get(pay, "membership", "id"), pay.get("membership_id"))
+    email = f["email"] or _first(pay.get("customer_email"), _get(pay, "user", "email"), _get(pay, "member", "email")).lower()
+    tenant = f["tenant"]
+    if not tenant:
+        md = pay.get("metadata") if isinstance(pay.get("metadata"), dict) else {}
+        tenant = _first(md.get("mbang_tenant"))
+    return payment, membership, email, tenant
+
+
+def _tenant_for_pack(membership, tenant, email):
+    from . import tenancy
+    if membership:
+        with db.use(db.DB):
+            r = db.q("SELECT tenant FROM whop_credit_pack_orders WHERE membership_id=? AND tenant IS NOT NULL AND tenant<>'' LIMIT 1", (membership,), one=True)
+        if r: return r["tenant"]
+    t = tenancy.get(tenant) if tenant else None
+    if t and t.get("kind") == "client": return t["id"]
+    if email:
+        t = tenancy.login_tenant(email)
+        if t and t.get("kind") == "client": return t["id"]
+    return None
+
+
+def _add_topup(tid, amount, ref, detail):
+    """Add credits to this workspace's top-up balance, the same bucket credits.fulfil uses. Never changes the plan."""
+    from . import credits, tenancy
+    t = tenancy.get(tid)
+    if not t or t.get("kind") != "client" or t.get("status") != "active": return False
+    with tenancy.use(t):
+        credits._init(); credits._wallet()
+        if credits._v2():
+            from . import credit_lots as L, price_book
+            days = int(price_book.current().get("topup_expiry_days", 365))
+            now = time.time()
+            with L.txn() as c:
+                L.grant(c, "topup", float(amount), now + 86400 * days, "whop-pack:" + str(ref), kind="topup", now=now,
+                        actor="whop", reason=detail)
+                L.settle_overdraft(c, now)
+        else:
+            db.x("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (amount, time.time()))
+            credits._ledger("topup", amount, "topup", ref, detail, "whop")
+    return True
+
+
+def _claw_topup(tid, amount, ref):
+    """Take back up to `amount` from top-up credits, never below zero. Returns the amount actually removed."""
+    from . import credits, tenancy
+    t = tenancy.get(tid)
+    if not t or t.get("kind") != "client" or t.get("status") != "active": return 0.0
+    with tenancy.use(t):
+        credits._init(); w = credits._wallet()
+        if credits._v2():
+            from . import credit_lots as L
+            now = time.time()
+            with L.txn() as c:
+                res = L.consume(c, float(amount), "whop-pack-refund:" + str(ref), kind="refund", cap=True, now=now,
+                                sources=("topup",), reason="Whop credit pack refunded")
+                L.refresh_cache(c, now)
+            return float((res or {}).get("taken") or 0)
+        have = max(0.0, float(w["topup_left"] or 0))
+        take = round(min(float(amount), have), 4)
+        if take <= 0: return 0.0
+        db.x("UPDATE credit_wallet SET topup_left=topup_left-?, updated=? WHERE id=1", (take, time.time()))
+        credits._ledger("refund", -take, "topup", ref, "Whop credit pack refunded", "whop")
+    return take
+
+
+def _pack_purchase(payment, membership, event_id):
+    with db.use(db.DB):
+        if payment:
+            r = db.q("SELECT * FROM whop_credit_pack_orders WHERE payment_id=? ORDER BY created LIMIT 1", (payment,), one=True)
+            if r: return r
+        if membership:
+            r = db.q("SELECT * FROM whop_credit_pack_orders WHERE membership_id=? ORDER BY created LIMIT 1", (membership,), one=True)
+            if r: return r
+        if event_id:
+            return db.q("SELECT * FROM whop_credit_pack_orders WHERE event_id=?", (event_id,), one=True)
+    return None
+
+
+def _refund_share(ev, order):
+    """Full claw-back unless the refund names a smaller amount and the pack has a price."""
+    d = ev.get("data") if isinstance(ev.get("data"), dict) else {}
+    typ = str(ev.get("type") or "")
+    if typ.startswith("dispute."):
+        status = str(d.get("status") or "").lower()
+        if typ == "dispute.updated" and status not in ("lost", "closed_lost"):
+            return 0.0
+        if typ == "dispute.created":
+            return float(order["credits"])   # a chargeback opened: take the pack back; it is not restored automatically
+    status = str(d.get("status") or "").lower()
+    if typ in ("refund.created", "refund.updated") and status in ("failed", "canceled", "cancelled", "pending"):
+        return 0.0
+    packs = credit_packs()
+    price = (packs.get(order["plan"]) or {}).get("price")
+    try: amt = float(d.get("amount"))
+    except (TypeError, ValueError): amt = None
+    if amt is not None and price:
+        return round(float(order["credits"]) * min(amt, float(price)) / float(price), 4)
+    return float(order["credits"])
+
+
+def handle_pack(ev, event_id, f, plan, packs):
+    """Credit-pack path. Never calls _set and never writes whop_memberships."""
+    _init()
+    typ = f["type"]
+    pack = packs[plan]
+    payment, membership, email, tenant_hint = _ids(ev, f)
+    if typ in PACK_BUY:
+        key = payment or membership or event_id
+        with db.use(db.DB):
+            existing = db.q("SELECT * FROM whop_credit_pack_orders WHERE purchase_key=? OR event_id=?", (key, event_id), one=True)
+        if existing and float(existing["credited"] or 0) > 0:
+            return {"pack": True, "duplicate": True, "tenant": existing["tenant"] or None}
+        tid = _tenant_for_pack(membership, tenant_hint, email)
+        if existing and not tid and existing["tenant"]:
+            tid = existing["tenant"]
+        credited = 0.0
+        already_clawed = float(existing["clawed"] or 0) if existing else 0.0
+        give = round(float(pack["credits"]) - already_clawed, 4)
+        if tid and give > 0 and _add_topup(tid, give, key, f"Whop credit pack {plan}"):
+            credited = give
+        with db.use(db.DB):
+            db.x("""INSERT INTO whop_credit_pack_orders(purchase_key,event_id,payment_id,membership_id,plan,tenant,email,credits,credited,clawed,status,created)
+                    VALUES(?,?,?,?,?,?,?,?,?,0,?,?)
+                    ON CONFLICT(purchase_key) DO UPDATE SET
+                      tenant=COALESCE(NULLIF(whop_credit_pack_orders.tenant,''),excluded.tenant),
+                      email=COALESCE(NULLIF(excluded.email,''),whop_credit_pack_orders.email),
+                      credited=CASE WHEN whop_credit_pack_orders.credited>0 THEN whop_credit_pack_orders.credited ELSE excluded.credited END,
+                      status=excluded.status""",
+                 (key, event_id, payment or "", membership or "", plan, tid or "", email or "", pack["credits"], credited,
+                  "credited" if credited else "unclaimed", time.time()))
+        if not tid: return {"pack": True, "unclaimed": True, "plan": plan}
+        return {"pack": True, "tenant": tid, "credited": credited, "plan": plan}
+    if typ in PACK_REFUND or typ in PACK_DISPUTE:
+        order = _pack_purchase(payment, membership, "")
+        if not order:
+            return {"pack": True, "ignored": typ, "reason": "no matching pack purchase"}
+        target = _refund_share(ev, order)
+        already = float(order["clawed"] or 0)
+        delta = round(target - already, 4)
+        if delta <= 0:
+            return {"pack": True, "duplicate": True, "clawed": 0, "tenant": order["tenant"] or None}
+        tid = order["tenant"] or _tenant_for_pack(order["membership_id"], "", order["email"])
+        taken = _claw_topup(tid, delta, order["purchase_key"]) if tid else 0.0
+        # Record the intended claw-back so a replay does not try again, even if the balance was already zero.
+        with db.use(db.DB):
+            db.x("UPDATE whop_credit_pack_orders SET clawed=?, status=? WHERE purchase_key=?",
+                 (already + delta, "refunded", order["purchase_key"]))
+        return {"pack": True, "tenant": tid, "clawed": taken, "plan": order["plan"]}
+    return {"pack": True, "ignored": typ}
+
+
 def handle(ev, event_id):
     f = parse(ev)
+    plan, packs = _pack_plan(ev, f)
+    if plan:
+        return handle_pack(ev, event_id, f, plan, packs)
     if not ours(f): return {"ignored": f["type"] or "unknown", "reason": "not the MBang AI product"}
     typ = f["type"]
     if typ in ("payment.succeeded", "membership.activated", "membership.went_valid"): active = True
@@ -226,9 +454,37 @@ def handle(ev, event_id):
     return {"tenant": tid, "active": active, **res}
 
 
+def claim_packs_for(t):
+    """Apply unclaimed Whop credit-pack purchases whose email is this workspace's owner login. Never changes the plan."""
+    if not t or t.get("kind") != "client" or not credit_packs(): return None
+    from . import tenancy
+    try:
+        _init()
+        logins = [r["username"].lower() for r in tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (t["id"],))]
+        if not logins: return None
+        with db.use(db.DB):
+            rows = db.q(f"SELECT * FROM whop_credit_pack_orders WHERE (tenant IS NULL OR tenant='') AND credited=0 AND lower(email) IN ({','.join('?' * len(logins))})", tuple(logins))
+        n = 0
+        for r in rows:
+            give = round(float(r["credits"]) - float(r["clawed"] or 0), 4)
+            if give <= 0:
+                with db.use(db.DB):
+                    db.x("UPDATE whop_credit_pack_orders SET tenant=? WHERE purchase_key=? AND (tenant IS NULL OR tenant='')", (t["id"], r["purchase_key"]))
+                continue
+            if _add_topup(t["id"], give, r["purchase_key"], f"Whop credit pack {r['plan']} (claimed)"):
+                with db.use(db.DB):
+                    db.x("UPDATE whop_credit_pack_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=? AND credited=0",
+                         (t["id"], give, r["purchase_key"]))
+                n += 1
+        return n
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("whop.pack_claim", e); return None
+
+
 def claim_for(t):
     """At a credits read: apply an unclaimed public-page purchase whose email is this workspace's owner login."""
     if not t or t.get("kind") != "client" or provider() != "whop": return None
+    claim_packs_for(t)
     from . import tenancy
     try:
         _init()
@@ -279,11 +535,67 @@ def _base():
     return (os.environ.get("OPERATOR_PUBLIC_URL") or "https://mbangai.com").rstrip("/")
 
 
+
+def pack_view(tid=None):
+    """Packs the Credits page can sell. Empty until WHOP_CREDIT_PACKS is set and the webhook secret is configured."""
+    from urllib.parse import urlencode
+    packs = credit_packs()
+    if not packs or not fulfilment_ready(): return []
+    out = []
+    for pid, p in packs.items():
+        q = {"pack": pid}
+        if tid: q["ws"] = tid
+        price = p["price"]
+        out.append({"plan_id": pid, "credits": p["credits"], "price": price, "currency": p["currency"], "label": p["label"],
+                    "checkout_url": "/checkout/whop?" + urlencode(q)})
+    return out
+
+
+def _pack_checkout(pack, ws, preview):
+    from . import tenancy, public_style
+    e = html.escape
+    packs = credit_packs()
+    p = packs.get(pack)
+    ws = ws if (ws and tenancy.get(ws) and (tenancy.get(ws) or {}).get("kind") == "client") else ""
+    nonce = secrets.token_urlsafe(16)
+    can = bool(p) and (fulfilment_ready() or preview == "1")
+    head = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta name='robots' content='noindex'><title>Buy more credits</title>"
+            "<meta name='theme-color' content='#030303'><style>" + public_style.CHECKOUT_CSS + "</style>")
+    if not can:
+        body = head + "</head><body><main><p class='muted'><a href='/#/credits'>Credits</a></p><h1>Credit packs aren't on sale yet</h1>" \
+               "<p>Nothing is charged.</p></main></body></html>"
+        return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+                                           "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
+    price = ""
+    if p["price"] is not None:
+        sym = "$" if p["currency"] == "usd" else p["currency"].upper() + " "
+        price = f"{sym}{p['price']:,.2f}".replace(".00", "")
+    intro = (f"<main><p class='muted'><a href='/#/credits'>Credits</a></p><h1>Buy more credits</h1>"
+             f"<p id='price'><b>{e(p['label'])}</b>{(' · ' + e(price)) if price else ''}</p>"
+             "<p class='muted'>Secure checkout by Whop. Use the same email as your MBang AI account so the credits land in the right workspace.</p>")
+    ret = _base() + "/checkout/whop/return?pack=1" + ("&ws=" + ws if ws else "")
+    opts = {"plan": pack, "returnUrl": ret, "metadata": {"app": "mbangai", "mbang_pack": pack, **({"mbang_tenant": ws} if ws else {})}}
+    js = (f"const o={json.dumps(opts)};"
+          "function go(){try{const c=window.WhopElements().checkout.create(o);c.create('checkout').mount('#checkout');}"
+          "catch(err){document.getElementById('checkout').textContent='The checkout could not load. Refresh the page, or email hello@mbangai.com.';}}"
+          "if(window.WhopElements)go();else document.getElementById('whop-js').addEventListener('load',go);")
+    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
+            f"<div class='card'><div id='checkout' data-whop-plan='{e(pack)}'></div></div></main>"
+            f"<script nonce='{nonce}'>{js}</script></body></html>")
+    csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
+           f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "
+           f"font-src 'self' data: {' '.join(CSP_FONT)}; form-action 'self' https://*.whop.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
+
+
 @router.get("/checkout/whop", include_in_schema=False)
-def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
+def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: str = ""):
     """Our page with Whop's Checkout element mounted on it. Shown to buyers only when fulfilment is ready (webhook secret set);
     ?preview=1 renders the element anyway so the owner can check it before then (a payment there would still be recorded by Whop)."""
     from . import price_book, tenancy, public_style
+    if pack:
+        return _pack_checkout(pack, ws, preview)
     e = html.escape; m = price_book.MEMBERSHIP; p = plans()
     interval = "yearly" if plan == "yearly" else "monthly"
     plan_id = p[interval]
@@ -323,9 +635,18 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = ""):
 
 
 @router.get("/checkout/whop/return", include_in_schema=False)
-def checkout_return(status: str = "", plan: str = "monthly", ws: str = ""):
+def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack: str = ""):
     """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page."""
     from . import public_style as _ps
+    if pack:
+        ok = status == "succeeded"
+        msg = ("<h1>Thanks</h1><p>Your payment went through. The credits are added to your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (
+              "<h1>Your payment did not go through</h1><p>No money was taken. <a href='/#/credits'>Back to Credits</a>.</p>" if status in ("failed", "canceled") else
+              "<h1>Confirming your payment</h1><p>This usually takes a few seconds. The credits appear under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
+        body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
+        return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+                                           "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
     ok = status == "succeeded"
     msg = ("<h1>Thanks, you're in</h1><p>Your payment went through. Your MBang AI membership and 50,000 credits a month are added to "
            "your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (

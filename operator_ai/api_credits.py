@@ -83,8 +83,19 @@ def my_credits(u=Depends(R("support"))):   # c87 U-04: every signed-in role read
             # retest 29b01706 item 8 (A21): the live price list and the script-only webinar estimate, so every page that shows a cost
             # (Webinar ops, Webinars, the chat intake card) can show "You need N more" against this same balance
             "actions": credits.action_costs(), "estimates": estimates(),
-            "launch_grant": lg.get("view"), "build_needs": _build_needs(b)}
+            "launch_grant": lg.get("view"), "build_needs": _build_needs(b),
+            "whop_credit_packs": _whop_packs()}
 
+
+
+def _whop_packs():
+    """Whop credit packs for the Credits page. [] until WHOP_CREDIT_PACKS is set (dormant)."""
+    try:
+        from . import whop_billing
+        t = tenancy.current()
+        return whop_billing.pack_view(t["id"] if t and tenancy.is_client() else None)
+    except Exception:
+        return []
 
 def _whop_view():
     """3 Dec 2026: the Whop embedded checkout links for this workspace (None while fulfilment isn't ready)."""
