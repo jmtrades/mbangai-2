@@ -2063,6 +2063,7 @@ from . import request_log as _request_log; app.add_middleware(_request_log.Reque
 # Starlette raises the error again and uvicorn then closes the keep-alive connection ("a connection reset follows the fuzz 500s").
 # This outermost layer logs that late re-raise and returns normally, so the 500 is the whole story and the connection stays open.
 from . import quiet_500 as _quiet_500; _quiet_500.install(app)
+from . import public_page_cache as _ppc; _ppc.install(app)   # t918u: outermost; anonymous / and /pricing served from an in-process copy
 def _boot_warm():
     """v4 B3: warm the probe caches in each worker at boot, so the first /ready, /readyz, /api/health hit is already cached. On Render
     only, and never under pytest (like the footage sweeper and the connector probe below): every test sign-up with RENDER=true runs
