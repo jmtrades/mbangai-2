@@ -98,3 +98,27 @@ def test_pointer_only_list_items_leave_no_empty_number():
     assert M.tidy_numbering("1. Ask. 2. Build. 3. 4. Add risk reversal.") == "1. Ask. 2. Build. 3. Add risk reversal."
     assert A.no_lessons_text("1. Ask [S2].\n2. [S8]\n3. Close [S3].") == "1. Ask.\n2. Close."
     assert M.tidy_numbering("Version 2. 1. Then") == "Version 2. 1. Then" and M.tidy_numbering("Pay $2.50 or 3. 5 items") == "Pay $2.50 or 3. 5 items"
+
+
+# --- item 1: a typed confirmation after the website quote starts the build (member), and the draft preview loads ---
+import pytest as _pt_site
+@_pt_site.mark.parametrize("conf", ["Yes, build my website", "Start", "yes"])
+def test_website_quote_then_typed_confirmation_builds_and_preview_loads(conf, tmp_path, monkeypatch):
+    import contextlib, re as _re
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path)); monkeypatch.setenv("OPERATOR_DRAFT_PREVIEW_OPEN", "1")
+    from operator_ai import agent, db, threads, usage
+    monkeypatch.setattr(agent, "_paying", lambda: True)
+    monkeypatch.setattr(usage, "billed", lambda *a, **k: contextlib.nullcontext())
+    U = {"username": "qa-site-t936u", "role": "client"}
+    threads.init()
+    def turn(tid, text):
+        threads.add_message(tid, "user", text); mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running"})
+        agent.run_turn(tid, mid, U, text)
+        return db.q("SELECT text FROM messages WHERE id=?", (mid,), one=True)["text"]
+    tid = threads.create(U, "QA TEST site")
+    assert "build your website" in turn(tid, "Build me a website for my demo gym coaching business (TEST DATA)").lower()
+    t = turn(tid, conf)
+    m = _re.search(r"/s/[0-9a-f]+/\w+", t); assert m, t[:300]
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    r = TestClient(app).get(m.group(0)); assert r.status_code == 200 and "<title>" in r.text
