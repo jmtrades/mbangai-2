@@ -421,6 +421,7 @@ def read_youtube(url):
     tracks = _yt_tracks(pr)
     title = ((pr.get("videoDetails") or {}).get("title")) or ""
     segs, cstatus = (_yt_segments(tracks) if tracks else ([], 0))
+    api = None
     if not segs:   # t935u: empty caption reply (token needed) or no page: the player endpoint's tracks
         api = _yt_player_api(vid)
         if api:
@@ -434,7 +435,7 @@ def read_youtube(url):
             raise LinkError(YT_BLOCKED, "youtube_bot_check")
         if not tracks: raise LinkError(YT_NO_CAPTIONS, "youtube_no_captions")
         raise LinkError(YT_BLOCKED if cstatus in (403, 429) else YT_NO_CAPTIONS, "youtube_no_captions")
-    dur = (pr.get("videoDetails") or {}).get("lengthSeconds")
+    dur = (pr.get("videoDetails") or {}).get("lengthSeconds") or ((api or {}).get("videoDetails") or {}).get("lengthSeconds")
     return _result("recording", "youtube", url, (r.url if r is not None else url), title or "YouTube video", _as_text(segs), segs, recording=True,
                    duration_s=int(dur) if str(dur or "").isdigit() else None, note="Read from the video's caption track (speakers aren't labelled in captions).")
 
