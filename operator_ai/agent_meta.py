@@ -26,6 +26,8 @@ SCHED = re.compile(r"\b(?:every (?:day|morning)|daily|each day)\b[^.?!\n]{0,40}\
 CONNECT = re.compile(r"\bconnect\b[^.?!\n]{0,20}\b(?:meta|facebook|fb|instagram|ad account)\b|\b(?:meta|facebook) (?:ads )?(?:connection|login|setup|settings|account)\b(?![^.?!\n]{0,20}\b(?:doing|performing)\b)", re.I)
 CAP = re.compile(r"\b(?:auto[- ]?(?:optimi[sz]\w*|pilot)|standing|spend|budget) cap\b|\bauto[- ]?optimi[sz]\w*\b[^.?!\n]{0,30}\b(?:under|below|up to|off|on)\b", re.I)
 
+_QUOTED_COPY = re.compile(r"'[^'\n]{3,}'|\u2018[^\u2019\n]{3,}\u2019|\u201c[^\u201d\n]{3,}\u201d|\"[^\"\n]{3,}\"")
+_REVIEW_VERB = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,30}\b(?:hook|headline|ad|ads|copy|vsl|script|funnel|opening|email)\b", re.I)
 def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600: return None
@@ -39,7 +41,8 @@ def fast(text, tid, user):
     if MAKE_RUN.search(t) and not NOT_ASK.search(t): return go("meta_make_run")
     from . import ads_thread as _AT   # audit 596 item 8: "set up a £5/day Meta ads test for X" makes the creative in this chat, then the launch card
     if _AT.is_setup(t) and not NOT_ASK.search(t): return go("meta_launch" if _thread_jobs(tid) else "meta_make_run")
-    if PAUSE.search(t) and not NOT_ASK.search(t): return go("meta_pause")
+    _tq = _QUOTED_COPY.sub(" ", t)   # t919u: "Rate this hook: 'Stop wasting money on ads'" is a review of quoted copy, not "pause my ads"
+    if PAUSE.search(_tq) and not NOT_ASK.search(t) and not _REVIEW_VERB.search(_tq): return go("meta_pause")
     if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
     if PERF.search(t): return go("meta_perf")
     if LAUNCH.search(t) and not NOT_ASK.search(t):

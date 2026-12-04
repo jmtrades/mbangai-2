@@ -679,6 +679,7 @@ URL = re.compile(r"https?://[^\s)>\]]+")
 CONSENT_YES = re.compile(r"\b(?:both|everyone|every(?:one|body)|all (?:of us|parties|three|two)|they|he|she|the prospect)\b[^.?!\n]{0,40}\b(?:agreed|consented|gave (?:their |his |her )?consent|said yes|okayed)\b"
                          r"|\bconsent(?:ed)?\b[^.?!\n]{0,30}\b(?:given|recorded|on the recording|from (?:everyone|both|all))\b|\bagreed to (?:be(?:ing)? )?record", re.I)
 EDIT_INTENT = re.compile(r"^\s*(?:make|change|rewrite|shorten|tighten|cut|add|remove|swap|redo|tweak|fix|give it|turn|punch|use a|more|less|can you make|now make)\b|\b(?:punchier|shorter|longer|snappier|the hook|that hook|the headline|the cta|the close|the opener|section \d|slide \d)\b", re.I)
+_VAGUE_COACH = re.compile(r"^\s*(?:wat|wut|hw|y)\b|\b(?:shud|shld)\b|\bidk\b|\bwhere (?:do|should) i start\b|\b(?:it'?s|its) not w[ou]?r?k[ie]n?g?\b|\bnot working\b|\bmake me money\b|\bget me (?:more )?(?:clients|leads|sales)\b", re.I)
 QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|which|where)\b", re.I)
 REVIEW_INTENT = re.compile(r"\b(?:review|critique|score|rate|audit|tear down|feedback on|check)\b", re.I)
 CALL_INTENT = re.compile(r"\b(?:sales call|discovery call|closing call|call transcript|my call|this call|the call|call recording)\b", re.I)
@@ -686,7 +687,8 @@ LEADS_INTENT = re.compile(r"\b(?:find|get|pull|give me)\b[^.?!\n]{0,20}\b(?:\d+\
 CREATIVE_INTENT = re.compile(r"\b(?:generate|make|create|render|produce|do|give me|need|want)\b[^.?!\n]{0,30}\b(?:image|picture|photo|video|creative|visual|graphic|thumbnail)s?\b", re.I)
 RENDER_TOO = re.compile(r"\b(?:render|film it|(?:make|turn) (?:it|the script|that) into (?:a|the) video|(?:and|then) (?:make|render|produce|create) (?:it|the video|the ad))\b", re.I)
 MEDIA_AD = re.compile(r"\b(?:video|image|picture|photo|visual|graphic|static|creative)\s+ads?\b|\bads?\s+(?:video|image|creative|visual)s?\b", re.I)
-BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see)\b", re.I)
+BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see|browse|summari[sz]e|summarise)\b", re.I)   # t919u: "Browse <url>"
+_FIND_EXAMPLES = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:find|show|give)\s+(?:me\s+)?(?:\d+|some|a few|the best|top)\b[^.?!\n]{0,40}\b(?:examples?|landing pages?|funnels?|competitors?|websites?)\b", re.I)   # t919u: "Find 5 public examples of good roofing landing pages"
 RESEARCH_INTENT = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|what are (?:people|competitors) (?:saying|doing|running))\b|\b(?:on the web|online research|competitor research|market research)\b", re.I)
 LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,25}\b(?:my |the )?(?:whole|entire|full|complete)\s+(?:launch|funnel|business|thing|system|offer)\b|\blaunch (?:everything|it all)\b|\b(?:do|build) (?:it all|everything)\b", re.I)
 # F-025: 'Can you remember my webinar is on 3 December at 7pm?' is a save request too (it used to get a model "Yes, I've noted…" with
@@ -719,7 +721,7 @@ def plan_rules(text, tid, owner):
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
-    if RESEARCH_INTENT.search(t) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
+    if (RESEARCH_INTENT.search(t) or _FIND_EXAMPLES.search(t)) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
     if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
@@ -746,6 +748,7 @@ def plan_rules(text, tid, owner):
     if ks and _coachq(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
     if QUESTIONY.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
     try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
         from . import capmap
         cr = capmap.route(t, None, fallback=True)

@@ -2531,6 +2531,8 @@ def _chat_merge(pend, text):
     p["complete"] = bool(p.get("criteria") and p.get("deadline"))
     return p
 
+_REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,40}\b(?:hook|headline|opening|script|copy|vsl|ad|email)\b"
+                          r"|\b(?:hook|headline|opening|script|copy)\b.{0,140}?\b(?:score|rewrite|rate|critique|review)\b", re.I | re.S)
 def route_chat(text, tid, user):
     """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
     and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
@@ -2538,6 +2540,7 @@ def route_chat(text, tid, user):
     if not t or len(t) > 600 or (user or {}).get("role") not in ("owner", "coach"): return None
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
+    if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)
     except Exception: pend = None
     p = parse_chat_goal(t)
