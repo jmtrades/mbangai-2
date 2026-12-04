@@ -302,6 +302,7 @@ class Turn:
             ev = _at.no_lessons_event(ev)   # live-fixes-4: no [S#] marker, provenance line or lesson card in what a member streams or saves
             if ev is None: return {"at": time.time()}
             ev = _wl.obj(ev)
+            from . import voice_net as _vn; ev = _vn.clean_obj(ev)   # t918u: one voice, no person / lesson / model credit
         ev = {**ev, "ts": round(time.time() - self.t0, 2)}
         if ev.get("t") != "delta": ev["at"] = len(self.text)   # where it sits in the reply text, so the UI can interleave cards and prose
         if ev.get("t") == "delta":
@@ -377,6 +378,7 @@ class Turn:
             except Exception: pass
             if _member_facing(getattr(self, "user", None)):   # live-fixes-4: lesson pointers never reach a member's stream (after post, which verifies the markers)
                 from . import attribution as _at; t = _at.no_lessons_text(t)
+                from . import voice_net as _vn; t = _vn.clean(t)   # t918u
             return t
         g = _mg.StreamGuard(clean, hold="soften", rescrub=_safe_all, constraints=Turn.constraints(self), facts=facts)
         self.__dict__.setdefault("_guards", []).append(g)
@@ -518,6 +520,7 @@ class Turn:
         except Exception: pass
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
+            from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})

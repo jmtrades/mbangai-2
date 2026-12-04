@@ -121,8 +121,10 @@ _SOURCE_PERSONA = [(re.compile(r"\b(?:I'?m|I\s+am|my\s+name\s+is|this\s+is|it'?s
 def no_source_persona(text):
     """Strip any self-introduction as, or naming of, the ads library's author from an answer."""
     t = text or ""
-    for rx, rep in _SOURCE_PERSONA: t = rx.sub(rep, t)
-    return t
+    parts = re.split(r'(“[^”\n]*”|"[^"\n]*")', t)   # t918u: quoted copy written for the member (their ad, a testimonial) keeps its own words
+    for i in range(0, len(parts), 2):
+        for rx, rep in _SOURCE_PERSONA: parts[i] = rx.sub(rep, parts[i])
+    return "".join(parts)
 
 def depersonalise(text):
     """Rewrite the few first-person phrasings that would make the assistant sound like it IS the owner. Leaves citations alone."""

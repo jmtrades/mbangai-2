@@ -82,6 +82,8 @@ def _init():
         db.x("CREATE TABLE IF NOT EXISTS whop_events(event_id TEXT PRIMARY KEY, type TEXT, ts REAL, result TEXT)")
         db.x("""CREATE TABLE IF NOT EXISTS whop_memberships(membership_id TEXT PRIMARY KEY, tenant TEXT, email TEXT, plan TEXT,
                 status TEXT, applied TEXT, updated REAL)""")
+        try: db.x("ALTER TABLE whop_memberships ADD COLUMN ev_ts REAL")   # t918u: time of the newest event applied to this membership
+        except Exception: pass
 
 
 def _get(d, *path):
@@ -140,6 +142,17 @@ def verify(body: bytes, headers, secret: str, now=None):
     raise PermissionError("no matching signature")
 
 
+def event_time(ev):
+    """When Whop sent the event: the envelope's ISO-8601 `timestamp` (signed, part of the body; retries keep the same body). None when
+    absent or unreadable, and then the event is applied in arrival order, as before."""
+    import datetime as _dt
+    v = ev.get("timestamp") if isinstance(ev, dict) else None
+    if isinstance(v, (int, float)) and not isinstance(v, bool): return float(v) / (1000.0 if v > 1e11 else 1.0)
+    if not isinstance(v, str) or not v.strip(): return None
+    try: return _dt.datetime.fromisoformat(v.strip().replace("Z", "+00:00")).timestamp()
+    except ValueError: return None
+
+
 # ------------------------------------------------------------------ applying a membership to a workspace
 def _tenant_for(f):
     from . import tenancy
@@ -182,13 +195,30 @@ def handle(ev, event_id):
     else: return {"ignored": typ}
     tid = _tenant_for(f)
     now = time.time()
+    ev_ts = event_time(ev)
+    if f["membership"] and ev_ts is not None:
+        # t918u: Whop retries a failed delivery later, so an OLDER event can arrive after a newer one (a late payment.succeeded after
+        # membership.deactivated would reopen access for a cancelled member; a late cancel would lock a member who rejoined). The newest
+        # event in time wins: an event older than the newest one already applied to this membership changes nothing.
+        _init()
+        with db.use(db.DB):
+            r = db.q("SELECT ev_ts, status, tenant FROM whop_memberships WHERE membership_id=?", (f["membership"],), one=True)
+        if r and r["ev_ts"] is not None and ev_ts < r["ev_ts"]:
+            # The newer state wins. This older event may still be the first to name the workspace (a membership event without metadata
+            # arrived first and was kept unclaimed): link it and apply the NEWER stored state, never this event's own.
+            if tid and not r["tenant"]:
+                with db.use(db.DB): db.x("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (tid, f["membership"]))
+                res = _set(tid, r["status"] == "active", f"newest state {r['status']} {f['membership']}")
+                with db.use(db.DB): db.x("UPDATE whop_memberships SET applied=? WHERE membership_id=?", (r["status"], f["membership"]))
+                return {"stale": True, "tenant": tid, "active": r["status"] == "active", **res}
+            return {"stale": True, "ignored": typ, "tenant": tid}
     with db.use(db.DB):
         if f["membership"]:
-            db.x("""INSERT INTO whop_memberships(membership_id,tenant,email,plan,status,applied,updated) VALUES(?,?,?,?,?,?,?)
+            db.x("""INSERT INTO whop_memberships(membership_id,tenant,email,plan,status,applied,updated,ev_ts) VALUES(?,?,?,?,?,?,?,?)
                     ON CONFLICT(membership_id) DO UPDATE SET tenant=COALESCE(NULLIF(whop_memberships.tenant,''),excluded.tenant),
                     email=COALESCE(NULLIF(excluded.email,''),whop_memberships.email), plan=COALESCE(NULLIF(excluded.plan,''),whop_memberships.plan),
-                    status=excluded.status, updated=excluded.updated""",
-                 (f["membership"], tid or "", f["email"], f["plan"], "active" if active else "ended", "", now))
+                    status=excluded.status, updated=excluded.updated, ev_ts=COALESCE(excluded.ev_ts, whop_memberships.ev_ts)""",
+                 (f["membership"], tid or "", f["email"], f["plan"], "active" if active else "ended", "", now, ev_ts))
     if not tid: return {"unclaimed": True, "active": active}
     res = _set(tid, active, f"{typ} {f['membership'] or event_id}")
     if f["membership"]:
