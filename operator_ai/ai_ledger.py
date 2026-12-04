@@ -731,9 +731,11 @@ def activation() -> dict:
 # (which stays the path for evals and one-off approvals). It lives at $OPERATOR_DATA_DIR/ai_activation/standing.json, written by
 # `scripts/ai_standing.py`, and is NOT bound to the deployed commit, so it survives deploys. OFF until that file exists with
 # enabled=true. It IS bound to this ledger's id and to the pricing table's sha256 (a price change needs a fresh approval).
-# Caps: per-call, global per UTC day, per tenant per UTC day, and a lifetime total for the standing path. The effective daily caps
-# are the lower of the record's and config's (OPERATOR_AI_DAILY_CAP_USD / OPERATOR_AI_TENANT_DAILY_CAP_USD); the lifetime total
-# can never pass STANDING_MAX_TOTAL_USD (the $5 launch limit).
+# Caps: per-call, global per UTC day, per tenant per UTC day, and a lifetime total for the standing path. When Junior sets
+# OPERATOR_AI_DAILY_CAP_USD / OPERATOR_AI_TENANT_DAILY_CAP_USD to a positive amount (typo-guarded at $2,000), that amount is
+# the effective daily cap: it lifts a lower standing record and also lowers a higher one. 0 or an invalid value does not mean
+# the cap is off; it is ignored. When the env var is unset, the effective cap stays the lower of the record and the config
+# default. The lifetime total is lifted the same way by OPERATOR_AI_STANDING_LIFETIME_USD (see _lifted).
 STANDING_PURPOSES = ("chat", "stream", "vision", "probe")
 STANDING_MAX_TOTAL_USD = 5.00   # the launch limit: the DEFAULT lifetime ceiling (FINAL B1: only Junior raises it, see standing_max_total)
 
@@ -811,14 +813,33 @@ def standing() -> dict:
         if not isinstance(rec.get("models"), list) or "*" in rec.get("models", []): reasons.append("standing models must be a named list")
     if reasons: return {"state": "HELD", "reasons": reasons, "record": rec}
     eff = {"max_cost_usd": caps["max_cost_usd"], "total_cap_usd": _lifted(caps["total_cap_usd"]),   # B1: env lifetime cap
-           "daily_global_usd": min(caps["daily_global_usd"], _cfg_usd("OPERATOR_AI_DAILY_CAP_USD", config_default("daily"))),
-           "daily_tenant_usd": min(caps["daily_tenant_usd"], _cfg_usd("OPERATOR_AI_TENANT_DAILY_CAP_USD", config_default("tenant")))}
+           "daily_global_usd": _effective_daily(caps["daily_global_usd"], "OPERATOR_AI_DAILY_CAP_USD", "daily"),
+           "daily_tenant_usd": _effective_daily(caps["daily_tenant_usd"], "OPERATOR_AI_TENANT_DAILY_CAP_USD", "tenant")}
     return {"state": "ACTIVE", "reasons": [], "record": rec, "caps": eff}
 
 
 def config_default(which):
     return str(getattr(config, "AI_DAILY_CAP_USD" if which == "daily" else "AI_TENANT_DAILY_CAP_USD",
                        "1.00" if which == "daily" else "0.25"))
+
+
+def _effective_daily(v, env_key, which):
+    """The standing record's daily cap, adjusted by Junior's env (OPERATOR_AI_DAILY_CAP_USD / OPERATOR_AI_TENANT_DAILY_CAP_USD).
+    A positive env value typo-guarded at $2,000 is the effective cap (lifts a lower standing record, lowers a higher one).
+    0 or an invalid value does not mean the cap is off: it is ignored and the old rule applies (lower of the record and config).
+    When the env var is unset, the effective cap is still the lower of the record and the config default."""
+    rec = _dx(v)
+    raw = os.environ.get(env_key, "").strip()
+    if raw:
+        try:
+            x = float(raw)
+            if 0 < x <= 2000:
+                return _dx(x)
+        except (TypeError, ValueError):
+            pass
+        # 0 or invalid is not "off": ignore the env var. Do not call _cfg_usd, which would still read the 0.
+        return min(rec, _dx(config_default(which)))
+    return min(rec, _cfg_usd(env_key, config_default(which)))
 
 
 def _today(): return _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d")

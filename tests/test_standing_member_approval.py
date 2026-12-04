@@ -123,3 +123,28 @@ def test_coach_says_ai_is_off_whenever_calls_are_blocked(ledger, monkeypatch):
     src = (ROOT / "operator_ai" / "app.py").read_text(encoding="utf-8")
     assert '"on" if _coach_ai_state()["on"] else "off (AI spending not approved)"' in src
     assert 'data-testid="coach-ai-off"' in (ROOT / "web" / "src" / "views" / "Coach.tsx").read_text(encoding="utf-8")
+
+def test_env_lifts_daily_caps_above_the_standing_record(ledger, monkeypatch):
+    """t930u: a $50 env daily/workspace cap lifts a standing record left at the old $1 / $0.25 ceilings."""
+    _on(daily=1.00, tenant=0.25, per_call=0.10)
+    assert L.standing()["caps"]["daily_global_usd"] == L._dx("1.00")
+    assert L.standing()["caps"]["daily_tenant_usd"] == L._dx("0.25")
+    monkeypatch.setenv("OPERATOR_AI_DAILY_CAP_USD", "50")
+    monkeypatch.setenv("OPERATOR_AI_TENANT_DAILY_CAP_USD", "50")
+    caps = L.standing()["caps"]
+    assert caps["daily_global_usd"] == L._dx("50") and caps["daily_tenant_usd"] == L._dx("50")
+    _spend("t1", 0.10, 0.10)
+    _spend("t1", 0.10, 0.10)
+    _spend("t1", 0.10, 0.10)   # $0.30 in one workspace: would have been over the old $0.25 tenant cap
+    assert L.block_reason(purpose="chat", tenant="t1", member="m1") is None
+
+
+def test_zero_env_daily_cap_does_not_mean_off(ledger, monkeypatch):
+    """t930u: 0 is not a disable switch; the standing record's cap still applies."""
+    _on(daily=1.00, tenant=0.25, per_call=0.10)
+    monkeypatch.setenv("OPERATOR_AI_TENANT_DAILY_CAP_USD", "0")
+    monkeypatch.setenv("OPERATOR_AI_DAILY_CAP_USD", "0")
+    caps = L.standing()["caps"]
+    assert caps["daily_global_usd"] == L._dx("1.00") and caps["daily_tenant_usd"] == L._dx("0.25")
+    assert L.standing()["state"] == "ACTIVE"
+    _spend("t1", 0.10, 0.05)
