@@ -689,6 +689,8 @@ from . import support as _support
 app.include_router(_support.router)   # attribution-v1: member help requests + the owner's one support queue (support.py)
 import operator_ai.webinar_system as _webinar
 app.include_router(_webinar.router)   # webinar system: plan/build/run, evergreen watch room, ics, deck (webinar_system.py)
+import operator_ai.webinar_ops as _webinar_ops
+app.include_router(_webinar_ops.router)   # OAB-57 P1: attendance, leavers, no-show triage (drafts only)
 from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import whop_billing as _whop_billing

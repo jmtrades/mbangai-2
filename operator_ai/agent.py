@@ -2889,6 +2889,8 @@ def run_turn(tid, mid, user, text):
         if _ab:
             turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
+        from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
+        if not getattr(turn, "att_kinds", None) and _wops.chat_turn(turn, tid, user, text): return turn.finish()
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
         _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
