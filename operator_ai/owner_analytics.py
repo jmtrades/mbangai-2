@@ -17,7 +17,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from . import auth, tenancy
@@ -306,8 +306,25 @@ def member_row(s, ai_by_tid, rev_by_tid):
             "jobs": (s.get("jobs_total") or 0) + (s.get("runs_total") or 0), "builds": s.get("deliverables") or 0,
             "credits_used": s.get("credits_used") or 0, "credits_left": s.get("credits_left"),
             "ai_cost_usd": round(ai_by_tid.get(s["id"], 0.0), 4), "revenue": {k: v for k, v in rev.items()},
+            "actions": actions_count(s),
             "connectors": s.get("connectors") or [], "test": bool(s.get("test")), "test_why": s.get("test_why") or "", "status": s.get("status"),
             "activated": activated(s), "error": s.get("error")}
+
+
+def actions_count(s):
+    """Everything the member did that is on record: their chat messages, agent runs + background jobs, builds, approval-queue items and
+    executed actions (ex_actions)."""
+    return int((s.get("chats") or 0) + (s.get("jobs_total") or 0) + (s.get("runs_total") or 0) + (s.get("deliverables") or 0)
+               + sum(int(v or 0) for v in (s.get("queue") or {}).values()) + sum(int(v or 0) for v in (s.get("ex_actions") or {}).values()))
+
+
+def revenue_by_source(rev):
+    """{currency: {'stripe': minor, 'whop': minor}} for one member's revenue rows."""
+    d = defaultdict(lambda: defaultdict(int))
+    for cur, v in (rev or {}).items():
+        if isinstance(v, dict):
+            for src, m in v.items(): d[cur][src] += int(m or 0)
+    return {k: dict(v) for k, v in d.items()}
 
 
 def _ai_by_tid(rows):
@@ -320,6 +337,14 @@ def _rev_by_tid(rows):
     d = defaultdict(lambda: defaultdict(int))
     for r in rows: d[r.get("tenant") or ""][(r.get("currency") or "usd").lower()] += int(r.get("net_minor") or 0)
     return {k: dict(v) for k, v in d.items()}
+
+
+def _rev_src_by_tid(rows):
+    d = defaultdict(lambda: defaultdict(lambda: defaultdict(int)))
+    for r in rows:
+        src = r.get("source") or "stripe"
+        d[r.get("tenant") or ""][(r.get("currency") or "usd").lower()][src] += int(r.get("net_minor") or 0)
+    return d
 
 
 def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
@@ -350,11 +375,24 @@ def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
     for r in member_ai:
         if r.get("ts"): ai_day[day_of(r["ts"])] += r["usd"]
         by_model[r["model"] or "unknown"] += r["usd"]
+    allrev = rev
+    rev = [r for r in allrev if (r.get("source") or "stripe") == "stripe"]   # the Stripe block stays Stripe-only; Whop is reported beside it
     mrev = [r for r in rev if (r.get("tenant") or "") in ids]
+    whop_tot = defaultdict(lambda: defaultdict(int)); whop_notes = Counter()
+    for r in allrev:
+        if r.get("source") != "whop": continue
+        if (r.get("tenant") or "") not in ids and r.get("tenant"): continue
+        whop_tot[r.get("kind") or "whop"][(r.get("currency") or "usd").lower()] += int(r.get("net_minor") or 0)
+        if r.get("note"): whop_notes[r["note"]] += 1
     rev_tot = defaultdict(lambda: defaultdict(int)); mrr = defaultdict(int)
     for r in mrev:
         cur = (r.get("currency") or "usd").lower(); rev_tot[r.get("kind") or "other"][cur] += int(r.get("net_minor") or 0)
         if r.get("kind") == "subscription" and (r.get("ts") or 0) >= now - 30 * DAY: mrr[cur] += int(r.get("net_minor") or 0)
+    total_by_cur = defaultdict(int)
+    for k, v in rev_tot.items():
+        for cur, m in v.items(): total_by_cur[cur] += m
+    for k, v in whop_tot.items():
+        for cur, m in v.items(): total_by_cur[cur] += m
     sold_credits = sum(o.get("credits") or 0 for s in keep for o in s.get("orders") or [])
     sold_money = defaultdict(int)
     for s in keep:
@@ -388,11 +426,14 @@ def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
                     "collected_by_kind": {k: dict(v) for k, v in rev_tot.items()}, "mrr": dict(mrr),
                     "mrr_means": "subscription payments collected in the last 30 days (net of tax)",
                     "credits_sold": sold_credits, "credit_pack_sales": dict(sold_money), "currency_minor_units": True},
+        "revenue_by_source": {"stripe": {k: dict(v) for k, v in rev_tot.items()}, "whop_estimated": {k: dict(v) for k, v in whop_tot.items()},
+                              "total": dict(total_by_cur), "whop_notes": dict(whop_notes),
+                              "whop_note": _whop_note()},
         "gaps": GAPS,
     }
 
 
-SORTS = {"name", "email", "plan", "source", "signed_up", "last_active", "chats", "messages", "jobs", "builds", "credits_used", "credits_left", "ai_cost_usd"}
+SORTS = {"name", "email", "plan", "source", "signed_up", "last_active", "chats", "messages", "jobs", "builds", "credits_used", "credits_left", "ai_cost_usd", "actions"}
 
 
 def filter_sort(rows, q="", sort="signed_up", desc=True):
@@ -414,31 +455,77 @@ def _csv_safe(v):
 
 
 CSV_COLS = ["name", "email", "workspace", "plan", "source", "signed_up_uk", "last_active_uk", "chats", "messages", "jobs", "builds",
-            "credits_used", "credits_left", "ai_cost_usd", "revenue_minor", "connectors", "activated", "test", "test_why", "workspace_id"]
+            "credits_used", "credits_left", "ai_cost_usd", "revenue_minor", "connectors", "activated", "test", "test_why",
+            "actions", "revenue_stripe_minor", "revenue_whop_estimated_minor", "workspace_id"]
 
 
 def to_csv(rows):
     buf = io.StringIO(); w = csv.writer(buf); w.writerow(CSV_COLS)
     for r in rows:
-        w.writerow([_csv_safe(x) for x in (r["name"], r["email"], r["workspace"], r["plan"], r["source"], _iso(r["signed_up"]), _iso(r["last_active"]),
-                    r["chats"], r["messages"], r["jobs"], r["builds"], r["credits_used"], "" if r["credits_left"] is None else r["credits_left"],
-                    r["ai_cost_usd"], " ".join(f"{k}:{v}" for k, v in (r["revenue"] or {}).items()), " ".join(r["connectors"]),
-                    "yes" if r["activated"] else "", "yes" if r["test"] else "", r["test_why"], r["id"])])
+        src = r.get("revenue_by_source") or {}
+        vals = (r["name"], r["email"], r["workspace"], r["plan"], r["source"], _iso(r["signed_up"]), _iso(r["last_active"]),
+                r["chats"], r["messages"], r["jobs"], r["builds"], r["credits_used"], "" if r["credits_left"] is None else r["credits_left"],
+                r["ai_cost_usd"], " ".join(f"{k}:{v}" for k, v in (r["revenue"] or {}).items()), " ".join(r["connectors"]),
+                "yes" if r["activated"] else "", "yes" if r["test"] else "", r["test_why"],
+                r.get("actions") or 0,
+                " ".join(f"{c}:{v.get('stripe', 0)}" for c, v in src.items()),
+                " ".join(f"{c}:{v.get('whop', 0)}" for c, v in src.items()), r["id"])
+        w.writerow([_csv_safe(x) for x in vals])
     return buf.getvalue()
 
 
 # ---------------------------------------------------------------- routes (owner only)
+ADMIN_EMAILS_ENV = "OPERATOR_ADMIN_EMAILS"   # OAB-57 P4: extra admins for the all-members view. Empty until Junior names more.
+
+
+def admin_emails():
+    import os
+    return {e.strip().lower() for e in (os.environ.get(ADMIN_EMAILS_ENV) or "").replace(";", ",").split(",") if "@" in e}
+
+
+def is_admin(u):
+    """The platform owner (owner role in the owner workspace), or a user in the owner workspace whose login is on OPERATOR_ADMIN_EMAILS."""
+    if tenancy.is_client() or not u: return False
+    if u.get("role") == "owner": return True
+    allow = admin_emails()
+    if not allow: return False
+    return any(str(u.get(k) or "").strip().lower() in allow for k in ("username", "email"))
+
+
+def signed_in(request: Request):
+    """Signed in (401 otherwise). Whether this user may see the all-members view is decided by _gate (owner role, or admin allowlist)."""
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    return u
+
+
 def _gate(u):
-    oc._owner_only(); oc._role_ok(u)
+    oc._owner_only()
+    if not is_admin(u): raise HTTPException(403, "Owner and admin view only")
+
+
+def _whop_note():
+    try:
+        from . import owner_revenue_whop as W
+        return W.WHOP_NOTE
+    except Exception: return ""
+
+
+def whop_rows():
+    try:
+        from . import owner_revenue_whop as W
+        return W.whop_rows()
+    except Exception:
+        return []
 
 
 def _collect(_include_test=0):
-    now = time.time(); sc = scans(now); ai = ai_rows(); rev = revenue_rows()
+    now = time.time(); sc = scans(now); ai = ai_rows(); rev = revenue_rows() + whop_rows()   # OAB-57 P4: Stripe + Whop (estimated)
     return now, sc, ai, rev
 
 
 @router.get("/api/owner/insights")
-def analytics(include_test: int = 0, u=Depends(R("usage_admin"))):
+def analytics(include_test: int = 0, u=Depends(signed_in)):
     _gate(u); t0 = time.time()
     now, sc, ai, rev = _collect(include_test)
     out = summary(sc, ai, rev, now, bool(include_test), stripe_mode())
@@ -448,20 +535,26 @@ def analytics(include_test: int = 0, u=Depends(R("usage_admin"))):
 
 def _rows(include_test):
     now, sc, ai, rev = _collect(include_test)
-    a, r = _ai_by_tid(ai), _rev_by_tid(rev)
-    return [member_row(s, a, r) for s in sc if include_test or not s.get("test")]
+    a, r, rs = _ai_by_tid(ai), _rev_by_tid(rev), _rev_src_by_tid(rev)
+    out = []
+    for s in sc:
+        if not (include_test or not s.get("test")): continue
+        row = member_row(s, a, r)
+        row["revenue_by_source"] = revenue_by_source(rs.get(s["id"]) or {})
+        out.append(row)
+    return out
 
 
 @router.get("/api/owner/insights/members")
 def members(include_test: int = 0, q: str = "", sort: str = "signed_up", desc: int = 1, page: int = Query(1, ge=1), per: int = Query(50, ge=1, le=500),
-            u=Depends(R("usage_admin"))):
+            u=Depends(signed_in)):
     _gate(u)
     rows = filter_sort(_rows(include_test), q, sort, bool(desc))
     return {"rows": rows[(page - 1) * per: page * per], "total": len(rows), "page": page, "per": per, "sort": sort if sort in SORTS else "signed_up", "desc": bool(desc)}
 
 
 @router.get("/api/owner/insights/members.csv")
-def members_csv(include_test: int = 0, q: str = "", sort: str = "signed_up", desc: int = 1, u=Depends(R("usage_admin"))):
+def members_csv(include_test: int = 0, q: str = "", sort: str = "signed_up", desc: int = 1, u=Depends(signed_in)):
     _gate(u)
     return Response(to_csv(filter_sort(_rows(include_test), q, sort, bool(desc))), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="mbang_members.csv"', "Cache-Control": "no-store"})
@@ -471,13 +564,15 @@ TIMELINE_SKIP = ("setting_changed",)
 
 
 @router.get("/api/owner/insights/members/{tid}")
-def member_detail(tid: str, u=Depends(R("usage_admin"))):
+def member_detail(tid: str, u=Depends(signed_in)):
     _gate(u)
     t = next((x for x in oc._members() if x["id"] == tid), None)
     if not t: raise HTTPException(404, "No such member workspace")
     now = time.time(); s = next((x for x in scans(now) if x["id"] == tid), None) or {}
-    ai = [r for r in ai_rows() if r["tenant"] == tid]; rev = [r for r in revenue_rows() if (r.get("tenant") or "") == tid]
+    ai = [r for r in ai_rows() if r["tenant"] == tid]; rev_all = [r for r in revenue_rows() + whop_rows() if (r.get("tenant") or "") == tid]
+    rev = [r for r in rev_all if (r.get("source") or "stripe") == "stripe"]
     row = member_row(s, _ai_by_tid(ai), _rev_by_tid(rev))
+    row["revenue_by_source"] = revenue_by_source(_rev_src_by_tid(rev_all).get(tid) or {})
     tl = []
     if s.get("created"): tl.append({"ts": s["created"], "kind": "signup", "what": f"Signed up via {s.get('via') or 'invite'}" + (f" (code …{s['code_hint']})" if s.get("code_hint") else "")})
     threads = []

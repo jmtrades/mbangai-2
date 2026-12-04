@@ -19,11 +19,13 @@ interface Summary {
   ai_cost: { total_usd: number; last_30d_usd: number; platform_and_owner_usd: number; by_model: Named[]; note: string };
   approvals: { pending: number; approved: number; rejected: number; held_by_guardrail: number; failed: number };
   revenue: { stripe_mode: string; test_mode: boolean; label: string; collected_by_kind: Record<string, Money>; mrr: Money; mrr_means: string; credits_sold: number; credit_pack_sales: Money };
+  revenue_by_source?: { stripe: Record<string, Money>; whop_estimated: Record<string, Money>; total: Money; whop_notes: Record<string, number>; whop_note: string };
   gaps: string[];
 }
 interface Row {
   id: string; name: string; email: string; username: string; workspace: string; plan: string; source: string; code_hint: string; signed_up?: number; last_active?: number;
   chats: number; messages: number; jobs: number; builds: number; credits_used: number; credits_left: number | null; ai_cost_usd: number; revenue: Money;
+  actions?: number; revenue_by_source?: Record<string, Record<string, number>>;
   connectors: string[]; test: boolean; test_why: string; activated: boolean; status?: string; error?: string;
 }
 interface Page { rows: Row[]; total: number; page: number; per: number; sort: string; desc: boolean }
@@ -92,8 +94,20 @@ const COLS: { k: string; label: string; num?: boolean }[] = [
   { k: "name", label: "Member" }, { k: "plan", label: "Plan" }, { k: "source", label: "Joined via" }, { k: "signed_up", label: "Signed up", num: true },
   { k: "last_active", label: "Last active", num: true }, { k: "chats", label: "Chats", num: true }, { k: "messages", label: "Messages", num: true },
   { k: "jobs", label: "Jobs", num: true }, { k: "credits_used", label: "Credits used", num: true }, { k: "credits_left", label: "Credits left", num: true },
-  { k: "ai_cost_usd", label: "AI cost", num: true },
+  { k: "ai_cost_usd", label: "AI cost", num: true }, { k: "actions", label: "Actions", num: true }, { k: "revenue", label: "Revenue", num: true },
 ];
+
+/* OAB-57 P4: revenue per member by source. Stripe amounts are as recorded; Whop amounts are estimated from list prices. */
+const srcMoney = (by: Record<string, Record<string, number>> | undefined, cur: string, src: string) => (by?.[cur]?.[src] || 0);
+function RevenueCell({ r }: { r: Row }) {
+  const cur = Object.keys(r.revenue || {});
+  if (!cur.length) return <span className="text-muted-foreground">–</span>;
+  return <>{cur.map((c) => {
+    const st = srcMoney(r.revenue_by_source, c, "stripe"), wh = srcMoney(r.revenue_by_source, c, "whop");
+    const tip = `Stripe ${money({ [c]: st })} · Whop (estimated) ${money({ [c]: wh })}`;
+    return <span key={c} title={tip}>{money({ [c]: r.revenue[c] })}</span>;
+  })}</>;
+}
 
 function Members({ inc }: { inc: number }) {
   const [q, setQ] = React.useState(""); const [qq, setQq] = React.useState("");
@@ -137,9 +151,11 @@ function Members({ inc }: { inc: number }) {
                     <td className="py-2 pr-3 text-right tabular-nums">{n(r.credits_used, 1)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{n(r.credits_left, 1)}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{usd(r.ai_cost_usd)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums" title="Chat messages, agent runs and jobs, builds, approval items and executed actions">{n(r.actions)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums"><RevenueCell r={r} /></td>
                     <td className="py-2 pr-3 text-[12px] text-muted-foreground">{r.connectors.join(", ") || "–"}</td>
                   </tr>))}
-                {!d.data.rows.length && <tr><td colSpan={12} className="py-6 text-center text-muted-foreground">No members match.</td></tr>}
+                {!d.data.rows.length && <tr><td colSpan={14} className="py-6 text-center text-muted-foreground">No members match.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -318,6 +334,13 @@ function Overview({ d }: { d: Summary }) {
           <Stat label="Credits sold" value={n(r.credits_sold)} />
         </div>
         <p className="mt-4 text-[12.5px] text-muted-foreground">MRR here means {r.mrr_means}. Refunds: {money(r.collected_by_kind.refund)} · disputes lost: {money(r.collected_by_kind.dispute)}</p>
+        {d.revenue_by_source && (
+          <div className="mt-5 grid gap-6 sm:grid-cols-3" data-testid="revenue-by-source">
+            <Stat label="Total revenue (all sources)" value={<span className="text-[22px]">{money(d.revenue_by_source.total)}</span>} />
+            <Stat label="Stripe (recorded)" value={<span className="text-[22px]">{money(Object.values(d.revenue_by_source.stripe).reduce<Money>((a, m) => { for (const [c, v] of Object.entries(m)) a[c] = (a[c] || 0) + v; return a; }, {}))}</span>} />
+            <Stat label="Whop (estimated)" value={<span className="text-[22px]">{money(Object.values(d.revenue_by_source.whop_estimated).reduce<Money>((a, m) => { for (const [c, v] of Object.entries(m)) a[c] = (a[c] || 0) + v; return a; }, {}))}</span>} />
+            <p className="text-[12.5px] text-muted-foreground sm:col-span-3">{d.revenue_by_source.whop_note}</p>
+          </div>)}
       </Card>
     </>
   );
