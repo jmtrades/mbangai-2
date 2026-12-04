@@ -461,7 +461,7 @@ def empty():
     except Exception: return False
 
 # ---------------------------------------------------------------- F-002 / M-1: the out-of-credits experience
-OUT_MSG = "You've used your free credits. Top up or upgrade to keep getting full answers and builds. Nothing you've made is lost."
+OUT_MSG = "You've used this month's credits. You can buy more on the Credits page, or wait for your monthly allowance to refresh. Nothing you've made is lost."
 ANSWER_COST_DEFAULT = 13   # a coach answer measured live at 12-16 credits (F-001); used until this workspace has its own history
 
 def paid_open():

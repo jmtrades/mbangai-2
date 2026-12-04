@@ -1269,7 +1269,10 @@ def _coach_ai_state():
     The member never sees the ledger's reason (it names the provider); the owner reads it on the spend page."""
     if llm.budget_zero(): return {"on": False, "message": COACH_AI_OFF}
     why = llm.spend_block_reason("chat")
-    if not why: return {"on": True, "message": None}
+    if not why:
+        if llm._meter_over():   # t930u: the daily token meter can turn writing off while the spend ledger still says on
+            return {"on": False, "message": "AI answers are paused for today: this workspace has reached today's usage limit.", "paused": "meter"}
+        return {"on": True, "message": None}
     from . import ai_ledger as _al   # FINAL B1: a cap hit says "paused, back tomorrow" plainly
     return {"on": False, "message": _al.member_pause_message(why) or COACH_AI_OFF, **({"paused": "today"} if _al.member_pause_message(why) == _al.PAUSE_TODAY else {})}
 

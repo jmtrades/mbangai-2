@@ -7,7 +7,7 @@ from operator_ai import credits, tenancy
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_edge_cases import boss  # noqa: F401
 
-M1 = "You've used your free credits. Top up or upgrade to keep getting full answers and builds. Nothing you've made is lost."
+M1 = "You've used this month's credits. You can buy more on the Credits page, or wait for your monthly allowance to refresh. Nothing you've made is lost."
 TEMPLATE = ("Built-in method guidance", "Free workshop", "Fill this part in", "AI writer isn't on")
 
 

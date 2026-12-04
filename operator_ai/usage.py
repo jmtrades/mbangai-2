@@ -17,7 +17,7 @@ import contextvars, threading, time
 from . import db
 
 KINDS = ("tokens", "llm_call", "tool_call", "browser_page", "media_render", "send", "api_action")
-DEFAULT_CLIENT_LIMITS = {"tokens": 2_000_000, "tool_call": 2000, "browser_page": 300, "media_render": 40, "send": 300, "api_action": 5000}
+DEFAULT_CLIENT_LIMITS = {"tokens": 50_000_000, "tool_call": 2000, "browser_page": 300, "media_render": 40, "send": 300, "api_action": 5000}   # t930u: 50M tokens/day so a paid member with credits left is not dropped to the built-in fallback; credits are the member limit
 _CTX = contextvars.ContextVar("opai_usage", default=None)
 # Billing v2 actions (operator_ai/price_book.py): the member-facing priced units. While an action runs, the legacy metered kinds
 # above (tokens, tool steps, renders...) are counted for cost only and charge 0 credits: the action price covers them.
@@ -87,8 +87,15 @@ def limits():
     from . import settings
     try: v = settings.get("usage_limits", None)
     except Exception: v = None
-    if isinstance(v, dict): return {k: int(n) for k, n in v.items() if k in KINDS and n is not None and int(n) >= 0}
-    return dict(DEFAULT_CLIENT_LIMITS) if _tenant()[1] else {}
+    if isinstance(v, dict):
+        out = {k: int(n) for k, n in v.items() if k in KINDS and n is not None and int(n) >= 0}
+    else:
+        out = dict(DEFAULT_CLIENT_LIMITS) if _tenant()[1] else {}
+    # t930u: a client workspace's daily token meter must not cut in before monthly credits do. A stored copy of the old
+    # 2M default is lifted to 50M. 0 stays 0 (an explicit shut-off). Owner workspace is unchanged.
+    if _tenant()[1] and "tokens" in out and 0 < out["tokens"] < 50_000_000:
+        out = {**out, "tokens": 50_000_000}
+    return out
 
 def used_today(kind):
     _init()

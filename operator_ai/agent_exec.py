@@ -221,6 +221,19 @@ def task_without_approval_rule(text):
     keep = [c.strip() for c in _CLAUSE.split(t) if c and c.strip() and not R_KEEP_APPROVAL.search(c)]
     return re.sub(r"\s+", " ", " ".join(keep)).strip(" ,;-–—(")
 
+def _connect_negated(text):
+    """t928u: 'do not connect a calendar' is a constraint on a draft, not a request to open the connect card.
+    True only when every connect/link verb in the message is negated."""
+    t = text or ""
+    hits = list(re.finditer(r"\b(?:connect|set ?up|link|hook up)\b", t, re.I))
+    if not hits: return False
+    for m in hits:
+        pre = t[max(0, m.start() - 28):m.start()]
+        if not re.search(r"\b(?:do\s+not|don't|dont|never|not)\s*$", pre, re.I):
+            return False
+    return True
+
+
 def fast(text, tid, user):
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or user.get("role") not in ("owner", "coach"): return None
@@ -233,8 +246,9 @@ def fast(text, tid, user):
     if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
     from . import agent_integrations as _ai   # K-8: "connect my Notion" / "connect Square" is that card, not a generic one
     _named = _ai.named_area(t) if re.search(r"^\s*(?:please\s+)?(?:connect|set ?up|link|hook up|reconnect)\b", t, re.I) and len(t) < 120 else None
-    if (R_CONNECT.search(t) or _named) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I):
-        _aid = _named or _ai.named_area(t) or area_from_text(t)
+    if (R_CONNECT.search(t) or _named) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and not _connect_negated(t):
+        _m = R_CONNECT.search(t)
+        _aid = _named or (_ai.named_area(_m.group(0)) if _m else None) or (area_from_text(_m.group(0)) if _m else None) or _ai.named_area(t) or area_from_text(t)
         if _aid: return go("ex_connect", area=_aid)
     if NOT_ASK.search(t): return None
     if R_GADS_PAUSE.search(t): return go("gads_pause")

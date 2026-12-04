@@ -4,7 +4,7 @@
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-export const OUT_MSG = "You've used your free credits. Top up or upgrade to keep getting full answers and builds. Nothing you've made is lost.";
+export const OUT_MSG = "You've used this month's credits. You can buy more on the Credits page, or wait for your monthly allowance to refresh. Nothing you've made is lost.";
 export interface OutButton { label: string; sub?: string; page?: string }
 const CLOSED: OutButton = { label: "Join the paid-plan list", sub: "Paid plans open soon", page: "/credits" };
 

@@ -100,6 +100,20 @@ def offer_short(biz):
     o = o.split(":", 1)[1].strip() if ":" in o[:60] else o
     return re.split(r",?\s+so (?:that )?(?:they|you)\b", o)[0].strip().rstrip(".")
 
+_SAID_TIME = re.compile(
+    r"\b(?:tomorrow|today|(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))(?:\s+(?:morning|afternoon|evening))?\b", re.I)
+
+def _said_times(text, limit=3):
+    """Times the lead or member already named. Never invents a slot and never reads a calendar."""
+    out = []
+    for m in _SAID_TIME.finditer(text or ""):
+        s = re.sub(r"\s+", " ", m.group(0)).strip()
+        if s.lower() not in {x.lower() for x in out}:
+            out.append(s)
+        if len(out) >= limit: break
+    return out
+
+
 def requested_slot(text, iso=False):
     if not BOOK_RX.search(text or ""): return None
     from .sites import parse_when
@@ -218,6 +232,7 @@ def run(lead, _started=None):
 
 def t_member_lead(turn, sid, lead):
     from .agent import _tail, safe
+    from . import member_booking as _mb
     lead = {**lead, "request": turn.user_text}
     out, rid = _tail(turn, sid, f"Qualifying {lead['name']}", run, lead)
     sc = out.get("score") or {}
@@ -234,8 +249,20 @@ def t_member_lead(turn, sid, lead):
                " (a booking draft in your approval queue: approving it puts it on your calendar and sends the invite)."
     elif asked: call = f"Call lined up for **{asked}**, as you asked. {bk.get('note') or ''}".strip()
     elif bk.get("mode") == "link": call = "The reply includes your booking link so they can pick a time. Your calendar isn't connected, so nothing is booked from here."
-    elif bk.get("mode") == "none": call = "Booking isn't connected, so no call time was offered: the reply asks them for a time. Connect your Google Calendar or add your booking link to your Business profile."
-    else: call = "No call offered yet: tell me a time and I'll line one up."
+    elif bk.get("mode") == "none":
+        said = _said_times(turn.user_text)
+        if said:
+            call = "Suggested times from what they said: " + ", ".join(said) + ". Calendar booking isn't connected yet, so nothing is booked and these are only suggestions in the draft."
+        else:
+            call = "Calendar booking isn't connected yet, so no call time was offered: the reply asks them for a time. Connect your Google Calendar or add your booking link to your Business profile."
+    else:
+        said = _said_times(turn.user_text)
+        if said and not _mb.calendar_live():
+            call = "Suggested times from what they said: " + ", ".join(said) + ". Calendar booking isn't connected yet, so nothing is booked and these are only suggestions in the draft."
+        elif said:
+            call = "Suggested times from what they said: " + ", ".join(said) + ". Nothing is booked until you approve it."
+        else:
+            call = "No call offered yet: tell me a time and I'll line one up."
     fd = out.get("followup_days") or []
     fdays = " and ".join(f"day {d}" for d in fd) if fd else "later"
     contra = sc.get("contradictions") or []
