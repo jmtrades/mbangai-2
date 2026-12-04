@@ -22,3 +22,11 @@ def test_owner_approvals_label_says_all_members():
 def test_triage_button_explains_why_it_is_disabled():
     src = (ROOT / "web/src/components/WebinarAttendance.tsx").read_text()
     assert re.search(r"No registrants yet|No one to follow up yet", src)
+
+
+def test_bare_start_answers_the_price_card():
+    from operator_ai import agent
+    for t in ("Start", "start it", "Confirm", "go!", "yes", "yes please, go ahead", "Yes, start the research", "Yes, build my website"):
+        assert agent.GO_BUILD.match(t), t
+    for t in ("start over", "start a webinar for me", "confirm my booking with Sam", "going home", "no thanks"):
+        assert not agent.GO_BUILD.match(t), t

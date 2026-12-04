@@ -822,7 +822,8 @@ def _normalise_plan(out):
 SETUP_Q = re.compile(r"\bhow (?:do|would|should|can|could) (?:i|we|you)\s+(?:actually\s+|best\s+|go about\s+)?(set(?:ting)? up|build(?:ing)?|creat(?:e|ing)|mak(?:e|ing)|writ(?:e|ing)|put(?:ting)? together|launch(?:ing)?|structur(?:e|ing)|design(?:ing)?|plan(?:ning)?)\s+(.{3,240})", re.I)
 HOW_TO_Q = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|quick question|question)[,:]?\s+)?how\b", re.I)
 BUILD_CUE = re.compile(r"\b(?:for me|build (?:it|me|this|that)|make me|write me|do it for me|just (?:build|do|make)|can you|could you|will you|would you)\b", re.I)
-GO_BUILD = re.compile(r"^\s*(?:yes|yep|yeah|yup|sure|ok(?:ay)?|please|go on|go ahead|do it|build it|make it|let'?s do it|let'?s go|sounds good|do that)\b[\w\s,.!'-]*$", re.I)
+GO_BUILD = re.compile(r"^\s*(?:(?:yes|yep|yeah|yup|sure|ok(?:ay)?|please|go on|go ahead|do it|build it|make it|let'?s do it|let'?s go|sounds good|do that)\b[\w\s,.!'-]*"
+                      r"|(?:start|start it|start the build|confirm|confirmed|go)[\s.!]*)$", re.I)   # t935u: the price card ends "Start?", so a bare "Start" is a yes
 
 def _build_offer(q):
     """A coaching answer to 'how do I set up X?' ends with an offer to build X now. Returns the offer text and the build calls it would run."""
