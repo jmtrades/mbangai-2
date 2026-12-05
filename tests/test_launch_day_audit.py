@@ -32,9 +32,9 @@ def test_member_cannot_probe_and_inventory_is_plain(monkeypatch):
     class Rq: headers = {}
     with pytest.raises(HTTPException) as e: AO.probe(Rq(), {"username": "m", "role": "owner"})
     assert e.value.status_code == 403
-    # L-08 corrected: Sheets (Google) is hidden from members at launch, so an unconnected "sheets" row is not listed at all; a
+    # L-08 corrected: a connector hidden from members (HighLevel's "crm" here; Google is offered since t944u) is not listed at all; a
     # connector that is offered (Stripe here) still comes back plain
-    monkeypatch.setattr(connections, "inventory", lambda: [{"id": "sheets", "launch_reason": "Missing env: OPERATOR_GOOGLE_CLIENT_ID", "state_reason": "x", "missing_env": ["OPERATOR_GOOGLE_CLIENT_ID"]},
+    monkeypatch.setattr(connections, "inventory", lambda: [{"id": "crm", "launch_reason": "Missing env: OPERATOR_GOOGLE_CLIENT_ID", "state_reason": "x", "missing_env": ["OPERATOR_GOOGLE_CLIENT_ID"]},
                                                            {"id": "stripe", "launch_reason": "Missing env: OPERATOR_STRIPE_CLIENT_ID", "state_reason": "x", "missing_env": ["OPERATOR_STRIPE_CLIENT_ID"]}])
     from operator_ai import connector_states as _CS
     monkeypatch.setattr(_CS, "member_view", lambda cid, v=None, connected=None: {"status": "available", "label": "Not connected", "text": ""})

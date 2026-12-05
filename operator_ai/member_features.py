@@ -16,7 +16,8 @@ FEATURES = {
     "autopilot.standing_spend": {"visible": False, "why": "STANDING_SPEND stays off until Junior decides (d4)"},
     # L-08: connections a member may start. Hidden ones are not listed and their start is a plain 404 (never "coming soon").
     "connect.meta": {"visible": True, "test": "tests/test_L08_oauth_visible_ones_work.py"},
-    "connect.google": {"visible": False, "why": "Google start + callback not proven on live with a test user (consent screen O-2)"},
+    # t944u: Junior switched Google on for all members before Google's verification (unverified-app warning and 100-user cap accepted).
+    "connect.google": {"visible": True, "test": "tests/test_t943u_google_verification.py"},
     "connect.calendly": {"visible": False, "why": "Calendly callback not proven on live yet"},
     "connect.ghl": {"visible": False, "why": "HighLevel connect path not proven on live yet"},
     "connect.tiktok": {"visible": False, "why": "TikTok needs app review on MBang's side"},
