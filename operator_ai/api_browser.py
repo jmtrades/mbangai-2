@@ -94,8 +94,32 @@ async def forward_to_owner(request: Request, exc: WorkerElsewhere):
     return Response(r.content, r.status_code, headers={k: v for k, v in r.headers.items() if k.lower() not in _HOP})
 
 
+def start_internal_listener(app):
+    """t945u: the live server runs two web processes behind ONE port, so a request for a browser session often lands on the process
+    that doesn't hold it, and with no per-process address (OPERATOR_WORKER_URL unset) it got 503 worker_elsewhere: the pane flickered
+    and an approval could fail. Each process now also listens on its own loopback-only port (127.0.0.1, random) and records that as its
+    WORKER_URL, so forward_to_owner reaches the right process. Loopback only: nothing new is reachable from outside the box, and the
+    member browser refuses loopback addresses anyway. OPERATOR_BROWSER_INTERNAL_LISTENER=0 turns it off."""
+    import os, socket, threading
+    if bsn.WORKER_URL or os.environ.get("OPERATOR_BROWSER_INTERNAL_LISTENER", "1") == "0" or os.environ.get("PYTEST_CURRENT_TEST"): return None
+    try:
+        import uvicorn
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM); sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", 0)); sock.listen(64); port = sock.getsockname()[1]
+        srv = uvicorn.Server(uvicorn.Config(app, lifespan="off", log_level="warning", access_log=False, proxy_headers=False))
+        def run():
+            try: srv.run(sockets=[sock])
+            except Exception as e: print("browser internal listener stopped:", type(e).__name__, e)
+        threading.Thread(target=run, daemon=True, name="browser-internal-listener").start()
+        bsn.WORKER_URL = f"http://127.0.0.1:{port}"
+        return bsn.WORKER_URL
+    except Exception as e:
+        print("browser internal listener not started:", type(e).__name__, e); return None
+
+
 def install(app):
     app.add_exception_handler(WorkerElsewhere, forward_to_owner)
+    app.router.on_event("startup")(lambda: start_internal_listener(app))
 
 
 def member(request: Request, u=Depends(browser_user)):
@@ -138,6 +162,32 @@ def history(sid: str, after: int = 0, u=Depends(browser_user)):
     t, name = _who(u)
     try: return {"history": bsn.MANAGER.history(sid, t, name, after)}
     except bsn.BrowserError as e: _err(e)
+
+
+# ------------------------------------------------------------------ t946u: sites the member's browser stays signed in to
+def _profile_of(u):
+    t, name = _who(u)
+    return bsn.profile_dir(bsn.root_dir(), bsn.member_key(t, name)), t, name
+
+
+@router.get(P + "/sites")
+def sites(u=Depends(R("member_browser"))):
+    """The sites the member's own browser remembers a sign-in for (names and dates only, never a cookie value)."""
+    prof, _, _ = _profile_of(u)
+    return {"sites": bsn.remembered_sites(prof),
+            "note": "You stay signed in to these sites in your own browser until the site signs you out or you sign out here. "
+                    "Your passwords and codes are never saved: only the site's own sign-in cookie, encrypted."}
+
+
+@router.post(P + "/sites/forget")
+def forget(p: dict = Body(...), u=Depends(member)):
+    prof, t, name = _profile_of(u)
+    cur = bsn.MANAGER.current(t, name)
+    if (cur is not None and cur.state not in bsn.TERMINAL) or bsn.MANAGER.owner_elsewhere(t, name):
+        _err(bsn.BrowserError("busy", "Your browser is in the middle of a task. Finish or cancel it, then sign out of the site.", 409))
+    site = str((p or {}).get("site") or "")[:120]
+    n = bsn.forget_site(prof, site)
+    return {"site": site, "removed": n, "sites": bsn.remembered_sites(prof)}
 
 
 # ------------------------------------------------------------------ viewer token + frames

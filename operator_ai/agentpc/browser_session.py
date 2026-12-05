@@ -215,7 +215,7 @@ def guard(url):
 # ------------------------------------------------------------------ launch-push (3 Dec 2026, Junior t888u): capacity, memory guard, sealed cookies
 # The web service shares a 2 GB box with every member browser (one headless Chrome is ~0.3-0.4 GB). At most MAX_LIVE run at once and a
 # new one only starts when the box has MIN_FREE_MB left, so a burst of web tasks queues instead of taking the site down.
-MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "2"))
+MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "4"))   # t945u: box-wide now (both web processes); the live box is 2 CPU / 4 GB (Render 2c-4g): ~1.3 GB app + ~0.3 GB per browser, and MIN_FREE_MB still guards
 MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
 
 
@@ -254,9 +254,41 @@ def live_count(manager=None):
     return sum(1 for x in m.all() if x.runtime == "browser" and x.driver is not None and x.state not in TERMINAL)
 
 
+# t945u: the live server runs two web processes on one box. MAX_LIVE is a box-wide cap, so each process publishes how many browsers it
+# holds (DATA_DIR/run/browsers/<boot>.json, refreshed by the reaper every few seconds) and capacity() adds the other processes' fresh counts.
+PEER_FRESH_S = 30.0
+
+
+def _peer_dir():
+    from .. import config
+    d = config.DATA_DIR / "run" / "browsers"; d.mkdir(parents=True, exist_ok=True); return d
+
+
+def publish_live(manager=None):
+    try:
+        p = _peer_dir() / f"{BOOT}.json"; tmp = p.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"live": live_count(manager), "at": time.time(), "pid": os.getpid()})); os.replace(tmp, p)
+    except Exception: pass
+
+
+def peer_live(now=None) -> int:
+    """Browsers held by the OTHER web processes on this box (fresh reports only; a dead process's file goes stale and is ignored)."""
+    now = now or time.time(); n = 0
+    try:
+        for f in _peer_dir().glob("*.json"):
+            if f.stem == BOOT: continue
+            try:
+                j = json.loads(f.read_text())
+                if now - float(j.get("at") or 0) <= PEER_FRESH_S: n += int(j.get("live") or 0)
+                elif now - float(j.get("at") or 0) > 3600: f.unlink()
+            except (OSError, ValueError): continue
+    except Exception: pass
+    return n
+
+
 def capacity(manager=None) -> dict:
-    """{ok, live, max, free_mb, why}: may one more member browser start right now?"""
-    live, fm = live_count(manager), free_mb()
+    """{ok, live, max, free_mb, why}: may one more member browser start right now? (box-wide: this process + the other web processes)"""
+    live, fm = live_count(manager) + peer_live(), free_mb()
     if live >= MAX_LIVE: return {"ok": False, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": "at_capacity"}
     if fm < MIN_FREE_MB: return {"ok": False, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": "low_memory"}
     return {"ok": True, "live": live, "max": MAX_LIVE, "free_mb": fm, "why": ""}
@@ -305,6 +337,39 @@ def unseal_cookies(profile: Path, mkey: str = "") -> list:
         return json.loads(AESGCM(_jar_key()).decrypt(b[4:16], b[16:], ("jar|" + str(mkey or Path(profile).name)).encode()))
     except Exception:
         return []   # wrong key / tampered: the member signs in again; never a crash
+
+
+def _site_of(domain: str) -> str:
+    d = (domain or "").lstrip(".").lower()
+    parts = d.split(".")
+    if len(parts) >= 3 and parts[-2] in ("co", "org", "ac", "gov", "com", "net") and len(parts[-1]) == 2: return ".".join(parts[-3:])
+    return ".".join(parts[-2:]) if len(parts) >= 2 else d
+
+
+def remembered_sites(profile: Path, mkey: str = "", now=None) -> list:
+    """t946u: the sites this member's browser keeps a sign-in (cookies) for, newest expiry first. Names and dates only: never a cookie
+    value. A site is listed while it has a cookie that hasn't expired; the site itself decides when the sign-in really ends."""
+    now = now or time.time(); by = {}
+    for c in unseal_cookies(profile, mkey):
+        exp = float(c.get("expires") or -1)
+        if 0 < exp < now: continue
+        site = _site_of(str(c.get("domain") or ""))
+        if not site: continue
+        r = by.setdefault(site, {"site": site, "cookies": 0, "until": None, "session_only": False})
+        r["cookies"] += 1
+        if exp <= 0: r["session_only"] = True
+        elif r["until"] is None or exp > r["until"]: r["until"] = exp
+    return sorted(by.values(), key=lambda r: r["site"])
+
+
+def forget_site(profile: Path, site: str, mkey: str = "") -> int:
+    """Sign the member out of one site in their browser: its cookies leave the sealed jar. -> how many were removed."""
+    site = _site_of(site or "")
+    if not site: return 0
+    jar = unseal_cookies(profile, mkey)
+    keep = [c for c in jar if _site_of(str(c.get("domain") or "")) != site]
+    if len(keep) != len(jar): seal_cookies(profile, keep, mkey)
+    return len(jar) - len(keep)
 
 
 def wipe_plain_cookies(profile: Path):
@@ -423,6 +488,12 @@ class PlaywrightDriver:
             self.errors.append(f"{type(e).__name__}: {str(e).splitlines()[0][:200]}")
             try: return route.abort()
             except Exception: return None
+
+    def seal_now(self):
+        """t946u: save the sign-ins NOW (sealed), not only when the browser closes, so a deploy or crash mid-task never loses a login the
+        member just typed in."""
+        try: self.call(lambda d: seal_cookies(d.profile, d.ctx.cookies()), timeout=15)
+        except Exception: pass
 
     def call(self, fn, timeout=40):
         if self.closed: raise BrowserError("closed", "The browser is closed.", 410)
@@ -553,7 +624,7 @@ def capabilities(probe: dict | None = None) -> dict:
         "restart_survival": {"state": "unsupported", "why": "a live browser/desktop cannot survive a server restart; its durable history does, and the record is marked failed (runtime_lost_restart), never running"},
         "recordings": {"state": "unsupported", "why": "by design: no video recording; masked agent screenshots are deleted after the artifact window unless the member keeps the session for review"},
         "internal_addresses": {"state": "unsupported", "why": "private, loopback and metadata addresses and browser-internal pages are refused (SSRF guard on every request)"},
-        "multi_worker": {"state": "unverified", "why": "a live session lives in the process that started it; requests are forwarded to that process when each sets OPERATOR_WORKER_URL. Tested against a stand-in process, not yet on a real multi-process host"},
+        "multi_worker": {"state": "available" if WORKER_URL else "unverified", "why": "a live session lives in the process that started it; every web process listens on its own loopback port (or OPERATOR_WORKER_URL) and requests are forwarded to the process holding the session (t945u)"},
     }
 
 
@@ -911,6 +982,7 @@ class Manager:
             try:
                 self._tick(s); self._heartbeat(s); self._retention(s)
             except Exception: pass
+        if self is MANAGER: publish_live(self)   # t945u: box-wide browser count for the other web process
 
     def _start_reaper(self):
         if self._reaper and self._reaper.is_alive(): return
@@ -1078,6 +1150,7 @@ class Manager:
                 return s
             self._to(s, "resumed", "system", "binding_ok")
             self._audit(s, "browser_resumed", f"step {s.cursor}/{len(s.plan)}")
+            if s.driver is not None and hasattr(s.driver, "seal_now"): s.driver.seal_now()   # t946u: the member's new sign-in is kept from now on
         if run: self.run_async(s)
         return s
 
@@ -1366,6 +1439,9 @@ class Manager:
                 self._emit(s, "outcome_unknown", "All steps ran, but nothing on the page confirmed: " + "; ".join(e["label"] for e in pending)
                            + ". Check it before doing it again.", key="final", final=True, source_seq=n,
                            action_id=pending[0]["action_id"], effect="unknown")
+            elif getattr(s, "unfinished", None):   # t945u: a task the browser couldn't finish is never reported as "reached the expected end"
+                self._emit(s, "outcome_unknown", f"Stopped before the task was finished ({s.unfinished}). Nothing was submitted or sent; the summary says what was found.",
+                           key="final", final=True, source_seq=n, effect="unknown")
             else:
                 ev = dict(s.verified or {}); ev.update({"steps": len(s.plan), "url": obs["url"], "title": obs["title"]})
                 self._emit(s, "outcome_verified", f"Reached the expected end of the task after {len(s.plan)} steps: {obs['title'] or obs['url'] or s.start_host}.",

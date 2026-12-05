@@ -326,7 +326,7 @@ def test_planner_stops_instead_of_repeating_a_step():
         plan = [{"do": "fill", "selector": '[data-mbx="1"]', "value": "hi", "label": "Type into 'Message'"}] * 2
     s = S(); seen = []
     def decide(system, prompt): seen.append(prompt); return {"do": "fill", "ref": 1, "value": "hi"}
-    assert WA.make_planner(decide)(s, D()) is None and s.summary.startswith("Stopped: I kept trying the same step")
+    assert WA.make_planner(decide)(s, D()) is None and "going round in circles" in s.summary and "Nothing was submitted" in s.summary
     assert '= "hi"' in seen[0]                                                  # the planner sees what the field already holds
 
 

@@ -2869,6 +2869,22 @@ def run_turn(tid, mid, user, text):
             if ig["options"]: turn.question(ig["say"], ig["options"])
             else: turn.say(ig["say"])
             return turn.finish()
+        if not getattr(turn, "att_kinds", None):   # t945u: "go to <site> and ..." runs as a web task before the builder / link shortcuts below
+            try:
+                from .agentpc import web_agent as _wae
+                _wr = _wae.early(text, tid, user)
+            except Exception: traceback.print_exc(); _wr = None
+            if _wr:
+                _wp = _wr[0]
+                if _wp.get("action") == "tools":
+                    _wae.register(); _c0 = _wp["calls"][0]
+                    turn.emit({"t": "plan", "how": "web_task", "tools": [_lab(_c0["tool"])]})
+                    turn.step("s1", label=_lab(_c0["tool"]), tool=_c0["tool"], status="running")
+                    _r = _call_tool(turn, "s1", _c0, user)
+                    if _r and not _r.get("final"): _wrap(turn, [_r])
+                else:
+                    turn.emit({"t": "plan", "how": "fast", "tools": []}); turn.say(_wp.get("reply") or "")
+                return turn.finish()
         try:   # t936u: web apps by chat (build / add a field / publish my app), hosted on our own /a/<slug>/, no credits
             from . import webapp_chat as _wac
             if _wac.chat_turn(turn, tid, user, text): return turn.finish()

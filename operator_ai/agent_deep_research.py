@@ -89,11 +89,30 @@ def _person_only_q(t):
     return not [o for o in other if not _NOT_PERSON.match(o.rstrip("'s").rstrip("?.,!"))] and not re.search(r"\b(?:news|headlines|price\s+of|weather|who\s+won|stock|share\s+price)\b", t, re.I)
 
 
+# t946u (Junior: "when they ask a question they should be automatically using the web if needed"): facts about a NAMED business or place
+# that change over time are looked up on the live web without the member asking for a search.
+LIVE_FACT = re.compile(r"\b(?:opening\s+(?:hours|times)|open(?:s|ing)?\s+(?:on|at|until|till|today|tomorrow)|what\s+time\s+does|clos(?:e|es|ing)\s+(?:on|at|time|today)|"
+                       r"pricing|prices?|plans?|cost(?:s)?|fees?|phone\s+number|contact\s+details|address|reviews?|ratings?|in\s+stock|availability|"
+                       r"release\s+date|tickets?|delivery\s+times?|returns?\s+policy|refund\s+policy|free\s+trial)\b", re.I)
+
+
+_NOT_NAME = {"i", "uk", "us", "eu", "mbang", "week", "module", "lesson", "programme", "program", "course", "day", "phase", "step", "monday", "tuesday",
+             "wednesday", "thursday", "friday", "saturday", "sunday", "sundays", "saturdays", "january", "february", "march", "april", "may", "june", "july",
+             "august", "september", "october", "november", "december", "ai"}
+
+
+def _named(t):
+    """A capitalised name after the first word (Calendly, British Museum, Tesco Express): the question is about a real business or place."""
+    words = (t or "").split()
+    return any(re.match(r"^[A-Z][a-zA-Z&'.-]{1,}", w) and w.rstrip("?.,!'s").lower() not in _NOT_NAME for w in words[1:])
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
+    if LIVE_FACT.search(t) and _named(t) and not re.search(r"\b(?:my|our|me|i|i'm|we|us|should)\b", t, re.I): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
     if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked
     if ACT_RX.match(t): return False   # "send an email to sam@example.com…", "publish my funnel…": a task, not a lookup
     if OWN.search(t) and not re.search(r"\b(?:competitors?|market|industry|news|trends?)\b", t, re.I): return False
