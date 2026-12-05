@@ -264,9 +264,10 @@ def _classify(frm, subject, body, known):
     return None
 
 def _gmail_can_read():
-    """t941u: True only when the stored Gmail grant includes a read scope (connections made before the scope was narrowed)."""
+    """t941u: False when the Gmail grant came from our Connect button (gmail.send only since t941u) and has no read scope."""
     try:
         ident = connections.identity("email_send") or {}
+        if not ident: return True   # a pasted refresh token (key form) carries whatever scopes the member consented to: try, as before
         got = " ".join(ident.get("scopes_granted") or ident.get("scopes_requested") or [])
         return any(x in got for x in ("gmail.metadata", "gmail.readonly", "gmail.modify"))
     except Exception: return False

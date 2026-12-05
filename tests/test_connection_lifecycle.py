@@ -45,8 +45,8 @@ def test_inventory_lists_every_integration_with_exact_scopes_and_no_values(app, 
             assert x["state"] in connections.STATES and x["capability"] in connections.CAPABILITIES
             assert x["state"] == "not_configured" and x["account"] == "unknown" and x["generation"] == 0, x
             assert x["fields_set"] == [], x   # v4 N-9: the practice verify token is kept under practice_*, so no member field reads set
-        assert inv["sheets"]["scopes_requested"] == [oc.G + "spreadsheets", "openid", "email"]
-        assert inv["email_send"]["scopes_requested"] == [oc.G + "gmail.send", oc.G + "gmail.metadata", "openid", "email"]
+        assert inv["sheets"]["scopes_requested"] == [oc.G + "drive.file", "openid", "email"]   # t941u: non-sensitive
+        assert inv["email_send"]["scopes_requested"] == [oc.G + "gmail.send", "openid", "email"]   # t941u: no restricted scope
         assert inv["ghl"]["scopes_requested"] == oc.PROV["leadconnector"]["scopes"] and "ghl_full" not in inv   # sandbox run S9: one GoHighLevel card and inv["notify"]["scopes_requested"] == ["chat:write", "incoming-webhook"]
         assert inv["stripe_pay"]["scopes_requested"] == ["read_write"] and inv["tiktok_ads"]["scopes_requested"] == []   # TikTok scopes live in the app config
         assert inv["sheets"]["provider"] == "google" and inv["sheets"]["oneclick"] == "supported" and inv["twilio"]["oneclick"] == "manual_only"
@@ -87,12 +87,12 @@ def test_fake_exchange_without_identity_readback_is_never_connected(app, net, cr
 
 def test_google_identity_and_granted_scopes_recorded(app, net, creds):
     c, tid = owner(app)
-    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29", "refresh_token": "1//rt", "expires_in": 3599, "scope": "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/spreadsheets"})
+    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29", "refresh_token": "1//rt", "expires_in": 3599, "scope": "openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/drive.file"})
     net.on("GET", "openidconnect.googleapis.com/v1/userinfo", {"email": "boss@example.com", "sub": "123"})
     _cb(c, "google", _go(c, "google", "sheets")[1])
     x = _inv(tid, "sheets")
     assert x["state"] == "connected" and x["account"] == "boss@example.com" and x["identity_verified"] and x["capability"] == "available"
-    assert set(x["scopes_granted"]) == {"openid", oc.G + "userinfo.email", oc.G + "spreadsheets"}
+    assert set(x["scopes_granted"]) == {"openid", oc.G + "userinfo.email", oc.G + "drive.file"}
     with tenancy.use(tid): assert "1//rt" not in json.dumps(connections.inventory()) and "1//rt" not in json.dumps(connections.identity("sheets"))
 
 # ------------------------------------------------------------------ callback refusals

@@ -394,7 +394,7 @@ def rules_view():
     from . import exec_hub
     exec_hub.load_areas(); r = rules(); out = []
     for aid, a in sorted(exec_hub.AREAS.items()):
-        out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate")), "rule": r.get(aid, "ask"),
+        out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
                     "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},

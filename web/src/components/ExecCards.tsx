@@ -17,7 +17,7 @@ const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something w
 
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
-  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; conn_label: string;
+  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; setup_ops?: string[]; reconnect?: { needed: boolean; text: string } | null; conn_label: string;
   oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null; rolling_out?: boolean; alternative?: string } | null;
   connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string } }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
@@ -52,9 +52,10 @@ export function ExConnectCard({ c }: { c: Any }) {
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
         <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
-        <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `Every ${a.gated_ops.join(" / ") || "send"} asks you first (default)`}</dd>
+        <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
       </dl>
+      {a.reconnect?.text && <p className="mt-2 text-[12px] font-medium text-bad">{a.reconnect.text}</p>}
       {a.live_note && <p className="mt-2 text-[12px] text-muted-foreground">{a.live_note}</p>}
       {!a.connected && /mail|email/i.test(`${a.id} ${a.label}`) && (
         <p className="mt-2 rounded-[10px] border border-warn/40 bg-warn/[0.06] px-3 py-2 text-[12.5px]" role="note" data-testid="ex-mail-off">

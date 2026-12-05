@@ -296,7 +296,11 @@ def area_status(aid):
             "spend": a["spend"], "conn": a["conn"], "conn_label": st["label"], "login": st["login"], "how": st["how"],
             "fields": st["fields"], "last_test": st["last_test"], "live_note": a["live_note"],
             "practice_label": "PRACTICE (simulated, nothing sent or spent)", "practice_on": practice_on(aid), "mode_label": mode_label(aid),
-            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate")), "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"])}
+            "gated_ops": sorted(k for k, o in a["ops"].items() if o.get("gate") and not setup_op(aid, k, o)),
+            "setup_ops": sorted(k for k, o in a["ops"].items() if setup_op(aid, k, o)),
+            "reconnect": (lambda m: {"needed": True, "text": f"Reconnect {a['label']} to allow MBang AI to do more here (new access: "
+                                     f"{', '.join(x.rsplit('/', 1)[-1] for x in m)[:160]})."} if m else None)(missing_scopes(aid) if st["ready"] else []),
+            "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"])}
 
 def _member_view(cid, connected=None):
     try:

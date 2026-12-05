@@ -116,7 +116,9 @@ def test_google_scopes_need_no_security_assessment():
 def test_gmail_reply_scan_is_off_without_a_read_scope():
     from operator_ai.areas import email_send as ES
     with tenancy.use(tenant()):
-        assert ES._gmail_can_read() is False
+        assert ES._gmail_can_read() is True                       # pasted key (no identity record): scanning tries, as before
+        connections.set_identity("email_send", "google", "me@example.com", True, [oc.G + "gmail.send"], [oc.G + "gmail.send"])
+        assert ES._gmail_can_read() is False                      # our Connect button since t941u: send only
         connections.set_identity("email_send", "google", "me@example.com", True, [oc.G + "gmail.send", oc.G + "gmail.metadata"], [])
         assert ES._gmail_can_read() is True
 

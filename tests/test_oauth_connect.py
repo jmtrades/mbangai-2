@@ -69,7 +69,7 @@ def test_google_all_four_areas(app, net, creds):
     c, tid = owner(app)
     net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29", "refresh_token": "1//rt", "expires_in": 3599, "scope": "openid https://www.googleapis.com/auth/userinfo.email"})   # granted within the request (a wider grant is refused: test_connection_lifecycle)
     net.on("GET", "openidconnect.googleapis.com/v1/userinfo", {"email": "boss@example.com", "name": "Boss"})
-    want = {"google_ads": ("google_ads", "adwords"), "booking": ("google_calendar", "calendar.events"), "sheets": ("sheets", "spreadsheets"), "email_send": ("email_send", "gmail.send")}
+    want = {"google_ads": ("google_ads", "adwords"), "booking": ("google_calendar", "calendar.events"), "sheets": ("sheets", "drive.file"), "email_send": ("email_send", "gmail.send")}
     for area, (conn, scope) in want.items():
         u, q = _go(c, "google", area)
         assert u.netloc == "accounts.google.com" and u.path == "/o/oauth2/v2/auth" and q["client_id"] == "gid" and q["response_type"] == "code"
