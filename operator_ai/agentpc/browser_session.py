@@ -216,6 +216,7 @@ def guard(url):
 # The web service shares a 2 GB box with every member browser (one headless Chrome is ~0.3-0.4 GB). At most MAX_LIVE run at once and a
 # new one only starts when the box has MIN_FREE_MB left, so a burst of web tasks queues instead of taking the site down.
 SHOT_TIMEOUT_MS = int(os.environ.get("OPERATOR_BROWSER_SHOT_TIMEOUT_MS", "12000"))
+SEARCHY = re.compile(r"search|query|\bfind\b|\bgo\b|look ?up", re.I)
 CONTROL_TIMEOUT_MS = int(os.environ.get("OPERATOR_BROWSER_CONTROL_TIMEOUT_MS", "10000"))
 MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "4"))   # t945u: box-wide now (both web processes); the live box is 2 CPU / 4 GB (Render 2c-4g): ~1.3 GB app + ~0.3 GB per browser, and MIN_FREE_MB still guards
 MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
@@ -259,6 +260,29 @@ def live_count(manager=None):
 # t945u: the live server runs two web processes on one box. MAX_LIVE is a box-wide cap, so each process publishes how many browsers it
 # holds (DATA_DIR/run/browsers/<boot>.json, refreshed by the reaper every few seconds) and capacity() adds the other processes' fresh counts.
 PEER_FRESH_S = 30.0
+
+
+import contextlib as _ctxlib
+
+
+@_ctxlib.contextmanager
+def _member_lock(mkey):
+    """t945u: live, two chat tasks sent at the same moment started two browsers for one member (one in each web process). One start at a
+    time per member, box-wide: an flock on the shared disk, held until the new session's row (with its heartbeat) is written."""
+    f = None
+    try:
+        import fcntl
+        f = open(_peer_dir() / f"m-{hashlib.sha256(str(mkey).encode()).hexdigest()[:24]}.lock", "a+")
+        fcntl.flock(f, fcntl.LOCK_EX)
+    except Exception:
+        f = None
+    try: yield
+    finally:
+        if f is not None:
+            try:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_UN)
+            finally: f.close()
 
 
 def _peer_dir():
@@ -556,7 +580,14 @@ class PlaywrightDriver:
             p = d.page
             try: p.wait_for_load_state("domcontentloaded", timeout=5000)
             except Exception: pass
-            text = (_eval(p, "() => (document.body && document.body.innerText) || ''") or "")[:8000]
+            raw = _eval(p, "() => (document.body && document.body.innerText) || ''") or ""
+            # t945u: live, a Wikipedia section link (#Post-war_uses) changed nothing the planner could see: it only read the top of the page.
+            # Read from the section the page is scrolled to (the #anchor), not always from the top.
+            anchor = ""
+            try: anchor = _eval(p, "() => { const h = decodeURIComponent((location.hash || '').slice(1)); const e = h && document.getElementById(h); return e ? (e.innerText || '').slice(0, 80) : ''; }") or ""
+            except Exception: anchor = ""
+            i = raw.find(anchor.strip()) if anchor.strip() else -1
+            text = ("[…top of the page skipped…]\n" + raw[max(0, i - 200):][:12000]) if i > 2000 else raw[:12000]
             return {"url": _safe_url_for_log(p.url), "title": (p.title() or "")[:200], "text": re.sub(r"\n\s*\n+", "\n", text).strip(),
                     "fields": _eval(p, _FIELDS_JS, SENSITIVE_CSS)}
         return self.call(f)
@@ -597,6 +628,17 @@ class PlaywrightDriver:
             except Exception as e:
                 if isinstance(e, BrowserError): raise
                 raise BrowserError("control_unusable", "That control couldn't be pressed (hidden, covered, gone or still loading).", 409)
+            try: d.page.wait_for_load_state("domcontentloaded", timeout=8000)
+            except Exception: pass
+        return self.call(f)
+    def agent_enter(self, selector):
+        """Press Enter in a field the agent just typed into (a search box whose button can't be pressed). Never in a sensitive field."""
+        def f(d):
+            loc = d.page.locator(selector).first
+            if loc.evaluate(_SENSITIVE_EL_JS, SENSITIVE_CSS):
+                raise BrowserError("sensitive_field", "That field is for a password, code or verification: only the member types there.", 403)
+            try: loc.press("Enter", timeout=CONTROL_TIMEOUT_MS)
+            except Exception as e: raise BrowserError("control_unusable", "Enter didn't work in that field.", 409) from e
             try: d.page.wait_for_load_state("domcontentloaded", timeout=8000)
             except Exception: pass
         return self.call(f)
@@ -854,11 +896,21 @@ class Manager:
             if app not in dr.apps(): raise BrowserError("bad_app", f"'{app}' is not an allow-listed desktop app.", 400)
             start_url = ""
         plan = _check_plan(plan or [], runtime)
+        with _member_lock(member_key(tenant, username)):
+            return self._start_locked(user, tenant, username, start_url=start_url, plan=plan, goal=goal, task_id=task_id, connection_id=connection_id,
+                                      approval_ttl_s=approval_ttl_s, ttl_s=ttl_s, root=root, run=run, runtime=runtime, app=app, expect_account=expect_account)
+
+    def _start_locked(self, user, tenant, username, *, start_url, plan, goal, task_id, connection_id, approval_ttl_s, ttl_s, root, run, runtime, app,
+                      expect_account) -> Session:
+        busy = ("Your browser is still working on another task. Open the browser pane to watch it, approve its next step or cancel it, then try again."
+                if runtime == "browser" else "Your computer is already working on a task. Cancel it or hand it back first.")
+        if self.owner_elsewhere(tenant, username):   # the member's task is live in the OTHER web process
+            raise BrowserError("busy", busy, 409)
         with self._lock:
             for s in self._s.values():
                 if s.tenant == tenant and s.username == username: self._tick(s)
             if any(s.tenant == tenant and s.username == username and s.state not in TERMINAL for s in self._s.values()):
-                raise BrowserError("busy", "Your computer is already working on a task. Cancel it or hand it back first.", 409)
+                raise BrowserError("busy", busy, 409)
         if runtime == "browser":
             cap = capacity(self)
             if not cap["ok"]:
@@ -1382,11 +1434,23 @@ class Manager:
                     self._transcript(s, {"event": "step_refused" if e.code == "sensitive_field" else "step_error", "step": s.cursor, "do": step.get("do"), "code": e.code})
                     if e.code == "sensitive_field" and not effect:
                         self._needs_human(s, d, ["password"]); return s.state
+                    prev = s.plan[s.cursor - 1] if s.cursor > 0 else {}
+                    if (e.code == "control_unusable" and not effect and step.get("do") == "click" and prev.get("do") == "fill"
+                            and hasattr(d, "agent_enter") and SEARCHY.search(_step_label(prev) + " " + _step_label(step))):
+                        # t945u: live, OpenStreetMap's search 'Go' couldn't be pressed (covered); pressing Enter in the search box does the same
+                        try:
+                            d.agent_enter(prev["selector"])
+                            self._emit(s, "milestone", f"Step {s.cursor + 1}: {_step_label(step)} didn't respond, so I pressed Enter in the search box", key=f"lbl{s.cursor}")
+                            with s.lock:
+                                if s.state in AGENT_STATES: s.cursor += 1; self._persist(s)
+                            continue
+                        except BrowserError: pass
                     if e.code == "control_unusable" and not effect and s.planner is not None and len(getattr(s, "step_notes", None) or []) < 3:
                         # t945u: a control that can't be pressed is a note for the planner (try another way), not the end of the task
                         notes = getattr(s, "step_notes", None)
                         if notes is None: notes = s.step_notes = []
-                        notes.append(f"'{_step_label(step)}' didn't work ({e.msg}); try another way, e.g. open the link's address")
+                        notes.append(f"'{_step_label(step)}' didn't work ({e.msg}); try another way, e.g. open the link's address, or a search page address with the words in it")
+                        self._emit(s, "milestone", f"Step {s.cursor + 1}: {_step_label(step)} didn't respond; trying another way", key=f"lbl{s.cursor}")
                         with s.lock:
                             if s.state in AGENT_STATES: s.cursor += 1; self._persist(s)
                         continue

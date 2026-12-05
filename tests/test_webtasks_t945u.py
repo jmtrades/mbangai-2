@@ -157,6 +157,10 @@ class _Covered(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
         if self.path.startswith("/target"): body = "<h1>Target page</h1><p>The reserved name is for documentation.</p>"
+        elif self.path.startswith("/results"): body = "<h1>Results</h1><p>First result: Camden Town station</p>"
+        elif self.path.startswith("/s"): body = ("<form action=/results method=get><label for=q>Search</label><input id=q name=q><button type=submit>Go</button></form>"
+                                                  "<div style='position:fixed;inset:0;background:rgba(0,0,0,.01);z-index:9'></div>")
+        elif self.path.startswith("/long"): body = "<p>" + ("filler words " * 600) + "</p><h2 id=Museum>Museum</h2><p>It opened as a museum in 1994.</p>"
         else: body = ("<h1>Covered</h1><a id=l href=/target>Root Zone Database</a>"
                       "<div style='position:fixed;inset:0;background:rgba(0,0,0,.01);z-index:9'></div>")
         b = ("<!doctype html><html><head><title>T</title></head><body>" + body + "</body></html>").encode()
@@ -251,3 +255,92 @@ def test_a_screenshot_that_times_out_is_not_a_crash():
         def masked_png(self): raise TimeoutError("Timeout 30000ms exceeded")
     class Sx: state = "running"; shots = []
     assert BS.Manager._agent_shot(BS.MANAGER, Sx(), D(), "x") is None
+
+
+def test_one_start_at_a_time_per_member_across_processes(monkeypatch):
+    seen = []
+    monkeypatch.setattr(BS.MANAGER, "owner_elsewhere", lambda tenant, username, *a, **k: seen.append(username) or {"id": "x", "worker_url": "http://127.0.0.1:1"})
+    _bsvc.ALLOW_TEST_HOSTS.add("127.0.0.1:9")
+    try:
+        with pytest.raises(BS.BrowserError) as e:
+            BS.MANAGER.start({"username": "wa-race"}, "owner", start_url="http://127.0.0.1:9/", plan=[{"do": "goto", "url": "http://127.0.0.1:9/"}], run=False)
+    finally: _bsvc.ALLOW_TEST_HOSTS.discard("127.0.0.1:9")
+    assert e.value.code == "busy" and "browser pane" in e.value.msg and seen == ["wa-race"]
+
+
+def test_member_lock_serialises(tmp_path, monkeypatch):
+    import threading
+    monkeypatch.setattr(BS, "_peer_dir", lambda: tmp_path)
+    order = []
+    def worker(n):
+        with BS._member_lock("k"):
+            order.append(("in", n)); time.sleep(0.2); order.append(("out", n))
+    ts = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
+    [x.start() for x in ts]; [x.join() for x in ts]
+    assert order[0][0] == "in" and order[1][0] == "out" and order[2][0] == "in"
+
+
+def _covered_site():
+    srv = _Srv(("127.0.0.1", 0), _Covered); hp = f"127.0.0.1:{srv.server_address[1]}"
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); _bsvc.ALLOW_TEST_HOSTS.add(hp)
+    return srv, hp
+
+
+def test_covered_search_button_falls_back_to_enter_and_anchor_text_is_read(monkeypatch, tmp_path):
+    v = BS.browser_probe()
+    if v["state"] != "available": pytest.skip("no member browser can launch here: " + v["why"])
+    srv, hp = _covered_site()
+    monkeypatch.setattr(BS, "CONTROL_TIMEOUT_MS", 1500)
+    monkeypatch.setattr(BS.MANAGER, "driver_factory", BS.PlaywrightDriver)
+    BS.MANAGER.reset(); WA._Q.clear()
+    import re as _re
+    def decide(sysm, p):
+        if "First result: Camden Town station" in p: return {"do": "done", "summary": "First result: Camden Town station."}
+        ctl = {m.group(2): int(m.group(1)) for m in _re.finditer(r"^\[(\d+)\] \S+ \S+ '([^']*)'", p, _re.M)}
+        if "Type into 'Search'" not in p.split("STEPS SO FAR", 1)[1].split("\n", 1)[0]: return {"do": "fill", "ref": ctl["Search"], "value": "camden"}
+        return {"do": "click", "ref": ctl["Go"]}
+    try:
+        kind, s = WA.submit({"username": "wa-search"}, "owner", "search for camden and tell me the first result", f"http://{hp}/s", decide=decide, root=tmp_path, vision=False)
+        end = time.time() + 40
+        while s.state not in ("completed", "failed") and time.time() < end: time.sleep(0.1)
+        assert s.state == "completed" and "Camden Town station" in s.result["summary"], (s.state, s.reason)
+        BS.MANAGER.reset(); WA._Q.clear()
+        seen = []
+        def d2(sysm, p):
+            seen.append(p); return {"do": "done", "summary": "1994" if "opened as a museum in 1994" in p else "not found"}
+        kind, s2 = WA.submit({"username": "wa-anchor"}, "owner", "when did it open as a museum", f"http://{hp}/long#Museum", decide=d2, root=tmp_path, vision=False)
+        end = time.time() + 40
+        while s2.state not in ("completed", "failed") and time.time() < end: time.sleep(0.1)
+        assert s2.result["summary"] == "1994" and "top of the page skipped" in seen[0]
+    finally:
+        BS.MANAGER.reset(); WA._Q.clear(); _bsvc.ALLOW_TEST_HOSTS.discard(hp); srv.shutdown()
+
+
+def test_explicit_web_asks_are_not_the_coaching_redirect():
+    from operator_ai import off_topic as OT
+    for q in ("Use my browser to open https://www.gov.uk/bank-holidays and tell me the next bank holiday in England and Wales",
+              "check BBC weather", "Check the BBC weather", "go to https://www.gov.uk/bank-holidays",
+              "open gov.uk/bank-holidays", "look up bank holidays on gov.uk",
+              "Use my browser to open https://www.bbc.co.uk/weather and tell me what it says for London"):
+        assert OT.explicit_web_ask(q) and not OT.is_off_topic(q), q
+    for q in ("What's the weather in Leeds tomorrow?", "What's the capital of France?", "What is 12 x 7?", "Give me a recipe for lasagne"):
+        assert not OT.explicit_web_ask(q) and OT.is_off_topic(q), q
+    assert not OT.explicit_web_ask("add Jane to my CRM") and not OT.explicit_web_ask("Write a hook for my webinar")
+    assert not OT.explicit_web_ask("build me a landing page about the weather on bbc.co.uk")
+
+
+def test_explicit_web_asks_route_as_a_web_task(monkeypatch):
+    monkeypatch.setattr(WA, "enabled", lambda: True)
+    for q in ("Use my browser to open https://www.gov.uk/bank-holidays and tell me the next bank holiday",
+              "check BBC weather", "go to https://www.gov.uk/bank-holidays"):
+        out, kind = WA.early(q, "t", {"username": "wa"})
+        assert kind == "web_task" and out["calls"][0]["tool"] == "web_task" and out["calls"][0]["request"] == q, q
+    assert WA.early("add Jane to my CRM", "t", {"username": "wa"}) is None
+    assert WA.early("What's the weather in Leeds tomorrow?", "t", {"username": "wa"}) is None
+
+
+def test_pane_session_start_does_not_ask_for_a_credit_confirm():
+    import inspect
+    from operator_ai import api_browser
+    src = inspect.getsource(api_browser.start)
+    assert "cost_confirm.require" not in src and "browser_meter.caps" not in src
