@@ -251,3 +251,26 @@ def test_a_screenshot_that_times_out_is_not_a_crash():
         def masked_png(self): raise TimeoutError("Timeout 30000ms exceeded")
     class Sx: state = "running"; shots = []
     assert BS.Manager._agent_shot(BS.MANAGER, Sx(), D(), "x") is None
+
+
+def test_one_start_at_a_time_per_member_across_processes(monkeypatch):
+    seen = []
+    monkeypatch.setattr(BS.MANAGER, "owner_elsewhere", lambda tenant, username, *a, **k: seen.append(username) or {"id": "x", "worker_url": "http://127.0.0.1:1"})
+    _bsvc.ALLOW_TEST_HOSTS.add("127.0.0.1:9")
+    try:
+        with pytest.raises(BS.BrowserError) as e:
+            BS.MANAGER.start({"username": "wa-race"}, "owner", start_url="http://127.0.0.1:9/", plan=[{"do": "goto", "url": "http://127.0.0.1:9/"}], run=False)
+    finally: _bsvc.ALLOW_TEST_HOSTS.discard("127.0.0.1:9")
+    assert e.value.code == "busy" and "browser pane" in e.value.msg and seen == ["wa-race"]
+
+
+def test_member_lock_serialises(tmp_path, monkeypatch):
+    import threading
+    monkeypatch.setattr(BS, "_peer_dir", lambda: tmp_path)
+    order = []
+    def worker(n):
+        with BS._member_lock("k"):
+            order.append(("in", n)); time.sleep(0.2); order.append(("out", n))
+    ts = [threading.Thread(target=worker, args=(i,)) for i in range(2)]
+    [x.start() for x in ts]; [x.join() for x in ts]
+    assert order[0][0] == "in" and order[1][0] == "out" and order[2][0] == "in"

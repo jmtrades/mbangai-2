@@ -261,6 +261,29 @@ def live_count(manager=None):
 PEER_FRESH_S = 30.0
 
 
+import contextlib as _ctxlib
+
+
+@_ctxlib.contextmanager
+def _member_lock(mkey):
+    """t945u: live, two chat tasks sent at the same moment started two browsers for one member (one in each web process). One start at a
+    time per member, box-wide: an flock on the shared disk, held until the new session's row (with its heartbeat) is written."""
+    f = None
+    try:
+        import fcntl
+        f = open(_peer_dir() / f"m-{hashlib.sha256(str(mkey).encode()).hexdigest()[:24]}.lock", "a+")
+        fcntl.flock(f, fcntl.LOCK_EX)
+    except Exception:
+        f = None
+    try: yield
+    finally:
+        if f is not None:
+            try:
+                import fcntl
+                fcntl.flock(f, fcntl.LOCK_UN)
+            finally: f.close()
+
+
 def _peer_dir():
     from .. import config
     d = config.DATA_DIR / "run" / "browsers"; d.mkdir(parents=True, exist_ok=True); return d
@@ -854,11 +877,21 @@ class Manager:
             if app not in dr.apps(): raise BrowserError("bad_app", f"'{app}' is not an allow-listed desktop app.", 400)
             start_url = ""
         plan = _check_plan(plan or [], runtime)
+        with _member_lock(member_key(tenant, username)):
+            return self._start_locked(user, tenant, username, start_url=start_url, plan=plan, goal=goal, task_id=task_id, connection_id=connection_id,
+                                      approval_ttl_s=approval_ttl_s, ttl_s=ttl_s, root=root, run=run, runtime=runtime, app=app, expect_account=expect_account)
+
+    def _start_locked(self, user, tenant, username, *, start_url, plan, goal, task_id, connection_id, approval_ttl_s, ttl_s, root, run, runtime, app,
+                      expect_account) -> Session:
+        busy = ("Your browser is still working on another task. Open the browser pane to watch it, approve its next step or cancel it, then try again."
+                if runtime == "browser" else "Your computer is already working on a task. Cancel it or hand it back first.")
+        if self.owner_elsewhere(tenant, username):   # the member's task is live in the OTHER web process
+            raise BrowserError("busy", busy, 409)
         with self._lock:
             for s in self._s.values():
                 if s.tenant == tenant and s.username == username: self._tick(s)
             if any(s.tenant == tenant and s.username == username and s.state not in TERMINAL for s in self._s.values()):
-                raise BrowserError("busy", "Your computer is already working on a task. Cancel it or hand it back first.", 409)
+                raise BrowserError("busy", busy, 409)
         if runtime == "browser":
             cap = capacity(self)
             if not cap["ok"]:
