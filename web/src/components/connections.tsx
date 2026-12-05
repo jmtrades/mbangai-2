@@ -122,7 +122,7 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
         </span>
       </div>
       {oauth && !c.ready && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
-      {oauth && !c.ready && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. MBang AI will use that business." }); onDone(); }} />}
+      {oauth && !c.ready && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. Chat will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !k.available && k.reason && !hideReason && <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid={`conn-reason-${c.id}`}>{k.reason}</p>}
       {oauth && !c.ready && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
       {oauth && k.alt_key && !c.ready && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : k.alt_key}</button>}

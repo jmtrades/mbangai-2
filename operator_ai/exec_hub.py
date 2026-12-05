@@ -44,10 +44,9 @@ class SetupNeeded(ExError):
                          f"say 'connect {a['label']}' and I'll show you exactly what to paste.", connections.needs(a["conn"]), "setup")
 
 def _setup_note(cid):
-    try:
-        from . import oauth_connect as oc
-        return oc.setup_note(cid)
-    except Exception: return ""
+    from . import oauth_connect as oc, swallowed as _sw
+    try: return oc.setup_note(cid)
+    except Exception: _sw.note("exec_hub.setup_note"); return ""
 
 # ------------------------------------------------------------------ registry
 def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False, live_needs_test=False):
