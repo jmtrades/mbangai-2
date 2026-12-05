@@ -47,12 +47,12 @@ GOOGLE_SEARCH = re.compile(r"https?://(?:www\.)?google\.[^/]+/(?:search|sorry)",
 
 # a click that commits something for the member: always waits for their go-ahead
 CONSEQUENTIAL = re.compile(r"\b(?:submit|send|post|publish|share|tweet|pay|buy|purchase|order|place|checkout|check out|book|reserve|confirm|"
-                           r"sign ?up|register|subscribe|join|apply|donate|transfer|delete|remove|cancel|unsubscribe|agree|accept|finish|complete|save changes|"
+                           r"sign ?up|register|subscribe|join|apply|donat\w*|transfer|delete|remove|cancel|unsubscribe|agree|accept|finish|complete|save changes|"
                            r"go live|launch|request|enquire|upload)\b", re.I)
 
 
 LINK_CONSEQUENTIAL = re.compile(r"\b(?:pay|pay now|buy|buy now|purchase|checkout|check out|delete|remove|unsubscribe|cancel (?:my )?(?:subscription|account|plan|order|booking)|"
-                               r"donate|transfer|sign ?up|register|subscribe|book now|reserve|send|submit|publish|tweet|upload|go live|launch|confirm|log ?out|sign ?out)\b", re.I)
+                               r"donat\w*|give now|tip|add to (?:cart|basket|bag)|transfer|sign ?up|register|subscribe|book now|reserve|send|submit|publish|tweet|upload|go live|launch|confirm|log ?out|sign ?out)\b", re.I)
 SEARCH_BTN = re.compile(r"^\s*(?:go|search|find|look ?up|search\s+\w+(?:\s+\w+)?|🔍)\s*$", re.I)
 SAFE_NAV = re.compile(r"^\s*(?:next|next step|next page|back|go back|previous|prev|show more|load more|see more|read more|search|close|menu)\s*[>›→]?\s*$", re.I)
 

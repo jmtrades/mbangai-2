@@ -215,6 +215,7 @@ def guard(url):
 # ------------------------------------------------------------------ launch-push (3 Dec 2026, Junior t888u): capacity, memory guard, sealed cookies
 # The web service shares a 2 GB box with every member browser (one headless Chrome is ~0.3-0.4 GB). At most MAX_LIVE run at once and a
 # new one only starts when the box has MIN_FREE_MB left, so a burst of web tasks queues instead of taking the site down.
+SHOT_TIMEOUT_MS = int(os.environ.get("OPERATOR_BROWSER_SHOT_TIMEOUT_MS", "12000"))
 CONTROL_TIMEOUT_MS = int(os.environ.get("OPERATOR_BROWSER_CONTROL_TIMEOUT_MS", "10000"))
 MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "4"))   # t945u: box-wide now (both web processes); the live box is 2 CPU / 4 GB (Render 2c-4g): ~1.3 GB app + ~0.3 GB per browser, and MIN_FREE_MB still guards
 MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
@@ -566,10 +567,15 @@ class PlaywrightDriver:
         """Agent-visible screenshot: every sensitive input and CAPTCHA widget is painted over (mask=) before the pixels leave the browser."""
         def f(d):
             p = d.page
-            return p.screenshot(type="png", mask=[p.locator(SENSITIVE_CSS)], mask_color="#FF00FF", animations="disabled", caret="hide")
+            try: return p.screenshot(type="png", mask=[p.locator(SENSITIVE_CSS)], mask_color="#FF00FF", animations="disabled", caret="hide", timeout=SHOT_TIMEOUT_MS)
+            except Exception as e:   # t945u: live, a heavy page's screenshot timed out (30s) and crashed the task; a missed shot is not fatal
+                raise BrowserError("shot_failed", "The page didn't settle for a screenshot.", 504) from e
         return self.call(f)
     def student_jpeg(self):
-        return self.call(lambda d: d.page.screenshot(type="jpeg", quality=60, animations="disabled"))
+        def f(d):
+            try: return d.page.screenshot(type="jpeg", quality=60, animations="disabled", timeout=SHOT_TIMEOUT_MS)
+            except Exception as e: raise BrowserError("shot_failed", "The page didn't settle for a screenshot.", 504) from e
+        return self.call(f)
     def focused_sensitive(self):
         return bool(self.call(lambda d: d.page.evaluate(_FOCUS_SENSITIVE_JS, SENSITIVE_CSS)))
     def agent_fill(self, selector, value):
@@ -1333,6 +1339,9 @@ class Manager:
         def go():
             try: self.run_agent(s)
             except Exception as e:   # a crashed agent thread never leaves the session "running"
+                import traceback
+                try: self._transcript(s, {"event": "agent_crash", "error": f"{type(e).__name__}: {str(e)[:200]}", "where": traceback.format_exc(limit=6)[-1500:]})
+                except Exception: pass
                 with s.lock:
                     if s.state not in TERMINAL:
                         try: self._to(s, "failed", "system", f"agent_error_{type(e).__name__}"[:60])
@@ -1564,7 +1573,7 @@ class Manager:
         """A masked screenshot saved as an agent artifact. Never taken while the student controls the browser."""
         if s.state == "student_control": return None
         try: png = d.masked_png()
-        except BrowserError: return None
+        except Exception: return None
         name = f"{len(s.shots):03d}_{re.sub(r'[^a-z0-9_]', '', label)[:20]}.png"
         (s.artifacts / "shots").mkdir(parents=True, exist_ok=True)
         (s.artifacts / "shots" / name).write_bytes(png); s.shots.append(name)

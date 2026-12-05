@@ -218,10 +218,11 @@ def test_plain_links_with_action_words_in_a_title_are_not_gated():
            {"ref": 2, "kind": "click", "tag": "a", "label": "Order of the British Empire", "href": "/wiki/Order_of_the_British_Empire"},
            {"ref": 3, "kind": "click", "tag": "a", "label": "Unsubscribe", "href": "/unsubscribe?u=1"},
            {"ref": 4, "kind": "click", "tag": "button", "label": "Post comment", "submit": True},
-           {"ref": 5, "kind": "click", "tag": "a", "label": "Pay now", "href": "/pay"}]
+           {"ref": 5, "kind": "click", "tag": "a", "label": "Pay now", "href": "/pay"},
+           {"ref": 6, "kind": "click", "tag": "a", "label": "Make a Donation", "href": "https://supporting.openstreetmap.org/donate/"}]
     st = lambda ref: WA.to_step({"do": "click", "ref": ref}, ctl, "https://x.test/")
     assert not st(1).get("confirm") and not st(2).get("confirm")
-    assert st(3).get("confirm") and st(4).get("confirm") and st(5).get("confirm")
+    assert st(3).get("confirm") and st(4).get("confirm") and st(5).get("confirm") and st(6).get("confirm")   # live: OSM 'Make a Donation'
 
 
 def test_page_read_retries_while_a_click_is_still_navigating():
@@ -243,3 +244,10 @@ def test_running_a_search_is_not_gated_but_a_lone_go_on_a_form_is():
     assert not WA.to_step({"do": "click", "ref": 2, "consequential": True}, srch, "https://www.openstreetmap.org/").get("confirm")
     form = [{"ref": 1, "kind": "field", "tag": "input", "label": "Card number"}, {"ref": 2, "kind": "click", "tag": "button", "label": "Go", "submit": True}]
     assert WA.to_step({"do": "click", "ref": 2, "consequential": True}, form, "https://shop.test/").get("confirm")
+
+
+def test_a_screenshot_that_times_out_is_not_a_crash():
+    class D:
+        def masked_png(self): raise TimeoutError("Timeout 30000ms exceeded")
+    class Sx: state = "running"; shots = []
+    assert BS.Manager._agent_shot(BS.MANAGER, Sx(), D(), "x") is None
