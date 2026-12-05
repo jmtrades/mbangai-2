@@ -54,7 +54,8 @@ WRITING = re.compile(r"\b(?:write|draft|rewrite|caption|captions|ideas?|script|c
                      r"how (?:do|can|should|to)|why|should i|is it worth|vs\.?|versus|compare|best way|teach|explain)\b", re.I)
 ACTION = re.compile(r"\b(?:add|create|make|put|send|post|publish|sync|push|update|log|list|show|pull|read|check|get|find|search|upload|share|"
                     r"export|import|move|pause|stop|cancel|invoice|charge|bill|subscribe|tag|book|schedule|open up|set up|"
-                    r"assign|complete|mark|change|rename|edit|note|task|remind|set|enrol|enroll|draft|archive|close|win|lose|build|start)\b", re.I)
+                    r"assign|complete|mark|change|rename|edit|note|task|remind|set|enrol|enroll|draft|archive|close|win|lose|build|start|"
+                    r"trigger|resume|untag|queue|switch|turn on|remove|enable|disable|go live|invite)\b", re.I)
 
 def quoted(t):
     m = _Q.search(t or "")

@@ -4,6 +4,13 @@ centre (https://{dc}.api.mailchimp.com/3.0), read from the OAuth metadata at con
   upsert_member    add or update a contact; new contacts are 'pending' (double opt-in) unless consent is recorded (write gate)
   create_campaign  draft a regular campaign with HTML content (write gate)
   send_campaign    send a drafted campaign now (send gate)
+  list_tags / tag_member     t945: tags in an audience (read); add or remove tags on a contact (internal setup, no tap)
+  list_automations           t945: classic automations and their status (read)
+  pause_automation           t945: pause every email in an automation (internal: stops sends, no tap)
+  start_automation           t945: start every email in an automation (send gate: it emails people)
+  add_to_automation          t945: queue a contact into an automation email (send gate)
+  trigger_journey            t945: trigger a Customer Journey step for a contact (send gate)
+Mailchimp's API can't build new automations or journeys; they're made in Mailchimp and run from here.
 Practice never calls Mailchimp."""
 import hashlib, re
 from .. import connections, exec_hub as hub
@@ -69,7 +76,54 @@ def run_send(h, p, ctx):
     h.req("POST", f"{_base(ctx)}/campaigns/{cid}/actions/send", headers=_H(ctx))
     return {"campaign_id": cid, "status": "sending"}
 
+def _hash(email): return hashlib.md5(email.lower().encode()).hexdigest()
+
+def _email(p):
+    e = str(p.get("email") or "").strip()
+    if "@" not in e: raise hub.ExError("Give the contact's email address.", "Mailchimp keys contacts by email.", "invalid")
+    return e
+
+def _wid(p, k="workflow_id", what="automation"):
+    v = str(p.get(k) or "").strip()
+    if not v.isalnum(): raise hub.ExError(f"Missing or invalid Mailchimp {what} id.", "Use list_automations to find it.", "invalid")
+    return v
+
+def run_list_tags(h, p, ctx):
+    j = h.req("GET", f"{_base(ctx)}/lists/{_list(p)}/tag-search", headers=_H(ctx), params={"count": 100}) or {}
+    return {"tags": [{"id": t.get("id"), "name": t.get("name")} for t in j.get("tags") or []]}
+
+def run_tag_member(h, p, ctx):
+    add = [str(t) for t in (p.get("tags") or ([p["tag"]] if p.get("tag") else [])) if str(t).strip()]
+    rem = [str(t) for t in (p.get("remove_tags") or []) if str(t).strip()]
+    if not add and not rem: raise hub.ExError("Which tag?", "Give tags (to add) or remove_tags.", "invalid")
+    tags = [{"name": t, "status": "active"} for t in add] + [{"name": t, "status": "inactive"} for t in rem]
+    h.req("POST", f"{_base(ctx)}/lists/{_list(p)}/members/{_hash(_email(p))}/tags", headers=_H(ctx), json_body={"tags": tags})
+    return {"email": _email(p), "added": add, "removed": rem}
+
+def run_automations(h, p, ctx):
+    j = h.req("GET", f"{_base(ctx)}/automations", headers=_H(ctx), params={"count": 100, "fields": "automations.id,automations.status,automations.settings.title,automations.emails_sent,automations.recipients.list_id"}) or {}
+    return {"automations": [{"id": a.get("id"), "title": (a.get("settings") or {}).get("title"), "status": a.get("status"), "emails_sent": a.get("emails_sent"),
+                             "list_id": (a.get("recipients") or {}).get("list_id")} for a in j.get("automations") or []]}
+
+def run_pause_automation(h, p, ctx):
+    wid = _wid(p, "workflow_id", "automation"); h.req("POST", f"{_base(ctx)}/automations/{wid}/actions/pause-all-emails", headers=_H(ctx)); return {"workflow_id": wid, "status": "paused"}
+
+def run_start_automation(h, p, ctx):
+    wid = _wid(p, "workflow_id", "automation"); h.req("POST", f"{_base(ctx)}/automations/{wid}/actions/start-all-emails", headers=_H(ctx)); return {"workflow_id": wid, "status": "sending"}
+
+def run_add_to_automation(h, p, ctx):
+    wid = _wid(p, "workflow_id", "automation"); eid = _wid(p, "email_id", "automation email")
+    h.req("POST", f"{_base(ctx)}/automations/{wid}/emails/{eid}/queue", headers=_H(ctx), json_body={"email_address": _email(p)})
+    return {"workflow_id": wid, "email_id": eid, "queued": _email(p)}
+
+def run_trigger_journey(h, p, ctx):
+    jid = _wid(p, "journey_id", "journey"); sid = _wid(p, "step_id", "journey step")
+    h.req("POST", f"{_base(ctx)}/customer-journeys/journeys/{jid}/steps/{sid}/actions/trigger", headers=_H(ctx), json_body={"email_address": _email(p)})
+    return {"journey_id": jid, "step_id": sid, "triggered": _email(p)}
+
 def practice(method, url, body):
+    if url.endswith("/tag-search"): return {"tags": [{"id": 1, "name": "practice-tag"}]}
+    if url.endswith("/automations"): return {"automations": [{"id": "practiceaut1", "status": "paused", "settings": {"title": "Practice welcome series"}, "emails_sent": 0, "recipients": {"list_id": "practice01"}}]}
     if url.endswith("/lists"): return {"lists": [{"id": "practice01", "name": "Practice audience", "stats": {"member_count": 3}}]}
     if "/members/" in url and not url.endswith("/tags"): return {"id": "practice-member", "status": (body or {}).get("status_if_new")}
     if url.endswith("/campaigns"): return {"id": "practice02", "web_id": 1}
@@ -80,4 +134,12 @@ hub.area("mailchimp", "Mailchimp", "mailchimp", {
     "upsert_member": {"gate": "write", "run": run_member, "describe": lambda p: f"Add or update {p.get('email')} in Mailchimp audience {p.get('list_id')}"},
     "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Mailchimp campaign '{p.get('subject')}' to audience {p.get('list_id')}"},
     "send_campaign": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Mailchimp campaign {p.get('campaign_id')} to its whole audience now"},
+    "list_tags": {"gate": None, "run": run_list_tags, "describe": lambda p: f"List the tags in Mailchimp audience {p.get('list_id')} (read only)"},
+    "tag_member": {"gate": "write", "run": run_tag_member, "describe": lambda p: f"Tag {p.get('email')} in Mailchimp: add {', '.join(map(str, p.get('tags') or ([p['tag']] if p.get('tag') else []))) or '-'}"
+                   + (f"; remove {', '.join(map(str, p['remove_tags']))}" if p.get("remove_tags") else "")},
+    "list_automations": {"gate": None, "run": run_automations, "describe": lambda p: "List your Mailchimp automations (read only)"},
+    "pause_automation": {"gate": "write", "run": run_pause_automation, "describe": lambda p: f"Pause every email in Mailchimp automation {p.get('workflow_id')}"},
+    "start_automation": {"gate": "send", "run": run_start_automation, "describe": lambda p: f"Start Mailchimp automation {p.get('workflow_id')}: it begins emailing its audience"},
+    "add_to_automation": {"gate": "send", "run": run_add_to_automation, "describe": lambda p: f"Add {p.get('email')} to Mailchimp automation {p.get('workflow_id')} (email {p.get('email_id')}): they'll get its emails"},
+    "trigger_journey": {"gate": "send", "run": run_trigger_journey, "describe": lambda p: f"Trigger Mailchimp journey {p.get('journey_id')} step {p.get('step_id')} for {p.get('email')}: they'll get its emails"},
 }, practice, live_note="Sending needs a verified sending domain in your Mailchimp account. Consent and compliance stay yours.", test=_t)

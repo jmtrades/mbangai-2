@@ -8,6 +8,9 @@ Every call sends the Klaviyo `revision` header (OPERATOR_KLAVIYO_REVISION, defau
   create_campaign    draft an email campaign for a list (write gate)
   send_campaign      send a drafted campaign (send gate)
   trigger_flow_event record a metric event so an existing flow picks the profile up (send gate; we never design flows)
+  list_flows         t945: flows with status and trigger type (read)
+  pause_flow         t945: set a flow to draft or manual (internal: stops its sends, no tap)
+  set_flow_live      t945: switch a flow live (send gate: it starts emailing people)
 Practice never calls Klaviyo."""
 import os
 from .. import connections, exec_hub as hub
@@ -97,7 +100,28 @@ def run_event(h, p, ctx):
     h.req("POST", f"{API}/events/", headers=_H(ctx), json_body={"data": {"type": "event", "attributes": a}})
     return {"metric": metric, "email": _email(p)}
 
+FLOW_OFF = ("draft", "manual")
+
+def run_flows(h, p, ctx):
+    j = h.req("GET", f"{API}/flows/", headers=_H(ctx), params={"fields[flow]": "name,status,trigger_type,archived"}) or {}
+    return {"flows": [{"id": f.get("id"), "name": (f.get("attributes") or {}).get("name"), "status": (f.get("attributes") or {}).get("status"),
+                       "trigger": (f.get("attributes") or {}).get("trigger_type")} for f in j.get("data") or [] if not (f.get("attributes") or {}).get("archived")]}
+
+def _flow_status(h, ctx, fid, status):
+    j = h.req("PATCH", f"{API}/flows/{fid}/", headers=_H(ctx), json_body={"data": {"type": "flow", "id": fid, "attributes": {"status": status}}}) or {}
+    return {"flow_id": fid, "status": ((j.get("data") or {}).get("attributes") or {}).get("status") or status}
+
+def run_pause_flow(h, p, ctx):
+    st = str(p.get("status") or "draft").lower()
+    if st not in FLOW_OFF: raise hub.ExError("Pausing sets a flow to draft or manual.", "Use set_flow_live to switch it on.", "invalid")
+    return _flow_status(h, ctx, _id(p, "flow_id", "flow"), st)
+
+def run_flow_live(h, p, ctx):
+    return _flow_status(h, ctx, _id(p, "flow_id", "flow"), "live")
+
 def practice(method, url, body):
+    if url.endswith("/flows/"): return {"data": [{"id": "PRACTICEFLOW", "attributes": {"name": "Practice welcome flow", "status": "draft", "trigger_type": "Added to List"}}]}
+    if "/flows/" in url and method == "PATCH": return {"data": {"id": url.rstrip("/").rsplit("/", 1)[-1], "attributes": {"status": ((body or {}).get("data") or {}).get("attributes", {}).get("status")}}}
     if url.endswith("/lists/"): return {"data": [{"id": "PRACTICE", "attributes": {"name": "Practice list"}}]}
     if url.endswith("/profile-import/"): return {"data": {"id": "01PRACTICEPROFILE"}}
     if url.endswith("/campaigns/"): return {"data": {"id": "01PRACTICECAMPAIGN"}}
@@ -111,5 +135,8 @@ hub.area("klaviyo", "Klaviyo", "klaviyo", {
     "unsubscribe": {"gate": "write", "run": run_unsubscribe, "describe": lambda p: f"Unsubscribe {p.get('email')} from Klaviyo list {p.get('list_id')}"},
     "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Klaviyo campaign '{p.get('name')}' to list {p.get('list_id')}"},
     "send_campaign": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Klaviyo campaign {p.get('campaign_id')} now"},
+    "list_flows": {"gate": None, "run": run_flows, "describe": lambda p: "List your Klaviyo flows (read only)"},
+    "pause_flow": {"gate": "write", "run": run_pause_flow, "describe": lambda p: f"Set Klaviyo flow {p.get('flow_id')} to {p.get('status') or 'draft'} (stops its emails)"},
+    "set_flow_live": {"gate": "send", "run": run_flow_live, "describe": lambda p: f"Switch Klaviyo flow {p.get('flow_id')} live: it starts emailing people who trigger it"},
     "trigger_flow_event": {"gate": "send", "run": run_event, "describe": lambda p: f"Record '{p.get('metric')}' for {p.get('email')} (may start an existing Klaviyo flow)"},
-}, practice, live_note="Consent and compliance stay yours. MBang AI uses existing flows; it doesn't design new ones.", test=_t)
+}, practice, live_note="Consent and compliance stay yours. MBang AI runs, pauses and triggers your existing flows; new flows are designed in Klaviyo.", test=_t)
