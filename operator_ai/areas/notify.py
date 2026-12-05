@@ -62,14 +62,50 @@ def run_send(h, p, ctx):
         return {"channel": "whatsapp", "message_id": ((j.get("messages") or [{}])[0]).get("id")}
     raise hub.ExError(f"Unknown channel '{ch}'.", "Use slack, telegram or whatsapp.", "invalid")
 
+# t945: Slack channel tools (needs the channel permissions: channels:read / channels:manage / groups:write)
+def _slack_only(ctx):
+    c = ctx["conn"]
+    if ctx["mode"] == "live" and (c.get("channel") or "").lower() != "slack":
+        raise hub.ExError("Your notifications are connected to " + ((c.get("channel") or "another channel").title()) + ", not Slack.",
+                          "Connect Slack on the Notifications card, then ask again.", "invalid")
+    return {"Authorization": f"Bearer {c.get('token')}"} if ctx["mode"] == "live" else {}
+
+def channel_name(x):
+    """Slack's rules: lowercase, no spaces or dots, letters/numbers/-/_ only, at most 80 characters."""
+    n = re.sub(r"[^a-z0-9_-]+", "-", str(x or "").strip().lower().lstrip("#")).strip("-_")
+    return re.sub(r"-{2,}", "-", n)[:80]
+
+def run_list_channels(h, p, ctx):
+    hd = _slack_only(ctx)
+    j = _ok_slack(h.req("GET", "https://slack.com/api/conversations.list?exclude_archived=true&limit=200&types=public_channel", headers=hd))
+    return {"channels": [{"id": c.get("id"), "name": c.get("name"), "members": c.get("num_members"), "bot_in": bool(c.get("is_member"))}
+                         for c in (j.get("channels") or [])][:200]}
+
+def run_create_channel(h, p, ctx):
+    name = channel_name(p.get("name"))
+    if not name: raise hub.ExError("The channel needs a name.", "Say e.g. 'create a Slack channel called client-wins'.", "invalid")
+    hd = _slack_only(ctx)
+    try: j = _ok_slack(h.req("POST", "https://slack.com/api/conversations.create", headers=hd, json_body={"name": name, "is_private": bool(p.get("private"))}))
+    except hub.ExError as e:
+        if "name_taken" in str(e): raise hub.ExError(f"Slack already has a channel called #{name}.", "Pick another name, or use the existing channel.", "conflict")
+        if "missing_scope" in str(e): raise hub.ExError("Slack hasn't given MBang AI permission to create channels.", "Open Settings > Connections, press Reconnect on Notifications and approve the new access.", "reconnect")
+        raise
+    ch = j.get("channel") or {}
+    return {"id": ch.get("id"), "name": ch.get("name") or name, "private": bool(ch.get("is_private", p.get("private")))}
+
 def practice(method, url, body):
+    if "conversations.list" in url: return {"ok": True, "channels": [{"id": "CPRACTICE1", "name": "general", "num_members": 3, "is_member": True}]}
+    if "conversations.create" in url: return {"ok": True, "channel": {"id": hub.fake_id("C"), "name": (body or {}).get("name"), "is_private": bool((body or {}).get("is_private"))}}
     if "slack.com" in url: return {"ok": True, "ts": "practice.0001"}
     if "telegram.org" in url: return {"ok": True, "result": {"message_id": 1}}
     return {"messages": [{"id": hub.fake_id("wamid")}]}
 
 hub.area("notify", "Notifications", "notify", {
     "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send to your {(p.get('channel') or 'notification channel').title() if p.get('channel') else 'notification channel'}: \"{str(p.get('text'))[:100]}\""},
-}, practice, live_note="Messages go only to the one channel/chat/number on the setup card.", test=_t)
+    "list_channels": {"gate": None, "run": run_list_channels, "scopes": ["channels:read"], "describe": lambda p: "List your Slack channels (read only)"},
+    "create_channel": {"gate": "write", "run": run_create_channel, "scopes": ["channels:manage", "groups:write"],
+                       "describe": lambda p: f"Create the {'private ' if p.get('private') else ''}Slack channel #{channel_name(p.get('name'))} in your workspace"},
+}, practice, live_note="Messages go only to the one channel/chat/number on the setup card. Slack channels are created in your own workspace.", test=_t)
 
 # ------------------------------------------------------------------ chat
 def chat(X):
@@ -104,8 +140,30 @@ def chat(X):
                  + "Nothing has been sent.")
         return {"tool": "notify_event", "final": True}
 
+    MKCH = re.compile(r"\b(?:create|make|add|set up|open|start)\s+(?:a\s+|an\s+|me\s+a\s+)?(?:new\s+)?(private\s+)?slack\s+channel\b(?:\s+(?:called|named|for))?\s*[:\-]?\s*[\"'“#]?([\w][\w\- ]{0,78}?)[\"'”]?\s*[.!]?$", re.I)
+    LSCH = re.compile(r"\b(?:list|show|what are|which)\b[^?]{0,20}\b(?:my |our |the )?slack channels\b", re.I)
+
+    def t_channel(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Slack channels"): return {"tool": "slack_channel", "final": True}
+        m = MKCH.search(turn.user_text or "")
+        if not m: turn.say("What should the channel be called? e.g. 'create a Slack channel called client-wins'."); return {"tool": "slack_channel", "final": True}
+        a = X.propose_and_report(turn, sid, user, "notify", "create_channel", {"name": m.group(2).strip(), **({"private": True} if m.group(1) else {})}, "Slack channel",
+                                 lambda a: f"Done. {X.mode_line('notify')}")
+        return {"tool": "slack_channel", "status": a["status"], "final": True}
+
+    def t_channels(turn, sid, c, user):
+        if not X._owner_or_coach(turn, sid, user, "Slack channels"): return {"tool": "slack_channels", "final": True}
+        a = X.propose_and_report(turn, sid, user, "notify", "list_channels", {}, "Slack channels",
+                                 lambda a: (lambda cs: (f"Your Slack channels: {', '.join('#' + str(x.get('name')) for x in cs[:30])}{' …' if len(cs) > 30 else ''}. " if cs else "No channels came back. ")
+                                            + X.mode_line("notify"))(((a.get("result") or {}).get("channels")) or []))
+        return {"tool": "slack_channels", "status": a["status"], "final": True}
+
     def fast(t, tid, user):
+        if MKCH.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "slack_channel"}]}, "fast"
+        if LSCH.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "slack_channels"}]}, "fast"
         if re.search(CH, t, re.I) and EVENT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "notify_event"}]}, "fast"
         if R.search(t) and _text(t): return {"action": "tools", "say": "", "calls": [{"tool": "notify_send"}]}, "fast"
-    X.add_area_chat({"notify_send": t_send, "notify_event": t_event}, "Notifications", fast,
-                    "- notify_send: send a short note to the owner's own Slack/Telegram/WhatsApp (one-tap unless standing permission). args: none")
+    X.add_area_chat({"notify_send": t_send, "notify_event": t_event, "slack_channel": t_channel, "slack_channels": t_channels}, "Notifications", fast,
+                    "- notify_send: send a short note to the owner's own Slack/Telegram/WhatsApp (one-tap unless standing permission). args: none\n"
+                    "- slack_channel: create a channel in the owner's own Slack workspace ('create a Slack channel called client-wins'). args: none\n"
+                    "- slack_channels: list the owner's Slack channels. args: none")

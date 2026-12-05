@@ -64,7 +64,34 @@ def run_find(h, p, ctx):
             for ev in j.get("collection") or [] if ev.get("uri") and ev.get("status", "active") == "active"]
     return {"events": rows, "account": me.get("uri"), "authenticated": ctx["mode"] == "live" and h.mode == "live", "email": email}
 
+# t945: act on a booking. Cancelling makes Calendly email the guest, so it waits for the member's tap ("send"); marking a no-show is a note
+# on the member's own account (no email), so it runs now.
+def _one_event(h, p, ctx):
+    if p.get("event_uri"): return str(p["event_uri"])
+    r = run_find(h, p, ctx); evs = r["events"]
+    if not evs: raise hub.ExError(f"{r['email']} has no upcoming Calendly booking.", "Check the email, or look in Calendly.", "not_found")
+    if len(evs) > 1: raise hub.ExError(f"{r['email']} has {len(evs)} upcoming bookings.", "Say which one (the date and time).", "invalid")
+    return evs[0]["uri"]
+
+def _uuid(uri): return str(uri).rstrip("/").rsplit("/", 1)[-1]
+
+def run_cancel(h, p, ctx):
+    uri = _one_event(h, p, ctx)
+    h.req("POST", f"{API}/scheduled_events/{_uuid(uri)}/cancellation", headers=_H(ctx), json_body={"reason": str(p.get("reason") or "")[:500]})
+    return {"cancelled": uri, "email": str(p.get("email") or "").lower()}
+
+def run_no_show(h, p, ctx):
+    uri = _one_event(h, p, ctx); email = str(p.get("email") or "").strip().lower()
+    j = h.req("GET", f"{API}/scheduled_events/{_uuid(uri)}/invitees", headers=_H(ctx), params={"email": email, "count": 10}) or {}
+    inv = [i for i in j.get("collection") or [] if str(i.get("email") or "").lower() == email]
+    if not inv: raise hub.ExError(f"{email} isn't a guest on that booking.", "Check the email.", "not_found")
+    h.req("POST", f"{API}/invitee_no_shows", headers=_H(ctx), json_body={"invitee": inv[0]["uri"]})
+    return {"no_show": email, "event": uri}
+
 def practice(method, url, body):
+    if url.endswith("/cancellation"): return {"resource": {"canceler_type": "host"}}
+    if url.endswith("/invitee_no_shows"): return {"resource": {"uri": "https://api.calendly.com/invitee_no_shows/PRACTICE"}}
+    if url.endswith("/invitees"): return {"collection": []}
     if url.endswith("/users/me"): return {"resource": {"uri": "https://api.calendly.com/users/PRACTICE", "name": "Practice account", "scheduling_url": "https://calendly.com/practice-only"}}
     if "/event_types" in url:
         return {"collection": [{"name": n, "duration": d, "active": True, "uri": f"https://api.calendly.com/event_types/P{i}", "scheduling_url": f"https://calendly.com/practice-only/{s}"}
@@ -78,7 +105,9 @@ hub.area("calendly", "Calendly", "calendly", {
     "link": {"gate": None, "run": run_link,
              "describe": lambda p: f"Get {'a single-use' if p.get('single_use') else 'the'} Calendly booking link" + (f" for '{p['event']}'" if p.get("event") else "")},
     "find_booking": {"gate": None, "run": run_find, "describe": lambda p: f"Read back {p.get('email') or 'a guest'}'s scheduled Calendly events (read only)"},
-}, practice, live_note="Only reads your event types and makes booking links; nothing is sent to anyone.", test=_t)
+    "cancel_booking": {"gate": "send", "run": run_cancel, "describe": lambda p: f"Cancel {p.get('email') or 'the guest'}'s Calendly booking (Calendly emails them)" + (f": \"{str(p['reason'])[:80]}\"" if p.get("reason") else "")},
+    "mark_no_show": {"gate": "write", "run": run_no_show, "describe": lambda p: f"Mark {p.get('email') or 'the guest'} as a no-show in Calendly"},
+}, practice, live_note="Reads your event types, makes booking links and marks no-shows; cancelling a booking emails the guest, so it waits for your tap.", test=_t)
 
 # ------------------------------------------------------------------ chat
 def chat(X):
@@ -111,7 +140,24 @@ def chat(X):
 
     R_ASK = re.compile(r"\bcalendly\s+(?:booking\s+)?(?:links?|urls?|event types?)\b|\b(?:my|our|a|the|new|single[- ]use|one[- ]time|one[- ]off|unique)\s+(?:[\w-]+\s+){0,2}calendly\b", re.I)
 
+    EM = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+    R_CANCEL = re.compile(r"\bcancel\b[^?\n]{0,60}@[^?\n]{0,60}\bcalendly\b|\bcancel\b[^?\n]{0,30}\bcalendly\b[^?\n]{0,60}@", re.I)
+    R_NOSHOW = re.compile(r"\bno[- ]?show\b", re.I)
+
+    def t_booking(turn, sid, c, user):
+        t = turn.user_text or ""; m = EM.search(t)
+        if not m: turn.say("Whose booking? Give me the guest's email, e.g. 'cancel sam@example.com's Calendly booking'."); return {"tool": "calendly_booking", "final": True}
+        if R_NOSHOW.search(t):
+            a = X.propose_and_report(turn, sid, user, "calendly", "mark_no_show", {"email": m.group(0)}, "Calendly no-show", lambda a: f"Marked {m.group(0)} as a no-show. {X.mode_line('calendly')}")
+        else:
+            r = re.search(r"\b(?:because|reason[:\s]+|saying)\s*(.+)$", t, re.I)
+            a = X.propose_and_report(turn, sid, user, "calendly", "cancel_booking", {"email": m.group(0), **({"reason": r.group(1).strip()} if r else {})}, "Calendly cancellation",
+                                     lambda a: f"Cancelled; Calendly has emailed {m.group(0)}. {X.mode_line('calendly')}")
+        return {"tool": "calendly_booking", "status": a["status"], "final": True}
+
     def fast(t, tid, user):
+        if re.search(r"\bcalendly\b", t or "", re.I) and EM.search(t or "") and (R_CANCEL.search(t) or R_NOSHOW.search(t)) and len(t) < 300:
+            return {"action": "tools", "say": "", "calls": [{"tool": "calendly_booking"}]}, "fast"
         # only short requests about the owner's own Calendly; never a DM/script that merely contains a calendly.com link
         if len(t) > 160 or "calendly.com" in t.lower() or not R_ASK.search(t): return None
         if re.search(r"\b(?:connect|set ?up|hook up|disconnect)\b\s+(?:my\s+)?calendly\b", t, re.I): return None
@@ -119,5 +165,5 @@ def chat(X):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if re.search(r"\b(?:links|event types|all)\b", t, re.I) and not R_ONE.search(t): return go("calendly_links")
         return go("calendly_link")
-    X.add_area_chat({"calendly_links": t_links, "calendly_link": t_link}, "Calendly", fast,
+    X.add_area_chat({"calendly_links": t_links, "calendly_link": t_link, "calendly_booking": t_booking}, "Calendly", fast,
                     "- calendly_links: list the owner's Calendly event types and booking links. calendly_link: one event type's booking link, or a single-use link (nothing is sent). args: none")

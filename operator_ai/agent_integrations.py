@@ -261,6 +261,43 @@ def b_onedrive_upload(turn, user):
 
 def b_none(turn, user): return {}
 
+# t945 (c): campaign budgets (spend: always a tap), Typeform forms, Whop products and membership cancels
+def b_ads_budget(aid, key, was_key, with_currency=False):
+    def b(turn, user):
+        v, cur = money(turn.user_text)
+        if v is None:
+            m = re.search(r"\b(?:to|at|of)\s+(\d{1,6}(?:\.\d{1,2})?)\b", turn.user_text or "")
+            v = float(m.group(1)) if m else None
+        if v is None: raise Ask("What should the new daily budget be? Say the amount, e.g. '£20 a day'.")
+        c = resolve(turn, user, aid, "list_campaigns", "campaigns", "campaign")
+        return {"campaign_id": c["id"], key: v, **({"was": c.get(was_key)} if c.get(was_key) not in (None, "") else {}), **({"currency": cur} if with_currency and cur else {})}
+    return b
+
+def b_typeform_form(turn, user):
+    from .areas import typeform as _tf
+    title = _title(turn, "form"); rest = after_colon(turn.user_text)
+    names = [x.strip() for x in re.split(r",|\band\b", rest) if x.strip()][:20] if rest else []
+    if not names: raise Ask("Which questions should it have? List them after a colon, e.g. 'create a Typeform called \"Apply\": name, email, phone'.")
+    def kind(n):
+        n = n.lower()
+        if "email" in n and "email" in _tf.TYPES: return "email"
+        if re.search(r"phone|mobile", n) and "phone_number" in _tf.TYPES: return "phone_number"
+        if re.search(r"website|url|link", n) and "website" in _tf.TYPES: return "website"
+        return "short_text"
+    return {"title": title, "fields": [{"title": n[:200], "type": kind(n)} for n in names]}
+
+def b_whop_product(turn, user): return {"title": _title(turn, "product"), **({"description": after_colon(turn.user_text)} if after_colon(turn.user_text) else {})}
+
+def b_whop_cancel(turn, user):
+    em = _email(turn).lower()
+    a = hub.propose("whop", "list_memberships", {}, user, turn.tid)
+    if a["status"] != "done": raise Ask((a.get("error") or {}).get("message") or "I couldn't read your Whop memberships just now.")
+    hit = [m for m in a["result"].get("memberships") or [] if str(m.get("email") or "").lower() == em and m.get("status") in ("active", "trialing", "past_due")]
+    if not hit: raise Ask(f"I can't find an active Whop membership for {em}.")
+    if len(hit) > 1: raise Ask(f"{em} has {len(hit)} active memberships. Which product?", rows=[{"name": m.get("product"), "id": m.get("id")} for m in hit], cols=[["name", "Product"], ["id", "Id"]], title="Their memberships")
+    now = bool(re.search(r"\b(?:now|immediately|right away|today)\b", turn.user_text or "", re.I))
+    return {"membership_id": hit[0]["id"], "at_period_end": not now}
+
 ADD = r"\b(?:add|create|make|new|put|start|set up|log|save|open)\b"
 INTENTS = {
     "notion": [(ADD + r".{0,60}\b(?:page|note|doc|row|entry)\b", "create_page", b_notion_page),
@@ -276,7 +313,8 @@ INTENTS = {
     "klaviyo": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", None, b_klaviyo),
                 (READ.pattern + r".{0,40}\blists?\b", "list_lists", b_none)],
     "kit": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_subscriber", b_kit), (READ.pattern + r".{0,40}\btags?\b", "list_tags", b_none)],
-    "typeform": [(READ.pattern + r".{0,40}\b(?:responses?|submissions?|answers?|entries)\b", "read_responses", b_typeform_responses),
+    "typeform": [(ADD + r".{0,40}\b(?:typeform|form)\b[^?]{0,80}:", "create_form", b_typeform_form),
+                 (READ.pattern + r".{0,40}\b(?:responses?|submissions?|answers?|entries)\b", "read_responses", b_typeform_responses),
                  (READ.pattern + r".{0,40}\bforms?\b", "list_forms", b_none)],
     "close": [(ADD + r".{0,60}\bleads?\b", "create_lead", b_close_lead), (READ.pattern + r".{0,40}\bleads?\b", "find_leads", b_close_find)],
     "salesforce": [(ADD + r".{0,60}\bleads?\b", "create_record", b_sf_lead), (READ.pattern + r".{0,40}\b(?:leads?|opportunit\w+|deals?|contacts?|accounts?)\b", "query", b_sf_query)],
@@ -288,15 +326,19 @@ INTENTS = {
     "clickfunnels": [(r"\b(?:add|create|put|import|save)\b[^?]{0,80}@", "upsert_contact", b_email_only), (READ.pattern + r".{0,40}\bcontacts?\b", "list_contacts", b_none)],
     "community_discord": [(r"\b(?:post|send|announce|share)\b", "post_message", b_discord_post), (READ.pattern + r".{0,40}\bchannels?\b", "list_channels", b_none)],
     "pinterest": [(ADD + r".{0,60}\bboard\b", "create_board", b_board), (READ.pattern + r".{0,40}\bboards?\b", "list_boards", b_none)],
-    "pinterest_ads": [(r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("pinterest_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
-    "linkedin_ads": [(r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("linkedin_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
+    "pinterest_ads": [(r"\b(?:budget|daily cap|spend cap|spending cap)\b", "set_daily_cap", b_ads_budget("pinterest_ads", "daily_cap", "daily_cap")),
+                      (r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("pinterest_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
+    "linkedin_ads": [(r"\b(?:budget|daily cap|spend cap)\b", "set_daily_budget", b_ads_budget("linkedin_ads", "daily_budget", "daily_budget", True)),
+                     (r"\b(?:pause|stop|turn off)\b", "pause_campaign", b_campaign_pause("linkedin_ads", "campaigns")), (READ.pattern, "list_campaigns", b_none)],
     "linkedin": [(r"\b(?:post|publish|share|put)\b[^?]{0,40}\b(?:to|on)\s+(?:my\s+)?linked ?in\b", "post", b_linkedin_post)],
     "paypal_pay": [(r"\b(?:payment|checkout|pay)\s*links?\b|\b(?:charge|bill|request)\b|\border\b", "create_order", b_pay_link("USD"))],
     "square_pay": [(r"\b(?:payment|checkout|pay)\s*links?\b|\b(?:charge|bill)\b", "create_payment_link", b_pay_link("USD")),
                    (READ.pattern + r".{0,40}\b(?:payments?|takings|sales|revenue)\b", "payments", lambda turn, user: {"since": _since()})],
     "quickbooks": [(ADD + r".{0,60}\bcustomer\b", "create_customer", b_named_contact)],
     "xero": [(ADD + r".{0,60}\b(?:contact|customer|client)\b", "create_contact", b_named_contact)],
-    "whop": [(READ.pattern + r".{0,40}\b(?:members?|memberships?|subscribers?|customers?)\b", "list_memberships", b_none)],
+    "whop": [(r"\bcancel\b[^?]{0,80}@|@[^?]{0,80}\bcancel\b", "cancel_membership", b_whop_cancel),
+             (ADD + r".{0,40}\bproducts?\b", "create_product", b_whop_product),
+             (READ.pattern + r".{0,40}\b(?:members?|memberships?|subscribers?|customers?)\b", "list_memberships", b_none)],
     "canva": [(r"\b(?:create|make|new|start)\b.{0,40}\b(?:design|presentation|deck|doc)\b.{0,30}\bcanva\b|\bcanva\b.{0,30}\b(?:create|make|new)\b.{0,30}\b(?:design|presentation|deck|doc)\b", "create_design", b_canva_design),
               (READ.pattern + r".{0,40}\btemplates?\b", "list_brand_templates", b_none)],
     "vimeo": [(READ.pattern + r".{0,40}\bvideos?\b", "list_videos", b_none)],

@@ -34,9 +34,25 @@ def _merchant(ctx):
     return m
 
 
+ONBOARD_FIX = ("PayPal only lets MBang AI act on your account after you finish PayPal's partner onboarding (granting MBang AI permission). "
+               "Nothing was charged or sent.")
+
+def _pp(h, ctx, method, url, **kw):
+    """t945: every write is on the member's own merchant (the assertion names it); a 401/403 there means the merchant hasn't granted
+    MBang AI third-party permission yet, so say exactly that instead of a generic 'not allowed'."""
+    try: return h.req(method, url, headers=_H(h, ctx), **kw) or {}
+    except hub.ExError as e:
+        if ctx["mode"] == "live" and (e.kind in ("permission", "auth") or any(x in str(e) for x in ("PERMISSION_DENIED", "NOT_AUTHORIZED", "AUTHORIZATION_ERROR"))):
+            raise hub.ExError("PayPal hasn't given MBang AI permission to do this on your PayPal account yet.", ONBOARD_FIX, "permission", 403) from None
+        raise
+
 def _H(h, ctx):
     """Platform app token (client credentials) + the auth assertion for the member's merchant id."""
     if ctx["mode"] != "live": return {}
+    was = (oauth_connect.oauth_meta("paypal_pay") or {}).get("mode")
+    if was and was != ("live" if live_mode() else "sandbox"):   # a sandbox merchant id must never be asserted against live PayPal (or the reverse)
+        raise hub.ExError(f"Your PayPal was connected in {was} mode, but this server now uses {'live' if live_mode() else 'sandbox'} PayPal.",
+                          "Press Connect on the PayPal card again.", "reconnect")
     cid, sec = oauth_connect.creds("paypal")
     if not (cid and sec): raise hub.ExError("PayPal isn't set up on this platform yet.", "The owner adds the PayPal app keys.", "setup")
     tok = (h.req("POST", f"{api()}/v1/oauth2/token", data={"grant_type": "client_credentials"}, auth=(cid, sec)) or {}).get("access_token")
@@ -60,7 +76,7 @@ connections.CONN.setdefault("paypal_pay", dict(label="PayPal", rows=[], login="Y
 
 def run_order(h, p, ctx):
     body = {"intent": "CAPTURE", "purchase_units": [{"amount": _amount(p), "description": str(p.get("description") or "")[:127]}]}
-    j = h.req("POST", f"{api()}/v2/checkout/orders", headers=_H(h, ctx), json_body=body) or {}
+    j = _pp(h, ctx, "POST", f"{api()}/v2/checkout/orders", json_body=body)
     link = next((l.get("href") for l in (j.get("links") or []) if l.get("rel") in ("approve", "payer-action")), None)
     return {"order_id": j.get("id"), "status": j.get("status"), "approve_url": link}
 
@@ -68,7 +84,7 @@ def run_order(h, p, ctx):
 def run_capture(h, p, ctx):
     oid = str(p.get("order_id") or "").strip()
     if not re.fullmatch(r"[A-Z0-9]{10,30}", oid): raise hub.ExError("Give the PayPal order id.", "", "invalid")
-    j = h.req("POST", f"{api()}/v2/checkout/orders/{oid}/capture", headers=_H(h, ctx), json_body={}) or {}
+    j = _pp(h, ctx, "POST", f"{api()}/v2/checkout/orders/{oid}/capture", json_body={})
     return {"order_id": oid, "status": j.get("status")}
 
 
@@ -78,7 +94,7 @@ def run_payout(h, p, ctx):
     batch = f"mbang-{getattr(h, 'action', None) or ctx.get('action') or 'payout'}"[:30]   # keyed on the action: a retry can't pay twice
     body = {"sender_batch_header": {"sender_batch_id": batch, "email_subject": "You have a payout"},
             "items": [{"recipient_type": "EMAIL", "receiver": to, "amount": {"value": _amount(p)["value"], "currency": _amount(p)["currency_code"]}, "note": str(p.get("note") or "")[:4000]}]}
-    j = h.req("POST", f"{api()}/v1/payments/payouts", headers=_H(h, ctx), json_body=body) or {}
+    j = _pp(h, ctx, "POST", f"{api()}/v1/payments/payouts", json_body=body)
     return {"payout_batch_id": (j.get("batch_header") or {}).get("payout_batch_id"), "status": (j.get("batch_header") or {}).get("batch_status")}
 
 
@@ -88,11 +104,10 @@ def run_invoice(h, p, ctx):
     amt = _amount(p)
     body = {"detail": {"currency_code": amt["currency_code"]}, "primary_recipients": [{"billing_info": {"email_address": to}}],
             "items": [{"name": str(p.get("item") or "Services")[:200], "quantity": "1", "unit_amount": amt}]}
-    hd = _H(h, ctx)
-    j = h.req("POST", f"{api()}/v2/invoicing/invoices", headers=hd, json_body=body) or {}
+    j = _pp(h, ctx, "POST", f"{api()}/v2/invoicing/invoices", json_body=body)
     iid = j.get("id") or str(j.get("href") or "").rsplit("/", 1)[-1] or None
     if not iid: raise hub.ExError("PayPal didn't create the invoice.", "", "provider")
-    h.req("POST", f"{api()}/v2/invoicing/invoices/{iid}/send", headers=hd, json_body={"send_to_recipient": True})
+    _pp(h, ctx, "POST", f"{api()}/v2/invoicing/invoices/{iid}/send", json_body={"send_to_recipient": True})
     return {"invoice_id": iid, "sent_to": to}
 
 

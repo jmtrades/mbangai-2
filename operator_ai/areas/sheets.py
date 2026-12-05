@@ -48,7 +48,45 @@ def run_report(h, p, ctx):
     if p.get("actions_upto"): settings.put(f"ex_sheets_last_action_{ctx['mode']}", p["actions_upto"], "exec_hub")
     return {"spreadsheet_id": sid, "url": f"https://docs.google.com/spreadsheets/d/{sid}/edit" if ctx["mode"] == "live" else "", "created": created, "rows": added}
 
+# t945: Google Docs and Drive inside drive.file. MBang AI can only see and change files it created itself, so these never touch the
+# member's other files. A Doc is made by uploading plain text that Drive converts (no Docs API scope needed).
+DRIVE = "https://www.googleapis.com/drive/v3/files"
+UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
+DOC_MIME = "application/vnd.google-apps.document"; FOLDER_MIME = "application/vnd.google-apps.folder"
+
+def _name(p, what):
+    n = re.sub(r"\s+", " ", str(p.get("name") or "")).strip()[:200]
+    if not n: raise hub.ExError(f"The {what} needs a name.", f"Say e.g. 'create a Google Doc called Client onboarding'.", "invalid")
+    return n
+
+def run_create_doc(h, p, ctx):
+    import json as _j, secrets as _s
+    name = _name(p, "Doc"); text = str(p.get("text") or "")[:200000]
+    meta = {"name": name, "mimeType": DOC_MIME, **({"parents": [str(p["folder_id"])]} if p.get("folder_id") else {})}
+    b = "mbang" + _s.token_hex(8)
+    body = (f"--{b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{_j.dumps(meta)}\r\n"
+            f"--{b}\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n{text}\r\n--{b}--").encode("utf-8")
+    hd = {**_tok(h, ctx["conn"]), "Content-Type": f"multipart/related; boundary={b}"}
+    j = h.req("POST", UPLOAD, headers=hd, data=body if ctx["mode"] == "live" else {"name": name, "mimeType": DOC_MIME, "text": text},
+              params={"uploadType": "multipart", "fields": "id,name,webViewLink"})
+    return {"id": j.get("id"), "name": j.get("name") or name, "url": j.get("webViewLink") or (f"https://docs.google.com/document/d/{j.get('id')}/edit" if ctx["mode"] == "live" else "")}
+
+def run_create_folder(h, p, ctx):
+    name = _name(p, "folder")
+    j = h.req("POST", DRIVE, headers=_tok(h, ctx["conn"]), json_body={"name": name, "mimeType": FOLDER_MIME}, params={"fields": "id,name,webViewLink"})
+    return {"id": j.get("id"), "name": j.get("name") or name, "url": j.get("webViewLink") or ""}
+
+def run_list_files(h, p, ctx):
+    j = h.req("GET", DRIVE, headers=_tok(h, ctx["conn"]), params={"q": "trashed=false", "pageSize": 50, "orderBy": "modifiedTime desc",
+                                                                  "fields": "files(id,name,mimeType,webViewLink,modifiedTime)"})
+    kind = {DOC_MIME: "Doc", FOLDER_MIME: "folder", "application/vnd.google-apps.spreadsheet": "Sheet"}
+    return {"files": [{"id": f.get("id"), "name": f.get("name"), "kind": kind.get(f.get("mimeType"), "file"), "url": f.get("webViewLink") or "",
+                       "modified": f.get("modifiedTime")} for f in (j.get("files") or [])]}
+
 def practice(method, url, body):
+    if url.startswith(UPLOAD): return {"id": hub.fake_id("doc"), "name": (body or {}).get("name")}
+    if url.startswith(DRIVE): return ({"files": [{"id": "practice-doc", "name": "MBang AI report", "mimeType": "application/vnd.google-apps.spreadsheet"}]}
+                                      if method == "GET" else {"id": hub.fake_id("folder"), "name": (body or {}).get("name")})
     if url == B: return {"spreadsheetId": hub.fake_id("sheet")}
     return {"updates": {"updatedRows": len((body or {}).get("values") or [])}}
 
@@ -56,7 +94,10 @@ def practice(method, url, body):
 # in labelled PRACTICE it runs at once on the simulator. Only the owner may ask for it on the live account.
 hub.area("sheets", "Google Sheets", "sheets", {
     "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{len(v)} row(s) to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
-}, practice, live_note="Only writes to your own report sheet.", test=_t)
+    "create_doc": {"gate": "write", "owner_only": True, "run": run_create_doc, "describe": lambda p: f"Create the Google Doc '{str(p.get('name'))[:80]}' in your Drive"},
+    "create_folder": {"gate": "write", "owner_only": True, "run": run_create_folder, "describe": lambda p: f"Create the Drive folder '{str(p.get('name'))[:80]}'"},
+    "list_files": {"gate": None, "owner_only": True, "run": run_list_files, "describe": lambda p: "List the Drive files MBang AI made for you (read only)"},
+}, practice, live_note="Only touches files MBang AI made in your Drive (your report sheet, and Docs and folders it creates); it can't open your other files.", test=_t)
 
 # ------------------------------------------------------------------ chat
 def build_rows(user, mode):
@@ -81,7 +122,39 @@ def chat(X):
         if a["status"] == "done": turn.step(sid, label="Report sheet updated", status="done")
         return {"tool": "sheets_report", "status": a["status"], "final": True}
 
+    DOC = re.compile(r"\b(?:create|make|start|set up|open)\s+(?:a\s+|me\s+a\s+)?(?:new\s+)?google\s+doc(?:ument)?\b(?:\s+(?:called|named|titled))?\s*[\"'“]?([^\"'”:\n]{1,120}?)[\"'”]?\s*(?:(?:[:\-–]|\b(?:saying|with|that says|containing)\b)\s*(.+))?$", re.I | re.S)
+    FOLD = re.compile(r"\b(?:create|make|add|set up)\s+(?:a\s+)?(?:new\s+)?(?:google\s+)?drive\s+folder\b(?:\s+(?:called|named))?\s*[\"'“]?([^\"'”\n]{1,120}?)[\"'”]?\s*[.!]?$", re.I)
+    LIST = re.compile(r"\b(?:list|show|what(?:'s| is| are)?|which)\b[^?]{0,30}\b(?:in\s+)?(?:my\s+)?(?:google\s+)?(?:drive\s+files|files\s+in\s+(?:my\s+)?(?:google\s+)?drive|google\s+docs)\b", re.I)
+
+    def t_doc(turn, sid, c, user):
+        if not X._owner_only_live(turn, sid, user, "sheets", "Making Google Docs"): return {"tool": "drive_doc", "final": True}
+        m = DOC.search(turn.user_text or "")
+        if not m or not m.group(1).strip(): turn.say("What should the Doc be called? e.g. 'create a Google Doc called Client onboarding: first paragraph…'."); return {"tool": "drive_doc", "final": True}
+        a = X.propose_and_report(turn, sid, user, "sheets", "create_doc", {"name": m.group(1).strip(), "text": (m.group(2) or "").strip()}, "Google Doc",
+                                 lambda a: f"Made '{a['result']['name']}'." + (f" {a['result']['url']}" if a["result"].get("url") else "") + f" {X.mode_line('sheets')}")
+        return {"tool": "drive_doc", "status": a["status"], "final": True}
+
+    def t_folder(turn, sid, c, user):
+        if not X._owner_only_live(turn, sid, user, "sheets", "Making Drive folders"): return {"tool": "drive_folder", "final": True}
+        m = FOLD.search(turn.user_text or "")
+        a = X.propose_and_report(turn, sid, user, "sheets", "create_folder", {"name": (m.group(1) if m else "").strip()}, "Drive folder",
+                                 lambda a: f"Made the folder '{a['result']['name']}'." + (f" {a['result']['url']}" if a["result"].get("url") else "") + f" {X.mode_line('sheets')}")
+        return {"tool": "drive_folder", "status": a["status"], "final": True}
+
+    def t_files(turn, sid, c, user):
+        if not X._owner_only_live(turn, sid, user, "sheets", "Reading Drive"): return {"tool": "drive_files", "final": True}
+        a = X.propose_and_report(turn, sid, user, "sheets", "list_files", {}, "Drive files",
+                                 lambda a: (lambda fs: (("Files I've made in your Drive: " + "; ".join(f"{f['name']} ({f['kind']})" for f in fs[:20]) + ". ") if fs else "I haven't made any files in your Drive yet. ")
+                                            + "I can only see files I created (that's the permission you gave). " + X.mode_line("sheets"))((a.get("result") or {}).get("files") or []))
+        return {"tool": "drive_files", "status": a["status"], "final": True}
+
     def fast(t, tid, user):
+        if DOC.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "drive_doc"}]}, "fast"
+        if FOLD.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "drive_folder"}]}, "fast"
+        if LIST.search(t or ""): return {"action": "tools", "say": "", "calls": [{"tool": "drive_files"}]}, "fast"
         if R.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "sheets_report"}]}, "fast"
-    X.add_area_chat({"sheets_report": t_report}, "Google Sheets", fast,
-                    "- sheets_report: append this week's numbers and new agent actions to the owner's Google Sheets report. args: none")
+    X.add_area_chat({"sheets_report": t_report, "drive_doc": t_doc, "drive_folder": t_folder, "drive_files": t_files}, "Google Sheets", fast,
+                    "- sheets_report: append this week's numbers and new agent actions to the owner's Google Sheets report. args: none\n"
+                    "- drive_doc: create a Google Doc in the owner's Drive ('create a Google Doc called X: text'). args: none\n"
+                    "- drive_folder: create a Google Drive folder. args: none\n"
+                    "- drive_files: list the Drive files MBang AI made. args: none")

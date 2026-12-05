@@ -486,14 +486,27 @@ def effective_gate(aid, op, payload=None, m=None):
         return None if (g == "write" and SETUP_RUNS_NOW) else g
     return None if setup_op(aid, op, o) else o.get("gate")
 
-def missing_scopes(aid):
+def op_scopes(aid, op):
+    """t945: the provider permissions one op declares it needs ("scopes" on the op), or None when it declares none."""
+    o = (AREAS.get(aid) or {}).get("ops", {}).get(op) or {}
+    return list(o["scopes"]) if o.get("scopes") else None
+
+def missing_scopes(aid, op=None):
     """t941u: permissions this area now asks for that the member's stored grant lacks (connected before the scope was added).
-    [] when unknown (no identity record, a key-form connector, a provider that names no scopes) so nothing is blocked on a guess."""
+    [] when unknown (no identity record, a key-form connector, a provider that names no scopes) so nothing is blocked on a guess.
+    t945: with an op, only what that op needs: its own declared scopes, or (when it declares none) the area's scopes that no op claims,
+    so adding a new permission for one new op never stops the ops a member already used (a Slack post keeps working before Reconnect)."""
     try:
         from . import oauth_connect as oc
         p = oc.AREA_PROVIDER.get(aid)
         if not p or p == "meta": return []
         req = [x for x in (oc.requested_scopes(aid) or []) if x not in ("openid", "email", "profile", "offline_access")]
+        if op is not None:
+            own = op_scopes(aid, op)
+            if own is not None: req = list(own)
+            else:
+                claimed = {x for k in (AREAS.get(aid) or {}).get("ops", {}) for x in (op_scopes(aid, k) or [])}
+                req = [x for x in req if x not in claimed]
         if not req: return []
         ident = connections.identity(AREAS[aid]["conn"]) or {}
         have = ident.get("scopes_granted") or ident.get("scopes_requested") or []
@@ -581,8 +594,17 @@ def propose(aid, op, payload, user, thread_id=None):
     if o.get("shown") and m == "live":   # S3/S12: names read from the provider BEFORE a card exists (reads only); a missing contact / calendar refuses here
         try: summ["shown"] = [str(x) for x in (o["shown"](Http(aid, m, read_only=True), payload, {"conn": _live_conn(aid), "mode": m}) or [])]
         except ExError as e: return _refuse(e, "ex_invalid")
-    if m == "live" and o.get("gate") is not None or (m == "live" and o.get("setup")):   # t941u: a write needs the permissions the member granted
-        _miss = missing_scopes(aid)
+    if m == "live" and o.get("scopes"):   # t945: an op that needs a permission this server doesn't ask for yet is honestly unavailable
+        try:
+            from . import oauth_connect as _oc
+            _ask = {_oc._norm(_oc.AREA_PROVIDER.get(aid), x) for x in (_oc.requested_scopes(aid) or [])}
+            _not = [x for x in o["scopes"] if _oc._norm(_oc.AREA_PROVIDER.get(aid), x) not in _ask] if _oc.AREA_PROVIDER.get(aid) else []
+        except Exception: _not = []
+        if _not:
+            return _refuse(ExError(f"{a['label']} can't do this yet: MBang AI doesn't ask {a['label']} for that permission on this server yet.",
+                                   "Nothing was changed. Ask the MBang AI team to switch it on.", "unavailable", 409), "ex_refused_unavailable")
+    if m == "live" and (o.get("gate") is not None or o.get("setup") or o.get("scopes")):   # t941u: a write needs the permissions the member granted
+        _miss = missing_scopes(aid, op)
         if _miss:
             return _refuse(ExError(f"Reconnect {a['label']} to allow this: it was connected before MBang AI asked for permission to do it "
                                    f"({', '.join(x.rsplit('/', 1)[-1] for x in _miss)[:160]}).",

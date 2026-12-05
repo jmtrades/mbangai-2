@@ -350,6 +350,9 @@ def redirect_allowed(uri, p):
     base = f"{u.scheme}://{u.netloc}".lower()
     return base in _bases() or (host_allowed(u.netloc.lower()) and base.startswith("http"))
 
+# t945: Slack channel tools (create/list channels). Asked for only once OPERATOR_SLACK_CHANNEL_SCOPES=1, after these three bot scopes are added
+# on the Slack app's OAuth & Permissions page: Slack refuses the whole install ("Invalid permissions requested") for a scope the app lacks.
+SLACK_CHANNEL_SCOPES = ["channels:read", "channels:manage", "groups:write"]
 def requested_scopes(aid):
     """The exact scopes a one-click connection for this area asks for (TikTok and Meta: none here, their scopes live in the app config)."""
     p = AREA_PROVIDER.get(aid)
@@ -359,6 +362,7 @@ def requested_scopes(aid):
     if p == "pinterest": return list(PIN_SCOPES.get(aid) or [])
     if p == "xero" and env("OPERATOR_XERO_SCOPES"): return env("OPERATOR_XERO_SCOPES").split()
     if p == "whop" and env("OPERATOR_WHOP_SCOPES"): return env("OPERATOR_WHOP_SCOPES").split()
+    if p == "slack": return list(PROV["slack"]["scopes"]) + (SLACK_CHANNEL_SCOPES if env("OPERATOR_SLACK_CHANNEL_SCOPES") == "1" else [])   # t945: channel tools
     if p == "linkedin": return list(LI_SCOPES.get(aid) or []) + (LI_ORG_SCOPES if aid == "linkedin" and env("OPERATOR_LINKEDIN_ORG_SCOPES") == "1" else [])
     return list(PROV[p].get("scopes") or [])
 _G_ALIAS = {"email": G + "userinfo.email", "profile": G + "userinfo.profile"}
