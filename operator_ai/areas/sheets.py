@@ -132,6 +132,8 @@ def chat(X):
         if not m or not m.group(1).strip(): turn.say("What should the Doc be called? e.g. 'create a Google Doc called Client onboarding: first paragraph…'."); return {"tool": "drive_doc", "final": True}
         a = X.propose_and_report(turn, sid, user, "sheets", "create_doc", {"name": m.group(1).strip(), "text": (m.group(2) or "").strip()}, "Google Doc",
                                  lambda a: f"Made '{a['result']['name']}'." + (f" {a['result']['url']}" if a["result"].get("url") else "") + f" {X.mode_line('sheets')}")
+        if a["status"] != "done" and (a.get("error") or {}).get("kind") == "setup":
+            turn.say("If you just want the document, say 'write me a document about …' and I'll make it here in MBang AI instead.")
         return {"tool": "drive_doc", "status": a["status"], "final": True}
 
     def t_folder(turn, sid, c, user):
