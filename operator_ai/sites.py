@@ -185,6 +185,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     brief = " ".join([md or "", title or "", ask or "", instruction or "", json.dumps(lock or {}), json.dumps({k: v for k, v in (prof or {}).items() if isinstance(v, (str, int, float))})])
     if current: brief += " " + json.dumps(current)
     copy_check(out, rb, brief)
+    _apply_money(out, rb, member)   # anything the copy check refilled goes through the same money policy
     return out, used_ai
 
 # ---------------- copy check (t936u) ----------------
@@ -242,7 +243,7 @@ def copy_check(out, rb, brief):
                 if len(out[k]) < 2: out[k] = [x for x in (rb.get("faq") or []) if isinstance(x, dict) and not unstated(f"{x.get('q', '')} {x.get('a', '')}", brief)][:3]
             else:
                 keep = [tidy_holes(x) for x in v if isinstance(x, str) and ok(x)]
-                if len(keep) < 2 and isinstance(rb.get(k), list): keep += [x for x in rb[k] if isinstance(x, str) and x not in keep and not unstated(x, brief)][:3 - len(keep)]
+                if len(keep) < 2 and isinstance(rb.get(k), list): keep += [x for x in rb[k] if isinstance(x, str) and x not in keep and not unstated(x, brief) and not _money.search(x)][:3 - len(keep)]
                 out[k] = keep
     return found
 
