@@ -31,7 +31,7 @@ INTERNAL_OK = {
     # K-8 / K-9 (round on 0811935b): GET-only reads for chat and the weekly report; titles/times, payment amounts and deal values only
     ("microsoft_calendar", "events"), ("square_pay", "payments"), ("pipedrive", "deals"), ("pipedrive", "pipelines"),
     # t945: GET-only lists for the email tools (tags, automations, flows, sequences); every change is a separate op
-    ("mailchimp", "list_tags"), ("mailchimp", "list_automations"), ("klaviyo", "list_flows"), ("kit", "list_sequences"),
+    ("mailchimp", "list_tags"), ("mailchimp", "list_automations"), ("klaviyo", "list_flows"), ("kit", "list_sequences"), ("sheets", "list_files"), ("notify", "list_channels"),
 }
 OUTWARD_NAMES = re.compile(r"send|sequence|reply|message|post|publish|domain|book|invite|enroll|tag|launch|budget|scale|pause|duplicate|invoice|refund|charge|hook_test|resume")
 
