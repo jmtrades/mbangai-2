@@ -229,7 +229,13 @@ def practice(method, url, body):
 
 def _t(c):
     h = hub.Http("booking", "live"); hd = _tok(h, c)
-    j = h.req("GET", f"{B}/calendars/{c.get('calendar_id') or 'primary'}", headers=hd); return True, f"calendar readable ({j.get('timeZone', '?')})"
+    # t943u: freeBusy, not calendars.get. calendars.get needs a calendars/readonly scope this area never asks for (calendar.freebusy +
+    # calendar.events[.owned]), so the old check failed straight after every successful connect.
+    now = dt.datetime.now(dt.timezone.utc); cid = c.get("calendar_id") or "primary"
+    j = h.req("POST", f"{B}/freeBusy", headers=hd, json_body={"timeMin": now.isoformat(), "timeMax": (now + dt.timedelta(hours=1)).isoformat(), "items": [{"id": cid}]}) or {}
+    err = ((j.get("calendars") or {}).get(cid) or {}).get("errors")
+    if err: return False, f"Google couldn't read that calendar's availability ({(err[0] or {}).get('reason', 'error')})"
+    return True, "calendar availability readable"
 
 def _d_book(p):
     return (f"REQUEST to book '{p.get('title') or 'Call'}' with {p.get('email')} for {_label(p)}. Not booked yet: it becomes CONFIRMED only when Google returns "

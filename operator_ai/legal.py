@@ -21,8 +21,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
 router = APIRouter()
-UPDATED = "20 November 2026"
-VERSION = "2026-11-20"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+UPDATED = "5 December 2026"
+VERSION = "2026-12-05"   # bump on any wording change; the hash of each page body is recorded in legal_versions
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
@@ -298,6 +298,71 @@ def _lead_search_notice():
             "to contact a business. Every first message says how to opt out, and we stop all contact from every MBang AI workspace as soon as someone "
             f"asks. To object, email <a href='mailto:{em}'>{em}</a>.</p>")
 
+GOOGLE_POLICY_URL = "https://developers.google.com/terms/api-services-user-data-policy"
+GOOGLE_PERMISSIONS_URL = "https://myaccount.google.com/connections"
+# t943u: Google OAuth verification. The Google user data section and the pre-consent notice (api_oauth /api/oauth/google/notice) are both
+# built from google_areas(), whose permission column is read from oauth_connect.GOOGLE_SCOPES, so the disclosure can't drift from the code.
+def _gs(aid):
+    """Short names of the Google scopes an area requests (oauth_connect.GOOGLE_SCOPES), so this page always matches the code."""
+    from . import oauth_connect as oc
+    return [x.rsplit("/", 1)[-1] for x in oc.GOOGLE_SCOPES.get(aid) or []]
+
+def google_areas():
+    """(area id, feature, Google permissions, what MBang AI accesses and does, what it keeps). Wording depends on the scopes actually requested:
+    a narrower claim ("cannot read your email", "only files it created") is only made when the narrow scope is the one in use."""
+    cal, gm, sh = _gs("booking"), _gs("email_send"), _gs("sheets")
+    cal_read = ("the events on calendars you own" if "calendar.events.owned" in cal else "your calendar events")
+    gm_use = ("Sends the emails you approve from your Gmail address. It cannot read, search, label or delete your email." if gm == ["gmail.send"] else
+              "Sends the emails you approve from your Gmail address, and checks message headers (sender and subject) for unsubscribe requests and bounces "
+              "so nobody is emailed again after saying stop.")
+    sh_use = ("Creates one 'MBang AI report' spreadsheet in your Google Drive and adds rows to it when you ask for a report. It can only open files "
+              "it created, not the rest of your Drive." if sh == ["drive.file"] else
+              "Creates one 'MBang AI report' spreadsheet in your Google Drive (or uses the one you name) and adds rows to it when you ask for a report.")
+    return [
+        ("signin", "Sign in with Google", ["openid", "email", "profile"],
+         "Your Google account ID, email address, name and profile picture, used only to sign you in and to show which Google account is connected.",
+         "Your email address and name on your account, and your Google account ID so only that Google account can sign in as you."),
+        ("booking", "Google Calendar (booking calls)", cal,
+         (f"Your busy times (start and end only) so it only offers free slots, and {cal_read} when you ask what is on your calendar. "
+          "After you approve, it creates, moves or cancels the call on your calendar and Google emails the invite to your guest."),
+         "The ID, time and guest email of each call it booked for you. Calendar details shown in a chat are saved with that chat."),
+        ("email_send", "Gmail (sending email)", gm, gm_use,
+         "A record of each email you approved: recipient, subject, text, time and the message ID Gmail returns."),
+        ("sheets", "Google Sheets reports", sh, sh_use, "The ID of the report spreadsheet."),
+        ("google_ads", "Google Ads", _gs("google_ads"),
+         ("Reads your ad accounts, campaigns and results to report on them. After you approve each change it creates campaigns (paused until you "
+          "switch them on), pauses them or changes a budget, inside the caps you set."),
+         "Account and campaign IDs, the changes you approved, and the results in reports you asked for."),
+    ]
+
+def _google_section():
+    e = html.escape
+    rows = "".join(f"<tr data-google-area='{e(aid)}'><td>{e(a)}</td><td><code>{e(', '.join(sc))}</code></td><td>{e(use)}</td><td>{e(keep)}</td></tr>"
+                   for aid, a, sc, use, keep in google_areas())
+    return f"""<h2 id='google-user-data'>Google user data</h2>
+<p>You choose which Google features to connect, one at a time, in <b>Connections</b>. Before Google's permission screen opens, MBang AI tells you
+what it will access and why. It only asks for the permissions below, and only for the feature you're connecting.</p>
+<table><tr><th>Feature</th><th>Google permission</th><th>What MBang AI accesses and does</th><th>What it keeps</th></tr>{rows}</table>
+<p><b>How it's used.</b> Google user data is used only to provide the features above, which you can see and control in the app. Anything that
+sends to another person, publishes, or spends money waits for your approval first. We don't use Google user data for advertising, we don't sell it,
+we don't use it to judge creditworthiness, and we don't let anyone else use it for those things.</p>
+<p><b>AI processing.</b> When you ask MBang AI about your Google data (for example "what's on my calendar this week" or "how are my Google Ads
+doing"), the relevant details are sent to the language model provider listed below, only to write the answer you asked for. Google user data is
+never used to create, train or improve any general AI or machine-learning model, ours or anyone else's.</p>
+<p><b>Sharing.</b> Google user data is shared only with the service providers that run MBang AI for you (hosting and the language model provider
+listed below), only to provide these features, and otherwise only if the law requires it, to investigate abuse or security problems, or as part of a
+merger or sale of the business after asking for your explicit consent.</p>
+<p><b>People.</b> Our staff don't read your Google user data unless you ask us to and agree to it for a specific item (for example a support
+request), it's needed for security (such as investigating abuse or a bug), or the law requires it.</p>
+<p><b>Storage and security.</b> Google access tokens are encrypted at rest with a per-workspace key and are never shown to you or anyone else.
+Data is sent over HTTPS and stored on our hosting provider's servers in the {e(hosting_region())}.</p>
+<p><b>Deleting it.</b> Disconnect a Google feature in <b>Connections</b> and its token is deleted straight away. When you disconnect the last Google
+feature, MBang AI also revokes its access at Google. You can also remove access at any time at
+<a href='{GOOGLE_PERMISSIONS_URL}'>myaccount.google.com/connections</a>. To delete the records listed above, delete your workspace or ask us
+(see <a href='/data-deletion'>Data deletion</a>). We delete them within 30 days.</p>
+<p><b>Limited Use.</b> MBang AI's use and transfer to any other app of information received from Google APIs will adhere to the
+<a href='{GOOGLE_POLICY_URL}'>Google API Services User Data Policy</a>, including the Limited Use requirements.</p>"""
+
 @router.get("/privacy", include_in_schema=False)
 def privacy():
     from . import billing_state as BS
@@ -318,7 +383,8 @@ def privacy():
 <h2>What we don't do</h2>
 <ul><li>We don't sell personal data or use your connected-account data for advertising.</li>
 <li>We don't use data from Meta, Google or TikTok APIs for anything other than the features you use in your own workspace, and we don't transfer it to data brokers.</li>
-<li>Google user data is handled in line with the Google API Services User Data Policy, including its Limited Use requirements.</li></ul>
+<li>Google user data is handled in line with the Google API Services User Data Policy, including its Limited Use requirements (see <a href='#google-user-data'>Google user data</a> below).</li></ul>
+{_google_section()}
 <h2>Who processes data for us</h2>{_processors()}
 {_lead_search_notice()}
 <h2>International transfers</h2><p>{transfers_text()}</p>
@@ -364,7 +430,7 @@ def terms():
 <h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You are responsible for what you approve. You can switch any connection off or disconnect it at any time.</p>
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
-<h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them.</p>
+<h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them. How MBang AI handles data from a connected Google account is set out in the <a href='/privacy#google-user-data'>Privacy Policy</a>.</p>
 <h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. It includes {e(_membership_credits())}. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
 <h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
 <h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
@@ -508,6 +574,7 @@ def data_deletion_page():
 {_self_serve_steps()}
 <h2>Other ways</h2>
 <ol><li><b>Disconnect a service</b>: in the app open the service's card and choose Disconnect. Its stored token is deleted straight away.</li>
+<li><b>Remove MBang AI from your Google account</b>: go to <a href='https://myaccount.google.com/connections'>myaccount.google.com/connections</a>, choose MBang AI and remove its access. Disconnecting the last Google feature in the app does this for you too.</li>
 <li><b>Remove MBang AI from Facebook</b>: Facebook Settings → Apps and Websites → MBang AI → Remove, and tick the option to delete. Meta tells us automatically; we delete your Meta tokens and the Meta data in your workspace and give you a confirmation code you can check below.</li>
 <li><b>Ask us</b>: {_contact()} Tell us the login you use; we'll confirm and delete within 30 days.</li></ol>
 <h2>By email (if you can't sign in, or you're not the workspace owner)</h2>

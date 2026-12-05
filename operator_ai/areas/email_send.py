@@ -30,8 +30,13 @@ def _t_email(c):
         if not c.get("sendgrid_api_key"): return False, "add the SendGrid API key"
         h.req("GET", "https://api.sendgrid.com/v3/scopes", headers={"Authorization": f"Bearer {c['sendgrid_api_key']}"}); return True, "SendGrid key works"
     if p == "gmail":
-        hd = _gmail_headers(h, c); j = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/profile", headers=hd)
-        return (j.get("emailAddress", "").lower() == (c.get("from_email") or "").lower(), f"signed in as {j.get('emailAddress')}")
+        # t943u: gmail.send can't call users.getProfile (that needs a read scope). Check the token with the OpenID userinfo the connect
+        # flow already asks for (openid email); a hand-made gmail.send-only token just proves it refreshes.
+        hd = _gmail_headers(h, c)
+        try: who = (h.req("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers=hd) or {}).get("email", "")
+        except hub.ExError: who = ""
+        if not who: return True, "Gmail sending token works"
+        return (who.lower() == (c.get("from_email") or "").lower(), f"signed in as {who}")
     if p == "smtp":
         s = _smtp(c); s.quit(); return True, "SMTP login works"
     return False, "provider must be sendgrid, gmail or smtp"
@@ -272,6 +277,9 @@ def run_replies(h, p, ctx):
         for kind, why in (("bounces", "bounced"), ("unsubscribes", "unsubscribed"), ("spam_reports", "marked it as spam"), ("blocks", "blocked")):
             for r in h.req("GET", f"https://api.sendgrid.com/v3/suppression/{kind}", headers=hd, params={"start_time": since}) or []:
                 if isinstance(r, dict) and r.get("email"): found.append((r["email"].lower(), why))
+    elif prov == "gmail" and not _gmail_can_read():
+        pass   # t943u: send-only Gmail (gmail.send) can't list messages. TODO(scope narrowing): give Gmail sends the https one-click unsubscribe
+        # link platform_deliver uses; until then 'unsubscribe' replies land in the sender's own inbox and are added with run_suppress by hand
     elif prov == "gmail":
         hd = _gmail_headers(h, c)
         lst = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages", headers=hd,
@@ -303,6 +311,11 @@ def run_replies(h, p, ctx):
     if new: run_suppress(h, {"emails": list(new)}, ctx)
     settings.put("ex_email_last_check", time.time(), "exec_hub")
     return {"added": [{"email": e, "why": w} for e, w in new.items()], "checked": prov}
+
+def _gmail_can_read():
+    """True only when the one-click Gmail connection asks for a Gmail read scope. gmail.send alone can't call messages.list."""
+    from .. import oauth_connect as oc
+    return any(x.rsplit("/", 1)[-1] in ("gmail.metadata", "gmail.readonly", "gmail.modify") for x in oc.GOOGLE_SCOPES.get("email_send") or [])
 
 def replies_tick(now):
     if hub.mode("email_send") != "live" or now - float(settings.get("ex_email_last_check") or 0) < CHECK_EVERY: return 0

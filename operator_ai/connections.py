@@ -184,7 +184,8 @@ def _t_meta(c):
     return True, f"ad account readable ({acct.get('account_status_label', 'status ' + str(acct.get('account_status')))})"
 def _t_gcal(c):
     from .live import gcal
-    cal = gcal.GoogleCalendar(c).calendar_meta(); return True, f"calendar readable ({cal.get('timeZone', '?')})"
+    import datetime as _dt   # t943u: freeBusy works with calendar.freebusy; calendars.get (calendar_meta) needs a scope we never request
+    now = _dt.datetime.now(_dt.timezone.utc); gcal.GoogleCalendar(c).busy(now, now + _dt.timedelta(hours=1)); return True, "calendar availability readable"
 def _t_ghl(c):
     from .live import ghl_http   # S1: the Test button goes through the one guarded GHL chokepoint (refused before any request)
     try: code, _ = ghl_http.call("GET", f"/locations/{c['location_id']}", token=c.get("private_token") or c.get("token"), location_id=c["location_id"], where="card_test")
