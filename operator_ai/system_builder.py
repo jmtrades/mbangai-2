@@ -123,6 +123,7 @@ def route(text, tid, user):
         if A.enabled_for(user): return None
     except Exception: pass
     body = (text or "").split("\n\n[Attached ")[0]
+    if re.search(r"\bgoogle\s+(?:docs?|documents?|drive)\b|\bdrive\s+folders?\b", body, re.I): return None   # t945: the member's own Google Drive (sheets area chat)
     k = kind_of(body)
     if not k: return None
     return {"action": "tools", "say": "", "calls": [{"tool": "system_build", "request": body, "kind": k}]}, "system_build"
