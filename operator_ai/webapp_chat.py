@@ -51,7 +51,8 @@ def guess_type(name):
 def _base():
     try:
         from . import oauth_connect
-        return oauth_connect.public_base()
+        b = (oauth_connect.public_base() or "").rstrip("/")
+        return "" if re.search(r"//(?:127\.0\.0\.1|localhost)\b", b) else b   # no public URL configured: a relative link, never a localhost one
     except Exception: return ""
 
 
