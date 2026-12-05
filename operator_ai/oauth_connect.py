@@ -47,7 +47,15 @@ GOOGLE_ALTERNATIVE = {
     "sheets": "Download any table as a CSV or Excel file and open it in Google Sheets.",
     "google_ads": "Ads stay in practice mode for now; plans and reports still work.",
 }
-def google_sensitive_on(): return (env(GOOGLE_SENSITIVE_ENV) or "").strip().lower() in ("1", "true", "yes", "on")
+def google_sensitive_on():
+    """On for everyone with 1/true/yes/on. t943u: "owner" turns it on only in the platform owner's own workspace (never a member's), so the
+    Google verification demo video can be recorded on the live app without sending members to an unverified consent screen."""
+    v = (env(GOOGLE_SENSITIVE_ENV) or "").strip().lower()
+    if v in ("1", "true", "yes", "on"): return True
+    if v == "owner":
+        from . import exec_hub
+        return not exec_hub._is_member()
+    return False
 def google_rolling_out(aid):
     """True when this Google area would need a sensitive/restricted scope and the switch is off (the Connect button must not start)."""
     return AREA_PROVIDER.get(aid) == "google" and bool(GOOGLE_SCOPES.get(aid)) and not google_sensitive_on()
