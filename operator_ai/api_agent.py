@@ -1,6 +1,6 @@
 """Routes for the chat-first agent (operator_ai/agent.py). Threads are private to their author. The stream is Server-Sent Events;
 GET .../messages is the polling fallback (same events, persisted). Nothing here sends anything anywhere."""
-import asyncio, json
+import asyncio, time, json
 from . import member_context   # P9 #13: the one member-context contract
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, Response, StreamingResponse
@@ -126,6 +126,39 @@ def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
     return m
 
+TAIL_MAX_S = float(__import__("os").environ.get("OPERATOR_STREAM_TAIL_MAX_S", "1500"))   # t936u (A): longest a cross-worker stream tails a turn
+async def _tail_saved(tid, mid, request, i, _nl, _nlt, net):
+    """t936u (A): stream a turn running in ANOTHER worker process from its saved row: new step/card events, the reply text as it grows,
+    then final_text and done (with the real status and credits) once the row stops running. Closing without done (cap reached, client
+    gone) makes the page fall back to polling, never to an empty 'finished' reply."""
+    sent, t0, idle = "", time.monotonic(), 0
+    while True:
+        m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
+        if not m: return
+        meta = m.get("meta") or {}
+        evs = meta.get("events") or []
+        out = []
+        for e in evs[i:]:
+            e = _nl(e)
+            if e is not None: out.append(f"data: {net(json.dumps(e, default=str))}\n\n")
+        i = max(i, len(evs))
+        txt = _nlt(m.get("text") or "")
+        if meta.get("status") != "running":
+            out.append(f"data: {net(json.dumps({'t': 'final_text', 'text': txt}))}\n\n")
+            done = {"t": "done", "status": meta.get("status") or "done"}
+            for k in ("ms", "first_ms", "sources", "credits"):
+                if meta.get(k) is not None: done[k] = meta.get(k)
+            out.append(f"data: {json.dumps(done, default=str)}\n\n")
+            yield "".join(out); return
+        if txt.startswith(sent) and len(txt) > len(sent):
+            out.append(f"data: {net(json.dumps({'t': 'delta', 'text': txt[len(sent):]}))}\n\n"); sent = txt
+        if out: yield "".join(out); idle = 0
+        else:
+            idle += 1
+            if idle % 30 == 0: yield ": ping\n\n"
+        if time.monotonic() - t0 > TAIL_MAX_S or await request.is_disconnected(): return
+        await asyncio.sleep(0.5)
+
 @router.get("/api/mbang/agent/threads/{tid}/messages/{mid}/stream")
 async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u=Depends(R("mbang"))):
     await asyncio.to_thread(_t, tid, u)   # DB read off the event loop
@@ -146,8 +179,16 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
         try:
             while True:
                 lv = agent.live(mid)
+                if lv is not None and lv0 is None: lv0 = lv; lv._waiters.add(w)   # t936u (A): the turn joined the bus after this stream opened
                 if lv is None:   # finished before this server started (or restarted): replay the saved events once
                     m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
+                    if m and (m.get("meta") or {}).get("status") == "running":
+                        # t936u (A): the live server runs two worker processes and the live bus is per process, so about half the streams
+                        # opened right after a send landed on the worker NOT running the turn: it saw "no live turn", replayed the empty
+                        # saved row and said done, and the reply only showed after a reload. A row still marked running is now tailed from
+                        # the saved copy (the turn saves its text and steps every ~1.5s) until it finishes; done goes out only at the real end.
+                        async for chunk in _tail_saved(tid, mid, request, i, _nl, _nlt, net): yield chunk
+                        return
                     if m:
                         for e in (m["meta"].get("events") or [])[i:]:
                             e = _nl(e)

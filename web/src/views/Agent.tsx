@@ -103,7 +103,11 @@ function useThread(id: number | null, onTurnDone: () => void) {
     es.onmessage = (x) => {
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
       got++; patch(mid, (m) => apply(m, e));
-      if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged(); }   // P1-7: a charge refetches the shared balance
+      if (e.t === "done") {
+        ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
+        // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
+        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
+      }
     };
     es.onerror = () => { if (ended) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
     window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);

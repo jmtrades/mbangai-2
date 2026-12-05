@@ -868,11 +868,12 @@ def page_label(m, p):
     if p == "apply" and c.get("booking"): return "Booking page"
     return "Landing page" if p == "watch" and c.get("landing") and not c.get("video") else LABEL.get(p) or {"registered": "You're registered", "room": "Webinar room", "replay": "Replay", "register": "Registration"}.get(p, p.replace("-", " ").title())   # webrun pages
 
-def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask=""):
+def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None, ask="", facts=None):
     kind = kind if kind in PAGES else "webinar"
     try:
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
+    if facts: prof = {**prof, **{k: v for k, v in facts.items() if v}}   # t936u (B): details the member spelled out in the ask win over the saved profile
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
