@@ -170,6 +170,15 @@ def probe(request: Request, u=Depends(R("ads"))):
     from . import connector_states as _cs
     return {"probed": _cs.probe_all(request), "integrations": [{"id": r["id"], "launch_state": r.get("launch_state")} for r in connections.inventory()]}
 
+@router.get("/api/oauth/creds-check")
+def creds_check(request: Request, u=Depends(R("ads"))):
+    """Owner only (t939u): per provider, whether the provider accepts our app credentials (a deliberately invalid code at the token
+    endpoint: invalid_grant = accepted, invalid_client = wrong), the authorize-page verdict and whether members can Connect. No values."""
+    _owner(u)
+    if hub._is_member(): raise HTTPException(403, "Not available in this workspace")   # platform owner only
+    from . import connector_states as _cs
+    return {"checked": _cs.creds_check_all(request)}
+
 @router.post("/api/oauth/notices/read")
 def notices_read(u=Depends(R("ads"))):
     _owner(u); connections.mark_notices_read(u["username"]); return {"ok": True}

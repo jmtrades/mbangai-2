@@ -15,11 +15,13 @@ def _t(c):
 
 connections.CONN.setdefault("stripe_pay", dict(
     label="Stripe (payment links + invoices)", rows=[], login="Stripe account owner or admin",
-    how="In Stripe, open Developers > API keys > Create restricted key. Start with a test-mode key (it starts with rk_test_). "
-        "Read access on Balance and Charges is enough to list payments. To let me create payment links or invoices (always after your approval), "
-        "also allow write on Products, Prices, Payment Links, Customers, Invoices and Refunds. Paste the key below; it is stored encrypted and never shown again.",
+    how="In Stripe, open Developers > API keys > Create restricted key and name it MBang AI. Start with a test-mode key (it starts with rk_test_). "
+        "Set these permissions so I can set things up and act for you: Write on Products, Prices, Payment Links, Customers, Invoices "
+        "(Invoice Items are included) and Refunds; Read on Balance, Charges and PaymentIntents. Leave everything else as None. "
+        "Every payment link, invoice and refund is shown to you first and only goes ahead after you approve it. "
+        "Paste the key below; it is stored encrypted and never shown again.",
     fields=[F("secret_key", "Restricted key (rk_test_... or rk_live_...)"), F("default_currency", "Default currency (gbp, usd, eur)", False, False),
-            F("account_id", "Connected account id (acct_..., filled in by Connect with Stripe)", False, False)], test=_t))
+            F("account_id", "Account id (acct_..., optional)", False, False)], test=_t))
 
 def _hd(c, h, idem=None):
     if h.mode != "live": return {}

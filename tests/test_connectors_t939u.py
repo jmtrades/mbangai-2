@@ -1,7 +1,7 @@
 """t939u (Junior: connectors must work end to end): a member never sees a Connect button whose start would fail.
  - member_features-hidden connectors (HighLevel, Calendly, TikTok content) show Coming soon with a reason, not a dead Connect;
- - providers whose app credentials the provider rejected on the live check (Salesforce, ClickFunnels, Typeform) are Coming soon until
-   a real sign-in records ok;
+ - app credentials are checked live on the server (creds_check: invalid code at the token endpoint); only invalid_client-type
+   answers make a card Coming soon, invalid_grant-type answers leave Connect open (no static block from a stale local copy);
  - the CRM is named HighLevel in member copy (app/CRM brand names are allowed; only AI model/provider names are not).
 CONTROLLED: no network."""
 import pytest
@@ -15,10 +15,38 @@ def clean_states(monkeypatch):
 
 
 @pytest.mark.parametrize("p", ["salesforce", "clickfunnels", "typeform"])
-def test_rejected_creds_block_until_ok(clean_states, monkeypatch, p):
-    assert CS.start_blocked(p)
-    monkeypatch.setattr(CS, "_row", lambda q: {"state": "ok"} if q == p else None)
-    assert not CS.start_blocked(p)
+def test_no_static_creds_block(clean_states, p):
+    assert not CS.start_blocked(p) and p not in CS.KNOWN
+
+
+class _R:
+    def __init__(self, st, body): self.status_code, self.text = st, body
+
+
+@pytest.mark.parametrize("p,st,body,want", [
+    ("salesforce", 400, '{"error":"invalid_grant","error_description":"authentication failure"}', "ok"),
+    ("salesforce", 400, '{"error":"invalid_client_id","error_description":"client identifier invalid"}', "rejected"),
+    ("clickfunnels", 401, '{"error":"invalid_client"}', "rejected"),
+    ("close", 400, '{"error":"invalid_grant"}', "ok"),
+    ("typeform", 401, '{"code":"ErrTokenInvalid","description":"access denied"}', "ok"),
+    ("typeform", 400, '{"code":"INVALID_AUTHORIZATION"}', "rejected"),
+    ("pipedrive", 500, "oops", "unknown"),
+])
+def test_creds_check_classifies_and_records(monkeypatch, p, st, body, want):
+    from operator_ai import oauth_connect as oc
+    rows = {}
+    monkeypatch.setattr(CS, "_row", lambda q: rows.get(q))
+    monkeypatch.setattr(CS, "_put", lambda q, s, r: rows.__setitem__(q, {"state": s, "reason": r}))
+    monkeypatch.setattr(oc, "missing", lambda q: [])
+    monkeypatch.setattr(oc, "creds", lambda q: ("CID-SECRETLESS-123", "SEC-VALUE-456"))
+    sent = {}
+    def post(u, d, as_json, basic): sent.update(d); return _R(st, body.replace("access denied", "access denied SEC-VALUE-456"))
+    out = CS.creds_check(p, post=post)
+    assert out["creds"] == want and "SEC-VALUE-456" not in str(out) and sent["code"].startswith("mbang-creds-check")
+    assert CS.start_blocked(p) == (want == "rejected")
+    if want == "rejected":   # a later accepted check clears the credential-check rejection
+        CS.creds_check(p, post=lambda *a: _R(400, '{"error":"invalid_grant"}'))
+        assert not CS.start_blocked(p)
 
 
 def test_whop_note_is_gone_and_whop_not_blocked(clean_states):

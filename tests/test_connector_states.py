@@ -29,10 +29,7 @@ def test_states_vocabulary_and_missing_env_flips_without_code_change(envs):
     _setp("netlify")
     assert CS.launch_state(cid, {})["state"] == "ready_to_connect"
 
-@pytest.mark.parametrize("p,state,needle", [("salesforce", "provider_rejected", "re-copy the Consumer Key"),
-                                            ("clickfunnels", "provider_rejected", "/oauth/clickfunnels/callback"),
-                                            ("typeform", "provider_rejected", "/oauth/typeform/callback"),
-                                            ("square", "provider_rejected", "/oauth/square/callback"),
+@pytest.mark.parametrize("p,state,needle", [("square", "provider_rejected", "/oauth/square/callback"),
                                             ("stripe", "redirect_not_registered", "/api/oauth/callback/stripe"),
                                             ("close", "redirect_not_registered", "/oauth/close/callback")])
 def test_ramsey_owed_items_show_specific_state_until_first_success(envs, p, state, needle):

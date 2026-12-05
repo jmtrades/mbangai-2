@@ -8,6 +8,7 @@ Platform-level problems (a provider that rejects our app, a redirect URI not yet
 successful sign-in through that provider clears them (record_ok), or a live rejection replaces them (record_rejected).
 Adding a missing env name flips setup_required -> ready_to_connect with no code change. Names only: never a value.
 """
+import re
 import time
 from . import db
 
@@ -19,12 +20,8 @@ STATES = ("connected", "ready_to_connect", "setup_required", "provider_rejected"
 KNOWN = {
     # t939u (5 Dec live check): Whop's token endpoint now accepts our client (a test code gets invalid_grant, not invalid_client), so the
     # old oauth:token_exchange note is gone; it stays unproven until a real member sign-in records ok.
-    "salesforce": ("provider_rejected", "Salesforce answers invalid_client_id on both the sign-in page and the token endpoint: re-copy the "
-                                        "Consumer Key and Consumer Secret from the Connected App (callback https://mbangai.com/oauth/salesforce/callback)."),
-    "clickfunnels": ("provider_rejected", "ClickFunnels' token endpoint answers invalid_client: re-copy the client ID and secret from the "
-                                          "ClickFunnels developer app (redirect https://mbangai.com/oauth/clickfunnels/callback)."),
-    "typeform": ("provider_rejected", "Typeform's sign-in page answers 404 for our client ID and the token endpoint answers 401: re-create or "
-                                      "re-copy the Typeform app's client ID and secret (redirect https://mbangai.com/oauth/typeform/callback)."),
+    # t939u correction: Salesforce, ClickFunnels and Typeform have no static note any more. Their state comes from the live credential
+    # check (creds_check) run on the server with the values actually on Render; the 5 Dec morning notes used a stale local copy.
     "square": ("provider_rejected", "Square sandbox only signs in after the seller test account is launched from the Developer Console, so "
                                     "members can't connect in sandbox. Register https://mbangai.com/oauth/square/callback in the Square production "
                                     "app and set OPERATOR_SQUARE_MODE=live (production keys are already saved)."),
@@ -215,16 +212,83 @@ def provider_state(p):
 # platform, so Stripe's page said "Connect with ramsey elkhatib". Members see Coming soon until MBang's own Connect app is registered
 # and the owner confirms it (OPERATOR_PROVIDERS_READY=stripe). Pasting a restricted key on the card still works.
 REVIEW_GATED = ("google", "tiktok", "stripe")
-# t939u: providers whose app credentials the provider itself rejected on the 5 Dec live check. A member's Connect stays Coming soon
-# (never a button that ends on a provider error page) until a real sign-in records ok for it (record_ok clears this).
-CREDS_REJECTED = ("salesforce", "clickfunnels", "typeform")
+# t939u correction: the app credentials of these providers are checked live on the server (creds_check: a deliberately invalid code
+# at the token endpoint). invalid_client = our credentials are wrong -> Coming soon; invalid_grant / bad code = they are accepted.
+CREDS_CHECK = ("salesforce", "clickfunnels", "typeform", "close", "square", "pipedrive", "whop", "calendly", "keap", "kit")
+CREDS_REASON_PREFIX = "Credential check: "
+_CREDS_BAD = ("invalid_client", "unauthorized_client", "client identifier invalid", "client authentication failed", "invalid client",
+              "invalid_authorization", "bad_client", "client_id is invalid", "unknown client")
+_CREDS_OK = ("invalid_grant", "invalid_code", "bad_verification_code", "authorization code", "code is invalid", "invalid code",
+             "code_verifier", "expired", "errtokeninvalid", "code not found", "code doesn't exist", "code does not exist")
+
+def _creds_verdict(p, status, body):
+    """('ok'|'rejected'|'unknown', label). Only the provider's error code / a short fixed label is kept, never a value we sent."""
+    import json as _j
+    try: j = _j.loads(body or "{}")
+    except Exception: j = {}
+    j = j if isinstance(j, dict) else {}
+    err = j.get("error")
+    code = err if isinstance(err, str) else (err.get("code") if isinstance(err, dict) else "") or j.get("code") or ""
+    text = " ".join(str(x) for x in (code, j.get("error_description") or "", j.get("message") or "", (body or "")[:400])).lower()
+    label = re.sub(r"[^A-Za-z0-9_ .-]", "", str(code))[:40] or f"HTTP {status}"
+    if p == "typeform" and status == 401: return "ok", label + " (401 = client accepted, code refused)"   # fake secret -> 400 INVALID_AUTHORIZATION
+    if any(k in text for k in _CREDS_BAD): return "rejected", label
+    if any(k in text for k in _CREDS_OK): return "ok", label
+    return "unknown", label
+
+def creds_check(p, *, post=None, record=True):
+    """POST a deliberately invalid authorization code with the live client id/secret to p's token endpoint. Returns
+    {'creds': ok|rejected|unknown|missing, 'error': label}. Records provider_rejected on 'rejected', clears an earlier credential-check
+    rejection on 'ok'. Never returns, logs or stores a credential value."""
+    from . import oauth_connect as oc
+    if p not in oc.PROV: return {"creds": "unknown", "error": "not a provider"}
+    if oc.missing(p): return {"creds": "missing", "error": "missing env: " + ", ".join(oc.missing(p))}
+    cid, sec = oc.creds(p)
+    try: url = oc._url(p, "token")
+    except Exception: return {"creds": "unknown", "error": "no token url"}
+    ru = oc.redirect_uri(p, None)
+    data = {"grant_type": "authorization_code", "code": "mbang-creds-check-invalid-code", "redirect_uri": ru, "client_id": cid, "client_secret": sec}
+    if (oc.PROV[p].get("pkce")): data["code_verifier"] = "v" * 64
+    if post is None:
+        import requests
+        def post(u, d, as_json, basic):
+            hd = {"Accept": "application/json", "User-Agent": PROBE_UA}
+            if basic: return requests.post(u, data={k: v for k, v in d.items() if k not in ("client_id", "client_secret")}, auth=(cid, sec), headers=hd, timeout=15)
+            return requests.post(u, json=d, headers=hd, timeout=15) if as_json else requests.post(u, data=d, headers=hd, timeout=15)
+    try:
+        r = post(url, data, p == "square", p in ("pipedrive",))
+        st = int(getattr(r, "status_code", 0) or 0); body = getattr(r, "text", "") or ""
+    except Exception as e:
+        return {"creds": "unknown", "error": type(e).__name__}
+    if 200 <= st < 300: verdict, label = "unknown", "unexpected 2xx"
+    else: verdict, label = _creds_verdict(p, st, body)
+    for v in (sec, cid):   # belt and braces: a provider that echoes what we sent never gets it into a label
+        if v and v in label: label = "redacted"
+    if record:
+        old = _row(p)
+        if verdict == "rejected": _put(p, "provider_rejected", CREDS_REASON_PREFIX + f"{oc.PROV[p]['label']} rejects our app credentials ({label}).")
+        elif verdict == "ok" and old and old.get("state") in _SOON and str(old.get("reason") or "").startswith(CREDS_REASON_PREFIX): _put(p, "probe_ok", "")
+    return {"creds": verdict, "error": label}
+
+def creds_check_all(request=None):
+    """Owner diagnostic + startup check: {provider: {creds, error, authorize}} for CREDS_CHECK. Error types only, never values."""
+    from . import oauth_connect as oc
+    out = {}
+    for p in CREDS_CHECK:
+        if p not in oc.PROV: continue
+        res = creds_check(p)
+        r = _row(p) or {}
+        res["state"] = r.get("state") or "none"
+        res["authorize"] = "rejected: " + str(r.get("reason") or "")[:120] if r.get("state") in _SOON and str(r.get("reason") or "").startswith(PROBE_REASON_PREFIX) else "clean or inconclusive"
+        res["member_connect"] = "blocked" if start_blocked(p) else "open"
+        out[p] = res
+    return out
 
 def start_blocked(p):
     """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still
     review-gated (Google until O-2, TikTok Ads). Static KNOWN notes only change what the row shows."""
     r = _row(p)
     if r and r.get("state") in _SOON: return True
-    if p in CREDS_REJECTED and not (r and r.get("state") == "ok"): return True
     return p in REVIEW_GATED and p not in _confirmed()
 def _confirmed():
     """Providers the owner has confirmed ready (O-2 done): OPERATOR_PROVIDERS_READY=google,tiktok. Names only."""

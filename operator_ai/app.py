@@ -2126,6 +2126,8 @@ async def _threads():
             from . import connector_states as _cs
             bad = {k: v for k, v in (_cs.probe_all() or {}).items() if v}
             if bad: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe: %s", {k: v[0] for k, v in bad.items()})
+            cc = _cs.creds_check_all()   # t939u: live credential check with the values on the server (error types only, never values)
+            __import__("logging").getLogger("operator_ai.connectors").warning("connector creds check: %s", {k: f"{v['creds']}({v['error']})/{v['member_connect']}" for k, v in cc.items()})
         except Exception as e: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe failed: %s", e)
     if __import__("os").environ.get("RENDER") and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
         __import__("threading").Thread(target=_connector_probe, name="connector-probe", daemon=True).start()
