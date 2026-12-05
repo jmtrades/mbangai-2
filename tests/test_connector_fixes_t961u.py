@@ -177,3 +177,38 @@ def test_whop_create_product_args_are_stored_and_sent_unchanged(net):
     sent = [c for c in net.calls if c["method"] == "POST"][0]
     assert sent["json"]["title"] == title and sent["json"]["description"] == "ZZ-MBANG-TEST product" and sent["json"]["company_id"] == BIZ1
     assert d["status"] == "done"
+
+
+def _stream_events(body): return [json.loads(l[6:]) for l in body.splitlines() if l.startswith("data: ")]
+
+
+from tests.test_buyer_isolation import env, signup  # noqa: F401,E402
+from tests.test_live_fixes_2 import member  # noqa: F401,E402
+
+
+def test_stream_replay_keeps_member_names(member):
+    import time
+    from operator_ai import db
+    c, tn = member; A = "/api/assistant/agent"
+    j = c.post(f"{A}/threads", json={"text": 'list my Whop products called "AI Mbang" and create ZZ-MBANG-TEST product'}).json()
+    tid, mid = j["id"], j["message_id"]
+    for _ in range(300):
+        m = c.get(f"{A}/threads/{tid}/messages/{mid}").json()
+        if m["meta"].get("status") != "running": break
+        time.sleep(0.1)
+    events = [{"t": "card", "kind": "ex_table", "area": "whop", "title": "Products", "cols": [["title", "Product"]], "rows": [{"title": "AI Mbang"}]},
+              {"t": "card", "kind": "ex_action", "action": {"id": "ex_1", "payload": {"title": "ZZ-MBANG-TEST product (delete me)"}, "summary": {"text": 'Create the Whop product "ZZ-MBANG-TEST product (delete me)"'}}}]
+    text = "You have AI Mbang. I'll create ZZ-MBANG-TEST product once you approve. Mbang's course is a different thing."
+    with tenancy.use(tn):
+        row = db.q("SELECT meta FROM messages WHERE id=?", (mid,), one=True); meta = json.loads(row["meta"] or "{}")
+        meta.update(events=events, status="done")
+        db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (text, json.dumps(meta), mid))
+    from operator_ai import agent
+    with agent._BL:   # replay from the saved row, as a stream served by the other worker does
+        for k in [k for k in agent._BUS if k[1] == mid]: agent._BUS.pop(k)
+    body = c.get(f"{A}/threads/{tid}/messages/{mid}/stream").text
+    assert body.count("AI Mbang") >= 2 and body.count("ZZ-MBANG-TEST") >= 3, body
+    fin = [e for e in _stream_events(body) if e["t"] == "final_text"][-1]["text"]
+    assert "AI Mbang" in fin and "ZZ-MBANG-TEST product" in fin and "Mbang's course" not in fin
+    thread_json = c.get(f"{A}/threads/{tid}").text
+    assert "AI Mbang" in thread_json and "ZZ-MBANG-TEST" in thread_json
