@@ -272,7 +272,34 @@ def parse_request(text):
     elif re.search(r"\bfacebook only\b|\bonly (?:on )?facebook\b", t, re.I): out["placements"] = ["facebook"]
     m = re.search(r"https?://[^\s)>\]]+", t)
     if m: out["link"] = m.group(0).rstrip(".,")
+    st = start_date(t)
+    if st: out["start"] = st
     return out
+
+_DOW = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+_MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+def start_date(t, today=None):
+    """t945: 'start on Monday' / 'starting 12 Dec' / 'from tomorrow' / 'schedule it for 2026-12-14' -> ISO date (future only, <= 60 days)."""
+    today = today or dt.date.today(); t = (t or "").lower(); d = None
+    if not re.search(r"\b(?:start|starting|from|schedule|scheduled|begin|go live|live)\b", t): return None
+    m = re.search(r"\b(20\d\d)-(\d\d)-(\d\d)\b", t)
+    if m:
+        try: d = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError: d = None
+    if not d and re.search(r"\btomorrow\b", t): d = today + dt.timedelta(days=1)
+    if not d:
+        m = re.search(r"\b(?:on|from|for|starting|start)\s+(?:next\s+)?(" + "|".join(_DOW) + r")\b", t)
+        if m: d = today + dt.timedelta(days=(_DOW.index(m.group(1)) - today.weekday() - 1) % 7 + 1)
+    if not d:
+        m = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MON) + r")[a-z]*\b|\b(" + "|".join(_MON) + r")[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b", t)
+        if m:
+            day = int(m.group(1) or m.group(4)); mon = _MON.index((m.group(2) or m.group(3))[:3]) + 1
+            try:
+                d = dt.date(today.year, mon, day)
+                if d < today: d = dt.date(today.year + 1, mon, day)
+            except ValueError: d = None
+    if not d or d <= today or (d - today).days > 60: return None
+    return d.isoformat()
 
 def _currency(m):
     if m == "practice": return "GBP"
@@ -301,6 +328,7 @@ def build_spec(user, text, creatives, profile=None):
             "advantage_audience": True, "page_id": page, "pixel_id": pixel,
             "objective": "OUTCOME_LEADS" if lead else "OUTCOME_TRAFFIC", "optimization_goal": "OFFSITE_CONVERSIONS" if lead else "LANDING_PAGE_VIEWS",
             "event": "LEAD" if lead else None, "result_label": "leads" if lead else "landing page views",
+            "start_date": r.get("start"),
             "name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')}", "structure": "ABO Thunder Dome: one ad per ad set, budget on each ad set, CBO off",
             "strategy": "generic", "buying": "ABO",   # generic lead launcher: NOT a named-strategy proof (no exclusions, no stage/frequency policy); see spec_from_manifest
             "creatives": [{"kind": c.get("kind", "image"), "path": c["path"], "thumb": c.get("thumb"), "headline": (c.get("headline") or biz)[:40],
@@ -323,11 +351,11 @@ def problems(spec):
     return out
 
 def summary(spec):
-    cur = spec["currency"]; start = dt.date.today(); end = start + dt.timedelta(days=spec["days"])
+    cur = spec["currency"]; start = dt.date.fromisoformat(spec["start_date"]) if spec.get("start_date") else dt.date.today(); end = start + dt.timedelta(days=spec["days"])
     return {"daily": spec["daily_total"], "daily_txt": money(spec["daily_total"], cur) + "/day", "days": spec["days"], "end_date": end.isoformat(),
             "end_txt": end.strftime("%a %d %b %Y"), "max_total": round(spec["daily_total"] * spec["days"], 2),
             "max_total_txt": money(round(spec["daily_total"] * spec["days"], 2), cur), "adsets": len(spec["creatives"]), "per_adset_txt": money(spec["per_adset"], cur) + "/day",
-            "mode": spec["mode"], "currency": cur}
+            "mode": spec["mode"], "currency": cur, **({"start_txt": start.strftime("%a %d %b %Y")} if spec.get("start_date") else {})}
 
 def spec_from_manifest(manifest, account_state, member, stage_key=None, user=None):
     """Launch spec built from a named-strategy manifest (ad_strategies). validate() must be OK, else ad_strategies.Blocked is raised:
@@ -390,7 +418,11 @@ def _risk(kind, spec, summ):
                 "before": {i["adset_id"]: i.get("old") for i in items}, "after": {i["adset_id"]: i.get("new") for i in items}, "text": summ.get("change_txt", "")}
     if kind == "pause":
         return {"risk": "reduce", "before": {"status": "ACTIVE"}, "after": {"status": "PAUSED", "adsets": spec.get("adset_ids")}, "text": summ.get("change_txt", "")}
-    return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}   # resume and anything new: amount unknown -> the guard refuses
+    if kind == "resume" and spec.get("daily") is not None:   # t945: turning ad sets back on commits their known daily budgets again
+        d = round(float(spec.get("daily") or 0), 2)
+        return {"risk": "spend", "amount_after": d, "delta": d, "pct": None, "before": {"status": "PAUSED"}, "after": {"status": "ACTIVE", "daily": d},
+                "text": summ.get("change_txt", "")}
+    return {"risk": "spend", "amount_after": None, "delta": None, "pct": None}   # anything new: amount unknown -> the guard refuses
 
 def _fp(r):
     return SG.fingerprint("meta", r["kind"], json.loads(r["spec"] or "{}"), r["account"], r["mode"])
@@ -419,13 +451,13 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
         return public(aid)
     db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
          (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]"))
-    title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"Raise Meta ad budget: {summ.get('change_txt', '')}",
+    title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"{'Lower' if summ.get('direction') == 'down' else 'Raise'} Meta ad budget: {summ.get('change_txt', '')}",
              "resume": "Resume paused Meta ads",
              "pause": f"Pause Meta ad sets: {summ.get('change_txt', '')}",
              "delete_test_objects": f"Delete Meta test objects: {summ.get('change_txt', '')}"}.get(kind, kind)
     body = "\n".join(f"{k}: {v}" for k, v in [("Mode", "PRACTICE (simulated, no money)" if m == "practice" else "LIVE Meta ad account"),
                                                 ("Daily budget", summ.get("daily_txt")), ("Most it can spend", summ.get("max_total_txt")),
-                                                ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
+                                                ("Starts", summ.get("start_txt")), ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
     try:
         qid = db.enqueue(None, "meta_ads", f"meta-{kind}", "meta", acct or "", title, body, {"meta_action": aid, "prospect_facing": False}, demo=(m == "practice"))
         db.x("UPDATE meta_actions SET qid=? WHERE id=?", (qid, aid)); SG.link_queue("meta", aid, qid)
@@ -611,6 +643,9 @@ def execute_launch(aid, spec, m):
         camp = g.create("campaigns", cd, idem=f"{aid}-c")
         made.append(("campaign", camp["id"]))
         start = dt.datetime.now(dt.timezone.utc).replace(microsecond=0) + dt.timedelta(minutes=5)
+        if spec.get("start_date"):   # t945: a scheduled launch: ad sets are created now, delivery starts on that day (09:00 UTC)
+            sd = dt.datetime.combine(dt.date.fromisoformat(spec["start_date"]), dt.time(9, 0), tzinfo=dt.timezone.utc)
+            if sd > start: start = sd
         end = start + dt.timedelta(days=int(spec["days"]))
         objs = []
         for i, (c, a) in enumerate(zip(spec["creatives"], assets_)):
@@ -744,6 +779,49 @@ def request_pause(rows, user, reason, m, thread_id=None):
     spec = {"mode": m, "adset_ids": [r["adset_id"] for r in rows], "reason": reason}
     summ = {"change_txt": names, "mode": m, "count": len(rows)}
     return propose("pause", spec, summ, user if isinstance(user, dict) else {"username": str(user)}, thread_id)
+
+def rows_named(text, rows):
+    """t945: the ad sets a request names ("pause Test 2", "the 'Glow' ad set", "everything"). [] when it names none of them."""
+    t = (text or "").lower()
+    if re.search(r"\b(?:everything|all(?: (?:my|the|of them))?(?: ad sets?| ads| campaigns?)?)\b", t): return list(rows)
+    tw = set(re.findall(r"[a-z0-9']+", t)); out = []
+    STOP = {"test", "launch", "with", "your", "this", "that", "from", "the", "and", "for", "a", "ad", "set", "ai"}
+    toks = {id(r): {w for w in re.findall(r"[a-z0-9']+", str(r.get("name") or "").lower()) if w not in STOP and (len(w) >= 4 or w.isdigit())} for r in rows}
+    common = set.intersection(*toks.values()) if toks else set()
+    for r in rows:
+        nm = str(r.get("name") or "").lower(); m = re.search(r"test (\d+)", nm)
+        if m and re.search(rf"\btest\s*{m.group(1)}\b|\bad set\s*{m.group(1)}\b", t): out.append(r); continue
+        own = toks[id(r)] - common   # what tells this ad set apart from the others ("1" in "Headline 1")
+        hit = own & tw
+        if hit and (any(not w.isdigit() for w in hit) or not common or common & tw): out.append(r)   # a bare number needs the shared name too
+        elif not own and toks[id(r)] and toks[id(r)] <= tw and len(rows) == 1: out.append(r)
+    return out
+
+def request_budget(rows, daily, user, m, thread_id=None, each=False):
+    """t945: set the daily budget of named ad sets. Every budget change (up or down) is an approval card checked by spend_guard; a
+    rise over the 20%-a-day rule is still proposed exactly as asked and the guard's caps decide (it refuses rather than trims)."""
+    rows = [r for r in rows if r.get("daily_budget")]
+    if not rows: return None
+    per = round(float(daily) if each or len(rows) == 1 else float(daily) / len(rows), 2)
+    items = []
+    for r in rows:
+        cm = minor(r["daily_budget"], r["currency"]); nm = minor(per, r["currency"])
+        if nm != cm: items.append({**_pick(r), "old": r["daily_budget"], "new": major(nm, r["currency"]), "old_minor": cm, "new_minor": nm})
+    if not items: return {"status": "same"}
+    cur = rows[0]["currency"]; now_total = sum(float(r["daily_budget"] or 0) for r in rows)
+    after = round(now_total + sum(i["new"] - i["old"] for i in items), 2)
+    up = any(i["new"] > i["old"] for i in items)
+    plan = {"mode": m, "items": items, "go": items, "total_now": round(now_total, 2), "total_after": after, "currency": cur}
+    summ = {**scale_summary(plan), "direction": "up" if up else "down"}
+    return {"status": "approval", "up": up, "action": propose("scale", {"mode": m, "items": items}, summ, user, thread_id)}
+
+def request_resume(rows, user, m, thread_id=None):
+    """t945: turn paused ad sets back on. Restarts spend, so it is an approval card with the daily budgets it commits again."""
+    rows = [r for r in rows if r.get("status") != "ACTIVE"]
+    if not rows: return None
+    d = round(sum(float(r.get("daily_budget") or 0) for r in rows), 2); cur = rows[0].get("currency") or "GBP"
+    summ = {"change_txt": "; ".join(str(r.get("name") or r["adset_id"]) for r in rows), "daily_txt": money(d, cur) + "/day", "mode": m, "count": len(rows), "currency": cur}
+    return propose("resume", {"mode": m, "adset_ids": [r["adset_id"] for r in rows], "daily": d, "currency": cur}, summ, user if isinstance(user, dict) else {"username": str(user)}, thread_id)
 
 def execute_pause(aid, spec, m):
     done = pause(spec["adset_ids"], "approved", spec.get("reason") or "owner approved", m)

@@ -50,7 +50,7 @@ def _norm(t):
 
 # MBang tools that by their nature pause, resume or move money: refused from the member computer whatever the wording
 AD_TOOL_CLASS = {"meta_pause": "pause", "gads_pause": "pause", "tt_pause": "pause",
-                 "meta_scale": "spend", "meta_cap": "spend", "meta_schedule": "spend"}
+                 "meta_scale": "spend", "meta_cap": "spend", "meta_schedule": "spend", "meta_budget": "spend", "meta_resume": "resume"}
 def call_blocked_class(call):
     """A planned MBang tool call (dict) -> 'pause' | 'resume' | 'spend' | None."""
     c = call if isinstance(call, dict) else {}

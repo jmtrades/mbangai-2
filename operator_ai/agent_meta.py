@@ -24,6 +24,9 @@ SCHED = re.compile(r"\b(?:every (?:day|morning)|daily|each day)\b[^.?!\n]{0,40}\
                    r"\b(?:check|optimi[sz]e|watch|manage|review)\b[^.?!\n]{0,25}\bads?\b[^.?!\n]{0,25}\b(?:every (?:day|morning)|daily|each day)\b|"
                    r"\b(?:schedule|set up|turn on)\b[^.?!\n]{0,10}\b(?:a |the )?daily (?:meta )?(?:ads? )?(?:check|optimi[sz]ation)\b", re.I)
 CONNECT = re.compile(r"\bconnect\b[^.?!\n]{0,20}\b(?:meta|facebook|fb|instagram|ad account)\b|\b(?:meta|facebook) (?:ads )?(?:connection|login|setup|settings|account)\b(?![^.?!\n]{0,20}\b(?:doing|performing)\b)", re.I)
+BUDGET = re.compile(r"\b(?:set|change|lower|reduce|cut|drop|decrease|raise|increase|up|bump|move|put)\b[^.?!\n]{0,40}\bbudgets?\b[^.?!\n]{0,40}\bto\s*[£$€]?\s?\d|"
+                    r"\bbudgets?\b[^.?!\n]{0,30}\bto\s*[£$€]\s?\d", re.I)
+RESUME = re.compile(r"\bturn\b[^.?!\n]{1,30}\bback on\b|\b(?:resume|unpause|un-pause|restart|turn (?:back )?on|switch (?:back )?on|reactivate|re-?enable)\b[^.?!\n]{0,30}\b(?:ads?|ad sets?|campaigns?|test \d+|it|them)\b", re.I)
 CAP = re.compile(r"\b(?:auto[- ]?(?:optimi[sz]\w*|pilot)|standing|spend|budget) cap\b|\bauto[- ]?optimi[sz]\w*\b[^.?!\n]{0,30}\b(?:under|below|up to|off|on)\b", re.I)
 
 _QUOTED_COPY = re.compile(r"'[^'\n]{3,}'|\u2018[^\u2019\n]{3,}\u2019|\u201c[^\u201d\n]{3,}\u201d|\"[^\"\n]{3,}\"")
@@ -41,6 +44,8 @@ def fast(text, tid, user):
     if MAKE_RUN.search(t) and not NOT_ASK.search(t): return go("meta_make_run")
     from . import ads_thread as _AT   # audit 596 item 8: "set up a £5/day Meta ads test for X" makes the creative in this chat, then the launch card
     if _AT.is_setup(t) and not NOT_ASK.search(t): return go("meta_launch" if _thread_jobs(tid) else "meta_make_run")
+    if BUDGET.search(t) and not NOT_ASK.search(t) and not OTHER_CHANNEL.search(t): return go("meta_budget")   # t945
+    if RESUME.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:ads?|ad sets?|campaigns?|test \d+|meta|facebook|instagram)\b", t, re.I): return go("meta_resume")
     _tq = _QUOTED_COPY.sub(" ", t)   # t919u: "Rate this hook: 'Stop wasting money on ads'" is a review of quoted copy, not "pause my ads"
     if PAUSE.search(_tq) and not NOT_ASK.search(t) and not _REVIEW_VERB.search(_tq): return go("meta_pause")
     if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
@@ -168,6 +173,7 @@ def _propose_launch(turn, sid, user, text, crs):
     turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
     turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
+             + (f"starting {summ['start_txt']}, " if summ.get("start_txt") else "") +
              f"ending {summ['end_txt']}, so the most it can ever spend is {summ['max_total_txt']}. {who} and I'll upload the creatives, build the campaign paused, "
              f"check it, then switch it on. Nothing has been created or spent yet. {_mode_line(ma)}" + _same + _send_note(text))
     return {"tool": "meta_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
@@ -274,7 +280,11 @@ def t_meta_pause(turn, sid, c, user):
         p = ma.performance()
         if not p["rows"]:
             turn.step(sid, label="Nothing is running", status="done"); turn.say("There's nothing running from here to pause."); return {"tool": "meta_pause", "paused": 0, "final": True}
-        if PAUSE_ALL.search(turn.user_text or ""):
+        named = ma.rows_named(turn.user_text, [r for r in p["rows"] if r["status"] == "ACTIVE"]) if not PAUSE_ALL.search(turn.user_text or "") else []
+        if named and not re.search(r"\blos(?:er|ing)", turn.user_text or "", re.I):   # t945: "pause Test 2" / "pause the Glow ad set"
+            act = ma.request_pause(named, user, "owner asked to pause " + ", ".join(str(r.get("name")) for r in named)[:120], p["mode"], turn.tid); n = len(named) if act else 0
+            label = f"Pause for {n} ad set{'s' if n != 1 else ''} is ready for your approval"
+        elif PAUSE_ALL.search(turn.user_text or ""):
             rows = [r for r in p["rows"] if r["status"] == "ACTIVE"]
             act = ma.request_pause(rows, user, "owner asked to pause everything", p["mode"], turn.tid); n = len(rows) if act else 0
             label = f"Pause for all {n} active ad set(s) is ready for your approval"
@@ -384,18 +394,76 @@ def t_meta_cap(turn, sid, c, user):
              "Launches and anything that would go over the cap still ask you first.")
     return {"tool": "meta_cap", "final": True}
 
+def _money_amount(t):
+    m = re.search(r"[£$€]\s?(\d{1,6}(?:\.\d{1,2})?)|(\d{1,6}(?:\.\d{1,2})?)\s*(?:pounds|quid|dollars|euros|gbp|usd|eur)\b", t or "", re.I)
+    return float(m.group(1) or m.group(2)) if m else None
+
+def t_meta_budget(turn, sid, c, user):
+    """t945: 'set the Test 2 budget to £15/day', 'lower my ad budget to £10 a day'. Every budget change is an approval card (spend_guard)."""
+    if not _guard(turn, sid, user, "Changing ad budgets"): return {"tool": "meta_budget", "final": True}
+    ma = _ma(); t = turn.user_text or ""; amt = c.get("daily") or _money_amount(t)
+    if not amt:
+        turn.say("What daily budget should it be? For example: 'set the budget to £15 a day'."); return {"tool": "meta_budget", "status": "ask", "final": True}
+    turn.step(sid, label="Finding the ad sets to change", status="running")
+    try:
+        p = ma.performance(); live = [r for r in p["rows"] if r["status"] == "ACTIVE"] or p["rows"]
+        rows = ma.rows_named(t, live) or live
+        out = ma.request_budget(rows, amt, user, p["mode"], turn.tid, each=bool(re.search(r"\b(?:each|per ad ?set|every ad ?set)\b", t, re.I)))
+    except Exception as e: return _fail(turn, sid, "meta_budget", e)
+    if not out:
+        turn.step(sid, label="Nothing running to change", status="done"); turn.say("There's nothing running from here whose budget I can change.")
+        return {"tool": "meta_budget", "status": "nothing", "final": True}
+    if out.get("status") == "same":
+        turn.step(sid, label="Already at that budget", status="done"); turn.say("That's already the budget, so nothing needs changing.")
+        return {"tool": "meta_budget", "status": "same", "final": True}
+    a = out["action"]; s_ = a.get("summary") or {}
+    if a.get("status") == "failed":
+        e = a.get("error") or {}
+        turn.step(sid, label="Budget change refused by your spend limits", status="blocked", detail=str(e.get("message") or "")[:200])
+        turn.say(f"I couldn't line that up: {str(e.get('message') or 'it is over your spend limits')[:240]} Nothing changed.")
+        return {"tool": "meta_budget", "status": "refused", "final": True}
+    turn.step(sid, label=f"Budget change ready for approval: {s_.get('was_txt')} → {s_.get('daily_txt')}", status="done", detail=str(s_.get("change_txt") or "")[:200])
+    turn.emit({"t": "card", "kind": "meta_preview", "action": a, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    turn.say(("Raising spend needs your tap" if out["up"] else "Here's the lower budget, ready for your tap") + f": {s_.get('change_txt')}. New total {s_.get('daily_txt')} "
+             f"(was {s_.get('was_txt')}). Nothing has changed in Meta yet. {_mode_line(ma) if s_.get('mode') == 'practice' else ''}".rstrip())
+    return {"tool": "meta_budget", "status": "awaiting_approval", "action": a["id"], "final": True}
+
+def t_meta_resume(turn, sid, c, user):
+    """t945: 'turn Test 2 back on' / 'resume my ads'. Restarting delivery restarts spend, so it waits for the tap."""
+    if not _guard(turn, sid, user, "Resuming ads"): return {"tool": "meta_resume", "final": True}
+    ma = _ma(); turn.step(sid, label="Finding paused ad sets", status="running")
+    try:
+        p = ma.performance(); paused = [r for r in p["rows"] if r["status"] != "ACTIVE"]
+        rows = ma.rows_named(turn.user_text, paused) or paused
+        a = ma.request_resume(rows, user, p["mode"], turn.tid)
+    except Exception as e: return _fail(turn, sid, "meta_resume", e)
+    if not a:
+        turn.step(sid, label="Nothing is paused", status="done"); turn.say("Nothing from here is paused, so there's nothing to turn back on.")
+        return {"tool": "meta_resume", "status": "nothing", "final": True}
+    if a.get("status") == "failed":
+        turn.step(sid, label="Resume refused by your spend limits", status="blocked"); turn.say(f"I couldn't line that up: {str((a.get('error') or {}).get('message') or '')[:240]} Nothing changed.")
+        return {"tool": "meta_resume", "status": "refused", "final": True}
+    s_ = a.get("summary") or {}
+    turn.step(sid, label=f"Resume ready for approval ({s_.get('daily_txt')})", status="done", detail=str(s_.get("change_txt") or "")[:200])
+    turn.emit({"t": "card", "kind": "meta_preview", "action": a, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
+    turn.say(f"Turning these back on restarts spend ({s_.get('daily_txt')}), so it needs your tap: {s_.get('change_txt')}. Nothing has changed in Meta yet.")
+    return {"tool": "meta_resume", "status": "awaiting_approval", "action": a["id"], "final": True}
+
 TOOL_DOC = """- meta_launch: put the finished ad creatives in this chat on a one-tap spend approval and, once approved, run them on Meta (upload, campaign, ad sets, ads, launch). Use for "launch these ads", "run this campaign at £50/day". args: none
 - meta_make_run: make ad creatives then launch them on Meta (one approval). Use for "make me ads and run them". args: none
 - meta_perf: live Meta ad results with a verdict per ad set. "how are my ads doing". args: none
 - meta_pause: line up a pause of losing ad sets for the owner's approval. "pause the losers". args: none
 - meta_scale: raise winners' budgets by at most 20%/day (needs approval unless under the owner's standing cap). "scale the winner". args: none
+- meta_budget: set the daily budget of named ad sets (or all), up or down, as an approval card. "set Test 2 to £15/day". args: daily (number, optional)
+- meta_resume: turn paused ad sets back on (approval card, restarts spend). "turn Test 2 back on". args: none
 - meta_daily: run the daily Meta optimisation check now. meta_schedule: schedule it daily. meta_connect: connect Meta / pick ad account, Page, pixel. meta_cap: set or clear the standing auto-optimise spend cap. args: none"""
 
 def register():
     agent.TOOLS.update({"meta_connect": t_meta_connect, "meta_launch": t_meta_launch, "meta_make_run": t_meta_make_run, "meta_perf": t_meta_perf,
-                        "meta_pause": t_meta_pause, "meta_scale": t_meta_scale, "meta_daily": t_meta_daily, "meta_schedule": t_meta_schedule, "meta_cap": t_meta_cap})
+                        "meta_pause": t_meta_pause, "meta_scale": t_meta_scale, "meta_daily": t_meta_daily, "meta_schedule": t_meta_schedule, "meta_cap": t_meta_cap,
+                        "meta_budget": t_meta_budget, "meta_resume": t_meta_resume})
     agent.LABELS.update({"meta_connect": "Meta", "meta_launch": "Meta launch", "meta_make_run": "Meta launch", "meta_perf": "Meta results", "meta_pause": "Meta",
-                         "meta_scale": "Meta", "meta_daily": "Meta daily check", "meta_schedule": "Schedule", "meta_cap": "Meta"})
+                         "meta_scale": "Meta", "meta_daily": "Meta daily check", "meta_schedule": "Schedule", "meta_cap": "Meta", "meta_budget": "Meta budget", "meta_resume": "Meta"})
 
 register()
 
