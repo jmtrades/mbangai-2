@@ -286,6 +286,11 @@ def b_typeform_form(turn, user):
         return "short_text"
     return {"title": title, "fields": [{"title": n[:200], "type": kind(n)} for n in names]}
 
+def b_kit_sequence(turn, user):
+    em = _email(turn)
+    s = resolve(turn, user, "kit", "list_sequences", "sequences", "sequence")
+    return {"sequence_id": s["id"], "email": em}
+
 def b_whop_product(turn, user): return {"title": _title(turn, "product"), **({"description": after_colon(turn.user_text)} if after_colon(turn.user_text) else {})}
 
 def b_whop_cancel(turn, user):
@@ -312,7 +317,8 @@ INTENTS = {
                   (READ.pattern + r".{0,40}\b(?:audiences?|lists?|subscribers?|contacts?)\b", "list_audiences", b_none)],
     "klaviyo": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", None, b_klaviyo),
                 (READ.pattern + r".{0,40}\blists?\b", "list_lists", b_none)],
-    "kit": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_subscriber", b_kit), (READ.pattern + r".{0,40}\btags?\b", "list_tags", b_none)],
+    "kit": [(r"@[^?]{0,80}\bsequences?\b|\bsequences?\b[^?]{0,80}@", "add_to_sequence", b_kit_sequence),   # t945: before the plain add
+            (r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_subscriber", b_kit), (READ.pattern + r".{0,40}\btags?\b", "list_tags", b_none)],
     "typeform": [(ADD + r".{0,40}\b(?:typeform|form)\b[^?]{0,80}:", "create_form", b_typeform_form),
                  (READ.pattern + r".{0,40}\b(?:responses?|submissions?|answers?|entries)\b", "read_responses", b_typeform_responses),
                  (READ.pattern + r".{0,40}\bforms?\b", "list_forms", b_none)],
@@ -394,7 +400,7 @@ def t_area_do(turn, sid, c, user):
     if st["mode"] == "setup":   # nothing can run: the card for exactly this area, and what will happen once it's connected
         X.connect_card(turn, aid, user, note=f"Connect {label} and ask again.")
         turn.step(sid, label=f"{label} isn't connected", status="blocked")
-        what = ("I'll " + hub.AREAS[aid]["ops"][hit[0]]["describe"]({}).split(" '")[0].lower().rstrip(". ") + " for you") if hit and hit[0] in hub.AREAS[aid]["ops"] else \
+        what = ("I'll " + re.sub(r"\s*(?:\"none\"|'none'|\bnone\b)", "", hub.AREAS[aid]["ops"][hit[0]]["describe"]({}).split(" '")[0].split(":")[0], flags=re.I).lower().rstrip(". ") + " for you") if hit and hit[0] in hub.AREAS[aid]["ops"] else \
                ("I'll do that for you" if ACTION.search(turn.user_text or "") and not READ.search(turn.user_text or "") else   # t945: the general path covers every op, not only the listed ones
                 ("I can " + "; ".join(x.lower() for x in can_do(aid)[:4])) if can_do(aid) else "I'll take it from there")
         turn.say(f"{label} isn't {'switched on' if st['connected'] else 'connected yet'}, so nothing ran. Tap **Connect** on the {label} card, then ask again and {what}. "
