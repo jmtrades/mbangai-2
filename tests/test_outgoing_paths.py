@@ -32,6 +32,8 @@ INTERNAL_OK = {
     ("microsoft_calendar", "events"), ("square_pay", "payments"), ("pipedrive", "deals"), ("pipedrive", "pipelines"),
     # t945: GET-only lists for the email tools (tags, automations, flows, sequences); every change is a separate op
     ("mailchimp", "list_tags"), ("mailchimp", "list_automations"), ("klaviyo", "list_flows"), ("kit", "list_sequences"), ("sheets", "list_files"), ("notify", "list_channels"),
+    # t947u: Whop GET-only reads on the pinned API: the member's own business list, product titles, payment counts and totals (no customer data)
+    ("whop", "list_businesses"), ("whop", "list_products"), ("whop", "payments"),
 }
 OUTWARD_NAMES = re.compile(r"send|sequence|reply|message|post|publish|domain|book|invite|enroll|tag|launch|budget|scale|pause|duplicate|invoice|refund|charge|hook_test|resume")
 
