@@ -298,6 +298,15 @@ def needs(cid):
     """'needs <exact login>' text for empty states."""
     c = CONN[canon(cid)]; return f"needs {c['login']}"
 
+def _pending(k):
+    """t947u: a sign-in that worked but isn't finished: {"setup_note": plain words, "pick": the choice to make} (both absent otherwise)."""
+    if k != "whop": return {}
+    try:
+        from . import oauth_connect as oc
+        note, pk = oc.setup_note(k), oc.pending_pick(k)
+    except Exception: return {}
+    return {**({"setup_note": note} if note else {}), **({"pick": pk} if pk else {})}
+
 def status(cid=None, *, for_member=False):
     """Every card with the fields the Connections page shows. Bot fix on 0811935b:
     K-2 'badge': exactly one of Not connected / Saved, not tested yet / Connected · tested <time> / Error: <plain reason>;
@@ -313,7 +322,9 @@ def status(cid=None, *, for_member=False):
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
         out.append({"id": k, "label": c["label"], "title": TITLES.get(k, c["label"]), "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
-                    "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"]))} for f in c["fields"]],
+                    "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
+                                "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
+                    **_pending(k),
                     "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "vault_blocked": key_blocked(), "areas": _areas_for(k),
                     "connect": connect_info(k, wiring.get(k), member, v)})
     return out

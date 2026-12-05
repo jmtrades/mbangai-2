@@ -170,7 +170,8 @@ def paypal_onboarded(request: Request, state: str = "", u=Depends(R("ads"))):
     except po.OnboardError as e: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": "paypal", "msg": f"{e} {e.fix}"[:200]}), 303)
     except Exception: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": "provider", "provider": "paypal", "msg": "PayPal didn't answer. Press Connect again in a minute."}), 303)
     q = {"connected": "paypal_pay", "provider": "paypal", "test": "ok" if st["ready"] else "test_failed", "identity": "verified"}
-    if not st["ready"]: q["msg"] = ("Connected. Still to do at PayPal: " + "; ".join(st["todo"]))[:200]
+    q["ready"] = "1" if st["ready"] else "0"; q["label"] = "PayPal"
+    q["msg"] = "PayPal is connected and ready. Sends, spend and posts still wait for your tap." if st["ready"] else ("Signed in. Still to do at PayPal: " + "; ".join(st["todo"]))[:200]
     return RedirectResponse("/?" + urllib.parse.urlencode(q), 303)
 
 @router.get("/oauth/{slug}/callback")
@@ -195,15 +196,53 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
     if provider not in oc.EXCH: raise HTTPException(404, "Unknown provider")
     q = dict(request.query_params)
     try: aid = oc.callback(provider, q, u)
-    except oc.OAuthError as e: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": provider, "msg": str(e)[:160]}), 303)
-    res = {}
+    except oc.OAuthError as e:
+        return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": provider, "area": getattr(e, "area", "") or "", "msg": str(e)[:160]}), 303)
+    res, cid = {}, None
     try:
         cid = hub.AREAS[aid]["conn"] if hub.load_areas() or aid in hub.AREAS else None
         if cid and connections.has(cid): res = connections.test(cid, u["username"])
     except Exception: pass
     ok = "ok" if (res or {}).get("ok", True) else "test_failed"
     ident = "verified" if (cid and connections.identity(cid).get("verified")) else "unverified"   # a fake/unreadable account is never shown as connected
-    return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok, "identity": ident}), 303)
+    ready, msg, label = outcome(aid, res)
+    return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok, "identity": ident,
+                                                           "ready": "1" if ready else "0", "label": label, "msg": msg[:200]}), 303)
+
+def outcome(aid, res=None):
+    """t947u: what to tell the member after a successful sign-in. (ready, plain sentence, label). 'ready' only when the card is fully usable:
+    every needed detail saved, the first check passed, the account confirmed, no permission missing, and Run for real on. Otherwise the
+    sentence says exactly what is left. Used by every provider's ?connected= toast."""
+    res = res or {}
+    try: st = hub.area_status(aid)
+    except Exception: return False, "Signed in. Open its card to check it's ready.", aid
+    label = st["label"]
+    if not st["connected"]:
+        return False, st.get("setup_note") or f"Signed in to {label}, but it still needs a detail. Open its card to finish.", label
+    if not res.get("ran"):
+        return False, f"Signed in to {label}, but the first check didn't run. Open its card and press Test connection.", label
+    if res.get("ok") is False:
+        return False, f"Signed in to {label}, but the first check failed: {str(res.get('message') or '')[:100]} Open its card for details.", label
+    if not (connections.identity(st["conn"]) or {}).get("verified"):
+        return False, f"Signed in to {label}, but MBang AI couldn't confirm which account it is. Open its card and press Test connection.", label
+    if (st.get("reconnect") or {}).get("needed"):
+        return False, f"{label} is connected, but one permission is missing. Press Reconnect on its card and approve it.", label
+    if st["mode"] != "live":
+        return False, f"{label} is connected, but \"Run for real\" is off, so nothing will act yet. Switch it on from its card.", label
+    return True, f"{label} is connected and ready. Sends, spend and posts still wait for your tap.", label
+
+@router.post("/api/oauth/{provider}/pick")
+def pick(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
+    """t947u: the member's choice when Whop listed several businesses. Only an id Whop listed for this very login is accepted."""
+    _owner(u)
+    if provider != "whop": raise HTTPException(404, "Nothing to choose for that provider")
+    try: hit = oc.pick(provider, p.get("company_id") or p.get("value"), u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+    res = {}
+    try: res = connections.test("whop", u["username"])
+    except Exception: pass
+    hub.load_areas(); ready, msg, label = outcome("whop", res)
+    return {**hub.area_status("whop"), "chosen": hit, "ready": ready, "message": msg, "test": res}
 
 @router.post("/api/oauth/{provider}/disconnect")
 def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):

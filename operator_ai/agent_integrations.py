@@ -342,7 +342,12 @@ INTENTS = {
                    (READ.pattern + r".{0,40}\b(?:payments?|takings|sales|revenue)\b", "payments", lambda turn, user: {"since": _since()})],
     "quickbooks": [(ADD + r".{0,60}\bcustomer\b", "create_customer", b_named_contact)],
     "xero": [(ADD + r".{0,60}\b(?:contact|customer|client)\b", "create_contact", b_named_contact)],
+    # t947u: "list my products" / "payments" are reads, never a create or a cancel. A strong write word (add, create, make, charge, link...) keeps
+    # the old routes; the reads sit before the memberships one so "show my payments from customers" isn't a memberships list.
     "whop": [(r"\bcancel\b[^?]{0,80}@|@[^?]{0,80}\bcancel\b", "cancel_membership", b_whop_cancel),
+             (r"^(?!.*\b(?:add|create|make|put|start|set up|save|delete|remove|rename|link)\b)(?=.*\b(?:payments?|payouts?|sales|revenue|earnings|takings|income|transactions?)\b)", "payments", b_none),
+             (r"^(?!.*\b(?:add|create|make|put|start|set up|save|delete|remove|rename)\b)(?=.*(?:" + READ.pattern + r"|\bmy\b)[^?]{0,40}\bproducts?\b)", "list_products", b_none),
+             (r"\b(?:which|what|list|show)\b[^?]{0,40}\b(?:businesses|companies|accounts)\b", "list_businesses", b_none),
              (ADD + r".{0,40}\bproducts?\b", "create_product", b_whop_product),
              (READ.pattern + r".{0,40}\b(?:members?|memberships?|subscribers?|customers?)\b", "list_memberships", b_none)],
     "canva": [(r"\b(?:create|make|new|start)\b.{0,40}\b(?:design|presentation|deck|doc)\b.{0,30}\bcanva\b|\bcanva\b.{0,30}\b(?:create|make|new)\b.{0,30}\b(?:design|presentation|deck|doc)\b", "create_design", b_canva_design),
@@ -370,7 +375,7 @@ def can_do(aid):
         for o in ([op] if op else [k for k in a["ops"] if k in ("subscribe", "upsert_profile")]):
             if o in a["ops"] and o not in seen:
                 seen.add(o)
-                try: out.append(a["ops"][o]["describe"]({}).split(" '")[0].split(" for ")[0].replace(" None", "").strip())
+                try: out.append(re.sub(r"\s*(?:\"(?:none|null)?\"|'(?:none|null)'|\b(?:none|null)\b)", "", a["ops"][o]["describe"]({}).split(" '")[0].split(" for ")[0], flags=re.I).strip())
                 except Exception: out.append(o.replace("_", " "))
     return out
 
@@ -397,6 +402,11 @@ def t_area_do(turn, sid, c, user):
     if not X._owner_or_coach(turn, sid, user, hub.AREAS[aid]["label"]): return tool
     st = hub.area_status(aid); label = st["label"]
     hit = intent(aid, turn.user_text)
+    if st["mode"] == "setup" and st.get("setup_note"):   # t947u: signed in, one step left (Whop: which business): say exactly that
+        X.connect_card(turn, aid, user, note=st["setup_note"])
+        turn.step(sid, label=f"{label} needs one more step", status="blocked")
+        turn.say(f"{label} is signed in but not finished, so nothing ran. {st['setup_note']} Then ask again.")
+        tool["status"] = "setup"; return tool
     if st["mode"] == "setup":   # nothing can run: the card for exactly this area, and what will happen once it's connected
         X.connect_card(turn, aid, user, note=f"Connect {label} and ask again.")
         turn.step(sid, label=f"{label} isn't connected", status="blocked")
@@ -439,10 +449,13 @@ def t_area_do(turn, sid, c, user):
             X.table_card(turn, aid, f"{label}: {a['summary']['text']}", _cols(rows) or [["id", "Id"]], rows[:50], X.mode_line(aid))
             turn.step(sid, label=f"{label}: {len(rows)} found", status="done")
             names = [str(r.get("name") or r.get("title") or r.get("email") or r.get("id")) for r in rows[:8]]
-            turn.say((f"{len(rows)} in {label}: " + ", ".join(names) + ("…" if len(rows) > 8 else "") + "." if rows else f"Nothing found in {label}.") + f" {X.mode_line(aid)} Nothing was changed.")
+            said = (a["result"] or {}).get("say") if isinstance(a.get("result"), dict) else None   # t947u: an op that words its own answer (counts, totals)
+            turn.say((said if isinstance(said, str) and said else (f"{len(rows)} in {label}: " + ", ".join(names) + ("…" if len(rows) > 8 else "") + "." if rows else f"Nothing found in {label}."))
+                     + f" {X.mode_line(aid)} Nothing was changed.")
         else:
             X.action_card(turn, a, user); turn.step(sid, label=f"{label}: read", status="done")
-            turn.say(f"{a['summary']['text']}: done. {X.mode_line(aid)} Nothing was changed.")
+            said = (a["result"] or {}).get("say") if isinstance(a.get("result"), dict) else None
+            turn.say((said if isinstance(said, str) and said else f"{a['summary']['text']}: done.") + f" {X.mode_line(aid)} Nothing was changed.")
         tool["status"] = "done"; return tool
     def _done(a):
         from . import op_planner as OP

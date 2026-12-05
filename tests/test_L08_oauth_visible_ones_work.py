@@ -19,7 +19,7 @@ def test_L08_oauth_visible_ones_work(app, monkeypatch):  # noqa: F811
     assert r.status_code == 303 and r.headers["location"].startswith("https://www.facebook.com/"), (r.status_code, r.text[:200])
     q = dict(urllib.parse.parse_qsl(urllib.parse.urlparse(r.headers["location"]).query))
     r = c.get("/api/oauth/callback/meta", params={"code": "c1", "state": q["state"]}, follow_redirects=False)   # the unified callback
-    assert r.status_code == 303 and r.headers["location"].endswith("meta=connected"), r.headers.get("location")
+    assert r.status_code == 303 and "meta=connected" in r.headers["location"], r.headers.get("location")
     s = c.get(P + "/status").json()
     assert s["connected"] and s["token_source"] == "oauth" and TOKEN not in json.dumps(s)      # token stored, never shown
     assert c.get(P + "/assets").json()["accounts"][0]["id"] == "act_111"                         # account read back

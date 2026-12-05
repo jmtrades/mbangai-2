@@ -183,7 +183,9 @@ PROV = {
  "whop": dict(label="Whop", env=("OPERATOR_WHOP_CLIENT_ID", "OPERATOR_WHOP_CLIENT_SECRET"), sep=" ", pkce=True,
               auth="https://api.whop.com/oauth/authorize", token="https://api.whop.com/oauth/token",
               scopes=["openid", "profile", "email", "member:basic:read", "membership:cancel", "access_pass:create", "access_pass:update",
-                      "plan:create", "checkout_configuration:create", "checkout_configuration:basic:read"]),
+                      "plan:create", "checkout_configuration:create", "checkout_configuration:basic:read",
+                      # t947u: find the member's own business after sign-in (company:basic:read), and the read-only product and payment lists
+                      "company:basic:read", "access_pass:basic:read", "payment:basic:read"]),
  # QuickBooks Online (Intuit). OPERATOR_QUICKBOOKS_MODE picks the API host only (areas/quickbooks.py); login and token hosts are shared.
  "quickbooks": dict(label="QuickBooks", env=("OPERATOR_QUICKBOOKS_CLIENT_ID", "OPERATOR_QUICKBOOKS_CLIENT_SECRET"), sep=" ",
                     auth="https://appcenter.intuit.com/connect/oauth2", token="https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
@@ -474,6 +476,12 @@ def callback(p, params, user):
     row = db.q("SELECT * FROM oauth_states WHERE state=? AND provider=?", (st, p), one=True)
     if not row or time.time() - row["created"] > 900: raise OAuthError("That sign-in link expired or was already used.")
     db.x("DELETE FROM oauth_states WHERE state=?", (st,))                                   # single use, whatever happens next
+    try: return _callback_row(p, params, user, row)
+    except OAuthError as e:
+        if not getattr(e, "area", None): e.area = row.get("area") or ""   # t947u: the "try again" link on the failure notice starts the same area again
+        raise
+
+def _callback_row(p, params, user, row):
     if row["by"] != user.get("username"): raise OAuthError("This sign-in was started by a different user.", kind="csrf")
     if (row.get("tenant") or _tenant_id()) != _tenant_id(): raise OAuthError("This sign-in was started in a different workspace.", kind="csrf")
     if not redirect_allowed(row["redirect"], p) or (params.get("redirect_uri") and params["redirect_uri"] != row["redirect"]):
@@ -875,6 +883,36 @@ def _square(code, cid, sec, ru, row, aid, by):
     _meta("square_pay", **m)
     _identity("square_pay", "square", aid, m["account"], bool(mid and act), [])   # Square doesn't echo scopes; the requested set is recorded
 
+# ---- Whop: find the member's own business (t947u). The token the member just granted can list the business accounts they own or manage
+# (GET /accounts, scope company:basic:read, API version pinned because the list/param names changed between versions). The business id
+# (biz_...) is not a secret. One business -> saved; several -> the member picks one on the card; none or an error -> plain words on the card.
+WHOP_API_VERSION = "2026-12-04-3"
+_WHOP_BIZ = re.compile(r"biz_[A-Za-z0-9]{6,40}")
+def whop_api_base(): return ("https://sandbox-api.whop.com" if whop_sandbox() else "https://api.whop.com") + "/api/v1"
+def whop_headers(token): return {"Authorization": f"Bearer {token}", "Api-Version-Date": WHOP_API_VERSION, "Accept": "application/json"}
+
+def whop_companies(token):
+    """([{"id", "title"}], state): state is ok | scope (Whop said the token may not list businesses) | error. Never raises, never logs the token."""
+    out, after = [], ""
+    for _ in range(4):
+        params = {"first": 50}
+        if after: params["after"] = after
+        try: r = requests.request("GET", whop_api_base() + "/accounts", headers=whop_headers(token), params=params, timeout=15)
+        except Exception: return out, "error"
+        if r.status_code in (401, 403): return out, "scope"
+        if r.status_code >= 400: return out, "error"
+        try: j = r.json()
+        except ValueError: return out, "error"
+        if not isinstance(j, dict): return out, "error"
+        for x in j.get("data") or []:
+            i = str((x or {}).get("id") or "")
+            if _WHOP_BIZ.fullmatch(i) and (x.get("status") or "active") != "suspended" and not any(o["id"] == i for o in out):
+                out.append({"id": i, "title": str(x.get("title") or x.get("business_name") or x.get("route") or i)[:80]})
+        pi = j.get("page_info") or {}
+        if pi.get("has_next_page") and pi.get("end_cursor"): after = str(pi["end_cursor"])
+        else: break
+    return out, "ok"
+
 def _whop(code, cid, sec, ru, row, aid, by):
     j = _post(_url("whop", "token"), json_body={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid,
                                                 "client_secret": sec, "code_verifier": row["verifier"]})
@@ -882,12 +920,52 @@ def _whop(code, cid, sec, ru, row, aid, by):
     granted = _guard_scopes("whop", aid, j.get("scope"))
     me = _get(_url("whop", "token").replace("/oauth/token", "/oauth/userinfo"), {"Authorization": f"Bearer {j['access_token']}"})
     sub_ = str(me.get("sub") or "")
-    keep = connections.get("whop", "company_id") or ""                         # reconnect keeps the pasted company id
-    connections.save("whop", {"token": j["access_token"], "company_id": keep}, by)
-    m = dict(provider="whop", account=me.get("email") or me.get("preferred_username") or sub_ or None, at=time.time(), expires_at=_exp(j))
+    keep = connections.get("whop", "company_id") or ""                         # reconnect keeps the business already chosen (when it is still theirs)
+    cos, why = whop_companies(j["access_token"])
+    ids = [c["id"] for c in cos]
+    if why == "ok":
+        chosen = keep if keep in ids else (ids[0] if len(ids) == 1 else "")
+        state = "set" if chosen else ("choose" if len(ids) > 1 else "none")
+    else: chosen, state = keep, ("set" if keep else why)                       # Whop didn't answer: never drop what was already chosen
+    connections.save("whop", {"token": j["access_token"], "company_id": chosen}, by)
+    m = dict(provider="whop", account=me.get("email") or me.get("preferred_username") or sub_ or None, at=time.time(), expires_at=_exp(j),
+             company_state=state, company_choices=(cos if state == "choose" else []),
+             company_name=next((c["title"] for c in cos if c["id"] == chosen), None) if chosen else "")
     if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"])
     _meta("whop", **m)
     _identity("whop", "whop", aid, m["account"], sub_.startswith("user_"), granted)
+
+WHOP_SETUP_NOTE = {
+    "choose": "Choose which Whop business MBang AI should use.",
+    "none": "Whop didn't list a business for this login. Sign in with the Whop account that owns or manages your business, then press Connect again.",
+    "scope": "Whop needs one more permission before MBang AI can find your business. Press Reconnect and approve it.",
+    "error": "Whop didn't answer when MBang AI looked for your business. Press Reconnect to try again.",
+}
+def setup_note(cid):
+    """A plain sentence when a sign-in succeeded but the connection isn't finished (Whop: which business), else ''."""
+    cid = connections.canon(cid)
+    if cid != "whop" or connections.has("whop"): return ""
+    if not connections.get("whop", "token"): return ""
+    return WHOP_SETUP_NOTE.get(str(oauth_meta("whop").get("company_state") or ""), "")
+
+def pending_pick(cid):
+    """The choice the member still has to make on this card ({field, label, choices, endpoint}) or None. Business ids aren't secrets."""
+    cid = connections.canon(cid)
+    if cid != "whop" or connections.has("whop") or not connections.get("whop", "token"): return None
+    m = oauth_meta("whop"); ch = [c for c in (m.get("company_choices") or []) if isinstance(c, dict) and _WHOP_BIZ.fullmatch(str(c.get("id") or ""))]
+    if m.get("company_state") != "choose" or len(ch) < 2: return None
+    return {"field": "company_id", "label": "Which Whop business should MBang AI use?", "choices": [{"id": c["id"], "title": c.get("title") or c["id"]} for c in ch],
+            "endpoint": "/api/oauth/whop/pick"}
+
+def pick(provider, value, by):
+    """Save the member's choice. Only an id Whop itself listed for this login is accepted. Returns the chosen {id, title}."""
+    pk = pending_pick("whop") if provider == "whop" else None
+    if not pk: raise ValueError("There's nothing to choose right now.")
+    hit = next((c for c in pk["choices"] if c["id"] == str(value or "").strip()), None)
+    if not hit: raise ValueError("That isn't one of the businesses Whop listed for your login.")
+    connections.save("whop", {"company_id": hit["id"]}, by)
+    _meta("whop", company_state="set", company_choices=[], company_name=hit["title"])
+    return hit
 
 def _quickbooks(code, cid, sec, ru, row, aid, by):
     realm = row.get("realm_id") or ""

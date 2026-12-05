@@ -6,16 +6,17 @@ import { api, send, ApiError } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input } from "@/components/form";
 import { ASK_API } from "@/lib/brand";
+import { PickChoice, type PickT } from "@/components/OAuthPick";
 const EX = `${ASK_API}/exec`;
 
-interface CField { id: string; label: string; display_label?: string; secret: boolean; required: boolean; set: boolean }
+interface CField { id: string; label: string; display_label?: string; secret: boolean; required: boolean; set: boolean; hidden?: boolean }
 interface BadgeT { state: "not_connected" | "untested" | "connected" | "error"; tone: "ok" | "warn" | "neutral"; text: string }
 interface AreaT { id: string; label: string; mode: "live" | "practice" | "setup"; live_on: boolean; practice_on: boolean }
 interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string; provider_label?: string; area?: string | null; available?: boolean;
   button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string;
   reason?: string; rolling_out?: boolean; alternative?: string }
 interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; fields: CField[]; ready: boolean;
-  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT }
+  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
 /* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
    with what it unlocks; each area keeps its own Connect (its own OAuth scopes), shown as a line inside that one row. */
 interface ProviderT { key: string; group: string; title: string; ids: string[]; unlocks: string[] }
@@ -86,11 +87,19 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
   const keyForm = (
     <div className="grid gap-3" data-testid={`conn-keyform-${c.id}`}>
       <ol className="grid list-decimal gap-1 pl-5 text-[12.5px] text-muted-foreground"><li>Sign in as: {c.login}.</li>{steps.map((x, i) => <li key={i}>{x}</li>)}<li>Paste the values below, press Save, then Test connection.</li></ol>
-      <div className="grid gap-2.5 sm:grid-cols-2">{c.fields.map((f) => (
+      <div className="grid gap-2.5 sm:grid-cols-2">{c.fields.filter((f) => !f.hidden).map((f) => (
         <Field key={f.id} label={f.display_label ?? (f.required || /\(optional\)/i.test(f.label) ? f.label : `${f.label} (optional)`)} hint={f.set ? "Saved. Type a new value to replace it." : undefined}>
           <Input type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} value={vals[f.id] ?? ""} placeholder={f.set ? "••••••••" : ""}
             onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} />
         </Field>))}</div>
+      {c.fields.some((f) => f.hidden) && (
+        <details className="text-[12.5px]" data-testid={`conn-advanced-${c.id}`}><summary className="cursor-pointer text-muted-foreground">Advanced: type it in by hand</summary>
+          <div className="mt-2 grid gap-2.5 sm:grid-cols-2">{c.fields.filter((f) => f.hidden).map((f) => (
+            <Field key={f.id} label={f.display_label ?? f.label} hint={f.set ? "Saved. Type a new value to replace it." : undefined}>
+              <Input type={f.secret ? "password" : "text"} autoComplete="off" spellCheck={false} value={vals[f.id] ?? ""} placeholder={f.set ? "••••••••" : ""}
+                onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} />
+            </Field>))}</div>
+        </details>)}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
         <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
@@ -112,6 +121,8 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
           {action}
         </span>
       </div>
+      {oauth && !c.ready && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
+      {oauth && !c.ready && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. MBang AI will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !k.available && k.reason && !hideReason && <p className="mt-0.5 text-[12px] text-muted-foreground" data-testid={`conn-reason-${c.id}`}>{k.reason}</p>}
       {oauth && !c.ready && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
       {oauth && k.alt_key && !c.ready && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : k.alt_key}</button>}

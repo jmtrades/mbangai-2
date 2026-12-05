@@ -1,5 +1,6 @@
 """Connect Meta + run ads: HTTP surface for the cards (meta_ads.py does the work; agent_meta.py is the chat side).
 Spend (launch, scale up) only ever happens through an owner's approve tap. Pausing is an approval card too. Tokens never leave the server."""
+import urllib.parse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from . import auth, meta_ads
@@ -37,10 +38,22 @@ def oauth_start(request: Request, u=Depends(R("ads"))):
 @router.get(P + "/oauth/callback")
 def oauth_callback(request: Request, code: str = "", state: str = "", error: str = "", u=Depends(R("ads"))):
     back = (request.scope.get("root_path", "") or "") + "/"
-    if error: return RedirectResponse(back + "?oauth_error=cancelled&meta=cancelled", 303)
+    if error: return RedirectResponse(back + "?oauth_error=cancelled&provider=meta&meta=cancelled", 303)
     try: meta_ads.oauth_callback(code, state, _user(u))
-    except MetaError as e: return RedirectResponse(back + f"?oauth_error={getattr(e, 'kind', None) or 'failed'}&meta=failed", 303)
-    return RedirectResponse(back + "?connected=meta&meta=connected", 303)
+    except MetaError as e: return RedirectResponse(back + f"?oauth_error={getattr(e, 'kind', None) or 'failed'}&provider=meta&meta=failed", 303)
+    ready, msg = _ready_note()
+    return RedirectResponse(back + "?" + urllib.parse.urlencode({"connected": "meta", "meta": "connected", "ready": "1" if ready else "0", "label": "Meta", "msg": msg[:200]}), 303)
+
+def _ready_note():
+    """t947u: the toast says 'ready' only when it is: an ad account is chosen and live is on; otherwise exactly what is left."""
+    try: st = meta_ads.status()
+    except Exception: return False, "Signed in to Meta. Open the Meta card to check it's ready."
+    if not st.get("connected"): return False, "Meta didn't save the sign-in. Press Connect Meta again."
+    if not st.get("ad_account_id"): return False, "Signed in to Meta. Still to do: pick the ad account (and Page and pixel) in the Meta card."
+    if st.get("mode") != "live":
+        why = (st.get("live_blockers") or [""])[0]
+        return False, f"Meta is connected, but ads stay in practice (nothing real is spent) until live is switched on in the Meta card.{(' ' + str(why)) if why else ''}"
+    return True, "Meta is connected and ready. Spend still waits for your approval."
 
 @router.post(P + "/token")
 def token(body: dict = Body(...), u=Depends(R("ads"))):

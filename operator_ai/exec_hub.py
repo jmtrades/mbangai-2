@@ -37,8 +37,17 @@ class ExError(Exception):
 class SetupNeeded(ExError):
     def __init__(self, area):
         a = AREAS[area]; login = connections.CONN[a["conn"]]["login"]; login = login[:1].lower() + login[1:] if login[:4] == "Your" else login
+        note = _setup_note(a["conn"])
+        if note:   # t947u: signed in, one step left (e.g. Whop: which business): say that, not "isn't connected"
+            super().__init__(f"{a['label']} is signed in but not finished, so nothing ran. {note}", note, "setup"); return
         super().__init__(f"{a['label']} isn't connected yet, so nothing ran and nothing was sent, posted or charged. Setting it up needs {login}: "
                          f"say 'connect {a['label']}' and I'll show you exactly what to paste.", connections.needs(a["conn"]), "setup")
+
+def _setup_note(cid):
+    try:
+        from . import oauth_connect as oc
+        return oc.setup_note(cid)
+    except Exception: return ""
 
 # ------------------------------------------------------------------ registry
 def area(aid, label, conn, ops, practice, live_note="", spend=False, test=None, mode_fn=None, hidden=False, live_needs_test=False):
@@ -300,7 +309,8 @@ def area_status(aid):
             "setup_ops": sorted(k for k, o in a["ops"].items() if setup_op(aid, k, o)),
             "reconnect": (lambda m: {"needed": True, "text": f"Reconnect {a['label']} to allow MBang AI to do more here (new access: "
                                      f"{', '.join(x.rsplit('/', 1)[-1] for x in m)[:160]})."} if m else None)(missing_scopes(aid) if st["ready"] else []),
-            "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"])}
+            "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"]),
+            "setup_note": st.get("setup_note") or "", "pick": st.get("pick")}
 
 def _member_view(cid, connected=None):
     try:
@@ -473,7 +483,8 @@ def ghl_gate(op, payload, m):
 SETUP_RUNS_NOW = True   # tests/conftest.py turns this off for the pre-t941u suites (they assert the old tap); t941u tests mark setup_runs_now
 TAP_WRITES = frozenset({("stripe_pay", "payment_link"), ("square_pay", "create_payment_link"), ("paypal_pay", "create_order"),
                         ("quickbooks", "record_payment"), ("xero", "record_payment"), ("xero", "create_bank_transaction"),
-                        ("whop", "create_checkout"), ("keap", "create_order")})
+                        ("whop", "create_checkout"), ("keap", "create_order"),
+                        ("whop", "create_product")})   # t947u: a Whop product is something the member's customers see, so it waits for the tap
 def setup_op(aid, op, o=None):
     """True when this op is an internal setup write in the member's own tool (gate 'write', not a money object): it runs without a tap."""
     o = o if o is not None else ((AREAS.get(aid) or {}).get("ops") or {}).get(op) or {}

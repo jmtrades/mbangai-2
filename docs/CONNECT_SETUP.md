@@ -440,10 +440,10 @@ Card operations (each write carries an idempotency key from the approval, so a r
 
 1. In the Whop developer dashboard, add the redirect `https://mbangai.com/oauth/whop/callback` to the app.
 2. Set `OPERATOR_WHOP_CLIENT_ID` (`app_...`) and `OPERATOR_WHOP_CLIENT_SECRET` in Render. Re-confirm the secret before go-live.
-3. Tick these permissions on the app: `openid profile email member:basic:read membership:cancel access_pass:create access_pass:update plan:create checkout_configuration:create checkout_configuration:basic:read`. The permission names are NEEDS-VERIFY against the app's "View available scopes" list. If they differ, set `OPERATOR_WHOP_SCOPES` (space-separated) to the exact list.
+3. Tick these permissions on the app: `openid profile email member:basic:read membership:cancel access_pass:create access_pass:update plan:create checkout_configuration:create checkout_configuration:basic:read company:basic:read access_pass:basic:read payment:basic:read`. The last three (t947u) let MBang AI find the member's own business after sign-in and read their products and payments. The permission names are NEEDS-VERIFY against the app's "View available scopes" list. If they differ, set `OPERATOR_WHOP_SCOPES` (space-separated) to the exact list.
 4. Optional: `OPERATOR_WHOP_MODE=sandbox` points login and API at `sandbox-api.whop.com`. Sandbox needs its own sandbox app and keys; the environments share nothing.
 
-The token acts as the member who approved MBang AI, limited to what that member can do in their company. After connecting, the member pastes their company id (`biz_...`) on the card; reconnecting keeps it. Access tokens last an hour and refresh automatically; refresh tokens rotate on each use. Disconnect revokes the refresh token at Whop.
+The token acts as the member who approved MBang AI, limited to what that member can do in their company. After connecting, MBang AI finds the member's business itself (`GET /accounts`, API version 2026-12-04-3): one business is saved, several show a picker on the card, none or an error says so in plain words. Nobody pastes a `biz_` id (a hidden "Advanced" field remains as a fallback). Reconnecting keeps the chosen business while it is still theirs. A member who connected before t947u presses Reconnect once to grant the three new read permissions. Access tokens last an hour and refresh automatically; refresh tokens rotate on each use. Disconnect revokes the refresh token at Whop.
 
 Card operations (writes carry an `Idempotency-Key` from the approval):
 - `list_memberships` (read).

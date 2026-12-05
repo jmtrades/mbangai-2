@@ -6,6 +6,7 @@ import { AlertTriangle, Check, KeyRound, Loader2, ShieldCheck, X } from "lucide-
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
 import { shell } from "@/components/AgentPlus";
+import { PickChoice, type PickT } from "@/components/OAuthPick";
 
 type Any = Record<string, unknown>;
 const E = `${ASK_API}/exec`;
@@ -15,9 +16,9 @@ const primary = "inline-flex items-center gap-1.5 rounded-full bg-foreground px-
 const input = "w-full rounded-[10px] border border-border bg-background px-3 py-2 text-[13px] outline-none focus:border-foreground/40";
 const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something went wrong. Try again.";
 
-interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean }
+interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean; hidden?: boolean }
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
-  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; setup_ops?: string[]; reconnect?: { needed: boolean; text: string } | null; conn_label: string;
+  login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; setup_ops?: string[]; reconnect?: { needed: boolean; text: string } | null; conn_label: string; setup_note?: string; pick?: PickT | null;
   oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null; rolling_out?: boolean; alternative?: string } | null;
   connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string } }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
@@ -41,21 +42,26 @@ export function ExConnectCard({ c }: { c: Any }) {
   // the event snapshot can be stale after a reload or an OAuth round trip: read the current state once
   React.useEffect(() => { const id = (c.area as Area)?.id; if (id) api<Area>(`${E}/areas/${id}`).then(setA).catch(() => undefined); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
-  const missing = a.fields.filter((f) => f.required && !f.set);
+  const missing = a.fields.filter((f) => f.required && !f.set && !f.hidden);
   const o = a.oauth;
   const soon = !a.connected && a.connector?.status === "coming_soon";   // Phase 4: platform side not finished; no setup steps for members
+  const fieldRow = (f: Field) => (
+    <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required && !f.hidden ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
+      <input className={input} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.set ? "Saved (leave blank to keep)" : ""} value={vals[f.id] ?? ""} onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} /></label>);
   const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); window.location.assign(r.url); });
   const disconnect = () => run("disc", async () => { const r = await api<Area & { revoke?: string }>(`/api/oauth/${o!.provider}/disconnect`, { area: a.id }); setA(r); setMsg(`Disconnected. ${r.revoke ?? ""}`.trim()); });
   return (
     <div className={shell} data-testid="ex-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect · {a.label}</p><ModeTag mode={a.mode} /></div>
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
+        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
         <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
       </dl>
       {a.reconnect?.text && <p className="mt-2 text-[12px] font-medium text-bad">{a.reconnect.text}</p>}
+      {!a.connected && a.setup_note && <p className="mt-2 text-[12.5px] font-medium text-warn" data-testid="ex-setup-note">{a.setup_note}</p>}
+      {canEdit && !a.connected && a.pick && <PickChoice<Area & { message?: string }> pick={a.pick} onDone={(r) => { setA(r); setMsg(r.message || "Saved."); }} />}
       {a.live_note && <p className="mt-2 text-[12px] text-muted-foreground">{a.live_note}</p>}
       {!a.connected && /mail|email/i.test(`${a.id} ${a.label}`) && (
         <p className="mt-2 rounded-[10px] border border-warn/40 bg-warn/[0.06] px-3 py-2 text-[12.5px]" role="note" data-testid="ex-mail-off">
@@ -90,15 +96,13 @@ export function ExConnectCard({ c }: { c: Any }) {
             </div>
           ))}
           <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => setOpen(!open)}><KeyRound size={13} /> {a.connected ? "Replace details" : (o && o.ready && o.provider !== "meta" ? "Or paste the details by hand" : "Add the details")}</button></div>
-          {open && (
+          {open && !a.pick && (
             <form className="grid gap-2 rounded-[12px] border border-border px-4 py-3" onSubmit={(e) => { e.preventDefault(); run("save", async () => {
               const r = await api<Area & { test?: { ran: boolean; ok?: boolean; message?: string } }>(`${E}/areas/${a.id}/connect`, { values: vals });
               setA(r); setVals({}); setOpen(!r.connected); if (r.test?.ran) setMsg(r.test.ok ? `Checked: ${r.test.message}` : `Saved, but the check failed: ${r.test.message}`); }); }}>
               <p className="text-[12.5px] text-muted-foreground">{a.how}</p>
-              {a.fields.map((f) => (
-                <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
-                  <input className={input} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.set ? "Saved (leave blank to keep)" : ""} value={vals[f.id] ?? ""} onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} /></label>
-              ))}
+              {a.fields.filter((f) => !f.hidden).map(fieldRow)}
+              {a.fields.some((f) => f.hidden) && <details className="text-[12.5px]" data-testid="ex-advanced"><summary className="cursor-pointer text-muted-foreground">Advanced: type it in by hand</summary><div className="mt-2 grid gap-2">{a.fields.filter((f) => f.hidden).map(fieldRow)}</div></details>}
               <p className="text-[12px] text-muted-foreground">Stored encrypted for this workspace only and never shown again. The check is a single read; nothing is sent.</p>
               <button type="submit" className={primary} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} Save and check</button>
             </form>
