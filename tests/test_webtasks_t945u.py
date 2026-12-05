@@ -211,3 +211,28 @@ def test_sites_list_marks_where_the_member_signed_in(tmp_path):
     assert [(r["site"], r["signed_in"]) for r in rows] == [("herokuapp.com", True), ("wikipedia.org", False)]
     assert all("value" not in r for r in rows)
     assert BS.forget_site(prof, "herokuapp.com") == 1 and "herokuapp.com" not in BS._signed_in(prof)
+
+
+def test_plain_links_with_action_words_in_a_title_are_not_gated():
+    ctl = [{"ref": 1, "kind": "click", "tag": "a", "label": "Post-war uses and legacy", "href": "#Post-war_uses"},
+           {"ref": 2, "kind": "click", "tag": "a", "label": "Order of the British Empire", "href": "/wiki/Order_of_the_British_Empire"},
+           {"ref": 3, "kind": "click", "tag": "a", "label": "Unsubscribe", "href": "/unsubscribe?u=1"},
+           {"ref": 4, "kind": "click", "tag": "button", "label": "Post comment", "submit": True},
+           {"ref": 5, "kind": "click", "tag": "a", "label": "Pay now", "href": "/pay"}]
+    st = lambda ref: WA.to_step({"do": "click", "ref": ref}, ctl, "https://x.test/")
+    assert not st(1).get("confirm") and not st(2).get("confirm")
+    assert st(3).get("confirm") and st(4).get("confirm") and st(5).get("confirm")
+
+
+def test_page_read_retries_while_a_click_is_still_navigating():
+    calls = []
+    class P:
+        def evaluate(self, js, arg=None):
+            calls.append(1)
+            if len(calls) < 3: raise RuntimeError("Execution context was destroyed, most likely because of a navigation")
+            return ["ok"]
+        def wait_for_load_state(self, *a, **k): pass
+    assert BS._eval(P(), "js", "css") == ["ok"] and len(calls) == 3
+    class Q(P):
+        def evaluate(self, js, arg=None): raise RuntimeError("SyntaxError: bad js")
+    with pytest.raises(RuntimeError): BS._eval(Q(), "js")

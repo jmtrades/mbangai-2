@@ -51,6 +51,8 @@ CONSEQUENTIAL = re.compile(r"\b(?:submit|send|post|publish|share|tweet|pay|buy|p
                            r"go live|launch|request|enquire|upload)\b", re.I)
 
 
+LINK_CONSEQUENTIAL = re.compile(r"\b(?:pay|pay now|buy|buy now|purchase|checkout|check out|delete|remove|unsubscribe|cancel (?:my )?(?:subscription|account|plan|order|booking)|"
+                               r"donate|transfer|sign ?up|register|subscribe|book now|reserve|send|submit|publish|tweet|upload|go live|launch|confirm|log ?out|sign ?out)\b", re.I)
 SAFE_NAV = re.compile(r"^\s*(?:next|next step|next page|back|go back|previous|prev|show more|load more|see more|read more|search|close|menu)\s*[>›→]?\s*$", re.I)
 
 
@@ -208,6 +210,11 @@ def to_step(j: dict, ctl: list, page_url: str = ""):
     if do == "click":
         if c.get("sensitive"): return ("member", f"'{name}' is part of a sign-in or verification check: only you use it.")
         conseq = bool(j.get("consequential")) or bool(CONSEQUENTIAL.search(name)) or bool(c.get("submit") and CONSEQUENTIAL.search(str(j.get("why") or "")))
+        href = str(c.get("href") or "")
+        if conseq and (c.get("tag") or "").lower() == "a" and href and not href.lower().startswith("javascript") and not c.get("submit"):
+            # t945u: live, the Wikipedia link 'Post-war uses and legacy' waited for a go-ahead. A plain link only opens a page: it asks
+            # first only when its words are a strong action (pay, delete, unsubscribe...), never for 'post', 'share', 'order'... in a title.
+            conseq = (not href.startswith("#")) and (bool(LINK_CONSEQUENTIAL.search(name)) or (bool(j.get("consequential")) and len(name.split()) <= 3))
         if conseq and SAFE_NAV.match(name) and not CONSEQUENTIAL.search(name): conseq = False   # plain "Next" / "Back" moves between form pages
         st = {"do": "click", "selector": sel, "label": f"Press '{name}'"[:120]}
         if conseq: st["confirm"] = True

@@ -544,7 +544,7 @@ class PlaywrightDriver:
         return self.call(f)
     def detect(self):
         def f(d):
-            kinds = set(d.page.evaluate(_DETECT_JS, SENSITIVE_CSS))
+            kinds = set(_eval(d.page, _DETECT_JS, SENSITIVE_CSS) or [])
             for fr in d.page.frames[1:]:
                 if re.search(r"recaptcha|hcaptcha|turnstile|challenges\.cloudflare|arkoselabs|funcaptcha", fr.url or "", re.I): kinds.add("captcha")
             return sorted(kinds)
@@ -555,13 +555,13 @@ class PlaywrightDriver:
             p = d.page
             try: p.wait_for_load_state("domcontentloaded", timeout=5000)
             except Exception: pass
-            text = p.evaluate("() => (document.body && document.body.innerText) || ''")[:8000]
+            text = (_eval(p, "() => (document.body && document.body.innerText) || ''") or "")[:8000]
             return {"url": _safe_url_for_log(p.url), "title": (p.title() or "")[:200], "text": re.sub(r"\n\s*\n+", "\n", text).strip(),
-                    "fields": p.evaluate(_FIELDS_JS, SENSITIVE_CSS)}
+                    "fields": _eval(p, _FIELDS_JS, SENSITIVE_CSS)}
         return self.call(f)
     def controls(self):
         """launch-push: the page's visible fields and clickables, each tagged data-mbx=N (selector [data-mbx="N"]); never field values."""
-        return self.call(lambda d: d.page.evaluate(_CONTROLS_JS, SENSITIVE_CSS))
+        return self.call(lambda d: _eval(d.page, _CONTROLS_JS, SENSITIVE_CSS))
     def masked_png(self):
         """Agent-visible screenshot: every sensitive input and CAPTCHA widget is painted over (mask=) before the pixels leave the browser."""
         def f(d):
@@ -579,8 +579,8 @@ class PlaywrightDriver:
                 raise BrowserError("sensitive_field", "That field is for a password, code or verification: only the member types there.", 403)
             try: loc.fill(str(value)[:MAX_TYPE], timeout=CONTROL_TIMEOUT_MS)
             except Exception as e:
-                if "Timeout" in type(e).__name__ or "Timeout" in str(e)[:200]: raise BrowserError("control_unusable", "That field couldn't be typed into (hidden, covered or still loading).", 409)
-                raise
+                if isinstance(e, BrowserError): raise
+                raise BrowserError("control_unusable", "That field couldn't be typed into (hidden, covered, gone or still loading).", 409)
         return self.call(f)
     def agent_click(self, selector):
         def f(d):
@@ -589,8 +589,8 @@ class PlaywrightDriver:
                 raise BrowserError("sensitive_field", "That control is part of a sign-in check: only the member uses it.", 403)
             try: loc.click(timeout=CONTROL_TIMEOUT_MS)   # t945u: live, a click on a hidden link timed out after 30s and crashed the whole task
             except Exception as e:
-                if "Timeout" in type(e).__name__ or "Timeout" in str(e)[:200]: raise BrowserError("control_unusable", "That control couldn't be pressed (hidden, covered or still loading).", 409)
-                raise
+                if isinstance(e, BrowserError): raise
+                raise BrowserError("control_unusable", "That control couldn't be pressed (hidden, covered, gone or still loading).", 409)
             try: d.page.wait_for_load_state("domcontentloaded", timeout=8000)
             except Exception: pass
         return self.call(f)
@@ -605,6 +605,18 @@ class PlaywrightDriver:
     def s_key(self, key): return self.call(lambda d: d.page.keyboard.press(key))
     def s_scroll(self, dx, dy): return self.call(lambda d: d.page.mouse.wheel(dx, dy))
     def s_back(self): return self.call(lambda d: d.page.go_back(wait_until="domcontentloaded"))
+
+
+def _eval(page, js, arg=None, tries=4):
+    """t945u: live, a page that was still navigating after a click threw 'Execution context was destroyed' and crashed the task.
+    Wait for the new page and read it again."""
+    for i in range(tries):
+        try: return page.evaluate(js, arg) if arg is not None else page.evaluate(js)
+        except Exception as e:
+            m = str(e)[:300].lower()
+            if i == tries - 1 or not any(k in m for k in ("context was destroyed", "navigat", "target closed", "frame was detached", "cannot find context")): raise
+            try: page.wait_for_load_state("domcontentloaded", timeout=5000)
+            except Exception: time.sleep(0.5)
 
 
 def browser_probe(max_age_s=600) -> dict:
