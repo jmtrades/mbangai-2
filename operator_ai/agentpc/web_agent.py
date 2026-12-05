@@ -53,6 +53,7 @@ CONSEQUENTIAL = re.compile(r"\b(?:submit|send|post|publish|share|tweet|pay|buy|p
 
 LINK_CONSEQUENTIAL = re.compile(r"\b(?:pay|pay now|buy|buy now|purchase|checkout|check out|delete|remove|unsubscribe|cancel (?:my )?(?:subscription|account|plan|order|booking)|"
                                r"donate|transfer|sign ?up|register|subscribe|book now|reserve|send|submit|publish|tweet|upload|go live|launch|confirm|log ?out|sign ?out)\b", re.I)
+SEARCH_BTN = re.compile(r"^\s*(?:go|search|find|look ?up|search\s+\w+(?:\s+\w+)?|🔍)\s*$", re.I)
 SAFE_NAV = re.compile(r"^\s*(?:next|next step|next page|back|go back|previous|prev|show more|load more|see more|read more|search|close|menu)\s*[>›→]?\s*$", re.I)
 
 
@@ -216,6 +217,9 @@ def to_step(j: dict, ctl: list, page_url: str = ""):
             # first only when its words are a strong action (pay, delete, unsubscribe...), never for 'post', 'share', 'order'... in a title.
             conseq = (not href.startswith("#")) and (bool(LINK_CONSEQUENTIAL.search(name)) or (bool(j.get("consequential")) and len(name.split()) <= 3))
         if conseq and SAFE_NAV.match(name) and not CONSEQUENTIAL.search(name): conseq = False   # plain "Next" / "Back" moves between form pages
+        if conseq and SEARCH_BTN.match(name) and not CONSEQUENTIAL.search(name) and any(
+                x.get("kind") == "field" and re.search(r"search|query|\bfind\b|\bq\b", " ".join(str(x.get(k) or "") for k in ("label", "name", "type")), re.I) for x in ctl):
+            conseq = False   # t945u: live, OpenStreetMap's search 'Go' waited for a go-ahead. Running a search sends nothing.
         st = {"do": "click", "selector": sel, "label": f"Press '{name}'"[:120]}
         if conseq: st["confirm"] = True
         return st

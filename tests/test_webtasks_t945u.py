@@ -236,3 +236,10 @@ def test_page_read_retries_while_a_click_is_still_navigating():
     class Q(P):
         def evaluate(self, js, arg=None): raise RuntimeError("SyntaxError: bad js")
     with pytest.raises(RuntimeError): BS._eval(Q(), "js")
+
+
+def test_running_a_search_is_not_gated_but_a_lone_go_on_a_form_is():
+    srch = [{"ref": 1, "kind": "field", "tag": "input", "label": "Search", "name": "query"}, {"ref": 2, "kind": "click", "tag": "input", "label": "Go", "submit": True}]
+    assert not WA.to_step({"do": "click", "ref": 2, "consequential": True}, srch, "https://www.openstreetmap.org/").get("confirm")
+    form = [{"ref": 1, "kind": "field", "tag": "input", "label": "Card number"}, {"ref": 2, "kind": "click", "tag": "button", "label": "Go", "submit": True}]
+    assert WA.to_step({"do": "click", "ref": 2, "consequential": True}, form, "https://shop.test/").get("confirm")
