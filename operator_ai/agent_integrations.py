@@ -24,6 +24,7 @@ NAMES = [
     ("dropbox", r"drop ?box"), ("mailchimp", r"mail ?chimp"), ("klaviyo", r"klaviyo"),
     ("kit", r"convert ?kit|kit\.com|kit (?:subscribers?|tags?|broadcasts?|account|list)|(?:in|to|into|on|from) (?:my )?kit(?= list| account|\s*$|[.?!,])"),
     ("typeform", r"type ?form"), ("close", r"close\.com|close\.io|close crm"), ("salesforce", r"sales ?force|sfdc"),
+    ("ghl_full", r"high ?level|gohighlevel|go high level|ghl"),   # t941u: tasks/notes/deal moves via the general path (its own tools keep add/enrol/pipeline)
     ("pipedrive", r"pipe ?drive"), ("keap", r"keap|infusionsoft"), ("activecampaign", r"active ?campaign"),
     ("clickfunnels", r"click ?funnels?"), ("community_discord", r"discord"),
     ("paypal_pay", r"pay ?pal"),
@@ -52,7 +53,8 @@ READ = re.compile(r"\b(?:list|show|see|view|pull|get|read|check|what(?:'s| is| a
 WRITING = re.compile(r"\b(?:write|draft|rewrite|caption|captions|ideas?|script|copy(?:writing)?|hooks?|improve|tips|advice|strategy|plan|"
                      r"how (?:do|can|should|to)|why|should i|is it worth|vs\.?|versus|compare|best way|teach|explain)\b", re.I)
 ACTION = re.compile(r"\b(?:add|create|make|put|send|post|publish|sync|push|update|log|list|show|pull|read|check|get|find|search|upload|share|"
-                    r"export|import|move|pause|stop|cancel|invoice|charge|bill|subscribe|tag|book|schedule|open up|set up)\b", re.I)
+                    r"export|import|move|pause|stop|cancel|invoice|charge|bill|subscribe|tag|book|schedule|open up|set up|"
+                    r"assign|complete|mark|change|rename|edit|note|task|remind|set|enrol|enroll|draft|archive|close|win|lose|build|start)\b", re.I)
 
 def quoted(t):
     m = _Q.search(t or "")
@@ -354,6 +356,10 @@ def t_area_do(turn, sid, c, user):
         turn.say(f"{label} isn't {'switched on' if st['connected'] else 'connected yet'}, so nothing ran. Tap **Connect** on the {label} card, then ask again and {what}. "
                  "Setting things up in your own account runs straight away; anything sent to other people, spent or published waits for your tap first.")
         tool["status"] = "setup"; return tool
+    if not hit:   # t941u: the general path: plain words -> one existing op (+ one read to find an id), through the same gate
+        r = _planned(turn, sid, user, aid, label, X, tool)
+        if isinstance(r, tuple): hit = r
+        elif r is not None: return r
     if not hit:   # named, connected, but no intent matched: the area's card and what it can do here (never "I can't")
         X.connect_card(turn, aid, user)
         turn.step(sid, label=f"{label}: what I can do", status="done")
@@ -388,9 +394,37 @@ def t_area_do(turn, sid, c, user):
             X.action_card(turn, a, user); turn.step(sid, label=f"{label}: read", status="done")
             turn.say(f"{a['summary']['text']}: done. {X.mode_line(aid)} Nothing was changed.")
         tool["status"] = "done"; return tool
-    a = X.propose_and_report(turn, sid, user, aid, op, payload, label,
-                             done_say=lambda a: turn.say(f"{a['summary']['text']}: done. {X.mode_line(aid)}"))
+    def _done(a):
+        from . import op_planner as OP
+        u = OP.link_of(a.get("result"))
+        turn.say(f"{a['summary']['text']}: done." + (f" [Open it]({u})" if u else "") + f" {X.mode_line(aid)}")
+    a = X.propose_and_report(turn, sid, user, aid, op, payload, label, done_say=_done)
     tool["status"] = a["status"]; tool["action_id"] = a.get("id"); return tool
+
+def _planned(turn, sid, user, aid, label, X, tool):
+    """t941u: (op, builder) for the caller's normal path, a finished tool dict (asked a question), or None (no model / no plan)."""
+    from . import op_planner as OP
+    pl = OP.plan(aid, turn.user_text)
+    if not pl: return None
+    if not pl["op"]:
+        if pl.get("question"):
+            X.connect_card(turn, aid, user); turn.step(sid, label=f"{label}: one thing to check", status="done")
+            turn.question(pl["question"], []); tool["status"] = "ask"; return tool
+        return None
+    payload = dict(pl["payload"])
+    lk = pl.get("lookup")
+    if lk:
+        a = hub.propose(aid, lk["op"], lk["payload"], user, turn.tid)
+        rows = OP.rows_of(a.get("result")) if a.get("status") == "done" else None
+        row = OP.pick(rows, lk["match"]) if rows is not None else None
+        if not row:
+            if rows: X.table_card(turn, aid, f"{label}: which one?", _cols(rows) or [["id", "Id"]], rows[:25], X.mode_line(aid))
+            turn.step(sid, label=f"{label}: one thing to check", status="done")
+            turn.question(f"I couldn't find exactly one match for '{lk['match']}' in {label}. Which one do you mean (name or id)?"
+                          if rows is not None else ((a.get("error") or {}).get("message") or f"I couldn't look that up in {label} just now."), [])
+            tool["status"] = "ask"; return tool
+        payload[lk["field"]] = row.get("id")
+    return (pl["op"], lambda turn, user, _p=payload: dict(_p))
 
 def _ms_events(turn, sid, user, X, tool):
     """K-9 for Microsoft 365: the same read as Google Calendar, from the connected Outlook calendar (times and titles only)."""
@@ -459,6 +493,8 @@ def fast(t, tid, user):
     if not t or len(t) > 600 or "[Attached " in t or (user or {}).get("role") not in ("owner", "coach"): return None
     aid = named_area(t)
     if not aid: return None
+    if aid == "ghl_full" and not re.search(r"\b(?:tasks?|notes?|remind\w*|move|stage|deal|opportunit\w+)\b", t, re.I): return None   # ghl_add/ghl_enroll/ghl_pipeline own the rest
+    if aid == "ghl_full" and re.search(r"\b(?:show|list|what|which|how many)\b[^?]{0,40}\b(?:pipeline|deals|opportunities)\b", t, re.I): return None
     if re.search(r"\b(?:connect|hook up|link up|disconnect|reconnect)\b", t, re.I) and not intent(aid, t): return None   # agent_exec's connect card
     hit = intent(aid, t)
     if hit:
