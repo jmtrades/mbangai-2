@@ -30,6 +30,8 @@ INTERNAL_OK = {
     ("tiktok_content", "list_videos"), ("tiktok_content", "post_status"), ("figma", "get_file"), ("figma", "export_nodes"),
     # K-8 / K-9 (round on 0811935b): GET-only reads for chat and the weekly report; titles/times, payment amounts and deal values only
     ("microsoft_calendar", "events"), ("square_pay", "payments"), ("pipedrive", "deals"), ("pipedrive", "pipelines"),
+    # t945: GET-only lists for the email tools (tags, automations, flows, sequences); every change is a separate op
+    ("mailchimp", "list_tags"), ("mailchimp", "list_automations"), ("klaviyo", "list_flows"), ("kit", "list_sequences"),
 }
 OUTWARD_NAMES = re.compile(r"send|sequence|reply|message|post|publish|domain|book|invite|enroll|tag|launch|budget|scale|pause|duplicate|invoice|refund|charge|hook_test|resume")
 
@@ -43,7 +45,7 @@ def test_every_ungated_op_is_reviewed_internal():
     risky = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and OUTWARD_NAMES.search(op) and (aid, op) not in {("stripe_pay", "payment_link"), ("calendly", "link"),
                                                                                                        ("calendly", "find_booking"),   # GET-only readback (areas/calendly.run_find)
                                                                                                        ("tiktok_content", "post_status"),   # publish/status/fetch read-back; never posts
-                                                                                                       ("kit", "list_tags")}]   # GET /tags list; tagging a subscriber is a separate op
+                                                                                                       ("kit", "list_tags"), ("mailchimp", "list_tags"), ("kit", "list_sequences")}]   # GET /tags list; tagging a subscriber is a separate op
     assert not bad, f"ungated ops need review (gate them or add to INTERNAL_OK with a reason): {bad}"
     assert not risky, f"outward-sounding ops without a gate: {risky}"
 
