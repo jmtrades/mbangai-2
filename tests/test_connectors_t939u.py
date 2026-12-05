@@ -14,9 +14,15 @@ def clean_states(monkeypatch):
     yield
 
 
-@pytest.mark.parametrize("p", ["salesforce", "clickfunnels", "typeform"])
+@pytest.mark.parametrize("p", ["salesforce", "clickfunnels"])
 def test_no_static_creds_block(clean_states, p):
     assert not CS.start_blocked(p) and p not in CS.KNOWN
+
+
+def test_typeform_blocked_until_real_signin(clean_states, monkeypatch):
+    assert CS.start_blocked("typeform")
+    monkeypatch.setattr(CS, "_row", lambda q: {"state": "ok"} if q == "typeform" else None)
+    assert not CS.start_blocked("typeform")
 
 
 class _R:
@@ -43,8 +49,8 @@ def test_creds_check_classifies_and_records(monkeypatch, p, st, body, want):
     def post(u, d, as_json, basic): sent.update(d); return _R(st, body.replace("access denied", "access denied SEC-VALUE-456"))
     out = CS.creds_check(p, post=post)
     assert out["creds"] == want and "SEC-VALUE-456" not in str(out) and sent["code"].startswith("mbang-creds-check")
-    assert CS.start_blocked(p) == (want == "rejected")
-    if want == "rejected":   # a later accepted check clears the credential-check rejection
+    assert CS.start_blocked(p) == (want == "rejected" or p in CS.BROWSER_FAILED)
+    if want == "rejected" and p not in CS.BROWSER_FAILED:   # a later accepted check clears the credential-check rejection
         CS.creds_check(p, post=lambda *a: _R(400, '{"error":"invalid_grant"}'))
         assert not CS.start_blocked(p)
 

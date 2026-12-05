@@ -20,7 +20,10 @@ STATES = ("connected", "ready_to_connect", "setup_required", "provider_rejected"
 KNOWN = {
     # t939u (5 Dec live check): Whop's token endpoint now accepts our client (a test code gets invalid_grant, not invalid_client), so the
     # old oauth:token_exchange note is gone; it stays unproven until a real member sign-in records ok.
-    # t939u correction: Salesforce, ClickFunnels and Typeform have no static note any more. Their state comes from the live credential
+    "typeform": ("provider_rejected", "Typeform accepts our app credentials at the token endpoint, but its sign-in page shows 'Not found' in a real "
+                                      "browser for our client ID (5 Dec 11:15 check). Check the Typeform app (Developer apps) is live and its redirect is "
+                                      "https://mbangai.com/oauth/typeform/callback; one real sign-in then clears this."),
+    # t939u correction: Salesforce and ClickFunnels have no static note any more. Their state comes from the live credential
     # check (creds_check) run on the server with the values actually on Render; the 5 Dec morning notes used a stale local copy.
     "square": ("provider_rejected", "Square sandbox only signs in after the seller test account is launched from the Developer Console, so "
                                     "members can't connect in sandbox. Register https://mbangai.com/oauth/square/callback in the Square production "
@@ -284,11 +287,16 @@ def creds_check_all(request=None):
         out[p] = res
     return out
 
+# Providers whose authorize page fails in a real browser although the server-side probe (no JavaScript) looks clean. Blocked until a real
+# sign-in records ok (record_ok).
+BROWSER_FAILED = ("typeform",)
+
 def start_blocked(p):
     """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still
     review-gated (Google until O-2, TikTok Ads). Static KNOWN notes only change what the row shows."""
     r = _row(p)
     if r and r.get("state") in _SOON: return True
+    if p in BROWSER_FAILED and not (r and r.get("state") == "ok"): return True
     return p in REVIEW_GATED and p not in _confirmed()
 def _confirmed():
     """Providers the owner has confirmed ready (O-2 done): OPERATOR_PROVIDERS_READY=google,tiktok. Names only."""
