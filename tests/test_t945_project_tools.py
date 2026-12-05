@@ -134,3 +134,20 @@ def test_not_connected_action_says_it_will_do_it(net):
     with tenancy.use(tenant(practice=False)):
         ts, r = _area_do("pause my Klaviyo welcome flow", "klaviyo")
     assert "I'll do that for you" in ts.said[-1] and not net.calls
+
+
+def test_kit_sequence_goes_to_sequence_op(net):
+    net.on("GET", "api.kit.com/v4/sequences", {"sequences": [{"id": 40, "name": "Welcome", "hold": False}]})
+    with tenancy.use(tenant("kit", {"token": "kt"}, live=True, area="kit")):
+        ts, r = _area_do("add sam@example.invalid to my Kit welcome sequence", "kit")
+        from operator_ai import db
+        row = db.q("SELECT status, payload FROM ex_actions WHERE area='kit' AND op='add_to_sequence'", one=True)
+    assert row and row["status"] == "awaiting" and '"sequence_id": 40' in row["payload"]
+    assert not [x for x in net.calls if x["method"] == "POST"]
+
+
+@pytest.mark.parametrize("text,aid", [('Create a Whop product called "VIP Coaching"', "whop"), ("add sam@example.invalid to my Kit welcome sequence", "kit")])
+def test_not_connected_sentence_has_no_placeholder(net, text, aid):
+    with tenancy.use(tenant(practice=False)):
+        ts, r = _area_do(text, aid)
+    assert "none" not in ts.said[-1].lower().replace("nothing", "")
