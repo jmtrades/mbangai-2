@@ -28,28 +28,75 @@ def _scrubbed(name):
     except Exception: return False
 
 
+def _page_cards():
+    """The same list GET /api/owner/connections returns (status(for_member=None)), so this answer can't drift from the page."""
+    from . import connections
+    return connections.status(for_member=None)
+
+
+def _badge(c):
+    b = c.get("badge")
+    if isinstance(b, dict):
+        return str(b.get("state") or ""), str(b.get("text") or "")
+    t = str(b or "")
+    if t.startswith("Connected"): return "connected", t
+    if t.startswith("Saved"): return "untested", t
+    if t.startswith("Error"): return "error", t[7:].strip()
+    return "", t
+
+
+def _ready(c):
+    if "ready" in c: return bool(c.get("ready"))
+    return _badge(c)[0] in ("connected", "untested", "error")
+
+
+def _soon(c):
+    """Same rule as the Connections page: an OAuth card with no working Connect button is Coming soon."""
+    k = c.get("connect") or {}
+    return k.get("kind") == "oauth" and not _ready(c) and k.get("available") is False
+
+
+def _name(c):
+    return _short(c.get("title") or c.get("label"))
+
+
 def answer(cards=None):
     if cards is None:
-        from . import connections
-        cards = connections.status()
+        cards = _page_cards()
     cards = [c for c in cards if not c.get("platform")]
-    on = [c for c in cards if str(c.get("badge") or "").startswith("Connected")]
-    saved = [c for c in cards if str(c.get("badge") or "").startswith("Saved")]
-    err = [c for c in cards if str(c.get("badge") or "").startswith("Error")]
-    lines = []
-    if on: lines.append("Connected right now: " + ", ".join(_short(c.get("title") or c.get("label")) for c in on) + ".")
-    else: lines.append("None of your accounts are connected yet.")
-    if saved: lines.append("Saved but not tested yet: " + ", ".join(_short(c.get("title") or c.get("label")) for c in saved) + ".")
-    if err: lines.append("Needs attention: " + "; ".join(f"{_short(c.get('title') or c.get('label'))} ({str(c.get('badge'))[7:].strip()})" for c in err) + ".")
-    groups = {}
+    on, saved, err, can, soon = [], [], [], [], []
     for c in cards:
-        if c in on: continue
-        groups.setdefault(c.get("group") or "Other", [])
-        n = _short(c.get("title") or c.get("label"))
-        if n not in groups[c.get("group") or "Other"]: groups[c.get("group") or "Other"].append(n)
-    if groups:
+        st, txt = _badge(c)
+        if _ready(c):
+            if st == "untested": saved.append(c)
+            elif st == "error": err.append((c, txt))
+            else: on.append(c)
+            continue
+        (soon if _soon(c) else can).append(c)
+    lines = []
+    if on: lines.append("Connected right now: " + ", ".join(_name(c) for c in on) + ".")
+    else: lines.append("None of your accounts are connected yet.")
+    if saved: lines.append("Saved but not tested yet: " + ", ".join(_name(c) for c in saved) + ".")
+    if err: lines.append("Needs attention: " + "; ".join(f"{_name(c)} ({t})" for c, t in err) + ".")
+    if can:
+        groups = {}
+        for c in can:
+            groups.setdefault(c.get("group") or "Other", [])
+            n = _name(c)
+            if n not in groups[c.get("group") or "Other"]: groups[c.get("group") or "Other"].append(n)
         lines.append("\nYou can connect:")
         for g, names in groups.items(): lines.append(f"- {g}: {', '.join(names)}")
+    if soon:
+        lines.append("\nComing soon:")
+        buckets, order = {}, []
+        for c in soon:
+            r = str((c.get("connect") or {}).get("reason") or "We're finishing setup with this provider.")
+            if r not in buckets:
+                buckets[r] = []; order.append(r)
+            n = _name(c)
+            if n not in buckets[r]: buckets[r].append(n)
+        for r in order:
+            lines.append(f"- {', '.join(buckets[r])}: {r}")
     lines.append("\nConnect or disconnect them in Settings > Connections. Each test is a single read, and nothing is sent, posted or bought "
                  "without your approval.")
     return "\n".join(lines)

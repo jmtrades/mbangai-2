@@ -42,3 +42,57 @@ def test_highlevel_named_in_member_copy():
     assert member_surface.text("GoHighLevel") == "HighLevel"
     assert member_surface.text("Connect GHL to sync") == "Connect HighLevel to sync"
     assert member_surface.text("xAI and Grok") == "the AI service and the AI service"   # AI provider names stay out
+
+
+def test_connectors_answer_matches_the_page():
+    """t939u deploy 2: the chat list uses the same Connected / You can connect / Coming soon split as the page."""
+    from operator_ai import connectors_q as Q
+    cards = [
+        {"id": "pipedrive", "title": "Pipedrive", "group": "CRM", "ready": True,
+         "badge": {"state": "connected", "text": "Connected · tested 05 Dec 10:00"},
+         "connect": {"kind": "oauth", "available": True}},
+        {"id": "notion", "title": "Notion", "group": "Files and work", "ready": False,
+         "badge": {"state": "not_connected", "text": "Not connected"},
+         "connect": {"kind": "oauth", "available": True}},
+        {"id": "ghl", "title": "HighLevel", "group": "CRM", "ready": False,
+         "badge": {"state": "not_connected", "text": "Not connected"},
+         "connect": {"kind": "oauth", "available": False, "status_text": "Coming soon",
+                     "reason": "HighLevel sign-in is being finished and checked on our side; it will switch on here once it's proven."}},
+        {"id": "google_ads", "title": "Google Ads (launch, monitor, pause, scale)", "group": "Ads", "ready": False,
+         "connect": {"kind": "oauth", "available": False, "status_text": "Coming soon",
+                     "reason": "Waiting on Google to verify the app for this access (Gmail, Calendar, Sheets and Ads); signing in with Google already works."}},
+        {"id": "sheets", "title": "Google Sheets (reporting)", "group": "Files and work", "ready": False,
+         "connect": {"kind": "oauth", "available": False, "status_text": "Coming soon",
+                     "reason": "Waiting on Google to verify the app for this access (Gmail, Calendar, Sheets and Ads); signing in with Google already works."}},
+        {"id": "activecampaign", "title": "ActiveCampaign", "group": "CRM", "ready": False,
+         "connect": {"kind": "key", "guided": True}},
+        {"id": "telegram", "title": "Telegram bot", "group": "Messaging", "ready": True,
+         "badge": {"state": "untested", "text": "Saved, not tested yet"},
+         "connect": {"kind": "key", "guided": True}},
+        {"id": "twilio", "title": "SMS and phone (Twilio)", "group": "Messaging", "ready": True,
+         "badge": {"state": "error", "text": "Error: the test failed"},
+         "connect": {"kind": "key", "guided": True}},
+    ]
+    out = Q.answer(cards)
+    assert "Connected right now: Pipedrive." in out
+    assert "Saved but not tested yet: Telegram bot." in out
+    assert "Needs attention: SMS and phone (Twilio) (Error: the test failed)" in out
+    assert "You can connect:" in out and "- CRM: ActiveCampaign" in out and "- Files and work: Notion" in out
+    assert "Pipedrive" not in out.split("You can connect:")[1].split("Coming soon:")[0]
+    assert "HighLevel" not in out.split("You can connect:")[1].split("Coming soon:")[0]
+    assert "Coming soon:" in out
+    assert "HighLevel: HighLevel sign-in is being finished and checked on our side; it will switch on here once it's proven." in out
+    assert "Google Ads, Google Sheets (reporting): Waiting on Google to verify the app for this access" in out
+
+
+def test_connectors_answer_reads_the_page_inventory(monkeypatch):
+    from operator_ai import connectors_q as Q, connections as C
+    seen = {}
+    def _status(*, for_member=False, cid=None):
+        seen["for_member"] = for_member
+        return [{"id": "notion", "title": "Notion", "group": "Files and work", "platform": False, "ready": False,
+                 "connect": {"kind": "oauth", "available": True}}]
+    monkeypatch.setattr(C, "status", _status)
+    out = Q.answer()
+    assert seen["for_member"] is None
+    assert "You can connect:" in out and "Notion" in out and "Coming soon:" not in out
