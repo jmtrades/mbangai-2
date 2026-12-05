@@ -287,6 +287,9 @@ How to read the tables:
 | `OPERATOR_WHOP_MODE` | unset (production) | `sandbox` uses Whop's sandbox. |
 | `OPERATOR_WHOP_SCOPES` | unset (built-in) | Space-separated Whop scopes to ask for. |
 | `OPERATOR_XERO_SCOPES` | unset (built-in) | Space-separated Xero scopes to ask for. |
+| `OPERATOR_ASANA_SCOPES` | unset (built-in granular list) | Asana scopes to ask for, space- or comma-separated. `default` = an Asana app registered with Full permissions. |
+| `OPERATOR_CANVA_SCOPES` | unset (built-in list) | Space-separated Canva scopes to ask for (each must be enabled on the Canva integration). |
+| `OPERATOR_CANVA_BRAND_TEMPLATES` | unset | `1` also asks for the Enterprise-only brand-template scopes (enable them on the Canva integration first). |
 | `OPERATOR_TIKTOK_CONTENT_MODE` | unset (`sandbox`) | `production` uses TikTok's live content posting app. |
 | `OPERATOR_SLACK_SIGNING_SECRET` | unset | **secret**. Verifies Slack event requests. |
 | `OPERATOR_TWILIO_ACCOUNT_SID` | unset | Twilio account id; its presence lists Twilio as a sub-processor on the legal pages. `TWILIO_ACCOUNT_SID` is an alias. |

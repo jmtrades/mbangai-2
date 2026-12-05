@@ -37,7 +37,7 @@ set, the connect card shows an **"app credentials missing"** box naming the exac
 | <a id="netlify"></a>**Netlify** (publish funnels) | app.netlify.com → *User settings → Applications → OAuth applications → New OAuth app*. | `{PUBLIC_URL}/api/oauth/callback/netlify` | none (full account access) | No review. | `OPERATOR_NETLIFY_CLIENT_ID`, `OPERATOR_NETLIFY_CLIENT_SECRET` |
 | <a id="calendly"></a>**Calendly** (booking links) | developer.calendly.com → sign in → *Create new app* (Web, environment Production or Sandbox). PKCE is mandatory (built in). | `{PUBLIC_URL}/api/oauth/callback/calendly` (https only for production) | default (app scopes) | No review. Calendly allows 8 token requests per user per minute. | `OPERATOR_CALENDLY_CLIENT_ID`, `OPERATOR_CALENDLY_CLIENT_SECRET` |
 | <a id="leadconnector"></a>**HighLevel** (CRM, sub-account) | marketplace.gohighlevel.com → *My Apps → Create app* (Private or Public, distribution **Sub-account**), add the scopes, then *Advanced settings → Auth* → client keys. | `https://mbangai.com/oauth/crm/callback` (the URI registered in the HighLevel marketplace app; HighLevel rejects redirect URIs containing "ghl" or "highlevel", hence `crm`). The old `/api/oauth/callback/leadconnector` route still accepts returns. | contacts.readonly/write, opportunities.readonly/write, workflows.readonly, conversations.readonly/write, conversations/message.write, calendars.readonly, calendars/events.write, locations.readonly | Private apps: no review (install by link). Public marketplace listing: HighLevel review. | `OPERATOR_GHL_CLIENT_ID`, `OPERATOR_GHL_CLIENT_SECRET` |
-| <a id="slack"></a>**Slack** (alerts) | api.slack.com/apps → *Create New App* → *OAuth & Permissions* → add bot scopes; *Basic Information* → Signing Secret. | `{PUBLIC_URL}/api/oauth/callback/slack` under *Redirect URLs* | bot: `chat:write`, `incoming-webhook` (the owner picks the channel on Slack's consent page). Channel tools (t945): add bot scopes `channels:read`, `channels:manage`, `groups:write` on the app FIRST, then set `OPERATOR_SLACK_CHANNEL_SCOPES=1` (Slack refuses the whole install for a scope the app lacks); members connected earlier see Reconnect for channel tools only | No review to install in your own workspaces; enable *Manage distribution* to let other workspaces install (Slack Marketplace review only if listed). | `OPERATOR_SLACK_CLIENT_ID`, `OPERATOR_SLACK_CLIENT_SECRET`, `OPERATOR_SLACK_SIGNING_SECRET` |
+| <a id="slack"></a>**Slack** (alerts) | api.slack.com/apps → *Create New App* → *OAuth & Permissions* → add bot scopes; *Basic Information* → Signing Secret. | `{PUBLIC_URL}/api/oauth/callback/slack` under *Redirect URLs* | bot: `chat:write`, `incoming-webhook` (the owner picks the channel on Slack's consent page). Channel tools (t945): add bot scopes `channels:read`, `channels:manage`, `groups:write` on the app FIRST, then set `OPERATOR_SLACK_CHANNEL_SCOPES=1` (Slack refuses the whole install for a scope the app lacks); members connected earlier see Reconnect for channel tools only. Slack returns every bot scope the app has (a superset of the request) and that is accepted and logged; the connect is refused only if `chat:write` (or an enabled channel scope) is missing | No review to install in your own workspaces; enable *Manage distribution* to let other workspaces install (Slack Marketplace review only if listed). | `OPERATOR_SLACK_CLIENT_ID`, `OPERATOR_SLACK_CLIENT_SECRET`, `OPERATOR_SLACK_SIGNING_SECRET` |
 
 ## What each connection fills in
 
@@ -134,7 +134,10 @@ To disconnect, remove MBang AI under ClickUp Settings > Apps.
 
 1. Go to https://app.asana.com/0/my-apps and create an app.
 2. Under OAuth, add the redirect URL `https://<your-domain>/oauth/asana/callback`.
-3. Turn on these permission scopes: `tasks:read`, `tasks:write`, `projects:read`, `workspaces:read`, `users:read`, `stories:write`. Check Asana's current scope list, because the names may change.
+3. Under OAuth > Permission scopes, pick ONE of these (Asana refuses with `forbidden_scopes` if the app and MBang AI disagree):
+   - **Granular (default):** turn Full permissions OFF and tick `tasks:read`, `tasks:write`, `projects:read`, `projects:write`, `workspaces:read`, `users:read`, `stories:write`. Save.
+   - **Full permissions:** turn Full permissions ON, then set `OPERATOR_ASANA_SCOPES=default` in Render so MBang AI sends `scope=default`.
+   `OPERATOR_ASANA_SCOPES` (space- or comma-separated) can also narrow or change the list.
 4. Set `OPERATOR_ASANA_CLIENT_ID` and `OPERATOR_ASANA_CLIENT_SECRET` in Render.
 
 PKCE (S256) is always sent. Access tokens last an hour and refresh automatically; Asana keeps the same refresh token.
@@ -500,7 +503,7 @@ Card operations (writes carry an `Idempotency-Key` from the approval):
 
 1. In the Canva Developer Portal (Your integrations), add the redirect `https://mbangai.com/oauth/canva/callback`. For local testing also add `http://127.0.0.1:<port>/oauth/canva/callback`; Canva rejects `localhost`, so set `OPERATOR_PUBLIC_URL=http://127.0.0.1:<port>` locally.
 2. Set `OPERATOR_CANVA_CLIENT_ID` and `OPERATOR_CANVA_CLIENT_SECRET` in Render. The secret is NEEDS-VERIFY.
-3. Tick these scopes on the integration: `design:content:read design:content:write design:meta:read asset:read asset:write brandtemplate:content:read brandtemplate:meta:read profile:read`.
+3. Under Scopes on the integration, enable every one of these (Canva answers `invalid_scope: Requested scopes are not allowed for this client` for any scope that isn't enabled): `design:content:read design:content:write design:meta:read asset:read asset:write profile:read`. The two brand-template scopes (`brandtemplate:content:read`, `brandtemplate:meta:read`) are Canva Enterprise only, so they are not asked for unless `OPERATOR_CANVA_BRAND_TEMPLATES=1` is set (enable them on the integration first). `OPERATOR_CANVA_SCOPES` (space-separated) replaces the list outright.
 
 Tokens last about 4 hours and refresh automatically. Disconnect revokes at Canva.
 
@@ -554,6 +557,7 @@ Card operations:
 ## Figma (OAuth 2 + PKCE)
 
 1. In the Figma developer app settings, add the redirect `https://mbangai.com/oauth/figma/callback` and tick the scopes below.
+   Figma sends a signed-out person to its normal login page first (that is expected). A draft app only works for the app's owner and plan admins, so sign in to Figma as one of them, or press *Publish* (private, for the team) on the app's last page, before testing.
 2. Set `OPERATOR_FIGMA_CLIENT_ID` and `OPERATOR_FIGMA_CLIENT_SECRET` in Render. Both are NEEDS-VERIFY.
 
 Connect asks for `current_user:read file_content:read file_metadata:read file_comments:read file_comments:write file_dev_resources:read file_dev_resources:write`. These are Figma's granular scopes; `files:read` and `file_read` are deprecated.

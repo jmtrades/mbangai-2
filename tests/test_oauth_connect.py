@@ -910,7 +910,7 @@ def test_xero_several_orgs_leave_tenant_to_pick(app, net, creds):
 def test_canva_pkce_basic_exchange_identity_refresh_and_revoke(app, net, creds):
     from operator_ai import exec_hub as hub
     c, tid = owner(app)
-    sc = "design:content:read design:content:write design:meta:read asset:read asset:write brandtemplate:content:read brandtemplate:meta:read profile:read"
+    sc = "design:content:read design:content:write design:meta:read asset:read asset:write profile:read"   # t961u: brand-template scopes are Enterprise-only and opt-in
     net.on("POST", "api.canva.com/rest/v1/oauth/token", {"access_token": "cv_a1", "refresh_token": "cv_r1", "expires_in": 14400, "scope": sc},
            {"access_token": "cv_a2", "refresh_token": "cv_r2", "expires_in": 14400, "scope": sc})
     net.on("GET", "api.canva.com/rest/v1/users/me/profile", {"profile": {"display_name": "Coach Jo"}})

@@ -101,9 +101,22 @@ def from_live_error(e, path="", method="GET"):
     return ghl(int(status), j, path, method)
 
 
+_WHOP_NOT_ADMIN = re.compile(r"not authori[sz]ed|required permission|admin of|\w+:\w+(?::\w+)?\s+on\s+biz_|permission", re.I)
+
+def whop_permission(status, pm):
+    """t961u: Whop answers "user not authorized for payment:basic:read on biz_..." or "Required permission: access_pass:create" when the Whop
+    login that approved MBang AI isn't an owner/admin of the business (or its role lacks that permission). Say so plainly."""
+    if status not in (400, 401, 403, 422) or not _WHOP_NOT_ADMIN.search(pm or ""): return None
+    return ProviderError("Whop says the account you signed in with isn't an owner or admin of that business, so it can't do this.",
+                         "Press Reconnect on the Whop card and sign in to Whop as an owner or admin of the business that sells your products. Retrying won't help until then.",
+                         False, status, "permission", pm)
+
 def generic(label, status, body):
     """Any other provider (Google Ads, Meta, ...): quote its message, say what to do and whether a retry can help."""
     pm = message_of(body); quoted = f' {label} said: "{pm}"' if pm else ""
+    if label == "Whop":
+        w = whop_permission(status, pm)
+        if w: return w
     if status == 401: return ProviderError(f"{label} rejected the login (it may have expired or been revoked)." + quoted, "Reconnect it on the setup card; retrying won't help until then.", False, status, "auth", pm)
     if status == 403: return ProviderError(f"{label} says this login isn't allowed to do that." + quoted, "Grant the missing permission, then reconnect. Retrying won't help until then.", False, status, "permission", pm)
     if status == 404: return ProviderError(f"{label} couldn't find that item." + quoted, "Check the account / id on the setup card. Retrying as it is won't help.", False, status, "not_found", pm)

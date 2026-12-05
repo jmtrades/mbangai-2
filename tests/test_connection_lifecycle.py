@@ -107,12 +107,12 @@ def test_callback_refuses_scope_expansion_and_stores_nothing(app, net, creds):
         assert connections.get("sheets") == {} and oc.oauth_meta("sheets") == {} and connections.identity("sheets") == {} and connections.generation("sheets") == 0
     assert _inv(tid, "sheets")["state"] == "not_configured"
     assert not any("userinfo" in u for u in net.urls("GET"))                                # refused before any readback
-    # Slack: a comma list wider than the request is refused the same way; the exact request is accepted
+    # Slack (t961u): a comma list WIDER than the request is normal for a Slack install and is accepted; only a missing required scope is refused (tests/test_connector_fixes_t961u.py)
     net.on("POST", "slack.com/api/oauth.v2.access", Resp(200, {"ok": True, "access_token": "xoxb-1", "scope": "chat:write,incoming-webhook,users:read", "team": {"name": "T"}}),
            {"ok": True, "access_token": "xoxb-1", "scope": "chat:write,incoming-webhook", "team": {"name": "T", "id": "T1"}, "incoming_webhook": {"channel_id": "C1"}})
     net.on("POST", "slack.com/api/auth.test", {"ok": True, "team": "T", "team_id": "T1", "user_id": "U1"})
-    assert _cb(c, "slack", _go(c, "slack", "notify")[1])["oauth_error"] == "scope"
-    with tenancy.use(tid): assert connections.get("notify") == {}
+    assert _cb(c, "slack", _go(c, "slack", "notify")[1])["connected"] == "notify"
+    with tenancy.use(tid): assert connections.get("notify")["token"] == "xoxb-1"
     assert _cb(c, "slack", _go(c, "slack", "notify")[1])["connected"] == "notify"
     assert _inv(tid, "notify")["state"] == "connected" and _inv(tid, "notify")["account"] == "T/T1"
 

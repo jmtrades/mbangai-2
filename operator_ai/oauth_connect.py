@@ -17,6 +17,7 @@
 - App credentials (client id / secret) are the server owner's, read from env or the secrets file, never printed or sent to the browser.
   When they're missing, start() raises SetupNeeded with the exact variable names, and the card shows an 'app credentials missing' box."""
 import base64, datetime, hashlib, json, os, re, secrets, threading, time, urllib.parse
+import logging
 import requests
 from . import config, connections, db
 from .live import ghl_http as _ghl_http   # S1: the LeadConnector host is named in one module only
@@ -25,6 +26,8 @@ _GHL_TOKEN_URL = _ghl_http.TOKEN_URL
 class SetupNeeded(Exception):
     def __init__(self, provider, missing):
         super().__init__(f"{PROV[provider]['label']} app credentials are not set on the server"); self.provider, self.missing = provider, missing
+_log = logging.getLogger("operator.oauth")
+
 class OAuthError(Exception):
     """kind: auth | csrf | cancelled | redirect | scope | revoked | setup. `code` carries the provider's error code (e.g. invalid_grant)."""
     def __init__(self, msg, fix="Start the connection again.", kind="auth", code=""): super().__init__(msg); self.fix, self.kind, self.code = fix, kind, code
@@ -116,7 +119,7 @@ PROV = {
  # Asana: granular scopes (space-separated) + PKCE; access tokens last an hour; the refresh token stays the same. Verify the scope catalogue.
  "asana": dict(label="Asana", env=("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"), pkce=True, sep=" ",
                auth="https://app.asana.com/-/oauth_authorize", token="https://app.asana.com/-/oauth_token",
-               scopes=["tasks:read", "tasks:write", "projects:read", "workspaces:read", "users:read", "stories:write"]),
+               scopes=["tasks:read", "tasks:write", "projects:read", "projects:write", "workspaces:read", "users:read", "stories:write"]),   # projects:write: create_project (POST /projects)
  # Dropbox: scoped app + PKCE; token_access_type=offline gets a refresh token (4-hour access tokens, refresh token does not rotate).
  "dropbox": dict(label="Dropbox", env=("OPERATOR_DROPBOX_APP_KEY", "OPERATOR_DROPBOX_APP_SECRET"), pkce=True, sep=" ",
                  auth="https://www.dropbox.com/oauth2/authorize", token="https://api.dropboxapi.com/oauth2/token",
@@ -198,8 +201,7 @@ PROV = {
  # Canva Connect: PKCE S256 required; Basic client auth. Local redirect must use 127.0.0.1 (Canva rejects localhost).
  "canva": dict(label="Canva", env=("OPERATOR_CANVA_CLIENT_ID", "OPERATOR_CANVA_CLIENT_SECRET"), sep=" ", pkce=True,
                auth="https://www.canva.com/api/oauth/authorize", token="https://api.canva.com/rest/v1/oauth/token",
-               scopes=["design:content:read", "design:content:write", "design:meta:read", "asset:read", "asset:write",
-                       "brandtemplate:content:read", "brandtemplate:meta:read", "profile:read"]),
+               scopes=["design:content:read", "design:content:write", "design:meta:read", "asset:read", "asset:write", "profile:read"]),
  # Vimeo: Basic-auth code exchange; tokens don't expire (no refresh).
  "vimeo": dict(label="Vimeo", env=("OPERATOR_VIMEO_CLIENT_ID", "OPERATOR_VIMEO_CLIENT_SECRET"), sep=" ",
                auth="https://api.vimeo.com/oauth/authorize", token="https://api.vimeo.com/oauth/access_token",
@@ -355,6 +357,7 @@ def redirect_allowed(uri, p):
 # t945: Slack channel tools (create/list channels). Asked for only once OPERATOR_SLACK_CHANNEL_SCOPES=1, after these three bot scopes are added
 # on the Slack app's OAuth & Permissions page: Slack refuses the whole install ("Invalid permissions requested") for a scope the app lacks.
 SLACK_CHANNEL_SCOPES = ["channels:read", "channels:manage", "groups:write"]
+CANVA_BRAND_SCOPES = ["brandtemplate:content:read", "brandtemplate:meta:read"]   # Canva Enterprise teams only
 def requested_scopes(aid):
     """The exact scopes a one-click connection for this area asks for (TikTok and Meta: none here, their scopes live in the app config)."""
     p = AREA_PROVIDER.get(aid)
@@ -364,6 +367,10 @@ def requested_scopes(aid):
     if p == "pinterest": return list(PIN_SCOPES.get(aid) or [])
     if p == "xero" and env("OPERATOR_XERO_SCOPES"): return env("OPERATOR_XERO_SCOPES").split()
     if p == "whop" and env("OPERATOR_WHOP_SCOPES"): return env("OPERATOR_WHOP_SCOPES").split()
+    if p == "canva":   # t961u: Canva answers invalid_scope for any scope the integration hasn't enabled; the two brand-template scopes are Enterprise-only, so opt-in
+        if env("OPERATOR_CANVA_SCOPES"): return env("OPERATOR_CANVA_SCOPES").split()
+        return list(PROV["canva"]["scopes"]) + (CANVA_BRAND_SCOPES if env("OPERATOR_CANVA_BRAND_TEMPLATES") == "1" else [])
+    if p == "asana" and env("OPERATOR_ASANA_SCOPES"): return env("OPERATOR_ASANA_SCOPES").replace(",", " ").split()   # t961u: "default" = an Asana app registered with Full permissions
     if p == "slack": return list(PROV["slack"]["scopes"]) + (SLACK_CHANNEL_SCOPES if env("OPERATOR_SLACK_CHANNEL_SCOPES") == "1" else [])   # t945: channel tools
     if p == "linkedin": return list(LI_SCOPES.get(aid) or []) + (LI_ORG_SCOPES if aid == "linkedin" and env("OPERATOR_LINKEDIN_ORG_SCOPES") == "1" else [])
     return list(PROV[p].get("scopes") or [])
@@ -377,11 +384,22 @@ def _split(granted):
     if isinstance(granted, (list, tuple)): return [str(x) for x in granted if isinstance(x, str)]
     if not isinstance(granted, str): return []
     return [x for x in re.split(r"[ ,]+", granted.strip()) if x]
+# t961u: Slack hands back every bot scope the app has ever been installed with, not just the ones this request named, so a SUPERSET is
+# normal there. It is accepted (and logged); only a REQUIRED scope that is missing is refused. The webhook is checked by its own object.
+SUPERSET_OK = frozenset({"slack"})
 def _guard_scopes(p, aid, granted):
-    """Refuse a grant wider than the request (nothing is stored). Returns the granted list for the identity record."""
+    """Refuse a grant wider than the request (nothing is stored); Slack: refuse only when a required scope is missing. Returns the granted list."""
     got = _split(granted); req = {_norm(p, x) for x in requested_scopes(aid)}
-    if not req or not got: return got
-    extra = sorted({_norm(p, x) for x in got} - req)
+    if not req or not got or req == {"default"}: return got   # no request to compare, nothing echoed, or Asana Full permissions
+    have = {_norm(p, x) for x in got}
+    extra = sorted(have - req)
+    if p in SUPERSET_OK:
+        need = req - {"incoming-webhook"}   # the webhook arrives as its own `incoming_webhook` object, not always as a scope
+        missing = sorted(need - have)
+        _log.info("oauth %s granted scopes=%s requested=%s extra=%s missing=%s", p, sorted(have), sorted(req), extra, missing)
+        if missing: raise OAuthError(f"The provider didn't grant a permission this area needs ({', '.join(missing)[:120]}); nothing was stored.",
+                                     "Add it on the app's OAuth & Permissions page, then connect again.", kind="scope")
+        return got
     if extra: raise OAuthError(f"The provider granted more access than this area asked for ({', '.join(extra)[:120]}); nothing was stored.",
                                "Remove the app's access in the provider's settings, then connect again.", kind="scope")
     return got
@@ -481,6 +499,17 @@ def callback(p, params, user):
         if not getattr(e, "area", None): e.area = row.get("area") or ""   # t947u: the "try again" link on the failure notice starts the same area again
         raise
 
+_CANCEL_CODES = frozenset({"access_denied", "user_cancelled", "user_cancelled_login", "user_cancelled_authorize", "cancelled", "canceled"})
+def _provider_error(p, params):
+    """t961u: only a real 'the person said no' is a cancel. Anything else (Canva invalid_scope, bad client, ...) says what the provider said."""
+    err = str(params.get("error") or "")[:60]; ed = " ".join(str(params.get("error_description") or "").split())[:140]
+    _log.warning("oauth %s returned error=%s description=%s", p, err, ed)   # code + provider text only; never the state or any code
+    if err.lower() in _CANCEL_CODES or not err: return OAuthError("The sign-in was cancelled.", kind="cancelled", code=err)
+    label = PROV.get(p, {}).get("label", p)
+    if "scope" in err.lower():
+        return OAuthError(f"{label} refused the permissions MBang AI asked for ({ed or err}).", "This is a setting on the MBang AI side at the provider. It has been logged; the owner needs to enable the listed permissions on the provider's app.", kind="scope", code=err)
+    return OAuthError(f"{label} refused the sign-in ({ed or err}).", "Start the connection again. If it repeats, the owner needs to check the app's settings at the provider.", kind="provider", code=err)
+
 def _callback_row(p, params, user, row):
     if row["by"] != user.get("username"): raise OAuthError("This sign-in was started by a different user.", kind="csrf")
     if (row.get("tenant") or _tenant_id()) != _tenant_id(): raise OAuthError("This sign-in was started in a different workspace.", kind="csrf")
@@ -490,7 +519,7 @@ def _callback_row(p, params, user, row):
         ed = str(params.get("error_description") or "")
         if p == "linkedin" and (params.get("error") == "unauthorized_scope_error" or "not authorized" in ed.lower()):   # P6 item 7
             raise OAuthError(f"LinkedIn refused a permission: {ed[:160] or params.get('error')}.", LI_PRODUCT_HINT, kind="scope", code="unauthorized_scope_error")
-        raise OAuthError("The sign-in was cancelled.", kind="cancelled")
+        raise _provider_error(p, params)
     code = params.get("code") or params.get("auth_code") or ""
     if p == "tiktok": code = params.get("auth_code") or code
     if not code: raise OAuthError("No authorisation code came back.")
