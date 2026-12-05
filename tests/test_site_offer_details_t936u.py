@@ -147,6 +147,7 @@ def test_built_pages_heading_steps_and_link(tmp_path, monkeypatch):
     assert '<span class="nw">12-week</span>' in land
     body = re.sub(r"<[^>]+>", " ", land)
     assert body.count("Book a call") <= 3, body.count("Book a call")
+    assert "We&#39;ll confirm your call time by email" in cl.get(f"/s/{slug}/confirm").text
     meta = _site_copy(tmp_path, t)
     assert not any(h.strip().lower().startswith("book") for h in meta["copy"]["how"]), meta["copy"]["how"]
     for page in meta["pages"][1:]:
@@ -157,3 +158,14 @@ def test_feature_claims_like_weekly_support_are_unstated():
     from operator_ai import sites
     assert set(sites.unstated("Get support and accountability each week", ASK)) >= {"support", "accountability"}
     assert sites.unstated("Weekly check-ins with your coach", "Weekly check-ins included") == []
+
+
+def test_outcome_tiles_do_not_repeat_the_steps_and_thank_you_says_email():
+    from operator_ai import sites
+    out = {"how": ["Tell us where you are now and what you want to change", "We plan your 12-week programme around your week", "You start with a clear plan"],
+           "bullets": ["Tell us where you are now", "We plan your 12-week programme", "Start with a clear plan around your week"], "steps": ["x y z"]}
+    sites._outcome_bullets(out, {"offer": "12-week programme", "avatar": "busy dads"}, {}, ASK)
+    assert len(out["bullets"]) == 3 and out["bullets"][0].lower().startswith("a 12-week programme made for busy dads"), out["bullets"]
+    assert not any(sites.unstated(b, ASK) for b in out["bullets"])
+    good = {"how": ["a b c d e", "f g h i j", "k l m n o"], "bullets": ["Weekly workouts you can do", "Simple meal ideas", "A progress tracker"]}
+    sites._outcome_bullets(good, {"offer": "x"}, {}, "weekly workouts meal ideas progress tracker"); assert good["bullets"][0] == "Weekly workouts you can do"

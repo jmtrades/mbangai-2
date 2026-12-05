@@ -186,6 +186,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     if current: brief += " " + json.dumps(current)
     copy_check(out, rb, brief)
     _programme_steps(out, prof, lock)
+    _outcome_bullets(out, prof, lock, brief)
     _apply_money(out, rb, member)   # anything the copy check refilled goes through the same money policy
     return out, used_ai
 
@@ -215,6 +216,34 @@ def _programme_steps(out, prof, lock):
     rest = [f"We plan your {offer} around your week" if offer else "We plan it around your week", f"You start {offer} with a clear plan" if offer else "You start with a clear plan"]
     if len(how) < 3: how = [first] + [x for x in how if x != first] + [r for r in rest if r not in how]
     out["how"] = [tidy_holes(x) for x in how[:3]]
+
+
+def _outcome_bullets(out, prof, lock, brief):
+    """t936u: 'What you'll get' repeated the How-it-works steps. Tiles that restate a step are replaced by outcomes and deliverables built
+    only from the member's own details (offer, audience, result); nothing else is claimed."""
+    toks = lambda x: set(re.findall(r"[a-z0-9]+", str(x).lower()))
+    steps = [str(x) for x in (out.get("how") or []) + (out.get("steps") or [])]
+    def dupe(b):
+        tb = toks(b); fw = " ".join(re.findall(r"[a-z0-9]+", str(b).lower())[:4])
+        for st in steps:
+            ts = toks(st)
+            if tb and ts and len(tb & ts) / min(len(tb), len(ts)) >= 0.6: return True
+            if fw and fw == " ".join(re.findall(r"[a-z0-9]+", st.lower())[:4]): return True
+        return False
+    keep = [b for b in (out.get("bullets") or []) if not dupe(b)]
+    if len(keep) >= 3: out["bullets"] = keep[:4]; return
+    offer = str((lock or {}).get("offer") or (prof or {}).get("offer") or "").strip()
+    who = str((prof or {}).get("avatar") or (prof or {}).get("niche") or "").strip()
+    result = re.sub(r"^(?:to|and|or)\s+", "", str((prof or {}).get("result") or "").strip().rstrip("."), flags=re.I)
+    cand = []
+    if offer: cand.append(f"A {offer}" + (f" made for {who}" if who else "") if not re.match(r"(?i)^(?:a|an|the|my|our)\b", offer) else f"{offer[:1].upper() + offer[1:]}" + (f", made for {who}" if who else ""))
+    if result and len(result) <= 90: cand.append(f"Progress towards {result}")
+    cand += ["A call to talk it through and see if it's a fit", "Straight answers on whether it's right for you", "Know exactly what your next step is"]
+    for c0 in cand:
+        if len(keep) >= 3: break
+        if dupe(c0) or unstated(c0, brief) or _money.search(c0): continue
+        keep.append(c0)
+    if len(keep) >= 2: out["bullets"] = keep[:4]
 
 
 def tidy_holes(s):
@@ -446,10 +475,11 @@ def render(kind, page, c, act):
                 f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
         return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
     if page == "confirm":
-        steps = "".join(f"<div>{e(x)}</div>" for x in c["steps"][:3])
+        bkc = bool(c.get("booking")) and kind != "webinar"   # t936u: after a call request the page says what really happens: the time is confirmed by email
+        steps = "".join(f"<div>{e(x)}</div>" for x in (["We email you to confirm your call time", "You talk it through with us", "You decide if it's a fit"] if bkc else c["steps"][:3]))
         nxt = (f'<p style="margin-top:28px"><a class="btn" style="display:inline-block;width:auto;padding:14px 26px" href="{e(act("replay"))}">Preview the replay page</a></p>' if kind == "webinar" else "")
-        body = (f'<header class="hero"><div class="wrap center"><div class="check">✓</div><span class="pill"><i></i>{"You&#39;re registered" if kind == "webinar" else "Application received"}</span>'
-                f'<h1>{"You&#39;re in. Here&#39;s what happens next." if kind == "webinar" else "Thanks. We&#39;ll review it and come back to you."}</h1>' +
+        body = (f'<header class="hero"><div class="wrap center"><div class="check">✓</div><span class="pill"><i></i>{"You&#39;re registered" if kind == "webinar" else ("Call request received" if bkc else "Application received")}</span>'
+                f'<h1>{"You&#39;re in. Here&#39;s what happens next." if kind == "webinar" else ("Thanks. We&#39;ll confirm your call time by email." if bkc else "Thanks. We&#39;ll review it and come back to you.")}</h1>' +
                 (f'<p class="sub" style="margin:0 auto 10px"><b>{e(c["when_label"])}</b></p>' if kind == "webinar" and c.get("when_label") else "") +
                 f'<p class="sub" style="margin:0 auto">{e(c["sub"])}</p><div class="steps">{steps}</div>{nxt}</div></header>')
         return _shell(c, LABEL[page], body)
