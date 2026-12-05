@@ -17,9 +17,14 @@ STATES = ("connected", "ready_to_connect", "setup_required", "provider_rejected"
 # Problems Ramsey still owes in a provider console (CLAUDE_LAUNCH_FINAL_PROMPT E2). They apply only while the platform
 # credentials are present (missing credentials are setup_required first) and only until one successful sign-in.
 KNOWN = {
-    "whop": ("provider_rejected", "Whop rejects the token exchange (invalid_client): the client secret lacks the oauth:token_exchange permission. "
-                                  "Turn that permission on in the Whop developer app; no code change is needed."),
-    "salesforce": ("provider_rejected", "Salesforce answers invalid_client_id: re-copy the consumer key from the Connected App."),
+    # t939u (5 Dec live check): Whop's token endpoint now accepts our client (a test code gets invalid_grant, not invalid_client), so the
+    # old oauth:token_exchange note is gone; it stays unproven until a real member sign-in records ok.
+    "salesforce": ("provider_rejected", "Salesforce answers invalid_client_id on both the sign-in page and the token endpoint: re-copy the "
+                                        "Consumer Key and Consumer Secret from the Connected App (callback https://mbangai.com/oauth/salesforce/callback)."),
+    "clickfunnels": ("provider_rejected", "ClickFunnels' token endpoint answers invalid_client: re-copy the client ID and secret from the "
+                                          "ClickFunnels developer app (redirect https://mbangai.com/oauth/clickfunnels/callback)."),
+    "typeform": ("provider_rejected", "Typeform's sign-in page answers 404 for our client ID and the token endpoint answers 401: re-create or "
+                                      "re-copy the Typeform app's client ID and secret (redirect https://mbangai.com/oauth/typeform/callback)."),
     "square": ("provider_rejected", "Square sandbox only signs in after the seller test account is launched from the Developer Console, so "
                                     "members can't connect in sandbox. Register https://mbangai.com/oauth/square/callback in the Square production "
                                     "app and set OPERATOR_SQUARE_MODE=live (production keys are already saved)."),
@@ -210,12 +215,16 @@ def provider_state(p):
 # platform, so Stripe's page said "Connect with ramsey elkhatib". Members see Coming soon until MBang's own Connect app is registered
 # and the owner confirms it (OPERATOR_PROVIDERS_READY=stripe). Pasting a restricted key on the card still works.
 REVIEW_GATED = ("google", "tiktok", "stripe")
+# t939u: providers whose app credentials the provider itself rejected on the 5 Dec live check. A member's Connect stays Coming soon
+# (never a button that ends on a provider error page) until a real sign-in records ok for it (record_ok clears this).
+CREDS_REJECTED = ("salesforce", "clickfunnels", "typeform")
 
 def start_blocked(p):
     """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still
     review-gated (Google until O-2, TikTok Ads). Static KNOWN notes only change what the row shows."""
     r = _row(p)
     if r and r.get("state") in _SOON: return True
+    if p in CREDS_REJECTED and not (r and r.get("state") == "ok"): return True
     return p in REVIEW_GATED and p not in _confirmed()
 def _confirmed():
     """Providers the owner has confirmed ready (O-2 done): OPERATOR_PROVIDERS_READY=google,tiktok. Names only."""

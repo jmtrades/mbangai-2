@@ -351,6 +351,13 @@ def connect_info(cid, wiring, member, v=None):
     miss = oc.missing(p) if p in oc.PROV else []
     rolling = bool(aid) and oc.google_rolling_out(aid)   # ui-search-fixes: Gmail/Calendar/Sheets/Ads need Google's verification first (start would 409)
     blocked = bool(miss) or rolling or (p != "meta" and cs.start_blocked(p))
+    hidden = False
+    if member and not blocked:   # t939u: start answers 404 not_offered for a member_features-hidden connector, so never show a dead Connect
+        try:
+            from . import member_features as _mf
+            hidden = _mf.connector_hidden(cid, p) or _mf.connector_hidden(aid or "", "")
+        except Exception: hidden = False
+        blocked = hidden
     label = provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
            "button": f"Connect with {label}", "connected": has(cid),
@@ -358,7 +365,8 @@ def connect_info(cid, wiring, member, v=None):
     if cid in MIXED: out["alt_key"] = MIXED[cid]
     if cid == "social_meta": out["access"] = "social"   # connectors-live: Page posting + inbox permissions, not the ads set
     if blocked:
-        out["reason"] = soon_reason(p, miss, rolling, label)   # ui-search-fixes: every "Coming soon" row says why, in one line
+        out["reason"] = (f"{label} sign-in is being finished and checked on our side; it will switch on here once it's proven."
+                         if hidden else soon_reason(p, miss, rolling, label))   # ui-search-fixes: every "Coming soon" row says why, in one line
         if rolling: out["rolling_out"] = True; out["alternative"] = oc.GOOGLE_ALTERNATIVE.get(aid, "")
         if member or rolling: out.update({"status_text": cs.COMING_SOON})
         else: out.update({"status_text": ("Setup needed: " + ", ".join(miss)) if miss else f"Setup needed: waiting on {label} app review (set OPERATOR_PROVIDERS_READY once approved)",

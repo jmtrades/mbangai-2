@@ -39,9 +39,11 @@ _RULES = [
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
-    (re.compile(r"\bGo ?High ?Level(?:'s)?\b|\bHighLevel\b"), "your CRM"),   # master 3 Dec item 2: the CRM provider name never reaches a member
-    (re.compile(r"\(GHL not connected\)"), "(no CRM connected)"),   # final 3 Dec 1.5.2: the short name too (upper case only: ids like "ghl-change" stay)
-    (re.compile(r"\b(?:live\s+)?GHL\b"), "CRM"),
+    # t939u (Junior: connectors must name providers properly): app/CRM brand names are allowed in member copy (only AI model/provider
+    # names are not), so the CRM is called by its own name, HighLevel. The internal short name GHL still never shows.
+    (re.compile(r"\bGo ?High ?Level\b"), "HighLevel"),
+    (re.compile(r"\(GHL not connected\)"), "(HighLevel not connected)"),   # upper case only: ids like "ghl-change" stay
+    (re.compile(r"\b(?:live\s+)?GHL\b"), "HighLevel"),
 ]
 
 
@@ -49,7 +51,7 @@ _RULES = [
 # member's stored values that the rules would touch are masked inside server text, so "Sam Haynes" stays "Sam Haynes" everywhere.
 USER_KEYS = frozenset(("display", "name", "business", "business_name", "username", "email", "first_name", "last_name", "full_name",
                        "company", "phone", "website"))   # identity fields only; other stored values are protected via own_values()
-TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|HighLevel|GHL", re.I)
+TRIGGER = re.compile(r"Grok|xAI|Haynes|Kajabi|MOCK|Jeremy|High ?Level|GHL", re.I)
 
 
 def text(s, protect=()):
