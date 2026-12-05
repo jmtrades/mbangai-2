@@ -5,6 +5,8 @@ quote(text) is what the composer and GET /api/credits/chat-quote show; the numbe
 ("set up my whole business") is several builds: it quotes its total and the chat asks for a yes before anything runs."""
 import re
 
+from . import usage
+
 PLANNER = re.compile(r"\b(?:set\s+up|build|run|do)\s+(?:my|the)\s+whole\s+business\b|\bget\s+me\s+\d+\s+(?:new\s+)?(?:clients?|students?|members?)\b"
                      r"|\bget\s+my\s+first\s+\d+\s+(?:clients?|students?)\b|\b\d+\s+(?:booked\s+)?(?:sales\s+)?calls?\s+(?:this|next|in)\b", re.I)
 
@@ -12,6 +14,21 @@ PLANNER = re.compile(r"\b(?:set\s+up|build|run|do)\s+(?:my|the)\s+whole\s+busine
 def _cap():
     from . import usage
     return float(usage.chat_cap())
+
+
+# t937u: a message that only asks to read / summarise one or two pasted web links is a plain page read. Anything that asks for a screenshot,
+# a design or ad review, an audit, a comparison, research, social profiles or video keeps its own quote.
+_URL = re.compile(r"https?://[^\s)>\]]+", re.I)
+_NOT_PLAIN = re.compile(r"screenshot|screen\s?shot|design|review|audit|critique|score|rate\b|analy[sz]e|compare|research|competitor|\bad\b|\bads\b|funnel|landing|"
+                        r"mobile|phone|layout|visual|look(?:s|ing)?\s+like|instagram|tiktok|facebook|linkedin|twitter|x\.com|youtube|youtu\.be|vimeo|loom|@\w", re.I)
+
+
+def is_plain_read(t):
+    t = EMAIL_ADDR.sub(" ", t or "")
+    urls = _URL.findall(t)
+    if not 1 <= len(urls) <= 2 or re.search(r"(?:^|\s)(?:www\.|[\w-]+\.(?:com|co\.uk|uk|io|net|org|ai|app)\b)", _URL.sub(" ", t)): return False
+    hosts = " ".join(re.sub(r"^https?://([^/\s]+).*$", r"\1", u, flags=re.I) for u in urls)   # only the host: a /wiki/Sales_funnel path is not a funnel review
+    return not _NOT_PLAIN.search(_URL.sub(" ", t)) and not _NOT_PLAIN.search(hosts)
 
 
 def _image():
@@ -147,6 +164,10 @@ def quote(text):
                               "Unused minutes come back. Waiting for you is free.")}
     except Exception:
         pass
+    if is_plain_read(t):   # t937u: a pasted link to read: one flat price for the whole message, the page visit included
+        pr = float(usage.page_read_cap())
+        return {"credits_max": pr, "free": False, "asks_first": False, "plain_read": True,
+                "label": f"Up to {pr:g} credits for this reply, including reading the page. Never more. A question back to you is free."}
     if asks_browse(t):
         bc = _browse_part()
         if bc:

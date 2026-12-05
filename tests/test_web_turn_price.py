@@ -1,4 +1,4 @@
-"""Live web research is priced on its own cap (web_turn_max_credits, 160) instead of the 30-credit chat cap.
+"""Live web research is priced on its own cap (web_turn_max_credits, 120) instead of the 30-credit chat cap.
 A measured live web turn cost $0.21 (about 315 credits uncapped at the fallback rate) and was held to 30. Rules tested:
 - a turn that really used live web is capped at usage.web_cap(); any other chat turn keeps usage.chat_cap();
 - chat_quote quotes the web cap before sending, only for a message that will search and only while live web is on;
@@ -21,8 +21,8 @@ def _debits(monkeypatch):
     return out
 
 
-def test_web_cap_is_160_and_chat_cap_is_still_30():
-    assert usage.web_cap() == 160.0 and usage.chat_cap() == 30.0
+def test_web_cap_is_120_and_chat_cap_is_still_30():
+    assert usage.web_cap() == 120.0 and usage.chat_cap() == 30.0
 
 
 def test_price_book_actions_unchanged_by_the_web_cap():
@@ -31,11 +31,11 @@ def test_price_book_actions_unchanged_by_the_web_cap():
     assert "web_research" not in a
 
 
-def test_quote_web_turn_is_160_when_live_web_is_on(monkeypatch):
+def test_quote_web_turn_is_120_when_live_web_is_on(monkeypatch):
     monkeypatch.setattr(grok_web, "enabled", lambda: True)
     assert ADR.needs_web(NEWS)
     q = chat_quote.quote(NEWS)
-    assert q["credits_max"] == 160 and q["asks_first"] is False and q.get("web") is True and "160" in q["label"], q
+    assert q["credits_max"] == 120 and q["asks_first"] is False and q.get("web") is True and "120" in q["label"], q
 
 
 def test_quote_is_the_chat_cap_when_live_web_is_off_or_message_does_not_search(monkeypatch):
@@ -57,11 +57,11 @@ def test_web_turn_charge_is_capped_at_web_cap_and_never_over_the_quote(monkeypat
     assert debits and max(debits) <= q + 1e-9 and max(debits) > 30, (max(debits), q)
 
 
-def test_big_web_turn_takes_160_and_a_non_web_turn_stays_at_30(monkeypatch):
+def test_big_web_turn_takes_120_and_a_non_web_turn_stays_at_30(monkeypatch):
     debits = _debits(monkeypatch)
     usage._settle_one({"tokens": 5_000_000, "what": "AI chat", "calls": 3, "web": True}, "AI chat")
     usage._settle_one({"tokens": 5_000_000, "what": "AI chat", "calls": 3, "cap": usage.chat_cap()}, "AI chat")
-    assert debits[0] == pytest.approx(160, abs=0.01) and debits[1] == pytest.approx(30, abs=0.01), debits
+    assert debits[0] == pytest.approx(120, abs=0.01) and debits[1] == pytest.approx(30, abs=0.01), debits
 
 
 def test_budget_from_a_30_quote_still_bounds_a_web_turn(monkeypatch):

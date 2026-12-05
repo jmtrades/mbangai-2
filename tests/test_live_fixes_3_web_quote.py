@@ -1,6 +1,6 @@
 """live-fixes-3 (#2): live check on 04f06593. The composer said "Each reply costs up to 30 credits", then a live web question took 89 credits,
-the member's whole balance (the 160-credit web-turn quote was applied inside the turn but never shown).
-Now: a live-web message in a charged workspace is confirmed before it is sent (409 confirm_cost: up to 160, balance, balance after);
+the member's whole balance (the 120-credit web-turn quote was applied inside the turn but never shown).
+Now: a live-web message in a charged workspace is confirmed before it is sent (409 confirm_cost: up to 120, balance, balance after);
 a balance below the quote is refused at that step (nothing saved, nothing charged); a web turn that wasn't confirmed for the full quote
 is charged at the plain chat cap; Credits/composer show web_max. CONTROLLED: no network, no AI."""
 import uuid
@@ -40,26 +40,26 @@ def _set_balance(n):
     assert abs(_bal() - n) < 1e-6
 
 
-def test_web_question_asks_first_with_up_to_160(ws):
+def test_web_question_asks_first_with_up_to_120(ws):
     _set_balance(1000)
     with pytest.raises(cost_confirm.ConfirmCost) as e:
         chat_quote.confirm_web(NEWS)
     b = e.value.body()
-    assert b["code"] == "confirm_cost" and b["credits"] == 160 and b["upto"] is True and b["short"] is False and b["balance_after"] == 840, b
+    assert b["code"] == "confirm_cost" and b["credits"] == 120 and b["upto"] is True and b["short"] is False and b["balance_after"] == 880, b
 
 
 def test_confirmed_header_lets_it_through(ws):
     _set_balance(1000)
-    tok = cost_confirm.set_header("160")
+    tok = cost_confirm.set_header("120")
     try: q = chat_quote.confirm_web(NEWS)
     finally: cost_confirm.reset(tok)
-    assert q and q["credits_max"] == 160
+    assert q and q["credits_max"] == 120
 
 
 def test_short_balance_is_refused_before_anything_runs_even_if_confirmed(ws):
     """The live case: 89 credits left. Warned with the plain reason; never drained to 0."""
     _set_balance(89)
-    tok = cost_confirm.set_header("160")
+    tok = cost_confirm.set_header("120")
     try:
         with pytest.raises(cost_confirm.ConfirmCost) as e:
             chat_quote.confirm_web(NEWS)
@@ -84,15 +84,15 @@ def test_owner_workspace_never_asks(monkeypatch):
 def test_unconfirmed_web_turn_is_charged_at_the_chat_cap(ws, monkeypatch):
     """Any caller that skipped the dialog (schedules, calls, API) cannot be charged above the 30 shown in the composer."""
     q = chat_quote.quote(NEWS)
-    assert q["web"] and q["credits_max"] == 160
+    assert q["web"] and q["credits_max"] == 120
     assert chat_quote.turn_budget_for(q, None) == usage.chat_cap() == 30
     assert chat_quote.turn_budget_for(q, 100) == 30
-    assert chat_quote.turn_budget_for(q, 160) == 160
+    assert chat_quote.turn_budget_for(q, 120) == 120
     assert chat_quote.turn_budget_for(chat_quote.quote(PLAIN), None) == 30
     debits = []
     monkeypatch.setattr(credits, "debit", lambda kind, qty, detail="": debits.append(credits.cost("tokens", qty)) or credits.cost("tokens", qty))
     monkeypatch.setattr(usage.db, "audit", lambda *a, **k: None)
-    for conf, cap in ((None, 30), (160, 160)):
+    for conf, cap in ((None, 30), (120, 120)):
         with usage.one_charge("AI chat", cap=usage.chat_cap()):
             usage.turn_budget(chat_quote.turn_budget_for(q, conf))
             usage.mark_web_turn(); usage.record("tokens", 5_000_000)
@@ -101,11 +101,11 @@ def test_unconfirmed_web_turn_is_charged_at_the_chat_cap(ws, monkeypatch):
 
 def test_credits_rules_carry_web_max(ws):
     out = credits._rules("growth")
-    assert out.get("chat_max") == 30 and out.get("web_max") == 160
+    assert out.get("chat_max") == 30 and out.get("web_max") == 120
 
 
 def test_send_routes_ask_first_and_save_nothing_until_confirmed(env, monkeypatch):
-    """Over HTTP: 409 confirm_cost with no chat created; the same send with X-Confirm-Credits: 160 goes through."""
+    """Over HTTP: 409 confirm_cost with no chat created; the same send with X-Confirm-Credits: 120 goes through."""
     from operator_ai import agent, buyer
     monkeypatch.setattr(grok_web, "enabled", lambda: True)
     monkeypatch.setattr(agent, "_run_gated", lambda *a, **k: None)   # the turn itself is not under test here
@@ -115,10 +115,10 @@ def test_send_routes_ask_first_and_save_nothing_until_confirmed(env, monkeypatch
         credits._wallet(); _set_balance(1000)
         n0 = db.q("SELECT COUNT(*) n FROM threads", one=True)["n"]
     r = c.post(f"{A}/threads", json={"text": NEWS, "client_id": "lf3-a"})
-    assert r.status_code == 409 and r.json()["code"] == "confirm_cost" and r.json()["credits"] == 160, r.text
+    assert r.status_code == 409 and r.json()["code"] == "confirm_cost" and r.json()["credits"] == 120, r.text
     with tenancy.use(tenancy.get(tn)):
         assert db.q("SELECT COUNT(*) n FROM threads", one=True)["n"] == n0
-    r = c.post(f"{A}/threads", json={"text": NEWS, "client_id": "lf3-a"}, headers={"X-Confirm-Credits": "160"})
+    r = c.post(f"{A}/threads", json={"text": NEWS, "client_id": "lf3-a"}, headers={"X-Confirm-Credits": "120"})
     assert r.status_code == 200 and r.json().get("message_id"), r.text
     fresh = lambda: c.post(f"{A}/threads", json={}).json()["id"]   # an empty chat (the stubbed turn above never finishes)
     r = c.post(f"{A}/threads/{fresh()}/messages", json={"text": NEWS + " Include links.", "client_id": "lf3-b"})
@@ -127,5 +127,5 @@ def test_send_routes_ask_first_and_save_nothing_until_confirmed(env, monkeypatch
     assert r.status_code == 200, r.text
     with tenancy.use(tenancy.get(tn)):
         _set_balance(89)
-    r = c.post(f"{A}/threads/{fresh()}/messages", json={"text": NEWS + " Sources please.", "client_id": "lf3-d"}, headers={"X-Confirm-Credits": "160"})
+    r = c.post(f"{A}/threads/{fresh()}/messages", json={"text": NEWS + " Sources please.", "client_id": "lf3-d"}, headers={"X-Confirm-Credits": "120"})
     assert r.status_code == 409 and r.json()["short"] is True and "89" in r.json()["short_text"], r.text

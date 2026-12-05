@@ -307,7 +307,7 @@ class Session:
         self.t0 = time.time(); self._meter = None
         try:   # billing v2: browser_minute per started minute, unless a parent action (research, funnel...) already holds the credits
             from . import usage, browser_meter
-            if not usage.action_active(): self._meter = browser_meter.start(job_id=f"browser:{self.context_id}", detail="browser session")
+            if not usage.action_active() and not usage.plain_read_take(): self._meter = browser_meter.start(job_id=f"browser:{self.context_id}", detail="browser session")
         except Exception as e:
             _GLOBAL.release(); lk.release()
             if type(e).__name__ in ("OutOfCredits", "UsageLimit"): raise BrowseError(str(e), "credits") from None

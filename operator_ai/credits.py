@@ -409,6 +409,7 @@ def _rules(plan):
     except Exception: pass
     try:
         from . import usage; out["answer_max"] = usage.answer_cap()
+        out["read_max"] = usage.page_read_cap()   # t937u: a pasted link read, the page visit included
         out["chat_max"] = usage.chat_cap()   # C-02: the one chat number (the composer quote and the cap _settle_one applies)
         try:   # live-fixes-3 (#2): the live-web reply cap, shown in the composer next to chat_max (only while live web is on)
             from . import grok_web as _gw

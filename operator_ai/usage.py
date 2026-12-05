@@ -247,13 +247,41 @@ def chat_cap():
 # Live web research (the model's own web search): a measured $0.21 turn would price at about 315 credits uncapped but was held to the
 # 30-credit chat cap (a 58% margin, a loss at the cheapest credit). A turn that really used live web is capped at this number instead,
 # and chat_quote quotes it up front for messages that will search, so the charge never goes above the quote. Price book web_turn_max_credits.
-WEB_TURN_MAX_CREDITS = 160.0
+WEB_TURN_MAX_CREDITS = 120.0   # t937u: was 160 (Junior: research 160 -> 120)
 
 def web_cap():
     try:
         from . import price_book
         return float(price_book.current().get("web_turn_max_credits") or WEB_TURN_MAX_CREDITS)
     except Exception: return WEB_TURN_MAX_CREDITS
+
+# t937u: a plain page read (a link the member pasted, no screenshot or design review asked for) is one flat-capped chat turn: up to this many
+# credits for the whole message, the page visit included (it used to add two browser minutes, 140, on top of the reply). Design reviews
+# and screenshots keep their own prices. chat_quote quotes this number up front and the turn budget holds the charge to it.
+PAGE_READ_MAX_CREDITS = 25.0
+
+def page_read_cap():
+    try:
+        from . import price_book
+        return float(price_book.current().get("page_read_max_credits") or PAGE_READ_MAX_CREDITS)
+    except Exception: return PAGE_READ_MAX_CREDITS
+
+def mark_plain_read():
+    box = _ONE.get()
+    if box is None: return False
+    with _ONE_LOCK: box["plain_read"] = 3   # at most 3 page visits ride on the flat price in one turn
+    return True
+
+def plain_read_take():
+    """True (and uses one of the turn's flat-price visits) when the open chat turn was quoted as a plain page read: the page visit is not
+    metered by the minute."""
+    box = _ONE.get()
+    if box is None: return False
+    with _ONE_LOCK:
+        n = int(box.get("plain_read") or 0)
+        if n <= 0: return False
+        box["plain_read"] = n - 1
+    return True
 
 def mark_web_turn():
     """Called by grok_web.ask after a live-web answer inside a chat turn: this turn's cap becomes web_cap(). Nothing happens outside a

@@ -3843,6 +3843,7 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
                 if not _q.get("asks_first") and float(_q.get("credits_max") or 0) > 0:
                     from . import credits as _crb   # live-fixes-3 (#2): an unconfirmed live-web turn is charged at the plain chat cap
                     usage.turn_budget(_cq.turn_budget_for(_q, getattr(turn, "confirmed_credits", None), _crb._charged() and _crb._v2()))
+                    if _q.get("plain_read"): usage.mark_plain_read()   # t937u: the page visit rides on the flat 25-credit quote
             except Exception: pass
             if _demo_ai_pass():   # the pitch DEMO database has no AI budget of its own: the turn runs on the owner's approved budget (capped, deadline)
                 with llm.demo_pass(60.0): out = run_turn(tid, mid, user, text)
