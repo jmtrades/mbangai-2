@@ -167,7 +167,14 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
     _mf = agent._member_facing(u)
     _nl = _at.no_lessons_event if _mf else (lambda e: e)
     _nlt = _at.no_lessons_text if _mf else (lambda t: t)
-    net = (lambda x: _at.text_net(agent.client_net(x, _prog))) if _mf else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
+    from . import member_data_guard as _mdg
+    _keep = set()   # t961u: what this member typed in the thread, and every executor card so far: their own words, never netted
+    try: _keep |= _mdg.spans_from_obj([{"role": m.get("role"), "text": m.get("text"), "meta": m.get("meta")} for m in await asyncio.to_thread(agent.thread_messages, tid)]) if _mf else set()
+    except Exception: pass
+    def _net(x):
+        if _mf and "bang" in x.lower(): _keep.update(_mdg.spans_from_json_text(x))
+        return _at.text_net(agent.client_net(x, _prog, _keep))
+    net = _net if _mf else (lambda x: x)   # members and students: same name and path safety net the JSON middleware applies
     async def gen():
         # Event-driven (ent-v1): the turn wakes this stream when it emits, instead of every open stream polling the event loop
         # every 80ms (300 streams = ~3.7k wake-ups a second on the one loop). Deltas that land together go out in one write.

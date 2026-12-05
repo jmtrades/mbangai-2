@@ -11,7 +11,7 @@ the AI disclosure is always on, budgets are read and never changed."""
 from . import mbang_method as _mm
 import os
 import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
-from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context
+from . import db, llm, mbang, threads, tenancy, guardrails, voice_style, browse, usage, member_context, member_data_guard
 from .runtime import scrub, scrub_persona
 
 SOURCE = "agent"
@@ -76,7 +76,15 @@ _NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", re.I), "the programme"
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
-def client_net(s, prog=None):
+def client_net(s, prog=None, keep=None):
+    """Names net for model-written text. t961u: the member's own typed names and executor-card data (keep + this turn's) are shielded."""
+    low = s.lower()
+    if "bang" in low:
+        spans = set(keep or ()) | member_data_guard.current()
+        if spans: return member_data_guard.guarded(lambda x: _client_net(x, prog), s, spans)
+    return _client_net(s, prog)
+
+def _client_net(s, prog=None):
     low = s.lower()   # fast path (ent-v1): this runs on every streamed event for every member; most events contain none of the names
     if not any(h in low for h in _NET_HINTS): return s
     from . import brand_copy as _bcn; s = _bcn.net(s, platform=_bcn.platform_hidden())   # audit 596 item 12: whole phrases first, so the noun swaps below leave no nonsense (JSON-safe: phrase for phrase)
@@ -125,6 +133,10 @@ def _member_fill(t):
         return t
 
 def _safe_all(text):
+    """t961u: the member's own names (typed, or in an executor card this turn) are shielded from the scrubs below."""
+    return member_data_guard.guarded(_safe_all_raw, text or "", member_data_guard.current())
+
+def _safe_all_raw(text):
     """The scrubs themselves (no meaning guard). Our own tunnel hostnames (the published member links) pass through untouched:
     scrubbing them breaks the link."""
     from .runtime import OWN_HOST
@@ -297,6 +309,7 @@ class Turn:
             raw = [x for x in (ev.get("items") or []) if isinstance(x, dict)]   # the true sources still go to the owner-only log
             _at.record("chat", f"{self.tid}:{self.mid}", raw, self.text)
             return {"at": time.time()}
+        if ev.get("t") == "card" and str(ev.get("kind") or "").startswith("ex_"): member_data_guard.add(member_data_guard.spans_from_obj(ev))   # t961u: the card's payload is the member's data
         if _member_facing(getattr(self, "user", None)):   # master prompt I-4: no vendor names, env names or hf ids in a member's chat
             from . import whitelabel as _wl, attribution as _at
             ev = _at.no_lessons_event(ev)   # live-fixes-4: no [S#] marker, provenance line or lesson card in what a member streams or saves
@@ -2789,6 +2802,8 @@ def advice_route(p, text):
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
+    try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
+    except Exception: member_data_guard.start()
     try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
     except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder

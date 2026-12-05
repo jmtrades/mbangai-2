@@ -181,7 +181,15 @@ _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # li
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
 _NAME_NET_PROG = [r for i, r in enumerate(_NAME_NET) if i != 3]   # t216u: programme members see "MBang" (MBang AI, MBang's method); outside authors/paths/Junior still go
-def client_scrub_text(s, prog=None):
+def client_scrub_text(s, prog=None, keep=None):
+    """Names net for model-written text. t961u: spans the member typed or an executor card carries (keep, plus this turn's) are shielded."""
+    from . import member_data_guard as _mdg
+    if "bang" in s.lower():
+        spans = set(keep or ()) | _mdg.current()
+        if spans: return _mdg.guarded(lambda x: _client_scrub_text(x, prog), s, spans)
+    return _client_scrub_text(s, prog)
+
+def _client_scrub_text(s, prog=None):
     low = s.lower()
     if not any(h in low for h in _NET_HINTS): return s     # fast path: nothing any rule could match (all rules need one of these)
     from .runtime import OWN_HOST   # our own tunnel hostnames (published member links) stay intact
@@ -209,8 +217,9 @@ def _own_names():
 def member_json_text(s, prog=None):
     """Member-workspace JSON: owner/author names (client_scrub_text), then vendors, env names and hf ids (whitelabel, master I-4), then the
     one-voice net (voice_net, t918u: no person / lesson / model credit in a member's assistant text)."""
-    from . import whitelabel as _wl, voice_net as _vn
-    out = _wl.json_text(client_scrub_text(s, prog))
+    from . import whitelabel as _wl, voice_net as _vn, member_data_guard as _mdg
+    keep = _mdg.spans_from_json_text(s)   # t961u: the member's typed messages and executor cards inside this very body keep their own words
+    out = _wl.json_text(client_scrub_text(s, prog, keep))
     try:
         import json as _j
         if _vn._HINT.search(out) or "\\u00eb" in out.lower():   # cheap test first (JSON may escape the e-diaeresis in "Joël")
