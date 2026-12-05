@@ -500,6 +500,7 @@ def missing_scopes(aid, op=None):
         from . import oauth_connect as oc
         p = oc.AREA_PROVIDER.get(aid)
         if not p or p == "meta": return []
+        if p == "paypal" and (oc.oauth_meta(AREAS[aid]["conn"]) or {}).get("onboarding") == "partner": return []   # t947: permissions come from partner onboarding
         req = [x for x in (oc.requested_scopes(aid) or []) if x not in ("openid", "email", "profile", "offline_access")]
         if op is not None:
             own = op_scopes(aid, op)

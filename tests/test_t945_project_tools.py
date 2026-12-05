@@ -111,7 +111,7 @@ def test_paypal_without_onboarding_says_so(net, ppkeys):
     with tenancy.use(_pp()):
         a = hub.propose("paypal_pay", "create_order", {"amount": 10, "currency": "GBP"}, OWNER)
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "failed" and "permission" in d["error"]["message"] and "onboarding" in d["error"]["fix"]
+    assert d["status"] == "failed" and "permission" in d["error"]["message"] and "Press Connect" in d["error"]["fix"]
     assert "platform_tok" not in str(d) and "ppsec" not in str(d)
 
 
