@@ -360,7 +360,26 @@ def remembered_sites(profile: Path, mkey: str = "", now=None) -> list:
         r["cookies"] += 1
         if exp <= 0: r["session_only"] = True
         elif r["until"] is None or exp > r["until"]: r["until"] = exp
-    return sorted(by.values(), key=lambda r: r["site"])
+    mine = _signed_in(profile)
+    for r in by.values(): r["signed_in"] = r["site"] in mine   # True: the member signed in here; False: cookies a site saved while a task read it
+    return sorted(by.values(), key=lambda r: (not r["signed_in"], r["site"]))
+
+
+SIGNED_IN = "signed_in.json"
+
+
+def _signed_in(profile: Path) -> dict:
+    try: return json.loads((Path(profile) / SIGNED_IN).read_text()) or {}
+    except Exception: return {}
+
+
+def mark_signed_in(profile: Path, host: str):
+    """t946u: the member signed in to this site themselves in the pane (names and dates only)."""
+    site = _site_of(host or "")
+    if not site or not profile: return
+    d = _signed_in(profile); d[site] = time.time()
+    try: (Path(profile) / SIGNED_IN).write_text(json.dumps(d))
+    except OSError: pass
 
 
 def forget_site(profile: Path, site: str, mkey: str = "") -> int:
@@ -370,6 +389,10 @@ def forget_site(profile: Path, site: str, mkey: str = "") -> int:
     jar = unseal_cookies(profile, mkey)
     keep = [c for c in jar if _site_of(str(c.get("domain") or "")) != site]
     if len(keep) != len(jar): seal_cookies(profile, keep, mkey)
+    d = _signed_in(profile)
+    if d.pop(site, None) is not None:
+        try: (Path(profile) / SIGNED_IN).write_text(json.dumps(d))
+        except OSError: pass
     return len(jar) - len(keep)
 
 
@@ -1149,6 +1172,7 @@ class Manager:
             if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
             if s.state == "student_control": self._check_lease(s, lease)
             elif s.state != "paused": raise BrowserError("bad_transition", f"Nothing to hand back (the session is {s.state}).", 409)
+            signed_host = (s.needs or {}).get("host") if "password" in ((s.needs or {}).get("kinds") or []) else None
             self._to(s, "handback_pending", username, "hand_back")
             ok, why, fatal = self.revalidate(s)
             if not ok:
@@ -1157,6 +1181,7 @@ class Manager:
                 return s
             self._to(s, "resumed", "system", "binding_ok")
             self._audit(s, "browser_resumed", f"step {s.cursor}/{len(s.plan)}")
+            if signed_host and getattr(s, "profile", None): mark_signed_in(s.profile, signed_host)
             if s.driver is not None and hasattr(s.driver, "seal_now"): s.driver.seal_now()   # t946u: the member's new sign-in is kept from now on
         if run: self.run_async(s)
         return s

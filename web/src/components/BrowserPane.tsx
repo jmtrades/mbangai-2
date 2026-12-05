@@ -278,7 +278,7 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
 }
 
 
-type Site = { site: string; cookies: number; until: number | null; session_only: boolean };
+type Site = { site: string; cookies: number; until: number | null; session_only: boolean; signed_in?: boolean };
 /** t946u: the sites this member's own browser stays signed in to (names and dates only), with Sign out per site. */
 export function SignedInSites() {
   const [sites, setSites] = React.useState<Site[] | null>(null);
@@ -287,22 +287,31 @@ export function SignedInSites() {
   React.useEffect(() => { load(); }, [load]);
   const out = async (site: string) => {
     setMsg("");
-    try { const r = await call<{ sites: Site[] }>(`${B}/sites/forget`, { site }); setSites(r.sites); setMsg(`Signed out of ${site} in your browser.`); }
+    try { const r = await call<{ sites: Site[] }>(`${B}/sites/forget`, { site }); setSites(r.sites); setMsg(`Signed out of ${site} in your browser. The next task there will ask you to sign in again.`); }
     catch (e) { setMsg((e as Error).message); }
   };
   if (sites === null) return null;
+  const mine = sites.filter((x) => x.signed_in);
+  const other = sites.filter((x) => !x.signed_in);
+  const row = (x: Site) => (
+    <li key={x.site} className="flex items-center gap-2 text-[12.5px]">
+      <span className="min-w-0 flex-1 truncate">{x.site}<span className="text-muted-foreground">{x.until ? ` · until ${new Date(x.until * 1000).toLocaleDateString()} at most` : " · until the site signs you out"}</span></span>
+      <button onClick={() => out(x.site)} className="h-7 rounded-full px-2.5 text-[12px] ring-1 ring-border hover:bg-muted">{x.signed_in ? "Sign out" : "Clear"}</button>
+    </li>
+  );
   return (
     <section aria-label="Sites you're signed in to" data-testid="browser-sites" className="mt-5 border-t border-border/70 pt-4">
       <h3 className="text-[12.5px] font-medium">Sites your browser stays signed in to</h3>
-      {sites.length === 0 ? (
+      {mine.length === 0 ? (
         <p className="mt-1 text-[12px] text-muted-foreground">None yet. When a task needs you to sign in to a site, you do it once in this pane and later tasks reuse it.</p>
       ) : (
-        <ul className="mt-2 grid gap-1.5">{sites.map((x) => (
-          <li key={x.site} className="flex items-center gap-2 text-[12.5px]">
-            <span className="min-w-0 flex-1 truncate">{x.site}<span className="text-muted-foreground">{x.until ? ` · until ${new Date(x.until * 1000).toLocaleDateString()} at most` : " · until the site signs you out"}</span></span>
-            <button onClick={() => out(x.site)} className="h-7 rounded-full px-2.5 text-[12px] ring-1 ring-border hover:bg-muted">Sign out</button>
-          </li>))}
-        </ul>
+        <ul className="mt-2 grid gap-1.5">{mine.map(row)}</ul>
+      )}
+      {other.length > 0 && (
+        <details className="mt-2 text-[12px]" data-testid="browser-other-sites">
+          <summary className="cursor-pointer text-muted-foreground">Other sites that saved cookies while I read them ({other.length})</summary>
+          <ul className="mt-2 grid gap-1.5">{other.map(row)}</ul>
+        </details>
       )}
       {msg && <p role="status" className="mt-2 text-[12px] text-muted-foreground">{msg}</p>}
       <p className="mt-2 text-[11px] leading-[1.5] text-muted-foreground">Only the site's own sign-in cookie is kept, encrypted. Your passwords and codes are never saved or seen by the assistant.</p>

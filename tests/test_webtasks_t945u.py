@@ -200,3 +200,14 @@ def test_live_fact_about_a_named_place_is_searched_not_treated_as_a_contact():
     assert not adr.live_fact("What did Tom say about price?") and not adr.needs_web("What did Tom say about price?")
     assert adr.live_fact("How much is Calendly's Teams plan?") and adr.live_fact("What time does Tesco Express close today?")
     assert not adr.live_fact("What are my prices?") and not adr.live_fact("what should our plans be")
+
+
+def test_sites_list_marks_where_the_member_signed_in(tmp_path):
+    prof = tmp_path / "p"; prof.mkdir()
+    BS.seal_cookies(prof, [{"name": "sid", "value": "x", "domain": "the-internet.herokuapp.com", "path": "/", "expires": -1},
+                           {"name": "_ga", "value": "y", "domain": ".wikipedia.org", "path": "/", "expires": time.time() + 9999}])
+    BS.mark_signed_in(prof, "the-internet.herokuapp.com")
+    rows = BS.remembered_sites(prof)
+    assert [(r["site"], r["signed_in"]) for r in rows] == [("herokuapp.com", True), ("wikipedia.org", False)]
+    assert all("value" not in r for r in rows)
+    assert BS.forget_site(prof, "herokuapp.com") == 1 and "herokuapp.com" not in BS._signed_in(prof)
