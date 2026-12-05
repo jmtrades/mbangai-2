@@ -4,7 +4,7 @@ One row per provider. Register the exact URI (no trailing slash, no query) in th
 
 | Provider | Console page | Exact redirect URI | Scopes to tick |
 |---|---|---|---|
-| Google | Google Cloud console > APIs & Services > Credentials > OAuth client | `https://mbangai.com/api/oauth/callback/google` | https://www.googleapis.com/auth/adwords openid email; https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy openid email; https://www.googleapis.com/auth/spreadsheets openid email; https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.metadata openid email |
+| Google | Google Cloud console > APIs & Services > Credentials > OAuth client | `https://mbangai.com/api/oauth/callback/google` | Consent screen (Data access) list, nothing else: `openid`, `email`, `profile` (Sign in with Google), `…/auth/calendar.events.owned`, `…/auth/calendar.freebusy`, `…/auth/drive.file`, `…/auth/gmail.send`, `…/auth/adwords`. Each connect asks only for its own: Ads `adwords openid email`; Calendar `calendar.events.owned calendar.freebusy openid email`; Sheets `drive.file openid email`; Gmail `gmail.send openid email`. Remove any test redirect URIs (localhost, preview hosts) before submitting for verification. |
 | TikTok for Business | TikTok for Business > Marketing API app | `https://mbangai.com/api/oauth/callback/tiktok` | set in the TikTok for Business app |
 | Stripe | Stripe dashboard > Connect > Settings > Redirects | `https://mbangai.com/api/oauth/callback/stripe` | read_write |
 | Netlify | Netlify > User settings > Applications > OAuth | `https://mbangai.com/api/oauth/callback/netlify` | set in the app |

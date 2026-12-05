@@ -17,20 +17,19 @@ def _tok(h, c):
 
 def _t(c):
     h = hub.Http("sheets", "live"); hd = _tok(h, c)
-    if c.get("spreadsheet_id"): j = h.req("GET", f"{B}/{c['spreadsheet_id']}", headers=hd, params={"fields": "properties.title"}); return True, f"sheet '{(j.get('properties') or {}).get('title', '?')}' readable"
     return True, "token valid (a report sheet is created on the first export)"
 
 connections.CONN.setdefault("sheets", dict(
     label="Google Sheets (reporting)", rows=[], login="Google account that should own the report sheet",
-    how="Google Cloud project > enable Sheets API > OAuth client (Web) > consent once with the spreadsheets scope to get a refresh token. "
-        "Leave the spreadsheet id empty and I'll create 'MBang AI report' in that Drive.",
-    fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token (spreadsheets scope)"),
-            F("spreadsheet_id", "Existing spreadsheet id (optional)", False, False)], test=_t))
+    how="Google Cloud project > enable Sheets API > OAuth client (Web) > consent once with the drive.file scope to get a refresh token. "
+        "I'll create 'MBang AI report' in that Drive and only ever open that file.",
+    fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token (drive.file scope)")], test=_t))
+# t943u: no 'Existing spreadsheet id' field. drive.file can only open files MBang AI created, so the report always makes its own sheet.
 
 def _key(ctx): return f"ex_sheets_id_{ctx['mode']}"
 
 def run_report(h, p, ctx):
-    hd = _tok(h, ctx["conn"]); sid = (ctx["conn"].get("spreadsheet_id") if ctx["mode"] == "live" else None) or settings.get(_key(ctx)); created = False
+    hd = _tok(h, ctx["conn"]); sid = settings.get(_key(ctx)); created = False
     if not sid:
         j = h.req("POST", B, headers=hd, json_body={"properties": {"title": p.get("title") or "MBang AI report"}, "sheets": [{"properties": {"title": t}} for t in TABS]})
         sid = j.get("spreadsheetId"); settings.put(_key(ctx), sid, "exec_hub"); created = True

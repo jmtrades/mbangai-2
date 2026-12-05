@@ -22,15 +22,15 @@ def test_create_then_append(net):
     assert ap["params"] == {"valueInputOption": "USER_ENTERED", "insertDataOption": "INSERT_ROWS"} and ap["json"] == {"values": [["2026-11-07", 5]]}
     assert ap["headers"]["Authorization"] == "Bearer AT" and "rt" not in json.dumps(b["result"])
 
-def test_first_run_writes_headers_and_existing_sheet_id(net):
-    net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", {}); t = tenant("sheets", {**CONN, "spreadsheet_id": "MINE"}, live=True)
-    with tenancy.use(t): a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x", "y"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
+def test_existing_report_sheet_is_reused(net):   # t943u: no member-typed id; the sheet MBang AI created earlier (drive.file)
+    net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", {}); t = tenant("sheets", {**CONN, "spreadsheet_id": "IGNORED"}, live=True)
+    with tenancy.use(t): settings.put("ex_sheets_id_live", "MINE", "test"); a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x", "y"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
     assert a["result"]["spreadsheet_id"] == "MINE" and not a["result"]["created"] and net.calls[1]["json"]["values"] == [["x", "y"]]
 
 def test_missing_tab_is_recreated(net):
     net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", Resp(400, {"error": {"message": "Unable to parse range"}}), {})
-    net.on("POST", ":batchUpdate", {}); t = tenant("sheets", {**CONN, "spreadsheet_id": "MINE"}, live=True)
-    with tenancy.use(t): a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
+    net.on("POST", ":batchUpdate", {}); t = tenant("sheets", CONN, live=True)
+    with tenancy.use(t): settings.put("ex_sheets_id_live", "MINE", "test"); a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
     assert a["status"] == "done", a.get("error")
     assert net.calls[2]["json"]["requests"][0]["addSheet"]["properties"]["title"] == "Agent actions" and net.calls[3]["json"]["values"][0][0] == "When (UTC)"
 

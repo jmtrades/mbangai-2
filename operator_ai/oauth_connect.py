@@ -30,7 +30,7 @@ class OAuthError(Exception):
     def __init__(self, msg, fix="Start the connection again.", kind="auth", code=""): super().__init__(msg); self.fix, self.kind, self.code = fix, kind, code
 
 G = "https://www.googleapis.com/auth/"
-GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events", G + "calendar.freebusy"],
+GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events.owned", G + "calendar.freebusy"],
                  "sheets": [G + "drive.file"], "email_send": [G + "gmail.send"]}
 # t941u: Sheets uses drive.file (non-sensitive: the report creates and writes its OWN spreadsheet) instead of spreadsheets, and Gmail
 # asks for gmail.send only (sensitive, no CASA) instead of also the restricted gmail.metadata. Gmail reply/unsubscribe scanning is

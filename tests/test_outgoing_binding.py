@@ -34,8 +34,9 @@ def test_live_stripe_link_from_chat_awaits_tap_not_done(net):
 def test_live_sheets_report_from_chat_awaits_tap_not_done(net):
     from operator_ai import agent_exec as X
     from tests.test_agent_exec import T
-    net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", {}); t = tenant("sheets", {**SHEETS, "spreadsheet_id": "MINE"}, live=True)
+    net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", {}); t = tenant("sheets", SHEETS, live=True)
     with tenancy.use(t):
+        from operator_ai import settings; settings.put("ex_sheets_id_live", "MINE", "test")
         tr = T("export my numbers to google sheets"); X.TOOLS["sheets_report"](tr, 1, {}, OWNER)
         a = tr.cards("ex_action")[-1]["action"]
         assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []

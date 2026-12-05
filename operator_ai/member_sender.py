@@ -380,6 +380,12 @@ def apply_unsubscribe(token):
     from . import lifecycle, tenancy
     def _rec():
         lifecycle.record_event(r["email"], "opted_out", "email", "unsubscribe link")
+        try:   # t943u: Gmail sends (email_send) check this workspace's do-not-email list; the link adds the address to it too
+            from . import settings
+            cur = list(settings.get("ex_email_suppress") or [])
+            if r["email"] not in cur: settings.put("ex_email_suppress", cur + [r["email"]], "exec_hub")
+        except Exception as e:
+            from . import swallowed as _sw; _sw.note("member_sender.unsub_suppress", e)
     if r["tenant"] == "owner":
         with db.use(db.DB): _rec()
     else:

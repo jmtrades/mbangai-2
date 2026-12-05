@@ -72,11 +72,23 @@ def _smtp(c):
 def suppressed():
     return set(settings.get("ex_email_suppress") or [])
 
-def footer(c, p):
+def _https_unsub(c, to):
+    """t943u: Gmail sends carry the https one-click unsubscribe link (the same /api/public/unsubscribe page platform mail uses): MBang AI asks
+    Gmail only for gmail.send, so it can't read 'unsubscribe' replies. The link records the opt-out in this workspace's do-not-email list."""
+    if not to or c.get("provider") != "gmail": return ""
+    try:
+        from .. import member_sender as MS
+        u = MS.unsub_url(to)
+        return u if u.startswith("https://") else ""
+    except Exception as e:
+        _sw.note("email_send.unsub_url", e); return ""
+
+def footer(c, p, to=None):
     name = c.get("from_name") or p.get("from_name") or "the sender"
     addr = c.get("postal_address") or p.get("postal_address") or "[postal address: add it on the Email card]"
-    return (f"\n\n--\nWritten with an AI assistant and sent on behalf of {name}.\n{addr}\n"
-            "Don't want these emails? Reply 'unsubscribe' and you won't hear from us again.")
+    u = _https_unsub(c, to)
+    return (f"\n\n--\nWritten with an AI assistant and sent on behalf of {name}.\n{addr}\n" +
+            (f"Don't want these emails? Unsubscribe: {u}" if u else "Don't want these emails? Reply 'unsubscribe' and you won't hear from us again."))
 
 def validate(p, steps=None):
     errs = []; to = p.get("to") or []
@@ -104,7 +116,11 @@ def send_one(h, c, mode, to, subject, body):
         if mode != "live": return hub.fake_id("sg")
         mid = h.header("X-Message-Id")
         return str(mid).strip() or None if mid else None
-    m = EmailMessage(); m["From"] = formataddr((name, frm)) if name else frm; m["To"] = to; m["Subject"] = subject; m["List-Unsubscribe"] = unsub; m.set_content(body)
+    m = EmailMessage(); m["From"] = formataddr((name, frm)) if name else frm; m["To"] = to; m["Subject"] = subject
+    hu = _https_unsub(c, to) if prov == "gmail" else ""
+    if hu: m["List-Unsubscribe"] = f"<{hu}>, {unsub}"; m["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    else: m["List-Unsubscribe"] = unsub
+    m.set_content(body)
     if prov == "gmail":
         j = h.req("POST", GM, headers=_gmail_headers(h, c), json_body={"raw": base64.urlsafe_b64encode(m.as_bytes()).decode()})
         return (j or {}).get("id") or None
@@ -125,7 +141,7 @@ def _send_batch(h, p, ctx, subject, body):
     c = ctx["conn"]; sup = suppressed(); sent, skipped = [], []
     for to in p["to"]:
         if to.lower() in sup: skipped.append(to); continue
-        mid = send_one(h, c, ctx["mode"], to, subject, body + footer(c, p))
+        mid = send_one(h, c, ctx["mode"], to, subject, body + footer(c, p, to))
         sent.append({"to": to, "id": mid, "receipt": _receipt(mid)})
     return sent, skipped
 
@@ -238,7 +254,7 @@ def tick(now):
             db.audit("exec_hub", "email_seq_blocked", "email_send", f"step {r['id']}: {block[:120]}"); continue
         try:
             h = hub.Http("email_send", r["mode"], bound=stamp); ctx = hub.ctx_for("email_send", r["mode"], stamp)
-            mid = send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}")))
+            mid = send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}"), r["recipient"]))
             db.x("UPDATE ex_email_seq SET status='sent', sent_at=?, message_id=?, receipt=? WHERE id=? AND status='sending'", (now, mid, _receipt(mid), r["id"])); n += 1
         except hub.ExError as e:
             if e.kind == "unknown": st = "unknown"           # the send may have gone out: held, never resent automatically

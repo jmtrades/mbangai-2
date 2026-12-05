@@ -93,10 +93,54 @@ def test_connect_checks_work_with_narrow_scopes(monkeypatch):
 
 def test_send_only_gmail_skips_the_reply_scan(monkeypatch):
     from operator_ai.areas import email_send
-    monkeypatch.setitem(oc.GOOGLE_SCOPES, "email_send", [oc.G + "gmail.send"])
+    monkeypatch.setattr(email_send.connections, "identity", lambda aid: {"scopes_granted": [oc.G + "gmail.send", "openid", "email"]})
     assert email_send._gmail_can_read() is False
-    monkeypatch.setitem(oc.GOOGLE_SCOPES, "email_send", [oc.G + "gmail.send", oc.G + "gmail.metadata"])
+    monkeypatch.setattr(email_send.connections, "identity", lambda aid: {"scopes_granted": [oc.G + "gmail.send", oc.G + "gmail.metadata"]})
     assert email_send._gmail_can_read() is True
+    monkeypatch.setattr(email_send.connections, "identity", lambda aid: {})   # pasted refresh token: scan as before
+    assert email_send._gmail_can_read() is True
+
+
+def test_booking_asks_for_owned_events_only():
+    assert oc.GOOGLE_SCOPES["booking"] == [oc.G + "calendar.events.owned", oc.G + "calendar.freebusy"]
+    allg = {x.rsplit("/", 1)[-1] for v in oc.GOOGLE_SCOPES.values() for x in v}
+    assert allg == {"adwords", "calendar.events.owned", "calendar.freebusy", "drive.file", "gmail.send"}
+
+
+def test_gmail_send_carries_https_one_click_unsubscribe(monkeypatch):
+    import base64, email
+    from operator_ai.areas import email_send
+    from operator_ai import member_sender as MS
+    monkeypatch.setattr(MS, "unsub_url", lambda to: "https://mbangai.com/api/public/unsubscribe?t=TOKEN1234567890abcd")
+    c = {"provider": "gmail", "from_email": "coach@example.com", "from_name": "Coach", "postal_address": "1 St"}
+    f = email_send.footer(c, {}, "lead@example.com")
+    assert "Unsubscribe: https://mbangai.com/api/public/unsubscribe?t=" in f and "Reply 'unsubscribe'" not in f
+    sent = {}
+    class H:
+        calls = []
+        def req(self, method, url, **kw):
+            if "token" in url: return {"access_token": "at"}
+            sent["raw"] = kw["json_body"]["raw"]; return {"id": "g1"}
+    monkeypatch.setattr(email_send, "_gmail_headers", lambda h, c: {})
+    assert email_send.send_one(H(), c, "live", "lead@example.com", "Hi", "Body" + f) == "g1"
+    m = email.message_from_bytes(base64.urlsafe_b64decode(sent["raw"]))
+    assert m["List-Unsubscribe"].startswith("<https://mbangai.com/api/public/unsubscribe?t=") and m["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert "Reply 'unsubscribe'" in email_send.footer({**c, "provider": "smtp"}, {}, "lead@example.com")   # SMTP/SendGrid unchanged
+
+
+def test_unsubscribe_link_adds_to_the_workspace_do_not_email_list(monkeypatch):
+    from operator_ai import member_sender as MS, settings
+    from operator_ai.areas import email_send
+    with db.use(db.DB):
+        db.init(); tok = MS.unsub_token("lead@example.com")
+        assert MS.apply_unsubscribe(tok)
+        assert "lead@example.com" in email_send.suppressed()
+
+
+def test_sheets_has_no_existing_spreadsheet_field():
+    from operator_ai import connections
+    from operator_ai.areas import sheets  # noqa: F401
+    assert "spreadsheet_id" not in [f["id"] for f in connections.CONN["sheets"]["fields"]]
 
 
 def test_owner_only_switch_never_opens_google_for_members(monkeypatch):
