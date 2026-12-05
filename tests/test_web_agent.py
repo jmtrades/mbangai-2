@@ -212,7 +212,7 @@ def _member_signs_in(m, s, who):
 
 def test_end_to_end_sign_in_takeover_multi_step_form_and_approval(real, site, tmp_path):
     m, who = real, {"username": "wa-dana"}
-    kind, s = WA.submit(who, "owner", "Send DEMO Studio an enquiry from Dana", site + "/enquiry", decide=scripted, root=tmp_path, vision=False)
+    kind, s = WA.submit(who, "owner", "Send DEMO Studio an enquiry from DEMO Dana", site + "/enquiry", decide=scripted, root=tmp_path, vision=False)
     assert kind == "started"
     # 1) the site wants a sign-in: the agent stops and the member does it
     assert _wait(s, {"login_required"}) == "login_required" and "password" in s.needs["kinds"]
@@ -237,7 +237,7 @@ def test_end_to_end_sign_in_takeover_multi_step_form_and_approval(real, site, tm
     assert (prof / BS.JAR).exists() and not (prof / "Default" / "Cookies").exists() and not (prof / "Default" / "Network" / "Cookies").exists()
     assert any(c["name"] == "wsid" for c in BS.unseal_cookies(prof))
     # 5) the next task for the same member starts signed in (no takeover needed)
-    kind, s2 = WA.submit(who, "owner", "Send another DEMO enquiry", site + "/enquiry", decide=scripted, root=tmp_path, vision=False)
+    kind, s2 = WA.submit(who, "owner", "Send another DEMO enquiry from DEMO Dana", site + "/enquiry", decide=scripted, root=tmp_path, vision=False)
     assert _wait(s2, {"permission_required", "login_required"}) == "permission_required"
     m.cancel(s2, "wa-dana")
 
@@ -322,7 +322,7 @@ def test_planner_stops_instead_of_repeating_a_step():
         def controls(self): return [{"ref": 1, "kind": "field", "tag": "textarea", "label": "Message", "value": "hi", "filled": True}]
         def url(self): return "https://x.example/"
     class S:
-        planned, last_obs, summary, effects, goal = 3, {}, None, [], "g"
+        planned, last_obs, summary, effects, goal = 3, {}, None, [], "say hi"
         plan = [{"do": "fill", "selector": '[data-mbx="1"]', "value": "hi", "label": "Type into 'Message'"}] * 2
     s = S(); seen = []
     def decide(system, prompt): seen.append(prompt); return {"do": "fill", "ref": 1, "value": "hi"}

@@ -923,7 +923,7 @@ class Manager:
         elif new == "handback_pending":
             self._emit(s, "milestone", "You handed back. Checking the task, approval and account before continuing.", key=k, phase="preparing", source_seq=n, actor=f"member:{s.username}")
         elif new == "resumed":
-            self._emit(s, "milestone", f"Continuing the same task from step {s.cursor + 1} of {len(s.plan)} (nothing is redone from the start).", key=k, source_seq=n)
+            self._emit(s, "milestone", (f"Carrying on with the same task from where you left it (step {s.cursor + 1}); nothing is redone from the start." if s.planner is not None or s.cursor >= len(s.plan) else f"Continuing the same task from step {s.cursor + 1} of {len(s.plan)} (nothing is redone from the start)."), key=k, source_seq=n)
         elif new == "failed":
             self._emit(s, "failed", "Stopped: " + _why(reason), key=k, source_seq=n)
         elif new == "expired":

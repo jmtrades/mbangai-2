@@ -107,3 +107,41 @@ def test_internal_listener_reaches_this_process(monkeypatch):
             if r.status_code == 200: break
         except httpx.HTTPError: time.sleep(0.1)
     assert r.json()["pid"] == os.getpid()
+
+
+def test_typed_values_must_come_from_the_member():
+    s = S(goal="Fill in the order form at httpbin.org/forms/post with the name Test Member for me")
+    assert WA.grounded("Test Member", s, "Type into 'Customer name:'") and WA.grounded("test member", s, "Type into 'Customer name:'")
+    assert not WA.grounded("123-456-7890", s, "Type into 'Telephone:'") and not WA.grounded("test@example.com", s, "Type into 'E-mail address:'")
+    assert not WA.grounded("Jane Doe", s, "Type into 'Your name'")
+    assert WA.grounded("Hi, could you tell me your prices?", s, "Type into 'Message'")      # free text is written from the task
+    assert not WA.grounded("call me on 07700 900123", s, "Type into 'Message'")           # ...but never a made-up number
+
+
+def test_planner_never_types_an_invented_value():
+    s = S(goal="Fill in the form with the name Test Member"); s.search_hits = []
+    class D:
+        def observe(self): return {"url": "https://httpbin.org/forms/post", "title": "", "text": "Customer name Telephone"}
+        def controls(self): return [{"ref": 1, "kind": "field", "label": "Customer name:", "tag": "input"}, {"ref": 2, "kind": "field", "label": "Telephone:", "tag": "input"}]
+        def url(self): return "https://httpbin.org/forms/post"
+    calls = []
+    def decide(sysm, p):
+        calls.append(p)
+        return {"do": "fill", "ref": 2, "value": "123-456-7890"}
+    assert WA.make_planner(decide)(s, D()) is None
+    assert "what should I put in" in s.summary and len(calls) == 3 and "DON'T TYPE INTO" in calls[-1]
+
+
+def test_planner_never_presses_log_out_unless_asked():
+    s = S(goal="Log in to https://the-internet.herokuapp.com/login and tell me what the secure area page says"); s.search_hits = []
+    class D:
+        def observe(self): return {"url": "https://the-internet.herokuapp.com/secure", "title": "The Internet", "text": "Secure Area. Welcome to the Secure Area."}
+        def controls(self): return [{"ref": 1, "kind": "link", "label": "Logout", "tag": "a"}]
+        def url(self): return "https://the-internet.herokuapp.com/secure"
+    seq = [{"do": "click", "ref": 1}, {"do": "done", "summary": "The secure area says: Welcome to the Secure Area."}]
+    prompts = []
+    def decide(sysm, p): prompts.append(p); return seq.pop(0) if seq else {"do": "click", "ref": 1}
+    assert WA.make_planner(decide)(s, D()) is None
+    assert "Welcome to the Secure Area" in s.summary and "NEVER press log out" in prompts[1]
+    s2 = S(goal="Sign me out of the-internet.herokuapp.com")
+    assert not WA.SIGN_OUT_ASK.search(s.goal) and WA.SIGN_OUT_ASK.search(s2.goal)

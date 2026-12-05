@@ -258,6 +258,22 @@ def make_planner(decide=None, meter=None):
             if nxt.rstrip("/") not in (here or ""):
                 return {"do": "goto", "url": nxt, "label": f"Open {BS._safe_url_for_log(nxt)}"[:120]}
         r = to_step(decide(SYS, _prompt(s, obs, ctl)), ctl, here)
+        for _try in range(2):   # t945u: live, the planner typed a made-up phone and email into a form. A typed value must come from the member.
+            if not (isinstance(r, dict) and r.get("do") == "fill" and not grounded(r.get("value"), s, r.get("label"))): break
+            skip = getattr(s, "skip_fields", None)
+            if skip is None: skip = s.skip_fields = []
+            skip.append(r.get("label") or "")
+            r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nDON'T TYPE INTO (the member gave no value for these; leave them empty, or ask if one is required): "
+                               + "; ".join(skip[-6:])), ctl, here)
+        if isinstance(r, dict) and r.get("do") == "click" and SIGN_OUT.search(r.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or ""):
+            # t945u: live, right after the member signed in the planner pressed 'Logout' and threw their sign-in away. Never, unless asked.
+            r = to_step(decide(SYS, _prompt(s, obs, ctl) + "\nNEVER press log out / sign out: the member just signed in and wants to stay signed in. "
+                               "If the page already shows what the task needs, stop with done."), ctl, here)
+            if isinstance(r, dict) and r.get("do") == "click" and SIGN_OUT.search(r.get("label") or ""):
+                s.summary = wrap_up(s, decide, "the only thing left to press was Log out, which I won't do unless you ask"); return None
+        if isinstance(r, dict) and r.get("do") == "fill" and not grounded(r.get("value"), s, r.get("label")):
+            s.summary = f"I need one detail from you before carrying on: what should I put in {r.get('label', 'that field').replace('Type into ', '')}? Nothing was submitted."
+            return None
         if isinstance(r, tuple):
             kind, text = r[0], r[1]
             ev = r[2] if len(r) > 2 else ""
@@ -289,6 +305,30 @@ def make_planner(decide=None, meter=None):
 
 
 # ------------------------------------------------------------------ t945u: no loops, and a real answer when the browser can't finish
+def _words(x):
+    return re.findall(r"[a-z0-9@._+-]+", (x or "").lower())
+
+
+SIGN_OUT = re.compile(r"\b(?:log ?out|log ?off|sign ?out|sign ?off)\b", re.I)
+SIGN_OUT_ASK = re.compile(r"\b(?:log ?(?:me )?out|log ?off|sign ?(?:me )?out|sign ?off)\b", re.I)
+PERSONAL_FIELD = re.compile(r"\b(?:name|e-?mail|phone|tel(?:ephone)?|mobile|cell|address|street|post ?code|zip|city|town|county|country|company|business|"
+                            r"date|birth|dob|age|number|account|card|iban|sort code|id|passport|licen[cs]e|vat|website|url|price|amount|quantity|guests?|people)\b", re.I)
+FACTLIKE = re.compile(r"@|\d{3}|^\+|^https?://|\b\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}\b")
+
+
+def grounded(value, s, label="") -> bool:
+    """True when a value may be typed: a personal/contact/number field (name, email, phone, address, date, amount...) or a value that
+    looks like one only takes what the member gave in their task (or the search they asked for), word for word. Free text (a message,
+    a comment, a search box) may be written for them from the task."""
+    v = (value or "").strip()
+    if not v: return True
+    if not (PERSONAL_FIELD.search(label or "") or FACTLIKE.search(v)): return True
+    src = " ".join([str(getattr(s, "goal", "") or ""), str(getattr(s, "search_query", "") or "")]).lower()
+    if re.sub(r"\s+", " ", v.lower()) in re.sub(r"\s+", " ", src): return True
+    have = set(_words(src))
+    return all(w in have for w in _words(v))
+
+
 def _norm_url(u):
     try:
         x = urllib.parse.urlsplit(u or ""); return (x.netloc.lower().removeprefix("www.") + x.path.rstrip("/")).lower()
