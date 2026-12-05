@@ -173,7 +173,7 @@ def _session(c, uid):
     return tok
 
 
-def _auth(c, method, action, auth, body):
+def _auth(c, method, action, auth, body, max_users=50, what="A preview"):
     if action == "me":
         u = _user(c, auth); return (200, {"user": u}) if u else (401, {"error": "Sign in first."})
     if method != "POST": return 405, {"error": "Use POST."}
@@ -186,7 +186,7 @@ def _auth(c, method, action, auth, body):
     if action == "signup":
         if len(pw) < 10 or len(pw) > 200: return 400, {"error": "Use a password of at least 10 characters."}
         if c.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone(): return 409, {"error": "That email already has an account. Sign in instead."}
-        if c.execute("SELECT COUNT(*) FROM users").fetchone()[0] >= 50: return 400, {"error": "A preview holds up to 50 test accounts."}
+        if c.execute("SELECT COUNT(*) FROM users").fetchone()[0] >= max_users: return 400, {"error": f"{what} holds up to {max_users} accounts for now."}
         uid = c.execute("INSERT INTO users(email, pw_hash) VALUES (?,?)", (email, hash_password(pw))).lastrowid
         return 201, {"token": _session(c, uid), "user": {"id": uid, "email": email}}
     if action == "login":
@@ -201,7 +201,7 @@ def _int(v, d):
     except (TypeError, ValueError): return d
 
 
-def _crud(c, spec, method, entity, rid, auth, body, query):
+def _crud(c, spec, method, entity, rid, auth, body, query, max_rows=MAX_ROWS, what="A preview"):
     e = next(x for x in spec["entities"] if x["name"] == entity)
     cols = [f["name"] for f in e["fields"]]
     sel = ", ".join(f'"{x}"' for x in ["id", *cols, "created_at", "updated_at"])
@@ -217,7 +217,7 @@ def _crud(c, spec, method, entity, rid, auth, body, query):
         return (200, dict(r)) if r else (404, {"error": "Not found."})
     if not u: return 401, {"error": "Sign in first."}
     if method == "POST" and rid is None:
-        if c.execute(f'SELECT COUNT(*) FROM "{entity}"').fetchone()[0] >= MAX_ROWS: return 400, {"error": f"A preview table holds up to {MAX_ROWS} rows."}
+        if c.execute(f'SELECT COUNT(*) FROM "{entity}"').fetchone()[0] >= max_rows: return 400, {"error": f"{what} table holds up to {max_rows} rows for now."}
         d = _clean(e, body, False); ks = list(d)
         names = "".join(', "%s"' % k for k in ks)
         sql = f'INSERT INTO "{entity}" (owner_id{names}) VALUES (?{", ?" * len(ks)})'
@@ -248,17 +248,17 @@ def handle(p, method, path, auth=None, body=None, query=None):
         c = p._c()
         try:
             if parts == ["model"]: return 200, {"model": G._js_model(p.spec), "auth": p.spec["auth"]}
-            if len(parts) == 2 and parts[0] == "auth": return _auth(c, method, parts[1], auth, body)
+            if len(parts) == 2 and parts[0] == "auth": return _auth(c, method, parts[1], auth, body, getattr(p, "max_users", 50), getattr(p, "what", "A preview"))
             if not parts or parts[0] not in models or len(parts) > 2: return 404, {"error": "Not found."}
             rid = None
             if len(parts) == 2:
                 if not re.match(r"^[1-9][0-9]{0,15}$", parts[1]): return 404, {"error": "Not found."}
                 rid = int(parts[1])
-            return _crud(c, p.spec, method, parts[0], rid, auth, body, query)
+            return _crud(c, p.spec, method, parts[0], rid, auth, body, query, getattr(p, "max_rows", MAX_ROWS), getattr(p, "what", "A preview"))
         except PreviewError as e: return e.status, {"error": str(e)}
         except sqlite3.IntegrityError as e:
             return (409, {"error": "That value is already used."}) if "UNIQUE" in str(e) else (400, {"error": "That value isn't allowed."})
         except sqlite3.OperationalError as e:
-            if "full" in str(e).lower(): return 400, {"error": "The preview database is full. Start a new preview."}
+            if "full" in str(e).lower(): return 400, {"error": getattr(p, "full_msg", "The preview database is full. Start a new preview.")}
             return 500, {"error": "Something went wrong."}
         finally: c.close()

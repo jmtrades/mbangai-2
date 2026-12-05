@@ -18,7 +18,7 @@ G9. HEAD on `/` and the public marketing/legal pages answers like GET without a 
 import os, re
 from urllib.parse import urlsplit
 
-MEMBER_PREFIXES = ("/s/", "/d/", "/w/", "/p/")   # sites, domain funnels, webinar rooms, member computers (/p/ is already sandboxed)
+MEMBER_PREFIXES = ("/s/", "/d/", "/w/", "/p/", "/a/")   # sites, domain funnels, webinar rooms, member computers (/p/ is already sandboxed)
 PAGES_HOST_ALLOWED = MEMBER_PREFIXES + ("/fx/", "/static/", "/assets/", "/media/")
 PAGES_HOST_EXACT = ("/favicon.ico", "/robots.txt", "/health", "/healthz", "/icon.svg", "/apple-touch-icon.png")
 SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"

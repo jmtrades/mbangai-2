@@ -39,7 +39,7 @@ UNPAID_EXACT = {
 UNPAID_PREFIX = (
     "/api/auth/", "/api/signup/", "/api/security/", "/api/webhooks/", "/.well-known/", "/fx/fonts/",
     # public pages members publish (shared funnels, domains, webinar rooms, widgets, share-link previews): read by the public, not the app
-    "/s/", "/d/", "/w/", "/mini/", "/p/",
+    "/s/", "/d/", "/w/", "/mini/", "/p/", "/a/",
 )
 UNPAID_GET_ONLY = {"/api/credits", "/api/tenant/billing"}   # read the balance / billing card (also applies a purchase made from /pricing)
 

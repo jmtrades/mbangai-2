@@ -397,7 +397,7 @@ async def _http_error(request, exc):
         detail = exc.detail if isinstance(exc.detail, str) else (exc.detail or {}).get("detail") or "This isn't available."
         return _ps.browser_or_json(request, exc.status_code, str(detail))
     if exc.status_code == 404 and _ps.wants_html(request):
-        if request.url.path.startswith(("/s/", "/p/")): return _ps.hosted_unavailable()
+        if request.url.path.startswith(("/s/", "/p/", "/a/")): return _ps.hosted_unavailable()
         return _ps.error_page(404)
     from fastapi.exception_handlers import http_exception_handler
     return await http_exception_handler(request, exc)
@@ -2075,6 +2075,15 @@ def _boot_warm():
     this startup, and three extra probe threads per sign-up slowed whole test files under parallel load."""
     if not os.environ.get("RENDER") or os.environ.get("PYTEST_CURRENT_TEST"): return False
     _refresh_bg("ready", _ready_compute); _refresh_bg("readyz", _readyz_refresh); _refresh_bg("api_health:main", _api_health_compute, "main")
+    try:   # t936u: the owner's Members page read every workspace cold after each deploy (~1.4 s); warm its per-workspace cache in the background
+        import threading as _thw
+        def _warm_owner():
+            import time as _tw; _tw.sleep(45)
+            try:
+                from . import owner_analytics as _oaw; _oaw.scans(); _oaw.ai_rows()
+            except Exception: pass
+        _thw.Thread(target=_warm_owner, daemon=True, name="owner-insights-warm").start()
+    except Exception: pass
     return True
 @app.on_event("startup")
 async def _threads():

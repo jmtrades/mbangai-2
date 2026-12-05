@@ -75,3 +75,5 @@ def cd_owner_done(domain: str, u=Depends(R("mbang"))):
 # webapps-domains (3 Dec 2026): the web app builder and its 'Connect your domain' flow ride on this router (operator_ai/api_webapps.py).
 from . import api_webapps as _api_webapps
 router.include_router(_api_webapps.router)
+from . import api_webapps_hosted as _api_webapps_hosted   # t936u: hosted member apps at /a/<slug>/ (build / edit / publish by chat)
+router.include_router(_api_webapps_hosted.router)

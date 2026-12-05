@@ -2863,6 +2863,10 @@ def run_turn(tid, mid, user, text):
             if ig["options"]: turn.question(ig["say"], ig["options"])
             else: turn.say(ig["say"])
             return turn.finish()
+        try:   # t936u: web apps by chat (build / add a field / publish my app), hosted on our own /a/<slug>/, no credits
+            from . import webapp_chat as _wac
+            if _wac.chat_turn(turn, tid, user, text): return turn.finish()
+        except Exception: traceback.print_exc()
         if not getattr(turn, "att_kinds", None):   # live-fixes-2 (#4/#5): a file ask ("a spreadsheet of…", "a one-page Word doc…") is built as a FILE, before
             try:                                    # the webinar / VSL-funnel ("page") / content-calendar / office shortcuts below can read it as their job
                 from . import system_builder as _sbe

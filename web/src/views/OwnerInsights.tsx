@@ -42,7 +42,7 @@ const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString("en-G
 const usd = (v?: number) => (v == null ? "–" : `$${v < 1 && v > 0 ? v.toFixed(3) : v.toFixed(2)}`);
 function money(m?: Money) {
   const e = Object.entries(m || {}).filter(([, v]) => v);
-  if (!e.length) return "–";
+  if (!e.length) return "$0.00";   // t936u: nothing collected yet is $0, not a dash (a dash read as "broken")
   return e.map(([c, v]) => { try { return (v / 100).toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() }); } catch { return `${(v / 100).toFixed(2)} ${c}`; } }).join(" + ");
 }
 function ago(t?: number | null) {
@@ -101,7 +101,7 @@ const COLS: { k: string; label: string; num?: boolean }[] = [
 const srcMoney = (by: Record<string, Record<string, number>> | undefined, cur: string, src: string) => (by?.[cur]?.[src] || 0);
 function RevenueCell({ r }: { r: Row }) {
   const cur = Object.keys(r.revenue || {});
-  if (!cur.length) return <span className="text-muted-foreground">–</span>;
+  if (!cur.length) return <span className="text-muted-foreground">$0.00</span>;
   return <>{cur.map((c) => {
     const st = srcMoney(r.revenue_by_source, c, "stripe"), wh = srcMoney(r.revenue_by_source, c, "whop");
     const tip = `Stripe ${money({ [c]: st })} · Whop (estimated) ${money({ [c]: wh })}`;
