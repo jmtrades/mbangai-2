@@ -30,8 +30,13 @@ def _t_email(c):
         if not c.get("sendgrid_api_key"): return False, "add the SendGrid API key"
         h.req("GET", "https://api.sendgrid.com/v3/scopes", headers={"Authorization": f"Bearer {c['sendgrid_api_key']}"}); return True, "SendGrid key works"
     if p == "gmail":
-        hd = _gmail_headers(h, c); j = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/profile", headers=hd)
-        return (j.get("emailAddress", "").lower() == (c.get("from_email") or "").lower(), f"signed in as {j.get('emailAddress')}")
+        # t943u: gmail.send can't call users.getProfile (that needs a read scope). Check the token with the OpenID userinfo the connect
+        # flow already asks for (openid email); a hand-made gmail.send-only token just proves it refreshes.
+        hd = _gmail_headers(h, c)
+        try: who = (h.req("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers=hd) or {}).get("email", "")
+        except hub.ExError: who = ""
+        if not who: return True, "Gmail sending token works"
+        return (who.lower() == (c.get("from_email") or "").lower(), f"signed in as {who}")
     if p == "smtp":
         s = _smtp(c); s.quit(); return True, "SMTP login works"
     return False, "provider must be sendgrid, gmail or smtp"

@@ -56,7 +56,12 @@ def creds(monkeypatch):
 
 def _go(c, provider, area):
     r = c.post(f"/api/oauth/{provider}/start", json={"area": area}); assert r.status_code == 200, r.text
-    u = urllib.parse.urlsplit(r.json()["url"]); q = dict(urllib.parse.parse_qsl(u.query))
+    url = r.json()["url"]
+    if provider == "google":   # t943u: Google goes through MBang AI's own pre-consent notice first; its Continue button is Google's URL
+        n = urllib.parse.urlsplit(url); assert n.path == "/api/oauth/google/notice", url
+        page = c.get(n.path + "?" + n.query); assert page.status_code == 200 and "Continue to Google" in page.text, page.text[:200]
+        url = dict(urllib.parse.parse_qsl(n.query))["go"]
+    u = urllib.parse.urlsplit(url); q = dict(urllib.parse.parse_qsl(u.query))
     want = f"{BASE}/api/oauth/callback/{provider}" if provider in oc.LEGACY else oc.redirect_uri(provider)   # new providers: pretty URI
     assert q["redirect_uri"] == want and len(q["state"]) > 30
     return u, q
@@ -1008,6 +1013,8 @@ def test_bare_connect_starts_oauth_without_an_area(app, net, creds):
     c, _ = owner(app)
     for prov in ("google", "calendly"):
         r = c.get(f"/api/oauth/{prov}/start", follow_redirects=False); assert r.status_code == 303, (prov, r.status_code, r.text[:200])
-        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query)); assert len(q["state"]) > 30
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))
+        if prov == "google": q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(q["go"]).query))   # t943u: through the pre-consent notice
+        assert len(q["state"]) > 30
         r = c.post(f"/api/oauth/{prov}/start", json={}); assert r.status_code == 200 and r.json()["url"].startswith("https://"), r.text
     assert net.calls == [] or all("token" not in x["url"] for x in net.calls)   # nothing was exchanged

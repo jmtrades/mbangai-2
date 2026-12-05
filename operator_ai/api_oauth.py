@@ -3,7 +3,7 @@ POST /api/oauth/{provider}/start {area} -> {url} or 409 {kind: setup, missing: [
 GET  /api/oauth/callback/{provider}  (the one redirect URI to register) -> back to the chat with ?connected=<area> or ?oauth_error=<kind>.
 POST /api/oauth/{provider}/disconnect {area} -> revokes where the provider allows, wipes the vault entry, switches the area back to practice.
 GET  /api/oauth/inventory (owner) -> every integration with exact scopes, account identity, state, capability and generation; never a value."""
-import urllib.parse
+import time, urllib.parse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from . import auth, connections, exec_hub as hub, oauth_connect as oc
@@ -78,7 +78,9 @@ def _start_inner(provider, area, request, u, access=None):
                                                                  "redirect_uri": oc.info("social_meta", request)["redirect_uri"], "docs": "docs/CONNECT_SETUP.md#meta",
                                                                  "message": "Meta app credentials are missing on the server.",
                                                                  "fix": "Set " + " and ".join(oc.missing("meta")) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
-    try: return oc.start(provider, area, u, request)
+    try:
+        url = oc.start(provider, area, u, request)
+        return google_notice_url(url, area, request) if provider == "google" else url
     except oc.SetupNeeded as e:
         raise HTTPException(409, {"kind": "setup", "provider": provider, "label": oc.PROV[provider]["label"], "missing": e.missing,
                                   "redirect_uri": oc.redirect_uri(provider, request), "docs": f"docs/CONNECT_SETUP.md#{provider}",
@@ -87,6 +89,60 @@ def _start_inner(provider, area, request, u, access=None):
     except KeyError: raise HTTPException(404, "Unknown provider")
     except ValueError as e: raise HTTPException(400, str(e))
     except oc.OAuthError as e: raise HTTPException(409 if e.kind == "rolling_out" else 400, {"kind": e.kind, "message": str(e), "fix": e.fix})   # G28
+
+# t943u (Google Workspace user data policy, "transparent and accurate notice"): before Google's own consent screen, MBang AI shows its own
+# notice saying what it will access, why, what it keeps and who processes it. The member has to press "Continue to Google"; nothing is
+# requested before that. Built from legal.google_areas() so it says exactly what the Privacy Policy says.
+GOOGLE_AUTH_PREFIX = "https://accounts.google.com/o/oauth2/v2/auth?"
+NOTICE_PATH = "/api/oauth/google/notice"
+
+def google_notice_url(url, area, request=None):
+    return oc.public_base(request) + NOTICE_PATH + "?" + urllib.parse.urlencode({"area": area, "go": url})
+
+def _our_google_start(go):
+    """Only Google's authorize URL, with OUR client id and a state start() stored in the last 15 minutes (so the page can't be used to
+    send someone to another app's consent screen from mbangai.com)."""
+    if not go.startswith(GOOGLE_AUTH_PREFIX): return False
+    q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(go).query))
+    try:
+        from . import db
+        cid, _ = oc.creds("google")
+        row = db.q("SELECT state FROM oauth_states WHERE state=? AND provider='google' AND created>?", (q.get("state", ""), time.time() - 900), one=True)
+    except Exception: return False
+    return bool(cid) and q.get("client_id") == cid and bool(row)
+
+@router.get(NOTICE_PATH, include_in_schema=False)
+def google_notice(area: str = "", go: str = "", u=Depends(R("ads"))):
+    import html
+    from fastapi.responses import HTMLResponse
+    from . import legal
+    if not _our_google_start(go): raise HTTPException(400, "That link has expired or isn't one of ours. Press Connect again.")   # never an open redirect
+    rows = {a[0]: a for a in legal.google_areas()}
+    if area not in rows or area == "signin": raise HTTPException(404, "Unknown Google feature")
+    _, feature, scopes, use, keep = rows[area]
+    e = html.escape
+    body = f"""<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
+<title>Connect {e(feature)} · MBang AI</title><meta name='robots' content='noindex'>
+<style>body{{font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:620px;margin:40px auto;padding:0 20px;color:#1f1f1f}}
+h1{{font-size:22px;margin:0 0 6px}}h2{{font-size:15px;margin:22px 0 6px}}ul{{padding-left:20px;margin:6px 0}}code{{font-size:13px}}
+.muted{{color:#5f6368;font-size:14px}}.row{{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}}
+.btn{{display:inline-block;padding:11px 18px;border-radius:10px;text-decoration:none;font-weight:600}}
+.go{{background:#1a73e8;color:#fff}}.no{{border:1px solid #c4c7c5;color:#1f1f1f}}</style></head>
+<body data-testid='google-notice'><p class='muted'>MBang AI</p><h1>Connect {e(feature)}</h1>
+<p>MBang AI will ask Google for permission to use your Google account for this one feature. Here is what that means before you decide.</p>
+<h2>What MBang AI will access and do</h2><p>{e(use)}</p>
+<h2>What it keeps</h2><p>{e(keep)}</p>
+<h2>Google permissions requested</h2><ul>{''.join(f'<li><code>{e(x)}</code></li>' for x in scopes)}</ul>
+<h2>How your Google data is handled</h2><ul>
+<li>Used only for this feature. Anything that sends to someone, publishes or spends money waits for your approval.</li>
+<li>When you ask about this data in chat, the relevant details go to our AI model provider only to write your answer. It is never used to train AI models.</li>
+<li>Never sold, never used for advertising. Our staff don't read it unless you ask us to, or for security or legal reasons.</li>
+<li>Tokens are stored encrypted. Disconnect any time in Connections, or at myaccount.google.com/connections.</li></ul>
+<p class='muted'>MBang AI's use and transfer of information received from Google APIs will adhere to the Google API Services User Data Policy, including
+the Limited Use requirements. Details: <a href='/privacy#google-user-data'>Privacy Policy, Google user data</a>.</p>
+<div class='row'><a class='btn go' href='{e(go)}' data-testid='google-notice-continue'>Continue to Google</a>
+<a class='btn no' href='/' data-testid='google-notice-cancel'>Cancel</a></div></body></html>"""
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 @router.post("/api/oauth/{provider}/start")
 def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends(R("ads"))):
