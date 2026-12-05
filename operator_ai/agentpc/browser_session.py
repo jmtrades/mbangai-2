@@ -215,6 +215,7 @@ def guard(url):
 # ------------------------------------------------------------------ launch-push (3 Dec 2026, Junior t888u): capacity, memory guard, sealed cookies
 # The web service shares a 2 GB box with every member browser (one headless Chrome is ~0.3-0.4 GB). At most MAX_LIVE run at once and a
 # new one only starts when the box has MIN_FREE_MB left, so a burst of web tasks queues instead of taking the site down.
+CONTROL_TIMEOUT_MS = int(os.environ.get("OPERATOR_BROWSER_CONTROL_TIMEOUT_MS", "10000"))
 MAX_LIVE = int(os.environ.get("OPERATOR_BROWSER_MAX_LIVE", "4"))   # t945u: box-wide now (both web processes); the live box is 2 CPU / 4 GB (Render 2c-4g): ~1.3 GB app + ~0.3 GB per browser, and MIN_FREE_MB still guards
 MIN_FREE_MB = int(os.environ.get("OPERATOR_BROWSER_MIN_FREE_MB", "450"))
 
@@ -553,14 +554,20 @@ class PlaywrightDriver:
             loc = d.page.locator(selector).first
             if loc.evaluate(_SENSITIVE_EL_JS, SENSITIVE_CSS):
                 raise BrowserError("sensitive_field", "That field is for a password, code or verification: only the member types there.", 403)
-            loc.fill(str(value)[:MAX_TYPE])
+            try: loc.fill(str(value)[:MAX_TYPE], timeout=CONTROL_TIMEOUT_MS)
+            except Exception as e:
+                if "Timeout" in type(e).__name__ or "Timeout" in str(e)[:200]: raise BrowserError("control_unusable", "That field couldn't be typed into (hidden, covered or still loading).", 409)
+                raise
         return self.call(f)
     def agent_click(self, selector):
         def f(d):
             loc = d.page.locator(selector).first
             if loc.evaluate(_SENSITIVE_EL_JS, SENSITIVE_CSS):
                 raise BrowserError("sensitive_field", "That control is part of a sign-in check: only the member uses it.", 403)
-            loc.click()
+            try: loc.click(timeout=CONTROL_TIMEOUT_MS)   # t945u: live, a click on a hidden link timed out after 30s and crashed the whole task
+            except Exception as e:
+                if "Timeout" in type(e).__name__ or "Timeout" in str(e)[:200]: raise BrowserError("control_unusable", "That control couldn't be pressed (hidden, covered or still loading).", 409)
+                raise
             try: d.page.wait_for_load_state("domcontentloaded", timeout=8000)
             except Exception: pass
         return self.call(f)
@@ -1329,6 +1336,14 @@ class Manager:
                     self._transcript(s, {"event": "step_refused" if e.code == "sensitive_field" else "step_error", "step": s.cursor, "do": step.get("do"), "code": e.code})
                     if e.code == "sensitive_field" and not effect:
                         self._needs_human(s, d, ["password"]); return s.state
+                    if e.code == "control_unusable" and not effect and s.planner is not None and len(getattr(s, "step_notes", None) or []) < 3:
+                        # t945u: a control that can't be pressed is a note for the planner (try another way), not the end of the task
+                        notes = getattr(s, "step_notes", None)
+                        if notes is None: notes = s.step_notes = []
+                        notes.append(f"'{_step_label(step)}' didn't work ({e.msg}); try another way, e.g. open the link's address")
+                        with s.lock:
+                            if s.state in AGENT_STATES: s.cursor += 1; self._persist(s)
+                        continue
                     with s.lock:
                         if s.state in AGENT_STATES: self._to(s, "failed", "agent", e.code)   # an in-flight effect is reported as unknown by _to
                         s.inflight = None; self._persist(s)

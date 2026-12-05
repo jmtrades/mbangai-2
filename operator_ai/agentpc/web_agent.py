@@ -173,6 +173,8 @@ def _prompt(s, obs, ctl):
     if hits:
         lines.append("SEARCH RESULTS (visit these, then summarise with sources):\n" + "\n".join(
             f"- {h.get('title') or h.get('url')}: {h.get('url')} — {h.get('snippet') or ''}"[:240] for h in hits[:6] if isinstance(h, dict)))
+    bad = getattr(s, "step_notes", None) or []
+    if bad: lines.append("STEPS THAT DIDN'T WORK: " + " | ".join(bad[-3:]))
     notes = getattr(s, "vision_notes", None) or []
     if notes: lines.append("SCREENSHOT NOTES: " + " | ".join(notes[-2:]))
     lines.append("CONTROLS:\n" + "\n".join(
@@ -273,7 +275,7 @@ def make_planner(decide=None, meter=None):
                 s.summary = wrap_up(s, decide, "the only thing left to press was Log out, which I won't do unless you ask"); return None
         if isinstance(r, dict) and r.get("do") == "fill" and not grounded(r.get("value"), s, r.get("label")):
             s.summary = f"I need one detail from you before carrying on: what should I put in {r.get('label', 'that field').replace('Type into ', '')}? Nothing was submitted."
-            return None
+            s.unfinished = "I need a detail from you"; return None
         if isinstance(r, tuple):
             kind, text = r[0], r[1]
             ev = r[2] if len(r) > 2 else ""
@@ -295,6 +297,7 @@ def make_planner(decide=None, meter=None):
                 s.summary = text
             else:
                 s.summary = f"I need one detail from you before carrying on: {text}"
+                s.unfinished = "I need a detail from you"
             return None
         same = [st for st in s.plan[-3:] if {k: st.get(k) for k in ("do", "selector", "value", "url")} == {k: r.get(k) for k in ("do", "selector", "value", "url")}]
         if len(same) >= 2 or looping(s, r):   # t945u: a repeated step OR a cycle (A -> B -> click -> A ...) ends with what was found, not 25 wasted steps

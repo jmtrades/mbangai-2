@@ -130,6 +130,7 @@ def test_planner_never_types_an_invented_value():
         return {"do": "fill", "ref": 2, "value": "123-456-7890"}
     assert WA.make_planner(decide)(s, D()) is None
     assert "what should I put in" in s.summary and len(calls) == 3 and "DON'T TYPE INTO" in calls[-1]
+    assert s.unfinished   # asking the member is never reported as "reached the expected end of the task"
 
 
 def test_planner_never_presses_log_out_unless_asked():
@@ -145,3 +146,48 @@ def test_planner_never_presses_log_out_unless_asked():
     assert "Welcome to the Secure Area" in s.summary and "NEVER press log out" in prompts[1]
     s2 = S(goal="Sign me out of the-internet.herokuapp.com")
     assert not WA.SIGN_OUT_ASK.search(s.goal) and WA.SIGN_OUT_ASK.search(s2.goal)
+
+
+# ------------------------------------------------------------------ live t945u: a click that times out must not crash the whole task
+import http.server, socketserver, threading
+from operator_ai import browser_service as _bsvc
+
+
+class _Covered(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_GET(self):
+        if self.path.startswith("/target"): body = "<h1>Target page</h1><p>The reserved name is for documentation.</p>"
+        else: body = ("<h1>Covered</h1><a id=l href=/target>Root Zone Database</a>"
+                      "<div style='position:fixed;inset:0;background:rgba(0,0,0,.01);z-index:9'></div>")
+        b = ("<!doctype html><html><head><title>T</title></head><body>" + body + "</body></html>").encode()
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+
+
+class _Srv(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+def test_a_control_that_cannot_be_pressed_is_a_note_not_a_crash(monkeypatch, tmp_path):
+    v = BS.browser_probe()
+    if v["state"] != "available": pytest.skip("no member browser can launch here: " + v["why"])
+    srv = _Srv(("127.0.0.1", 0), _Covered); hp = f"127.0.0.1:{srv.server_address[1]}"
+    threading.Thread(target=srv.serve_forever, daemon=True).start(); _bsvc.ALLOW_TEST_HOSTS.add(hp)
+    monkeypatch.setattr(BS, "CONTROL_TIMEOUT_MS", 1500)
+    monkeypatch.setattr(BS.MANAGER, "driver_factory", BS.PlaywrightDriver)
+    BS.MANAGER.reset(); WA._Q.clear()
+    prompts = []
+    def decide(sysm, p):
+        prompts.append(p)
+        if "Target page" in p: return {"do": "done", "summary": "The page says the reserved name is for documentation."}
+        if "STEPS THAT DIDN'T WORK" in p: return {"do": "goto", "url": f"http://{hp}/target"}
+        import re as _re
+        ref = int(_re.search(r"^\[(\d+)\] \S+ \S+ 'Root Zone Database'", p, _re.M).group(1))
+        return {"do": "click", "ref": ref}
+    try:
+        kind, s = WA.submit({"username": "wa-covered"}, "owner", "open the root zone link and tell me what it says", f"http://{hp}/", decide=decide, root=tmp_path, vision=False)
+        end = time.time() + 40
+        while s.state not in ("completed", "failed") and time.time() < end: time.sleep(0.1)
+        assert s.state == "completed", (s.state, s.reason)
+        assert "documentation" in s.result["summary"] and any("STEPS THAT DIDN'T WORK" in p for p in prompts)
+    finally:
+        BS.MANAGER.reset(); WA._Q.clear(); _bsvc.ALLOW_TEST_HOSTS.discard(hp); srv.shutdown()
