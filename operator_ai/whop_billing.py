@@ -593,6 +593,7 @@ def _pack_checkout(pack, ws, preview):
 def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: str = ""):
     """Our page with Whop's Checkout element mounted on it. Shown to buyers only when fulfilment is ready (webhook secret set);
     ?preview=1 renders the element anyway so the owner can check it before then (a payment there would still be recorded by Whop)."""
+    from . import legal as _legal   # the operator line on every public page (legal.OPERATED_BY)
     from . import price_book, tenancy, public_style
     if pack:
         return _pack_checkout(pack, ws, preview)
@@ -615,7 +616,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
         msg = ("Yearly checkout opens shortly. You can join monthly today." if interval == "yearly" and not plan_id else
                "Card payments open shortly. Nothing is charged until then.")
         alt = "<p><a href='/checkout/whop?plan=monthly'>Join monthly</a></p>" if interval == "yearly" and fulfilment_ready() else ""
-        body = head + "</head><body>" + intro + f"<div class='card' id='not-open'><p>{e(msg)}</p>{alt}</div></main></body></html>"
+        body = head + "</head><body>" + intro + f"<div class='card' id='not-open'><p>{e(msg)}</p>{alt}</div><p class='muted' data-operated-by>{e(_legal.OPERATED_BY)}</p></main></body></html>"
         return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
                                            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'"})
     ret = _base() + "/checkout/whop/return?" + ("ws=" + ws + "&" if ws else "") + "plan=" + interval
@@ -626,7 +627,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
           "catch(err){document.getElementById('checkout').textContent='The checkout could not load. Refresh the page, or email hello@mbangai.com.';}}"
           "if(window.WhopElements)go();else document.getElementById('whop-js').addEventListener('load',go);")
     body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
-            f"<div class='card'><div id='checkout' data-whop-plan='{e(plan_id)}'></div></div></main>"
+            f"<div class='card'><div id='checkout' data-whop-plan='{e(plan_id)}'></div></div><p class='muted' data-operated-by>{e(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
     csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
            f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "

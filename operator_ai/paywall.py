@@ -133,7 +133,7 @@ def membership_api(request: Request):
 
 @router.get("/membership", include_in_schema=False)
 def membership_page(request: Request):
-    from . import auth, tenancy
+    from . import auth, tenancy, legal as _legal
     u = auth.current(request)
     if not u: return RedirectResponse("/#/signin", status_code=303)
     ten = tenancy.current() if tenancy.is_client() else None
@@ -153,7 +153,8 @@ def membership_page(request: Request):
             f"<div id='join'>{btns}</div>"
             "<p class='muted'>Use the same email as this account at checkout. Already paid? It can take a minute to confirm; "
             "<a href='/membership'>refresh this page</a>.</p>"
-            "<p class='muted'><button id='signout' type='button'>Sign out</button></p></main>"
+            "<p class='muted'><button id='signout' type='button'>Sign out</button></p>"
+            f"<p class='muted' data-operated-by>{html.escape(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"
             "fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':m?decodeURIComponent(m[1]):''}})"
             ".finally(function(){location.href='/'})});</script></body></html>")

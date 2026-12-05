@@ -41,6 +41,9 @@ DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
 # banner back (only if Junior explicitly keeps the draft; then the landing must not present the product as generally available).
 ON_REQUEST_EMAIL = "hello@mbangai.com"
 ON_REQUEST = f"Details on request, contact {ON_REQUEST_EMAIL}"
+# Junior, 5 Dec 2026 (Meta business verification): who operates the site, on every public page footer and in place of
+# "Business details: Details on request" on the legal pages. No address is published. Also in web/src/door/Door.tsx (Footer).
+OPERATED_BY = "MBang AI is operated by Ramsey Elkhatib."
 def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")   # raw {TOKEN} placeholders (owner preview only)
 # Launch FINAL A-10 (NR-05): until the business details land, every legal page carries the "Draft: pending legal review" banner. It goes
 # away by itself once readiness() is green; OPERATOR_LEGAL_SHOW_DRAFT=0 hides it early (only if Junior says so in writing).
@@ -153,13 +156,13 @@ def _page(title, body, slug="", desc=None):
            f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
            f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"
            f"<main><h1>{e(title)}</h1><p class='muted'>{_operator_line()} Version {VERSION}, last updated {UPDATED}.</p>{banner}{body}</main>"
-           f"<footer class='muted'>{_NAV}<p>Contact: {_contact()}</p><p data-sha='{sha[:12]}'>Page version {VERSION}.</p></footer></body></html>")
+           f"<footer class='muted'>{_NAV}<p data-operated-by>{e(OPERATED_BY)}</p><p>Contact: {_contact()}</p><p data-sha='{sha[:12]}'>Page version {VERSION}.</p></footer></body></html>")
     return HTMLResponse(doc, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'", "X-Frame-Options": "DENY"})
 
 def _operator_line():
     d = details(); e = html.escape
     if not _is_placeholder(d["OPERATOR_LEGAL_ENTITY"]) or _show_draft(): return f"MBang AI, operated by {_v('OPERATOR_LEGAL_ENTITY')}."
-    return f"MBang AI. Business details: {e(ON_REQUEST)}."
+    return e(OPERATED_BY)
 
 def _contact():
     d = details(); e = html.escape

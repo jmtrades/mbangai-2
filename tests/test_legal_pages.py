@@ -1,6 +1,7 @@
 """Launch package C: the six public legal pages, visible placeholders + DRAFT banner, readiness, numbers matching the billing code,
 the pixel consent gate on member pages, and the terms version recorded at sign-up."""
 import os, re
+from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import app as A, db, legal
@@ -148,7 +149,9 @@ def test_logged_out_visitor_sees_no_tokens_and_nothing_invented_and_the_draft_ba
         assert "hello@mbangai.com" in t and "on request" in t, p
         assert not re.search(r"company number \d", t) and not re.search(r"VAT number [A-Z]{0,2}\d", t), p
         assert "davidmbangelemva" not in t, p
-    assert "Details on request, contact hello@mbangai.com" in c.get("/terms").text
+    for p in ("/terms", "/privacy"):   # Junior 5 Dec 2026 (Meta verification): the operator line replaces "Business details: Details on request"
+        t = c.get(p).text
+        assert "MBang AI is operated by Ramsey Elkhatib." in t and "Business details: Details on request" not in t, p
     assert not legal.readiness()["ready"] and "{COMPANY_LEGAL_NAME}" in legal.readiness()["placeholders"]   # the owner's checklist is unchanged
 
 
@@ -156,3 +159,17 @@ def test_robots_never_says_not_production():
     from operator_ai import public_site
     t = public_site.robots_text(production=False)
     assert "OPERATOR_ENV" not in t and "not production" not in t.lower() and "Not live yet" not in t and "Disallow: /" in t
+
+
+def test_operator_line_on_every_public_page_footer(c):
+    """Junior 5 Dec 2026 (Meta business verification): "MBang AI is operated by Ramsey Elkhatib." in the footer of every public
+    server page, and in the landing footer (web/src/door/Door.tsx). No address is published by it."""
+    line = "MBang AI is operated by Ramsey Elkhatib."
+    assert legal.OPERATED_BY == line
+    for p in list(PAGES) + ["/pricing", "/about", "/contact", "/checkout/whop", "/checkout/whop?plan=yearly"]:
+        t = c.get(p).text
+        assert line in t, p
+        foot = t.split("<footer", 1)[1] if "<footer" in t else t.rsplit("</main>", 1)[0][-400:]
+        assert line in foot, p
+    door = (Path(__file__).resolve().parents[1] / "web" / "src" / "door" / "Door.tsx").read_text(encoding="utf-8")
+    assert line in door.split("function Footer", 1)[1].split("function Legal", 1)[0]
