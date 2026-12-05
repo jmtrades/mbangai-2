@@ -84,10 +84,10 @@ def answer(cards=None):
             groups.setdefault(c.get("group") or "Other", [])
             n = _name(c)
             if n not in groups[c.get("group") or "Other"]: groups[c.get("group") or "Other"].append(n)
-        lines.append("\nYou can connect:")
+        lines.append("\nYou can connect these accounts now.")
         for g, names in groups.items(): lines.append(f"- {g}: {', '.join(names)}")
     if soon:
-        lines.append("\nComing soon:")
+        lines.append("\nThese aren't ready to connect yet.")
         buckets, order = {}, []
         for c in soon:
             r = str((c.get("connect") or {}).get("reason") or "We're finishing setup with this provider.")

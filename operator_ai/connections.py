@@ -335,6 +335,9 @@ def _wiring_map():
     # Page posting + inbox permissions, access=social) like every other OAuth card. (The "Slack app" coach card stays a guided form:
     # Connect with Slack asks for chat:write + incoming-webhook only, not the event scopes that card needs.)
     if "social_meta" in CONN and "social_meta" not in out: out["social_meta"] = ("meta", None)
+    # t940u: Stripe is an optional member integration (Whop takes payment). Members paste their own restricted
+    # key; we never start platform Connect (the stored Connect client id is not MBang's).
+    out.pop("stripe_pay", None)
     return out
 MIXED = {"email_send": "Use SendGrid or SMTP instead", "notify": "Use Telegram or WhatsApp alerts instead"}   # OAuth for one provider, keys for the others
 def provider_label(p):
@@ -365,7 +368,7 @@ def connect_info(cid, wiring, member, v=None):
     if cid in MIXED: out["alt_key"] = MIXED[cid]
     if cid == "social_meta": out["access"] = "social"   # connectors-live: Page posting + inbox permissions, not the ads set
     if blocked:
-        out["reason"] = (f"{label} sign-in is being finished and checked on our side; it will switch on here once it's proven."
+        out["reason"] = (f"{label} sign-in is being finished and checked on our side; it will switch on here once it's checked."
                          if hidden else soon_reason(p, miss, rolling, label))   # ui-search-fixes: every "Coming soon" row says why, in one line
         if rolling: out["rolling_out"] = True; out["alternative"] = oc.GOOGLE_ALTERNATIVE.get(aid, "")
         if member or rolling: out.update({"status_text": cs.COMING_SOON})

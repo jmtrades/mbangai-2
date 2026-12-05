@@ -77,10 +77,10 @@ def test_connectors_answer_matches_the_page():
     assert "Connected right now: Pipedrive." in out
     assert "Saved but not tested yet: Telegram bot." in out
     assert "Needs attention: SMS and phone (Twilio) (Error: the test failed)" in out
-    assert "You can connect:" in out and "- CRM: ActiveCampaign" in out and "- Files and work: Notion" in out
-    assert "Pipedrive" not in out.split("You can connect:")[1].split("Coming soon:")[0]
-    assert "HighLevel" not in out.split("You can connect:")[1].split("Coming soon:")[0]
-    assert "Coming soon:" in out
+    assert "You can connect these accounts now." in out and "- CRM: ActiveCampaign" in out and "- Files and work: Notion" in out
+    assert "Pipedrive" not in out.split("You can connect these accounts now.")[1].split("These aren't ready to connect yet.")[0]
+    assert "HighLevel" not in out.split("You can connect these accounts now.")[1].split("These aren't ready to connect yet.")[0]
+    assert "These aren't ready to connect yet." in out
     assert "HighLevel: HighLevel sign-in is being finished and checked on our side; it will switch on here once it's proven." in out
     assert "Google Ads, Google Sheets (reporting): Waiting on Google to verify the app for this access" in out
 
@@ -95,4 +95,32 @@ def test_connectors_answer_reads_the_page_inventory(monkeypatch):
     monkeypatch.setattr(C, "status", _status)
     out = Q.answer()
     assert seen["for_member"] is None
-    assert "You can connect:" in out and "Notion" in out and "Coming soon:" not in out
+    assert "You can connect these accounts now." in out and "Notion" in out and "These aren't ready to connect yet." not in out
+
+
+def test_stripe_pay_is_a_member_key_form(monkeypatch, clean_states):
+    """t940u: members paste their own restricted Stripe key; platform Connect is not offered."""
+    from operator_ai import connections as C, oauth_connect as oc
+    monkeypatch.setattr(oc, "missing", lambda p: [])
+    monkeypatch.setattr(oc, "google_rolling_out", lambda aid: False)
+    w = C._wiring_map()
+    assert "stripe_pay" not in w
+    info = C.connect_info("stripe_pay", w.get("stripe_pay"), True)
+    assert info["kind"] == "key" and info.get("guided") is True
+    assert info.get("available") is not False   # a key form is not Coming soon
+
+
+def test_connectors_answer_headings_survive_member_safe():
+    from operator_ai import connectors_q as Q, agent
+    cards = [
+        {"id": "notion", "title": "Notion", "group": "Files and work", "ready": False,
+         "connect": {"kind": "oauth", "available": True}},
+        {"id": "ghl", "title": "HighLevel", "group": "CRM", "ready": False,
+         "connect": {"kind": "oauth", "available": False, "reason": "HighLevel sign-in is being finished and checked on our side; it will switch on here once it's checked."}},
+    ]
+    raw = Q.answer(cards)
+    assert "You can connect these accounts now." in raw and "These aren't ready to connect yet." in raw
+    out = agent.safe(raw)
+    assert "You can connect these accounts now." in out
+    assert "These aren't ready to connect yet." in out
+    assert "HighLevel sign-in is being finished" in out
