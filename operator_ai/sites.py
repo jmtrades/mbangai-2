@@ -185,6 +185,7 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     brief = " ".join([md or "", title or "", ask or "", instruction or "", json.dumps(lock or {}), json.dumps({k: v for k, v in (prof or {}).items() if isinstance(v, (str, int, float))})])
     if current: brief += " " + json.dumps(current)
     copy_check(out, rb, brief)
+    _programme_steps(out, prof, lock)
     _apply_money(out, rb, member)   # anything the copy check refilled goes through the same money policy
     return out, used_ai
 
@@ -197,8 +198,23 @@ _EMPTY_MOD = re.compile(r"\b([A-Za-z][\w-]*),\s+(way|plan|system|method|approach
 _HOLE = re.compile(r"\b(?:a|an|the|your|our|and|or|with|for|to)\s+([,.;:!?])|,\s*[,.]|\s+([,.;:!?])")
 CLAIM_TERMS = re.compile(r"\b(?:equipment|at home|home workouts?|gym|nutrition|meal plans?|diet|macros?|app|zoom|whatsapp|telegram|slack|facebook group|community|"
                          r"lifetime|guarantee\w*|money[- ]back|refund\w*|bonus(?:es)?|certif\w+|qualified|accredit\w+|years? of experience|award\w*|"
-                         r"one[- ]to[- ]one|1[:-]1|weekly calls?|daily check[- ]?ins?|24/7|cancel any ?time|no contract|testimonials?|"
+                         r"one[- ]to[- ]one|1[:-]1|1[- ]on[- ]1|weekly|daily|each week|every week|each day|every day|check[- ]?ins?|support|accountability|feedback|personali[sz]ed|coaching calls?|24/7|cancel any ?time|no contract|testimonials?|"
                          r"\d+\s?%|\d+\s?(?:days?|weeks?|months?|sessions?|calls?|modules?|workouts?|clients?|members?|people|kg|lbs?|pounds))\b", re.I)
+
+
+def _programme_steps(out, prof, lock):
+    """t936u: 'Book a call' was on the page six times, including as How-it-works step 1. The steps now describe the programme; the
+    call-to-action stays on the buttons only."""
+    cta = (out.get("cta") or "").strip().lower()
+    offer = str((lock or {}).get("offer") or (prof or {}).get("offer") or "").strip()
+    def is_cta(x):
+        t = str(x or "").strip().lower().rstrip(".")
+        return bool(t) and (t == cta or t.startswith(("book a call", "book your call", "book a free call", "apply for a call", "request a call")))
+    how = [x for x in (out.get("how") or []) if not is_cta(x)]
+    first = "Tell us where you are now and what you want to change"
+    rest = [f"We plan your {offer} around your week" if offer else "We plan it around your week", f"You start {offer} with a clear plan" if offer else "You start with a clear plan"]
+    if len(how) < 3: how = [first] + [x for x in how if x != first] + [r for r in rest if r not in how]
+    out["how"] = [tidy_holes(x) for x in how[:3]]
 
 
 def tidy_holes(s):
@@ -359,15 +375,20 @@ summary::after{content:"+";color:var(--acc);font-weight:800}details[open] summar
 .steps{counter-reset:s;display:grid;gap:14px;text-align:left;margin-top:32px}.steps div{counter-increment:s;display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-weight:600}
 .steps div::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:14px}
 .band{background:var(--ink);color:#fff;border-radius:24px;padding:48px;display:flex;justify-content:space-between;align-items:center;gap:24px}
-.band h2{margin:0;color:#fff}.band .btn{width:auto;margin:0;padding:15px 26px;white-space:nowrap}
+.nw{white-space:nowrap}.band h2{margin:0;color:#fff}.band .btn{width:auto;margin:0;padding:15px 26px;white-space:nowrap}
 footer{padding:36px 0 48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line)}footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .preview{display:inline-flex;gap:6px;align-items:center;background:#fff6e0;color:#7a5400;border:1px solid #f1dfb0;padding:4px 10px;border-radius:999px;font-weight:600}
 .hp{position:absolute;left:-9999px}
 @media(max-width:860px){nav .wrap{gap:12px}.mark{min-width:0;font-size:15px;line-height:1.15}.mark .dot{flex:none}.navcta{flex:none;font-size:13px;padding:8px 12px}.grid{grid-template-columns:1fr;gap:32px}.cols{grid-template-columns:1fr}.hero{padding:40px 0 36px}.band{flex-direction:column;align-items:flex-start;padding:32px}.band .btn{width:100%}section{padding:44px 0}.wrap{padding:0 18px}.sub{font-size:17px}.card{padding:22px}}
 """
 def e(s): return html.escape(str(s or ""), quote=True)
+_HYPH = re.compile(r"(?<![\w&#;-])(\w+(?:-\w+)+)(?![\w-])")
+def _nw(h):
+    """t936u: '12-week' never breaks across lines in a heading (escaped HTML in, escaped HTML out)."""
+    return _HYPH.sub(r'<span class="nw">\1</span>', h)
+
 def _hl(head, word):
-    h = e(head)
+    h = _nw(e(head))
     if word and len(word) > 2 and re.search(r"\b" + re.escape(e(word)) + r"\b", h): return re.sub(r"\b(" + re.escape(e(word)) + r")\b", r"<em>\1</em>", h, count=1)
     return h
 
@@ -409,8 +430,7 @@ def render(kind, page, c, act):
         else:
             nxt = act("order") if c.get("pay_url") else act("apply")
             if c.get("landing") and not c.get("video"):   # landing page: a booking card where the player would be
-                pts = "".join(f"<div>{e(x)}</div>" for x in (c.get("how") or [])[:3])
-                side = (f'<div><div class="card"><div class="n">NEXT STEP</div><h3 style="margin:6px 0 10px">{e(c.get("apply_head") or c["cta"])}</h3><div class="list">{pts}</div>'
+                side = (f'<div><div class="card"><div class="n">NEXT STEP</div><h3 style="margin:6px 0 10px">{_nw(e(c.get("apply_head") or c["cta"]))}</h3>'
                         f'<a class="btn" href="{e(nxt)}">{e(c["cta"])}</a><p class="fine">Takes 2 minutes. If it isn\'t a fit, we\'ll say so.</p></div></div>')
             else:
                 side = (f'<div><div class="player"><div><div class="play"></div><b>Your VSL plays here</b><small>Paste the video link in the workspace</small></div></div>'
@@ -423,7 +443,7 @@ def render(kind, page, c, act):
                 f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
-                f'<section><div class="wrap"><div class="band"><h2>{e(c["headline"])}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
+                f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
         return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
     if page == "confirm":
         steps = "".join(f"<div>{e(x)}</div>" for x in c["steps"][:3])
@@ -445,7 +465,7 @@ def render(kind, page, c, act):
         bk = bool(c.get("booking"))
         if bk: qs.append(_in("when", "Best day and time for your call", req=True, ph="e.g. Thursday after 3pm"))
         qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:(3 if bk else 5)], 1)]
-        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>{"Book a call" if bk else "Application"}</span><h1>{e(c["apply_head"])}</h1><p class="sub">{e(c["apply_sub"])}</p>'
+        body = (f'<header class="hero"><div class="wrap grid"><div><span class="pill"><i></i>{"Book a call" if bk else "Application"}</span><h1>{_nw(e(c["apply_head"]))}</h1><p class="sub">{e(c["apply_sub"])}</p>'
                 f'<div class="list" style="margin-top:28px">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div>'
                 f'{_form(act("submit"), qs, "Request my call" if bk else "Send my application", page, ("We confirm your time by email. " if bk else "") + "Your answers stay private to this business.")}</div></header>')
         return _shell(c, "Book a call" if bk else LABEL[page], body)

@@ -108,7 +108,8 @@ def _md(k, prof, request=""):
         return (f"# Booking page: {biz or offer}\n\n" + sec("Headline", f"Book your call about {offer}" if offer else "") + sec("Who it's for", who) + sec("What you get", result)
                 + "## How it works\n1. Pick three times that suit you.\n2. We confirm one by email.\n3. We talk.\n\n## Call to action\nRequest a time\n\n" + sec("The member's brief", brief))
     return (f"# {biz or offer}\n\n" + sec("Offer", offer) + sec("Who we help", who) + sec("What changes", result)
-            + "## How it works\n1. Book a call.\n2. We plan it with you.\n3. We do the work together.\n\n## Call to action\nBook a call\n\n" + sec("The member's brief", brief))
+            + "## How it works\n1. Tell us where you are now and what you want to change.\n2. " + (f"We plan your {offer} around your week." if offer else "We plan it around your week.")
+            + "\n3. " + (f"You start {offer} with a clear plan." if offer else "You start with a clear plan.") + "\n\n## Call to action\nBook a call\n\n" + sec("The member's brief", brief))
 
 
 def t_site_build(turn, sid, c, user):
@@ -164,7 +165,11 @@ def t_site_build(turn, sid, c, user):
     turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
     turn.step(sid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
     names = ", ".join(p["label"] for p in site["pages"])
-    turn.say(f"Your {label} is built as a private draft preview: {names}.\n\n{site['url']}\n\nOnly you can open it until you say 'publish it'. "
+    try:
+        from .webapp_chat import _base
+        full = _base() + site["url"]
+    except Exception: full = site["url"]
+    turn.say(f"Your {label} is built as a private draft preview: {names}. [Open the preview]({full})\n\nOnly you can open it until you say 'publish it'. "
              "Anyone who fills in the request form lands in your lead inbox; nothing is emailed. Say 'change the headline to …', 'make it blue' or 'add my Calendly link' to change it.")
     return {"tool": "site_build", "kind": k, "site": {"url": site["url"], "pages": [p["label"] for p in site["pages"]]}, "final": True}
 

@@ -130,3 +130,30 @@ def test_copy_check_keeps_details_the_member_gave():
     brief = "Bright Smile Dental, teeth whitening for nervous patients, open 6 days a week, payment plans, free consult on Zoom"
     assert sites.unstated("Free consult on Zoom, 6 days a week", brief) == []
     assert sites.unstated("Money-back guarantee and lifetime access", brief) == ["Money-back", "guarantee", "lifetime"] or sites.unstated("Money-back guarantee and lifetime access", brief)
+
+
+# ---- t936u round 3: headings, repeated CTA, chat link, feature claims ----
+def test_built_pages_heading_steps_and_link(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    U, threads, turn = _setup(tmp_path, monkeypatch, False, {})
+    tid = threads.create(U, "QA TEST site r3")
+    t = turn(tid, ASK)
+    assert re.search(r"\[Open the preview\]\((?:https://[^)]*)?/s/[0-9a-f]{12}/\w+\)", t), t[:300]
+    assert not re.search(r"(?m)^\s*/s/[0-9a-f]{12}/\w+\s*$", t)          # no bare path on its own line
+    slug = re.search(r"/s/([0-9a-f]{12})/", t).group(1)
+    cl = TestClient(app)
+    land = cl.get(f"/s/{slug}/landing").text
+    assert '<span class="nw">12-week</span>' in land
+    body = re.sub(r"<[^>]+>", " ", land)
+    assert body.count("Book a call") <= 3, body.count("Book a call")
+    meta = _site_copy(tmp_path, t)
+    assert not any(h.strip().lower().startswith("book") for h in meta["copy"]["how"]), meta["copy"]["how"]
+    for page in meta["pages"][1:]:
+        r = cl.get(f"/s/{slug}/{page}"); assert r.status_code == 200 and "Demo Fitness Coaching" in r.text, page
+
+
+def test_feature_claims_like_weekly_support_are_unstated():
+    from operator_ai import sites
+    assert set(sites.unstated("Get support and accountability each week", ASK)) >= {"support", "accountability"}
+    assert sites.unstated("Weekly check-ins with your coach", "Weekly check-ins included") == []
