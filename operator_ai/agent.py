@@ -576,6 +576,12 @@ def _reap_bus(now=None):
 def live(mid):
     with _BL: return _BUS.get(_bk(mid))
 
+def _live_for(tid, mid):
+    """t936u: the running turn for this message, never a FINISHED one left on the bus (a fresh database restarts message ids, and a
+    finished turn with the same id used to be reused, so its old reply came back for the new message)."""
+    t = live(mid)
+    return t if t is not None and not t.done and getattr(t, "tid", tid) == tid else None
+
 def halt_all():
     """App shutdown (operator_ai/shutdown.py): every turn still running in this process halts at its next event, exactly as a member's
     Stop does: what it already wrote is kept and it is marked stopped. No further tool step (search, fetch, lookup) starts from it."""
@@ -2782,7 +2788,7 @@ def advice_route(p, text):
 
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
-    turn = live(mid) or Turn(tid, mid, user); turn.user_text = text
+    turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
     except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
@@ -3808,7 +3814,7 @@ def _run_gated(tid, mid, user, text):
     workspace, so one busy member can't take every slot. A turn that has to wait says so straight away (immediate acknowledgement)
     and starts the moment a slot frees up. Waiting threads are blocked on a lock and cost no CPU. hardening3: the slot is a lease
     the stall monitor can take back from a turn that has gone silent for STALL_S."""
-    turn = live(mid) or Turn(tid, mid, user); k = _ws_id(); queued = False
+    turn = _live_for(tid, mid) or Turn(tid, mid, user); k = _ws_id(); queued = False
     _ensure_monitor()
     with _RUN_WSL: _WAIT["n"] += 1
     try:
