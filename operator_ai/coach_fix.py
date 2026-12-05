@@ -53,6 +53,8 @@ def usd_label(text, code="GBP", member_text=""):
     def _f(m):
         s = m.group(0)
         if _digits(s) in own: return s.replace("$", sym)          # the member's own figure, in the workspace's currency
+        if re.search(r"(?i)\b(?:your|you're|you are|you charge|you sell|you want|you make|my|our)\s+(?:\w+\s+){0,2}$", text[max(0, m.start() - 40):m.start()]):
+            return s.replace("$", sym)   # t936u: "your $3k offer" is the member's figure, never "the course's"
         st["course"] += 1
         body = re.sub(r"\$\s?", "", s)
         return "USD " + body + (_FIRST if st["course"] == 1 else "")
@@ -112,8 +114,15 @@ def _member_text(turn):
         u = getattr(turn, "user", None); u = u.get("username") if isinstance(u, dict) else u
         p = member_context.profile(u) or {}
         bits += [str(p.get(k) or "") for k in ("price", "offer", "budget", "ad_budget", "goal")]
-        for k in ("price", "budget", "ad_budget"):   # t936u: a saved price is the member's own figure even without a symbol ("3000", "3k")
+        for k in ("price", "budget", "ad_budget", "offer", "goal", "revenue", "business"):   # t936u: a saved figure is the member's own even without a symbol ("3000", "3k")
             bits += ["$" + m.group(0) for m in re.finditer(r"\d[\d,]*(?:\.\d+)?\s?k?\b", str(p.get(k) or ""), re.I)]
+    except Exception: pass
+    try:   # t936u: figures in what the member told us before (long-term memory) are theirs too ("my offer is 3k")
+        from . import member_memory
+        u = getattr(turn, "user", None); u = u.get("username") if isinstance(u, dict) else u
+        for r in (member_memory.list_(u, limit=80) if u else []):
+            t = str(r.get("text") or "")
+            bits.append(t); bits += ["$" + m.group(0) for m in re.finditer(r"\d[\d,]*(?:\.\d+)?\s?k\b|\d{3,}(?:,\d{3})*", t, re.I)]
     except Exception: pass
     return "\n".join(bits)
 

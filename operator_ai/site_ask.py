@@ -50,6 +50,9 @@ def facts(text):
     if not name:
         from . import sites
         name = sites._ask_brand(t)
+    if not name:   # a details reply: "Acme Fitness, 12-week programme for busy dads"
+        for lm in re.finditer(r"(?m)^\s*" + _NAME + r"\s*[,–—-]\s", t):
+            if not VERB.search(lm.group(1)): name = lm.group(1); break
     if name and 2 < len(name) <= 48 and not re.match(r"(?i)(?:yes|no|website|booking|landing)\b", name): out["business_name"] = name
     parts = [x.strip() for x in re.split(r"[,;:\n]|\.\s", t) if x.strip()]
     for x in parts:
@@ -71,6 +74,18 @@ def facts(text):
         if not _AUD_STOP.match(a) and not re.search(r"(?i)\b(?:web\s?site|page)\b", a): aud = a
     if aud: out["avatar"] = aud; out["niche"] = aud
     return out
+
+
+def resume(tid, text, pending):
+    """t936u: the member's reply to "tell me your business name, offer and who it's for" resumes the website build, even without the word
+    'website'. -> the site_build call, or None when the reply isn't the details (a question, a new ask, empty)."""
+    c0 = next((x for x in ((pending or {}).get("calls") or []) if x.get("tool") == "site_build" and x.get("needs_details")), None)
+    t = str(text or "").strip()
+    if not c0 or not t or len(t) > 600 or _Q.search(t) or t.endswith("?") or "[Attached " in t: return None
+    if re.match(r"(?i)^\s*(?:no|nah|cancel|stop|never ?mind|forget it)\b", t): return None
+    req = (c0.get("request") or "") + "\n" + t
+    if not (facts(t) or facts(req).get("business_name") or facts(req).get("offer")): return None
+    return {"tool": "site_build", "kind": c0.get("kind") or "website", "request": req[:1200]}
 
 
 def merged(prof, request):
@@ -111,6 +126,7 @@ def t_site_build(turn, sid, c, user):
         say = (f"Happy to build your {label}. So it's written about your business and not placeholder text, tell me in one message: "
                "your business name, what you sell (the offer or programme) and who it's for. For example: \"Build my website: Acme Fitness, 12-week programme for busy dads\".")
         turn.step(sid, label=f"Your {label}: a few details first", status="done", detail="business name, offer, who it's for")
+        turn.emit({"t": "offer_build", "calls": [{"tool": "site_build", "kind": k, "needs_details": True, "request": request[:800]}], "ask": say})   # t936u: the reply resumes this build
         turn.question(say, [])
         return {"tool": "site_build", "needs": "details", "final": True}
     if paying and not c.get("confirmed"):

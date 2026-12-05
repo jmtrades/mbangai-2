@@ -15,8 +15,17 @@ def asks(text):
 
 def _short(label):
     """'Meta Ads (run ads: launch, monitor, pause, scale)' -> 'Meta Ads'; 'Microsoft 365 (Outlook mail)' keeps its short qualifier."""
-    s = str(label or "").strip(); m = re.match(r"^(.*?)\s*\((.*)\)\s*$", s)
+    s = str(label or "").strip()
+    if _scrubbed(s): return "Funnel builder"   # t936u: the member-facing brand filter turned "ClickFunnels" into "the programme" in this list
+    m = re.match(r"^(.*?)\s*\((.*)\)\s*$", s)
     return (m.group(1) if len(m.group(2)) > 20 else f"{m.group(1)} ({m.group(2)})") if m else s
+
+
+def _scrubbed(name):
+    try:
+        from .runtime import BRAND_SCRUB, SOURCE_SCRUB
+        return bool(BRAND_SCRUB.search(name) or SOURCE_SCRUB.search(name))
+    except Exception: return False
 
 
 def answer(cards=None):

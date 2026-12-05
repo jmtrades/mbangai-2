@@ -11,6 +11,17 @@ ASK = "Build me a website for my demo coaching offer (TEST DATA): Demo Fitness C
 PLACEHOLDER = re.compile(r"your main service|your programme|the people you help|the result they come to you for", re.I)
 
 
+@pytest.fixture(autouse=True)
+def _no_leftover_turns():
+    """Run-order flake: a turn run straight from a test stays on the live bus (keyed by workspace + message id) for 5 minutes. The next
+    test file starts a fresh database where message ids restart, so its turn picked up THIS file's finished turn with the same id and
+    reported this file's site link. Clear this file's finished turns after every test."""
+    from operator_ai import agent
+    yield
+    with agent._BL:
+        for k in [k for k, t in agent._BUS.items() if t.done]: agent._BUS.pop(k, None)
+
+
 def test_facts_from_the_ask():
     from operator_ai import site_ask as S
     assert S.facts(ASK) == {"business_name": "Demo Fitness Coaching", "offer": "12-week programme", "avatar": "busy dads", "niche": "busy dads"}
@@ -72,3 +83,50 @@ def test_profile_fills_what_the_ask_leaves_out(tmp_path, monkeypatch):
     meta = _site_copy(tmp_path, turn(tid, "Build me a website"))
     blob = json.dumps(meta["copy"])
     assert "Northside Physio" in meta["brand"] and not PLACEHOLDER.search(blob)
+
+
+# ---- t936u round 2: the details reply resumes the builder; the page copy check ----
+@pytest.mark.parametrize("paying", [False, True])
+def test_details_reply_resumes_the_website_build(tmp_path, monkeypatch, paying):
+    U, threads, turn = _setup(tmp_path, monkeypatch, paying, {})
+    tid = threads.create(U, "QA TEST site resume")
+    t = turn(tid, "Build me a website")
+    assert "business name" in t.lower() and "/s/" not in t
+    t = turn(tid, "Acme Fitness (TEST DATA), 12-week programme for busy dads")
+    if paying:
+        assert "Acme Fitness" in t and "credits" in t, t[:300]
+        t = turn(tid, "yes")
+    meta = _site_copy(tmp_path, t)
+    assert meta["brand"] == "Acme Fitness" and "busy dads" in json.dumps(meta["copy"]).lower()
+
+
+def test_unrelated_reply_after_the_details_question_is_not_a_build(tmp_path, monkeypatch):
+    U, threads, turn = _setup(tmp_path, monkeypatch, False, {})
+    tid = threads.create(U, "QA TEST site resume no")
+    turn(tid, "Build me a website")
+    t = turn(tid, "how do I price my coaching offer?")
+    assert "/s/" not in t
+
+
+def test_copy_check_repairs_dropped_words_and_drops_unstated_claims(monkeypatch):
+    from operator_ai import sites, llm
+    fake = {"brand": "Demo Fitness Coaching", "headline": "Join our 12-week programme", "sub": "A simple, proven way to get fit without giving up family time.",
+            "bullets": ["Build sustainable fitness habits", "Create simple nutrition plans", "Learn how to stay consistent", "Train at home with no equipment"],
+            "faq": [{"q": "Do I need any special equipment?", "a": "No. We design the plan using what you have at home or at a local gym."},
+                    {"q": "How much time does it take?", "a": "It fits around your week as a busy dad."},
+                    {"q": "What happens after I book?", "a": "We talk it through and decide together if it's a fit."}]}
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (dict(fake), None))
+    md = "# Demo Fitness Coaching\n\n## Offer\n12-week programme\n\n## Who we help\nbusy dads\n"
+    c, ai = sites.copy_for("vsl", md, {}, {"brand": "Demo Fitness Coaching", "offer": "12-week programme"}, "Website: Demo Fitness Coaching", "Build me a website")
+    blob = json.dumps(c)
+    assert ai and "simple, way" not in blob and "A simple way" in c["sub"], c["sub"]
+    assert "nutrition" not in blob.lower() and "equipment" not in blob.lower() and "gym" not in blob.lower(), blob[:500]
+    assert "12-week programme" in c["headline"] and len(c["bullets"]) >= 2 and len(c["faq"]) >= 2
+
+
+def test_copy_check_keeps_details_the_member_gave():
+    from operator_ai import sites
+    brief = "Bright Smile Dental, teeth whitening for nervous patients, open 6 days a week, payment plans, free consult on Zoom"
+    assert sites.unstated("Free consult on Zoom, 6 days a week", brief) == []
+    assert sites.unstated("Money-back guarantee and lifetime access", brief) == ["Money-back", "guarantee", "lifetime"] or sites.unstated("Money-back guarantee and lifetime access", brief)

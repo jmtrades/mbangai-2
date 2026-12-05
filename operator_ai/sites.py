@@ -182,7 +182,69 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     for k, v in list(out.items()):
         if isinstance(v, str): out[k] = fix_holes(v)
         elif isinstance(v, list): out[k] = [fix_holes(x) if isinstance(x, str) else ({kk: fix_holes(vv) for kk, vv in x.items()} if isinstance(x, dict) else x) for x in v]
+    brief = " ".join([md or "", title or "", ask or "", instruction or "", json.dumps(lock or {}), json.dumps({k: v for k, v in (prof or {}).items() if isinstance(v, (str, int, float))})])
+    if current: brief += " " + json.dumps(current)
+    copy_check(out, rb, brief)
     return out, used_ai
+
+# ---------------- copy check (t936u) ----------------
+# A built page said "A simple, way to get fit" (the scrub removed "proven" and left the comma) and "No. We design the plan using what you
+# have access to at home or at a local gym" / "Create simple nutrition plans" (offer features the member never stated). The check below
+# runs on every built page: an empty-modifier phrase is repaired, and a line that states a feature, term or figure that is not in the
+# brief (the member's ask, profile, locked names, instructions or the current copy) is dropped or replaced by the rules copy.
+_EMPTY_MOD = re.compile(r"\b([A-Za-z][\w-]*),\s+(way|plan|system|method|approach|process|path|programme|program|routine|guide|option|solution|start|step|framework|place|team)\b")
+_HOLE = re.compile(r"\b(?:a|an|the|your|our|and|or|with|for|to)\s+([,.;:!?])|,\s*[,.]|\s+([,.;:!?])")
+CLAIM_TERMS = re.compile(r"\b(?:equipment|at home|home workouts?|gym|nutrition|meal plans?|diet|macros?|app|zoom|whatsapp|telegram|slack|facebook group|community|"
+                         r"lifetime|guarantee\w*|money[- ]back|refund\w*|bonus(?:es)?|certif\w+|qualified|accredit\w+|years? of experience|award\w*|"
+                         r"one[- ]to[- ]one|1[:-]1|weekly calls?|daily check[- ]?ins?|24/7|cancel any ?time|no contract|testimonials?|"
+                         r"\d+\s?%|\d+\s?(?:days?|weeks?|months?|sessions?|calls?|modules?|workouts?|clients?|members?|people|kg|lbs?|pounds))\b", re.I)
+
+
+def tidy_holes(s):
+    """'A simple, way' -> 'A simple way'; 'the .' / ' ,' leftovers from a removed word are closed up."""
+    if not isinstance(s, str) or not s: return s
+    s = _EMPTY_MOD.sub(lambda m: f"{m.group(1)} {m.group(2)}" if m.group(1).lower() not in ("and", "or") else m.group(0), s)
+    s = re.sub(r"\b(?:a|an|the|your|our)\s+([,.;:!?])", r"\1", s)
+    s = re.sub(r",\s*([,.;:!?])", r"\1", s)
+    s = re.sub(r"\s+([,.;:!?])", r"\1", s)
+    return re.sub(r"\s{2,}", " ", s).strip()
+
+
+def unstated(line, brief):
+    """Claim terms in a line of page copy that the brief never states (empty list = fine)."""
+    low = (brief or "").lower()
+    out = []
+    for m in CLAIM_TERMS.finditer(str(line or "")):
+        t = m.group(0).lower()
+        stem = re.sub(r"(?:es|s)$", "", t)
+        if t in low or stem in low: continue
+        if re.fullmatch(r"\d+\s?\w*", t) and re.match(r"\d+", t).group(0) in re.findall(r"\d+", low): continue
+        out.append(m.group(0))
+    return out
+
+
+def copy_check(out, rb, brief):
+    """In place: repair empty-modifier phrases, then drop / replace lines with claims not in the brief. Returns the problems found."""
+    found = []
+    def ok(x):
+        bad = unstated(x, brief)
+        if bad: found.append((x[:80], bad))
+        return not bad
+    for k, v in list(out.items()):
+        if isinstance(v, str):
+            v = tidy_holes(v); out[k] = v
+            if k in ("brand", "accent", "when_label") or ok(v): continue
+            fb = tidy_holes(rb.get(k)) if isinstance(rb.get(k), str) else ""
+            out[k] = fb if fb and not unstated(fb, brief) else ("" if k in ("highlight", "sub", "replay_sub", "apply_sub", "optin_sub") else fb)
+        elif isinstance(v, list):
+            if k == "faq":
+                out[k] = [{"q": tidy_holes(x.get("q")), "a": tidy_holes(x.get("a"))} for x in v if isinstance(x, dict) and ok(f"{x.get('q', '')} {x.get('a', '')}")]
+                if len(out[k]) < 2: out[k] = [x for x in (rb.get("faq") or []) if isinstance(x, dict) and not unstated(f"{x.get('q', '')} {x.get('a', '')}", brief)][:3]
+            else:
+                keep = [tidy_holes(x) for x in v if isinstance(x, str) and ok(x)]
+                if len(keep) < 2 and isinstance(rb.get(k), list): keep += [x for x in rb[k] if isinstance(x, str) and x not in keep and not unstated(x, brief)][:3 - len(keep)]
+                out[k] = keep
+    return found
 
 # ---------------- money on a page (Package 27/55) ----------------
 # Pages used to drop EVERY sentence that carried a money figure (`_nomoney`). That deleted required price, budget, refund and

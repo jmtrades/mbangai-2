@@ -2886,7 +2886,11 @@ def run_turn(tid, mid, user, text):
         if not _sk and tid and GO_BUILD.match((text or "").strip()) and len(text.split()) <= 8:   # "yes, build my booking page" on the price card
             _po = _pending_offer(tid) or {}
             _c0 = next((x for x in (_po.get("calls") or []) if x.get("tool") == "site_build"), None)
-            if _c0: _sk, _sc = _c0.get("kind") or "website", dict(_c0)
+            if _c0 and not _c0.get("needs_details"): _sk, _sc = _c0.get("kind") or "website", dict(_c0)
+        if not _sk and tid and not getattr(turn, "att_kinds", None):   # t936u: the reply to "your business name, offer and who it's for" resumes the build
+            try: _rs = _sa.resume(tid, text, _pending_offer(tid))
+            except Exception: _rs = None
+            if _rs: _sk, _sc = _rs["kind"], _rs
         if _sk and not vslfunnel._pending(tid):
             turn.emit({"t": "plan", "how": "site_build", "tools": [_lab("site_build")]})
             turn.step("s1", label=_lab("site_build"), tool="site_build", status="running")

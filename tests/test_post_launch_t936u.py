@@ -131,3 +131,16 @@ def test_saved_price_without_symbol_counts_as_the_members_own_figure(monkeypatch
     mt = CF._member_text(T())
     out = CF.usd_label("Sell the $3k offer first, then the $97 tripwire.", "GBP", mt)
     assert "£3k" in out and "USD 97" in out
+
+
+def test_members_own_figure_is_not_called_the_courses():
+    from operator_ai import coach_fix as CF
+    out = CF.usd_label("Your $3k price needs the maths first. The course puts ad sets at $25-50.", "GBP", "")
+    assert "course's figure" not in out.split(".")[0] and "£3k" in out and "USD 25-50 (the course's figure" in out
+
+
+def test_connectors_reply_never_lists_a_crm_called_the_programme():
+    from operator_ai import connectors_q as Q, runtime, agent
+    t = Q.answer([{"id": "clickfunnels", "title": "ClickFunnels", "group": "CRM"}, {"id": "close", "title": "Close", "group": "CRM"}])
+    shown = agent.client_net(runtime.scrub(t))
+    assert "the programme" not in shown and "[source brand]" not in shown and "Funnel builder" in shown and "Close" in shown

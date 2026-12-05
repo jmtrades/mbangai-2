@@ -992,6 +992,19 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
     );
   }
   if (c.kind === "domain" && Array.isArray(c.rows)) return <DomainCard rows={c.rows as DomainRow[]} note={typeof c.note === "string" ? c.note : undefined} />;
+  if (c.kind === "webapp" && c.app && typeof c.app === "object") {   // t936u: a hosted web app gets a card, not just a text link
+    const a = c.app as { name?: string; url?: string; published?: boolean; tables?: string[] };
+    const url = typeof a.url === "string" && /^(https:\/\/|\/a\/)/.test(a.url) ? a.url : "";
+    return (
+      <div className={shell} data-testid="webapp-card">
+        <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Web app · Beta · {a.published ? "Published" : "Private draft"}</p>
+        <p className="mt-1 text-[15px] font-medium">{String(a.name ?? "Your web app")}</p>
+        {a.tables?.length ? <p className="mt-1 text-[12.5px] text-muted-foreground">Tables: {a.tables.join(", ")}</p> : null}
+        <p className="mt-1 text-[12px] text-muted-foreground">{a.published ? "Anyone with the link can sign up and use it. Say 'take it offline' to hide it." : "Only you can open it. Say 'publish it' when you're happy, or 'add a field…' to change it."}</p>
+        {url ? <a href={url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center rounded-full border border-foreground bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background">Open app</a> : null}
+      </div>
+    );
+  }
   if (c.kind === "site" && c.site) return <SiteCard site={c.site as Site} label={typeof c.label === "string" ? c.label : undefined} />;
   if (c.kind === "ads_check") return <div className={shell}><p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Ad account check</p><p className="mt-1 text-[11.5px] text-warn">{String(c.label)}</p><div className="mt-2 text-[13.5px]"><Md text={String(c.diagnosis ?? "")} /></div></div>;
   if (c.kind === "leads") {
