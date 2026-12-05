@@ -49,7 +49,8 @@ WEBAPP_STUDIO = "/api/mbang/webapps/studio"
 # and connecting a domain stay Beta until hosting is approved. Nothing here publishes, sends or spends.
 WEBAPP_BETA = ("I can build that as a **web app with its own database** (sign-up and sign-in included). Open the [web app builder](" + WEBAPP_STUDIO + "): "
                "I've started you off with a first draft of the tables and fields, which you can rename and add to. Then try it in a private preview, "
-               "or download the code. **Publishing it live on your own domain is Beta** and isn't switched on yet, so nothing goes public until it is.")
+               "or download the code. You can also just say **build me a web app to track ...** here in chat: I'll host it on your own mbangai.com link, change it when you ask "
+               "(\"add a phone field to clients\") and put it live when you say **publish my app**. Connecting your own domain is still Beta.")
 COMING_SOON_WEBAPP = WEBAPP_BETA   # old name kept for importers
 # launch-push (security A11): running code is OFF by default. build_runner is an audit hook + rlimits inside the web container, not a VM,
 # so neither member-pasted nor AI-written code runs unless the owner opts in (OPERATOR_CODE_RUN=1) AND this host gives the run its own

@@ -75,8 +75,8 @@ BETA = {
                                "every consequential step approved by the member, 2 browsers at once on the 2 GB box with a queue"},
 }
 BETA["build.webapp"] = {"label": "Web apps (Beta)", "test": "tests/test_webapps_domains.py",
-                        "why": "web apps with their own database: chat routes to /api/mbang/webapps/studio; building, private preview and download work; "
-                               "publishing to a live address and connecting a domain are Beta until hosting is approved"}
+                        "why": "web apps with their own database: built, changed and published by chat on the member's mbangai.com/a/<slug>/ link (t936u, "
+                               "tests/test_webapps_hosted_t936u.py); the studio keeps preview and download; a member's own domain stays Beta until hosting is approved"}
 PROVEN = {   # capability -> the check that proves it offline (live check id once it has run on live with Junior's 'deploy')
     "build.files": {"test": "tests/test_system_builder_chat.py", "live": None},
     "build.tools": {"test": "tests/test_member_office_cards.py", "live": None},

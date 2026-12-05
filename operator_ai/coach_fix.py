@@ -112,6 +112,8 @@ def _member_text(turn):
         u = getattr(turn, "user", None); u = u.get("username") if isinstance(u, dict) else u
         p = member_context.profile(u) or {}
         bits += [str(p.get(k) or "") for k in ("price", "offer", "budget", "ad_budget", "goal")]
+        for k in ("price", "budget", "ad_budget"):   # t936u: a saved price is the member's own figure even without a symbol ("3000", "3k")
+            bits += ["$" + m.group(0) for m in re.finditer(r"\d[\d,]*(?:\.\d+)?\s?k?\b", str(p.get(k) or ""), re.I)]
     except Exception: pass
     return "\n".join(bits)
 

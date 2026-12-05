@@ -122,3 +122,12 @@ def test_website_quote_then_typed_confirmation_builds_and_preview_loads(conf, tm
     from fastapi.testclient import TestClient
     from operator_ai.app import app
     r = TestClient(app).get(m.group(0)); assert r.status_code == 200 and "<title>" in r.text
+
+
+def test_saved_price_without_symbol_counts_as_the_members_own_figure(monkeypatch):
+    from operator_ai import coach_fix as CF, member_context
+    monkeypatch.setattr(member_context, "profile", lambda u: {"price": "3000"})
+    class T: user_text = "how do I structure my webinar offer?"; tid = None; user = {"username": "m"}
+    mt = CF._member_text(T())
+    out = CF.usd_label("Sell the $3k offer first, then the $97 tripwire.", "GBP", mt)
+    assert "£3k" in out and "USD 97" in out
