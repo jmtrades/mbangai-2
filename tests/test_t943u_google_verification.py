@@ -97,3 +97,15 @@ def test_send_only_gmail_skips_the_reply_scan(monkeypatch):
     assert email_send._gmail_can_read() is False
     monkeypatch.setitem(oc.GOOGLE_SCOPES, "email_send", [oc.G + "gmail.send", oc.G + "gmail.metadata"])
     assert email_send._gmail_can_read() is True
+
+
+def test_owner_only_switch_never_opens_google_for_members(monkeypatch):
+    from operator_ai import exec_hub
+    monkeypatch.setenv(oc.GOOGLE_SENSITIVE_ENV, "owner")
+    monkeypatch.setattr(exec_hub, "_is_member", lambda: False)
+    assert oc.google_sensitive_on() and not oc.google_rolling_out("booking")
+    monkeypatch.setattr(exec_hub, "_is_member", lambda: True)
+    assert not oc.google_sensitive_on() and oc.google_rolling_out("booking")
+    monkeypatch.setenv(oc.GOOGLE_SENSITIVE_ENV, "")
+    monkeypatch.setattr(exec_hub, "_is_member", lambda: False)
+    assert not oc.google_sensitive_on()
