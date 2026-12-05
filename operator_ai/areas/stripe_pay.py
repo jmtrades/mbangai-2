@@ -205,7 +205,7 @@ hub.area("stripe_pay", "Stripe", "stripe_pay", {
                      "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {hub.fmt_money(p.get('amount'), p.get('currency', ''))}" + (f"/{p['interval']}" if p.get("interval") else "")},
     "invoice": {"gate": "send", "owner_only": True, "validate": _check_invoice, "run": run_invoice, "readback": readback_invoice,
                 "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {hub.fmt_money(p.get('amount'), p.get('currency', ''))} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
-    "refund": {"gate": "send", "owner_only": True, "validate": _check_refund, "run": run_refund, "readback": readback_refund,
+    "refund": {"gate": "spend", "owner_only": True, "validate": _check_refund, "run": run_refund, "readback": readback_refund,
                "money": lambda p: (p.get("amount_minor") or 0) / (1 if str(p.get("currency") or "") in ZERO_DEC else 100),
                "describe": lambda p: f"Refund {money(int(p.get('amount_minor') or 0), str(p.get('currency') or 'usd'))} on Stripe charge {p.get('charge_ref')} (approved case {p.get('case_id')})"},
     "payments": {"gate": None, "run": run_payments, "describe": lambda p: f"Read the state of invoice {p['invoice_id']} from Stripe" if p.get("invoice_id") else "Read the last 15 payments and invoice states"},

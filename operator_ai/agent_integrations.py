@@ -352,13 +352,13 @@ def t_area_do(turn, sid, c, user):
         what = ("I'll " + hub.AREAS[aid]["ops"][hit[0]]["describe"]({}).split(" '")[0].lower().rstrip(". ") + " for you") if hit and hit[0] in hub.AREAS[aid]["ops"] else \
                ("I can " + "; ".join(x.lower() for x in can_do(aid)[:4])) if can_do(aid) else "I'll take it from there"
         turn.say(f"{label} isn't {'switched on' if st['connected'] else 'connected yet'}, so nothing ran. Tap **Connect** on the {label} card, then ask again and {what}. "
-                 "Anything that writes, sends or spends waits for your tap first.")
+                 "Setting things up in your own account runs straight away; anything sent to other people, spent or published waits for your tap first.")
         tool["status"] = "setup"; return tool
     if not hit:   # named, connected, but no intent matched: the area's card and what it can do here (never "I can't")
         X.connect_card(turn, aid, user)
         turn.step(sid, label=f"{label}: what I can do", status="done")
         turn.say(f"In {label} I can: " + "; ".join(can_do(aid) or ["read and update what you connected"]) + ". Tell me which one (with the name or email), and "
-                 "anything that writes, sends or spends waits for your tap first.")
+                 "setting things up runs straight away; anything sent to other people, spent or published waits for your tap first.")
         tool["status"] = "menu"; return tool
     op, build = hit
     if aid == "microsoft_calendar" and op == "events": return _ms_events(turn, sid, user, X, tool)

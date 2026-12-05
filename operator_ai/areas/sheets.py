@@ -57,7 +57,7 @@ def practice(method, url, body):
 # in labelled PRACTICE it runs at once on the simulator. Only the owner may ask for it on the live account.
 hub.area("sheets", "Google Sheets", "sheets", {
     "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{len(v)} row(s) to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
-}, practice, live_note="Only writes to your own report sheet (after your tap).", test=_t)
+}, practice, live_note="Only writes to your own report sheet.", test=_t)
 
 # ------------------------------------------------------------------ chat
 def build_rows(user, mode):

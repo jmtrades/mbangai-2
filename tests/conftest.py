@@ -76,7 +76,20 @@ def _owner_tap_for_direct_decides(request, monkeypatch):
                                             lambda *a, **k: {"username": str(a[2] if len(a) > 2 else k.get("by", "owner")), "role": "owner"}))
     yield
 
+@_pytest.fixture(autouse=True)
+def _pre_t941u_setup_tap(request, monkeypatch):
+    # t941u: internal setup writes now run without a tap in production (exec_hub.SETUP_RUNS_NOW). The suites written before that
+    # assert the old one-tap flow for every write; they keep it here. Tests of the new policy are marked setup_runs_now.
+    if request.node.get_closest_marker("setup_runs_now"):
+        yield; return
+    try:
+        from operator_ai import exec_hub as _eh
+        monkeypatch.setattr(_eh, "SETUP_RUNS_NOW", False)
+    except Exception: pass
+    yield
+
 def pytest_configure(config):
+    config.addinivalue_line("markers", "setup_runs_now: t941u policy: internal setup writes run without a tap")
     config.addinivalue_line("markers", "real_guard: run with the production spend approval guard (no test tap)")
     config.addinivalue_line("markers", "browser: needs a local Chromium (Playwright); skipped when none can launch")
 

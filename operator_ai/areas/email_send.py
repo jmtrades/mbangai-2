@@ -263,8 +263,16 @@ def _classify(frm, subject, body, known):
     if UNSUB.search(body or "") or UNSUB.search(subject or "") or re.search(r"\bunsubscribe\b", subject or "", re.I): return (f, "asked to unsubscribe") if f else None
     return None
 
+def _gmail_can_read():
+    """t941u: True only when the stored Gmail grant includes a read scope (connections made before the scope was narrowed)."""
+    try:
+        ident = connections.identity("email_send") or {}
+        got = " ".join(ident.get("scopes_granted") or ident.get("scopes_requested") or [])
+        return any(x in got for x in ("gmail.metadata", "gmail.readonly", "gmail.modify"))
+    except Exception: return False
+
 def run_replies(h, p, ctx):
-    c = ctx["conn"]; known = _sent_to(); found = []
+    c = ctx["conn"]; known = _sent_to(); found = []; skipped = ""
     prov = _prov(c) if ctx["mode"] == "live" else "sendgrid"
     if prov == "sendgrid":
         hd = {"Authorization": f"Bearer {c.get('sendgrid_api_key')}"} if ctx["mode"] == "live" else {}
@@ -272,6 +280,8 @@ def run_replies(h, p, ctx):
         for kind, why in (("bounces", "bounced"), ("unsubscribes", "unsubscribed"), ("spam_reports", "marked it as spam"), ("blocks", "blocked")):
             for r in h.req("GET", f"https://api.sendgrid.com/v3/suppression/{kind}", headers=hd, params={"start_time": since}) or []:
                 if isinstance(r, dict) and r.get("email"): found.append((r["email"].lower(), why))
+    elif prov == "gmail" and not _gmail_can_read():
+        skipped = "Gmail: reply and unsubscribe scanning is off (MBang AI asks Gmail only for permission to send). Unsubscribe links in every email still work."
     elif prov == "gmail":
         hd = _gmail_headers(h, c)
         lst = h.req("GET", "https://gmail.googleapis.com/gmail/v1/users/me/messages", headers=hd,
@@ -302,7 +312,7 @@ def run_replies(h, p, ctx):
         if e and e not in sup and e not in new: new[e] = why
     if new: run_suppress(h, {"emails": list(new)}, ctx)
     settings.put("ex_email_last_check", time.time(), "exec_hub")
-    return {"added": [{"email": e, "why": w} for e, w in new.items()], "checked": prov}
+    return {"added": [{"email": e, "why": w} for e, w in new.items()], "checked": prov, **({"note": skipped} if skipped else {})}
 
 def replies_tick(now):
     if hub.mode("email_send") != "live" or now - float(settings.get("ex_email_last_check") or 0) < CHECK_EVERY: return 0

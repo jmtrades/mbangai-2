@@ -92,4 +92,4 @@ hub.area("salesforce", "Salesforce", "salesforce", {
     "create_record": {"gate": "write", "run": run_create, "describe": lambda p: f"Create a Salesforce {p.get('object')}"},
     "update_record": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Salesforce {p.get('object')} {p.get('record_id')}"},
     "run_flow": {"gate": "send", "run": run_flow, "describe": lambda p: f"Run the existing Salesforce Flow {p.get('flow')} (it may email or update records)"},
-}, practice, live_note="Uses only what your Salesforce profile allows. Each write waits for your approval.", test=_t)
+}, practice, live_note="Uses only what your Salesforce profile allows. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

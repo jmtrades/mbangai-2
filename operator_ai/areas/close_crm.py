@@ -5,6 +5,7 @@
   create_contact      add a contact to a lead (write gate)
   create_opportunity  add an opportunity to a lead (write gate; value in your currency's main unit)
   log_call            log a completed call with notes (write gate; live dialing stays in Close's own dialer)
+  add_task / add_note t941u: a task (due date optional) or a note on a lead (internal)
   send_email          send an email from the connected user's Close mailbox (send gate)
   send_sms            send an SMS from a Close phone number (send gate)
 Practice never calls Close."""
@@ -77,6 +78,26 @@ def run_call(h, p, ctx):
     j = h.req("POST", f"{API}/activity/call/", headers=_H(ctx), json_body=body) or {}
     return {"activity_id": j.get("id")}
 
+def run_task(h, p, ctx):
+    """t941u: a task on a lead (POST /task/), optional due date YYYY-MM-DD. Internal: nobody is contacted."""
+    text = str(p.get("text") or p.get("subject") or p.get("title") or "").strip()
+    if not text: raise hub.ExError("A task needs a short description.", "Say what the task is.", "invalid")
+    body = {"lead_id": _cid(p, "lead_id", "lead", "lead"), "text": text[:500]}
+    d = str(p.get("due_date") or p.get("date") or "").strip()
+    if d:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d): raise hub.ExError("The due date must look like 2026-12-31.", "Give the date as YYYY-MM-DD.", "invalid")
+        body["date"] = d
+    j = h.req("POST", f"{API}/task/", headers=_H(ctx), json_body=body) or {}
+    return {"task_id": j.get("id"), "lead_id": body["lead_id"], "url": f"https://app.close.com/lead/{body['lead_id']}/"}
+
+def run_note(h, p, ctx):
+    """t941u: a note on a lead (POST /activity/note/). Internal."""
+    note = str(p.get("note") or p.get("content") or p.get("text") or "").strip()
+    if not note: raise hub.ExError("A note needs some text.", "Say what the note should say.", "invalid")
+    lid = _cid(p, "lead_id", "lead", "lead")
+    j = h.req("POST", f"{API}/activity/note/", headers=_H(ctx), json_body={"lead_id": lid, "note": note[:5000]}) or {}
+    return {"note_id": j.get("id"), "lead_id": lid, "url": f"https://app.close.com/lead/{lid}/"}
+
 def run_email(h, p, ctx):
     to = [str(x) for x in (p.get("to") or []) if "@" in str(x)]
     if not to or not str(p.get("subject") or "").strip() or not str(p.get("body") or "").strip():
@@ -100,6 +121,8 @@ def practice(method, url, body):
     if url.endswith("/lead/"): return {"id": "lead_practice01", "contacts": [{"id": "cont_practice01"}]}
     if url.endswith("/contact/"): return {"id": "cont_practice02"}
     if url.endswith("/opportunity/"): return {"id": "oppo_practice01"}
+    if url.endswith("/task/"): return {"id": "task_practice01"}
+    if url.endswith("/activity/note/"): return {"id": "acti_practicenote"}
     return {"id": "acti_practice01", "status": "outbox"}
 
 hub.area("close", "Close", "close", {
@@ -109,6 +132,8 @@ hub.area("close", "Close", "close", {
     "create_contact": {"gate": "write", "run": run_contact, "describe": lambda p: f"Add contact {p.get('name') or p.get('email')} to Close lead {p.get('lead_id')}"},
     "create_opportunity": {"gate": "write", "run": run_opp, "describe": lambda p: f"Add a {p.get('value') or ''} opportunity to Close lead {p.get('lead_id')}"},
     "log_call": {"gate": "write", "run": run_call, "describe": lambda p: f"Log a call on Close lead {p.get('lead_id')}"},
+    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add a Close task '{p.get('text') or p.get('subject')}' on lead {p.get('lead_id')}"},
+    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: f"Add a note on Close lead {p.get('lead_id')}"},
     "send_email": {"gate": "send", "run": run_email, "describe": lambda p: f"Email {', '.join(p.get('to') or [])} from Close: '{p.get('subject')}'"},
     "send_sms": {"gate": "send", "run": run_sms, "describe": lambda p: f"Text {p.get('to')} from Close"},
 }, practice, live_note="Email and SMS go out from your own Close mailbox and numbers after you approve. Live dialing stays in Close.", test=_t)

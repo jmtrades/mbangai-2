@@ -139,6 +139,21 @@ def run_note(h, p, ctx):
     if not nid: raise hub.ExError("The CRM answered without a note id, so it's unknown whether the note was saved.", "Check the contact before trying again.", "unknown")
     return {"note_id": nid}
 
+def run_task(h, p, ctx):
+    """t941u: a task on one contact (POST /contacts/{id}/tasks), due date ISO 8601 (default tomorrow 09:00 UTC). Internal: nobody is messaged."""
+    title = str(p.get("title") or "").strip()
+    if not p.get("contact_id") or not title: raise hub.ExError("A CRM task needs the contact and a title.", "Add them and ask again.", "invalid")
+    due = str(p.get("due") or p.get("due_date") or "").strip()
+    if due:
+        try: dt.datetime.fromisoformat(due.replace("Z", "+00:00"))
+        except ValueError: raise hub.ExError("The task's due date must be a date/time I can read (ISO 8601).", "For example 2026-12-08T09:00:00Z.", "invalid") from None
+    else: due = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M:%SZ")
+    j = api(h, ctx["conn"], "POST", f"/contacts/{p['contact_id']}/tasks", {"title": title[:200], "body": str(p.get("body") or "")[:2000], "dueDate": due, "completed": False})
+    tid = (j.get("task") or {}).get("id") or j.get("id")
+    if not tid: raise hub.ExError("The CRM answered without a task id, so it's unknown whether the task was saved.", "Check the contact before trying again.", "unknown")
+    return {"task_id": tid, "due": due}
+def v_task(p): _need(p, "contact_id")
+
 def prep_book(p):
     """S3: the notify choice is part of the payload the owner approves (default: nobody in the sandbox, the owner's choice elsewhere)."""
     p["notify"] = BN.resolve(p.get("notify")); return p
@@ -180,6 +195,7 @@ def shown_book(h, p, ctx):
 def practice(method, url, body):
     p = url.replace(B, "")
     if p.startswith("/contacts/") and p.endswith("/notes"): return {"note": {"id": f"nt_{uuid.uuid4().hex[:8]}"}}
+    if p.startswith("/contacts/") and p.endswith("/tasks"): return {"task": {"id": f"tk_{uuid.uuid4().hex[:8]}"}}
     if p == "/contacts/upsert": return {"new": True, "contact": {"id": f"ct_{uuid.uuid4().hex[:8]}"}}
     if p.startswith("/opportunities/pipelines"):
         return {"pipelines": [{"id": "pl1", "name": "Demo: Sales", "stages": [{"id": "s1", "name": "New lead"}, {"id": "s2", "name": "Booked call"}, {"id": "s3", "name": "Won"}]}]}
@@ -198,7 +214,8 @@ hub.area("ghl_full", "GoHighLevel", "ghl", {
     "opportunity": {"gate": None, "run": run_opportunity, "validate": v_opportunity, "shown": shown_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
     "enroll": {"gate": "send", "run": run_enroll, "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
     "message": {"gate": "send", "run": run_message, "prepare": prep_message, "validate": v_message, "shown": shown_contact, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
-    "note": {"gate": "send", "run": run_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
+    "add_task": {"gate": "write", "run": run_task, "validate": v_task, "shown": shown_contact, "describe": lambda p: f"Add task '{p.get('title')}' on contact {p.get('contact_id')}"},
+    "note": {"gate": "write", "run": run_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
     "book": {"gate": "send", "run": run_book, "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},

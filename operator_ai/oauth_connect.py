@@ -31,7 +31,10 @@ class OAuthError(Exception):
 
 G = "https://www.googleapis.com/auth/"
 GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events", G + "calendar.freebusy"],
-                 "sheets": [G + "spreadsheets"], "email_send": [G + "gmail.send", G + "gmail.metadata"]}
+                 "sheets": [G + "drive.file"], "email_send": [G + "gmail.send"]}
+# t941u: Sheets uses drive.file (non-sensitive: the report creates and writes its OWN spreadsheet) instead of spreadsheets, and Gmail
+# asks for gmail.send only (sensitive, no CASA) instead of also the restricted gmail.metadata. Gmail reply/unsubscribe scanning is
+# therefore off for Gmail senders (email_send.run_replies says so); SendGrid/SMTP scanning is unchanged.
 # G28: every scope above is "sensitive" (Calendar, Sheets, Google Ads) or "restricted" (Gmail; needs a CASA assessment) and needs Google's
 # OAuth verification before non-test users can grant it. OPERATOR_GOOGLE_SENSITIVE_SCOPES=1 (Junior, once verified or while the consent
 # screen is in Testing with listed test users) lets these Connect buttons ask for them. Default OFF: Google is used for sign-in only

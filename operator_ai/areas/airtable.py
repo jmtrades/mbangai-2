@@ -98,4 +98,4 @@ hub.area("airtable", "Airtable", "airtable", {
     "upsert_records": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Add or update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')} (matched on {', '.join(p.get('merge_on') or [])})"},
     "create_table": {"gate": "write", "run": run_table, "describe": lambda p: f"Create Airtable table '{p.get('name')}'"},
     "create_field": {"gate": "write", "run": run_field, "describe": lambda p: f"Add field '{(p.get('field') or {}).get('name')}' to Airtable table {p.get('table')}"},
-}, practice, live_note="Writes only to bases you granted MBang AI. Each write waits for your approval.", test=_t)
+}, practice, live_note="Writes only to bases you granted MBang AI. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

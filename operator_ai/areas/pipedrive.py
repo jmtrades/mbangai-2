@@ -2,13 +2,14 @@
 time, must be https://*.pipedrive.com). Access tokens refresh before use. Scopes are ticked on the app in Pipedrive's Developer Hub.
   find      search persons, organizations and deals (read)
   create    create a person, organization, deal or activity (write gate)
-  update    change fields on one of those (write gate)
+  update    change fields on one of those, e.g. move a deal: kind=deal stage_id=... (write gate)
+  add_note / add_task / pipelines   t941u: notes, tasks (activities) and the stage list
 Practice never calls Pipedrive."""
 import urllib.parse
 from .. import connections, exec_hub as hub
 
 F = connections.F
-KINDS = {"person": "persons", "organization": "organizations", "deal": "deals", "activity": "activities"}
+KINDS = {"person": "persons", "organization": "organizations", "deal": "deals", "activity": "activities", "note": "notes"}   # activity = a task/call/meeting
 
 def domain_ok(u):
     try: x = urllib.parse.urlparse(str(u or ""))
@@ -36,7 +37,8 @@ connections.CONN.setdefault("pipedrive", dict(label="Pipedrive", rows=[], login=
 
 def _kind(p):
     k = str(p.get("kind") or "").strip()
-    if k not in KINDS: raise hub.ExError(f"Pipedrive '{k}' isn't supported here.", "Use person, organization, deal or activity.", "invalid")
+    k = {"task": "activity", "org": "organization", "company": "organization", "contact": "person"}.get(k, k)
+    if k not in KINDS: raise hub.ExError(f"Pipedrive '{k}' isn't supported here.", "Use person, organization, deal, activity (task) or note.", "invalid")
     return k
 
 def _body(k, p):
@@ -52,11 +54,13 @@ def _body(k, p):
     elif k == "activity":
         for x in ("subject", "type", "due_date", "due_time", "note"):
             if p.get(x): f[x] = str(p[x])
+        if p.get("done") is not None: f["done"] = 1 if p.get("done") else 0
+    elif k == "note" and (p.get("content") or p.get("text")): f["content"] = str(p.get("content") or p.get("text"))
     for x in ("person_id", "org_id", "deal_id", "stage_id"):
         if p.get(x) is not None: f[x] = int(p[x])
     return f
 
-NEED = {"person": "name", "organization": "name", "deal": "title", "activity": "subject"}
+NEED = {"person": "name", "organization": "name", "deal": "title", "activity": "subject", "note": "content"}
 
 def run_find(h, p, ctx):
     term = str(p.get("term") or "").strip()
@@ -85,7 +89,24 @@ def run_deals(h, p, ctx):
     return {"deals": [{"id": d.get("id"), "title": d.get("title"), "value": d.get("value"), "currency": d.get("currency"),
                        "stage": d.get("stage_id"), "updated": d.get("update_time")} for d in j.get("data") or []]}
 
+def run_pipelines(h, p, ctx):
+    """Pipelines and their stages (read only): the stage ids a deal can be moved to (update kind=deal stage_id=...)."""
+    pipes = (h.req("GET", f"{_base(ctx)}/pipelines", headers=_H(ctx)) or {}).get("data") or []
+    stages = (h.req("GET", f"{_base(ctx)}/stages", headers=_H(ctx)) or {}).get("data") or []
+    return {"stages": [{"id": s_.get("id"), "name": s_.get("name"), "pipeline": next((x.get("name") for x in pipes if x.get("id") == s_.get("pipeline_id")), s_.get("pipeline_id"))}
+                       for s_ in stages]}
+
+def run_note(h, p, ctx):
+    """A note on a deal, person or organisation (internal: nobody is contacted)."""
+    return run_create(h, {**p, "kind": "note"}, ctx)
+
+def run_task(h, p, ctx):
+    """A task (Pipedrive activity, type task unless given) with an optional due date, linked to a deal/person/org."""
+    return run_create(h, {**p, "kind": "activity", "type": p.get("type") or "task"}, ctx)
+
 def practice(method, url, body):
+    if url.endswith("/pipelines"): return {"data": [{"id": 1, "name": "Sales (practice)"}]}
+    if url.endswith("/stages"): return {"data": [{"id": 11, "name": "Qualified", "pipeline_id": 1}, {"id": 12, "name": "Proposal", "pipeline_id": 1}]}
     if url.endswith("/deals") and method == "GET": return {"data": []}
     if url.endswith("/users/me"): return {"data": {"id": 1, "email": "practice@example.invalid"}}
     if url.endswith("/itemSearch"): return {"data": {"items": []}}
@@ -96,4 +117,7 @@ hub.area("pipedrive", "Pipedrive", "pipedrive", {
     "deals": {"gate": None, "run": run_deals, "describe": lambda p: "Read your open Pipedrive deals (read only)"},
     "create": {"gate": "write", "run": run_create, "describe": lambda p: f"Create a Pipedrive {p.get('kind')} '{p.get('name') or p.get('title') or p.get('subject')}'"},
     "update": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Pipedrive {p.get('kind')} {p.get('id')}"},
-}, practice, live_note="Each write waits for your approval.", test=_t)
+    "pipelines": {"gate": None, "run": run_pipelines, "describe": lambda p: "Read your Pipedrive pipelines and stages (read only)"},
+    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: "Add a note in Pipedrive"},
+    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add a Pipedrive task '{p.get('subject')}'"},
+}, practice, live_note="Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

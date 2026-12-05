@@ -68,4 +68,4 @@ hub.area("clickfunnels", "ClickFunnels", "clickfunnels", {
     "list_contacts": {"gate": None, "run": run_list, "describe": lambda p: "List recent ClickFunnels contacts (read only)"},
     "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update ClickFunnels contact {p.get('email')}"},
     "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag ClickFunnels contact {p.get('contact_id')} with tag {p.get('tag_id')} (may start a workflow)"},
-}, practice, live_note="Funnels themselves are built in ClickFunnels. Each write waits for your approval.", test=_t)
+}, practice, live_note="Funnels themselves are built in ClickFunnels. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

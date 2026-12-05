@@ -70,4 +70,4 @@ hub.area("monday", "monday.com", "monday", {
     "create_item": {"gate": "write", "run": run_item, "describe": lambda p: f"Add item '{p.get('name')}' to monday.com board {p.get('board_id')}"},
     "change_columns": {"gate": "write", "run": run_columns, "describe": lambda p: f"Change column values on monday.com item {p.get('item_id')}"},
     "add_update": {"gate": "write", "run": run_update, "describe": lambda p: f"Post an update on monday.com item {p.get('item_id')}"},
-}, practice, live_note="Each write waits for your approval.", test=_t)
+}, practice, live_note="Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

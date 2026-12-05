@@ -71,6 +71,24 @@ def run_appt(h, p, ctx):
     j = h.req("POST", f"{API}/appointments", headers=_H(ctx), json_body=body) or {}
     return {"appointment_id": j.get("id")}
 
+def run_task(h, p, ctx):
+    """t941u: a Keap task for a contact (POST /tasks), optional due date. Internal: nobody is contacted."""
+    title = str(p.get("title") or p.get("subject") or "").strip()
+    if not title: raise hub.ExError("A task needs a title.", "Say what the task is.", "invalid")
+    body = {"title": title[:200], "contact": {"id": _num(p.get("contact_id"), "contact")}}
+    if p.get("description"): body["description"] = str(p["description"])[:2000]
+    if p.get("due_date"): body["due_date"] = _date(p["due_date"], "due date")
+    j = h.req("POST", f"{API}/tasks", headers=_H(ctx), json_body=body) or {}
+    return {"task_id": j.get("id")}
+
+def run_note(h, p, ctx):
+    """t941u: a note on a Keap contact (POST /notes). Internal."""
+    text = str(p.get("body") or p.get("note") or p.get("text") or "").strip()
+    if not text: raise hub.ExError("A note needs some text.", "Say what the note should say.", "invalid")
+    body = {"contact_id": _num(p.get("contact_id"), "contact"), "title": str(p.get("title") or text[:60]), "body": text[:5000], "type": "Other"}
+    j = h.req("POST", f"{API}/notes", headers=_H(ctx), json_body=body) or {}
+    return {"note_id": j.get("id")}
+
 def practice(method, url, body):
     if url.endswith("/userinfo"): return {"sub": "1", "email": "practice@example.invalid"}
     if url.endswith("/contacts") and method == "GET": return {"contacts": []}
@@ -81,5 +99,7 @@ hub.area("keap", "Keap", "keap", {
     "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update Keap contact {p.get('email')}"},
     "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag {len(p.get('contact_ids') or [])} Keap contact(s) with tag {p.get('tag_id')} (may start a campaign)"},
     "create_order": {"gate": "write", "run": run_order, "describe": lambda p: f"Record a Keap order for contact {p.get('contact_id')} (no card is charged)"},
+    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add Keap task '{p.get('title')}' for contact {p.get('contact_id')}"},
+    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: f"Add a note on Keap contact {p.get('contact_id')}"},
     "create_appointment": {"gate": "write", "run": run_appt, "describe": lambda p: f"Add Keap appointment '{p.get('title')}' for contact {p.get('contact_id')}"},
 }, practice, live_note="Tags can start Keap campaigns, so tagging waits for approval like a send.", test=_t)

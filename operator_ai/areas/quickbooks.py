@@ -150,4 +150,4 @@ hub.area("quickbooks", "QuickBooks", "quickbooks", {
     "send_invoice": {"gate": "send", "run": run_send, "describe": lambda p: f"Email QuickBooks invoice {p.get('invoice_id')}" + (f" to {p.get('email')}" if p.get("email") else "")},
     "record_payment": {"gate": "write", "run": run_payment, "describe": lambda p: f"Record a {p.get('amount')} payment on QuickBooks invoice {p.get('invoice_id')}"},
     "create_expense": {"gate": "write", "run": run_expense, "describe": lambda p: f"Record a {p.get('amount')} expense in QuickBooks"},
-}, practice, live_note="Sandbox company until the owner switches QuickBooks to live. Every change waits for your approval.", test=_t)
+}, practice, live_note="Sandbox company until the owner switches QuickBooks to live. Customers, items, draft invoices and expenses are created straight away; sending an invoice or recording a payment waits for your approval.", test=_t)

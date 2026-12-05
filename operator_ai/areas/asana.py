@@ -79,4 +79,4 @@ hub.area("asana", "Asana", "asana", {
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on Asana task {p.get('task_id')}"},
     "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Asana task {p.get('task_id')}"},
     "create_project": {"gate": "write", "run": run_project, "describe": lambda p: f"Create Asana project '{p.get('name')}'"},
-}, practice, live_note="Each write waits for your approval.", test=_t)
+}, practice, live_note="Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

@@ -73,4 +73,4 @@ hub.area("notion", "Notion", "notion", {
     "create_page": {"gate": "write", "run": run_create, "describe": lambda p: f"Create the Notion {'database row' if p.get('database_id') else 'page'} '{p.get('title')}'"},
     "append": {"gate": "write", "run": run_append, "describe": lambda p: "Add text to a Notion page"},
     "query_database": {"gate": None, "run": run_query, "describe": lambda p: "Read rows from a Notion database (read only)"},
-}, practice, live_note="Writes only to pages and databases you shared with MBang AI in Notion. Each write waits for your approval.", test=_t)
+}, practice, live_note="Writes only to pages and databases you shared with MBang AI in Notion. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

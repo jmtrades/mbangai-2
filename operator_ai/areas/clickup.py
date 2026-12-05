@@ -79,4 +79,4 @@ hub.area("clickup", "ClickUp", "clickup", {
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on ClickUp task {p.get('task_id')}"},
     "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update ClickUp task {p.get('task_id')}"},
     "create_list": {"gate": "write", "run": run_list, "describe": lambda p: f"Create ClickUp list '{p.get('name')}'"},
-}, practice, live_note="Works only in the workspaces you granted. Each write waits for your approval.", test=_t)
+}, practice, live_note="Works only in the workspaces you granted. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

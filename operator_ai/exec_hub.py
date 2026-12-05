@@ -436,7 +436,7 @@ def can_approve(user): return (user or {}).get("role") == "owner"
 #             turned on standing permission for internal CRM changes (settings ghl_internal_standing)
 #   person    reaches a person: ALWAYS the owner's tap; no standing permission covers it
 GHL_POLICY = {"read": ("pipeline", "contacts", "slots", "calendars", "search", "verify"),
-              "internal": ("upsert_contact", "create_contact", "tag", "note", "add_note", "opportunity", "move_stage", "custom_field", "create_crm_field"),
+              "internal": ("upsert_contact", "create_contact", "tag", "note", "add_note", "add_task", "opportunity", "move_stage", "custom_field", "create_crm_field"),
               "person": ("enroll", "message")}
 GHL_INTERNAL_STANDING = "ghl_internal_standing"
 def ghl_class(op, payload=None):
@@ -461,6 +461,43 @@ def ghl_gate(op, payload, m):
     if cls == "read": return None
     if cls == "person": return "send"
     return "write" if (m == "live" and not ghl_internal_standing()) else None
+
+# t941u (Junior: "set everything up and actually do stuff in all of their accounts"): internal setup in the member's OWN tool (create or
+# update a page, row, task, note, contact, deal, list, tag, form, design, draft...) runs straight away, no tap. Anything that reaches
+# another person (send), spends (spend), goes public (post/publish), or changes a live ad account / deletes (change) still waits for
+# the tap. "write" ops that create a money object or move money stay tapped: payment links, checkouts, orders, recorded payments.
+SETUP_RUNS_NOW = True   # tests/conftest.py turns this off for the pre-t941u suites (they assert the old tap); t941u tests mark setup_runs_now
+TAP_WRITES = frozenset({("stripe_pay", "payment_link"), ("square_pay", "create_payment_link"), ("paypal_pay", "create_order"),
+                        ("quickbooks", "record_payment"), ("xero", "record_payment"), ("xero", "create_bank_transaction"),
+                        ("whop", "create_checkout"), ("keap", "create_order")})
+def setup_op(aid, op, o=None):
+    """True when this op is an internal setup write in the member's own tool (gate 'write', not a money object): it runs without a tap."""
+    o = o if o is not None else ((AREAS.get(aid) or {}).get("ops") or {}).get(op) or {}
+    return SETUP_RUNS_NOW and o.get("gate") == "write" and (aid, op) not in TAP_WRITES and not o.get("money_object") and aid not in AD_AREAS
+def effective_gate(aid, op, payload=None, m=None):
+    """The gate propose() will apply: None (runs now) or send/spend/post/publish/change/write. Chat uses this to say 'done' vs 'tap'."""
+    load_areas(); o = AREAS[aid]["ops"][op]
+    if aid == "ghl_full":
+        g = ghl_gate(op, payload or {}, m or mode(aid))
+        return None if (g == "write" and SETUP_RUNS_NOW) else g
+    return None if setup_op(aid, op, o) else o.get("gate")
+
+def missing_scopes(aid):
+    """t941u: permissions this area now asks for that the member's stored grant lacks (connected before the scope was added).
+    [] when unknown (no identity record, a key-form connector, a provider that names no scopes) so nothing is blocked on a guess."""
+    try:
+        from . import oauth_connect as oc
+        p = oc.AREA_PROVIDER.get(aid)
+        if not p or p == "meta": return []
+        req = [x for x in (oc.requested_scopes(aid) or []) if x not in ("openid", "email", "profile", "offline_access")]
+        if not req: return []
+        ident = connections.identity(AREAS[aid]["conn"]) or {}
+        have = ident.get("scopes_granted") or ident.get("scopes_requested") or []
+        if not have: return []
+        hv = {oc._norm(p, x) for x in have}
+        return [x for x in req if oc._norm(p, x) not in hv]
+    except Exception:
+        return []
 
 def _spent_today(aid):
     t0 = time.time() - 86400
@@ -492,8 +529,11 @@ def propose(aid, op, payload, user, thread_id=None):
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     if aid == "ghl_full":   # S9 (after prepare: a booking's notify choice is on the payload by now)
         o["gate"] = ghl_gate(op, payload, m); o["always_ask"] = bool(o.get("always_ask")) or ghl_class(op, payload) == "person"
+        if o["gate"] == "write" and SETUP_RUNS_NOW: o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
+    elif setup_op(aid, op, o):
+        o = {**o, "gate": None, "setup": True}
     money = o.get("money", lambda p: None)(payload)
-    summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
+    summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "setup": bool(o.get("setup")), "area_label": a["label"],
             "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"]),
             "conn": conn_stamp(a["conn"]),   # integer generation + account hash this approval is for (re-checked at every execution step)
             "payload_hash": payload_hash(payload)}   # S2: the card is for exactly this payload
@@ -537,6 +577,12 @@ def propose(aid, op, payload, user, thread_id=None):
     if o.get("shown") and m == "live":   # S3/S12: names read from the provider BEFORE a card exists (reads only); a missing contact / calendar refuses here
         try: summ["shown"] = [str(x) for x in (o["shown"](Http(aid, m, read_only=True), payload, {"conn": _live_conn(aid), "mode": m}) or [])]
         except ExError as e: return _refuse(e, "ex_invalid")
+    if m == "live" and o.get("gate") is not None or (m == "live" and o.get("setup")):   # t941u: a write needs the permissions the member granted
+        _miss = missing_scopes(aid)
+        if _miss:
+            return _refuse(ExError(f"Reconnect {a['label']} to allow this: it was connected before MBang AI asked for permission to do it "
+                                   f"({', '.join(x.rsplit('/', 1)[-1] for x in _miss)[:160]}).",
+                                   f"Open Settings > Connections, press Reconnect on {a['label']} and approve the new access, then ask again.", "reconnect", 409), "ex_refused_reconnect")
     if m == "setup":   # real workspace, area not connected: say so, never simulate
         xid = "ex_" + secrets.token_hex(5)
         db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
