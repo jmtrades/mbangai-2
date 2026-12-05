@@ -22,7 +22,7 @@ NAMES = [
     ("notion", r"notion"), ("airtable", r"air ?table"), ("clickup", r"click ?up"), ("asana", r"asana"),
     ("monday", r"monday\.com|monday (?:boards?|items?|workspace|account)"),
     ("dropbox", r"drop ?box"), ("mailchimp", r"mail ?chimp"), ("klaviyo", r"klaviyo"),
-    ("kit", r"convert ?kit|kit\.com|kit (?:subscribers?|tags?|broadcasts?|account|list)|(?:in|to|into|on|from) (?:my )?kit(?= list| account|\s*$|[.?!,])"),
+    ("kit", r"convert ?kit|kit\.com|kit (?:subscribers?|tags?|broadcasts?|account|list|sequences?|forms?)|(?:in|to|into|on|from) (?:my )?kit(?= list| account|(?: [\w-]+){0,3} sequences?\b|\s*$|[.?!,])"),
     ("typeform", r"type ?form"), ("close", r"close\.com|close\.io|close crm"), ("salesforce", r"sales ?force|sfdc"),
     ("ghl_full", r"high ?level|gohighlevel|go high level|ghl"),   # t941u: tasks/notes/deal moves via the general path (its own tools keep add/enrol/pipeline)
     ("pipedrive", r"pipe ?drive"), ("keap", r"keap|infusionsoft"), ("activecampaign", r"active ?campaign"),
@@ -395,7 +395,8 @@ def t_area_do(turn, sid, c, user):
         X.connect_card(turn, aid, user, note=f"Connect {label} and ask again.")
         turn.step(sid, label=f"{label} isn't connected", status="blocked")
         what = ("I'll " + hub.AREAS[aid]["ops"][hit[0]]["describe"]({}).split(" '")[0].lower().rstrip(". ") + " for you") if hit and hit[0] in hub.AREAS[aid]["ops"] else \
-               ("I can " + "; ".join(x.lower() for x in can_do(aid)[:4])) if can_do(aid) else "I'll take it from there"
+               ("I'll do that for you" if ACTION.search(turn.user_text or "") and not READ.search(turn.user_text or "") else   # t945: the general path covers every op, not only the listed ones
+                ("I can " + "; ".join(x.lower() for x in can_do(aid)[:4])) if can_do(aid) else "I'll take it from there")
         turn.say(f"{label} isn't {'switched on' if st['connected'] else 'connected yet'}, so nothing ran. Tap **Connect** on the {label} card, then ask again and {what}. "
                  "Setting things up in your own account runs straight away; anything sent to other people, spent or published waits for your tap first.")
         tool["status"] = "setup"; return tool

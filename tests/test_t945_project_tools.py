@@ -122,3 +122,15 @@ def test_paypal_sandbox_merchant_never_asserted_on_live(net, ppkeys, monkeypatch
         a = hub.propose("paypal_pay", "create_order", {"amount": 10, "currency": "GBP"}, OWNER)
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["status"] == "failed" and "sandbox mode" in d["error"]["message"] and not net.calls
+
+
+@pytest.mark.parametrize("text", ["add sam@example.invalid to my Kit welcome sequence", "list my Kit sequences"])
+def test_kit_sequence_named(text):
+    from operator_ai import agent_integrations as AI
+    assert AI.named_area(text) == "kit"
+
+
+def test_not_connected_action_says_it_will_do_it(net):
+    with tenancy.use(tenant(practice=False)):
+        ts, r = _area_do("pause my Klaviyo welcome flow", "klaviyo")
+    assert "I'll do that for you" in ts.said[-1] and not net.calls
