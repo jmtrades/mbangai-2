@@ -132,7 +132,7 @@ def t_research(turn, sid, c, user):
     A = _agent()
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:deep\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|investigate)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
     from . import agent_deep_research as _adr
-    if _adr._person_only_q(turn.user_text or "") and not _adr.asked_person_research(str(c.get("query") or "")) and not c.get("confirmed"):   # live-fixes-2 (#7)
+    if _adr._person_only_q(turn.user_text or "") and not _adr.live_fact(turn.user_text or "") and not _adr.asked_person_research(str(c.get("query") or "")) and not c.get("confirmed"):   # live-fixes-2 (#7)
         turn.step(sid, label="Answering from your workspace", tool="research", status="done", detail="no web search: a contact's name is not searched unless you ask")
         from . import agent_general as _ag
         return _ag.t_answer(turn, sid, {}, user)

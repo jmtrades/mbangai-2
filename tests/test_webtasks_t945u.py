@@ -191,3 +191,12 @@ def test_a_control_that_cannot_be_pressed_is_a_note_not_a_crash(monkeypatch, tmp
         assert "documentation" in s.result["summary"] and any("STEPS THAT DIDN'T WORK" in p for p in prompts)
     finally:
         BS.MANAGER.reset(); WA._Q.clear(); _bsvc.ALLOW_TEST_HOSTS.discard(hp); srv.shutdown()
+
+
+def test_live_fact_about_a_named_place_is_searched_not_treated_as_a_contact():
+    from operator_ai import agent_deep_research as adr
+    q = "What are the British Museum's opening hours this weekend?"
+    assert adr.live_fact(q) and adr.needs_web(q)
+    assert not adr.live_fact("What did Tom say about price?") and not adr.needs_web("What did Tom say about price?")
+    assert adr.live_fact("How much is Calendly's Teams plan?") and adr.live_fact("What time does Tesco Express close today?")
+    assert not adr.live_fact("What are my prices?") and not adr.live_fact("what should our plans be")

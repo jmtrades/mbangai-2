@@ -107,12 +107,20 @@ def _named(t):
     return any(re.match(r"^[A-Z][a-zA-Z&'.-]{1,}", w) and w.rstrip("?.,!'s").lower() not in _NOT_NAME for w in words[1:])
 
 
+def live_fact(t):
+    """A changing fact (hours, prices, plans...) about a named business or place, with nothing personal in it."""
+    t = t or ""
+    if re.search(r"\b(?:say|said|tell|told|mention(?:ed)?|ask(?:ed)?|want(?:s|ed)?|e-?mail(?:ed)?|text(?:ed)?|call(?:ed)?|agreed?|offer(?:ed)?|think|thought)\b", t, re.I):
+        return False   # "What did Tom say about price?": a contact conversation, never a web search (live-fixes-2 #7)
+    return bool(LIVE_FACT.search(t) and _named(t) and not re.search(r"\b(?:my|our|me|i|i'm|we|us|should)\b", t, re.I))
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
-    if LIVE_FACT.search(t) and _named(t) and not re.search(r"\b(?:my|our|me|i|i'm|we|us|should)\b", t, re.I): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
+    if live_fact(t): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
     if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked
     if ACT_RX.match(t): return False   # "send an email to sam@example.com…", "publish my funnel…": a task, not a lookup
     if OWN.search(t) and not re.search(r"\b(?:competitors?|market|industry|news|trends?)\b", t, re.I): return False
