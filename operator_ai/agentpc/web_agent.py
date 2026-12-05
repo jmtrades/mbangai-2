@@ -118,11 +118,25 @@ def _rewrite_search_url(url, query=""):
 def early(text, tid, user):
     """t945u: a request to act on a NAMED site (an address in the message, or 'use my browser') is a web task before any of the chat's
     shortcuts can read it as something else ('click the link on that page' was answered with the member's own site link). Asks without
-    an address keep the normal order, so 'add Jane to my CRM' still goes to the connected CRM."""
+    an address keep the normal order, so 'add Jane to my CRM' still goes to the connected CRM.
+    t946u: 'use my browser to open gov.uk/bank-holidays', 'check BBC weather', 'go to/open/look up <site>' also start a web task,
+    even when they don't name a fill/click action (those used to be caught by the coaching-only filter)."""
     t = (text or "").strip()
+    from .. import off_topic as _otp
+    if _otp.explicit_web_ask(t):
+        return _chat_start(t, tid, user)
     if not wants(t): return None
     if not (target_url(t) or re.search(r"\b(?:use|control|drive|open)\s+(?:my|a|the|your)\s+browser\b", t, re.I)): return None
     return route(t, tid, user)
+
+
+def _chat_start(text, tid, user):
+    """Like route(), but for an explicit site/browser ask that may not match wants() (no 'fill' / 'click' verb)."""
+    if not enabled():
+        return {"action": "reply", "reply": ("Doing things on websites for you runs in your own private browser, which can't start on this server right now, "
+                                             "so nothing was opened, typed or sent. I can open the page and read it, research it, or write exactly what to "
+                                             "type so you can paste it in yourself.")}, "fast"
+    return {"action": "tools", "say": "", "calls": [{"tool": "web_task", "request": text}]}, "web_task"
 
 
 def route(text, tid, user):

@@ -25,4 +25,25 @@ _BIZ = re.compile(r"\b(?:business|offer|clients?|customers?|leads?|funnel|ads?|a
 def is_off_topic(text):
     t = (text or "").strip()
     if not t or len(t) > 600 or "[Attached " in t: return False
+    if explicit_web_ask(t): return False   # t946u: "use my browser" / "go to/open/look up <site>" / "check BBC weather" run as web tasks
     return bool(_TRIVIA.search(t)) and not _BIZ.search(t)
+
+
+# A request to act on or open a named site (or "use my browser"). These are never the coaching-only redirect; harmful/illegal
+# asks are still stopped by the existing safety layers, not this trivia filter.
+_EXPLICIT = re.compile(
+    r"\b(?:use|control|drive|open)\s+(?:my|a|the|your)\s+browser\b"
+    r"|https?://[^\s<>\'\")\]]+"
+    r"|\b(?:go\s+(?:to|on|into)|open|visit|head\s+to|look\s+(?:up|at|on)|check(?:\s+out)?|read|browse)\b"
+    r".{0,80}?(?:https?://|\b[\w-]+\.(?:com|co\.uk|org\.uk|gov\.uk|uk|io|net|org|ai|app|co)\b|\b(?:the\s+)?BBC\b|\bgov\.uk\b)",
+    re.I)
+# building or writing something stays with the builders (same idea as web_agent.NOT_A_WEB_TASK)
+_BUILD = re.compile(r"\b(?:build|make|create|write|design|draft|generate|clone|copy|redo|rewrite)\b(?:\s+(?:me|us))?\s+(?:an?\s+|the\s+|my\s+|our\s+)?"
+                    r"(?:\w+\s+){0,3}(?:funnel|landing page|sales page|page|website|site|ad|ads|email|post|copy|vsl|webinar|script|sequence)\b", re.I)
+
+
+def explicit_web_ask(text) -> bool:
+    t = (text or "").strip()
+    if not t or len(t) > 2000 or "[Attached " in t: return False
+    if _BUILD.search(t): return False
+    return bool(_EXPLICIT.search(t))

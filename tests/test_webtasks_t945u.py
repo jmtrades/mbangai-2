@@ -314,3 +314,33 @@ def test_covered_search_button_falls_back_to_enter_and_anchor_text_is_read(monke
         assert s2.result["summary"] == "1994" and "top of the page skipped" in seen[0]
     finally:
         BS.MANAGER.reset(); WA._Q.clear(); _bsvc.ALLOW_TEST_HOSTS.discard(hp); srv.shutdown()
+
+
+def test_explicit_web_asks_are_not_the_coaching_redirect():
+    from operator_ai import off_topic as OT
+    for q in ("Use my browser to open https://www.gov.uk/bank-holidays and tell me the next bank holiday in England and Wales",
+              "check BBC weather", "Check the BBC weather", "go to https://www.gov.uk/bank-holidays",
+              "open gov.uk/bank-holidays", "look up bank holidays on gov.uk",
+              "Use my browser to open https://www.bbc.co.uk/weather and tell me what it says for London"):
+        assert OT.explicit_web_ask(q) and not OT.is_off_topic(q), q
+    for q in ("What's the weather in Leeds tomorrow?", "What's the capital of France?", "What is 12 x 7?", "Give me a recipe for lasagne"):
+        assert not OT.explicit_web_ask(q) and OT.is_off_topic(q), q
+    assert not OT.explicit_web_ask("add Jane to my CRM") and not OT.explicit_web_ask("Write a hook for my webinar")
+    assert not OT.explicit_web_ask("build me a landing page about the weather on bbc.co.uk")
+
+
+def test_explicit_web_asks_route_as_a_web_task(monkeypatch):
+    monkeypatch.setattr(WA, "enabled", lambda: True)
+    for q in ("Use my browser to open https://www.gov.uk/bank-holidays and tell me the next bank holiday",
+              "check BBC weather", "go to https://www.gov.uk/bank-holidays"):
+        out, kind = WA.early(q, "t", {"username": "wa"})
+        assert kind == "web_task" and out["calls"][0]["tool"] == "web_task" and out["calls"][0]["request"] == q, q
+    assert WA.early("add Jane to my CRM", "t", {"username": "wa"}) is None
+    assert WA.early("What's the weather in Leeds tomorrow?", "t", {"username": "wa"}) is None
+
+
+def test_pane_session_start_does_not_ask_for_a_credit_confirm():
+    import inspect
+    from operator_ai import api_browser
+    src = inspect.getsource(api_browser.start)
+    assert "cost_confirm.require" not in src and "browser_meter.caps" not in src

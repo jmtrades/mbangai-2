@@ -258,14 +258,14 @@ export function BrowserPane({ open, onClose, bs }: { open: boolean; onClose: () 
           </>
         ) : (
           <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); start(); }}>
-            <p className="text-[13px] text-muted-foreground">No browser task right now. Ask in chat, or open a page here. If a site asks you to sign in, you'll get a notification to take over.</p>
+            <p className="text-[13px] text-muted-foreground">No browser task right now. Ask in chat, or open a page here — it's free. If a site asks you to sign in or for a code, you take control and type it yourself. I never type or keep passwords or codes.</p>
             <label htmlFor="browser-url" className="text-[12.5px] font-medium">Open a page</label>
             <div className="flex gap-2">
               <input id="browser-url" value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" autoComplete="off" placeholder="example.com"
                 className="h-9 min-w-0 flex-1 rounded-full border border-border bg-card px-3.5 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ring" />
               <button type="submit" disabled={busy || !url.trim()} className="h-9 rounded-full bg-primary px-4 text-[13px] font-medium text-primary-foreground disabled:opacity-40">Open</button>
             </div>
-            <p className="text-[11.5px] text-muted-foreground">Public web pages only. Downloads and private addresses aren't supported here.</p>
+            <p className="text-[11.5px] text-muted-foreground">Free. Public web pages only. Sign-ins and codes are typed by you. Downloads and private addresses aren't supported here.</p>
             {desk && desk.state !== "unsupported" ? (
               <button type="button" disabled={busy} onClick={startDesktop} className="mt-1 inline-flex h-9 w-fit items-center gap-1.5 rounded-full px-4 text-[13px] ring-1 ring-border hover:bg-muted disabled:opacity-40"><Monitor size={15} /> Open a desktop app</button>
             ) : desk ? <p className="text-[11.5px] text-muted-foreground">Desktop apps aren't available on this server{desk.missing?.length ? ` (missing: ${desk.missing.join(", ")})` : ""}.</p> : null}
