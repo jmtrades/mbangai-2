@@ -161,6 +161,18 @@ def start_pretty(slug: str, request: Request, area: str = "", u=Depends(R("ads")
     if not area: area = next((a for a, q in oc.AREA_PROVIDER.items() if q == p), "")
     return RedirectResponse(_start(p, area, request, u), 303)
 
+@router.get("/oauth/paypal/onboarded")
+def paypal_onboarded(request: Request, state: str = "", u=Depends(R("ads"))):
+    """t947: back from PayPal partner onboarding. The query PayPal adds (merchantIdInPayPal, permissionsGranted, ...) is ignored: the
+    merchant and its status are read back from PayPal by our own tracking id (paypal_onboard.complete)."""
+    from . import paypal_onboard as po
+    try: st = po.complete(state, u)
+    except po.OnboardError as e: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": "paypal", "msg": f"{e} {e.fix}"[:200]}), 303)
+    except Exception: return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": "provider", "provider": "paypal", "msg": "PayPal didn't answer. Press Connect again in a minute."}), 303)
+    q = {"connected": "paypal_pay", "provider": "paypal", "test": "ok" if st["ready"] else "test_failed", "identity": "verified"}
+    if not st["ready"]: q["msg"] = ("Connected. Still to do at PayPal: " + "; ".join(st["todo"]))[:200]
+    return RedirectResponse("/?" + urllib.parse.urlencode(q), 303)
+
 @router.get("/oauth/{slug}/callback")
 def callback_pretty(slug: str, request: Request, u=Depends(R("ads"))):
     """Pretty redirect URIs (https://mbangai.com/oauth/<provider>/callback). /oauth/crm/callback is HighLevel; /oauth/meta/callback is

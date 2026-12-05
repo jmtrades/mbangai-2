@@ -417,6 +417,11 @@ def start(p, aid, user, request=None):
     if google_rolling_out(aid):   # G28: never send anyone to a Google consent screen asking for an unverified sensitive scope
         raise OAuthError("Connecting this through Google is rolling out.", GOOGLE_ALTERNATIVE.get(aid) or "Try again later.", kind="rolling_out")
     if missing(p): raise SetupNeeded(p, missing(p))
+    if p == "paypal":   # t947: an approved PayPal partner connects merchants through partner onboarding (permission to act for them)
+        from . import paypal_onboard as _po
+        if _po.enabled():
+            try: return _po.start(user, request)
+            except _po.OnboardError as e: raise OAuthError(str(e), e.fix, kind=e.kind) from None
     _init(); cid, _ = creds(p); cfg = PROV[p]; st = secrets.token_urlsafe(32); ru = redirect_uri(p, request)
     if not redirect_allowed(ru, p): raise OAuthError("The redirect URI for this server isn't on the allow-list.", "Set OPERATOR_PUBLIC_URL or OPERATOR_ALLOWED_HOSTS.", kind="redirect")
     ver = secrets.token_urlsafe(64) if cfg.get("pkce") else ""
