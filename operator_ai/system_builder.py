@@ -79,12 +79,15 @@ def kind_of(text: str):
         return "docx"
     return None
 
+GDRIVE = re.compile(r"\bgoogle\s+(?:docs?|documents?|drive)\b|\bdrive\s+folders?\b", re.I)
+
 def early_plan(text, tid, user):
     """The turn's first look (agent.run_turn, before the webinar / VSL-funnel / growth-system / office shortcuts): a clear file ask goes to
     the file builder, or to the member computer where it is installed. "Turn this into a PDF" about a piece this chat made is left to the
     normal edit/export path."""
     body = (text or "").split("\n\n[Attached ")[0].strip()
     if not body or len(body) > 2000 or not FILE_ASK.search(body) or REFERS_BACK.search(body): return None
+    if GDRIVE.search(body): return None   # t945: "create a Google Doc …" is the member's own Drive (sheets area chat), not a file built here
     k = kind_of(body)
     if k not in ("xlsx", "docx", "pptx"): return None
     try:
@@ -123,7 +126,7 @@ def route(text, tid, user):
         if A.enabled_for(user): return None
     except Exception: pass
     body = (text or "").split("\n\n[Attached ")[0]
-    if re.search(r"\bgoogle\s+(?:docs?|documents?|drive)\b|\bdrive\s+folders?\b", body, re.I): return None   # t945: the member's own Google Drive (sheets area chat)
+    if GDRIVE.search(body): return None   # t945: the member's own Google Drive (sheets area chat)
     k = kind_of(body)
     if not k: return None
     return {"action": "tools", "say": "", "calls": [{"tool": "system_build", "request": body, "kind": k}]}, "system_build"
