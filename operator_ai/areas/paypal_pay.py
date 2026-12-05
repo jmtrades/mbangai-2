@@ -34,7 +34,7 @@ def _merchant(ctx):
     return m
 
 
-ONBOARD_FIX = ("PayPal only lets MBang AI act on your account after you finish PayPal's partner onboarding (granting MBang AI permission). "
+ONBOARD_FIX = ("Press Connect on the PayPal card and finish every step PayPal shows: that grants MBang AI permission to act on your account. "
                "Nothing was charged or sent.")
 
 def _pp(h, ctx, method, url, **kw):
