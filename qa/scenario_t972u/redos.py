@@ -35,7 +35,11 @@ def inputs(pat, n):
         s = (u * (n // max(1, len(u)) + 1))[:n]
         yield s; yield s + "!\x00"
 
-def child(items, n, q):
+class _Q:   # synchronous pipe: a regex holding the GIL can't starve a feeder thread (mp.Queue lost the 'start' message)
+    def __init__(self, conn): self.c = conn
+    def put(self, x): self.c.send(x)
+def child(items, n, conn):
+    q = _Q(conn)
     for idx, (pat, flags) in items:
         q.put(("start", idx, None)); worst = (0.0, "")
         try: rx = re.compile(pat, flags)
@@ -52,14 +56,14 @@ def run_stage(items, n, hang_s):
     res, hung = {}, []
     todo = list(items)
     while todo:
-        q = mp.Queue(); p = mp.Process(target=child, args=(todo, n, q), daemon=True); p.start()
+        rd, wr = mp.Pipe(duplex=False); p = mp.Process(target=child, args=(todo, n, wr), daemon=True); p.start()
         cur, last = None, time.time()
         while True:
-            try: kind, idx, val = q.get(timeout=1)
-            except Exception:
-                if time.time() - last > hang_s:
-                    p.kill(); hung.append(cur); break
+            if not rd.poll(1):
+                if time.time() - last > hang_s or not p.is_alive():
+                    p.kill(); hung.append(cur if cur is not None else todo[0][0]); break
                 continue
+            kind, idx, val = rd.recv()
             last = time.time()
             if kind == "start": cur = idx
             elif kind == "done": res[idx] = val

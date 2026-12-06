@@ -192,7 +192,11 @@ def expire_lots(c, now=None):
         why = {"allowance": "unused monthly allowance", "rollover": "rolled-over credits not used within one cycle",
                "topup": "top-up credits expire 12 months after purchase", "welcome": "welcome credits expire after 30 days"}.get(l["source"], f"{l['source']} credits expired")
         c.execute("UPDATE credit_lots SET remaining=0 WHERE lot_id=?", (l["lot_id"],))
-        _row(c, entry_id("expire", l["lot_id"], l["expires_at"]), "expire", -l["remaining"], l, detail=why, actor="system", now=now, reason=why)
+        # t972u: credits released back to a lot that had already expired (a hold made before the cycle end, released after it) expire
+        # again; the second expire row needs its own entry id, or the UNIQUE index made every later wallet read fail for that workspace.
+        eid, k = entry_id("expire", l["lot_id"], l["expires_at"]), 1
+        while _dup(c, eid): eid, k = entry_id("expire", l["lot_id"], l["expires_at"], k), k + 1
+        _row(c, eid, "expire", -l["remaining"], l, detail=why, actor="system", now=now, reason=why)
         n += l["remaining"]
     if n: refresh_cache(c, now)
     return round(n, 4)
