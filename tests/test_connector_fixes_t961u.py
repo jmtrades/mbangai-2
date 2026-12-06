@@ -175,7 +175,8 @@ def test_whop_create_product_args_are_stored_and_sent_unchanged(net):
         assert a["status"] == "awaiting"
         d = hub.decide(a["id"], "approved", OWNER)
     sent = [c for c in net.calls if c["method"] == "POST"][0]
-    assert sent["json"]["title"] == title and sent["json"]["description"] == "ZZ-MBANG-TEST product" and sent["json"]["company_id"] == BIZ1
+    assert sent["json"]["title"] == title and sent["json"]["description"] == "ZZ-MBANG-TEST product" and sent["json"]["account_id"] == BIZ1   # t967u: product create uses the pinned API (account_id) and is hidden by default
+    assert sent["json"]["visibility"] == "hidden"
     assert d["status"] == "done"
 
 
