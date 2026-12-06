@@ -47,11 +47,13 @@ def explicit_web_ask(text) -> bool:
     t = (text or "").strip()
     if not t or len(t) > 2000 or "[Attached " in t: return False
     if _BUILD.search(t): return False
-    if _REVIEW.search(t) and not _SITE_ACT.search(t): return False   # t976u: "check out / look at my funnel <link> and tell me what to fix" is a link review
+    if (_REVIEW.search(t) or _OWN_ASSET.search(t)) and not _SITE_ACT.search(t): return False   # t976u: "check out / look at my funnel <link> and tell me what to fix" is a link review
     return bool(_EXPLICIT.search(t))
 # t976u: "check out my funnel <link> and tell me what to fix", "look at my VSL <link> and give feedback" started a paid browser task
 # (up to 560 credits, a live browser pane) instead of the free link review. Feedback asks go to the reviewer, which reads the link itself.
 _REVIEW = re.compile(r"\b(?:review|feedback|critique|tear\s*(?:it\s+)?down|teardown|audit|score|rate|grade|roast|thoughts?|what\s+(?:do\s+you\s+think|to\s+(?:fix|change|improve))|"
                      r"how\s+(?:can\s+i|to|do\s+i|could\s+i)\s+improve|improve(?:ments?)?|what'?s\s+wrong|fix(?:es)?)\b", re.I)
+# t978u: a bare "look at my funnel <link>" / "check out my landing page <link>" names the member's own asset: the free link review, not a paid browser task
+_OWN_ASSET = re.compile(r"\b(?:look\s+at|have\s+a\s+look\s+at|take\s+a\s+look\s+at|check(?:\s+out)?)\s+(?:my|our)\s+(?:\w+\s+){0,2}(?:funnel|vsl|landing\s+page|sales\s+page|opt-?in(?:\s+page)?|ads?|webinar|offer\s+page|page|sales\s+letter)\b", re.I)
 _SITE_ACT = re.compile(r"\b(?:fill\s+(?:in|out)|submit|sign\s*(?:me\s+)?up|log\s*in|sign\s+in|buy|order|purchase|pay|book\s+(?:me|a|an|the)|reserve|click|"
                        r"download|post|publish|send|message|contact|subscribe|register|apply|cancel|find|research|search|look\s+up|weather|price|prices)\b", re.I)

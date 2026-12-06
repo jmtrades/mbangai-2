@@ -141,3 +141,16 @@ def test_document_asks_build_files(t):
 def test_plain_asks_stay_where_they_were(t):
     from operator_ai import system_builder as SB
     assert SB.kind_of(t) is None
+
+
+@pytest.mark.parametrize("t", ["look at my funnel https://mbangai.com", "check out my landing page https://mysite.com/x", "have a look at my VSL https://youtu.be/abc"])
+def test_bare_look_at_my_asset_link_is_the_free_review(t):
+    """t978u: live 'look at my funnel <link>' (no 'tell me what to fix') still started a 560-credit browser task."""
+    from operator_ai import off_topic as O
+    assert not O.explicit_web_ask(t)
+
+
+@pytest.mark.parametrize("t", ["go to mbangai.com and fill in the form", "look at my funnel https://x.com and submit the form", "open https://news.bbc.co.uk"])
+def test_real_site_actions_are_still_browser_tasks(t):
+    from operator_ai import off_topic as O
+    assert O.explicit_web_ask(t)
