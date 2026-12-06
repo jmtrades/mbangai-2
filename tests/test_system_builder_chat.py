@@ -16,7 +16,7 @@ def test_member_builds_files_from_chat_and_only_they_can_download_them(env):
     b, _ = signup(env, env["codes"][1], "Beta Physio DEMO", "beta-sb")
     urls = []
     for ask, fmts in (("Make me an Excel spreadsheet to track my leads", {"XLSX", "CSV"}), ("Make me a Word doc welcome pack for new clients", {"DOCX", "PDF", "Preview"}),
-                      ("Make me a 6-slide deck for my offer", {"PPTX"})):
+                      ("Make me a 6-slide deck for my offer", {"PPTX", "PDF", "Preview"})):
         _, m = turn(a, ask)
         cards = [e for e in m["meta"]["events"] if e.get("t") == "card" and e.get("kind") == "files"]
         assert cards and {f["fmt"] for f in cards[0]["files"]} == fmts, (ask, m["meta"]["events"][-3:])

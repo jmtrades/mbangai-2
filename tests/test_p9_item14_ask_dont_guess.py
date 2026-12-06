@@ -77,3 +77,11 @@ def test_no_generic_filler_in_member_builder_defaults():
         assert '"people like you"' not in src and 'or "this"' not in src, mod.__name__
     from operator_ai.funnel_engine import generate
     assert "people like you" not in inspect.getsource(generate)
+
+
+def test_t976u_the_question_ends_the_turn_so_nothing_claims_a_build(member, monkeypatch):
+    """t976u live: after the question the reply writer said "Here's your 2 ad images built" with nothing built. The question is final."""
+    workers.put_profile(OWNER["username"], {"offer": "6-week back pain programme"}, "test", demo=True)
+    monkeypatch.setattr(agent, "_tail", lambda *a, **k: ({"deliverables": []}, None))
+    out = agent.t_build(T("make me 2 ad images", 804), "s1", {"skill": "ads", "request": "make me 2 ad images"}, OWNER)
+    assert out["final"] is True and out["deliverables"] == []

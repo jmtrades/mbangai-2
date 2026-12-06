@@ -1336,7 +1336,9 @@ def t_build(turn, sid, c, user):
         if turn.tid: _ASK[turn.tid] = {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()}
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
-        return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": []}
+        # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
+        # "Here's the webinar plan and script" with nothing built, nothing saved and credits charged for the writing.
+        return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": [], "final": True}
     lock = c.get("locked") or {}
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req

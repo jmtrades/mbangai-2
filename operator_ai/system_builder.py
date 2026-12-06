@@ -14,7 +14,7 @@ the asks the computer would have taken (agentpc.chat OFFICE / CODEJOB / WEBAPP p
 What it never does: publish, send, post or spend. A "working web app with a database" goes to the web app builder (/api/mbang/webapps/studio):
 the chat answer points there; building, preview and download work; publishing is Beta."""
 from __future__ import annotations
-import html, io, json, re, secrets, time
+import html, io, json, re, secrets, time, traceback
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse, Response
@@ -34,7 +34,11 @@ WORD = re.compile(r"\b(?:word (?:doc|document|file)|\.?docx|document|doc)\b", re
 # live-fixes-2: every file noun a member uses for "give me a file" (the computer's OFFICE pattern has no PDF / CSV / "doc")
 FILE_NOUN = (r"(?:word (?:doc|document|file)|\.?docx|google doc|\bdoc\b|power ?point|\.?pptx|slide ?deck|(?:\d+|five|six|seven|eight|ten)[- ]slides?|"
              r"excel(?: (?:spreadsheet|sheet|file|workbook))?|\.?xlsx|spreadsheet|workbook|google sheet|\.?csv(?: file)?|\.?pdf)")
-FILE_ASK = re.compile(r"\b(?:make|create|build|generate|give|draft|write|put together|prepare|produce|turn|send|need|want)\b(?:\s+(?:me|us))?\b.{0,40}?\b" + FILE_NOUN + r"(?![\w-])", re.I | re.S)
+FILE_ASK = re.compile(r"\b(?:make|create|build|generate|give|draft|write|put together|prepare|produce|turn|send|need|want)\b(?:\s+(?:me|us))?\b.{0,40}?\b" + FILE_NOUN + r"(?![\w-])"
+                      # t976u: "make me a proposal document for a corporate wellness client as a PDF" got copy in chat and no file
+                      r"|\b(?:make|create|build|generate|draft|write|put together|prepare|produce)\b(?:\s+(?:me|us))?\s+(?:an?\s+|the\s+|my\s+)?(?:\w+\s+){0,2}"
+                      r"(?:proposal|offer|onboarding|welcome|client|project|strategy|business|marketing|training|brand|sales)\s+(?:document|doc|pack)\b"
+                      r"|\b(?:make|create|build|generate|draft|write|put together|prepare|produce)\b[^.?!\n]{0,120}?\bas\s+an?\s+(?:pdf|word\s+doc(?:ument)?|docx)\s*[.!]?\s*$", re.I | re.S)
 REFERS_BACK = re.compile(r"\b(?:this|that|it|these|those|the above|the last one|what you (?:made|wrote))\b\s*(?:as|into|in)?\s*(?:an?\s+)?" + FILE_NOUN + r"|"
                          r"\b(?:turn|convert|export|save|download)\b\s+(?:this|that|it|these|those)\b", re.I)
 # exports of the member's own data and webinar decks have their own flows (office exports, webinar_system)
@@ -417,6 +421,30 @@ def pptx_bytes(spec):
                 p = tf.paragraphs[0] if j == 0 else tf.add_paragraph(); p.text = b; p.font.size = Pt(20 if i else 18)
     buf = io.BytesIO(); prs.save(buf); return buf.getvalue()
 
+def deck_blocks(spec):
+    """t976u: a slide deck's outline as document blocks (one heading per slide, its bullets, its notes) so the deck has a PDF too."""
+    B = [("h1", spec["title"])]
+    for i, s in enumerate(spec.get("slides") or []):
+        B.append(("h2", f"Slide {i + 1}: {s.get('title') or ''}".strip()))
+        B += [("li", b) for b in (s.get("bullets") or [])[:6] if b]
+        if s.get("notes"): B.append(("note", str(s["notes"])))
+    return B
+
+def deck_preview_html(spec):
+    """t976u: a slide deck came back as a PPTX download only, with nothing to look at in the chat. This is a viewable 16:9 slide preview."""
+    out = []
+    for i, s in enumerate(spec.get("slides") or []):
+        lis = "".join(f"<li>{html.escape(str(b))}</li>" for b in (s.get("bullets") or [])[:6] if b)
+        out.append(f"<section class='{'s t' if i == 0 else 's'}'><span class=k>{i + 1}</span><h2>{html.escape(str(s.get('title') or ''))}</h2>"
+                   + (f"<ul>{lis}</ul>" if lis else "") + "</section>")
+    return ("<!doctype html><html><head><meta charset=utf-8><meta name=robots content=noindex><meta name=viewport content='width=device-width'>"
+            f"<title>{html.escape(spec['title'])}</title><style>body{{font:16px/1.5 system-ui;background:#eef0f3;margin:0;padding:24px;color:#111}}"
+            "h1{font-size:22px;max-width:960px;margin:0 auto 18px}.s{position:relative;max-width:960px;aspect-ratio:16/9;margin:0 auto 22px;background:#fff;"
+            "border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:6% 7%;box-sizing:border-box;overflow:hidden}.s h2{font-size:clamp(18px,3vw,34px);margin:0 0 .6em}"
+            ".s ul{font-size:clamp(13px,1.9vw,22px);padding-left:1.2em}.s li{margin:.35em 0}.t{background:#111;color:#fff;display:flex;flex-direction:column;justify-content:center}"
+            ".t h2{font-size:clamp(22px,4vw,46px)}.k{position:absolute;right:16px;bottom:10px;font-size:12px;color:#888}.n{max-width:960px;margin:0 auto;color:#555;font-style:italic}</style></head>"
+            f"<body><h1>{html.escape(spec['title'])}</h1>{''.join(out)}<p class=n>Private preview: only you can open this link.</p></body></html>").encode("utf-8")
+
 def preview_html(spec, blocks):
     tag = {"h1": "h1", "h2": "h2", "p": "p", "note": "p", "li": "li", "check": "li"}
     body = "".join(f"<{tag[k]}{' class=n' if k == 'note' else ''}>{'&#9744; ' if k == 'check' else ''}{html.escape(t)}</{tag[k]}>" for k, t in blocks)
@@ -504,9 +532,17 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
     spec = _guard(doc_spec(text, ground, kind)); fn = _slug(spec["title"])
     if kind == "pptx":
         files = {f"{fn}.pptx": pptx_bytes(spec)}
+        try:   # t976u: the deck also gets a viewable slide preview and a PDF, like every other document (was PPTX only)
+            from . import build_kit
+            files[f"{fn}.pdf"] = build_kit.pdf_bytes(deck_blocks(spec), spec["title"])
+        except Exception: traceback.print_exc()
+        files[f"{fn}.html"] = deck_preview_html(spec)
         m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})
         lead = "Here's your slide deck" if spec["ai"] else "Here's a slide deck outline built from the programme's method (AI writing is off on this server, so edit it in your own words)"
-        return {"status": "done", "title": spec["title"], "files": [{"fmt": "PPTX", "url": url(m["id"], f"{fn}.pptx"), "name": f"{fn}.pptx"}],
+        dfiles = [{"fmt": "PPTX", "url": url(m["id"], f"{fn}.pptx"), "name": f"{fn}.pptx"}]
+        if f"{fn}.pdf" in files: dfiles.append({"fmt": "PDF", "url": url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"})
+        dfiles.append({"fmt": "Preview", "url": url(m["id"], f"{fn}.html", view=True), "name": "preview"})
+        return {"status": "done", "title": spec["title"], "files": dfiles,
                 "text": f"{lead}: **{spec['title']}**, {len(spec['slides'])} slides." + _cite_line(ground), "build": m["id"]}
     from . import build_kit
     B = blocks_for(spec, ground)

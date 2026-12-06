@@ -11,6 +11,11 @@ import traceback
 WEBSITE = re.compile(r"\b(?:web\s?site|web\s+page|home\s?page|site\s+for\s+my\s+(?:business|clinic|studio|gym|practice|agency|company|brand)|"
                      r"(?:business|clinic|studio|gym|practice|agency|company|personal|portfolio)\s+site)\b", re.I)
 BOOKING = re.compile(r"\b(?:booking|appointment|scheduling|book[- ]a[- ](?:call|session|consult\w*)|consult\w*|discovery[- ]call|calendar)\s+(?:page|site|form|link\s+page)\b", re.I)
+# t976u: "set up a booking calendar so leads can book a call" opened the Google Calendar OAuth paste card (client id, secret, refresh
+# token) instead of building anything. A booking calendar / booking system / scheduler for leads is the booking page build.
+BOOKING2 = re.compile(r"\b(?:booking|appointment|scheduling)\s+(?:calendar|system|tool|link|widget)\b|\bscheduler\b"
+                      r"|\bso\s+(?:that\s+)?(?:leads|people|clients|customers|prospects|patients|students|members|they)\s+can\s+book\b", re.I)
+CAL_CONNECT = re.compile(r"\b(?:connect|link|sync|hook\s+up|integrate|google|outlook|calendly|cal\.com|acuity|icloud|gmail|zoom)\b", re.I)
 VERB = re.compile(r"\b(?:make|build|create|design|set ?up|put together|give|need|want|get|spin up|launch|do)\b", re.I)
 NOT_SITE = re.compile(r"\b(?:vsl|video sales letter|webinar|masterclass|funnel|sales page|opt-?in|squeeze|lead magnet|review|critique|score|audit|feedback|"
                       r"improve|fix|rewrite|edit|change|publish|word doc|docx|pdf|spreadsheet|excel|slides?|deck|copy for|analy[sz]e|"
@@ -23,7 +28,7 @@ def kind(text):
     """'booking' | 'website' | None for a chat message."""
     t = str(text or "")
     if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
-    if BOOKING.search(t): return "booking"
+    if BOOKING.search(t) or (BOOKING2.search(t) and not CAL_CONNECT.search(t)): return "booking"
     if WEBSITE.search(t): return "website"
     return None
 
