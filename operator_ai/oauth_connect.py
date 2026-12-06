@@ -1110,7 +1110,7 @@ def fresh(conn, values):
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "tiktok_content": j = _post(_url(p, "token"), data={"client_key": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "figma": j = _post("https://api.figma.com/v1/oauth/refresh", data={"refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid})
+            elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid, "client_secret": sec})   # t963u: Whop answers invalid_client "client_secret is required" without it
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
@@ -1168,7 +1168,7 @@ def revoke(conn):
         elif p == "salesforce": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "discord": requests.request("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
         elif p == "square": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
-        elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid}, timeout=15)
+        elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid, "client_secret": sec}, timeout=15)   # t963u: secret required here too
         elif p == "quickbooks": requests.request("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
         elif p == "xero": requests.request("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "canva": requests.request("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)

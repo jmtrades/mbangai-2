@@ -832,6 +832,8 @@ def test_whop_pkce_json_exchange_keeps_company_refresh_rotates_and_sandbox(app, 
         v = connections.get("whop"); assert v["company_id"] == "biz_keepme123" and v["token"] == "wh_a1"
         oc._meta("whop", expires_at=time.time() + 60)
         assert hub._live_conn("whop")["token"] == "wh_a2" and oc.oauth_meta("whop")["refresh_token"] == "wh_r2"
+        rf = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]["json"]   # t963u: Whop refuses a refresh without the client secret
+        assert rf["grant_type"] == "refresh_token" and rf["refresh_token"] == "wh_r1" and rf["client_id"] == "app_whopid" and rf.get("client_secret")
     st = c.get("/api/mbang/exec/areas/whop").json(); assert not any(x in json.dumps(st) for x in ("wh_a", "wh_r", "whsec"))
     monkeypatch.setenv("OPERATOR_WHOP_MODE", "sandbox")
     u, q = _go(c, "whop", "whop"); assert u.netloc == "sandbox-api.whop.com" and oc._url("whop", "token") == "https://sandbox-api.whop.com/oauth/token"
