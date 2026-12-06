@@ -2626,7 +2626,11 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Render not started: it needs its own price first", status="blocked")
         return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
                 "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
-                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it."}
+                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it.",
+                # t976u live: the writer turned this into "the creative tool hit a credit wall" for a member with 35k credits
+                "note": (f"Relay this plainly: the {kind} render needs its own yes because it costs up to {need:g} credits, more than this message's price; "
+                         f"nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits, hit a credit wall or limit, "
+                         "or that anything was rendered.")}
     pro = False
     if member:   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json): a professional render, capped per workspace per day
         try:
