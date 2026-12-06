@@ -33,6 +33,12 @@ def ws(monkeypatch):
         db.init(); credits.set_plan("growth"); credits._wallet()
     monkeypatch.setattr(browse, "enabled", lambda: True)
     monkeypatch.setattr(browse, "check", lambda url: url)   # the fake links are "public"; no DNS in tests
+    # t966u: when the browser can't open a page, agent.t_browse tries a plain read (link_reader.read_page) before giving up. dadfit.example
+    # does not exist; in production that read fails at once. The offline resolver stand-in in conftest lets the name through, so the plain
+    # read's browser fallback would start a real "Web research" task. Keep this test hermetic: the plain read finds nothing.
+    from operator_ai import link_reader as _lr
+    def _nothing(url, *a, **k): raise _lr.LinkError("That address doesn't resolve.", "not_found")
+    monkeypatch.setattr(_lr, "read_page", _nothing)
     return t
 
 
