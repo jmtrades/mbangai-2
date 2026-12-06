@@ -280,3 +280,13 @@ def test_frontend_card_has_publish_and_edit_controls():
     src = (Path(__file__).resolve().parents[1] / "web/src/components/SiteCard.tsx").read_text()
     assert 'data-testid="site-publish"' in src and 'data-testid="publish-confirm"' in src and "Yes, publish" in src
     assert 'data-testid="site-edit"' in src and "/edit`" in src and "siteKindLabel(site)" in src
+
+
+@pytest.mark.parametrize("text", ["build me a landing page for my coaching offer", "create an opt-in page", "build a sales page"])
+def test_landing_pages_never_promise_a_video_they_do_not_have(text):
+    o = client("owner")
+    _, site = _build(o, text)
+    for p in site["pages"][:2]:
+        html = o.get(p["url"]).text
+        body = re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(style|script)[^>]*>.*?</\1>", " ", html))
+        assert not re.search(r"(?i)\b(?:video|replay|webinar|watch)\b", body), (p["key"], re.search(r"(?i).{60}\b(?:video|replay|webinar|watch)\b.{40}", body).group(0))

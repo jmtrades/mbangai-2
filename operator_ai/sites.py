@@ -446,7 +446,7 @@ def render(kind, page, c, act):
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
         side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
-                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you the video and the next step.")
+                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c.get("optin_head") or c["headline"], c.get("highlight"))}</h1>'
                 f'<p class="sub">{e(c.get("optin_sub") or c["sub"])}</p><div class="trust"><span>Free</span><span>Instant access</span><span>No spam</span></div></div>{side}</div></header>'
@@ -974,6 +974,26 @@ OPTIN_ASK = re.compile(r"\bopt-?in\b|lead magnet|squeeze|\bfunnel\b", re.I)
 NO_OPTIN = re.compile(r"\blanding page\b|\bbooking page\b|\bsales page\b|\bvsl page\b|\bone page\b|\bsingle page\b|\bwebinar\b|\bno opt-?in\b", re.I)
 BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
 
+_VIDEO_WORDS = re.compile(r"\b(?:video|watch|replay|training|webinar|vsl)\b", re.I)
+def landing_tidy(c):
+    """t975u: a landing page has no video. The fallback copy (and sometimes the AI's) still said 'Watch the short video', 'Is there a
+    replay?' and 'the free video opens straight away'. Those lines are rewritten to what really happens: a short call / the next page."""
+    if c.get("video"): return c
+    eb = str(c.get("eyebrow") or "")
+    if _VIDEO_WORDS.search(eb): c["eyebrow"] = re.sub(r"(?i)^.*?\bfor\b\s+", "For ", eb, count=1) if re.search(r"(?i)\bfor\b", eb) else "Free to book"
+    c["how"] = ["Have a short call to talk it through" if _VIDEO_WORDS.search(str(x)) else x for x in (c.get("how") or [])]
+    swap = iter([{"q": "What happens on the call?", "a": "We talk through where you are now and what you want, and say honestly whether it's a fit."},
+                 {"q": "Is there any obligation?", "a": "No. If it isn't a fit, we'll say so."}])
+    faq = []
+    for x in c.get("faq") or []:
+        if isinstance(x, dict) and _VIDEO_WORDS.search(f"{x.get('q')} {x.get('a')}"):
+            x = next(swap, None)
+        if x: faq.append(x)
+    c["faq"] = faq
+    if _VIDEO_WORDS.search(str(c.get("optin_sub") or "")): c["optin_sub"] = "Pop your details in and the next page opens straight away."
+    if _VIDEO_WORDS.search(str(c.get("optin_head") or "")): c["optin_head"] = re.sub(r"(?i)\b(?:the\s+)?(?:free\s+)?(?:video|training|webinar|vsl)\b", "the plan", c["optin_head"])
+    return c
+
 def is_landing(m):
     """A page set whose first page is a landing page (copy only, no video). Its public address says /landing, not /watch."""
     c = m.get("copy") or {}
@@ -1004,7 +1024,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
-    if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
+    if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True; landing_tidy(c)   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
