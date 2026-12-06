@@ -120,3 +120,58 @@ def test_library_list_survives_a_content_calendar_row(tmp_path, monkeypatch):
     assert items[a]["queued"] == 12 and items[b]["queued"] == 0 and items[c]["ai"] is True
     assert mbang.deliverable(c, "qa-lib")["meta"]["meta_trimmed"] is True
     assert mbang.queued_count(True) == 1 and mbang.queued_count(None) == 0 and mbang.queued_count("x") == 0
+
+
+def _edit_turn(tmp_path, monkeypatch, text):
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path))
+    from operator_ai import agent, mbang, threads
+    threads.init(); mbang.init()
+    U = {"username": "qa-undo", "role": "owner"}
+    v1 = mbang.save("qa-undo", "copy", "Instagram caption", "caption", "# Instagram caption\n\nOriginal words here.", [], {"ai": True}, None, False)
+    v2 = mbang.save("qa-undo", "copy", "Instagram caption (v2)", "caption", "# Instagram caption\n\nShorter.", [], {"ai": True, "parent": v1, "edited_from": v1}, None, False)
+    tid = threads.create(U, "QA undo"); mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running"})
+    t = agent.Turn(tid, mid, U); t.user_text = text
+    monkeypatch.setattr(agent, "_latest_deliverable", lambda _tid: {"id": v2, "skill": "copy"})
+    monkeypatch.setattr(agent, "_ownf", lambda u: "qa-undo")
+    from operator_ai import llm
+    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
+    monkeypatch.setattr(agent, "_sync_site", lambda *a, **k: "")
+    return agent, mbang, t, U, v1, v2
+
+
+@pytest.mark.parametrize("said", ["undo", "Undo that", "go back to the previous version", "revert it"])
+def test_undo_opens_the_earlier_version_and_writes_nothing_new(tmp_path, monkeypatch, said):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, said)
+    before = len(mbang.deliverables("qa-undo"))
+    r = agent.t_edit(t, "s1", {"instruction": said}, U)
+    assert r["undo"] == v1 and r["final"] is True
+    assert len(mbang.deliverables("qa-undo")) == before
+    assert "Original words here." in t.text and f"#/deliverables?id={v1}" in t.text
+
+
+def test_undo_on_a_first_version_says_so(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "undo")
+    monkeypatch.setattr(agent, "_latest_deliverable", lambda _tid: {"id": v1, "skill": "copy"})
+    r = agent.t_edit(t, "s1", {"instruction": "undo"}, U)
+    assert r["undo"] == "none" and "nothing to undo" in t.text.lower()
+
+
+def test_redo_asks_for_a_fresh_whole_version(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "redo it")
+    seen = {}
+    def fake_edit(d, instr): seen["i"] = instr; return None, [], ""
+    monkeypatch.setattr(mbang, "_edit_doc", fake_edit)
+    monkeypatch.setattr(mbang, "revise", lambda did, instr, user, mode: seen.setdefault("r", instr) and {})
+    agent.t_edit(t, "s1", {"instruction": "redo it"}, U)
+    assert "fresh alternative version of this whole piece" in seen["i"] and "redo it" not in seen["i"]
+    assert agent.REDO_RX.match("try again") and not agent.REDO_RX.match("redo the headline in caps")
+
+
+def test_an_edit_never_adds_an_income_figure(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "make it shorter")
+    md = mbang.deliverable(v2, "qa-undo")["markdown"]
+    monkeypatch.setattr(mbang, "_edit_doc", lambda d, instr: (md.replace("Shorter.", "Gets gym owners to $3k/mo in 90 days."), [{"before": "Shorter.", "after": "Gets gym owners to $3k/mo in 90 days."}], "Shortened"))
+    before = len(mbang.deliverables("qa-undo"))
+    r = agent.t_edit(t, "s1", {"instruction": "make it shorter"}, U)
+    assert r.get("blocked") == "income_claim" and len(mbang.deliverables("qa-undo")) == before and "$3k/mo" not in t.text
+    assert agent.EDIT_INCOME.search("hit £10k a month") and not agent.EDIT_INCOME.search("the $3k coaching offer")
