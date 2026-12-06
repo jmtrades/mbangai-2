@@ -60,7 +60,8 @@ def test_whop_note_is_gone_and_whop_not_blocked(clean_states):
 
 
 def test_hidden_connector_is_coming_soon_for_members(monkeypatch, clean_states):
-    from operator_ai import oauth_connect as oc
+    from operator_ai import oauth_connect as oc, exec_hub
+    exec_hub.load_areas()   # t966u: the Calendly card is registered by its area module; the app loads the areas at start, this test must too (it failed alone, passed after other tests)
     monkeypatch.setattr(oc, "missing", lambda p: [])
     monkeypatch.setattr(oc, "google_rolling_out", lambda aid: False)
     monkeypatch.setattr(MF, "connector_hidden", lambda cid, p="": str(cid) in ("calendly", "ghl") or p == "calendly")

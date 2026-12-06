@@ -94,7 +94,8 @@ def test_global_focus_ring_is_visible():
     assert re.search(r":focus-visible\s*\{[^}]*outline:\s*2px solid var\(--ring\)", css), "index.css must keep the visible :focus-visible outline"
 
 # ---------------------------------------------------------------- 4. banned names stay out of UI code (mirrors scripts/check.mjs)
-NAMES = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang|megalodon", re.I)
+# t966u: the product name "MBang AI" is allowed in UI code (same rule as scripts/check.mjs / operator_ai/brand_rule.json); only the person is banned
+NAMES = re.compile(r"haynes|fladlien|\bdevin\b|m\s?-?bang(?!\s+AI\b)|megalodon", re.I)
 
 def test_no_banned_names_in_ui_code():
     bad = []

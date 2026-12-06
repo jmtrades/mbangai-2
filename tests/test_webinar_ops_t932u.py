@@ -1,8 +1,6 @@
 """OAB-57 P1 (t932u): webinar attendee tracking, leavers, no-show triage and rebook drafts through chat. Offline; nothing is sent."""
 import secrets, time
 
-import pytest
-from fastapi.testclient import TestClient
 
 from operator_ai import db, tenancy, webinar_ops as O, webinar_system as W
 from tests.test_api_exec import app, owner  # noqa: F401

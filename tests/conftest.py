@@ -338,6 +338,19 @@ def _offline_name_checks(monkeypatch):
     def _no_answer(host): raise RuntimeError("DNS-over-HTTPS is not called in tests (offline stand-in in tests/conftest.py)")
     monkeypatch.setattr(_ed, "_doh", _no_answer)
     _ed._CACHE.clear()
+    # t966u: the link guard (browser_service.guard_url) resolves a public name through the system resolver. On a box with no DNS (this
+    # suite is run offline in a network namespace) every public test name such as loom.com answered "That address doesn't resolve",
+    # so the Loom / Fathom / Drive link tests failed for a reason that has nothing to do with the code. A name that cannot be resolved
+    # here now "resolves" to a public documentation address (the same stand-in several tests set themselves); nothing is connected to.
+    # Reserved names (.invalid, .test, .local, localhost ...) stay unresolvable, and a test that sets its own _resolve replaces this.
+    from operator_ai import browser_service as _bsv
+    _real_resolve = _bsv._resolve
+    def _resolve_offline(host):
+        try: return _real_resolve(host)
+        except _bsv.BrowseError:
+            if host.endswith((".invalid", ".test", ".local", ".localhost", ".internal", ".example.invalid")) or host == "localhost": raise
+            return {"93.184.216.34"}
+    monkeypatch.setattr(_bsv, "_resolve", _resolve_offline)
     # Adding a client starts its research on a background thread (client_memory.start_research: a web search, then the site's page).
     # Any test that adds a client without replacing SEARCH / FETCH made that thread call the search engines for real; the hook blocked
     # it and failed whichever test was running by then. Same stand-in idea: the error the blocked call gave, with no socket opened.

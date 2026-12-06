@@ -1,8 +1,8 @@
 """Packed Haynes lesson ingest: idempotent, timestamped citations, no private-repo URLs, no author in titles."""
-import json, os, shutil
+import json
 from pathlib import Path
 import pytest
-from operator_ai import ingest_haynes, kb_sources, tools, corpus, config, layers, index
+from operator_ai import ingest_haynes, kb_sources, tools, config, layers, index
 from operator_ai.corpus import Chunk
 
 def _pack(root, course, folder, title, lesson_no, post_id, transcript=None, page=None, lesson=None):

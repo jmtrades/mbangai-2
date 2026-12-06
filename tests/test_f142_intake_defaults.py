@@ -7,9 +7,17 @@ from tests.test_parity_v3 import client
 M1 = "Run a webinar for me. My offer is 'Scale to £20k months' at £3,000, for coaches stuck at £5k a month. Date: 3 December at 7pm UK."
 
 
+def _year_of_next_3_dec():
+    """t966u: the message says '3 December at 7pm' with no year, so the intake picks the next 3 December that is still ahead. The test used
+    to hard-code 2026 and went red the day after 3 December 2026; it now asks the clock the same question."""
+    import datetime as dt
+    now = dt.datetime.now(dt.timezone.utc)
+    return now.year if now < dt.datetime(now.year, 12, 3, 19, 0, tzinfo=dt.timezone.utc) else now.year + 1
+
+
 def test_offer_name_price_audience_and_date_from_one_message():
     a = W.merge(M1, {})
-    assert a["offer"] == "Scale to £20k months" and a["price"] == "£3,000" and a["who"] == "coaches stuck at £5k a month" and a["when"].startswith("2026-12-03T19:00")
+    assert a["offer"] == "Scale to £20k months" and a["price"] == "£3,000" and a["who"] == "coaches stuck at £5k a month" and a["when"].startswith(f"{_year_of_next_3_dec()}-12-03T19:00")
     assert W.parse_free("my offer is called The Piano Plan, £497")["offer"] == "The Piano Plan"
 
 

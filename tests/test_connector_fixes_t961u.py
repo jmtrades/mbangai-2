@@ -2,7 +2,7 @@
 and the name net leaving the member's own words alone (a Whop product called "AI Mbang")."""
 import json, urllib.parse
 import pytest
-from operator_ai import tenancy, connections, oauth_connect as oc, exec_hub as hub, provider_errors as PE, agent, member_data_guard as mdg
+from operator_ai import tenancy, connections, oauth_connect as oc, exec_hub as hub, agent, member_data_guard as mdg
 from tests.exec_fakes import net, Resp, tenant, OWNER  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import ENV, BASE, creds, _go, _cb, _platform_view  # noqa: F401

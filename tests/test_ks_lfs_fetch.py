@@ -83,6 +83,8 @@ SH = shutil.which("sh")
 
 
 @pytest.mark.skipif(not SH, reason="needs a POSIX sh")
+@pytest.mark.skipif(hasattr(os, "geteuid") and os.geteuid() == 0, reason="t966u: the entrypoint only drops privileges (setpriv to the 'operator' user) when it is root; "
+                    "root in a sandbox or user namespace has no such user and cannot setgroups, so this runs as an ordinary user (see REPORT.md)")
 def test_entrypoint_seeds_an_empty_disk_once_and_then_runs_the_command(tmp_path):
     seed = tmp_path / "seed"; (seed / "ledger").mkdir(parents=True); (seed / "ledger" / "ledger.jsonl").write_text("{}\n")
     data = tmp_path / "disk"

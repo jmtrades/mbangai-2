@@ -2,7 +2,7 @@
 NOT_AUTHORIZED because MBang AI's sandbox app isn't a Platform (partner) app yet, so nothing here is proven against PayPal itself."""
 import base64, json
 import pytest
-from operator_ai import tenancy, connections, settings, exec_hub as hub, oauth_connect as oc, paypal_onboard as po
+from operator_ai import tenancy, connections, exec_hub as hub, oauth_connect as oc, paypal_onboard as po
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 
 SB = "https://api-m.sandbox.paypal.com"
@@ -43,7 +43,7 @@ def test_connect_goes_to_partner_onboarding_and_back(net, monkeypatch):
         ref = [c for c in net.calls if c["url"].endswith("/partner-referrals")][0]
         body = ref["json"]; tid = body["tracking_id"]
         st = po.complete(tid, OWNER)
-        again = pytest.raises(po.OnboardError, po.complete, tid, OWNER)   # one use
+        pytest.raises(po.OnboardError, po.complete, tid, OWNER)   # one use
         assert connections.get("paypal_pay", "merchant_id") == "MERCH0001AB" and connections.has("paypal_pay")
         assert connections.identity("paypal_pay").get("verified")
     assert url.startswith("https://www.sandbox.paypal.com/bizsignup/")

@@ -45,7 +45,9 @@ def test_member_ad_image_is_made_in_house_and_viewable(env):
     llm._OFF.on = True
     from operator_ai import buyer
     c, _ = signup(env, buyer.new_invite("test", 7, "test"), "Echo Fitness", "echo-boss")
-    _, m = turn(c, "Make me a Facebook ad image for my 12-week online coaching programme")
+    # t966u: "Make me a Facebook ad image ..." has started the ads builder (an ad pack) since 3 Dec 2026 (ads_intent, test_launch_wizard_ads_web);
+    # a plain image ask still goes to the image tool, which is what this test is about: made in-house, no Higgsfield wording, viewable.
+    _, m = turn(c, "Make me an image for my 12-week online coaching programme")
     ev = [e for e in m["meta"].get("events") or [] if e.get("t") == "card" and e.get("kind") == "creative"]
     assert ev, json.dumps(m)[:600]
     j = ev[-1]["job"]; assert j.get("source") == "inhouse" and "Higgsfield credits" not in (m.get("text") or "")

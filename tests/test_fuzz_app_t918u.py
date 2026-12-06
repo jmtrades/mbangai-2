@@ -3,12 +3,11 @@ states, tenant isolation with random ids, input validation on every API route. S
 import json, os, random, sys, time, collections, datetime as dt
 sys.path.insert(0, "/workspace/review/paywall-t909u/repo")
 SEED = int(os.environ.get("FUZZ_SEED", "918")); R = random.Random(SEED)
-import pytest
 from fastapi.testclient import TestClient
-from operator_ai import whop_billing as W, paywall, credits, tenancy, db, auth, buyer
+from operator_ai import whop_billing as W, paywall, credits, tenancy, buyer
 from tests.test_api_exec import app, owner  # noqa
 from tests.test_paywall_t909u import gate  # noqa
-from tests.test_whop_billing_20261203 import SECRET, _sign
+from tests.test_whop_billing_20261203 import _sign
 
 res = collections.OrderedDict(); fails = collections.defaultdict(list)
 def rec(layer, ok, detail=None):

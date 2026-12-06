@@ -35,6 +35,7 @@ def test_no_other_generation_path_in_source():
                 continue
             if p.suffix not in (".py", ".sh", ".js", ".ts", ".tsx") or rel in ALLOWED or "/static/" in rel or "node_modules" in rel: continue
             for i, line in enumerate(p.read_text(errors="ignore").splitlines(), 1):
+                if rel == "operator_ai/design_system.py" and '"sora"' in line: continue   # t966u: "Sora" is a typeface in the web-design font table, not the video generator
                 if FORBIDDEN.search(line): hits.append(f"{rel}:{i}: {line.strip()[:120]}")
     assert not hits, "non-Higgsfield generation path found:\n" + "\n".join(hits)
 

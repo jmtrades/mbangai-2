@@ -56,3 +56,11 @@ operator_ai/public_pages.py:Coming soon  # launch-push 3 Dec: pricing page says 
 web/src/components/MemberCall.tsx:coming-soon|Coming soon  # launch-push 3 Dec: calls are labelled Coming soon (no speech engine/telephony live)
 web/src/door/Landing.tsx:Coming soon|soon  # launch-push 3 Dec (Junior t854u/t858u): features not proven on live carry an honest Coming soon tag on the landing page
 web/src/views/VoiceAgent.tsx:[Cc]oming soon  # launch-push 3 Dec: talking/calls labelled Coming soon when the server has no speech engine
+
+# --- t966u: deliberate, honest member-facing states added after the gate was last cleaned (each tells the member the truth; none fakes a result)
+operator_ai/connectors_q.py:Coming soon  # docstring of the rule that an OAuth card with no working Connect button is shown as Coming soon (honest label, not unfinished work)
+operator_ai/credits.py:Price coming soon  # docstring: a credit pack with no owner-set dollar price is shown as 'Price coming soon' rather than a wrong price
+operator_ai/price_book.py:Price coming soon  # comment: same pack rule; never a pound price next to the dollar membership
+operator_ai/voice_outbound.py:NotImplementedError  # the Twilio Media Streams bridge is not built; the call refuses honestly ('no call was placed') until Junior approves the provider spend
+web/src/views/Billing.tsx:Price coming soon  # shown for a credit pack whose price the owner has not set yet (data-testid pack-price-pending)
+web/src/views/Credits.tsx:Price coming soon  # shown for a credit pack whose price the owner has not set yet

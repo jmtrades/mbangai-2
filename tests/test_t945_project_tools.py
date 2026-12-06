@@ -2,7 +2,7 @@
 membership cancels, Pinterest/LinkedIn campaign budgets (spend: always a tap), and PayPal's own-account permission message.
 CONTROLLED: every provider is a fake (tests/exec_fakes.FakeNet); not proven against real accounts."""
 import pytest
-from operator_ai import tenancy, connections, exec_hub as hub, oauth_connect as oc, llm
+from operator_ai import tenancy, exec_hub as hub, oauth_connect as oc, llm
 from tests.exec_fakes import net, tenant, OWNER, Resp  # noqa: F401
 from tests.test_agent_exec import T
 

@@ -72,6 +72,7 @@ def test_no_secrets_file_read_on_the_public_host(monkeypatch, tmp_path):
 def test_health_line_is_present_missing_only_and_rotation_is_documented(monkeypatch):
     from operator_ai import env_selfcheck
     monkeypatch.setenv("RENDER", "true"); monkeypatch.setenv("XAI_API_KEY", "xai-value-must-never-show-123")
+    monkeypatch.delenv("OPERATOR_SECRETS_FILE", raising=False)   # t966u: a box that sets a secrets file (this one does) must not change what "environment only" means
     s = env_selfcheck.summary()
     assert s["key_source"] == "environment only"
     blob = json.dumps(s)

@@ -3,7 +3,7 @@ tab with raw JSON. Covers webinar register, VSL/landing and booking pages, plus 
 import json, time
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import app as A, config, funnel_design as FD, sites, webinarrun as W
+from operator_ai import app as A, funnel_design as FD, sites, webinarrun as W
 
 BROWSER = {"accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"}
 

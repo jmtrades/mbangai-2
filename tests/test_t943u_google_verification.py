@@ -129,7 +129,7 @@ def test_gmail_send_carries_https_one_click_unsubscribe(monkeypatch):
 
 
 def test_unsubscribe_link_adds_to_the_workspace_do_not_email_list(monkeypatch):
-    from operator_ai import member_sender as MS, settings
+    from operator_ai import member_sender as MS
     from operator_ai.areas import email_send
     with db.use(db.DB):
         db.init(); tok = MS.unsub_token("lead@example.com")

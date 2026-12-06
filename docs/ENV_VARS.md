@@ -512,6 +512,46 @@ purpose; this list is kept by hand.
   `FORWARDED_ALLOW_IPS`, `OPERATOR_OFFSITE_BACKUP`, `OPERATOR_BACKUP_KEY_FILE`, `OPERATOR_DR_KEEP`, `OPERATOR_HEALTH_BASE`,
   `OPERATOR_HEALTH_STATE`, `OPERATOR_KS_HOST_DIR` (`docs/DEPLOYMENT_LINUX.md` section 2).
 
+## 13. Added after the audit pass (t966u, 6 Dec 2026)
+
+Variables read by code that was added after the tables above were last completed (web tasks, web-app hosting, Whop billing, the public page cache).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `CF_ACCOUNT_ID` | unset | Cloudflare account id used by the Cloudflare web-app publishing adapter (`webapp_publish.py`); only read when `OPERATOR_WEBAPP_HOSTING=cloudflare`. |
+| `CF_API_TOKEN` | unset | **secret**. Cloudflare API token for the web-app publishing adapter (Workers for Platforms, KV, custom hostnames); only read when hosting is `cloudflare`. |
+| `CF_DISPATCH_NAMESPACE` | unset | Workers-for-Platforms dispatch namespace the Cloudflare adapter uploads member web apps into. |
+| `CF_ROUTES_KV_ID` | unset | Cloudflare KV namespace id that maps a custom hostname to the member's published app. |
+| `CF_SAAS_ZONE_ID` | unset | Cloudflare zone id used to create a custom hostname (SSL for SaaS) for a member's own domain. |
+| `OPERATOR_BILLING_PROVIDER` | `whop` | Billing provider for memberships: `whop` or `stripe`; any other value falls back to `whop`. |
+| `OPERATOR_BROWSER_CONTROL_TIMEOUT_MS` | `10000` | How long (ms) a click, type or navigation in a member's supervised browser may take before it is reported as not responding. |
+| `OPERATOR_BROWSER_INTERNAL_LISTENER` | `1` | `0` stops the per-process loopback listener that lets pane and approve requests reach the web process holding a live browser session. |
+| `OPERATOR_BROWSER_MAX_LIVE` | `4` | Most supervised browsers alive at once across the box (sized for the 2 CPU / 4 GB Render instance). |
+| `OPERATOR_BROWSER_MIN_FREE_MB` | `450` | A new supervised browser is refused when less than this much memory (MB) is free. |
+| `OPERATOR_BROWSER_SHOT_TIMEOUT_MS` | `12000` | How long (ms) one browser screenshot may take; a heavy page that exceeds it is skipped instead of crashing the task. |
+| `OPERATOR_CODE_RUN` | `0` | `1` lets chat run safe calculations and small files in the sandbox on this server (only where the network-isolated runner is available). |
+| `OPERATOR_GROK_WEB` | unset (on) | `0` turns off the built-in live web lookup that is used when a model is available. |
+| `OPERATOR_KEYLESS_SEARCH` | `1` | `0` disables the keyless web search fallback (DuckDuckGo then Bing); search then reports `none`. |
+| `OPERATOR_LIBRARY_MAX` | `3` | How many licensed-library passages may feed one answer (the programme's own lessons still lead on a tie). |
+| `OPERATOR_PAYPAL_BN_CODE` | unset | PayPal partner attribution (BN) code sent with PayPal onboarding calls; empty means none is sent. |
+| `OPERATOR_PAYPAL_PARTNER_ID` | unset | PayPal partner id used when a member connects PayPal through partner onboarding; empty means onboarding is unavailable. |
+| `OPERATOR_PAYWALL` | `1` | `0` turns the membership paywall off (unpaid members are no longer blocked). Leave on in production. |
+| `OPERATOR_PUBLIC_PAGE_CACHE` | `1` | `0` turns off the in-process copy of the anonymous `/` and `/pricing` pages. Always off under pytest unless set to `1`. |
+| `OPERATOR_PUBLIC_PAGE_CACHE_TTL_S` | `60` | Seconds an in-process copy of the anonymous landing or pricing page is served before it is rebuilt. |
+| `OPERATOR_SLACK_CHANNEL_SCOPES` | unset | `1` adds the Slack channel-read and channel-write scopes to a new Slack connection. |
+| `OPERATOR_STREAM_TAIL_MAX_S` | `1500` | Longest (seconds) one worker keeps tailing a chat turn that another worker is running before it gives up. |
+| `OPERATOR_WEBAPP_CNAME_TARGET` | `connect.mbangai.com` | Hostname a member points their own domain's CNAME at to serve a published web app. |
+| `OPERATOR_WEBAPP_HOSTING` | unset | Which hosting adapter publishes member web apps (`cloudflare` or `render`); unset means publishing is off. |
+| `OPERATOR_WEBAPP_PREVIEW_DIR` | system temp directory | Folder where web-app previews are written while a member tries an app before it is hosted. |
+| `OPERATOR_WEB_TASK_MAX_STEPS` | `25` | Most planner steps one supervised web task may take before it stops and summarises. |
+| `OPERATOR_WEB_TASK_MAX_VISION` | `3` | Most screenshot-reading (vision) calls one web task may make. |
+| `OPERATOR_WEB_TASK_MINUTES` | `8` | Browser minutes a web task is quoted and held for; the task is cut off at this length. |
+| `OPERATOR_WEB_TASK_PAGE_CHARS` | `6000` | How many characters of a page the web-task planner reads at once. |
+| `OPERATOR_WEB_TASK_QUEUE_WAIT_S` | `900` | How long (seconds) a web task waits for a free browser slot before it gives up. |
+| `WHOP_CREDIT_PACKS` | unset | JSON map or list of Whop plan ids to credit packs (`credits`, `price`, `currency`, `label`); unset or invalid means no packs are sold. |
+| `WHOP_PLAN_YEARLY` | built-in plan id | Whop plan id for the yearly membership; unset uses the plan id built into `whop_billing.py`. |
+| `WHOP_WEBHOOK_SECRET` | unset | **secret**. Signing secret that verifies Whop webhook calls; without it the webhook answers 503 and nothing is applied. Never rotate or print it. |
+
 ## Sandbox test accounts (the owner / test workspace)
 
 Read by `operator_ai/test_accounts.py` through named constants (the scanner above does not see them), and by `scripts/sandbox_check.py`.

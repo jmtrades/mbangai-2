@@ -8,7 +8,6 @@ never a 5xx, and never a 400 / 409 / 422 (those mean the handler ran past the au
 CONTROLLED: no network."""
 import re
 
-import pytest
 from fastapi.testclient import TestClient
 
 from operator_ai import buyer

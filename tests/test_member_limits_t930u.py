@@ -8,7 +8,7 @@ def test_default_client_token_cap_is_50m():
 
 
 def test_stored_old_2m_token_cap_is_lifted_for_client(monkeypatch):
-    from operator_ai import settings, tenancy
+    from operator_ai import settings
     monkeypatch.setattr(settings, "get", lambda k, d=None: {"tokens": 2_000_000, "tool_call": 2000} if k == "usage_limits" else d)
     monkeypatch.setattr(usage, "_tenant", lambda: ("t1", True))
     assert usage.limits()["tokens"] == 50_000_000

@@ -352,7 +352,7 @@ def test_ads_engine_plan_makes_the_creative_and_does_not_end_partial(monkeypatch
     v = c.post(f"{EP}/{gid}/run").json()
     st = {s["kind"]: s["status"] for s in v["plan"]["steps"]}
     assert st["ads_make"] == "done" and st["ads_creatives"] == "done" and st["ads_spec"] == "done" and st["ads_card"] == "done", st
-    assert v["status"] == "waiting", v["status"]                                 # on the owner's spend card: not partial, not incomplete
+    assert v["status"] in ("waiting", "awaiting_approval"), v["status"]          # on the owner's spend card: not partial, not incomplete (t966u: the engine now says awaiting_approval for a card; both mean "waiting on the owner")
     with db.use(db.DB):
         act = db.q("SELECT status, summary, spec FROM meta_actions ORDER BY created DESC LIMIT 1", one=True)
     summ, spec = json.loads(act["summary"]), json.loads(act["spec"])

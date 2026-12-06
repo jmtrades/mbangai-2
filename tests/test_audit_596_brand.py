@@ -207,7 +207,6 @@ def test_brand_phrase_table_unit():
 def test_coach_currency_and_markers(monkeypatch):
     o = client("owner")
     q = "How should I price my offer and what should I spend on ads?"
-    plan = {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": q}]}
 
     def ask(answer, question=q, tid=None, c=o):
         p = {"action": "tools", "say": "", "calls": [{"tool": "coach", "question": question}]}
@@ -347,7 +346,7 @@ def test_capability_copy_accurate(monkeypatch):
     assert CC.is_service(made[0]) and "plain" in made[0]["instructions"].lower() and "sales-call" in made[0]["instructions"].lower(), made[0]
     sales = ("Listen. We only work with serious people who are all-in on fixing their back. A first session is £60 and lasts 45 minutes. "
              "We are open Monday to Friday, 8am to 6pm. You good with that?")
-    calls = model(monkeypatch, reply=sales)
+    model(monkeypatch, reply=sales)
     _, m = turn(o, "@Front Desk What does a first session cost and when are you open?")
     low = m["text"].lower()
     for bad in ("serious people", "all-in", "you good with that", "listen."):
@@ -477,7 +476,7 @@ def test_drafts_made_today_counts_all(monkeypatch):
         q3 = db.enqueue(None, "sales", "follow-up", "email", "old@example.test", "Audit596 follow-up old", "Hi there, a quick note about your enquiry and the next step.")
         assert q1 and q2 and q3
         db.x("UPDATE queue SET created=? WHERE id=?", (start - 7200, q3))                  # made yesterday: not today's
-        site = sites.build("landing", u, MD, "Audit596 landing page")
+        sites.build("landing", u, MD, "Audit596 landing page")
     jobs = [{"id": "hf10000000001", "kind": "image", "status": "done", "label": "Audit596 image ad", "created": now - 3},
             {"id": "hf10000000002", "kind": "video", "status": "done", "label": "Audit596 old video", "created": start - 60}]
     monkeypatch.setattr(creative_jobs, "mine", lambda limit=60: jobs)

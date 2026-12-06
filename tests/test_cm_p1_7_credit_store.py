@@ -40,7 +40,7 @@ def test_chat_page_shows_the_pill_and_a_charge_refetches():
     assert re.search(r"const metered = !!me\.tenant && !me\.tenant\.sample && me\.features\.includes\(\"usage\"\);.*\n\s*const credits = useCredits\(metered\);", ag)
     assert '{metered && <CreditsChip credits={credits.credits}' in ag
     assert ag.count("noteCreditEvent(") >= 2                                    # the SSE done event and the polling fallback
-    assert 'if (e.t === "done") { ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged(); }' in ag
+    assert re.search(r'if \(e\.t === "done"\) \{\s*ended = true; es\.close\(\); live\.current = \{\}; onTurnDone\(\); if \(!noteCreditEvent\(e\)\) creditsChanged\(\);', ag)   # t966u: same handler, now on its own lines
     store = read("lib/creditStore.ts")
     assert 'e.t !== "done" || e.credits === undefined' in store
 

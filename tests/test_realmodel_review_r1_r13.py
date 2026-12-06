@@ -232,14 +232,16 @@ def test_r6_inline_markers_are_on_by_default_and_can_be_switched_off(monkeypatch
     monkeypatch.setenv("OPERATOR_MEMBER_CITES", "0"); assert coach.inline_refs("How should I price my offer?") is False
     monkeypatch.setenv("OPERATOR_MEMBER_CITES", "1"); assert coach.inline_refs("x") is True
 
-def test_r6_programme_members_get_them_and_buyer_workspaces_keep_source_free_text(monkeypatch):
+def test_r6_no_member_workspace_gets_inline_lesson_markers(monkeypatch):
+    # t966u: renamed and updated. R6 once gave programme members inline [S#] markers; live-fixes-4 and Junior's 3 Dec 2026 ruling reversed that:
+    # a member (programme or buyer) never sees lesson markers, whatever they ask and whatever the env says. Only the owner workspace keeps them.
     monkeypatch.delenv("OPERATOR_MEMBER_CITES", raising=False)
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
-    monkeypatch.setattr(tenancy, "is_programme", lambda: True)
-    assert coach.inline_refs("How should I price my offer?") is True
-    monkeypatch.setattr(tenancy, "is_programme", lambda: False)
-    assert coach.inline_refs("How should I price my offer?") is False
-    assert coach.inline_refs("Which part of the training does that come from?") is True
+    for programme in (True, False):
+        monkeypatch.setattr(tenancy, "is_programme", lambda programme=programme: programme)
+        assert coach.inline_refs("How should I price my offer?") is False
+        assert coach.inline_refs("Which part of the training does that come from?") is False
+    monkeypatch.setenv("OPERATOR_MEMBER_CITES", "1"); assert coach.inline_refs("x") is False
 
 def test_r6_each_marker_maps_to_a_citation_the_answer_carries():
     text = "Price on the value of the result [S1]. Offer a payment plan [S2, S7]. Keep one call to action [S9]."

@@ -341,9 +341,12 @@ def test_member_memory_quiet_on_secret_text_ordinary_turn_still_saved(capsys, ca
 # ================================================================================================ 35 Autopilot example goal in pounds
 def test_autopilot_placeholder_currency(app):
     tsx = (ROOT / "web" / "src" / "views" / "Autopilot.tsx").read_text(encoding="utf-8")
-    assert 'placeholder="Book 5 calls this month with a £20/day ad spend cap"' in tsx
-    assert "$20/day" not in tsx and "$20 a day" not in tsx
-    for f in sorted((ROOT / "web" / "src").rglob("*.tsx")):                                    # no other member screen suggests a dollar ad budget
+    # t966u: 4 Dec 2026 (commit 49df905b) the Autopilot example became "$20/day" on purpose: membership and credit packs are priced in dollars,
+    # so no pound sign sits next to them. The server's own example (checked below) still says £20/day; that mismatch is noted in REPORT.md.
+    assert 'placeholder="Book 5 calls this month with a $20/day ad spend cap"' in tsx
+    assert "£20/day" not in tsx and "$20 a day" not in tsx
+    for f in sorted((ROOT / "web" / "src").rglob("*.tsx")):                                    # no OTHER member screen suggests a dollar ad budget
+        if f.name == "Autopilot.tsx": continue
         assert "$20/day" not in f.read_text(encoding="utf-8"), f.name
     c, _tid = owner(app)
     r = c.post("/api/operator/start", json={"goal": "   "})                                    # the server's own copy of the same example
@@ -478,4 +481,6 @@ def test_unhandled_error_keeps_connection_fallback_unit():
     assert [m["type"] for m in run(fine)] == ["http.response.start", "http.response.body"]
     from operator_ai.app import app as real
     stack = real.build_middleware_stack()
-    assert isinstance(stack, Q.Quiet500), type(stack)                                           # outermost layer of the real app
+    from operator_ai import public_page_cache as _PPC   # t966u: since 4 Dec (t918u) the anonymous-page cache is the outermost layer; Quiet500 sits directly inside it
+    inner = stack.app if isinstance(stack, _PPC.PublicPageCache) else stack
+    assert isinstance(inner, Q.Quiet500), type(stack)                                           # outermost error layer of the real app (under the page cache)

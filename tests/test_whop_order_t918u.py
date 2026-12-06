@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from operator_ai import paywall
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_paywall_t909u import gate  # noqa: F401
-from tests.test_whop_billing_20261203 import SECRET, _pay, _post, _sign
+from tests.test_whop_billing_20261203 import _pay, _sign
 
 
 def _at(ev, epoch):

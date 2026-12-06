@@ -60,10 +60,14 @@ def test_engine_eval_criteria_while_waiting(goal_http):
     assert ev["status"] == "waiting" and ev["provisional"] is True and ev["waiting_on"]["queue_ids"] == cards
     # the goal view itself is unchanged: no evaluation object until a real one exists (the Goals screen relies on null)
     assert c.get(EP + f"/{gid}").json()["evaluation"] is None
-    # once nothing is waiting, the route goes back to the real evaluation (here: none yet, the goal is cancelled)
+    # once nothing is waiting, the route no longer claims it is waiting on a card. t966u: since B-06c (2 Dec 2026) the owner always reads the
+    # written criteria back, so a cancelled goal with no real evaluation lists each one as not met with the goal's own status as the reason.
     assert c.post(EP + f"/{gid}/cancel").status_code == 200
     after = c.get(EP + f"/{gid}/evaluation").json()
-    assert after["status"] == "cancelled" and not (after["evaluation"] or {}).get("provisional")
+    assert after["status"] == "cancelled"
+    aev = after["evaluation"] or {}
+    assert aev.get("status") == "not_evaluated" and aev.get("waiting_on") is None and "waiting on approval" not in json.dumps(after)
+    assert {cr["id"] for cr in after["criteria"]} == want and all(cr["met"] is False and "cancelled" in cr["reason"] for cr in after["criteria"])
 
 
 # =================================================================================================== 20 schedule parser table
@@ -171,6 +175,7 @@ FUZZ_OFFLINE_503 = {
     "/api/queue/{qid}/revise": "a well-formed instruction reaches the AI rewrite, and the model is off here: 503 'AI is unavailable ... nothing was changed'",
     "/api/mbang/agent/stt": "takes raw audio bytes, not JSON; with no speech provider connected it answers 503 'Voice typing isn't connected'",
     "/api/billing/stripe/webhook": "signature-checked webhook: 503 'Stripe webhook isn't configured' until a signing secret is set",
+    "/api/webhooks/whop": "signature-checked webhook: 503 'Whop webhook isn't configured' until WHOP_WEBHOOK_SECRET is set (fails closed; the live box has it set)",
 }
 
 # Walked with every wrong-type body, but NOT with the "one wrong field, the rest plausible text" bodies, because plausible text is a

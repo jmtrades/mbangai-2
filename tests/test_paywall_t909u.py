@@ -7,12 +7,12 @@
 4  Credits alone never unlock it (an owner credit grant / top-up balance on Free is still refused); the sample/demo workspace is refused.
 5  The platform owner's workspace (owner, admins) is unaffected. The owner's read-only "view as" of an unpaid member still works.
 6  /membership: plain page with the Join buttons for an unpaid member; signed-out -> sign in; paid -> the app."""
-import json, re, time, uuid
+import json, re, time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from operator_ai import auth, db, paywall, tenancy, whop_billing as W
+from operator_ai import auth, db, paywall, tenancy
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_whop_billing_20261203 import SECRET, _pay, _post
 

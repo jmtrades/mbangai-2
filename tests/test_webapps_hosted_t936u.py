@@ -1,5 +1,4 @@
 """t936u: member web apps built, changed and published by chat, hosted at /a/<slug>/ on our own server (no outside account)."""
-import json, re
 import pytest
 
 
@@ -57,7 +56,7 @@ def test_build_edit_publish_by_chat_and_the_hosted_app_works(env):
 def test_edit_keeps_existing_rows_and_new_required_field_does_not_break_old_rows(env):
     turn, U = env
     turn("Build me a web app to track leads")
-    from operator_ai import webapp_hosted as H, webapp_preview as PV
+    from operator_ai import webapp_preview as PV
     h = _app(U)
     s, j = PV.handle(h, "POST", "auth/signup", None, {"email": "a@example.test", "password": "correct horse battery"})
     hd = "Bearer " + j["token"]

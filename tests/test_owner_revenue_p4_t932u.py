@@ -2,7 +2,6 @@
 Stripe, shows actions per member, and is owner/admin only (admin allowlist OPERATOR_ADMIN_EMAILS empty by default)."""
 import json, time, uuid
 
-import pytest
 from fastapi.testclient import TestClient
 
 from operator_ai import db, owner_analytics as oa, owner_revenue_whop as W, whop_billing as WB

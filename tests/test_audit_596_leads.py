@@ -289,7 +289,7 @@ def test_lead_name_never_business_or_sender(monkeypatch):
     with db.use(db.DB):
         assert MF.lead_as_business("Follow-up (day 3) to Jane Smith", None) == "Follow-up (day 3) to Jane Smith"
         assert MF.lead_as_business("Leads to ring:\n- Tom Reed\n- Jane Smith", None) == "Leads to ring:\n- Tom Reed\n- Jane Smith"
-        lid = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,?,?,0)",
+        db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,?,?,0)",
                    ("Sam Lee", "sam@example.com", "referral", "Sam runs Sam Lee Consulting and wants help with his knee.", "{}", "new", time.time()))
         assert MF.lead_as_business("Notes for Sam Lee Consulting", None) == "Notes for Sam Lee Consulting"
 
@@ -315,7 +315,7 @@ def test_patient_followups_pass_guardrails(monkeypatch):
     r = o.post(f"/api/leads/{jane['id']}/propose-time", json={"slots": [when]}); assert r.status_code == 200, r.text
     j = r.json()
     assert [f["day"] for f in j["followups"]] == [3, 7, 14], j
-    rows = {x["id"]: x for x in o.get("/api/queue").json()}
+    assert o.get("/api/queue").status_code == 200
     with db.use(db.DB):
         fus = [db.q("SELECT * FROM queue WHERE id=?", (f["queue_id"],), one=True) for f in j["followups"]]
     for f in fus:
