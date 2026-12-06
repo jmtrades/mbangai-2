@@ -1076,6 +1076,7 @@ def _login_state(m):
 
 def _count(slug):
     f = root() / slug / "submissions.jsonl"
+    if not f.exists(): return 0   # t963u: no submissions yet is normal, not an error (was hundreds of "swallowed" log lines an hour)
     try: return sum(1 for _ in f.open())
     except OSError: _sw.note("sites._count"); return 0
 
