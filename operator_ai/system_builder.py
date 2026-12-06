@@ -26,7 +26,7 @@ BID_RX = re.compile(r"^[a-f0-9]{16}$")
 NAME_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
 MIME = {"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation", "pdf": "application/pdf", "csv": "text/csv",
-        "json": "application/json", "md": "text/markdown", "txt": "text/plain", "py": "text/x-python", "tsv": "text/tab-separated-values", "html": "text/html", "svg": "image/svg+xml"}
+        "json": "application/json", "md": "text/markdown", "txt": "text/plain", "py": "text/x-python", "tsv": "text/tab-separated-values", "html": "text/html", "svg": "image/svg+xml", "ics": "text/calendar"}
 CODE_RX = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)
 DECK = re.compile(r"\b(?:power ?point|\.?pptx|slide ?deck|slides?\b|deck\b|presentation)", re.I)
 SHEET = re.compile(r"\b(?:excel|\.?xlsx|spreadsheet|workbook|google sheet|\.?csv)\b", re.I)
@@ -529,6 +529,9 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
         lead = "Here's your spreadsheet" if spec["ai"] else "Here's your spreadsheet, set up from your request (AI writing is off on this server, so the columns come from what you asked and the method's numbers)"
         txt = f"{lead}: **{spec['title']}**. Columns: {cols}. It has a header row, filters, a status dropdown and totals where they make sense."
         return {"status": "done", "title": spec["title"], "files": cards, "text": txt + _cite_line(ground), "build": m["id"]}
+    if kind == "docx":   # t978u: an invoice / receipt is its own document (today's date, the amount, fill-ins), never a method write-up
+        from . import invoice_doc
+        if invoice_doc.wants(text): return invoice_doc.build(user, text)
     spec = _guard(doc_spec(text, ground, kind)); fn = _slug(spec["title"])
     if kind == "pptx":
         files = {f"{fn}.pptx": pptx_bytes(spec)}

@@ -1218,7 +1218,7 @@ def _dl(did, owner_filter):
     d = mbang.deliverable(did, owner_filter); m = d.get("meta") or {}
     return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
             "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")),
-            "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": len(m.get("queued") or []),
+            "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": mbang.queued_count(m.get("queued")),
             "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
             "version": m.get("version"), "ai": bool(m.get("ai")),
             "chars": len(d.get("markdown") or ""), "preview": (d.get("markdown") or "")[:1400]}
@@ -1471,7 +1471,7 @@ def build_inline(dls, extra=None, ai=True, ask=""):
             if hs:
                 more = "" if len(hs) >= n else f" (the pack had {len(hs)} distinct ones; say 'more hooks' for extra)"
                 return (f"Here are your {len(hs)} hooks{more}:\n\n" + "\n".join(f"{i}. {h}" for i, h in enumerate(hs, 1)) +
-                        f"\n\nThe full ad pack with angles, ad copy and a test plan is saved. [Open the saved {_t0}](#/deliverables?id={d.get('id') or dls[0]['id']})")
+                        f"\n\nThe full ad pack with angles, ad copy and a test plan is saved. [Open the full ad pack](#/deliverables?id={d.get('id') or dls[0]['id']})")
         return f"Here it is: **{_t0}**\n\n" + _core.inline(md, d.get("id") or dls[0]["id"], _t0, limit=2400)
     except Exception:
         traceback.print_exc(); return None
@@ -1688,7 +1688,9 @@ def _ad_copy(item, prof):
     from . import copy_gate   # F-145 (c): a line with a dropped word ("the exact system to without burning out") never goes on a rendered ad
     if copy_gate.broken_line(hook): hook = ""
     if copy_gate.broken_line(head): head = hook or base["headline"]
-    c = {"eyebrow": str(item.get("angle") or f"For {niche}")[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
+    # t978u: the eyebrow / footer line showed the strategist's internal angle name ("No Time to Build", "Revenue Ceiling") on the
+    # rendered ad. Members' customers never see an angle label: the line is who the ad is for.
+    c = {"eyebrow": f"For {niche}"[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
     return I.norm_copy(c, base)
@@ -2318,6 +2320,31 @@ def _edit_has_target(c, tid, user):
     except Exception: pass
     return False
 
+EDIT_INCOME = re.compile(r"[$£€]\s?\d[\d,.]*\s*k?\s*(?:/\s?(?:mo|month|yr|year|wk|week)\b|(?:per|a|an)\s+(?:month|year|week)\b|mrr\b)|\b(?:to|hit|hitting|reach|reaching|making|earn|earning|add|adding)\s+[$£€]\s?\d[\d,.]*\s*k?\b|\b(?:six|seven)[\s-]figures?\b", re.I)
+UNDO_RX = re.compile(r"^\s*(?:please\s+)?(?:undo(?:\s+(?:that|it|this|the\s+last\s+(?:edit|change)))?|revert(?:\s+(?:that|it|this))?|go\s+back(?:\s+to\s+the\s+(?:previous|last|old|original)\s+(?:one|version))?|put\s+it\s+back|change\s+it\s+back)\s*(?:please)?[.!]*\s*$", re.I)
+REDO_RX = re.compile(r"^\s*(?:please\s+)?(?:redo|regenerate|rewrite|try\s+again|do\s+it\s+again|give\s+me\s+another(?:\s+(?:one|version))?)(?:\s+(?:it|that|this))?\s*(?:please)?[.!]*\s*$", re.I)
+
+
+def _undo_edit(turn, sid, d, user):
+    """t978u: 'undo' goes back to the version this one was made from. Nothing new is written; the earlier version is opened as it was."""
+    m = d.get("meta") or {}; pid = m.get("parent") or m.get("edited_from")
+    if not pid:
+        turn.step(sid, label="Nothing to undo", status="done")
+        turn.say("There's nothing to undo here: this is the first version of the piece, and I haven't changed it.")
+        return {"tool": "edit", "undo": "none", "final": True}
+    try: p = mbang.deliverable(int(pid), _ownf(user))
+    except Exception:
+        turn.step(sid, label="Earlier version not found", status="blocked")
+        turn.say("I couldn't find the earlier version of this piece, so nothing changed.")
+        return {"tool": "edit", "undo": "missing", "final": True}
+    x = _dl(p["id"], _ownf(user)); turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
+    turn.step(sid, label=f"Back to: {x['title']}", status="done")
+    body = re.sub(r"(?m)^_[^\n]*built by [^\n]*_\s*$", "", (p.get("markdown") or "")).replace("_" + mbang.UNCITED + "_", "").strip()
+    turn.say("Here's the earlier version again, as it was before that change:\n\n" + body[:1800] + ("…" if len(body) > 1800 else "")
+             + f"\n\nThe newer version is still saved too. [Open the earlier version](#/deliverables?id={p['id']})")
+    return {"tool": "edit", "undo": p["id"], "title": x["title"], "final": True}
+
+
 def t_edit(turn, sid, c, user):
     """Customise an existing piece by instruction: the latest one in this chat, else the member's latest of the named kind (any chat).
     A targeted edit when it can be placed, otherwise a full new version with the instruction. Every result is a new version; the original stays."""
@@ -2345,6 +2372,12 @@ def t_edit(turn, sid, c, user):
         return {**_tfe.nothing_to_edit(turn, user), "tool": "edit", "needs": "deliverable"}
     d = mbang.deliverable(d0["id"], _ownf(user))
     instr = scrub(str(c.get("instruction") or turn.user_text))[:800]; focus = ""
+    _said = str(turn.user_text or c.get("instruction") or "")
+    if UNDO_RX.match(_said):   # t978u live: "undo" was applied as an edit instruction and saved a junk v3 while saying "Undoing the last edit"
+        return _undo_edit(turn, sid, d, user)
+    if REDO_RX.match(_said):   # t978u live: "redo it" rewrote the piece into its own tip list; it means a fresh take on the same piece
+        instr = ("Write a fresh alternative version of this whole piece: same purpose, audience, format and roughly the same length, with different wording "
+                 "and a different opening. Keep every [bracketed] placeholder. No results, income figures, testimonials or guarantees.")
     if isinstance(c.get("part"), int):   # item 4: "make the second one shorter" inside ONE piece that holds several (3 emails, 5 hooks)
         _nth = "last" if c["part"] < 0 else ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"][min(c["part"], 9)]
         instr += f"\n\nApply this ONLY to the {_nth} item in the piece (the {_nth} email / post / hook / option, counting from the top). Leave every other item exactly as it is."
@@ -2400,6 +2433,18 @@ def t_edit(turn, sid, c, user):
         try: sn = _sync_site(turn, user, d, instr)
         except Exception: traceback.print_exc(); sn = ""
         return {"tool": "edit", "mode": "rewrite", "title": x["title"], **({"site": sn} if sn else {})}
+    try:   # t978u live: "make it shorter" turned "gets you there in 90 days" into "gets gym owners to $3k/mo in 90 days". An edit never adds an income figure
+        _md0 = d.get("markdown") or ""; _keep = []
+        for ch in changes:
+            _added = [m.group(0) for m in EDIT_INCOME.finditer(ch.get("after") or "") if m.group(0) not in _md0]
+            if _added and ch.get("after") and ch["after"] in new: new = new.replace(ch["after"], ch.get("before") or "", 1)
+            elif not _added: _keep.append(ch)
+        changes = _keep
+        if not changes:
+            turn.step(sid, label="No change applied", status="blocked")
+            turn.say("That change would have added an income figure the piece can't back up, so I left it as it was. Tell me what to change and I'll keep it to your real details.")
+            return {"tool": "edit", "blocked": "income_claim", "final": True}
+    except Exception: traceback.print_exc()
     changes = [{"before": safe(ch["before"]), "after": safe(ch["after"])} for ch in changes]
     new = _clean_keep_refs(new, d["skill"])
     _vt = d["title"]
@@ -2446,7 +2491,7 @@ def t_edit(turn, sid, c, user):
             if d.get("skill") in ("ads", "copy"): _afters = [mbang._align_ads(a) for a in _afters]   # fix5q: the shown ad's CTA button matches its closing ask, as in the saved copy
             if _rel: _afters = _afters[:4] + ["(The reminder emails and texts that say 'tomorrow' or 'today' use the same time too.)"]
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:5])[:2200] + \
-                   f"\n\nThe original is untouched. [Open the saved {x['title']}](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
+                   f"\n\nThe original is untouched. [Open the new version](#/deliverables?id={x['id']})" + (f"\n\n{sn}" if sn else "")
     except Exception: show = None
     return {"tool": "edit", "changes": changes[:4], "summary": summary, "title": x["title"], **({"inline": show} if show else {}), **({"site": sn} if sn else {})}
 

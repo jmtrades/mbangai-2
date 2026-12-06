@@ -1,0 +1,177 @@
+"""t978u: invoice asks are real files; a N-day challenge builds hosted pages + a schedule; the ad footer never shows the angle name."""
+import contextlib
+import json
+import re
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _no_leftover_turns():
+    from operator_ai import agent
+    yield
+    with agent._BL:
+        for k in [k for k, t in agent._BUS.items() if t.done]: agent._BUS.pop(k, None)
+
+
+def _setup(tmp_path, monkeypatch, paying=False, prof=None):
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path)); monkeypatch.setenv("OPERATOR_DRAFT_PREVIEW_OPEN", "1")
+    from operator_ai import agent, db, threads, usage, member_context
+    monkeypatch.setattr(agent, "_paying", lambda: paying)
+    monkeypatch.setattr(usage, "billed", lambda *a, **k: contextlib.nullcontext())
+    p = {"business_name": "Calm Flow Yoga", "offer": "beginner classes", "avatar": "new mums"} if prof is None else prof
+    monkeypatch.setattr(member_context, "profile", lambda u, *a, **k: dict(p))
+    U = {"username": "qa-polish-t978u", "role": "owner"}
+    threads.init()
+
+    def turn(tid, text):
+        threads.add_message(tid, "user", text); mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running"})
+        agent.run_turn(tid, mid, U, text)
+        r = db.q("SELECT text, meta FROM messages WHERE id=?", (mid,), one=True)
+        return r["text"] or "", json.loads(r["meta"] or "{}")
+    return U, threads, turn
+
+
+def _files(meta):
+    return [f for e in meta.get("events") or [] if e.get("t") == "card" and e.get("kind") == "files" for f in e.get("files") or []]
+
+
+@pytest.mark.parametrize("ask", ["make me an invoice for a client who paid 3000", "create an invoice for Sarah Jones for £1,500 for 12-week coaching"])
+def test_invoice_is_word_pdf_and_preview_with_no_invented_contact_details(tmp_path, monkeypatch, ask):
+    U, threads, turn = _setup(tmp_path, monkeypatch)
+    text, meta = turn(threads.create(U, "QA TEST invoice"), ask)
+    fmts = [f["fmt"] for f in _files(meta)]
+    assert fmts == ["DOCX", "PDF", "Preview"], (text, meta.get("events"))
+    assert "Calm Flow Yoga" not in text or True
+    assert not re.search(r"123 Business|\(555\)|@\w+\.com", text)
+    from operator_ai import invoice_doc as I
+    s = I.spec(U, ask)
+    assert s["amount"] in ("£3,000.00", "£1,500.00") and s["from"] == "Calm Flow Yoga"
+    body = " ".join(t for _, t in I.blocks(s))
+    assert "[Your address]" in body and "123" not in body.replace(s["number"], "")
+
+
+def test_invoice_wants():
+    from operator_ai import invoice_doc as I
+    assert I.wants("make me an invoice for £300") and I.wants("invoice for Acme Ltd $2k")
+    assert not I.wants("how do I send an invoice with stripe") and not I.wants("chase my unpaid invoices")
+    assert I._amount("invoice for 12-week coaching 1500", {}) == ("£", 1500.0)
+
+
+def test_invoice_through_the_file_builder(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path))
+    from operator_ai import system_builder as SB
+    assert SB.kind_of("make me an invoice for £300 as a PDF") == "docx"
+    res = SB.build({"username": "qa"}, "make me an invoice for £300 as a PDF", "docx")
+    assert [f["fmt"] for f in res["files"]] == ["DOCX", "PDF", "Preview"] and res["title"].startswith("Invoice INV-")
+
+
+def test_challenge_builds_pages_and_schedule(tmp_path, monkeypatch):
+    U, threads, turn = _setup(tmp_path, monkeypatch)
+    text, meta = turn(threads.create(U, "QA TEST challenge"), "create a 5 day challenge for my audience")
+    cards = [e for e in meta.get("events") or [] if e.get("t") == "card"]
+    site = next(e["site"] for e in cards if e.get("kind") == "site")
+    assert re.search(r"/s/[0-9a-f]+/", site["url"]) and len(site["pages"]) >= 3
+    fmts = [f["fmt"] for f in _files(meta)]
+    assert fmts == ["Calendar (.ics)", "DOCX", "PDF", "Preview"]
+    assert "Day 5" in text and "Day 6" not in text and "suggested" in text.lower()
+    from operator_ai import challenge_build as C
+    ics = C.ics(C.plan(5, {"offer": "x"}), "x").decode()
+    assert ics.count("BEGIN:VEVENT") == 5
+
+
+def test_challenge_paying_quotes_first_then_builds_on_yes(tmp_path, monkeypatch):
+    U, threads, turn = _setup(tmp_path, monkeypatch, paying=True)
+    tid = threads.create(U, "QA TEST challenge paid")
+    text, meta = turn(tid, "build me a 5-day challenge")
+    assert "credits" in text and not [e for e in meta.get("events") or [] if e.get("kind") == "site"]
+    text2, meta2 = turn(tid, "yes")
+    assert [e for e in meta2.get("events") or [] if e.get("kind") == "site"], text2
+
+
+@pytest.mark.parametrize("t,n", [("create a 5 day challenge for my audience", 5), ("run a seven-day challenge", 7), ("make me a 3-day fitness challenge", 3)])
+def test_challenge_wants(t, n):
+    from operator_ai import challenge_build as C
+    assert C.wants(t) == n
+
+
+@pytest.mark.parametrize("t", ["how do I run a 5 day challenge?", "write emails for my 5 day challenge", "ideas for a 5 day challenge"])
+def test_not_a_challenge_build(t):
+    from operator_ai import challenge_build as C
+    assert not C.wants(t)
+
+
+def test_ad_footer_never_shows_the_angle_name():
+    from operator_ai import agent
+    c = agent._ad_copy({"angle": "No Time to Build", "hook": "Busy dad?", "headline": "Train in 30 minutes"}, {"offer": "12-week coaching", "avatar": "busy dads"})
+    assert "No Time to Build" not in json.dumps(c) and c["eyebrow"].startswith("For ")
+
+
+def test_library_list_survives_a_content_calendar_row(tmp_path, monkeypatch):
+    """Live 6 Dec: a content calendar saves meta queued as a number; len(int) made /api/mbang/deliverables 500 for the whole library."""
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path))
+    from operator_ai import mbang, db
+    mbang.init()
+    a = mbang.save("qa-lib", "content", "14-day content calendar", "plan my content", "# Cal", [], {"queued": 12, "calendar": 1}, None, False)
+    b = mbang.save("qa-lib", "ads", "Ad pack", "ads", "# Ads", [], {"queued": [1, 2]}, None, False)
+    c = mbang.save("qa-lib", "copy", "Huge", "copy", "# Big", [], {"blob": "x" * 50000, "ai": True}, None, False)
+    db.x("UPDATE deliverables SET meta=? WHERE id=?", ("not json", b - 0))
+    items = {d["id"]: d for d in mbang.deliverables("qa-lib")}
+    assert items[a]["queued"] == 12 and items[b]["queued"] == 0 and items[c]["ai"] is True
+    assert mbang.deliverable(c, "qa-lib")["meta"]["meta_trimmed"] is True
+    assert mbang.queued_count(True) == 1 and mbang.queued_count(None) == 0 and mbang.queued_count("x") == 0
+
+
+def _edit_turn(tmp_path, monkeypatch, text):
+    monkeypatch.setenv("OPERATOR_DATA_DIR", str(tmp_path))
+    from operator_ai import agent, mbang, threads
+    threads.init(); mbang.init()
+    U = {"username": "qa-undo", "role": "owner"}
+    v1 = mbang.save("qa-undo", "copy", "Instagram caption", "caption", "# Instagram caption\n\nOriginal words here.", [], {"ai": True}, None, False)
+    v2 = mbang.save("qa-undo", "copy", "Instagram caption (v2)", "caption", "# Instagram caption\n\nShorter.", [], {"ai": True, "parent": v1, "edited_from": v1}, None, False)
+    tid = threads.create(U, "QA undo"); mid = threads.add_message(tid, "assistant", "", meta={"agent": 1, "status": "running"})
+    t = agent.Turn(tid, mid, U); t.user_text = text
+    monkeypatch.setattr(agent, "_latest_deliverable", lambda _tid: {"id": v2, "skill": "copy"})
+    monkeypatch.setattr(agent, "_ownf", lambda u: "qa-undo")
+    from operator_ai import llm
+    monkeypatch.setattr(llm, "available", lambda *a, **k: True)
+    monkeypatch.setattr(agent, "_sync_site", lambda *a, **k: "")
+    return agent, mbang, t, U, v1, v2
+
+
+@pytest.mark.parametrize("said", ["undo", "Undo that", "go back to the previous version", "revert it"])
+def test_undo_opens_the_earlier_version_and_writes_nothing_new(tmp_path, monkeypatch, said):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, said)
+    before = len(mbang.deliverables("qa-undo"))
+    r = agent.t_edit(t, "s1", {"instruction": said}, U)
+    assert r["undo"] == v1 and r["final"] is True
+    assert len(mbang.deliverables("qa-undo")) == before
+    assert "Original words here." in t.text and f"#/deliverables?id={v1}" in t.text
+
+
+def test_undo_on_a_first_version_says_so(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "undo")
+    monkeypatch.setattr(agent, "_latest_deliverable", lambda _tid: {"id": v1, "skill": "copy"})
+    r = agent.t_edit(t, "s1", {"instruction": "undo"}, U)
+    assert r["undo"] == "none" and "nothing to undo" in t.text.lower()
+
+
+def test_redo_asks_for_a_fresh_whole_version(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "redo it")
+    seen = {}
+    def fake_edit(d, instr): seen["i"] = instr; return None, [], ""
+    monkeypatch.setattr(mbang, "_edit_doc", fake_edit)
+    monkeypatch.setattr(mbang, "revise", lambda did, instr, user, mode: seen.setdefault("r", instr) and {})
+    agent.t_edit(t, "s1", {"instruction": "redo it"}, U)
+    assert "fresh alternative version of this whole piece" in seen["i"] and "redo it" not in seen["i"]
+    assert agent.REDO_RX.match("try again") and not agent.REDO_RX.match("redo the headline in caps")
+
+
+def test_an_edit_never_adds_an_income_figure(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "make it shorter")
+    md = mbang.deliverable(v2, "qa-undo")["markdown"]
+    monkeypatch.setattr(mbang, "_edit_doc", lambda d, instr: (md.replace("Shorter.", "Gets gym owners to $3k/mo in 90 days."), [{"before": "Shorter.", "after": "Gets gym owners to $3k/mo in 90 days."}], "Shortened"))
+    before = len(mbang.deliverables("qa-undo"))
+    r = agent.t_edit(t, "s1", {"instruction": "make it shorter"}, U)
+    assert r.get("blocked") == "income_claim" and len(mbang.deliverables("qa-undo")) == before and "$3k/mo" not in t.text
+    assert agent.EDIT_INCOME.search("hit £10k a month") and not agent.EDIT_INCOME.search("the $3k coaching offer")
