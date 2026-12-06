@@ -217,7 +217,8 @@ def provider_state(p):
 REVIEW_GATED = ("google", "tiktok", "stripe")
 # t939u correction: the app credentials of these providers are checked live on the server (creds_check: a deliberately invalid code
 # at the token endpoint). invalid_client = our credentials are wrong -> Coming soon; invalid_grant / bad code = they are accepted.
-CREDS_CHECK = ("salesforce", "clickfunnels", "typeform", "close", "square", "pipedrive", "whop", "calendly", "keap", "kit")
+# t973u: Figma is checked at its REFRESH endpoint (invalid_client = wrong id/secret pair); its token endpoint answers invalid_grant for every bad input.
+CREDS_CHECK = ("salesforce", "clickfunnels", "typeform", "close", "square", "pipedrive", "whop", "calendly", "keap", "kit", "figma")
 CREDS_REASON_PREFIX = "Credential check: "
 _CREDS_BAD = ("invalid_client", "unauthorized_client", "client identifier invalid", "client authentication failed", "invalid client",
               "invalid_authorization", "bad_client", "client_id is invalid", "unknown client")
@@ -252,6 +253,7 @@ def creds_check(p, *, post=None, record=True):
     ru = oc.redirect_uri(p, None)
     data = {"grant_type": "authorization_code", "code": "mbang-creds-check-invalid-code", "redirect_uri": ru, "client_id": cid, "client_secret": sec}
     if (oc.PROV[p].get("pkce")): data["code_verifier"] = "v" * 64
+    if p == "figma": url, data = oc.FIGMA_REFRESH, {"refresh_token": oc.FIGMA_FAKE_REFRESH, "client_id": cid, "client_secret": sec}
     if post is None:
         import requests
         def post(u, d, as_json, basic):
@@ -259,11 +261,13 @@ def creds_check(p, *, post=None, record=True):
             if basic: return requests.post(u, data={k: v for k, v in d.items() if k not in ("client_id", "client_secret")}, auth=(cid, sec), headers=hd, timeout=15)
             return requests.post(u, json=d, headers=hd, timeout=15) if as_json else requests.post(u, data=d, headers=hd, timeout=15)
     try:
-        r = post(url, data, p == "square", p in ("pipedrive",))
+        r = post(url, data, p == "square", p in ("pipedrive", "figma"))
         st = int(getattr(r, "status_code", 0) or 0); body = getattr(r, "text", "") or ""
     except Exception as e:
         return {"creds": "unknown", "error": type(e).__name__}
     if 200 <= st < 300: verdict, label = "unknown", "unexpected 2xx"
+    elif p == "figma":
+        fv, label = oc.figma_creds_verdict(st, body); verdict = {"accepted": "ok", "rejected": "rejected"}.get(fv, "unknown")
     else: verdict, label = _creds_verdict(p, st, body)
     for v in (sec, cid):   # belt and braces: a provider that echoes what we sent never gets it into a label
         if v and v in label: label = "redacted"
@@ -284,6 +288,9 @@ def creds_check_all(request=None):
         res["state"] = r.get("state") or "none"
         res["authorize"] = "rejected: " + str(r.get("reason") or "")[:120] if r.get("state") in _SOON and str(r.get("reason") or "").startswith(PROBE_REASON_PREFIX) else "clean or inconclusive"
         res["member_connect"] = "blocked" if start_blocked(p) else "open"
+        if p == "figma" and res.get("creds") != "missing":   # t973u: which env names supply the pair, their lengths, and whether Figma accepts each pair on offer
+            try: res["credentials"] = oc.cred_report(p); res["pairs"] = oc.figma_doctor()
+            except Exception as e: res["credentials"] = type(e).__name__
         out[p] = res
     return out
 

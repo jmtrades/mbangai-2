@@ -2,14 +2,18 @@
 
 Scopes the app asks for (`operator_ai/oauth_connect.py`):
 
-| Area | Scope | Class | Review |
+| Area | Scope | Class (Google) | Review |
 |---|---|---|---|
 | Google Ads | `adwords` | Sensitive | Verification (brand + scope justification + demo video) |
-| Booking | `calendar.events`, `calendar.freebusy` | Sensitive | Verification |
-| Sheets | `spreadsheets` | Sensitive | Verification |
+| Booking | `calendar.events.owned`, `calendar.freebusy` | Sensitive | Verification |
+| Sheets and Drive | `drive.file` | Non-sensitive | Basic verification only |
 | Gmail | `gmail.send` | Sensitive | Verification |
-| Gmail | `gmail.metadata` | **Restricted** | Verification **plus an annual CASA security assessment** by an approved assessor (paid; costs vary by assessor). Recommendation: drop it at launch, since reply detection falls back to manual |
-| Sign-in | `openid email profile` | Non-sensitive | none |
+| Sign-in and who is connected | `openid`, `email`, `profile` | Non-sensitive | none |
+
+**No restricted scope is requested** (t973u check: `tests/test_connector_fixes_t973u.py` fails the build if one is added). Remove `drive`,
+`gmail.modify`, `gmail.readonly`, `gmail.metadata`, `gmail.compose`, `spreadsheets` and `calendar.events` from the Cloud console's Data access
+page if they are listed there: they are not used and a restricted scope in that list triggers the paid annual security assessment (CASA).
+Full justifications and the demo-video script are in the verification pack handed to the owner.
 
 Until verification, the app can stay in **Testing** with up to 100 listed test users. Their refresh tokens expire every 7 days.
 That's fine for Junior's own account for now.
@@ -23,10 +27,9 @@ That's fine for Junior's own account for now.
    scope in use: the Ads report, a calendar booking, a sheet export, and an email draft that's sent only after approval.
 5. Publish the app → **Submit for verification**. Brand verification also unlocks Google Ads **Basic** access.
 
-## Scope justifications (draft)
+## Scope justifications (short form; the full text is in the verification pack)
 - `adwords`: read the owner's own campaign performance and, only after the owner approves each change, create paused campaigns
   and adjust budgets and status.
-- `calendar.events` / `calendar.freebusy`: check the owner's free slots and add booked sales calls to the owner's calendar.
-- `spreadsheets`: export reports and lead lists to a sheet the owner chooses.
-- `gmail.send`: send follow-up emails the owner approved, from the owner's own address.
-- `gmail.metadata` (if kept): detect whether a prospect replied (headers only, no bodies), so follow-ups stop.
+- `calendar.events.owned` / `calendar.freebusy`: check the owner's free slots and add booked sales calls to a calendar the owner owns.
+- `drive.file`: create the one "MBang AI report" spreadsheet (and Docs/folders the owner asks for) and write to files the app created.
+- `gmail.send`: send follow-up emails the owner approved, from the owner's own address. The app never reads the inbox.

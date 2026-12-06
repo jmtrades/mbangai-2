@@ -1065,8 +1065,75 @@ def _tiktok_content(code, cid, sec, ru, row, aid, by):
     _meta("tiktok_content", **m)
     _identity("tiktok_content", "tiktok_content", aid, m["account"], bool(u.get("open_id")), granted)
 
+FIGMA_TOKEN = "https://api.figma.com/v1/oauth/token"
+FIGMA_REFRESH = "https://api.figma.com/v1/oauth/refresh"
+FIGMA_FAKE_REFRESH = "mbang-creds-check-invalid-token"
+
+def cred_candidates(name):
+    """[(env name, value)] for every name that could supply `name`: the canonical OPERATOR_* name first, then its aliases. env() returns the
+    FIRST one that is set, so a stale canonical value silently beats a fresh unprefixed one. Values stay in memory; callers log names only."""
+    return [(n, v) for n in (name, *ENV_ALIAS.get(name, ())) for v in [_raw(n)] if v]
+
+def cred_report(p):
+    """Names, lengths and agreement of the credentials p uses. Never a secret value (the client id is public, so it is included)."""
+    out = {}
+    for what, name in zip(("id", "secret"), _envn(p)):
+        c = cred_candidates(name); v = env(name)
+        out[what] = {"used": next((n for n, x in c if x == v), name if v else ""), "set": bool(v), "length": len(v),
+                     "names_set": [n for n, _ in c], "conflict": len({x for _, x in c}) > 1}
+    out["id"]["value"] = env(_envn(p)[0])
+    return out
+
+def figma_creds_verdict(status, body):
+    """('accepted'|'rejected'|'unknown', label) from Figma's refresh endpoint answered with a fake refresh token. Figma's TOKEN endpoint
+    answers invalid_grant for a wrong client id, a wrong secret AND a bad code, so it can't tell them apart; the REFRESH endpoint can:
+    401 invalid_client is a wrong id/secret pair, 400 anything else means the pair was accepted and only the token was refused."""
+    try: j = json.loads(body) if isinstance(body, str) else (body or {})
+    except Exception: j = {}
+    j = j if isinstance(j, dict) else {}
+    err = j.get("error") if isinstance(j.get("error"), str) else ""
+    label = re.sub(r"[^A-Za-z0-9_ .:-]", "", err)[:40] or f"HTTP {status}"
+    if status == 401 or err == "invalid_client": return "rejected", label
+    if status == 400 and err and "required" not in err.lower(): return "accepted", label
+    return "unknown", label
+
+def figma_probe(cid, sec, post=None):
+    """Ask Figma whether it accepts this client id + secret pair (a deliberately invalid refresh token; no real grant is touched)."""
+    try:
+        r = (post or requests.request)("POST", FIGMA_REFRESH, data={"refresh_token": FIGMA_FAKE_REFRESH}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
+        return figma_creds_verdict(int(getattr(r, "status_code", 0) or 0), getattr(r, "text", "") or "")
+    except Exception as e: return "unknown", type(e).__name__
+
+def figma_doctor():
+    """Every id/secret pair the server could be using (canonical name and aliases), each checked against Figma. Names and verdicts only."""
+    ids, secs = cred_candidates("OPERATOR_FIGMA_CLIENT_ID"), cred_candidates("OPERATOR_FIGMA_CLIENT_SECRET")
+    out = []
+    for iname, i in ids:
+        for sname, s in secs:
+            v, label = figma_probe(i, s)
+            out.append({"id_from": iname, "secret_from": sname, "figma_says": v, "detail": label, "in_use": (i, s) == creds("figma")})
+    return out
+
+def _figma_refused(e, cid, sec, ru, row):
+    """Figma's token endpoint explains nothing (error_description is always 'An error occurred processing your request'), and Render only
+    logs request lines, so write down everything that can be checked: the error code, which env names supplied the credentials and their
+    lengths, whether a stale alias disagrees, the redirect address, the PKCE verifier length, and whether Figma accepts the id/secret pair."""
+    try:
+        r = cred_report("figma"); verdict, label = figma_probe(cid, sec)
+        _log.warning("oauth figma token exchange refused: error=%s client_id=%s id_from=%s id_conflict=%s secret_from=%s secret_len=%d secret_conflict=%s "
+                     "redirect=%s verifier_len=%d state_age_s=%d creds_vs_figma=%s(%s)",
+                     getattr(e, "code", "") or "none", cid, r["id"]["used"], r["id"]["conflict"], r["secret"]["used"], r["secret"]["length"], r["secret"]["conflict"],
+                     ru, len(row.get("verifier") or ""), int(time.time() - float(row.get("created") or time.time())), verdict, label)
+        return verdict
+    except Exception: _log.warning("oauth figma token exchange refused: error=%s (diagnostics failed)", getattr(e, "code", "") or "none"); return "unknown"
+
 def _figma(code, cid, sec, ru, row, aid, by):
-    j = _post(_url("figma", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]}, auth=(cid, sec))
+    try: j = _post(_url("figma", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]}, auth=(cid, sec))
+    except OAuthError as e:
+        verdict = _figma_refused(e, cid, sec, ru, row)
+        fix = ("Start the connection again and press Allow straight away: Figma's sign-in codes expire after 30 seconds."
+               if verdict != "rejected" else "Figma doesn't accept MBang AI's app credentials, so this can't work until the owner fixes the Figma app settings.")
+        raise OAuthError(f"Figma refused the sign-in code ({getattr(e, 'code', '') or 'no reason given'}).", fix, kind=e.kind, code=getattr(e, "code", "")) from None
     if not j.get("access_token"): raise OAuthError("Figma didn't return a token.")
     me = _get("https://api.figma.com/v1/me", {"Authorization": f"Bearer {j['access_token']}"})
     connections.save("figma", {"token": j["access_token"]}, by)
@@ -1111,7 +1178,7 @@ def fresh(conn, values):
             if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "tiktok_content": j = _post(_url(p, "token"), data={"client_key": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
-            elif p == "figma": j = _post("https://api.figma.com/v1/oauth/refresh", data={"refresh_token": m["refresh_token"]}, auth=(cid, sec))
+            elif p == "figma": j = _post(FIGMA_REFRESH, data={"refresh_token": m["refresh_token"]}, auth=(cid, sec))
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid, "client_secret": sec})   # t963u: Whop answers invalid_client "client_secret is required" without it
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
