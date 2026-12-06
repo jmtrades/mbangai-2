@@ -246,7 +246,11 @@ def fast(text, tid, user):
     if R_PERM.search(t) and area_from_text(t): return go("ex_permission", area=area_from_text(t))
     from . import agent_integrations as _ai   # K-8: "connect my Notion" / "connect Square" is that card, not a generic one
     _named = _ai.named_area(t) if re.search(r"^\s*(?:please\s+)?(?:connect|set ?up|link|hook up|reconnect)\b", t, re.I) and len(t) < 120 else None
-    if (R_CONNECT.search(t) or _named) and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and not _connect_negated(t):
+    try:   # t976u: "set up a booking calendar so leads can book a call" is the booking page build, not the Google Calendar paste card
+        from . import site_ask as _sa
+        _book_build = _sa.kind(t) == "booking" and not _sa.CAL_CONNECT.search(t)
+    except Exception: _book_build = False
+    if (R_CONNECT.search(t) or _named) and not _book_build and not re.search(r"\b(?:meta|facebook ads|fb ads)\b", t, re.I) and not _connect_negated(t):
         _m = R_CONNECT.search(t)
         _aid = _named or (_ai.named_area(_m.group(0)) if _m else None) or (area_from_text(_m.group(0)) if _m else None) or _ai.named_area(t) or area_from_text(t)
         if _aid: return go("ex_connect", area=_aid)
@@ -330,7 +334,10 @@ def _load_area_chat():
 def register():
     import sys
     from . import agent_integrations as _ai   # K-8: every named integration with a card reaches its own ops from chat
-    _load_area_chat(); _ai.register(sys.modules[__name__]); agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
+    _load_area_chat(); _ai.register(sys.modules[__name__])
+    from . import deliverable_export as _dx   # t976u: "download my VSL script as a word doc" is that file, not "I can't make Word docs"
+    _dx.chat(sys.modules[__name__])
+    agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
     from . import goals as _g
     agent.TOOLS.update(_g.TOOLS_CHAT); agent.LABELS.update({k: "Goal run" for k in _g.TOOLS_CHAT})
 

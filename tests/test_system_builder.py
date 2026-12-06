@@ -209,7 +209,7 @@ def test_from_chat_returns_downloadable_files():
     for text, kind, fmts in (
         ("Please build a simple spreadsheet to track webinar registrations with columns for name, email and date.", "xlsx", {"XLSX", "CSV"}),
         ("Please build a short Word document welcome letter for a new coaching client", "docx", {"DOCX", "PDF"}),
-        ("Make me a 6-slide deck for my offer", "pptx", {"PPTX"}),
+        ("Make me a 6-slide deck for my offer", "pptx", {"PPTX", "PDF", "Preview"}),
     ):
         out = S.from_chat(OWNER, text)
         assert out and out["file_build"] == kind, text

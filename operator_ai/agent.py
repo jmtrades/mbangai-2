@@ -1336,7 +1336,9 @@ def t_build(turn, sid, c, user):
         if turn.tid: _ASK[turn.tid] = {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()}
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
-        return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": []}
+        # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
+        # "Here's the webinar plan and script" with nothing built, nothing saved and credits charged for the writing.
+        return {"tool": "build", "skill": sk, "title": title, "question": q, "deliverables": [], "ids": [], "final": True}
     lock = c.get("locked") or {}
     if lock.get("mechanism") or lock.get("offer"):   # chained launch: the offer step named things; every later piece must reuse those exact names
         req = _lock_line(lock) + "\n\n" + req
@@ -2638,7 +2640,11 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Render not started: it needs its own price first", status="blocked")
         return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
                 "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
-                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it."}
+                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it.",
+                # t976u live: the writer turned this into "the creative tool hit a credit wall" for a member with 35k credits
+                "note": (f"Relay this plainly: the {kind} render needs its own yes because it costs up to {need:g} credits, more than this message's price; "
+                         f"nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits, hit a credit wall or limit, "
+                         "or that anything was rendered.")}
     pro = False
     if member:   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json): a professional render, capped per workspace per day
         try:

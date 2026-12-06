@@ -171,7 +171,7 @@ def script_for(pillar, prof, network="instagram"):
     nothing promises an outcome."""
     prof = prof or {}; offer = _s(prof.get("offer"), 90) or "the programme"; who = _s(prof.get("avatar"), 60) or "people I work with"
     res = _s(prof.get("result"), 90) or "the result they came for"; me = _s(prof.get("business_name"), 50) or "us"
-    k = pillar.get("key")
+    k = pillar.get("key"); rnd = int(pillar.get("round") or 0)   # t976u: the same 4 hooks were repeated word for word every week of a 30-day calendar
     if k == "objection":
         ob = pillar["objection"]
         return {"hook": f"\"{ob}\" I hear this a lot. Here's what's usually behind it.",
@@ -184,13 +184,20 @@ def script_for(pillar, prof, network="instagram"):
                         "If only one clip from the whole recording is genuinely good, post one.", "cta": "Full recording linked when it's published.",
                 "clip_notes": "Find the key point or micro-moment; cut; captions under 20% of the frame; WATCH THE RENDER before approving."}
     if k == "asset":
-        return {"hook": f"I built this for {who}: {pillar['label'].split(': ', 1)[-1]}.",
+        thing = re.sub(r"^(?:Website|Booking page|Landing page|Opt-in page|Sales page|Webinar|Web app|VSL)\s*:\s*", "", pillar['label'].split(': ', 1)[-1]).strip() or "this"
+        hooks = [f"I built this for {who}: {thing}.", f"A look inside {thing}, and why I made it this way.",
+                 f"What {who} get when they open {thing}.", f"The thing I use with clients before anything else: {thing}."]
+        return {"hook": hooks[rnd % len(hooks)],
                 "body": f"Here's what it does and who it's for. Not a pitch: it's the actual thing we use with clients working towards {res}.",
                 "cta": "Want the link? Reply 'link' and I'll send it to you."}
     if k == "invite":
-        return {"hook": f"One next step for {who}.", "body": f"If you've read this far, you probably recognise the problem. The next step isn't a call: it's a 10-minute look at where you are with {offer}.",
+        hooks = [f"One next step for {who}.", "If this week's posts sounded familiar, start here.", f"Not sure where you stand with {offer}? Here's a 10-minute check.",
+                 "The easiest way to see if this is for you."]
+        return {"hook": hooks[rnd % len(hooks)], "body": f"If you've read this far, you probably recognise the problem. The next step isn't a call: it's a 10-minute look at where you are with {offer}.",
                 "cta": "Reply 'look' and I'll send the short questionnaire."}
-    return {"hook": f"One thing most {who} get wrong about {res}.", "body": f"Here's the mistake, why it happens, and what I'd do instead this week with {offer}. Specific, no theory.",
+    hooks = [f"One thing most {who} get wrong about {res}.", f"The mistake I see most often with {res}, and the fix.",
+             f"Stop doing this if you want {res}.", f"A 5-minute change that makes {res} easier this week."]
+    return {"hook": hooks[rnd % len(hooks)], "body": f"Here's the mistake, why it happens, and what I'd do instead this week with {offer}. Specific, no theory.",
             "cta": f"Save this and try it before Friday. Questions in the comments, I answer every one. - {me}"}
 
 def repurpose_item(asset_id, assets, pillar, prof, network):
@@ -232,7 +239,7 @@ def build_calendar(user, prof, days=14, networks=("instagram",), objections=None
     for d in range(days):
         at = start + dt.timedelta(days=d)
         if at.weekday() not in weekdays: continue
-        p = pillars[i % len(pillars)]; i += 1
+        p = {**pillars[i % len(pillars)], "round": i // len(pillars)}; i += 1
         for nw in nets:
             if p.get("asset"):
                 it = repurpose_item(p["asset"], assets, p, prof, nw)
