@@ -1,6 +1,11 @@
 """t918u offline fuzz through the real app (TestClient, temp data dir, no AI): Whop event orders vs an oracle, paywall across plan/role
 states, tenant isolation with random ids, input validation on every API route. Seeded."""
 import json, os, random, sys, time, collections, datetime as dt
+import pytest
+# t966u: this is a long, seeded fuzz HARNESS (12,000 HTTP requests plus the Whop order oracle: it ran past 20 minutes and was killed by the suite's
+# per-file timeout), it reads a box-only path (/workspace/review/paywall-t909u/repo) and writes its report under /workspace/review/fuzz-t918u.
+# It is not part of the default run: set RUN_FUZZ_APP_T918U=1 (optionally N_FUZZ_HTTP=500 for a short pass) to run it.
+if os.environ.get("RUN_FUZZ_APP_T918U") != "1": pytest.skip("opt-in fuzz harness: set RUN_FUZZ_APP_T918U=1 (see the note at the top of this file)", allow_module_level=True)
 sys.path.insert(0, "/workspace/review/paywall-t909u/repo")
 SEED = int(os.environ.get("FUZZ_SEED", "918")); R = random.Random(SEED)
 from fastapi.testclient import TestClient
