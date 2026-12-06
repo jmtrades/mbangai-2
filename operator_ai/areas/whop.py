@@ -2,8 +2,9 @@
 The token acts as the member who approved MBang AI, bounded by what that member can do in their Whop company. After sign-in MBang AI
 finds the member's business itself (oauth_connect.whop_companies; the member only picks when they manage several); the old "paste your
 company id" field stays as a hidden fallback. OPERATOR_WHOP_MODE=sandbox points login and API at sandbox-api.whop.com.
-API versions (t947u): the ops written before the 2026-12-04-3 API (memberships, product create, checkout, cancel) still call Whop's default version
-(2025-01-01, `company_id`); the newer read ops (businesses, products, payments) pin Api-Version-Date 2026-12-04-3 (`account_id`).
+API versions (t947u / t967u): memberships, checkout and cancel still call Whop's default version (2025-01-01, `company_id`).
+The read ops (businesses, products, payments) and product create pin Api-Version-Date 2026-12-04-3 (`account_id`).
+Product create also sends visibility (default hidden, so a new product is not listed on the store until the member asks for visible).
   list_businesses     the business accounts this login owns or manages (read)
   list_products       the company's products: titles and visibility, no customer data (read)
   payments            recent payments: counts and totals only, no customer data (read)
@@ -78,6 +79,28 @@ def _HV(h, ctx):
     return oauth_connect.whop_headers(ctx["conn"].get("token"))
 
 
+def _HW(h, ctx):
+    """Pinned current API plus a write Idempotency-Key. Used by product create so the product lands on the chosen business."""
+    hd = dict(_HV(h, ctx))
+    if not hd: return {}
+    hd["Content-Type"] = "application/json"
+    hd["Idempotency-Key"] = f"mbang-{h.action or 'x'}-{len(h.calls)}"
+    return hd
+
+
+_VIS = {"visible", "hidden", "archived", "quick_link"}
+_VIS_ALIAS = {"unlisted": "hidden", "private": "hidden", "draft": "hidden", "unpublished": "hidden",
+              "public": "visible", "published": "visible", "listed": "visible"}
+
+
+def _visibility(p, default="hidden"):
+    v = _clean(p.get("visibility")).lower()
+    v = _VIS_ALIAS.get(v, v)
+    if not v: return default
+    if v not in _VIS: raise hub.ExError("Visibility must be hidden or visible.", "Say hidden (not on the store) or visible.", "invalid")
+    return v
+
+
 def _pages(h, ctx, path, params, limit=200):
     """Up to `limit` rows of a pinned-version list, following the cursor. -> (rows, total or None, more)"""
     rows, after, total, more = [], "", None, False
@@ -149,9 +172,15 @@ def run_payments(h, p, ctx):
 def run_product(h, p, ctx):
     title = _clean(p.get("title"))
     if not title: raise hub.ExError("Give the product a title.", "Tell me what to call it, e.g. 'create a product called Coaching Starter'.", "invalid")
-    body = {"company_id": _co(ctx), "title": title[:80], "description": _clean(p.get("description"))[:1000] or None}
-    j = h.req("POST", f"{api()}/products", headers=_H(h, ctx, True), json_body={k: v for k, v in body.items() if v}) or {}
-    return {"product_id": j.get("id"), "title": j.get("title") or title}
+    vis = _visibility(p)
+    body = {"account_id": _co(ctx), "title": title[:80], "visibility": vis}
+    desc = _clean(p.get("description"))[:1000]
+    if desc: body["description"] = desc
+    j = h.req("POST", f"{api()}/products", headers=_HW(h, ctx), json_body=body) or {}
+    pid = str(j.get("id") or "")
+    if not pid.startswith("prod_"):
+        raise hub.ExError("Whop didn't confirm the product was created.", "Check Whop before asking again, so a second product isn't created.", "provider")
+    return {"product_id": pid, "title": j.get("title") or title, "visibility": _clean(j.get("visibility")) or vis}
 
 
 def run_checkout(h, p, ctx):
@@ -194,7 +223,7 @@ def practice(method, url, body):
         return {"data": [{"id": "pay_practice00001", "status": "paid", "total": {"amount": "49.00", "currency": "usd"}, "created_at": "2026-01-01T00:00:00Z"}],
                 "page_info": {"has_next_page": False, "total_count": 1}}
     if url.endswith("/memberships"): return {"data": [{"id": "mem_practice0001", "status": "active", "product": {"title": "Practice course"}}]}
-    if url.endswith("/products"): return {"id": "prod_practice0001", "title": body.get("title")}
+    if url.endswith("/products"): return {"id": "prod_practice0001", "title": body.get("title"), "visibility": body.get("visibility") or "hidden"}
     if url.endswith("/checkout_configurations"): return {"id": "ch_practice0001", "purchase_url": "https://whop.com/checkout/ch_practice0001/", "plan": {"id": "plan_practice01"}}
     if url.endswith("/cancel"): return {"status": "active", "cancel_at_period_end": body.get("cancel_at_period_end")}
     return {}
@@ -202,7 +231,11 @@ def practice(method, url, body):
 
 def _d_product(p):
     t = _clean(p.get("title"))
-    return f'Create the Whop product "{t}"' if t else "Create a Whop product"
+    vis = _visibility(p)
+    base = f'Create the Whop product "{t}"' if t else "Create a Whop product"
+    if vis == "hidden": return base + " (hidden, not listed on the store)"
+    if vis == "visible": return base + " (visible on the store)"
+    return base + f" ({vis})"
 
 
 def _d_checkout(p):

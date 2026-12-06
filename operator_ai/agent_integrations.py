@@ -291,7 +291,17 @@ def b_kit_sequence(turn, user):
     s = resolve(turn, user, "kit", "list_sequences", "sequences", "sequence")
     return {"sequence_id": s["id"], "email": em}
 
-def b_whop_product(turn, user): return {"title": _title(turn, "product"), **({"description": after_colon(turn.user_text)} if after_colon(turn.user_text) else {})}
+def b_whop_product(turn, user):
+    out = {"title": _title(turn, "product")}
+    desc = after_colon(turn.user_text)
+    if desc: out["description"] = desc
+    txt = turn.user_text or ""
+    if re.search(r"\b(?:visible|public|published|listed)\b", txt, re.I) and not re.search(
+            r"\b(?:hidden|unlisted|private|draft|not\s+(?:visible|published|listed)|unpublished)\b", txt, re.I):
+        out["visibility"] = "visible"
+    else:
+        out["visibility"] = "hidden"   # t967u: new products stay off the store unless the member asked for visible
+    return out
 
 def b_whop_cancel(turn, user):
     em = _email(turn).lower()
