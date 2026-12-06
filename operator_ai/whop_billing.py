@@ -385,7 +385,7 @@ def handle_pack(ev, event_id, f, plan, packs):
                       tenant=COALESCE(NULLIF(whop_credit_pack_orders.tenant,''),excluded.tenant),
                       email=COALESCE(NULLIF(excluded.email,''),whop_credit_pack_orders.email),
                       credited=CASE WHEN whop_credit_pack_orders.credited>0 THEN whop_credit_pack_orders.credited ELSE excluded.credited END,
-                      status=excluded.status""",
+                      status=CASE WHEN whop_credit_pack_orders.status='refunded' THEN 'refunded' ELSE excluded.status END""",
                  (key, event_id, payment or "", membership or "", plan, tid or "", email or "", pack["credits"], credited,
                   "credited" if credited else "unclaimed", time.time()))
         if not tid: return {"pack": True, "unclaimed": True, "plan": plan}
@@ -393,7 +393,17 @@ def handle_pack(ev, event_id, f, plan, packs):
     if typ in PACK_REFUND or typ in PACK_DISPUTE:
         order = _pack_purchase(payment, membership, "")
         if not order:
-            return {"pack": True, "ignored": typ, "reason": "no matching pack purchase"}
+            # t972u: Whop retries a failed delivery later, so a refund / chargeback can arrive BEFORE the purchase it undoes. Ignoring it
+            # left the late purchase crediting the full pack. Record the claw-back now on the purchase's key; the purchase path already
+            # credits (pack - clawed), so the late purchase then credits nothing.
+            key = payment or membership
+            share = _refund_share(ev, {"credits": pack["credits"], "plan": plan}) if key else 0.0
+            if not key or share <= 0:
+                return {"pack": True, "ignored": typ, "reason": "no matching pack purchase"}
+            with db.use(db.DB):
+                db.x("""INSERT OR IGNORE INTO whop_credit_pack_orders(purchase_key,event_id,payment_id,membership_id,plan,tenant,email,credits,credited,clawed,status,created)
+                        VALUES(?,?,?,?,?,?,?,?,0,?,'refunded',?)""", (key, "", payment or "", membership or "", plan, "", email or "", pack["credits"], share, time.time()))
+            return {"pack": True, "refund_before_purchase": True, "clawed": 0, "plan": plan}
         target = _refund_share(ev, order)
         already = float(order["clawed"] or 0)
         delta = round(target - already, 4)

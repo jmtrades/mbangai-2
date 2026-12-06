@@ -111,3 +111,40 @@ def test_overlong_font_name_is_404_not_500():
     from operator_ai.app import app
     c = TestClient(app)
     assert c.get("/fx/fonts/" + "a" * 300 + ".woff2").status_code == 404
+
+
+def test_a_pack_refund_that_arrives_before_its_purchase_still_claws_back(monkeypatch):
+    # webhook fuzz / ordering: Whop retries a failed delivery later, so refund.created / payment.refunded / dispute.created could land
+    # before payment.succeeded. The refund was ignored ("no matching pack purchase") and the late purchase credited the full pack.
+    import json, time, uuid, hmac, hashlib, base64
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    from operator_ai import tenancy, credits
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", "ws_t972u_test"); monkeypatch.setenv("OPERATOR_BILLING_PROVIDER", "whop")
+    monkeypatch.setenv("WHOP_CREDIT_PACKS", '{"plan_t972uPackA": {"credits": 1000, "price": 50, "currency": "usd"}}')
+    c = TestClient(app); c.__enter__()
+    def post(ev):
+        b = json.dumps(ev).encode(); mid = "msg_" + uuid.uuid4().hex; ts = str(int(time.time()))
+        s = "v1," + base64.b64encode(hmac.new(b"ws_t972u_test", f"{mid}.{ts}.".encode() + b, hashlib.sha256).digest()).decode()
+        r = c.post("/api/webhooks/whop", content=b, headers={"webhook-id": mid, "webhook-timestamp": ts, "webhook-signature": s}); assert r.status_code == 200, r.text
+        return r.json()
+    t = "rf" + uuid.uuid4().hex[:6]; email = t + "@example.com"
+    tenancy.provision(t, "RF (TEST)", "client", owner_username=email, owner_password="correct-horse-battery-1"); tenancy.add_login(email, t)
+    def top():
+        with tenancy.use(t): return float((credits._wallet() or {}).get("topup_left") or 0)
+    cases = [("payment.refunded", lambda p: {"id": p, "plan_id": "plan_t972uPackA", "status": "refunded"}, 0),
+             ("refund.created", lambda p: {"id": "re_1", "payment": {"id": p, "plan_id": "plan_t972uPackA"}, "status": "succeeded"}, 0),
+             ("refund.created", lambda p: {"id": "re_2", "payment": {"id": p, "plan_id": "plan_t972uPackA"}, "status": "succeeded", "amount": 25}, 500),
+             ("dispute.created", lambda p: {"id": "dp_1", "payment": {"id": p, "plan_id": "plan_t972uPackA"}}, 0),
+             ("refund.created", lambda p: {"id": "re_3", "payment": {"id": p, "plan_id": "plan_t972uPackA"}, "status": "pending"}, 1000)]   # not a refund yet
+    for typ, data, keep in cases:
+        pay = "pay_" + uuid.uuid4().hex[:8]; t0 = top()
+        post({"type": typ, "timestamp": "2026-12-06T10:00:05Z", "data": data(pay)})
+        buy = {"type": "payment.succeeded", "timestamp": "2026-12-06T10:00:00Z", "data": {"id": pay, "plan_id": "plan_t972uPackA", "customer_email": email, "metadata": {"mbang_tenant": t}}}
+        post(buy); post(buy)   # (Whop got a 200 for the refund, so it never sends it again)
+        assert abs(top() - t0 - keep) < 0.01, (typ, top() - t0, keep)
+    pay = "pay_" + uuid.uuid4().hex[:8]; t0 = top()   # normal order still works: buy, then refund
+    post({"type": "payment.succeeded", "timestamp": "2026-12-06T10:00:00Z", "data": {"id": pay, "plan_id": "plan_t972uPackA", "customer_email": email, "metadata": {"mbang_tenant": t}}})
+    assert abs(top() - t0 - 1000) < 0.01
+    post({"type": "payment.refunded", "timestamp": "2026-12-06T10:00:05Z", "data": {"id": pay, "plan_id": "plan_t972uPackA", "status": "refunded"}})
+    assert abs(top() - t0) < 0.01
