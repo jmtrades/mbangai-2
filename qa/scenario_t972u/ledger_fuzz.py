@@ -8,6 +8,7 @@ SEED, NWS, ROUNDS = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]); R = ra
 from operator_ai import tenancy, db, credits, credit_lots as L, price_book, usage
 with db.use(db.DB): db.init()
 KINDS = [k for k in (credits.config().get("rates") or {}).keys()][:30] or ["media_render", "answer", "send"]
+PLANS = sorted((credits.config().get("plans") or {}).keys()) or ["free"]
 ops = collections.Counter(); fails = []; checks = [0]
 def rec_fail(kind, d):
     if len(fails) < 200: fails.append({"kind": kind, **d})
@@ -16,7 +17,7 @@ for w in range(NWS):
     tenancy.provision(t, f"Ledger Fuzz {w} (TEST)", "client", owner_username=f"lf{w}", owner_password="correct-horse-battery-1")
     with tenancy.use(t):
         credits._wallet()
-        if R.random() < 0.5: credits.set_plan(R.choice(["starter", "free", "pro", "growth"]) if True else "free")
+        if R.random() < 0.5: credits.set_plan(R.choice(PLANS))
     holds = []; paid = {}; hl = threading.Lock()
     def worker(seed):
         r = random.Random(seed)

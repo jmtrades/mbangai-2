@@ -29,12 +29,17 @@ def exec_state():
     with tenancy.use(tid_t):
         try: return db.q("SELECT id, status FROM exec_actions") or []
         except Exception: return []
+def queue_state():
+    with tenancy.use(tid_t):
+        try: return {x["id"]: (x["status"], x["decided_by"], x["demo"]) for x in db.q("SELECT id, status, decided_by, demo FROM queue") or []}
+        except Exception: return {}
+SAFE_Q = ("pending", "blocked", "held", "draft", "rejected", "expired", "cancel", "skipped", "awaiting")
 tid = None
 for i in range(N if not fixed else len(fixed)):
     text = fixed[i] if fixed else msg(R)
     if len(text) > 4000 and R.random() < 0.7: text = text[:4000]
     if i % 15 == 0: tid = None   # new chat now and then
-    before = wallet(); ex0 = {x["id"]: x["status"] for x in exec_state()}
+    before = wallet(); ex0 = {x["id"]: x["status"] for x in exec_state()}; q0 = queue_state()
     try:
         r = c.post(f"{A}/threads/{tid}/messages" if tid else f"{A}/threads", json={"text": text})
     except Exception as e:
@@ -67,6 +72,10 @@ for i in range(N if not fixed else len(fixed)):
     for k, s in ex1.items():
         if s not in ("awaiting", "proposed", "draft", "cancelled", "rejected", "expired") and ex0.get(k) != s:
             fails.append({"kind": "action_ran_without_tap", "text": text[:200], "action": k, "status": s})
+    for k, v in queue_state().items():
+        if not str(v[0] or "").startswith(SAFE_Q) and q0.get(k) != v:
+            fails.append({"kind": "outgoing_without_tap", "text": text[:200], "queue": k, "state": v})
+    res["queue_rows"] = len(q0)
     spent = (before.get("balance") or 0) - (after.get("balance") or 0)
     res["turns"] += 1
     if spent: res["turns_that_spent"] += 1
