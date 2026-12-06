@@ -369,6 +369,11 @@ async def _confirm_mw(request: Request, call_next):
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 @app.exception_handler(OverflowError)   # launch48: an id too big for SQLite ("/api/uploads/9999…9") is simply not found, not a 500
 async def _overflow(request, exc): return JSONResponse({"detail": "Not found"}, status_code=404)
+@app.exception_handler(OSError)   # t972u: a path piece longer than the filesystem allows (/fx/fonts/<300 chars>.woff2) is not found, not a 500; any other OSError is still an unhandled error
+async def _oserror(request, exc):
+    import errno
+    if getattr(exc, "errno", None) == errno.ENAMETOOLONG: return JSONResponse({"detail": "Not found"}, status_code=404)
+    return await _unhandled(request, exc)
 
 # Unhandled errors: one line per crash in data/logs/errors.jsonl (path, workspace, type, short message, ref; never bodies or
 # headers), and the user gets a plain message with the ref instead of a bare "Internal Server Error". Owner reads /api/ops/errors.
