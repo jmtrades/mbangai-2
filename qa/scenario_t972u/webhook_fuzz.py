@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from operator_ai.app import app
 from operator_ai import tenancy, credits, whop_billing as W, db
 boot = TestClient(app); boot.__enter__()
-SEC = os.environ["WHOP_WEBHOOK_SECRET"]
+SEC = os.environ["WHOP_WEBHOOK_SECRET"]; POOL = 60
 def sign(body, mid, ts, sec=SEC):
     return "v1," + base64.b64encode(hmac.new(sec.encode(), f"{mid}.{ts}.".encode() + body, hashlib.sha256).digest()).decode()
 codes = collections.Counter(); fails = []; res = collections.Counter()
@@ -50,10 +50,14 @@ MEM_TYPES = [("membership.went_valid", None, True), ("membership.activated", Non
 FORGES = ["bad_sig", "missing", "stale", "future", "tampered", "other_secret", "garbage_ts"]
 t0 = time.time()
 for i in range(N):
-    t = f"wh{SEED}x{i}{uuid.uuid4().hex[:5]}"; email = f"{t}@example.com"
-    tenancy.provision(t, f"Webhook {t} (TEST)", "client", owner_username=email, owner_password="correct-horse-battery-1")
-    tenancy.add_login(email, t)   # what the sign-up path does, so an email-only event can find the workspace
-    with tenancy.use(t): credits._wallet()
+    # a pool of POOL workspaces (each one is ~300 KB on disk); every scenario starts the workspace back on Free with a fresh membership id
+    t = f"wh{SEED}x{i % POOL}"; email = f"{t}@example.com"
+    if i < POOL:
+        tenancy.provision(t, f"Webhook {t} (TEST)", "client", owner_username=email, owner_password="correct-horse-battery-1")
+        tenancy.add_login(email, t)   # what the sign-up path does, so an email-only event can find the workspace
+    with tenancy.use(t):
+        credits._wallet()
+        if (credits._wallet() or {}).get("plan") != "free": credits.set_plan("free", by="t972u-reset")
     scen = R.choice(["membership", "membership", "pack", "pack_refund", "pack_race"])
     res[scen] += 1
     if scen == "membership":

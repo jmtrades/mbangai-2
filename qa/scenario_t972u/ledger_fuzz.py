@@ -45,7 +45,9 @@ for w in range(NWS):
                                 paid[h] = "committed"
                     elif op == "debit": credits.debit(r.choice(KINDS), r.choice([1, 3, 0.01, 10 ** 6, 0]))
                     elif op == "grant":
-                        with L.txn() as c: L.grant(c, "topup", r.choice([1, 50, 1000, 0.5]), time.time() + r.choice([60, 86400 * 30, -1]), L.entry_id(t, "g", uuid.uuid4().hex))
+                        if not credits._v2(): credits.grant(r.choice([1, 50, 1000, 0.5]), by="t972u")   # v1: no lots
+                        else:
+                            with L.txn() as c: L.grant(c, "topup", r.choice([1, 50, 1000, 0.5]), time.time() + r.choice([60, 86400 * 30, -1]), L.entry_id(t, "g", uuid.uuid4().hex))
                     else: credits._wallet(time.time() + r.choice([0, 0, 86400 * 31, 86400 * 400]))
                     ops[op] += 1
                 except Exception as e:

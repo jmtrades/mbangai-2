@@ -1,6 +1,8 @@
 """t972u scenario hunt: offline bootstrap, same isolation as tests/conftest.py (temp data dir, AI off, no network)."""
 import os, sys, tempfile
-_tmp = tempfile.mkdtemp(prefix="opai_t972u_")
+_fixed = os.environ.get("T972U_DATA")   # persist_fuzz: one data dir shared by several processes / restarts (kept, not deleted)
+_tmp = _fixed or tempfile.mkdtemp(prefix="opai_t972u_")
+os.makedirs(_tmp, exist_ok=True)
 os.environ["OPERATOR_DATA_DIR"] = _tmp
 os.environ.setdefault("OPERATOR_KB_DIR", os.path.join(_tmp, "kb"))
 os.environ.setdefault("OPERATOR_DEMO_DB", os.path.join(_tmp, "operator.db"))
@@ -15,4 +17,4 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, ROOT)
 OUT = os.environ.get("T972U_OUT", "/workspace/review/scenario-hunt-t972u")
 import atexit, shutil
-atexit.register(shutil.rmtree, _tmp, True)
+if not _fixed: atexit.register(shutil.rmtree, _tmp, True)
