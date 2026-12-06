@@ -493,7 +493,9 @@ def callback(p, params, user):
     st = params.get("state") or ""
     row = db.q("SELECT * FROM oauth_states WHERE state=? AND provider=?", (st, p), one=True)
     if not row or time.time() - row["created"] > 900: raise OAuthError("That sign-in link expired or was already used.")
-    db.x("DELETE FROM oauth_states WHERE state=?", (st,))                                   # single use, whatever happens next
+    # single use, whatever happens next. t972u: the DELETE is the claim -- two callbacks racing on one state (double-loaded callback page,
+    # browser prefetch) both passed the SELECT and both exchanged the code; the loser's provider rejection then marked a working connector broken.
+    if db.xn("DELETE FROM oauth_states WHERE state=?", (st,)) != 1: raise OAuthError("That sign-in link expired or was already used.")
     try: return _callback_row(p, params, user, row)
     except OAuthError as e:
         if not getattr(e, "area", None): e.area = row.get("area") or ""   # t947u: the "try again" link on the failure notice starts the same area again

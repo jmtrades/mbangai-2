@@ -11,6 +11,7 @@ from operator_ai.app import app
 from operator_ai import buyer
 boot = TestClient(app); boot.__enter__()
 MARK = f"ZZB{SEED}LEAKMARK"
+SECRET = f"QQS{SEED}PRIVATE"   # only in B's free-text fields; A never sends it, so seeing it in A's/anon's response is a real leak
 def signup(tag):
     buyer._RL.clear()
     c = TestClient(app, raise_server_exceptions=True); c.__enter__()
@@ -35,9 +36,9 @@ for r in flat(app.router.routes):
         for m in ms: routes.append((m, p))
 print(f"routes {len(routes)}", flush=True)
 
-seed_body = {"text": f"my secret {MARK}", "title": f"T {MARK}", "name": f"N {MARK}", "note": MARK, "email": f"{MARK.lower()}@example.com",
-             "business": MARK, "offer": MARK, "content": MARK, "question": f"what is {MARK}", "message": MARK, "phone": "+447700900123",
-             "url": f"https://example.com/{MARK}", "fact": MARK, "value": MARK, "description": MARK, "goal": MARK}
+seed_body = {"text": f"my secret {MARK} {SECRET}", "title": f"T {MARK}", "name": f"N {MARK}", "note": f"{MARK} {SECRET}", "email": f"{MARK.lower()}@example.com",
+             "business": MARK, "offer": MARK, "content": f"{MARK} {SECRET}", "question": f"what is {MARK}", "message": f"{MARK} {SECRET}", "phone": "+447700900123",
+             "url": f"https://example.com/{MARK}", "fact": MARK, "value": MARK, "description": f"{MARK} {SECRET}", "goal": MARK}
 ids = collections.defaultdict(set)
 codes = collections.Counter(); fails = []; nreq = [0]
 def harvest(js, depth=0):
@@ -60,8 +61,12 @@ def call(c, m, path, who, **kw):
         codes["503_by_design"] += 1   # offline: email / voice / provider not configured -> a plain 503 with a member-readable reason
     elif r.status_code >= 500:
         fails.append({"kind": "5xx", "who": who, "m": m, "path": path, "code": r.status_code, "body": r.text[:300], "kw": str(kw)[:200]})
-    if who != "B" and MARK.lower() in r.text.lower():
-        fails.append({"kind": "LEAK", "who": who, "m": m, "path": path, "code": r.status_code, "body": r.text[:400]})
+    low = r.text.lower()
+    if who != "B" and SECRET.lower() in low:
+        i = low.find(SECRET.lower()); fails.append({"kind": "LEAK", "who": who, "m": m, "path": path, "code": r.status_code, "body": r.text[max(0, i - 300):i + 100]})
+    elif who != "B" and MARK.lower() in low and MARK.lower() not in (path + str(kw)).lower() and "/api/audit" not in path:
+        i = low.find(MARK.lower()); codes["mark_echo_suspect"] += 1
+        if codes["mark_echo_suspect"] <= 20: fails.append({"kind": "mark_suspect", "who": who, "m": m, "path": path, "code": r.status_code, "body": r.text[max(0, i - 300):i + 100]})
     return r
 
 t0 = time.time()
@@ -77,8 +82,16 @@ for m, p in routes:
         if r is not None and r.headers.get("content-type", "").startswith("application/json"):
             try: harvest(r.json())
             except Exception: pass
-bids = sorted(ids["*"]); print(f"seeded: {nreq[0]} requests, harvested {len(bids)} ids from B ({time.time()-t0:.0f}s)", flush=True)
+bids = sorted(x for x in ids["*"] if SECRET.lower() not in x.lower()); print(f"seeded: {nreq[0]} requests, harvested {len(bids)} ids from B ({time.time()-t0:.0f}s)", flush=True)
 
+GETS = [p for m, p in routes if m == "GET" and "{" not in p]
+def b_secret_count():
+    n = 0
+    for p in GETS:
+        try: r = B.get(p, follow_redirects=False); n += r.text.lower().count(SECRET.lower())
+        except Exception: pass
+    return n
+B_BEFORE = b_secret_count(); print(f"B secret occurrences before: {B_BEFORE}", flush=True)
 def pval():
     return R.choice([R.choice(bids) if bids else "1", R.choice(bids) if bids else "1", str(R.randint(0, 50)), "0", "-1", "abc", "..", "%2e%2e%2f", "9" * 30,
                      tidB, tidA, "null", "undefined", "%00", "a" * 300, "é中🙂", "1;DROP TABLE users", "{x}", "1.5", "true", str(uuid.uuid4())])
@@ -102,7 +115,9 @@ for i in range(N):
     if m in ("POST", "PUT", "PATCH"): kw = {"content": body(), "headers": {"content-type": R.choice(["application/json", "application/json", "text/plain", "application/x-www-form-urlencoded"])}}
     call(c, m, path, who, **kw)
     if i % 2000 == 0: print(f"{i} {dict(codes)} fails={len(fails)} {time.time()-t0:.0f}s", flush=True)
-out = {"seed": SEED, "routes": len(routes), "requests": nreq[0], "fuzz_requests": N, "codes": {str(k): v for k, v in codes.items()}, "b_ids": len(bids),
+B_AFTER = b_secret_count()
+if B_AFTER < B_BEFORE: fails.append({"kind": "B_DATA_CHANGED", "before": B_BEFORE, "after": B_AFTER})
+out = {"b_secret_before": B_BEFORE, "b_secret_after": B_AFTER, "seed": SEED, "routes": len(routes), "requests": nreq[0], "fuzz_requests": N, "codes": {str(k): v for k, v in codes.items()}, "b_ids": len(bids),
        "fails": fails[:400], "n_fails": len(fails), "secs": round(time.time() - t0)}
 json.dump(out, open(os.path.join(_env.OUT, f"http_fuzz_{SEED}.json"), "w"), indent=1, default=str)
 print(json.dumps({k: v for k, v in out.items() if k != "fails"}))

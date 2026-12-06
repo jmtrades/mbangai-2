@@ -39,3 +39,75 @@ def test_release_into_an_expired_lot_does_not_break_the_wallet(monkeypatch):
         credits._wallet(now + 12)
         assert db.q("SELECT COALESCE(SUM(remaining),0) s FROM credit_lots WHERE lot_id=?", (lot,), one=True)["s"] == 0
         assert len(db.q("SELECT 1 FROM credit_ledger WHERE kind='expire' AND lot_id=?", (lot,)) or []) == 2
+
+
+def test_racing_signups_for_one_name_give_one_account_and_a_clean_409():
+    # auth fuzz: a double-clicked sign-up made the second request fail with IntegrityError (UNIQUE logins.username) -> HTTP 500,
+    # after a second workspace had already been provisioned
+    import threading
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    from operator_ai import buyer, tenancy
+    TestClient(app).__enter__()
+    for n in range(3):
+        buyer._RL.clear(); name = f"t972u-race-{n}"; out = []
+        def go():
+            out.append(TestClient(app).post("/api/signup", json={"invite": buyer.new_invite("t", 7, "t"), "business": "Race Co", "display": "R",
+                                                                  "username": name, "password": "t972u-password-123", "accept_terms": True}).status_code)
+        th = [threading.Thread(target=go) for _ in range(3)]
+        [t.start() for t in th]; [t.join() for t in th]
+        assert sorted(out) == [200, 409, 409], out
+        rows = tenancy.reg_exec("SELECT tid FROM logins WHERE username=?", (name,))
+        assert len(rows) == 1 and rows[0]["tid"] and tenancy.login_tenant(name)
+
+
+def test_two_callbacks_racing_on_one_oauth_state_exchange_the_code_once(monkeypatch):
+    # oauth fuzz: 180 of ~12.8k raced callbacks ran the token exchange twice (SELECT then DELETE was not atomic); the loser's provider
+    # rejection then recorded a working connector as refused
+    import threading, uuid
+    from operator_ai import tenancy, db, oauth_connect as O
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")
+    p, aid = next((p, a) for a, p in O.AREA_PROVIDER.items() if p in O.EXCH and p not in ("meta", "paypal", "google"))
+    for n in O._envn(p): monkeypatch.setenv(n, "fake-" + n.lower())
+    calls = []
+    monkeypatch.setitem(O.EXCH, p, lambda *a: calls.append(1))
+    t = "oarace" + uuid.uuid4().hex[:6]; tenancy.provision(t, "Race (TEST)", "client", owner_username="u_" + t, owner_password="correct-horse-battery-1")
+    user = {"username": "u_" + t}
+    with tenancy.use(t):
+        url = O.start(p, aid, user)
+    st = dict(x.split("=", 1) for x in url.split("?", 1)[1].split("&"))["state"]
+    gate = threading.Barrier(4, timeout=5); real_q = db.q
+    def q(sql, *a, **k):
+        r = real_q(sql, *a, **k)
+        if "FROM oauth_states WHERE state=?" in sql: gate.wait()   # every racer has read the row before any of them deletes it
+        return r
+    monkeypatch.setattr(db, "q", q)
+    out = []
+    def go():
+        with tenancy.use(t):
+            try: out.append(("ok", O.callback(p, {"state": st, "code": "c1"}, user)))
+            except O.OAuthError: out.append(("refused", None))
+    th = [threading.Thread(target=go) for _ in range(4)]; [x.start() for x in th]; [x.join() for x in th]
+    assert len(calls) == 1 and sorted(o[0] for o in out) == ["ok", "refused", "refused", "refused"], (calls, out)
+
+
+def test_patch_someone_elses_thread_with_no_known_keys_is_403_not_500():
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    from operator_ai import threads
+    c = TestClient(app); c.__enter__()
+    tid = threads.create({"username": "t972u-somebody-else"}, "theirs")
+    from operator_ai import buyer, csrf_guard
+    buyer._RL.clear()
+    r = c.post("/api/signup", json={"invite": buyer.new_invite("t", 7, "t"), "business": "Patch Co", "display": "P", "username": "t972u-patcher",
+                                    "password": "t972u-password-123", "accept_terms": True}); assert r.status_code == 200, r.text
+    csrf_guard.arm_client(c)
+    for body in ({}, {"limit": -5}, {"email": "x"}):
+        assert c.patch(f"/api/threads/{tid}", json=body).status_code in (403, 404)
+
+
+def test_overlong_font_name_is_404_not_500():
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    c = TestClient(app)
+    assert c.get("/fx/fonts/" + "a" * 300 + ".woff2").status_code == 404

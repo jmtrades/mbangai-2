@@ -1184,7 +1184,7 @@ _HDR = {"X-Robots-Tag": "noindex", "Cache-Control": "no-store", "Referrer-Policy
 def fx_font(name: str):
     from fastapi.responses import FileResponse
     from pathlib import Path
-    if not re.fullmatch(r"[a-z0-9]+", name or ""): raise HTTPException(404, "not found")
+    if not re.fullmatch(r"[a-z0-9]{1,64}", name or ""): raise HTTPException(404, "not found")   # t972u: a 300-char name was a 500 (ENAMETOOLONG)
     f = Path(__file__).parent / "static" / "fonts" / f"{name}.woff2"
     if not f.is_file(): raise HTTPException(404, "not found")
     return FileResponse(f, media_type="font/woff2", headers={"Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*"})
