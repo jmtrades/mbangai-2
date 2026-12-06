@@ -4,9 +4,8 @@ usage: router_fuzz.py SEED N"""
 import _env, sys, time, json, os, random, collections, traceback
 SEED = int(sys.argv[1]); N = int(sys.argv[2]); R = random.Random(SEED)
 from gen import msg
-from operator_ai import agent, tenancy, db
+from operator_ai import agent
 from operator_ai import control_intent, optout, off_topic, nav_intent, action_claims, intent_guard, identity_q, operator_brain, site_ask, webapp_chat, agent_deep_research
-from operator_ai import job_noun
 TOOLS = set(getattr(agent, "TOOLS", {}) or {}) | set(getattr(agent, "REGISTRY", {}) or {})
 PRED = [("control_intent.parse", control_intent.parse), ("optout.is_optout_message", optout.is_optout_message), ("off_topic.is_off_topic", off_topic.is_off_topic),
         ("off_topic.explicit_web_ask", off_topic.explicit_web_ask), ("nav_intent.is_prefilled", nav_intent.is_prefilled),

@@ -1,6 +1,6 @@
 """t972u: every module-level regex in operator_ai against adversarial member text up to the 20,000-char message cap.
 A pattern that takes > BUDGET seconds on one 20k input (or hangs) is a worker-freezing bug: one chat message blocks a thread."""
-import _env, importlib, pkgutil, re, sys, time, json, os, multiprocessing as mp
+import _env, importlib, pkgutil, re, time, json, os, multiprocessing as mp
 import operator_ai
 BUDGET = float(os.environ.get("REDOS_BUDGET", "0.25"))
 NMAX = int(os.environ.get("REDOS_N", "20000"))

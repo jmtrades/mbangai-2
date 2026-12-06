@@ -1,5 +1,4 @@
 """t972u: random member-message generator (seeded): asks, links, mixed languages, emoji, injections, long / empty / control text."""
-import random
 VERBS = ["build", "make", "create", "write", "draft", "review", "check", "find", "research", "plan", "set up", "fix", "send", "post", "launch",
          "schedule", "book", "cancel", "pause", "resume", "stop", "delete", "show", "explain", "summarise", "translate", "improve", "rewrite", "help me with",
          "how do I", "can you", "what is", "why is", "should I", "turn on", "turn off", "connect", "disconnect", "publish", "export", "import", "call"]
