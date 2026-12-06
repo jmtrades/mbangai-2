@@ -1116,6 +1116,7 @@ def fresh(conn, values):
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=_exp(j), refresh_fail_n=0, refresh_block_until=0)
+            if connections._flag(conn) == "refresh_failed": connections.set_state(conn, None, "oauth-refresh")   # t963u: a good refresh clears the flag (it was sticky: live steps stayed blocked)
             db.audit("oauth-refresh", "oauth_refreshed", p, conn)
             return {**values, field: j["access_token"]}
         except Exception as e:

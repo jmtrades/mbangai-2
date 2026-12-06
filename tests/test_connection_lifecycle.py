@@ -269,3 +269,19 @@ def test_two_tenants_connections_are_isolated(app, net, creds):
     # a non-owner (unauthenticated) caller gets nothing
     from fastapi.testclient import TestClient
     assert TestClient(app).get("/api/oauth/inventory").status_code == 401
+
+def test_refresh_failed_flag_is_not_sticky_once_a_refresh_works(app, net, creds):
+    """t963u: one failed refresh used to leave state refresh_failed forever, and conn_block refused every live step before fresh()
+    could retry, so the member had to reconnect. Now the live check retries (inside fresh()'s back-off) and a good refresh clears it."""
+    c, tid = owner(app); _connect_calendly(c, net)
+    _route(net, "POST", "auth.calendly.com/oauth/token", Resp(500, {"error": "server_error"}))
+    with tenancy.use(tid):
+        oc._meta("calendly", expires_at=time.time() + 60)
+        oc.fresh("calendly", connections.get("calendly"))
+        assert connections._flag("calendly") == "refresh_failed"
+        assert "token refresh failed" in (hub.conn_block("calendly", None) or "")              # provider still down: still blocked
+    _route(net, "POST", "auth.calendly.com/oauth/token", {"access_token": "cal_a4", "refresh_token": "cal_r4", "expires_in": 7200})
+    with tenancy.use(tid):
+        assert hub.conn_block("calendly", None) is None                                       # retried and recovered: the step may run
+        assert connections._flag("calendly") is None and connections.get("calendly")["token"] == "cal_a4"
+        assert hub.conn_block("calendly", None, mode="practice") is None

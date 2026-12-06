@@ -196,6 +196,12 @@ def conn_block(cid, stamp, mode="live", now=None):
     try: v = connections._load()
     except Exception: return f"the {lab} connection could not be read"
     flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
+    if flag == "refresh_failed":   # t963u: retry the refresh (fresh() keeps its own back-off) instead of blocking until a reconnect
+        try:
+            from . import oauth_connect
+            oauth_connect.fresh(cid, connections.get(cid)); v = connections._load()
+            flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
+        except Exception: _sw.note("exec_hub.conn_block_refresh")
     if flag == "revoked": return f"the {lab} connection was revoked or disconnected after it was approved"
     if flag == "refresh_failed": return f"the {lab} sign-in expired after it was approved (the token refresh failed)"
     m = (v.get("_oauth") or {}).get(cid) or {}
