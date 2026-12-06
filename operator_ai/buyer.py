@@ -297,6 +297,13 @@ def _provision_member(username, password, display, business, via, hint="", after
     """Create one isolated client workspace owned by `username` (shared by the invite, community and verified-email paths).
     Returns (tenant row, user row, tid). `after(tid)` runs once the workspace exists (e.g. marking an invite used)."""
     _check_daily_cap()   # P1-SEC-3: every path (invite, community, email, Google) counts against the global daily cap
+    if not tenancy.claim_login(username):   # t972u: two racing sign-ups for one name -> one account, one 409 (was an IntegrityError 500)
+        raise HTTPException(409, "There's already an account with that email. Sign in instead, or reset your password.")
+    try: return _provision_claimed(username, password, display, business, via, hint, after)
+    except BaseException:
+        tenancy.release_login_claim(username); raise
+
+def _provision_claimed(username, password, display, business, via, hint="", after=None):
     tid = _slug(business)
     t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
     with tenancy.use(t):

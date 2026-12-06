@@ -76,7 +76,7 @@ def edit_thread(tid: int, p: dict = Body(...), u=Depends(R("chat"))):
     if "title" in p: _e(threads.rename, tid, u, p["title"])
     if "project" in p: _e(threads.move, tid, u, p["project"])
     if p.get("archived"): _e(threads.archive, tid, u)
-    return threads.get(tid, u)
+    return _e(threads.get, tid, u)   # t972u: a PATCH with none of the keys on someone else's thread was a 500 (PermissionError), now the same 403
 @router.post("/api/threads/{tid}/share")
 def share_thread(tid: int, u=Depends(R("chat"))): return {"token": _e(threads.share, tid, u), "note": "Read-only link inside this app (signed-in users only). Nothing is published."}
 @router.get("/api/shared/{tok}")

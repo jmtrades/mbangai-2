@@ -329,5 +329,18 @@ def login_tenant(username):
     r = reg_exec("SELECT tid FROM logins WHERE username=?", ((username or "").strip().lower(),), one=True)
     return get(r["tid"]) if r else None
 
+def claim_login(username):
+    """t972u: reserve a sign-in name BEFORE its workspace is built (a placeholder row, tid ''). The logins primary key makes this atomic
+    across threads and processes, so two racing sign-ups for one name (a double click) get one account and one clean 409, instead of
+    an IntegrityError 500 after a second workspace was already provisioned. True when this caller holds the name."""
+    try: return reg_exec("INSERT INTO logins VALUES(?,?,?)", (username.strip().lower(), "", time.time()), write="rowcount") == 1
+    except sqlite3.IntegrityError: return False
+
+def release_login_claim(username):
+    """Drop this request's own placeholder (provisioning failed); a finished login (tid set) is never touched."""
+    reg_exec("DELETE FROM logins WHERE username=? AND tid=''", (username.strip().lower(),), write=True)
+
 def add_login(username, tid):
-    reg_exec("INSERT INTO logins VALUES(?,?,?)", (username.strip().lower(), tid, time.time()), write=True)
+    u = username.strip().lower()
+    if reg_exec("UPDATE logins SET tid=?, created=? WHERE username=? AND tid=''", (tid, time.time(), u), write="rowcount") == 1: return   # t972u: fills the claim
+    reg_exec("INSERT INTO logins VALUES(?,?,?)", (u, tid, time.time()), write=True)
