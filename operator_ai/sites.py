@@ -446,7 +446,7 @@ def render(kind, page, c, act):
     """act(page) -> URL of another page / the form post target (differs between the hosted preview and the zip)."""
     if page == "optin":   # build1: the funnel's first step, a short opt-in (name + email) that opens the VSL / sales page
         side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com")],
-                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you the video and the next step.")
+                     c.get("optin_cta") or "Get free access", page, "Free. We only use this to send you " + ("the next step." if c.get("landing") and not c.get("video") else "the video and the next step."))
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c.get("optin_head") or c["headline"], c.get("highlight"))}</h1>'
                 f'<p class="sub">{e(c.get("optin_sub") or c["sub"])}</p><div class="trust"><span>Free</span><span>Instant access</span><span>No spam</span></div></div>{side}</div></header>'
@@ -622,6 +622,8 @@ def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
     if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
+    _before = {"at": time.time(), "copy": json.loads(json.dumps(c)), "instruction": m.get("last_instruction") or "",
+               **({"design": json.loads(json.dumps(m["design"]))} if m.get("design") else {})}   # t974u: every edit keeps the version before it
     if m.get("kind") in ("vslf", "webr") and set(changes) - {"design"}: raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
@@ -663,6 +665,8 @@ def edit(slug, user, changes):
         if not u and "order" in m["pages"]: m["pages"].remove("order")
         done.append("order page added with your Stripe payment link" if u else "order page removed")
     if not done: raise ValueError("I couldn't tell what to change. Try 'change the headline to …', 'make it green', or 'add my video https://youtu.be/…'.")
+    if m.get("kind") not in ("vslf", "webr", "tool"):
+        vs = m.setdefault("versions", []); vs.append(_before); m["versions"] = vs[-10:]; m["last_instruction"] = "; ".join(done)[:200]
     m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": done})
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return public(m), done
@@ -700,8 +704,9 @@ def restore(slug, user, idx):
     m = _own(slug, user); vs = m.get("versions") or []
     if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
     if not (0 <= idx < len(vs)): raise ValueError("That version doesn't exist.")
-    cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or ""}
+    cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or "", **({"design": m["design"]} if m.get("design") else {})}
     v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
+    if v.get("design"): m["design"] = v["design"]   # t974u: 'make it darker' is undone with the copy
     with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
     return public(m)
 
@@ -969,6 +974,26 @@ OPTIN_ASK = re.compile(r"\bopt-?in\b|lead magnet|squeeze|\bfunnel\b", re.I)
 NO_OPTIN = re.compile(r"\blanding page\b|\bbooking page\b|\bsales page\b|\bvsl page\b|\bone page\b|\bsingle page\b|\bwebinar\b|\bno opt-?in\b", re.I)
 BOOK_ASK = re.compile(r"\bbooking (?:page|form|step)|\bbook(?:ing)?[- ]a[- ]call (?:page|form)|\bcall booking\b|\b(?:calendar|appointment|consult\w*) (?:page|form)\b", re.I)
 
+_VIDEO_WORDS = re.compile(r"\b(?:video|watch|replay|training|webinar|vsl)\b", re.I)
+def landing_tidy(c):
+    """t975u: a landing page has no video. The fallback copy (and sometimes the AI's) still said 'Watch the short video', 'Is there a
+    replay?' and 'the free video opens straight away'. Those lines are rewritten to what really happens: a short call / the next page."""
+    if c.get("video"): return c
+    eb = str(c.get("eyebrow") or "")
+    if _VIDEO_WORDS.search(eb): c["eyebrow"] = re.sub(r"(?i)^.*?\bfor\b\s+", "For ", eb, count=1) if re.search(r"(?i)\bfor\b", eb) else "Free to book"
+    c["how"] = ["Have a short call to talk it through" if _VIDEO_WORDS.search(str(x)) else x for x in (c.get("how") or [])]
+    swap = iter([{"q": "What happens on the call?", "a": "We talk through where you are now and what you want, and say honestly whether it's a fit."},
+                 {"q": "Is there any obligation?", "a": "No. If it isn't a fit, we'll say so."}])
+    faq = []
+    for x in c.get("faq") or []:
+        if isinstance(x, dict) and _VIDEO_WORDS.search(f"{x.get('q')} {x.get('a')}"):
+            x = next(swap, None)
+        if x: faq.append(x)
+    c["faq"] = faq
+    if _VIDEO_WORDS.search(str(c.get("optin_sub") or "")): c["optin_sub"] = "Pop your details in and the next page opens straight away."
+    if _VIDEO_WORDS.search(str(c.get("optin_head") or "")): c["optin_head"] = re.sub(r"(?i)\b(?:the\s+)?(?:free\s+)?(?:video|training|webinar|vsl)\b", "the plan", c["optin_head"])
+    return c
+
 def is_landing(m):
     """A page set whose first page is a landing page (copy only, no video). Its public address says /landing, not /watch."""
     c = m.get("copy") or {}
@@ -999,7 +1024,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
-    if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
+    if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True; landing_tidy(c)   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
@@ -1062,7 +1087,8 @@ def public(m):
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
-            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
+            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
+            **({"fields": {k: str((m.get("copy") or {}).get(k) or "") for k in ("headline", "sub", "cta", "eyebrow", "brand")}} if m.get("kind") in ("vsl", "webinar") else {})}   # t974u: the card's Edit text form
 
 def _kit(m):
     if m.get("kind") in ("vslf", "webr"): return None   # vslfunnel.py / webinarrun.py has its own single download
@@ -1446,6 +1472,24 @@ def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         if is_live(_own(slug, u)):   # item 1: a change to a live page is the owner's tap (on record), or waits for it
             return _live_change(slug, u, "customise", {"instruction": str(p.get("instruction") or "")[:800], "mode": mode})
         return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
+    except ValueError as e: raise HTTPException(400, str(e))
+EDITABLE = ("headline", "sub", "cta", "eyebrow", "brand")
+@router.post("/api/mbang/sites/{slug}/edit")
+def site_edit(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    """t974u: direct text editing from the page card (headline, subheadline, button, eyebrow, business name). Same checks as a chat edit
+    (no prices, income figures, guarantees or countdowns); the previous version is kept and can be restored. On a LIVE page the change
+    is the owner's tap on record (or waits for the owner), like every other live change."""
+    raw = (p or {}).get("changes") if isinstance((p or {}).get("changes"), dict) else {}
+    ch = {k: str(raw[k])[:240] for k in EDITABLE if isinstance(raw.get(k), str) and raw[k].strip()}
+    if not ch: raise HTTPException(400, "Nothing to change: edit the headline, subheadline, button text or business name.")
+    try:
+        m = _own(slug, u)
+        cur = m.get("copy") or {}
+        ch = {k: v for k, v in ch.items() if v.strip() != str(cur.get(k) or "").strip()}
+        if not ch: return {**public(m), "changed": []}
+        if is_live(m): return _live_change(slug, u, "edit", {"changes": ch, "what": ", ".join(ch)})
+        pub, done = edit(slug, u, ch)
+        return {**pub, "changed": done}
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mbang/sites/{slug}/restore")
 def site_restore(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):

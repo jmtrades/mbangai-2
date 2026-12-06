@@ -19,8 +19,64 @@ _Q = re.compile(r"^\s*(?:how|what|why|which|should|is|are|do|does|can\s+you\s+ex
 _YES = re.compile(r"^\s*(?:yes|yep|yeah|ok(?:ay)?|sure|go(?:\s+ahead)?|do\s+it|confirm|no\s+thanks|no)\b", re.I)   # the answer to the price card, not a new ask
 
 
+# t974u (Junior, 6 Dec: "when it's asked to build a landing page it just gives the copy"): landing / opt-in / sales / funnel page asks were
+# sent to the VSL-funnel intake card (paying workspace) or to the copywriter (copy only, no page). They are a page build like the website:
+# real designed HTML pages on the member's own link, a private preview in the chat, a download pack, edits by chat.
+PAGE = re.compile(r"\b(?:(?P<optin>opt[- ]?in|optin|squeeze|lead[- ]?magnet|lead[- ]capture|capture|sign[- ]?up|signup|waitlist|wait[- ]list)"
+                  r"|(?P<sales>sales)|landing|funnel)\s+pages?\b", re.I)
+NOT_PAGE = re.compile(r"\b(?:vsl|video sales letter|webinar|masterclass|review|critique|score|audit|feedback|improve|fix|rewrite|edit|change|publish|"
+                      r"word doc|docx|pdf|spreadsheet|excel|slides?|deck|analy[sz]e|web\s?app|database|login|dashboard|portal|"
+                      r"(?:just|only)\s+(?:the\s+)?(?:copy|words|text|headlines?)|copy\s+only|copy\s+for|headlines?\s+for|ideas?\s+for|tips?\s+(?:for|on)|"
+                      r"examples?\s+of|templates?\s+for|ads?\s+for|emails?\s+for|outline\s+(?:for|of)|wireframe|facebook|instagram|linkedin|"
+                      r"tiktok|youtube|google business|landing\s+page\s+(?:views|visits|conversion|rate|traffic|speed))\b", re.I)
+_NOUN_ASK = re.compile(r"^\s*(?:(?:a|an|my|our|new|the|simple|quick|one|single|basic|free|nice|modern|clean|proper|real|full|mobile|high[- ]converting)\s+)*(?:opt[- ]?in|optin|squeeze|lead[- ]?magnet|sales|landing|funnel|"
+                       r"capture|sign[- ]?up|signup|waitlist)\s+pages?\b(?:\s*$|\s*[:,–—-]|\s+(?:for|about|to|that|which|selling|promoting|with)\b)", re.I)
+NOT_PAGE_VERB = re.compile(r"^\s*(?:please\s+)?(?:check|export|import|post|share|delete|remove|open|find|list|track|test|show|send|copy|duplicate|archive|unpublish|rename|translate|read|summari[sz]e)\b", re.I)
+PAGE_LABEL = {"landing": "landing page", "optin": "opt-in page", "sales": "sales page"}
+
+
+def page_kind(text):
+    """t974u: 'landing' | 'optin' | 'sales' | None. 'build me a landing page for my coaching offer', 'create an opt-in page',
+    'landing page for my dog grooming business' -> a page build; questions, reviews, edits, copy-only and VSL / webinar asks are not."""
+    t = str(text or "")
+    if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
+    m = PAGE.search(t)
+    if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
+    if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
+    if re.search(r"(?i)^\s*(?:write|draft)\b", t) and not re.search(r"(?i)\b(?:build|make|create|design|set ?up|host)\b", t): return None   # 'write my sales page' = the copywriter
+    if m.group("optin"): return "optin"
+    if m.group("sales"): return "sales"
+    return "landing"
+
+
+# t974u: the follow-up after copy ("put it on a html", "turn this into a landing page", "give me the html") builds the page FROM that copy
+REFERS = re.compile(r"\b(?:it|this|that|the copy|this copy|that copy|the above|my copy)\s+(?:in(?:to)?|on(?:to)?|as|to)\b|\bfrom (?:it|this|that|the copy|the above|my copy)\b", re.I)
+FOLLOW = re.compile(r"\b(?:turn|convert|put|make|build|code|design|give|send|show|create|do)\b[^.?!\n]{0,40}?\b(?:it|this|that|the copy|this copy|the above|my copy)\s+"
+                    r"(?:in(?:to)?|on(?:to)?|as|to)\s+(?:(?:a|an|the|real|actual|proper|full|live|working)\s+)*(?:html|web ?page|landing page|sales page|opt-?in page|page|site)\b"
+                    r"|\b(?:give|send|show)\s+me\s+the\s+(?:full\s+)?html\b|\bwhere(?:'s| is)\s+the\s+(?:html|page)\b|\b(?:put|build|make|code)\b[^.?!\n]{0,30}?\bhtml\b", re.I)
+PAGE_SKILLS = ("copy", "copywriter", "funnel", "vsl", "offer")
+
+
+def page_source(d):
+    """t974u: is this saved piece page copy the member may want built? (the copy skills, or a title that says page / funnel)"""
+    d = d or {}
+    return bool(d.get("id")) and (str(d.get("skill") or "") in PAGE_SKILLS or bool(re.search(r"(?i)\b(?:page|landing|opt-?in|funnel|squeeze)\b", str(d.get("title") or ""))))
+
+
+def follow_kind(text):
+    """t974u: 'landing' | 'optin' | 'sales' when the message asks to turn the copy just written into the real page, else None."""
+    t = str(text or "")
+    if not t or len(t) > 400 or "[Attached " in t or not FOLLOW.search(t): return None
+    if re.search(r"(?i)\b(?:word doc|docx|pdf|spreadsheet|slides?|deck|email|ad)\b", t): return None
+    if re.search(r"(?i)opt-?in|squeeze|lead magnet", t): return "optin"
+    if re.search(r"(?i)sales page", t): return "sales"
+    return "landing"
+
+
 def kind(text):
-    """'booking' | 'website' | None for a chat message."""
+    """'booking' | 'website' | 'landing' | 'optin' | 'sales' | None for a chat message."""
+    pk = page_kind(text)
+    if pk: return pk
     t = str(text or "")
     if not t or len(t) > 800 or "[Attached " in t or NOT_SITE.search(t) or _Q.search(t) or _YES.match(t) or not VERB.search(t): return None
     if BOOKING.search(t): return "booking"
@@ -116,7 +172,10 @@ def _md(k, prof, request=""):
 def t_site_build(turn, sid, c, user):
     A = _agent()
     k = c.get("kind") or kind(turn.user_text) or "website"
-    label = "booking page" if k == "booking" else "website"
+    label = "booking page" if k == "booking" else PAGE_LABEL.get(k, "website")
+    pages_say = {"optin": "an opt-in page (name and email), a landing page for your offer, a booking-request page and a thank-you page",
+                 "sales": "a sales page for your offer, a booking-request page and a thank-you page"}.get(
+        k, "a landing page for your offer, a booking-request page and a thank-you page")
     from . import price_book, usage
     try: paying = bool(A._paying())
     except Exception: paying = False
@@ -133,20 +192,34 @@ def t_site_build(turn, sid, c, user):
         return {"tool": "site_build", "needs": "details", "final": True}
     if paying and not c.get("confirmed"):
         cr = price_book.action_credits("funnel_build")
-        say = (f"I'll build your {label} as hosted pages on your own link: a landing page for your offer, a booking-request page and a thank-you page, "
+        say = (f"I'll build your {label} as real, designed pages on your own link: {pages_say}, "
                f"written for {prof.get('business_name') or prof.get('offer')}" + (f" ({prof.get('offer')})" if prof.get('business_name') and prof.get('offer') else "") + (f" for {prof.get('avatar')}" if prof.get('avatar') else "") + f". It's a hosted page build, {cr:,.0f} credits from the price book. It stays a private preview until you say "
                "'publish it'. Nothing is sent. Start?")
-        turn.emit({"t": "offer_build", "calls": [{"tool": "site_build", "kind": k, "confirmed": True, "request": request[:800]}], "say": f"Building your {label} now.", "ask": say})
+        turn.emit({"t": "offer_build", "calls": [{"tool": "site_build", "kind": k, "confirmed": True, "request": request[:800],
+                                                  **({"deliverable_id": c["deliverable_id"]} if c.get("deliverable_id") else {})}], "say": f"Building your {label} now.", "ask": say})
         turn.step(sid, label=f"Your {label}: price first", status="done", detail=f"{cr:,.0f} credits")
         turn.question(say, [f"Yes, build my {label}", "No thanks"])
         return {"tool": "site_build", "needs": "confirm", "credits": cr, "final": True}
     from . import sites
-    turn.step(sid, label=f"Building your {label}: landing, booking and thank-you pages", status="running", detail="private preview; nothing is published or sent")
-    ask = request + (" booking page" if not sites.BOOK_ASK.search(request) else "") + " landing page"
-    title = ("Booking page" if k == "booking" else "Website") + (f": {prof.get('business_name') or prof.get('offer')}" if (prof.get("business_name") or prof.get("offer")) else "")
+    turn.step(sid, label=f"Building your {label}: " + ("opt-in, landing, booking and thank-you pages" if k == "optin" else f"{'sales' if k == 'sales' else 'landing'}, booking and thank-you pages"),
+              status="running", detail="private preview; nothing is published or sent")
+    if k == "optin":   # t974u: an opt-in ask keeps its opt-in step ('booking page' / 'landing page' in the ask would drop it: sites.NO_OPTIN)
+        ask = re.sub(r"(?i)\b(?:landing|booking|sales)\s+page\b", "page", request) + " booking step opt-in"
+    else:
+        ask = request + (" booking page" if not sites.BOOK_ASK.search(request) else "") + " landing page"
+    title = ("Booking page" if k == "booking" else {"landing": "Landing page", "optin": "Opt-in page", "sales": "Sales page"}.get(k, "Website")) + (f": {prof.get('business_name') or prof.get('offer')}" if (prof.get("business_name") or prof.get("offer")) else "")
     lock = {k2: prof[k2] for k2 in ("offer",) if prof.get(k2)}
     if prof.get("business_name"): lock["brand"] = prof["business_name"]
     md = _md(k, prof, request)
+    src_d = None
+    if c.get("deliverable_id"):   # t974u: 'yes, build the page' after the copywriter wrote it: the page is built from that copy
+        try:
+            from . import mbang as _mb
+            src_d = _mb.deliverable(int(c["deliverable_id"]))
+            if src_d and src_d.get("owner") in (None, "", user.get("username")) and (src_d.get("markdown") or "").strip():
+                md = src_d["markdown"]
+            else: src_d = None
+        except Exception: src_d = None
     try:
         if paying:
             with usage.billed("funnel_build", detail=title[:120]):
@@ -163,16 +236,48 @@ def t_site_build(turn, sid, c, user):
         turn.step(sid, label=f"The {label} didn't build this time", status="error")
         turn.say(f"The {label} didn't build this time and nothing was charged. Ask again and I'll retry.")
         return {"tool": "site_build", "error": "build failed", "final": True}
+    did = _save_asset(user, k, title, request, site, src_d)   # t974u: the page is a saved asset in Deliverables too, with its preview + download pack
+    if did: site = {**site, "deliverable_id": did}
     turn.emit({"t": "card", "kind": "site", "site": site, "label": "Draft preview: only you can see this. Say 'publish it' when you're happy. Nothing is emailed or sent."})
     turn.step(sid, label=f"Built {len(site['pages'])} draft preview pages", status="done", detail="Only you can open them until you say 'publish it'")
     names = ", ".join(p["label"] for p in site["pages"])
     try:
         from .webapp_chat import _base
-        full = _base() + site["url"]
-    except Exception: full = site["url"]
+        full = _base() + site["url"]; zfull = _base() + site["zip"]
+    except Exception: full = site["url"]; zfull = site["zip"]
     turn.say(f"Your {label} is built as a private draft preview: {names}. [Open the preview]({full})\n\nOnly you can open it until you say 'publish it'. "
-             "Anyone who fills in the request form lands in your lead inbox; nothing is emailed. Say 'change the headline to …', 'make it blue' or 'add my Calendly link' to change it.")
+             "Anyone who fills in the request form lands in your lead inbox; nothing is emailed. Say 'change the headline to …', 'make it blue' or 'add my Calendly link' to change it."
+             + (f" The full HTML is yours too: [download the pages]({zfull})." if k in PAGE_LABEL else ""))
     return {"tool": "site_build", "kind": k, "site": {"url": site["url"], "pages": [p["label"] for p in site["pages"]]}, "final": True}
+
+
+def page_markdown(slug):
+    """t974u: the built page's words as a document (headline, sections, CTA), so the asset reads and edits like every other deliverable."""
+    from . import sites
+    m = sites._meta(slug); c = m.get("copy") or {}
+    out = [f"# {m.get('title') or 'Landing page'}", "", f"_Built page: open the preview at /s/{slug}/{sites.page_path(m, m['pages'][0])}_", ""]
+    for h, v in (("Headline", c.get("optin_head") if m["pages"][0] == "optin" else c.get("headline")), ("Subheadline", c.get("sub"))):
+        if v: out += [f"## {h}", str(v), ""]
+    for h, key in (("What you get", "bullets"), ("Who it's for", "for_who"), ("How it works", "how")):
+        if c.get(key): out += [f"## {h}"] + [f"- {x}" for x in c[key]] + [""]
+    if c.get("faq"): out += ["## Questions"] + [f"**{x.get('q')}**\n{x.get('a')}\n" for x in c["faq"] if isinstance(x, dict)]
+    if c.get("cta"): out += ["## Call to action", str(c["cta"]), ""]
+    return "\n".join(out).strip() + "\n"
+
+
+def _save_asset(user, k, title, request, site, src_d=None):
+    """t974u: a landing / opt-in / sales page build is saved to Deliverables (skill 'funnel') with the site stamped on it."""
+    if k not in PAGE_LABEL: return None
+    try:
+        from . import mbang as _mb
+        if src_d and src_d.get("id"):
+            did = int(src_d["id"])
+        else:
+            did = _mb.save(user.get("username", ""), "funnel", title[:160], request[:2000], page_markdown(site["slug"]), [], {"page_build": k}, None, False)
+        _mb._attach(did, site)
+        return did
+    except Exception:
+        traceback.print_exc(); return None
 
 
 def register():

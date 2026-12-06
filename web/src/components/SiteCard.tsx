@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CalendarClock, Check, Copy, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Share2, Sparkles } from "lucide-react";
+import { CalendarClock, Check, Copy, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Pencil, Rocket, Share2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
@@ -9,7 +9,7 @@ export interface SiteWhen { iso: string; label: string; picked: boolean }
 export interface SiteDomain { name: string; mode: string; status: string; detail?: string; records?: { type: string; host: string; value: string }[] }
 export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
   published?: { url: string; where: string; at: number } | null; unpublished_at?: number | null; domain?: SiteDomain | null; pay_url?: string | null; ai?: boolean | null;
-  versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string; kit?: SiteKit | null }
+  versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string; kit?: SiteKit | null; fields?: Record<string, string> }
 /** build1: the download pack for a built funnel / tool: a zip of every page + docs, a public live preview, Word and PDF docs. */
 export interface SiteKit { preview: string | null; zip: string; fallback: boolean; files: number; docs: { key: string; label: string; docx: string; pdf: string }[] }
 
@@ -93,6 +93,67 @@ function SiteCustomise({ slug, versions, onSaved }: { slug: string; versions: No
       {versions.length > 0 && <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">Earlier copy:
         {versions.map((v) => <button key={v.index} type="button" disabled={busy} onClick={() => go({ index: v.index }, "restore")} title={v.instruction || "original"} className="rounded-full border border-border px-2 py-0.5 hover:text-foreground">
           {new Date(v.at * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}{v.instruction ? ` · ${v.instruction.slice(0, 30)}` : " · original"}</button>)}</p>}
+    </div>
+  );
+}
+
+/** t974u: what the card calls the build (a landing page is not a "VSL funnel"). */
+export const siteKindLabel = (site: Pick<Site, "kind" | "pages">) =>
+  site.kind === "webinar" ? "Webinar funnel" : site.kind === "tool" ? "Mini-app" : site.pages[0]?.key === "optin" ? "Opt-in page"
+    : site.pages[0]?.label === "Landing page" ? "Landing page" : "VSL funnel";
+
+/** t974u (Junior: "a viewable page they can edit/deploy"): the member's own Publish button on a draft, with one confirmation.
+ *  Publishing is the owner's tap on record (POST /sites/:slug/publish); a non-owner's press waits for the owner's Approve. */
+export function PublishButton({ slug, onLive }: { slug: string; onLive: (url: string) => void }) {
+  const [ask, setAsk] = React.useState(false); const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState<{ ok: boolean; t: string } | null>(null);
+  const go = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api<{ ok?: boolean; published?: boolean; url?: string; message?: string }>(`${ASK_API}/sites/${slug}/publish`, {});
+      if (r.published && r.url) { setAsk(false); setMsg({ ok: true, t: r.message ?? "Live." }); onLive(r.url); }
+      else setMsg({ ok: false, t: r.message ?? "Not live yet." });
+    } catch (e) { setMsg({ ok: false, t: e instanceof Error && e.message ? e.message : "That didn't publish, so nothing changed." }); }
+    setBusy(false);
+  };
+  if (ask) return (
+    <span data-testid="publish-confirm" className="inline-flex flex-wrap items-center gap-2 text-[12.5px]">Publish to a public link? Anyone with the link can open it; you can take it offline any time.
+      <button disabled={busy} onClick={go} className="inline-flex items-center gap-1 rounded-full bg-foreground px-3 py-1 font-medium text-background disabled:opacity-50">{busy ? <Loader2 size={12} className="animate-spin" /> : <Rocket size={12} />} Yes, publish</button>
+      <button disabled={busy} onClick={() => setAsk(false)} className="text-muted-foreground hover:text-foreground">Cancel</button>
+      {msg && <span role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-ok" : "text-destructive"}>{msg.t}</span>}</span>);
+  return (<span className="inline-flex items-center gap-2">
+    <button data-testid="site-publish" onClick={() => setAsk(true)} className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90"><Rocket size={13} aria-hidden /> Publish</button>
+    {msg && <span role={msg.ok ? "status" : "alert"} className={cn("text-[12px]", msg.ok ? "text-ok" : "text-destructive")}>{msg.t}</span>}</span>);
+}
+
+const EDIT_FIELDS: [string, string, boolean][] = [["headline", "Headline", false], ["sub", "Subheadline", true], ["cta", "Button text", false], ["eyebrow", "Small label above the headline", false], ["brand", "Business name", false]];
+/** t974u: direct text editing (no AI needed). The previous version is kept: "Earlier copy" under Customise brings it back. */
+export function EditText({ slug, fields, onSaved }: { slug: string; fields: Record<string, string>; onSaved: (s: Site) => void }) {
+  const [open, setOpen] = React.useState(false); const [val, setVal] = React.useState<Record<string, string>>(fields);
+  const [busy, setBusy] = React.useState(false); const [msg, setMsg] = React.useState<{ ok: boolean; t: string } | null>(null);
+  React.useEffect(() => setVal(fields), [fields]);
+  const save = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      const r = await api<Site & { changed?: string[]; message?: string; pending?: boolean }>(`${ASK_API}/sites/${slug}/edit`, { changes: val });
+      onSaved(r); setMsg({ ok: true, t: r.pending ? (r.message ?? "Sent for approval.") : r.changed && r.changed.length ? "Saved. The earlier version is kept." : "Nothing changed." });
+      if (!r.pending) setOpen(false);
+    } catch (e) { setMsg({ ok: false, t: e instanceof Error && e.message ? e.message : "That didn't save, so nothing changed." }); }
+    setBusy(false);
+  };
+  if (!open) return (<span className="inline-flex items-center gap-2"><button data-testid="site-edit" type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 font-medium hover:underline"><Pencil size={12} /> Edit text</button>
+    {msg && <span role="status" className={cn("text-[12px]", msg.ok ? "text-ok" : "text-destructive")}>{msg.t}</span>}</span>);
+  return (
+    <div data-testid="site-edit-form" className="basis-full grid gap-2 rounded-[10px] p-3 ring-1 ring-border">
+      {EDIT_FIELDS.map(([k, l, long]) => (
+        <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{l}
+          {long ? <textarea value={val[k] ?? ""} maxLength={240} rows={2} onChange={(e) => setVal({ ...val, [k]: e.target.value })} className="rounded-[8px] border border-border bg-background px-2 py-1.5 text-[13px] text-foreground" />
+            : <input value={val[k] ?? ""} maxLength={160} onChange={(e) => setVal({ ...val, [k]: e.target.value })} className="rounded-[8px] border border-border bg-background px-2 py-1.5 text-[13px] text-foreground" />}
+        </label>))}
+      <div className="flex flex-wrap items-center gap-2">
+        <button disabled={busy} onClick={save} className="rounded-full bg-foreground px-3 py-1 text-[12.5px] font-medium text-background disabled:opacity-50">{busy ? "Saving" : "Save changes"}</button>
+        <button disabled={busy} onClick={() => { setOpen(false); setVal(fields); setMsg(null); }} className="text-[12.5px] text-muted-foreground hover:text-foreground">Cancel</button>
+        {msg && <span role={msg.ok ? "status" : "alert"} className={cn("text-[12px]", msg.ok ? "text-ok" : "text-destructive")}>{msg.t}</span>}
+      </div>
     </div>
   );
 }
@@ -188,7 +249,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
     <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {site.kind === "webinar" ? "Webinar funnel" : site.kind === "tool" ? "Mini-app" : "VSL funnel"} · {site.published ? "live" : "built"} · {site.pages.length} pages</p>
+          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {siteKindLabel(site)} · {site.published ? "live" : "draft preview"} · {site.pages.length} pages</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
       </div>
@@ -207,6 +268,8 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>
         {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
         <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
+        {site.kind !== "tool" && !site.published && !site.unpublished_at && <PublishButton slug={site.slug} onLive={(url) => setSite((s) => ({ ...s, published: { url, where: "hosted", at: Date.now() / 1000 } }))} />}
+        {site.kind !== "tool" && site.fields && <EditText slug={site.slug} fields={site.fields} onSaved={(s2) => { setSite((s) => ({ ...s, ...s2 })); setVer((v) => v + 1); }} />}
         {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
         <OfflineToggle slug={site.slug} offline={!site.published && !!site.unpublished_at} />
         <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
