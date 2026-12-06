@@ -125,6 +125,9 @@ def install(app, brand=""):
             resp = await call_next(request)
             if resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered
                 resp = RedirectResponse(REDIRECTS[path.rstrip("/")], status_code=302)
+            elif (resp.status_code == 401 and request.method in ("GET", "HEAD") and "text/html" in (request.headers.get("accept") or "")
+                    and (path.startswith("/api/oauth/callback/") or (path.startswith("/oauth/") and path.endswith("/callback")) or path.endswith("/meta/oauth/callback"))):
+                resp = RedirectResponse("/#/signin", status_code=303)   # t963u: a signed-out browser coming back from a provider gets the sign-in page, not raw JSON
             elif (resp.status_code == 404 and request.method in ("GET", "HEAD") and not path.startswith(API_PREFIX)
                     and "text/html" in (request.headers.get("accept") or "") and "json" in (resp.headers.get("content-type") or "")):
                 resp = HTMLResponse(_html_404(brand), status_code=404)
