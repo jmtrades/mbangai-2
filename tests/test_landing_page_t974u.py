@@ -173,3 +173,110 @@ def test_copy_then_put_it_on_a_page_builds_from_that_copy(monkeypatch, paying, f
     assert_complete_page(o.get(site["url"]).text)
     d = o.get(f"/api/mbang/deliverables/{dl[-1]['id']}").json()
     assert slug in json.dumps(d)
+
+
+# ---- t975u (Junior: "has to be a viewable page that is perfect and they can edit/deploy") ----
+def _build(o, text="build me a landing page for my coaching offer"):
+    tid, m = turn(o, text)
+    site = cards(m, "site")[0]["site"]
+    return tid, site
+
+
+def test_card_has_fields_publish_and_edit_state():
+    o = client("owner")
+    _, site = _build(o)
+    assert site["fields"]["headline"] and site["fields"]["cta"], site.get("fields")
+    assert not site.get("published") and site["pages"][0]["label"] == "Landing page"
+
+
+def test_direct_text_edit_keeps_versions_and_restores():
+    o = client("owner"); s = client("student")
+    _, site = _build(o); slug = site["slug"]
+    old = _meta(slug)["copy"]["headline"]
+    r = o.post(f"/api/mbang/sites/{slug}/edit", json={"changes": {"headline": "Get strong in 12 weeks", "cta": "Book my free call"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["fields"]["headline"] == "Get strong in 12 weeks" and r.json()["changed"]
+    page = o.get(site["url"]).text
+    assert "Get strong in 12 weeks" in page and "Book my free call" in page
+    vs = r.json()["versions"]; assert len(vs) >= 1
+    r2 = o.post(f"/api/mbang/sites/{slug}/restore", json={"index": len(vs) - 1}); assert r2.status_code == 200, r2.text
+    assert _meta(slug)["copy"]["headline"] == old and "Get strong in 12 weeks" not in o.get(site["url"]).text
+    bad = o.post(f"/api/mbang/sites/{slug}/edit", json={"changes": {"headline": "Make £10k a month guaranteed"}})
+    assert bad.status_code == 400 and _meta(slug)["copy"]["headline"] == old
+    assert o.post(f"/api/mbang/sites/{slug}/edit", json={"changes": {}}).status_code == 400
+    assert s.post(f"/api/mbang/sites/{slug}/edit", json={"changes": {"headline": "Hijack"}}).status_code in (403, 404)
+    assert anon().post(f"/api/mbang/sites/{slug}/edit", json={"changes": {"headline": "Hijack"}}).status_code in (401, 403, 404)
+    assert "Hijack" not in json.dumps(_meta(slug)["copy"])
+
+
+def test_chat_edits_headline_darker_and_keep_versions():
+    o = client("owner")
+    tid, site = _build(o, "make a landing page"); slug = site["slug"]
+    d0 = json.dumps(_meta(slug).get("design"), sort_keys=True)
+    tid, m = turn(o, "change the headline to Train smarter, not longer", tid)
+    assert _meta(slug)["copy"]["headline"].startswith("Train smarter"), m["text"][:300]
+    tid, m = turn(o, "make it darker", tid)
+    meta = _meta(slug)
+    assert json.dumps(meta.get("design"), sort_keys=True) != d0, m["text"][:300]
+    assert len(meta.get("versions") or []) >= 2, "each chat edit keeps the version before it"
+    assert o.get(site["url"]).status_code == 200
+
+
+def test_chat_add_an_faq_rewrites_with_ai_and_keeps_old_copy(monkeypatch):
+    from operator_ai import llm
+    o = client("owner")
+    tid, site = _build(o, "make a landing page"); slug = site["slug"]
+    before = _meta(slug)["copy"]
+    fake = {"brand": "Acme Coaching", "headline": "A 12-week coaching programme for busy dads", "sub": "A clear weekly plan that fits around family time.",
+            "bullets": ["A clear weekly plan", "Sessions that fit your week", "A coach to keep you on track"],
+            "faq": [{"q": "How much time does it take?", "a": "It fits around your week."}, {"q": "What happens after I book?", "a": "We talk it through and decide together."},
+                    {"q": "Can I cancel?", "a": "Ask us on the call; the terms are explained before you start."}]}
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: (dict(fake), None) if k.get("json_mode") or (len(a) > 2 and a[2]) else ("", None))
+    from operator_ai import sites
+    with db.use(db.DB): pub = sites.customise(slug, {"username": site_owner(o), "role": "owner"}, "add an FAQ about cancelling")
+    meta = _meta(slug)
+    assert any("cancel" in (x.get("q") or "").lower() for x in meta["copy"]["faq"]), meta["copy"]["faq"]
+    assert meta["versions"][-1]["copy"] == before and pub["versions"]
+    assert "Can I cancel?" in o.get(site["url"]).text
+
+
+def site_owner(c):
+    j = c.get("/api/me").json(); return j.get("user", j)["username"]
+
+
+def test_publish_button_path_makes_a_clean_public_page_with_working_links(monkeypatch):
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://app.example.test")
+    from operator_ai import exec_hub as hub
+    monkeypatch.setattr(hub, "SYNC", True)
+    o = client("owner"); a = anon()
+    _, site = _build(o); slug = site["slug"]
+    assert a.get(site["url"], follow_redirects=False).status_code == 404   # draft: private
+    r = o.post(f"/api/mbang/sites/{slug}/publish"); assert r.status_code == 200, r.text
+    j = r.json(); assert j["published"] is True and j["path"].startswith(f"/s/{slug}/"), j
+    live = a.get(j["path"]); assert live.status_code == 200, live.status_code
+    html = live.text
+    assert_complete_page(html)
+    assert "Preview, not live" not in html and "only you can see" not in html.lower() and "drafted with AI" not in html
+    assert not re.search(r"(?i)\bmbang\b|/api/|#/deliverables|data-testid", re.sub(r"(?s)<(style|script)[^>]*>.*?</\1>", " ", html)), "no app chrome on the public page"
+    hrefs = set(re.findall(r'href="([^"]+)"', html))
+    internal = [h for h in hrefs if h.startswith("/s/")]
+    assert internal, hrefs
+    for h in internal: assert a.get(h).status_code == 200, h                           # every CTA / next-step link opens for a visitor
+    for h in hrefs:
+        if h.startswith("#"): assert h == "#" or f'id="{h[1:]}"' in html, h               # in-page anchors exist
+    assert all(not h.startswith("http://") for h in hrefs), hrefs
+    # the form behind the CTA takes a visitor's entry, and it stays in the workspace
+    form_page = a.get(next(h for h in internal if h.endswith("/apply"))).text
+    act = re.search(r'<form[^>]+action="([^"]+)"', form_page).group(1)
+    data = {"name": "Test Visitor (TEST)", "email": "visitor@example.test", "page": "apply", "when": "Thursday after 3pm", "q1": "test", "q2": "test", "q3": "test"}
+    sub = a.post(act, data=data, follow_redirects=False); assert sub.status_code in (200, 303), sub.status_code
+    # unpublish takes it offline again
+    assert o.post(f"/api/mbang/sites/{slug}/unpublish").status_code == 200 and a.get(j["path"], follow_redirects=False).status_code == 404
+
+
+def test_frontend_card_has_publish_and_edit_controls():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "web/src/components/SiteCard.tsx").read_text()
+    assert 'data-testid="site-publish"' in src and 'data-testid="publish-confirm"' in src and "Yes, publish" in src
+    assert 'data-testid="site-edit"' in src and "/edit`" in src and "siteKindLabel(site)" in src

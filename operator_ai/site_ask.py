@@ -29,8 +29,9 @@ NOT_PAGE = re.compile(r"\b(?:vsl|video sales letter|webinar|masterclass|review|c
                       r"(?:just|only)\s+(?:the\s+)?(?:copy|words|text|headlines?)|copy\s+only|copy\s+for|headlines?\s+for|ideas?\s+for|tips?\s+(?:for|on)|"
                       r"examples?\s+of|templates?\s+for|ads?\s+for|emails?\s+for|outline\s+(?:for|of)|wireframe|facebook|instagram|linkedin|"
                       r"tiktok|youtube|google business|landing\s+page\s+(?:views|visits|conversion|rate|traffic|speed))\b", re.I)
-_NOUN_ASK = re.compile(r"^\s*(?:(?:a|an|my|our|new|the)\s+)*(?:[\w'’-]+\s+){0,2}?(?:opt[- ]?in|optin|squeeze|lead[- ]?magnet|sales|landing|funnel|"
+_NOUN_ASK = re.compile(r"^\s*(?:(?:a|an|my|our|new|the|simple|quick|one|single|basic|free|nice|modern|clean|proper|real|full|mobile|high[- ]converting)\s+)*(?:opt[- ]?in|optin|squeeze|lead[- ]?magnet|sales|landing|funnel|"
                        r"capture|sign[- ]?up|signup|waitlist)\s+pages?\b(?:\s*$|\s*[:,–—-]|\s+(?:for|about|to|that|which|selling|promoting|with)\b)", re.I)
+NOT_PAGE_VERB = re.compile(r"^\s*(?:please\s+)?(?:check|export|import|post|share|delete|remove|open|find|list|track|test|show|send|copy|duplicate|archive|unpublish|rename|translate|read|summari[sz]e)\b", re.I)
 PAGE_LABEL = {"landing": "landing page", "optin": "opt-in page", "sales": "sales page"}
 
 
@@ -40,7 +41,7 @@ def page_kind(text):
     t = str(text or "")
     if not t or len(t) > 800 or "[Attached " in t or _Q.search(t) or _YES.match(t) or t.rstrip().endswith("?") and not VERB.search(t): return None
     m = PAGE.search(t)
-    if not m or NOT_PAGE.search(t): return None
+    if not m or NOT_PAGE.search(t) or NOT_PAGE_VERB.search(t): return None
     if not (VERB.search(t) or _NOUN_ASK.search(t)): return None
     if re.search(r"(?i)^\s*(?:write|draft)\b", t) and not re.search(r"(?i)\b(?:build|make|create|design|set ?up|host)\b", t): return None   # 'write my sales page' = the copywriter
     if m.group("optin"): return "optin"

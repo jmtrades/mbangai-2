@@ -622,6 +622,8 @@ def edit(slug, user, changes):
     """Apply copy/design changes to a built funnel. Returns (public(meta), list of human-readable changes). Raises ValueError on a refused change."""
     m = _own(slug, user); c = m["copy"]; done = []
     if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
+    _before = {"at": time.time(), "copy": json.loads(json.dumps(c)), "instruction": m.get("last_instruction") or "",
+               **({"design": json.loads(json.dumps(m["design"]))} if m.get("design") else {})}   # t974u: every edit keeps the version before it
     if m.get("kind") in ("vslf", "webr") and set(changes) - {"design"}: raise ValueError("Change this from its card: Edit copy, Booking, Video or Tracking.")
     if m.get("kind") == "tool": raise ValueError("Tools are rebuilt rather than edited: ask me to build it again with the change.")
     for k in ("headline", "sub", "cta", "eyebrow", "order_head"):
@@ -663,6 +665,8 @@ def edit(slug, user, changes):
         if not u and "order" in m["pages"]: m["pages"].remove("order")
         done.append("order page added with your Stripe payment link" if u else "order page removed")
     if not done: raise ValueError("I couldn't tell what to change. Try 'change the headline to …', 'make it green', or 'add my video https://youtu.be/…'.")
+    if m.get("kind") not in ("vslf", "webr", "tool"):
+        vs = m.setdefault("versions", []); vs.append(_before); m["versions"] = vs[-10:]; m["last_instruction"] = "; ".join(done)[:200]
     m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": done})
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return public(m), done
@@ -700,8 +704,9 @@ def restore(slug, user, idx):
     m = _own(slug, user); vs = m.get("versions") or []
     if is_live(m) and not gate_is_open(slug): raise NeedsTap(LIVE_EDIT_TAP)
     if not (0 <= idx < len(vs)): raise ValueError("That version doesn't exist.")
-    cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or ""}
+    cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or "", **({"design": m["design"]} if m.get("design") else {})}
     v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
+    if v.get("design"): m["design"] = v["design"]   # t974u: 'make it darker' is undone with the copy
     with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
     return public(m)
 
@@ -1062,7 +1067,8 @@ def public(m):
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
-            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m)}
+            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
+            **({"fields": {k: str((m.get("copy") or {}).get(k) or "") for k in ("headline", "sub", "cta", "eyebrow", "brand")}} if m.get("kind") in ("vsl", "webinar") else {})}   # t974u: the card's Edit text form
 
 def _kit(m):
     if m.get("kind") in ("vslf", "webr"): return None   # vslfunnel.py / webinarrun.py has its own single download
@@ -1446,6 +1452,24 @@ def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         if is_live(_own(slug, u)):   # item 1: a change to a live page is the owner's tap (on record), or waits for it
             return _live_change(slug, u, "customise", {"instruction": str(p.get("instruction") or "")[:800], "mode": mode})
         return customise(slug, u, str(p.get("instruction") or "")[:800], mode)
+    except ValueError as e: raise HTTPException(400, str(e))
+EDITABLE = ("headline", "sub", "cta", "eyebrow", "brand")
+@router.post("/api/mbang/sites/{slug}/edit")
+def site_edit(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    """t974u: direct text editing from the page card (headline, subheadline, button, eyebrow, business name). Same checks as a chat edit
+    (no prices, income figures, guarantees or countdowns); the previous version is kept and can be restored. On a LIVE page the change
+    is the owner's tap on record (or waits for the owner), like every other live change."""
+    raw = (p or {}).get("changes") if isinstance((p or {}).get("changes"), dict) else {}
+    ch = {k: str(raw[k])[:240] for k in EDITABLE if isinstance(raw.get(k), str) and raw[k].strip()}
+    if not ch: raise HTTPException(400, "Nothing to change: edit the headline, subheadline, button text or business name.")
+    try:
+        m = _own(slug, u)
+        cur = m.get("copy") or {}
+        ch = {k: v for k, v in ch.items() if v.strip() != str(cur.get(k) or "").strip()}
+        if not ch: return {**public(m), "changed": []}
+        if is_live(m): return _live_change(slug, u, "edit", {"changes": ch, "what": ", ".join(ch)})
+        pub, done = edit(slug, u, ch)
+        return {**pub, "changed": done}
     except ValueError as e: raise HTTPException(400, str(e))
 @router.post("/api/mbang/sites/{slug}/restore")
 def site_restore(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
