@@ -386,6 +386,7 @@ def vague_goal(text):
     t = (text or "").strip()
     if not t or len(t) > 80 or is_build_ask(t) or RUN_ASK.search(t): return False
     if goal_jobs(t)[0]: return False
+    if re.search(r"\bfirst\s+\d+|\b\d+\s+paying\b", t, re.I): return False   # t963u: "first 10 paying clients" gets a plan, not a deadline/area question
     return bool(VAGUE_GOAL.search(t))
 
 

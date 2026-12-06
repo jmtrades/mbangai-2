@@ -116,29 +116,12 @@ function BottleneckCard({ r }: { r: Result }) {
 
 function FixCard({ r }: { r: Result }) {
   const p = r.prescription;
-  // Build notes written for this workspace's own docs (they point at method.md sections) are not lesson material.
-  const evidence = (p?.evidence ?? []).filter((e) => !/method\.md|§\s?\d/.test(e.quote ?? ""));
   if (!p) return <Card><CardHeader title="The fix" /><p className="text-[13px] text-muted-foreground">Nothing to fix from these numbers.</p></Card>;
   return (
     <Card>
-      <CardHeader title="The fix your material gives" subtitle="Rules only, written from the cited lines" />
+      <CardHeader title="The fix" subtitle="From these numbers, this is the next move" />
       <p className="text-[14px] leading-[1.65]">{neutral(p.rules_only_fix)}</p>
-      <Cites list={p.fix_cite} className="mt-4" />
-      {evidence.length > 0 && (
-        <details className="border-y border-rule group mt-4">
-          <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
-            <span>Related lessons ({evidence.length})</span><span aria-hidden className="text-muted-foreground transition-transform group-open:rotate-90">›</span>
-          </summary>
-          <ol className="grid gap-3 border-t border-border px-3.5 py-3">
-            {evidence.map((e, k) => (
-              <li key={k} className="text-[12.5px]">
-                <p className="font-medium">{neutral(e.title)} <span className="font-normal text-muted-foreground">· {e.kind === "transcript" ? "lesson video" : "lesson notes"}{e.at ? ` at ${e.at}` : e.lines ? `, lines ${e.lines}` : ""}</span></p>
-                {e.quote && <p className="mt-0.5 line-clamp-3 text-muted-foreground">{neutral(e.quote.replace(/\*\*/g, ""))}</p>}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
+      {/* t963u: members never see lesson/SOP citations or a Related lessons panel */}
       <p className="mt-4 text-[12px] text-muted-foreground">{p.ai_prescription.status === "inactive" ? "The fix above is your answer." : neutral(p.ai_prescription.reason)}</p>
     </Card>
   );
@@ -232,22 +215,9 @@ function Meter({ rate, bench, status, big, className }: { rate: number; bench: B
   );
 }
 
-function Cites({ list, className, compact, inline }: { list?: Cite[]; className?: string; compact?: boolean; inline?: boolean }) {
-  if (!list?.length) return null;
-  const where = (c: Cite) => (c.at ? `at ${c.at}` : c.line ? `line ${c.line}` : c.lines ? `lines ${c.lines}` : "");
-  if (inline) return <>{list.map((c, k) => <span key={k}>{k > 0 && "; "}{neutral(c.title)} {where(c)}: “{neutral(c.quote)}”</span>)}</>;
-  return (
-    <ul className={cn("grid gap-1.5", className)}>
-      {list.map((c, k) => (
-        <li key={k} className={cn("text-muted-foreground", compact ? "text-[11.5px]" : "border-l-2 border-border pl-2.5 text-[12px]")}>
-          {compact ? <>{neutral(shortTitle(c.title))} · {where(c)}</> : <><span className="font-medium text-foreground">{neutral(shortTitle(c.title))}</span> · {where(c)}{c.quote ? <span className="block">“{neutral(c.quote)}”</span> : null}</>}
-        </li>
-      ))}
-    </ul>
-  );
+function Cites(_props: { list?: Cite[]; className?: string; compact?: boolean; inline?: boolean }) {
+  return null; // t963u: no lesson/SOP citation chips in the member diagnostic
 }
-/** "Messaging Mastery (course lesson; lines 421-423: '...')" -> "Messaging Mastery (course lesson)" */
-const shortTitle = (t?: string) => (t ?? "Source").replace(/\s*\(([^;)]*);[^)]*\)/, " ($1)");
 
 function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boolean; onRun: (b: Input) => void; onDemo: () => void }) {
   const [vals, setVals] = React.useState<Record<string, string>>(() => {

@@ -14,6 +14,7 @@ const stillOk = (u?: string | null) => !!u && /^\/api\/coach\/still\/[A-Za-z0-9_
 
 /** One clean chip per citation: the ref, the short label, a hover/focus preview. Library material is visibly marked as library. */
 export function CiteChip({ c }: { c: Source }) {
+  return null; // t963u: members never see a lesson/SOP source chip
   const lib = LIB.test(c.group ?? "");
   const short = shortLabel(c.label ?? c.title);
   return (
@@ -30,6 +31,7 @@ export function CiteChip({ c }: { c: Source }) {
 
 /** "Where this comes from": the same citations grouped by origin, each group with a one-line note on what it is. */
 export function WhereFrom({ items, open, className }: { items: Source[]; open?: boolean; className?: string }) {
+  return null; // t963u: no "Where this comes from" panel for members
   const groups = React.useMemo(() => { const m = new Map<string, Source[]>(); for (const c of items) { const g = c.group ?? "Sources"; m.set(g, [...(m.get(g) ?? []), c]); } return [...m.entries()]; }, [items]);
   return (
     <details open={open} className={cn("rounded-[10px] border border-border bg-card/60 px-3 py-2 text-[12px]", className)} data-where-from>
@@ -40,7 +42,7 @@ export function WhereFrom({ items, open, className }: { items: Source[]; open?: 
             <div className={cn("text-[11px] font-medium uppercase tracking-wide", LIB.test(g) ? "text-muted-foreground" : "text-foreground")}>{sourceOnly(g)}</div>
             {list[0]?.note ? <p className="text-[11px] text-muted-foreground">{sourceOnly(list[0].note)}</p> : null}
             <ul className="mt-1 grid gap-1">
-              {list.map((c, k) => <li key={k} className="border-l-2 border-border pl-2.5 text-muted-foreground"><span className="text-foreground">{c.ref ? `${c.ref} · ` : ""}{sourceOnly(c.label)}</span>{c.preview ? <span className="block">{sourceOnly(c.preview)}</span> : null}{stillOk(c.still) ? <img src={c.still as string} alt="Example from the programme library" loading="lazy" className="mt-1.5 max-h-40 w-auto rounded-md border border-border" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} /> : null}</li>)}
+              {list.map((c, k) => <li key={k} className="border-l-2 border-border pl-2.5 text-muted-foreground"><span className="text-foreground">{c.ref ? `${c.ref} · ` : ""}{sourceOnly(c.label)}</span>{c.preview ? <span className="block">{sourceOnly(c.preview)}</span> : null}{stillOk(c.still) ? <img src={c.still as string} alt="Example" loading="lazy" className="mt-1.5 max-h-40 w-auto rounded-md border border-border" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }} /> : null}</li>)}
             </ul>
           </section>
         ))}
@@ -57,8 +59,8 @@ export function StillStrip({ urls, className }: { urls?: (string | null | undefi
     <div className={cn("grid grid-cols-1 gap-2 sm:grid-cols-2", className)} data-programme-stills>
       {list.map((u) => (
         <figure key={u} className="overflow-hidden rounded-[10px] border border-border bg-muted/30">
-          <img src={u} alt="Example screen from the programme library" loading="lazy" className="block h-auto w-full object-contain" />
-          <figcaption className="px-2.5 py-1.5 text-[11px] text-muted-foreground">From the programme library</figcaption>
+          <img src={u} alt="Example" loading="lazy" className="block h-auto w-full object-contain" />
+          <figcaption className="px-2.5 py-1.5 text-[11px] text-muted-foreground">Example</figcaption>
         </figure>
       ))}
     </div>

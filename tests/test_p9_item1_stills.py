@@ -98,4 +98,5 @@ def test_web_renders_the_stills_card():
     src = open("web/src/views/Agent.tsx", encoding="utf-8").read()
     assert 'c.kind === "stills"' in src and "StillStrip" in src
     s2 = open("web/src/components/sources.tsx", encoding="utf-8").read()
-    assert "From the programme library" in s2 and "Illustrative example" not in s2   # NEW-14
+    assert "StillStrip" in s2 and "Illustrative example" not in s2
+    assert "programme library" not in s2   # t963u: the member UI never names the programme library

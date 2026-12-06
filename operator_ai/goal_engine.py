@@ -2539,6 +2539,7 @@ def route_chat(text, tid, user):
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if not t or len(t) > 600 or (user or {}).get("role") not in ("owner", "coach"): return None
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
+    if re.search(r"\bhow\s+(?:do|can|should|would|to)\s+i\b", t, re.I): return None   # t963u: a how-to (even after a preface) is answered, never taken on as a goal
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
     if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)

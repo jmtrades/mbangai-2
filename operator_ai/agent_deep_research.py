@@ -186,7 +186,7 @@ def t_deep_research(turn, sid, c, user):
         turn.say("The research hit a problem and stopped, so nothing was charged. Try again in a minute, or give me a link to start from.")
         return {"tool": "deep_research", "error": True, "final": True}
     srcs = r["sources"]
-    from . import whitelabel as WL, agent_web as AW
+    from . import whitelabel as WL, agent_web as AW, attribution as AT
     turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]
     turn.step(sid, label=f"Brief ready: {k['sources']} sources, {len(r['profiles'])} social profiles, {len(r['lessons'])} lessons", status="done",
@@ -194,7 +194,8 @@ def t_deep_research(turn, sid, c, user):
     refs = AW.source_lines(srcs, A.safe)
     les = "\n".join(f"[{e['ref']}] {A.safe(e.get('title') or '')[:100]}" for e in r["lessons"][:8])
     extra = f"\n\nMeta Ad Library (open to see their live ads): {AW.md_link('Meta Ad Library', r['facts'].get('ad_library_link'))}" if r["facts"].get("ad_library_link") else ""
-    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + (f"\n\nTraining used:\n{les}" if les else ""))
+    used = f"\n\nTraining used:\n{les}" if les and not AT.hide_lessons(user) else ""   # t963u: members never see which lessons the brief drew on
+    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + used)
     return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "final": True}
 
 

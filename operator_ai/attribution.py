@@ -429,10 +429,48 @@ def needs_pass(raw):
 # chip or card, no "From your playbook" / "Related lessons" / "Where this comes from" lines. The true sources still go to this
 # workspace's attribution_log (record()) and the owner's saved runs, read owner-only at /api/owner/attribution. The one exception is
 # the live web: a web answer keeps its titles and links (card kind "web", inline links), which this module never touches.
-_PROVENANCE_LINE = re.compile(r"(?im)^[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related lessons|where this comes from|sources? used)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*")
+_PROVENANCE_LINE = re.compile(r"(?im)^[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*")
 _REF_MARK = re.compile(r"[ \t]*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\]")
 _EMPTY_SOURCES = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?sources?:?(?:\*\*|_)?:?[ \t]*$\n?")
-_LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used", re.I)
+_LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used", re.I)
+_TITLE_RX = None
+_TITLE_PRE = r"(?:,?\s*(?:from|per|in|via|using|see)\s+(?:the\s+)?)?"
+
+def _title_rx():
+    """Distinctive lesson/SOP titles (from the method catalog) so a body mention like 'from Direct Response Ad Creation Framework SOP' is taken out."""
+    global _TITLE_RX
+    if _TITLE_RX is not None: return _TITLE_RX
+    titles = set()
+    try:
+        from pathlib import Path as _P
+        import json as _json
+        d = _json.loads((_P(__file__).parent / "method_data" / "mbang_method.json").read_text(encoding="utf-8"))
+        def walk(o):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    if k in ("title", "name", "neutral") and isinstance(v, str): titles.add(v)
+                    else: walk(v)
+            elif isinstance(o, list):
+                for i in o: walk(i)
+        walk(d)
+    except Exception: titles = set()
+    keep = []
+    for raw in titles:
+        s = re.sub(r"\s*\(SOP\)\s*$", "", raw, flags=re.I).strip()
+        s = re.sub(r"\s+SOP\s*$", "", s, flags=re.I).strip()
+        s = re.sub(r"\s+", " ", s)
+        if len(s) < 16: continue
+        low = s.lower()
+        if not (len(s) >= 28 or "sop" in low or "framework" in low or "mastery" in low): continue
+        if low in {"client acquisition", "bottleneck analysis", "ai best practices"}: continue
+        keep.append(s)
+        if "sop" not in low: keep.append(s + " SOP")
+    keep = sorted({k for k in keep if k}, key=len, reverse=True)
+    if not keep:
+        _TITLE_RX = False
+        return None
+    _TITLE_RX = re.compile(_TITLE_PRE + "(?:" + "|".join(re.escape(x) for x in keep) + r")(?:\s*\(SOP\))?", re.I)
+    return _TITLE_RX
 _CITE_LISTS = ("citations", "method_cites", "cites", "sources_used", "related_lessons")
 _TEXT_KEYS = ("text", "answer", "body", "markdown", "reply", "say", "summary", "message", "content")
 _USER_ROLES = ("user", "student", "caller", "member")
@@ -446,17 +484,23 @@ def hide_lessons(user=None):
     return bool(isinstance(user, dict) and user.get("role") == "student")
 
 def no_lessons_text(t):
-    """A reply with every lesson pointer taken out: [S#] markers, the provenance lines, and a bare 'Sources:' left behind. Nothing else changes."""
-    if not isinstance(t, str) or not t or not _LESSON_HINT.search(t): return t
-    o = _PROVENANCE_LINE.sub("", t)
-    o = _REF_MARK.sub("", o)
-    o = _EMPTY_SOURCES.sub("", o)
+    """A reply with every lesson pointer taken out: [S#] markers, the provenance lines (including 'Training used'), named SOP/lesson titles, and a bare 'Sources:' left behind. Nothing else changes."""
+    if not isinstance(t, str) or not t: return t
+    o, changed = t, False
+    if _LESSON_HINT.search(o):
+        o = _PROVENANCE_LINE.sub("", o)
+        o = _REF_MARK.sub("", o)
+        o = _EMPTY_SOURCES.sub("", o)
+        changed = True
+    rx = _title_rx()
+    if rx and rx.search(o):
+        o = rx.sub("", o); changed = True
+    if not changed: return t
     o = re.sub(r"[ \t]+([.,;:!?])", r"\1", o)
     o = re.sub(r"\n{3,}", "\n\n", o)
-    if o != t:
-        from .meaning_guard import tidy_numbering   # t936u: no '3.' left behind where a pointer-only item was
-        o = tidy_numbering(o)
-    return o.strip() if o != t else t
+    from .meaning_guard import tidy_numbering   # t936u: no '3.' left behind where a pointer-only item was
+    o = tidy_numbering(o)
+    return o.strip()
 
 def _lesson_cite(d):
     """A citation that points at the programme's lessons / SOPs / library, in any shape (internal or the member shape). The member's own
@@ -500,7 +544,7 @@ def no_lessons_event(ev):
     r = _walk_lessons(ev)
     return None if r is _DROP else r
 
-_RAW_HINT = re.compile(r'"(?:citations|method_cites|cites|sources_used|related_lessons)"|"kind":\s*"sources"|\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|"group":\s*"(?:Programme|MBang programme|Programme library)', re.I)
+_RAW_HINT = re.compile(r'"(?:citations|method_cites|cites|sources_used|related_lessons)"|"kind":\s*"sources"|\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|training used|lessons? used|SOPs? used|"group":\s*"(?:Programme|MBang programme|Programme library)', re.I)
 
 def no_lessons_json_text(raw):
     """Middleware pass over a member's JSON body (cheap hint test first). Non-JSON is returned as is."""
