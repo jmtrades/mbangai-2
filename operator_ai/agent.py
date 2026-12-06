@@ -1218,7 +1218,7 @@ def _dl(did, owner_filter):
     d = mbang.deliverable(did, owner_filter); m = d.get("meta") or {}
     return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
             "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")),
-            "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": len(m.get("queued") or []),
+            "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": mbang.queued_count(m.get("queued")),
             "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
             "version": m.get("version"), "ai": bool(m.get("ai")),
             "chars": len(d.get("markdown") or ""), "preview": (d.get("markdown") or "")[:1400]}
@@ -1674,7 +1674,9 @@ def _ad_copy(item, prof):
     from . import copy_gate   # F-145 (c): a line with a dropped word ("the exact system to without burning out") never goes on a rendered ad
     if copy_gate.broken_line(hook): hook = ""
     if copy_gate.broken_line(head): head = hook or base["headline"]
-    c = {"eyebrow": str(item.get("angle") or f"For {niche}")[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
+    # t978u: the eyebrow / footer line showed the strategist's internal angle name ("No Time to Build", "Revenue Ceiling") on the
+    # rendered ad. Members' customers never see an angle label: the line is who the ad is for.
+    c = {"eyebrow": f"For {niche}"[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
     return I.norm_copy(c, base)

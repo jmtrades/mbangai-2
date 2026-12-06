@@ -1113,7 +1113,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
     except Exception: pass
     did = db.x("INSERT INTO deliverables(owner,skill,title,request,markdown,sources,meta,run_id,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",
-               (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], json.dumps(meta, default=str)[:20000], run_id, time.time(), int(demo)))
+               (owner, skill, title[:160], request[:2000], md, json.dumps(src)[:60000], _meta_json(meta), run_id, time.time(), int(demo)))
     from . import sample_scope; sample_scope.own("deliv", did)
     return did
 
@@ -1305,10 +1305,10 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     except Exception:
         import traceback; traceback.print_exc(); built = []
     out = {"request": text, "skills": ks, "route": how, "sites": built, "deliverables": [{"id": x, "skill": sk["key"], "stage": sk["stage"], "title": scrub(str(d.get("title") or sk["title"]))[:160], "flags": m.get("flags", []),
-                            "practice_build": bool(m.get("practice_build")), "queued": len(m.get("queued") or []), "missing": list(m.get("missing") or []),
+                            "practice_build": bool(m.get("practice_build")), "queued": queued_count(m.get("queued")), "missing": list(m.get("missing") or []),
                             **({"unaddressed": m["unaddressed"]} if m.get("unaddressed") else {}),
                             **({"needs_input": m["needs_input"]} if m.get("needs_input") else {}),
-                            **({"claims_flagged": m["claims_flagged"]} if m.get("claims_flagged") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(len(m.get("queued") or []) for *_, m in results),
+                            **({"claims_flagged": m["claims_flagged"]} if m.get("claims_flagged") else {})} for x, (sk, d, _md, _u, m) in zip(ids, results)], "queued": sum(queued_count(m.get("queued")) for *_, m in results),
            "ai": any(m["ai"] for *_, m in results)}
     return r.finish(out)
 
@@ -1422,6 +1422,24 @@ def deliverable(did, owner=None):
     if not sample_scope.visible("deliv", did): raise KeyError(did)
     return _row(r)
 
+def _meta_json(meta, cap=20000):
+    """t978u: cutting the JSON at 20000 chars left invalid JSON that broke opening and listing the piece; drop the biggest keys instead."""
+    m = dict(meta or {}); j = json.dumps(m, default=str)
+    while len(j) > cap and m:
+        big = max(m, key=lambda k: len(json.dumps(m[k], default=str))); m.pop(big); m["meta_trimmed"] = True; j = json.dumps(m, default=str)
+    return j
+
+def queued_count(v):
+    """t978u: meta "queued" is a list of queue rows for builds but a plain count for content calendars; len(int) broke the whole library list."""
+    if isinstance(v, (list, tuple, set, dict)): return len(v)
+    try: return max(0, int(v or 0))
+    except (TypeError, ValueError): return 0
+
+def _meta_of(raw):
+    try: m = json.loads(raw or "{}")
+    except (TypeError, ValueError): return {}
+    return m if isinstance(m, dict) else {}
+
 def deliverables(owner=None, skill=None, limit=60):
     init()
     sql, a = "SELECT id,owner,skill,title,request,created,demo,meta,run_id FROM deliverables WHERE 1=1", []
@@ -1432,8 +1450,8 @@ def deliverables(owner=None, skill=None, limit=60):
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
     out = []
     for r in rows:
-        d = dict(r); m = json.loads(d.pop("meta") or "{}"); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
-        d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=len(m.get("queued") or []), practice=bool(m.get("practice_build")))
+        d = dict(r); m = _meta_of(d.pop("meta")); sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
+        d.update(stage=sk.get("stage", ""), skill_title=_skill_title(d["skill"], m), ai=bool(m.get("ai")), queued=queued_count(m.get("queued")), practice=bool(m.get("practice_build")))
         out.append(d)
     return out
 

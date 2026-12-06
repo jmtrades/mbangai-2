@@ -337,6 +337,10 @@ def register():
     _load_area_chat(); _ai.register(sys.modules[__name__])
     from . import deliverable_export as _dx   # t976u: "download my VSL script as a word doc" is that file, not "I can't make Word docs"
     _dx.chat(sys.modules[__name__])
+    from . import invoice_doc as _inv   # t978u: "make me an invoice ..." is a Word + PDF file, not chat text with an invented address
+    _inv.chat(sys.modules[__name__])
+    from . import challenge_build as _chb   # t978u: "create a 5 day challenge" builds hosted pages + the schedule, not a few paragraphs
+    _chb.chat(sys.modules[__name__])
     agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
     from . import goals as _g
     agent.TOOLS.update(_g.TOOLS_CHAT); agent.LABELS.update({k: "Goal run" for k in _g.TOOLS_CHAT})
