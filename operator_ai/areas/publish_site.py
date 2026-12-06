@@ -349,7 +349,7 @@ def chat(X):
             from .. import design_system as _DS
             tw = _DS.parse_tweak(t1)
             if tw and not (mc and set(tw) <= {"colours"}): ch["design"] = tw
-        except Exception: pass
+        except Exception: _sw.note("publish_site.parse_tweak")
         mv = R_VIDEO.search(t1)
         if mv: ch["video"] = mv.group(0).rstrip(").,")
         elif re.search(r"\b(?:remove|delete|take out|drop)\b[^.?!\n]{0,20}\bvideo\b", t1, re.I): ch["video"] = ""

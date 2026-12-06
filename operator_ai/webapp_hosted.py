@@ -17,13 +17,12 @@ import json
 import os
 import re
 import secrets
-import shutil
 import sqlite3
 import threading
 import time
 from pathlib import Path
 
-from . import webapp_codegen as G, webapp_preview as PV, webapp_spec as S
+from . import webapp_codegen as G, webapp_spec as S
 
 SLUG_RX = re.compile(r"^[a-f0-9]{12}$")
 MAX_PAGES = 12800            # x 4 KB = ~50 MB per app

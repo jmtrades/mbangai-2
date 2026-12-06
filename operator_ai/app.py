@@ -222,7 +222,7 @@ def member_json_text(s, prog=None):
     out = _wl.json_text(client_scrub_text(s, prog, keep))
     try:
         import json as _j
-        if _vn._HINT.search(out) or "\\u00eb" in out.lower():   # cheap test first (JSON may escape the e-diaeresis in "Joël")
+        if _vn._HINT.search(out) or "\\u00eb" in out.lower():   # cheap test first (JSON may escape the e-diaeresis in the owner's first name)
             o = _j.loads(out); c = _vn.clean_obj(o)
             if c != o: out = _j.dumps(c, ensure_ascii=False)
     except Exception: pass

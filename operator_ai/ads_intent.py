@@ -16,6 +16,9 @@ DEFER = re.compile(
     r"|\bbased on (?:what(?:'s| is) (?:working|winning)|winners|winning ads)\b",
     re.I,
 )
+# a video ad or a script is not the image-and-copy ad pack: "write a 30-second video ad script" is the timed script writer and
+# "make a 15s video ad from this script" is the video render (both have their own tools and quotes), so they never start the ads builder
+OTHER_FORM = re.compile(r"\bvideos?\b|\bscripts?\b|\breels?\b|\bugc\b", re.I)
 WANT = re.compile(
     r"\b(?:make|create|build|design|generate|write|produce)\b.{0,60}\b(?:an?\s+)?(?:ad|ads|ad set|ad sets|ad creatives?|ad images?|facebook ads?|meta ads?|image ads?)\b"
     r"|\b(?:ad|ads|ad set|ad sets|ad creatives?)\b.{0,40}\b(?:with images?|for (?:my|the|our) (?:main )?offer)\b"
@@ -27,7 +30,7 @@ WANT = re.compile(
 def wants(text) -> bool:
     """True when the member is asking for a finished ad set / creatives, not a lesson on how ads work."""
     t = (text or "").strip()
-    if not t or HOW.search(t) or DEFER.search(t):
+    if not t or HOW.search(t) or DEFER.search(t) or OTHER_FORM.search(t):
         return False
     if REVIEW.search(t) and not WANT.search(t):
         return False

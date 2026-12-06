@@ -37,14 +37,16 @@ def tenant_for_public_path(path):
     m = _PUB_SLUG.match(path or "") or _PUB_KIT.match(path or "")
     if not m: return None
     slug = m.group(1)
+    f = root() / slug / "site.json"
+    if not f.exists(): return None   # no such site (a mistyped or stale link) is normal, not an error to log
     try:
-        meta = json.loads((root() / slug / "site.json").read_text())
+        meta = json.loads(f.read_text())
     except (OSError, ValueError):
-        return None
+        _sw.note("sites.tenant_for_public_path.site_json"); return None
     tid = meta.get("tenant")
     if not tid or tid == "main": return None
     try: return tenancy.get(tid)
-    except Exception: return None
+    except Exception: _sw.note("sites.tenant_for_public_path.tenant"); return None
 
 def _dir(slug):
     if not SLUG_RX.match(slug or ""): raise HTTPException(404, "not found")
@@ -640,7 +642,7 @@ def edit(slug, user, changes):
             try:
                 from . import design_system as DS
                 m["design"] = DS.recolour(m["design"], changes["accent"]); c["accent"] = m["design"]["accent"]   # palette rebuilt, still AA
-            except Exception: pass
+            except Exception: _sw.note("sites.edit.recolour")
     if changes.get("design"):   # design-variety: 'give it a new look', 'serif fonts', 'make it darker', 'different layout'
         from . import design_system as DS
         tw = dict(changes["design"]) if isinstance(changes["design"], dict) else {"regenerate": True}

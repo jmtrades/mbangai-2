@@ -117,8 +117,15 @@ def _reply(turn, text, h=None):
     return True
 
 
+# t966u: "Set up my CRM pipeline" / "Build me a CRM pipeline for my leads" ask for the sales-pipeline stages (Lead, Contacted, Call booked ...) in the
+# member's CRM, not for a new hosted database app; only an explicit "web app" makes a pipeline ask a build.
+PIPELINE = re.compile(r"\bpipelines?\b", re.I)
+EXPLICIT_APP = re.compile(r"\bweb ?app\b|\bwebapp\b|\bdatabase app\b", re.I)
+
+
 def is_new(text):
     t = (text or "").strip()
+    if PIPELINE.search(t) and not EXPLICIT_APP.search(t): return False
     return bool(t and len(t) <= 2000 and NEW.search(t) and not NOT_NEW.search(t))
 
 

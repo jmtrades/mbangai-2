@@ -38,7 +38,7 @@ DEFAULT_CONFIG = {
               "llm_call": {"credits": 0}, "tool_call": {"credits": 0}, "api_action": {"credits": 0}},
     "plans": {"starter": {"label": "Starter", "monthly_credits": 5000}, "growth": {"label": "Growth", "monthly_credits": 20000},
               "scale": {"label": "Scale", "monthly_credits": 60000},
-              "membership": {"label": "MBang AI membership", "monthly_credits": 50000}},
+              "membership": {"label": _brand() + " membership", "monthly_credits": 50000}},
     "packs": {"pack_1k": {"label": "1,000 credits", "credits": 1000, "price_minor": 1500, "currency": "gbp"},
               "pack_5k": {"label": "5,000 credits", "credits": 5000, "price_minor": 6500, "currency": "gbp"},
               "pack_20k": {"label": "20,000 credits", "credits": 20000, "price_minor": 24000, "currency": "gbp"}},

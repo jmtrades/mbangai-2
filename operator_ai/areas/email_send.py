@@ -291,7 +291,7 @@ def _gmail_can_read():
         if not ident: return True   # a pasted refresh token (key form) carries whatever scopes the member consented to: try, as before
         got = " ".join(ident.get("scopes_granted") or ident.get("scopes_requested") or [])
         return any(x in got for x in ("gmail.metadata", "gmail.readonly", "gmail.modify"))
-    except Exception: return False
+    except Exception: _sw.note("email_send.gmail_scope_check"); return False
 
 def run_replies(h, p, ctx):
     c = ctx["conn"]; known = _sent_to(); found = []; skipped = ""

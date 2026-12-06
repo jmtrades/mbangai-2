@@ -33,7 +33,8 @@ def is_off_topic(text):
 # asks are still stopped by the existing safety layers, not this trivia filter.
 _EXPLICIT = re.compile(
     r"\b(?:use|control|drive|open)\s+(?:my|a|the|your)\s+browser\b"
-    r"|https?://[^\s<>\'\")\]]+"
+    # t966u: a bare address in a message is NOT a browser task. "Review my sales call <Fathom link>", "summarise this <page>" and
+    # "https://docs.google.com/..." are read by the link reader (free, no browser minutes); only an ask to go to / open / visit a site is.
     r"|\b(?:go\s+(?:to|on|into)|open|visit|head\s+to|look\s+(?:up|at|on)|check(?:\s+out)?|read|browse)\b"
     r".{0,80}?(?:https?://|\b[\w-]+\.(?:com|co\.uk|org\.uk|gov\.uk|uk|io|net|org|ai|app|co)\b|\b(?:the\s+)?BBC\b|\bgov\.uk\b)",
     re.I)

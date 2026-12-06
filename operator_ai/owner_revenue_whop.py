@@ -52,7 +52,7 @@ def _result(s):
 
 def whop_rows():
     """[{tenant, source: 'whop', kind, net_minor, gross_minor, currency, ts, estimated: True, note}]"""
-    from . import db, whop_billing as WB
+    from . import whop_billing as WB
     try: WB._init()
     except Exception: pass
     prices, monthly = plan_prices()

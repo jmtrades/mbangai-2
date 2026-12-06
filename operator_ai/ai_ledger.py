@@ -836,7 +836,7 @@ def _effective_daily(v, env_key, which):
             if 0 < x <= 2000:
                 return _dx(x)
         except (TypeError, ValueError):
-            pass
+            _sw.note("ai_ledger.daily_cap_env")
         # 0 or invalid is not "off": ignore the env var. Do not call _cfg_usd, which would still read the 0.
         return min(rec, _dx(config_default(which)))
     return min(rec, _cfg_usd(env_key, config_default(which)))

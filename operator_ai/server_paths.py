@@ -63,7 +63,7 @@ def scrub_text(s: str) -> str:
     out = s
     for r, lab in roots():
         for form in {r, r.replace("/", "\\"), r.replace("/", "\\\\")}:
-            out = re.sub(re.escape(form), lambda m: lab, out, flags=re.I)
+            out = re.sub(re.escape(form), lambda m, lab=lab: lab, out, flags=re.I)
     return _TAIL.sub(lambda m: _short(m.group(1), re.sub(r"[/\\]+", "/", m.group(2))), out)   # one slash style; host-named folders dropped
 
 def scrub(obj):

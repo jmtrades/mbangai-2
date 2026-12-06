@@ -16,7 +16,7 @@ def _tok(h, c):
     return {"Authorization": f"Bearer {t.get('access_token')}"}
 
 def _t(c):
-    h = hub.Http("sheets", "live"); hd = _tok(h, c)
+    h = hub.Http("sheets", "live"); _tok(h, c)   # raises when the token cannot be refreshed
     return True, "token valid (a report sheet is created on the first export)"
 
 connections.CONN.setdefault("sheets", dict(

@@ -161,7 +161,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #eef;pad
 const $ = (id) => document.getElementById(id);
 function csrf() { const m = document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/); return m ? decodeURIComponent(m[1]) : ""; }
 async function call(method, path, body, raw) {
-  const r = await fetch("/api/mbang/webapps" + path, { method, credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrf() }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch("/api/assistant/webapps" + path, { method, credentials: "same-origin", headers: { "content-type": "application/json", "x-csrf-token": csrf() }, body: body ? JSON.stringify(body) : undefined });
   if (raw && r.ok) return r;
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || j.error || ("HTTP " + r.status)); return j;
 }

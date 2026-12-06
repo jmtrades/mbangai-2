@@ -107,9 +107,13 @@ def _named(t):
     return any(re.match(r"^[A-Z][a-zA-Z&'.-]{1,}", w) and w.rstrip("?.,!'s").lower() not in _NOT_NAME for w in words[1:])
 
 
+BUILD_ASK = re.compile(r"^\s*(?:(?:hey|ok|okay|so)[,\s]+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:create|make|build|write|draft|design|set\s*up|add|generate|prepare|put\s+together)\b", re.I)
+
+
 def live_fact(t):
     """A changing fact (hours, prices, plans...) about a named business or place, with nothing personal in it."""
     t = t or ""
+    if BUILD_ASK.match(t): return False   # t966u: "Create an assistant that answers patient FAQs about parking, prices and cancellations" is a build, not a lookup of a named business
     if re.search(r"\b(?:say|said|tell|told|mention(?:ed)?|ask(?:ed)?|want(?:s|ed)?|e-?mail(?:ed)?|text(?:ed)?|call(?:ed)?|agreed?|offer(?:ed)?|think|thought)\b", t, re.I):
         return False   # "What did Tom say about price?": a contact conversation, never a web search (live-fixes-2 #7)
     return bool(LIVE_FACT.search(t) and _named(t) and not re.search(r"\b(?:my|our|me|i|i'm|we|us|should)\b", t, re.I))

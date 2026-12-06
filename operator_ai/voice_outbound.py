@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import re
 import time
-from xml.sax.saxutils import escape, quoteattr
+from xml.sax.saxutils import quoteattr
 
 E164 = re.compile(r"^\+[1-9]\d{6,14}$")
 DISCLOSURE_ON_REQUEST = "I'm an AI assistant calling on behalf of {business}."

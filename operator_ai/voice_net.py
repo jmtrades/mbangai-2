@@ -1,8 +1,8 @@
 """t918u (Junior t915u/t918u, 4 Dec 2026): the last member-facing voice net. One voice, Joel's programme voice, with nothing that
 credits a person, a lesson or a model. Applied to a member's assistant text on the way out (chat stream, saved reply, member JSON):
 
-- speaks as a person: "I'm Joel", "This is Joel speaking", "Jeremy here"  -> "I'm MBang AI" / dropped (never a person, never Joel himself)
-- third-person credit: "Jeremy says", "According to Joel,", "As Haynes teaches", "the course teaches", "the lesson says"
+- speaks as a person: "I'm <Name>", "This is <Name> speaking", "<Name> here"  -> "I'm MBang AI" / dropped (never a person, never the owner himself)
+- third-person credit: "<Name> says", "According to <Name>,", "As <Name> teaches", "the course teaches", "the lesson says"
   -> removed, so the advice stands as the method's own advice
 - lesson pointers in prose: "From lesson 12:", "this comes from lesson 4", "in module 3", "at 04:15 in the video"
   -> removed (members are never told which lesson advice comes from)
