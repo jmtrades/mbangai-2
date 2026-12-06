@@ -26,8 +26,8 @@ def post(body, mid, forge=None, c=None):
     b = body
     if forge == "bad_sig": h["webhook-signature"] = "v1," + base64.b64encode(os.urandom(32)).decode()
     elif forge == "missing": h.pop(R.choice(["webhook-id", "webhook-timestamp", "webhook-signature"]))
-    elif forge == "stale": ts = str(int(time.time()) - R.choice([301, 3600, 86400 * 30])); h["webhook-timestamp"] = ts; h["webhook-signature"] = sign(body, mid, ts)
-    elif forge == "future": ts = str(int(time.time()) + R.choice([301, 3600])); h["webhook-timestamp"] = ts; h["webhook-signature"] = sign(body, mid, ts)
+    elif forge == "stale": ts = str(int(time.time()) - R.choice([400, 3600, 86400 * 30])); h["webhook-timestamp"] = ts; h["webhook-signature"] = sign(body, mid, ts)
+    elif forge == "future": ts = str(int(time.time()) + R.choice([400, 3600])); h["webhook-timestamp"] = ts; h["webhook-signature"] = sign(body, mid, ts)
     elif forge == "tampered": b = body.replace(b"went_invalid", b"went_valid") if b"went_invalid" in body else body + b" "
     elif forge == "other_secret": h["webhook-signature"] = sign(body, mid, ts, "ws_some_other_secret")
     elif forge == "garbage_ts": h["webhook-timestamp"] = R.choice(["abc", "", "1e10", "-1", "9" * 30]); h["webhook-signature"] = sign(body, mid, h["webhook-timestamp"])

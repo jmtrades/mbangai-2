@@ -205,3 +205,21 @@ def test_racing_deliveries_of_one_pack_payment_credit_it_once(monkeypatch):
             [x.start() for x in th]; [x.join() for x in th]
             post(ev)   # a retry after any failure
             assert abs(top() - t0 - 1000) < 0.01, (v2, top() - t0, out)
+
+
+def test_non_ascii_secrets_are_refused_not_a_500(monkeypatch):
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", "ws_t972u_test")
+    # http fuzz: /api/widget/<non-ASCII>/... raised TypeError in hmac.compare_digest (str with non-ASCII) -> HTTP 500 for anyone
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    c = TestClient(app, raise_server_exceptions=False); c.__enter__()
+    for p in ("/api/widget/é中🙂/embed.js", "/api/widget/é中🙂/messages", "/api/widget/é中🙂/preview"):
+        assert c.get(p).status_code < 500, p
+    assert c.post("/api/widget/é中🙂/message", json={"text": "hi"}).status_code < 500
+    r = c.post("/api/webhooks/whop", content=b"{}", headers={"webhook-id": "a", "webhook-timestamp": "1", "webhook-signature": "v1,é中".encode("utf-8")})
+    assert r.status_code == 400, r.status_code   # a bad signature, not a 500
+    import hmac
+    from operator_ai import channels_ext, webinar_system
+    try: channels_ext.widget_message("é中", "v", "hi")
+    except PermissionError: pass
+    assert hmac.compare_digest("é".encode(), "é".encode()) and webinar_system.by_token("nope", "é中🙂") is None
