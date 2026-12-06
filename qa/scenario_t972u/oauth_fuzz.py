@@ -1,3 +1,4 @@
+# ruff: noqa: B023, F401  -- harness: closures run inside the loop iteration that defines them; imports register modules
 """t972u: connector OAuth state + callback handling with mocked providers (no network): valid, replayed, wrong user, wrong workspace,
 expired, provider error params, garbage states, and two callbacks racing on one state. Invariants: only OAuthError ever escapes,
 the token exchange runs exactly once for a valid state and never otherwise.  usage: oauth_fuzz.py SEED N"""

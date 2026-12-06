@@ -1,3 +1,4 @@
+# ruff: noqa: B023, F401  -- harness: closures run inside the loop iteration that defines them; imports register modules
 """t972u: credits ledger under random concurrent operations (8 threads per workspace): reserve / commit / release (twice, crossed),
 debit (tiny to huge), top-up grants, expiry and cycle rolls. Invariants after every round: verify_ledger ok (wallet == lots == ledger),
 no negative lot except overdraft, balance never below zero, a hold pays out once, a committed hold never comes back.

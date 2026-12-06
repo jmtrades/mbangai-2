@@ -27,7 +27,7 @@ def test_release_into_an_expired_lot_does_not_break_the_wallet(monkeypatch):
     t = f"t972u{uuid.uuid4().hex[:8]}"
     tenancy.provision(t, "Expiry Co (TEST)", "client", owner_username="boss972", owner_password="correct-horse-battery-1")
     with tenancy.use(t):
-        w = credits._wallet(); now = time.time()
+        credits._wallet(); now = time.time()
         with L.txn() as c: lot = L.grant(c, "topup", 100, now + 5, L.entry_id(t, "soon", uuid.uuid4().hex))
         credits.set_plan("free")
         with L.txn() as c: c.execute("UPDATE credit_lots SET remaining=0 WHERE lot_id<>?", (lot,)); L.refresh_cache(c)   # only the short lot is left
@@ -51,7 +51,7 @@ def test_racing_signups_for_one_name_give_one_account_and_a_clean_409():
     TestClient(app).__enter__()
     for n in range(3):
         buyer._RL.clear(); name = f"t972u-race-{n}"; out = []
-        def go():
+        def go(out=out, name=name):
             out.append(TestClient(app).post("/api/signup", json={"invite": buyer.new_invite("t", 7, "t"), "business": "Race Co", "display": "R",
                                                                   "username": name, "password": "t972u-password-123", "accept_terms": True}).status_code)
         th = [threading.Thread(target=go) for _ in range(3)]

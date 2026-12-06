@@ -1,3 +1,4 @@
+# ruff: noqa: B023, F401  -- harness: closures run inside the loop iteration that defines them; imports register modules
 """t972u: sign-up, sign-in, sessions and password reset through the real app (TestClient, temp data dir, offline).
 - sign-up with generated usernames / emails / passwords (unicode, confusables, case, spaces, long): only 200/400/403/409, never 5xx;
   a stored sign-in name is always lower-case ASCII
