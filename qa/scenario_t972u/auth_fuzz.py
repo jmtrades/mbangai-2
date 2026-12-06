@@ -10,6 +10,9 @@ import os
 os.environ["OPERATOR_SIGNUP_PER_IP_HOUR"] = "1000000"; os.environ["OPERATOR_SIGNUP_DAILY_CAP"] = "1000000"; os.environ["OPERATOR_LOGIN_FAILS_PER_IP"] = "1000000"
 import _env, sys, json, random, re, threading, collections, uuid, traceback
 SEED, N = int(sys.argv[1]), int(sys.argv[2]); R = random.Random(SEED)
+def _signed_in(r):   # /api/me answers 200 {"user": null} when signed out (a generated name like "null" matched the text before)
+    try: return bool((r.json() or {}).get("user"))
+    except Exception: return False
 from fastapi.testclient import TestClient
 from pathlib import Path
 from operator_ai import db
@@ -82,7 +85,7 @@ for i in range(N):
             if t2 == tok: continue
             c = TestClient(app); c.cookies.set("opai_session", t2)
             r = c.get("/api/me"); res[f"session_{mut}_{r.status_code}"] += 1
-            if r.status_code >= 500 or (r.status_code == 200 and (a["u"] in r.text or b["u"] in r.text)): F("session_tamper", mut=mut, code=r.status_code, text=r.text[:200])
+            if r.status_code >= 500 or (r.status_code == 200 and _signed_in(r)): F("session_tamper", mut=mut, code=r.status_code, text=r.text[:200])
         elif v == "reset" and accounts:
             a = R.choice([x for x in accounts if x.get("rc")] or accounts)
             if not a.get("rc"): continue
@@ -95,7 +98,7 @@ for i in range(N):
                 r2 = TestClient(app).post("/api/auth/reset", json={"username": a["u"], "code": old, "password": "t972u-other-789"})
                 if r2.status_code == 200: F("old_recovery_code_still_works", u=a["u"])
                 _me = a["c"].get("/api/me")
-                if _me.status_code == 200 and a["u"] in _me.text: F("old_session_survived_reset", u=a["u"], text=_me.text[:200])
+                if _me.status_code == 200 and _signed_in(_me): F("old_session_survived_reset", u=a["u"], text=_me.text[:200])
                 a["c"] = c
             elif not good and r.status_code == 200: F("reset_bad_code_accepted", u=a["u"])
             elif good and r.status_code not in (200, 429): F("reset_good_refused", code=r.status_code, text=r.text[:200])

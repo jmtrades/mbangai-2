@@ -148,3 +148,60 @@ def test_a_pack_refund_that_arrives_before_its_purchase_still_claws_back(monkeyp
     assert abs(top() - t0 - 1000) < 0.01
     post({"type": "payment.refunded", "timestamp": "2026-12-06T10:00:05Z", "data": {"id": pay, "plan_id": "plan_t972uPackA", "status": "refunded"}})
     assert abs(top() - t0) < 0.01
+
+
+def _whop_client(monkeypatch):
+    import json, time, uuid, hmac, hashlib, base64
+    from fastapi.testclient import TestClient
+    from operator_ai.app import app
+    monkeypatch.setenv("WHOP_WEBHOOK_SECRET", "ws_t972u_test"); monkeypatch.setenv("OPERATOR_BILLING_PROVIDER", "whop")
+    monkeypatch.setenv("WHOP_CREDIT_PACKS", '{"plan_t972uPackA": {"credits": 1000, "price": 50, "currency": "usd"}}')
+    TestClient(app).__enter__()
+    def post(ev, mid=None, client=None):
+        b = json.dumps(ev).encode(); mid = mid or "msg_" + uuid.uuid4().hex; ts = str(int(time.time()))
+        s = "v1," + base64.b64encode(hmac.new(b"ws_t972u_test", f"{mid}.{ts}.".encode() + b, hashlib.sha256).digest()).decode()
+        return (client or TestClient(app)).post("/api/webhooks/whop", content=b, headers={"webhook-id": mid, "webhook-timestamp": ts, "webhook-signature": s})
+    return post
+
+
+def _ws(prefix):
+    import uuid
+    from operator_ai import tenancy
+    t = prefix + uuid.uuid4().hex[:6]; email = t + "@example.com"
+    tenancy.provision(t, "W (TEST)", "client", owner_username=email, owner_password="correct-horse-battery-1"); tenancy.add_login(email, t)
+    return t, email
+
+
+def test_whop_cancel_under_billing_v1_returns_to_the_default_plan_not_a_500(monkeypatch):
+    # webhook fuzz (billing v1, production's default until the box flag is set): a cancel called set_plan("free"), v1 has no "free" plan
+    # -> ValueError -> 500 on every Whop retry, and the cancelled member kept the membership
+    from operator_ai import tenancy, credits, whop_billing as W
+    monkeypatch.setenv("OPERATOR_BILLING_V2", "0")
+    post = _whop_client(monkeypatch); t, email = _ws("v1c")
+    with tenancy.use(t): start = credits._wallet()["plan"]
+    d = {"id": "mem_" + t, "product_id": W.PRODUCT_ID, "plan_id": W.PLAN_MONTHLY, "metadata": {"mbang_tenant": t}}
+    assert post({"type": "membership.went_valid", "timestamp": "2026-12-06T10:00:00Z", "data": d}).status_code == 200
+    with tenancy.use(t): assert credits._wallet()["plan"] == "membership"
+    r = post({"type": "membership.went_invalid", "timestamp": "2026-12-06T11:00:00Z", "data": d}); assert r.status_code == 200, r.text
+    with tenancy.use(t): assert credits._wallet()["plan"] == start == credits.config()["default_plan"]
+
+
+def test_racing_deliveries_of_one_pack_payment_credit_it_once(monkeypatch):
+    # webhook fuzz: the same payment.succeeded under different message ids at the same moment (two webhook endpoints, or a retry racing
+    # the original) credited 2000-3000 instead of 1000 under billing v1
+    import threading, uuid
+    from operator_ai import tenancy, credits
+    for v2 in ("0", None):
+        if v2: monkeypatch.setenv("OPERATOR_BILLING_V2", v2)
+        else: monkeypatch.delenv("OPERATOR_BILLING_V2", raising=False)
+        post = _whop_client(monkeypatch); t, email = _ws("prc")
+        def top(t=t):
+            with tenancy.use(t): return float((credits._wallet() or {}).get("topup_left") or 0)
+        for _ in range(3):
+            pay = "pay_" + uuid.uuid4().hex[:8]; t0 = top()
+            ev = {"type": "payment.succeeded", "timestamp": "2026-12-06T10:00:00Z", "data": {"id": pay, "plan_id": "plan_t972uPackA", "customer_email": email, "metadata": {"mbang_tenant": t}}}
+            out = []
+            th = [threading.Thread(target=lambda out=out, post=post, ev=ev: out.append(post(ev).status_code)) for _ in range(5)]
+            [x.start() for x in th]; [x.join() for x in th]
+            post(ev)   # a retry after any failure
+            assert abs(top() - t0 - 1000) < 0.01, (v2, top() - t0, out)

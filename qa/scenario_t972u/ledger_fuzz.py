@@ -56,8 +56,9 @@ for w in range(NWS):
     for x in th: x.start()
     for x in th: x.join()
     with tenancy.use(t):
-        v = L.verify_ledger(); checks[0] += 1
-        if not v["ok"]: rec_fail("verify_ledger", {"ws": t, **v})
+        if credits._v2():   # v1 has no lots: verify_ledger is a v2 invariant
+            v = L.verify_ledger(); checks[0] += 1
+            if not v["ok"]: rec_fail("verify_ledger", {"ws": t, **v})
         w_ = db.q("SELECT allowance_left, topup_left FROM credit_wallet WHERE id=1", one=True)
         if (w_["allowance_left"] or 0) + (w_["topup_left"] or 0) < -0.001 and not db.q("SELECT 1 FROM credit_lots WHERE source='overdraft'", one=True):
             rec_fail("negative_balance", {"ws": t, **dict(w_)})

@@ -235,7 +235,9 @@ def _set(tid, active, why):
     from . import tenancy, credits
     t = tenancy.get(tid)
     if not t or t.get("kind") != "client" or t.get("status") != "active": return {"skipped": "unknown workspace"}
-    want = "membership" if active else "free"
+    # t972u: back to the workspace's DEFAULT plan. Billing v1 (production's default until the box flag is set) has no "free" plan, so a
+    # cancel raised ValueError("no such plan") -> 500, Whop retried forever and the cancelled member kept the membership.
+    want = "membership" if active else (credits.config().get("default_plan") or "free")
     with tenancy.use(t):
         cur = (credits._wallet() or {}).get("plan")
         if cur == want: return {"plan": want, "changed": False}
@@ -370,14 +372,30 @@ def handle_pack(ev, event_id, f, plan, packs):
             existing = db.q("SELECT * FROM whop_credit_pack_orders WHERE purchase_key=? OR event_id=?", (key, event_id), one=True)
         if existing and float(existing["credited"] or 0) > 0:
             return {"pack": True, "duplicate": True, "tenant": existing["tenant"] or None}
-        tid = _tenant_for_pack(membership, tenant_hint, email)
-        if existing and not tid and existing["tenant"]:
-            tid = existing["tenant"]
-        credited = 0.0
-        already_clawed = float(existing["clawed"] or 0) if existing else 0.0
-        give = round(float(pack["credits"]) - already_clawed, 4)
-        if tid and give > 0 and _add_topup(tid, give, key, f"Whop credit pack {plan}"):
-            credited = give
+        # t972u: claim the purchase atomically before crediting. Two deliveries of one payment under different message ids at the same
+        # moment (two webhook endpoints configured, or a retry racing the original) both passed the check above and credited the pack
+        # twice or three times under billing v1. credited=-1 marks a delivery in flight; a claim older than 5 minutes (process died) is taken over.
+        now = time.time()
+        with db.use(db.DB):
+            db.x("""INSERT OR IGNORE INTO whop_credit_pack_orders(purchase_key,event_id,payment_id,membership_id,plan,tenant,email,credits,credited,clawed,status,created)
+                    VALUES(?,?,?,?,?,'',?,?,0,0,'unclaimed',?)""", (key, event_id, payment or "", membership or "", plan, email or "", pack["credits"], now))
+            mine = db.xn("""UPDATE whop_credit_pack_orders SET credited=-1, status=? WHERE purchase_key=? AND (credited=0 OR (credited<0 AND status<?))""",
+                         (f"crediting@{int(now)}", key, f"crediting@{int(now - 300)}"))
+            existing = db.q("SELECT * FROM whop_credit_pack_orders WHERE purchase_key=?", (key,), one=True) or existing
+        if mine != 1:
+            return {"pack": True, "duplicate": True, "tenant": (existing or {}).get("tenant") or None}
+        try:
+            tid = _tenant_for_pack(membership, tenant_hint, email)
+            if existing and not tid and existing["tenant"]:
+                tid = existing["tenant"]
+            credited = 0.0
+            already_clawed = float(existing["clawed"] or 0) if existing else 0.0
+            give = round(float(pack["credits"]) - already_clawed, 4)
+            if tid and give > 0 and _add_topup(tid, give, key, f"Whop credit pack {plan}"):
+                credited = give
+        except BaseException:
+            with db.use(db.DB): db.x("UPDATE whop_credit_pack_orders SET credited=0, status='unclaimed' WHERE purchase_key=? AND credited<0", (key,))   # Whop's retry applies it
+            raise
         with db.use(db.DB):
             db.x("""INSERT INTO whop_credit_pack_orders(purchase_key,event_id,payment_id,membership_id,plan,tenant,email,credits,credited,clawed,status,created)
                     VALUES(?,?,?,?,?,?,?,?,?,0,?,?)
@@ -385,9 +403,9 @@ def handle_pack(ev, event_id, f, plan, packs):
                       tenant=COALESCE(NULLIF(whop_credit_pack_orders.tenant,''),excluded.tenant),
                       email=COALESCE(NULLIF(excluded.email,''),whop_credit_pack_orders.email),
                       credited=CASE WHEN whop_credit_pack_orders.credited>0 THEN whop_credit_pack_orders.credited ELSE excluded.credited END,
-                      status=CASE WHEN whop_credit_pack_orders.status='refunded' THEN 'refunded' ELSE excluded.status END""",
+                      status=excluded.status""",
                  (key, event_id, payment or "", membership or "", plan, tid or "", email or "", pack["credits"], credited,
-                  "credited" if credited else "unclaimed", time.time()))
+                  "refunded" if already_clawed > 0 else "credited" if credited else "unclaimed", time.time()))
         if not tid: return {"pack": True, "unclaimed": True, "plan": plan}
         return {"pack": True, "tenant": tid, "credited": credited, "plan": plan}
     if typ in PACK_REFUND or typ in PACK_DISPUTE:
@@ -481,11 +499,16 @@ def claim_packs_for(t):
                 with db.use(db.DB):
                     db.x("UPDATE whop_credit_pack_orders SET tenant=? WHERE purchase_key=? AND (tenant IS NULL OR tenant='')", (t["id"], r["purchase_key"]))
                 continue
-            if _add_topup(t["id"], give, r["purchase_key"], f"Whop credit pack {r['plan']} (claimed)"):
+            with db.use(db.DB):   # t972u: claim first (two credits reads at once both credited the pack under billing v1)
+                if db.xn("UPDATE whop_credit_pack_orders SET credited=-1, status=? WHERE purchase_key=? AND credited=0 AND (tenant IS NULL OR tenant='')",
+                         (f"crediting@{int(time.time())}", r["purchase_key"])) != 1: continue
+            ok = False
+            try: ok = _add_topup(t["id"], give, r["purchase_key"], f"Whop credit pack {r['plan']} (claimed)")
+            finally:
                 with db.use(db.DB):
-                    db.x("UPDATE whop_credit_pack_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=? AND credited=0",
-                         (t["id"], give, r["purchase_key"]))
-                n += 1
+                    if ok: db.x("UPDATE whop_credit_pack_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=? AND credited<0", (t["id"], give, r["purchase_key"]))
+                    else: db.x("UPDATE whop_credit_pack_orders SET credited=0, status='unclaimed' WHERE purchase_key=? AND credited<0", (r["purchase_key"],))
+            if ok: n += 1
         return n
     except Exception as e:
         from . import ops_alerts; ops_alerts.report("whop.pack_claim", e); return None

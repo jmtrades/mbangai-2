@@ -23,7 +23,7 @@ hits = collections.defaultdict(list); n = collections.Counter()
 for who, c in (("anon", anon), ("member", m)):
     for p in paths:
         try: r = c.get(p, follow_redirects=False)
-        except Exception as e: n["crash"] += 1; continue
+        except Exception: n["crash"] += 1; continue
         n[f"{who}_{r.status_code // 100}xx"] += 1
         if r.status_code >= 500: hits[(who, p)].append({"hit": f"HTTP {r.status_code}", "ctx": r.text[:300]})
         if r.status_code != 200: continue

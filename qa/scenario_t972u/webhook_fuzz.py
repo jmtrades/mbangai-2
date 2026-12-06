@@ -12,7 +12,7 @@ import _env, sys, json, time, random, uuid, hmac, hashlib, base64, threading, co
 SEED, N = int(sys.argv[1]), int(sys.argv[2]); R = random.Random(SEED)
 from fastapi.testclient import TestClient
 from operator_ai.app import app
-from operator_ai import tenancy, credits, whop_billing as W, db
+from operator_ai import tenancy, credits, whop_billing as W
 boot = TestClient(app); boot.__enter__()
 SEC = os.environ["WHOP_WEBHOOK_SECRET"]; POOL = 60
 def sign(body, mid, ts, sec=SEC):
@@ -57,7 +57,8 @@ for i in range(N):
         tenancy.add_login(email, t)   # what the sign-up path does, so an email-only event can find the workspace
     with tenancy.use(t):
         credits._wallet()
-        if (credits._wallet() or {}).get("plan") != "free": credits.set_plan("free", by="t972u-reset")
+        dp = credits.config().get("default_plan") or "free"
+        if (credits._wallet() or {}).get("plan") != dp: credits.set_plan(dp, by="t972u-reset")
     scen = R.choice(["membership", "membership", "pack", "pack_refund", "pack_race"])
     res[scen] += 1
     if scen == "membership":
@@ -84,7 +85,7 @@ for i in range(N):
                 res["forged"] += 1
             r = post(b, m); res["deliveries"] += 1
             if r is not None: resp.append(r.text[:160])
-        want = "membership" if max(evs, key=lambda e: e[3])[2] else ("free" if before in ("free", "membership") else before)
+        want = "membership" if max(evs, key=lambda e: e[3])[2] else before   # cancelled -> back to the default plan it started on
         got = plan_of(t)
         if got != want:
             F("wrong_final_plan", ws=t, want=want, got=got, before=before, events=[(json.loads(b)["type"], json.loads(b)["data"].get("status"), k) for m, b, a, k in evs],
