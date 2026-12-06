@@ -1580,6 +1580,20 @@ def _make_real(turn, sid, sk, dls, user, lock, req):
     if not dls: return {}
     out = {}
     kind = _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])
+    if kind == "vsl" and _paying():   # t974u: the page copy the copywriter just wrote is one "yes" away from the real page (site_build, quoted first)
+        from . import price_book, site_ask as _sa974
+        pk = _sa974.page_kind(turn.user_text or "") or ("optin" if re.search(r"(?i)opt[- ]?in|squeeze|lead magnet", turn.user_text or "") else
+                                                       "sales" if re.search(r"(?i)sales page", turn.user_text or "") else "landing")
+        cr = price_book.action_credits("funnel_build")
+        lab = _sa974.PAGE_LABEL.get(pk, "landing page")
+        ask_ = (f"Want this built as a real, designed {lab} on your own link (private preview, download pack, edit it by chat)? "
+                f"It's a hosted page build, {cr:,.0f} credits from the price book. Nothing is published or sent.")
+        turn.emit({"t": "offer_build", "calls": [{"tool": "site_build", "kind": pk, "confirmed": True, "deliverable_id": dls[0]["id"],
+                                                  "request": (turn.user_text or "")[:800]}], "say": f"Building your {lab} now.", "ask": ask_})
+        out["site_priced"] = {"action": PAGE_ACTION[kind], "note": (
+            f"The {lab} is NOT built yet: only the copy is written. End your reply with this question, word for word: \"{ask_}\" "
+            "Never say pages, links or a funnel kit were built.")}
+        kind = None
     if kind and _paying():   # C-12: hosted pages are the priced build from the book, never a side effect of a chat-priced turn
         act = PAGE_ACTION[kind]
         from . import price_book
@@ -2937,6 +2951,12 @@ def run_turn(tid, mid, user, text):
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
         _sk = None if getattr(turn, "att_kinds", None) else _sa.kind(text)
         _sc = {"tool": "site_build", "kind": _sk}
+        try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
+            if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
+                _ld = _latest_deliverable(tid)
+                if _sa.page_source(_ld):
+                    _sk = _sk or _sa.follow_kind(text); _sc = {"tool": "site_build", "kind": _sk, "deliverable_id": _ld["id"]}
+        except Exception: traceback.print_exc()
         if not _sk and tid and GO_BUILD.match((text or "").strip()) and len(text.split()) <= 8:   # "yes, build my booking page" on the price card
             _po = _pending_offer(tid) or {}
             _c0 = next((x for x in (_po.get("calls") or []) if x.get("tool") == "site_build"), None)
