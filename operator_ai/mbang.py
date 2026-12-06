@@ -168,6 +168,10 @@ SKILLS = [
 ]
 BY = {s["key"]: s for s in SKILLS}
 CYCLE = ["icp", "offer", "outreach", "sales_call", "onboarding", "ads", "copy", "vsl", "webinar", "funnel", "media_buying", "kpis", "optimise", "fulfilment", "client_plan", "report", "retention", "hiring", "content"]
+# t972u (scenario hunt): "everything" orders the whole cycle only after a build verb ("build everything", "do everything for my launch",
+# "Build everything for my client Acme"), never after approve / delete / explain / show / list / cancel and other non-build verbs.
+_BUILD_EVERY = re.compile(r"\b(?:build|make|create|do|set ?up|launch|run|write|plan|handle|sort out|put together|give me|need)\b[^.?!\n]{0,30}\beverything\b|\beverything\s+(?:for|i need|to (?:launch|start|grow|sell|get))\b", re.I)
+_NOT_BUILD_EVERY = re.compile(r"\b(?:approve[sd]?|delete|remove|erase|wipe|cancel|clear|undo|explain|show|list|tell|what|how|why|summari[sz]e|review|check|stop|pause|resume|read|forget|see|reset|refund)\b[^.?!\n]{0,20}\beverything\b", re.I)
 EVERYTHING = re.compile(r"\b(everything|whole (?:thing|cycle|business|system)|full (?:plan|cycle|growth plan)|launch (?:my|the) (?:offer|business)|from scratch|end to end|do it all)\b", re.I)
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS deliverables(id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, skill TEXT, title TEXT, request TEXT,
@@ -184,6 +188,9 @@ def route_rules(text):
     if em and em.group(1).lower() == "from scratch":   # fix3: "write a sales script from scratch" (or the scratch-mode suffix) asks for THAT asset, not the whole cycle
         ks, how = route_rules(t.replace(em.group(0), " "))
         if ks: return ks, how
+    if em and em.group(1).lower() == "everything" and (not _BUILD_EVERY.search(t) or _NOT_BUILD_EVERY.search(t)):
+        em = None   # t972u: a bare "everything" is not a whole-cycle build order ("approve everything", "explain everything you can do", "delete everything")
+        t = t.replace(" everything ", " ")
     if em: return ["icp", "offer", "outreach", "ads", "funnel", "media_buying"], "everything"
     t = re.sub(r"\b(?:for|on|about|with|from) (?:my|this|the|our|a|an|his|her|their) (?:[\w£$'-]+ ){0,3}(?:offer|business|brand|agency|clients?|programme|program|product|service|niche|coaching)\b", " ", t)
     sc = {}
