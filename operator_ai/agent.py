@@ -329,6 +329,9 @@ class Turn:
 
     def step(self, sid, **kw):
         """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
+        if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
+            for k in ("label", "detail"):
+                if isinstance(kw.get(k), str): kw[k] = _member_step_text(kw[k])
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
@@ -1812,6 +1815,18 @@ def _enforce_lock(lock, dls):
                 x["title"] = title; x["preview"] = md[:1400]
         except Exception: traceback.print_exc()
     return n
+
+def _member_step_text(s):
+    """t963u: a progress label/detail a member may see, with course/lesson counts and 'course lens' wording taken out."""
+    s = re.sub(r" through the course lens", "", s, flags=re.I)
+    s = re.sub(r" \(course lens\)", "", s, flags=re.I)
+    s = re.sub(r",?\s*\d+\s+lessons?\b", "", s, flags=re.I)
+    s = re.sub(r" from the lessons", "", s, flags=re.I)
+    s = re.sub(r"Checking the programme's lessons(?: more deeply)?", "Thinking it through", s, flags=re.I)
+    s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
+    s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
+    s = re.sub(r",\s*,", ",", s)
+    return re.sub(r" {2,}", " ", s).strip(" ,")
 
 def _lab(tool):
     """Step label for a tool. Members' own workspaces have no programme lessons, so lesson wording never shows there."""

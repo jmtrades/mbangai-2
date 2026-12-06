@@ -189,7 +189,7 @@ def t_deep_research(turn, sid, c, user):
     from . import whitelabel as WL, agent_web as AW, attribution as AT
     turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]
-    turn.step(sid, label=f"Brief ready: {k['sources']} sources, {len(r['profiles'])} social profiles, {len(r['lessons'])} lessons", status="done",
+    turn.step(sid, label=f"Brief ready: {k['sources']} sources, {len(r['profiles'])} social profiles", status="done",
               detail=f"{r['secs']}s · " + ("live web + page reads" if k.get("live") else "search engine + page reads"))
     refs = AW.source_lines(srcs, A.safe)
     les = "\n".join(f"[{e['ref']}] {A.safe(e.get('title') or '')[:100]}" for e in r["lessons"][:8])

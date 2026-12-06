@@ -194,7 +194,7 @@ def test_deep_research_run_offline_builds_a_cited_fact_brief(monkeypatch):
     assert any(p["platform"] == "instagram" for p in r["profiles"])
     assert any("site:reddit.com" in q for q in searched) and any("competitors" in q for q in searched) and len(searched) <= DR.MAX_SEARCHES
     assert r["mode"] == "facts" and "[1]" in r["brief"] and "S1" in r["brief"]
-    assert "Reading their website" in steps and "Writing the brief through the course lens" in steps
+    assert "Reading their website" in steps and "Writing the brief" in steps and "course lens" not in " ".join(steps)
 
 
 def test_deep_research_merges_the_live_web_sources(monkeypatch):

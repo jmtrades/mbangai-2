@@ -28,3 +28,17 @@ def test_how_to_get_first_clients_is_not_a_goal_intake_or_vague_question():
     assert r and r[0]["calls"][0]["tool"] == "goal_engine_intake"
     # C-03: a vague 'more clients' ask is still recognised (the Start-card question, not a deadline)
     assert B.vague_goal("how do I get more clients?") is True
+
+def test_research_progress_steps_never_name_the_course_or_count_lessons():
+    import inspect
+    src = inspect.getsource(__import__("operator_ai.deep_research", fromlist=["x"]))
+    wrap = inspect.getsource(__import__("operator_ai.agent_deep_research", fromlist=["x"]))
+    assert "Writing the brief through the course lens" not in src
+    assert "Writing the brief" in src
+    assert "{len(r['lessons'])} lessons" not in wrap and "0 lessons" not in wrap
+    assert 'label=f"Brief ready: {k[\'sources\']} sources, {len(r[\'profiles\'])} social profiles"' in wrap
+    from operator_ai.agent import _member_step_text
+    assert _member_step_text("Writing the brief through the course lens") == "Writing the brief"
+    assert _member_step_text("Brief ready: 101 sources, 6 social profiles, 0 lessons") == "Brief ready: 101 sources, 6 social profiles"
+    assert _member_step_text("101 sources, 0 lessons") == "101 sources"
+    assert _member_step_text("Answered from the lessons") == "Answered"
