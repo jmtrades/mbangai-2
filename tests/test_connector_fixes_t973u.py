@@ -2,9 +2,9 @@
 answer, stale-alias detection) and the Google scope guard (no restricted scope is requested anywhere; the two owner-only tools that use
 other Google scopes are never wired to the platform's Google client).
 CONTROLLED: fake network only."""
-import base64, hashlib, json, pathlib, re, time, urllib.parse
+import base64, hashlib, json, pathlib, re, time
 import pytest
-from operator_ai import tenancy, connections, oauth_connect as oc, connector_states as CS
+from operator_ai import tenancy, oauth_connect as oc, connector_states as CS
 from tests.exec_fakes import net, Resp  # noqa: F401
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_oauth_connect import ENV, BASE, creds, _go, _cb, _platform_view  # noqa: F401

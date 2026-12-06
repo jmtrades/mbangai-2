@@ -284,7 +284,7 @@ CONN = {
                how="Create an API key in your speech service's console (paid per minute: needs a voice budget). A cloned voice is only ever the workspace owner's own, with their typed consent.",
                fields=[F("provider", "Voice service (optional; leave blank for the default)", False), F("api_key", "API key")], test=_t_voice),
  "drive": dict(label="Google Drive source sync", rows=[25], login="Google account that owns the Drive folder",
-               how="Create an OAuth client with drive.readonly and paste an access token, plus the folder id from the folder's URL.",
+               how="Owner-only. Paste an access token from your OWN Google Cloud project (never MBang AI's production Google client: drive.readonly is a restricted scope), plus the folder id from the folder's URL.",
                fields=[F("access_token", "OAuth access token (drive.readonly)"), F("folder_id", "Folder id", False)], test=_t_drive),
  "mailbox": dict(label="Mailbox (email channel, inbound only)", rows=[18], login="Your mail service's admin login (IMAP read access)",
                  how="An app password with IMAP read access. SENDING IS UNDER A FULL STOP: inbound read only until the owner lifts it.",
