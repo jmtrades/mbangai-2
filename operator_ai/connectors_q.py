@@ -3,7 +3,7 @@ Settings > Connections page shows, with their badges), never a coaching answer a
 import re
 
 ASK = re.compile(r"\b(?:connectors?|integrations?|my connections|connections (?:page|list|tab|in settings)|connected (?:apps?|accounts?|tools?|services?)|"
-                 r"what(?:'s| is| are)? (?:currently |already )?connected|which (?:apps?|tools?|accounts?|services?|platforms?)\b[^?.!]{0,40}\b(?:connect|integrat|link))", re.I)
+                 r"what(?:'s| is| are)? (?:currently |already )?connected|which (?:of (?:my|our) )?(?:apps?|tools?|accounts?|services?|platforms?)\b[^?.!]{0,40}\b(?:connect|integrat|link))", re.I)
 NOT_THIS = re.compile(r"\b(?:prospects?|leads?|referrals?|introductions?|intros?|warm|network(?:ing)?|linkedin connections|connect with (?:people|prospects|clients))\b", re.I)
 SHOW = re.compile(r"\b(?:which|what|show|list|do i have|have i|can i|are|is|available|connected|see)\b", re.I)
 

@@ -46,7 +46,8 @@ from operator_ai import connectors_q as CQ
 
 
 @pytest.mark.parametrize("t", ["Which connectors can I use and which are connected?", "Which connectors do I have?", "Show my connections in Settings",
-                               "What apps and integrations can I connect, and which ones are connected right now?", "what is connected"])
+                               "What apps and integrations can I connect, and which ones are connected right now?", "what is connected",
+                               "Which of my accounts are connected?"])   # t963u: answered from memory before
 def test_connector_questions_are_recognised(t):
     assert CQ.asks(t)
 
