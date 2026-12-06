@@ -91,7 +91,18 @@ export default function Sales({ me, go }: { me: Me; go: (k: string) => void }) {
 }
 function safe(s: string): Record<string, unknown> { try { return JSON.parse(s || "{}"); } catch { return {}; } }
 
-function SalesView({ run, o, me, go }: { run: RunDetail<SalesOut>; o: SalesOut; me: Me; go: (k: string) => void }) {
+// t963u: member lead runs (member_lead.py) save a flat shape (reply / followups / route, no drafts / routing / evidence); the screen crashed on it.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function norm(x: any): SalesOut {
+  const o = x ?? {}; const d = o.drafts ?? {};
+  return { ...o, lead_id: o.lead_id, score: { score: o.score?.score ?? 0, tier: o.score?.tier ?? "", breakdown: o.score?.breakdown ?? [] },
+    routing: { assigned_to: o.routing?.assigned_to ?? o.route?.route ?? "", role: o.routing?.role ?? "", crm_contact: o.routing?.crm_contact ?? "" },
+    drafts: { reply: d.reply ?? o.reply ?? "", setter_script: d.setter_script ?? o.setter_script ?? "", pre_call_brief: d.pre_call_brief ?? o.pre_call_brief ?? "", followups: d.followups ?? o.followups ?? [] },
+    queued: o.queued ?? [], evidence: o.evidence ?? [], external: o.external ?? [] };
+}
+
+function SalesView({ run, o: raw, me, go }: { run: RunDetail<SalesOut>; o: SalesOut; me: Me; go: (k: string) => void }) {
+  const o = norm(raw);
   const fu = (o.drafts.followups ?? []).map((f) => (typeof f === "string" ? f : `${f.when ? f.when + ": " : ""}${f.body ?? ""}`));
   return (
     <>
@@ -101,7 +112,7 @@ function SalesView({ run, o, me, go }: { run: RunDetail<SalesOut>; o: SalesOut; 
             <p className="text-[12px] text-muted-foreground">Lead score</p>
             <p className="mt-1 flex items-baseline gap-2"><span className="text-[34px] leading-none font-semibold tabular-nums">{o.score.score}</span><Badge tone={TIER[o.score.tier] ?? "neutral"}>{o.score.tier}</Badge></p>
           </div>
-          <div className="text-right text-[13px]"><p className="text-[12px] text-muted-foreground">Routed to</p><p className="font-medium">{who(o.routing.assigned_to)}</p><p className="text-[12px] text-muted-foreground">CRM: {o.routing.crm_contact} (practice)</p></div>
+          {o.routing.assigned_to ? <div className="text-right text-[13px]"><p className="text-[12px] text-muted-foreground">Routed to</p><p className="font-medium">{who(o.routing.assigned_to)}</p>{o.routing.crm_contact ? <p className="text-[12px] text-muted-foreground">CRM: {o.routing.crm_contact} (practice)</p> : null}</div> : null}
         </div>
         <div className="mt-2"><RunLabel run={run} /></div>
         <ul className="mt-3 grid gap-0.5 text-[12.5px] text-muted-foreground">{o.score.breakdown.map((b, i) => <li key={i} className="tabular-nums">{neutral(b)}</li>)}</ul>
@@ -111,18 +122,18 @@ function SalesView({ run, o, me, go }: { run: RunDetail<SalesOut>; o: SalesOut; 
         <div className="grid gap-4">
           <Section title="Reply"><Pre text={o.drafts.reply} /></Section>
           {fu.length ? <Section title="Follow-ups"><ol className="grid list-decimal gap-1 pl-5 text-[13px] marker:text-muted-foreground">{fu.map((f, i) => <li key={i}>{neutral(f)}</li>)}</ol></Section> : null}
-          <div className="grid gap-4 md:grid-cols-2">
-            <Section title="Setter call script"><Pre text={o.drafts.setter_script} /></Section>
-            <Section title="Pre-call brief for the closer"><Pre text={o.drafts.pre_call_brief} /></Section>
-          </div>
+          {o.drafts.setter_script || o.drafts.pre_call_brief ? <div className="grid gap-4 md:grid-cols-2">
+            {o.drafts.setter_script ? <Section title="Setter call script"><Pre text={o.drafts.setter_script} /></Section> : null}
+            {o.drafts.pre_call_brief ? <Section title="Pre-call brief for the closer"><Pre text={o.drafts.pre_call_brief} /></Section> : null}
+          </div> : null}
           {o.target_internal?.internal_math ? <p className="text-[12px] text-muted-foreground">Internal note (not in the message): {neutral(o.target_internal.internal_math)}</p> : null}
         </div>
       </Card>
-      <Card>
+      {o.evidence.length || o.external?.length ? <Card>
         <CardHeader title="What it rests on" subtitle="Course passages and outside references" />
         <EvidenceList items={o.evidence} max={5} />
         {o.external?.length ? <div className="mt-3"><ExternalList items={o.external} /></div> : null}
-      </Card>
+      </Card> : null}
     </>
   );
 }
