@@ -117,7 +117,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
           <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div> : undefined} />
         {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
-        {closed && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Card checkout is not open yet — you'll be able to join from here. Your free credits keep working, and nothing is charged until then.</p>}
+        {closed && !d.membership?.checkout?.open && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Card checkout is not open yet — you'll be able to join from here. Your free credits keep working, and nothing is charged until then.</p>}
         {d.membership ? (
           <div className="rounded-lg p-5 ring-1 ring-border" data-testid="membership">
             <h3 className="font-medium">{d.membership.label}</h3>
