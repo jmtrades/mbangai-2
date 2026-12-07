@@ -241,10 +241,16 @@ NO_SPEAKERS = ("I have the words of this call, but the recording doesn't say who
                "(for example 'Closer: ...' and 'Prospect: ...'), or share the call from a recorder that labels speakers.")
 _GENERIC = re.compile(r"(?i)^(speaker(\s*\d+)?|unknown|participant(\s*\d+)?|transcript|\?)$")
 
+def _unreadable(t):
+    """True when the text is not readable words (binary, mostly symbols)."""
+    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
+    letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
+    return printable < 0.95 or letters < 0.4 or "\x00" in t
+
 def needs_labels(transcript):
     """True when the text has enough words to be a call but fewer than two real speaker labels."""
     t = str(transcript or "").strip()
-    if len(t.split()) < 80: return False
+    if len(t.split()) < 80 or _unreadable(t): return False   # short or corrupt text gets its own plain reason from check_transcript
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]
     names = {x["who"] for x in turns if not _GENERIC.match(x["who"])}
@@ -300,9 +306,7 @@ def check_transcript(transcript):
     if transcript is None or not isinstance(transcript, str): raise ValueError("The transcript must be plain text (paste it as text)")
     t = transcript.strip()
     if len(t.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
-    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
-    letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
-    if printable < 0.95 or letters < 0.4 or "\x00" in t: raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
+    if _unreadable(t): raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]   # a request line before the first labelled turn ("Review my sales call") is not a turn
     if len(turns) < 4 or len({x["who"] for x in turns}) < 2 or any(x["who"] == "?" for x in turns):

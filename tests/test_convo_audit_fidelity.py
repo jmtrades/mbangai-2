@@ -242,8 +242,8 @@ def test_wrong_tenant_and_wrong_call_are_refused(cr, monkeypatch):
 @pytest.mark.parametrize("bad,why", [
     ("Closer: hi\nProspect: hello", "80+ words"),
     (" ".join(["Closer: word"] * 100).replace("Closer: word", "\x00\x01\x02\x03 xq") , "corrupt"),
-    (" ".join(["lorem ipsum dolor sit amet"] * 20), "speaker turns"),              # 100 words, no labels: rep and prospect can't be told apart
-    ("Closer: " + " ".join(["only one person speaks here"] * 20), "speaker turns"),
+    (" ".join(["lorem ipsum dolor sit amet"] * 20), "who is speaking"),              # 100 words, no labels: rep and prospect can't be told apart
+    ("Closer: " + " ".join(["only one person speaks here"] * 20), "who is speaking"),
 ])
 def test_short_corrupt_or_unlabelled_transcripts_are_refused_and_nothing_stored(cr, bad, why):
     from operator_ai import db
