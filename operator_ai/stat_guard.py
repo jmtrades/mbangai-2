@@ -39,3 +39,42 @@ def close_slots(md):
     """A fill-in slot line opened with "_(" but missing its closing "_" (a model retyping a draft drops it) gets the mark back,
     so it never shows as a literal underscore."""
     return _OPEN_SLOT.sub(r"\1_", str(md or ""))
+
+
+_SLOT_ONLY = re.compile(r"^_\(add [^\n]*\)_\s*$")
+_NUM = re.compile(r"^\s*(\d+)\.\s+\S")
+_NUM_SLOT = re.compile(r"^(\s*)(\d+)\.\s*_\(add [^\n]*\)_\s*$")
+DISCOVERY_FILL = ("What have you already tried to fix this, and what happened?",
+                  "What would reaching that goal change for you in the next 90 days?",
+                  "What happens if nothing changes over the next six months?",
+                  "Who else would be part of a decision like this?")
+
+
+def limit_slots(md, keep=2):
+    """A call script keeps at most `keep` fill-in slot lines, and a slot never stands in for a numbered question: the gap gets a plain
+    discovery question (and the numbering stays unbroken). Slots beyond `keep` are dropped."""
+    lines = str(md or "").split("\n"); used = [q for q in DISCOVERY_FILL if q in md]; pool = [q for q in DISCOVERY_FILL if q not in used]
+    def nxt(): return pool.pop(0) if pool else None
+    def prev_num(i):
+        j = i - 1
+        while j >= 0 and not lines[j].strip(): j -= 1
+        m = _NUM.match(lines[j]) if j >= 0 else None
+        return int(m.group(1)) if m else None
+    def next_num(i):
+        j = i + 1
+        while j < len(lines) and not lines[j].strip(): j += 1
+        m = _NUM.match(lines[j]) if j < len(lines) else None
+        return int(m.group(1)) if m else None
+    for i, l in enumerate(lines):
+        m = _NUM_SLOT.match(l)
+        if m and (q := nxt()): lines[i] = f"{m.group(1)}{m.group(2)}. {q}"
+        elif _SLOT_ONLY.match(l):
+            a, b = prev_num(i), next_num(i)
+            if a is not None and b == a + 2 and (q := nxt()): lines[i] = f"{a + 1}. {q}"
+    out, n = [], 0
+    for l in lines:
+        if _SLOT_ONLY.match(l):
+            n += 1
+            if n > keep: continue
+        out.append(l)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))

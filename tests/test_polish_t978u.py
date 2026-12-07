@@ -414,3 +414,60 @@ def test_a_retyped_slot_line_gets_its_closing_mark_back():
     assert SG.close_slots(a) == a.replace("for you)\n", "for you)_\n")
     ok = "x\n\n_(add the real figure)_\n\ny"
     assert SG.close_slots(ok) == ok and SG.close_slots(SG.close_slots(a)) == SG.close_slots(a)
+
+
+_SCRIPT = """# Call script
+
+## Discovery Questions
+
+1. Walk me through a typical month.
+2. What does your sales process look like?
+3. What is the biggest frustration?
+_(add a real, permissioned result here, or leave this part out)_
+
+5. How important is hitting that goal?
+
+## Objection Handling
+
+Price: "I get it.
+_(add a real, permissioned result here, or leave this part out)_
+
+_(add the real figure)_
+
+Time: "Fair.
+_(add one true moment from your own experience here; nothing is invented for you)_
+
+Close: "Ready?"
+_(add first name)_
+"""
+
+
+def test_call_script_has_at_most_two_slots_and_no_numbered_slot():
+    from operator_ai import stat_guard as SG
+    out = SG.limit_slots(_SCRIPT, 2)
+    assert out.count("_(add ") == 2
+    assert [l.split(".")[0] for l in out.splitlines() if l[:1].isdigit()] == ["1", "2", "3", "4", "5"]
+    four = next(l for l in out.splitlines() if l.startswith("4. "))
+    assert "_(add" not in four and four.endswith("?")
+    assert SG.limit_slots(out, 2) == out
+
+
+def test_a_numbered_item_that_is_only_a_slot_becomes_a_question():
+    from operator_ai import stat_guard as SG
+    out = SG.limit_slots("1. Why now?\n2. _(add a question)_\n3. Who decides?\n", 2)
+    assert "_(add" not in out and out.splitlines()[1].startswith("2. ")
+
+
+def test_the_sales_script_writers_are_told_to_use_real_questions_and_few_slots():
+    from operator_ai import mbang
+    from operator_ai.roles import extras
+    for t in (mbang.MUST["sales_call"], extras.SPECS["setter"]):
+        assert "REAL discovery questions" in t and "at most TWO" in t and "unbroken" in t
+
+
+def test_saving_a_sales_script_applies_the_slot_limit(monkeypatch):
+    from operator_ai import mbang, stat_guard as SG
+    seen = []
+    monkeypatch.setattr(SG, "limit_slots", lambda md, k=2: seen.append(k) or md)
+    src = open(mbang.__file__, encoding="utf-8").read()
+    assert 'skill in ("sales_call", "growth_setter")' in src and "limit_slots(md, 2)" in src

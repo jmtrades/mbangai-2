@@ -339,6 +339,7 @@ VOICE = ("VOICE: coach a growth operator the way the programme does: direct, pla
 
 # Per-deliverable quality bar (agent6 output audit): what a demanding growth operator would reject.
 MUST = {
+    "sales_call": "SALES CALL: Write 6-8 REAL discovery questions as plain numbered questions, specific to this offer and this buyer; never put a [bracket], placeholder or proof marker in place of a question, and keep the numbering unbroken. Use at most TWO [PROOF: ...] markers in the whole script (only where a real client result truly belongs); otherwise write plain spoken lines. Objection replies are plain lines with no marker.",
     "vsl": "VSL: the FIRST section is the hook (heading like 'Hook (0:00-0:30)') and its body opens on the exact spoken words, no lead-in. Keep the summary to one line of notes for the operator (it is shown after the script). No coaching preamble or note to the operator inside the script. "
            "Write for the ear: short spoken lines, stage directions in [brackets], a timing on every section, ONE call to action.",
     "webinar": "WEBINAR: give the slide-by-slide script with the exact words, what the offer includes and the close. Every slide has a purpose line. "
@@ -1118,6 +1119,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         except Exception: pass
     if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
         from . import stat_guard as _sg3; md = _sg3.stray_marks(md)
+    if skill in ("sales_call", "growth_setter") and "_(add " in md:   # t980u: a call script has at most two fill-in slots and no numbered question is a slot
+        from . import stat_guard as _sg5; md = _sg5.limit_slots(md, 2)
     if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence
         from . import stat_guard as _sg2; md = _sg2.slot_spacing(md)
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
