@@ -1935,6 +1935,17 @@ def _say_built(turn, m, qa):
 OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|add|include|swap|replace|rename|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
 
 
+def _other_card_open(tid, slug):
+    """True when the last finished reply in this chat offered an approval card for a different page."""
+    try: rows = db.q("SELECT text, meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 3", (tid,))
+    except Exception: return False
+    for r in rows or []:
+        meta = r["meta"] or ""
+        if not (r["text"] or "").strip() and '"ex_action"' not in meta: continue   # this turn's own empty reply
+        if '"ex_action"' in meta and '"awaiting"' in meta: return f'"slug": "{slug}"' not in meta
+        return False
+    return False
+
 def chat_turn(turn, tid, user, text, force=False):
     """True when this module handled the turn. Never raises (the normal pipeline takes over on any error)."""
     try:
@@ -1944,6 +1955,7 @@ def chat_turn(turn, tid, user, text, force=False):
         if APPROVE.match(t):
             m = _latest_vslf(user, tid)
             if not m or m.get("published") or m.get("thread_id") != tid: return False
+            if _other_card_open(tid, m["slug"]): return False   # t984u live: 'publish it' answers the card just offered for another page, never this funnel
             turn.step("v1", label="Quality check and go live", tool="vsl_funnel", status="running")
             try: st = request_publish(m["slug"], user)
             except HTTPException as ex:

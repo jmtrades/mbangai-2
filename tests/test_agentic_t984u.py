@@ -122,3 +122,42 @@ def test_chat_undo_restores_this_chats_page(monkeypatch):
 def test_goal_run_icp_uses_profile_avatar():
     from operator_ai import goals
     assert goals._icp_from("research my market and report back", {"avatar": "gym owners"})["who"] == "gym owners"
+
+
+def test_latest_in_a_funnel_chat_never_falls_back_to_another_page(monkeypatch):
+    from operator_ai import sites
+    rows = [{"slug": "vf1", "kind": "vslf", "title": "VSL funnel"}, {"slug": "ch1", "kind": "vsl", "title": "5-Day Challenge"}]
+    metas = {"vf1": {"thread_id": 926, "username": "u"}, "ch1": {"thread_id": 900, "username": "u"}}
+    monkeypatch.setattr(sites, "mine", lambda user: rows)
+    monkeypatch.setattr(sites, "_meta", lambda slug: metas[slug])
+    assert sites.latest({"username": "u"}, 926) is None
+    assert sites.own_funnel_in_thread({"username": "u"}, 926)["slug"] == "vf1"
+    assert sites.latest({"username": "u"}, 5)["slug"] == "ch1"
+
+
+def test_publish_it_does_not_approve_the_funnel_when_another_card_is_open(monkeypatch):
+    import json
+    from operator_ai import vslfunnel
+    card = json.dumps({"events": [{"t": "card", "kind": "ex_action", "action": {"status": "awaiting", "payload": {"slug": "ch1"}}}]})
+    monkeypatch.setattr(vslfunnel.db, "q", lambda *a, **k: [{"text": "", "meta": "{}"}, {"text": "Publish '5-Day Challenge'", "meta": card}])
+    assert vslfunnel._other_card_open(926, "vf1") is True
+    assert vslfunnel._other_card_open(926, "ch1") is False
+    monkeypatch.setattr(vslfunnel.db, "q", lambda *a, **k: [{"text": "Your funnel is built", "meta": "{}"}])
+    assert vslfunnel._other_card_open(926, "vf1") is False
+
+
+def test_sourced_reply_keeps_currency_and_figures_through_finish(monkeypatch):
+    from operator_ai import agent, member_context as mc
+    T = "- Mastermind: **£49/month**.\n- Higher tiers for £10k+ and £30k+ earners."
+    assert "$49" in mc.ad_budget_currency(T, "USD")   # the relabel this skips
+    monkeypatch.setattr(mc, "account_currency", lambda *a, **k: "USD")
+    monkeypatch.setattr(agent.Turn, "persist", lambda self, *a, **k: None, raising=False)
+    out = {}
+    for src in (None, T):
+        t = agent.Turn(None, None, {"username": "nobody@example.com", "role": "mbang"}); t.user_text = "research competitors"; t.text = T
+        if src: t._sourced_text = src
+        try: agent.Turn.finish(t)
+        except Exception: pass
+        out[bool(src)] = t.text
+    assert "$49" in out[False]   # proves finish ran its relabel on an unsourced reply
+    assert "£49/month" in out[True] and "£10k+" in out[True] and "£30k+" in out[True]

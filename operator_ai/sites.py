@@ -624,6 +624,16 @@ def unpreview(h, ai_tail=""):
     only when ai_footer_on()."""
     return _PREVIEW_RE.sub(lambda mm: (("Page drafted with AI" + ai_tail) if ai_footer_on() else "") if mm.group(1).startswith("page drafted") else TEMPLATE_PUB, h)
 
+def own_funnel_in_thread(user, tid):
+    """The VSL / webinar-run funnel built in this chat (those publish from their own card), else None."""
+    if not tid: return None
+    for s in mine(user)[:60]:
+        if s["kind"] not in ("vslf", "webr"): continue
+        try:
+            if _meta(s["slug"]).get("thread_id") == tid: return s
+        except Exception: _sw.note("sites.own_funnel_in_thread")
+    return None
+
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""
     ss = [s for s in mine(user) if (s["kind"] == kind if kind else s["kind"] not in ("tool", "vslf", "webr"))]   # built tools / VSL funnels (vslfunnel.py) never hijack page follow-ups
@@ -632,6 +642,7 @@ def latest(user, tid=None, kind=None):
             try:
                 if _meta(s["slug"]).get("thread_id") == tid: return s
             except Exception: _sw.note("sites.latest")
+        if not kind and own_funnel_in_thread(user, tid): return None   # t984u live: a VSL/webinar-run funnel chat's "publish my page" never means another chat's page
     for s in ss:   # audit 596beae5 item 1: otherwise the requester's OWN newest page. An owner or coach sees every page in the workspace
         try:       # (mine), but "it" in their chat never means a page somebody else built.
             if _meta(s["slug"]).get("username") == user["username"]: return s

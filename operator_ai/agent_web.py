@@ -132,6 +132,8 @@ def say_sourced(turn, text, sourced):
     check must not drop them as if the model had invented them for the member: the sourced answer joins the member text for this say()
     only (MEMBER_TEXT is what output_guard allows figures from). Everything else in the guards still runs."""
     from . import story_guard as _sg
+    try: turn._sourced_text = ((getattr(turn, "_sourced_text", "") or "") + "\n" + str(sourced or ""))[:200000]   # finish() keeps it too
+    except Exception: pass
     tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + str(sourced or ""))[:200000])
     try: return turn.say(text)
     finally: _sg.MEMBER_TEXT.reset(tok)

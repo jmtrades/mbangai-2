@@ -306,6 +306,11 @@ def chat(X):
         return {"tool": tool, "status": a["status"], "queued": a["status"] == "awaiting", "action": a.get("id"), "final": True}
 
     def _none(turn, name):
+        try: fn = sites.own_funnel_in_thread(turn.user, turn.tid) if isinstance(getattr(turn, "user", None), dict) else None
+        except Exception: fn = None
+        if fn:   # t984u live: this chat's page is a VSL / webinar funnel, which goes live from its own card
+            turn.say(f"This chat's page is your funnel '{fn.get('title') or 'funnel'}'. It goes live from its own card: tap **Approve & go live** there, or say \"publish my funnel\". Nothing has changed yet.")
+            return {"tool": name, "final": True}
         turn.say("There's no built funnel here yet. Say 'build me a VSL funnel' (or a webinar funnel) and I'll build the pages first.")
         return {"tool": name, "final": True}
 

@@ -505,6 +505,16 @@ class Turn:
         return sum(len(e.get("items") or []) for e in self.events if e.get("t") == "card" and e.get("kind") == "sources")
 
     def finish(self, status="done"):
+        """t984u live: a cited web answer's figures stay through the whole-reply re-checks too (the sourced text joins the member text
+        for this finish only), and its amounts keep their sources' currency (no ad-budget relabel)."""
+        src = self.__dict__.get("_sourced_text")
+        if not src: return Turn._finish(self, status)
+        from . import story_guard as _sg
+        tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + src)[:200000])
+        try: return Turn._finish(self, status)
+        finally: _sg.MEMBER_TEXT.reset(tok)
+
+    def _finish(self, status="done"):
         for ev in self.events:   # a page published this turn: its full public link is always in the reply, whatever the model wrote
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
@@ -541,7 +551,7 @@ class Turn:
         except Exception: pass
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
-            if isinstance(_u, dict) and _u.get("username") and self.text:
+            if isinstance(_u, dict) and _u.get("username") and self.text and not self.__dict__.get("_sourced_text"):
                 _cur = Turn._card_currency(self) or member_context.account_currency(_u["username"], getattr(self, "user_text", None))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
