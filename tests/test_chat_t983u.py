@@ -77,3 +77,11 @@ def test_a_conditional_question_without_a_question_mark_is_never_saved_as_a_goal
     from operator_ai import member_memory as MM
     assert MM.extract("if 25% of my calls close how many calls do i need to book a month to hit my goal") == []
     assert MM.extract("My goal is 40 new members a month")[0][0] == "goal"
+
+
+def test_what_is_my_goal_is_the_profile_goal():
+    f = {"units": 40.0, "unit": "members", "horizon": 30}
+    assert cf.goal_reply("what is my goal", f).startswith("Your goal on file is 40 members a month.")
+    assert cf.goal_reply("what's my goal again?", f)
+    assert cf.goal_reply("what is my goal", {}) is None
+    assert cf.goal_reply("what is a good goal", f) is None

@@ -3128,7 +3128,7 @@ def run_turn(tid, mid, user, text):
         try:   # t983u: "how many calls do I need a week for 40 members a month" is arithmetic from their own figures; "how many clients if I run ads" is advice. Free, no model, never a goal intake or a launch
             if not getattr(turn, "att_kinds", None) and (user or {}).get("username"):
                 from . import coach_followup as _cfhm, advice_math as _amhm
-                _hm = _cfhm.howmany_reply(text, _amhm.figures(user["username"], text))
+                _fg = _amhm.figures(user["username"], text); _hm = _cfhm.howmany_reply(text, _fg) or _cfhm.goal_reply(text, _fg)
                 if _hm:
                     turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_hm + _obq.CHAT_GOAL_FREE); return turn.finish()
         except Exception: traceback.print_exc()

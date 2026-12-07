@@ -221,3 +221,14 @@ def goal_guard(ans, f, own_text=""):
         if fig in own or fig.rstrip(",.") in own: return m.group(0)
         return f"Your goal on file is {int(f['units']):,} {f['unit']} {per}"
     return _GOALSTATE.sub(fix, ans)
+
+
+_GOALQ = re.compile(r"^\W*(?:ok(?:ay)?\W+|so\W+|hey\W+)*(?:what(?:'s| is| was)\s+(?:my|our)\s+(?:main\s+|current\s+)?(?:goal|target)|remind me (?:of )?(?:what )?my (?:goal|target)|what goal (?:do|did) i (?:set|have|give you))(?:\s+again|\s+right now|\s+on file)?\W*$", re.I)
+
+
+def goal_reply(text, f):
+    """'what is my goal' is answered from the Business profile goal (the figure the maths uses), never from the model or a stray chat note."""
+    f = f or {}
+    if not _GOALQ.match(str(text or "").strip()) or not f.get("units") or not f.get("unit"): return None
+    per = {30: "a month", 7: "a week"}.get(int(f.get("horizon") or 0), f"in {int(f.get('horizon') or 90)} days")
+    return f"Your goal on file is {int(f['units']):,} {f['unit']} {per}. That's the one every plan and sum I do for you uses. If it's changed, update it in your Business profile or tell me the new number."
