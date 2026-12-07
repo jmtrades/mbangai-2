@@ -471,3 +471,95 @@ def test_saving_a_sales_script_applies_the_slot_limit(monkeypatch):
     monkeypatch.setattr(SG, "limit_slots", lambda md, k=2: seen.append(k) or md)
     src = open(mbang.__file__, encoding="utf-8").read()
     assert 'skill in ("sales_call", "growth_setter")' in src and "limit_slots(md, 2)" in src
+
+
+# ---- t980u: a reply to a missing-fact question is the answer ----
+@pytest.mark.parametrize("field", ["offer", "avatar", "result", "deliverables", "goal_90d", "price"])
+def test_every_intake_field_takes_a_full_sentence_as_the_answer(monkeypatch, field):
+    import time
+    from operator_ai import agent, workers
+    saved = []
+    monkeypatch.setattr(workers, "put_profile", lambda u, data, by, **k: saved.append(data))
+    monkeypatch.setattr(agent.member_context, "profile", lambda u, *a, **k: {})
+    agent._ASK.clear()
+    agent._ask_set("t-ans", {"field": field, "skill": "sales_call", "request": "write me a sales call script", "at": time.time(), "client_id": None})
+    sentence = "I sell a 12 week coaching programme that helps gym owners get 20 more members, for $3k"
+    out = agent.take_answer("t-ans", sentence, {"username": "qa"})
+    assert out and out["tool"] == "build" and out["skill"] == "sales_call" and out["answered"] and out["request"] == "write me a sales call script"
+    assert saved and field in saved[0] and "t-ans" not in agent._ASK and agent._ask_get("t-ans") is None
+
+
+def test_the_answer_pulls_the_fact_out_of_the_sentence(monkeypatch):
+    import time
+    from operator_ai import agent, workers
+    saved = []
+    monkeypatch.setattr(workers, "put_profile", lambda u, data, by, **k: saved.append(data))
+    monkeypatch.setattr(agent.member_context, "profile", lambda u, *a, **k: {})
+    agent._ask_set("t-fact", {"field": "avatar", "skill": "sales_call", "request": "x", "at": time.time(), "client_id": None})
+    agent.take_answer("t-fact", "I sell a 12 week coaching programme that helps gym owners get 20 more members, for $3k", {"username": "qa"})
+    d = saved[0]
+    assert d["avatar"] == "gym owners" and d["offer"] == "12 week coaching programme" and d["price"] == "$3k"
+
+
+def test_an_existing_profile_fact_is_not_overwritten_by_a_side_mention(monkeypatch):
+    import time
+    from operator_ai import agent, workers
+    saved = []
+    monkeypatch.setattr(workers, "put_profile", lambda u, data, by, **k: saved.append(data))
+    monkeypatch.setattr(agent.member_context, "profile", lambda u, *a, **k: {"offer": "Gym Growth Plan"})
+    agent._ask_set("t-keep", {"field": "avatar", "skill": "sales_call", "request": "x", "at": time.time(), "client_id": None})
+    agent.take_answer("t-keep", "I sell a 12 week coaching programme that helps gym owners get 20 more members", {"username": "qa"})
+    assert "offer" not in saved[0] and saved[0]["avatar"] == "gym owners"
+
+
+@pytest.mark.parametrize("t", ["write me a sales call script", "build a VSL script for my offer", "make a landing page", "show me my deliverables", "how much does it cost?", "Write the follow-up emails"])
+def test_a_clear_new_deliverable_ask_is_not_taken_as_the_answer(monkeypatch, t):
+    import time
+    from operator_ai import agent, workers
+    monkeypatch.setattr(workers, "put_profile", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not save")))
+    agent._ask_set("t-new", {"field": "avatar", "skill": "sales_call", "request": "x", "at": time.time(), "client_id": None})
+    assert agent.take_answer("t-new", t, {"username": "qa"}) is None and agent._ask_get("t-new") is None
+
+
+@pytest.mark.parametrize("t", ["gym owners who want more members", "make it for busy dads over 40", "I sell a 12 week programme to gym owners", "it's for busy mums"])
+def test_a_plain_descriptive_reply_is_the_answer(monkeypatch, t):
+    import time
+    from operator_ai import agent, workers
+    monkeypatch.setattr(workers, "put_profile", lambda *a, **k: None)
+    monkeypatch.setattr(agent.member_context, "profile", lambda u, *a, **k: {})
+    agent._ask_set("t-plain", {"field": "avatar", "skill": "sales_call", "request": "x", "at": time.time(), "client_id": None})
+    assert agent.take_answer("t-plain", t, {"username": "qa"})
+
+
+def test_the_open_question_survives_another_process():
+    import time
+    from operator_ai import agent
+    agent._ask_set("t-proc", {"field": "offer", "skill": "webinar", "request": "x", "at": time.time(), "client_id": None})
+    agent._ASK.clear()   # a different worker has no in-memory copy
+    assert agent._ask_get("t-proc")["field"] == "offer"
+    agent._ask_clear("t-proc"); agent._ASK.clear()
+    assert agent._ask_get("t-proc") is None
+
+
+def test_near_identical_discovery_questions_are_deduped_and_renumbered():
+    from operator_ai import stat_guard as SG
+    md = ("## Discovery Questions\n\n1. How many new members do you bring in each month?\n2. What have you already tried to fix this, and what happened?\n"
+          "3. What is the hardest part about getting new members?\n4. What have you already tried that has not got you to 20 more members yet?\n"
+          "5. If you hit that goal, what changes for you in 3 months?\n\n## Objections\n\nPrice: fine.\n")
+    out = SG.dedupe_questions(md)
+    nums = [l for l in out.splitlines() if l[:1].isdigit()]
+    assert len(nums) == 4 and [l[0] for l in nums] == ["1", "2", "3", "4"] and "has not got you" not in out and "## Objections" in out
+    assert SG.dedupe_questions(out) == out
+    assert not SG.similar_questions("How many leads do you get each month?", "What does your sales process look like?")
+
+
+def test_a_list_that_is_not_questions_is_left_alone():
+    from operator_ai import stat_guard as SG
+    md = "1. Open the call with a warm hello.\n2. Open the call with a short hello.\n3. Close.\n"
+    assert SG.dedupe_questions(md) == md
+
+
+def test_saving_a_sales_script_dedupes_questions():
+    from operator_ai import mbang
+    src = open(mbang.__file__, encoding="utf-8").read()
+    assert 'skill in ("sales_call", "growth_setter")' in src and "dedupe_questions(md)" in src

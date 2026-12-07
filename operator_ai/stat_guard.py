@@ -78,3 +78,49 @@ def limit_slots(md, keep=2):
             if n > keep: continue
         out.append(l)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
+
+
+_Q_STOP = set("""what how many much each every your you yours do does did have has had is are was were the a an and or to of in on for with this that it they them so
+about currently right now get got getting been be at from by like really ever tell me us walk through typical when where who which would could should can will if then
+there their our we i my just also yet quite bit lot into out up down more most any some""".split())
+_QNUM = re.compile(r"^(\s*)(\d+)\.\s+(.*\S)\s*$")
+
+
+def _qwords(q):
+    out = set()
+    for w in re.findall(r"[a-z0-9']+", q.lower()):
+        w = w.replace("'", "")
+        if w in _Q_STOP or len(w) < 3 and not w.isdigit(): continue
+        out.add(re.sub(r"(?:ing|ed|es|s)$", "", w) if len(w) > 4 else w)
+    return out
+
+
+def similar_questions(a, b):
+    """Simple similarity on content words (stop words and endings dropped). Near-identical = three shared words and half of the shorter
+    question's words, or two shared and three quarters, or two shared words under the same opening four words ("what have you already")."""
+    x, y = _qwords(a), _qwords(b)
+    if not x or not y: return False
+    shared = len(x & y); frac = shared / min(len(x), len(y))
+    lead = lambda q: re.findall(r"[a-z0-9']+", q.lower())[:4]
+    return (shared >= 3 and frac >= 0.5) or (shared >= 2 and frac >= 0.75) or (shared >= 2 and lead(a) == lead(b) and len(lead(a)) == 4)
+
+
+def dedupe_questions(md):
+    """In a numbered list of questions, a later question that is near-identical to an earlier one is dropped and the list renumbered."""
+    lines = str(md or "").split("\n"); out = []; i = 0
+    while i < len(lines):
+        if not _QNUM.match(lines[i]): out.append(lines[i]); i += 1; continue
+        j = i; run = []   # one numbered list: numbered lines, blank lines between them allowed
+        while j < len(lines) and (_QNUM.match(lines[j]) or (not lines[j].strip() and j + 1 < len(lines) and _QNUM.match(lines[j + 1]))):
+            if _QNUM.match(lines[j]): run.append(lines[j])
+            j += 1
+        items = [_QNUM.match(r) for r in run]
+        if sum(1 for m in items if m.group(3).rstrip().endswith("?")) * 2 < len(items): out.extend(lines[i:j]); i = j; continue
+        kept = []
+        for m in items:
+            q = m.group(3)
+            if q.rstrip().endswith("?") and any(k.rstrip().endswith("?") and similar_questions(k, q) for k in kept): continue
+            kept.append(q)
+        ind = items[0].group(1)
+        out.extend(f"{ind}{n}. {q}" for n, q in enumerate(kept, 1)); i = j
+    return "\n".join(out)

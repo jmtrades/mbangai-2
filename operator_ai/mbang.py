@@ -1119,6 +1119,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         except Exception: pass
     if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
         from . import stat_guard as _sg3; md = _sg3.stray_marks(md)
+    if skill in ("sales_call", "growth_setter"):   # t980u: no two near-identical discovery questions
+        from . import stat_guard as _sg6; md = _sg6.dedupe_questions(md)
     if skill in ("sales_call", "growth_setter") and "_(add " in md:   # t980u: a call script has at most two fill-in slots and no numbered question is a slot
         from . import stat_guard as _sg5; md = _sg5.limit_slots(md, 2)
     if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence

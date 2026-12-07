@@ -174,7 +174,7 @@ def t_growth_task(turn, sid, c, user):
     _sk = _ag.GATED_TASKS.get(key)
     q = _ag._needs_fact(turn, _sk, scrub_req(req), user, c) if _sk else None
     if q:
-        if turn.tid: _ag._ASK[turn.tid] = {"field": q["field"], "skill": _sk, "request": scrub_req(req), "at": __import__("time").time(), "client_id": c.get("client_id")}
+        if turn.tid: _ag._ask_set(turn.tid, {"field": q["field"], "skill": _sk, "request": scrub_req(req), "at": __import__("time").time(), "client_id": c.get("client_id")})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         return {"tool": "growth_task", "key": key, "question": q, "ids": [], "final": True}

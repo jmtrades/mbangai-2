@@ -1345,21 +1345,62 @@ def for_client(tid, user):
     return cid
 
 
-def take_answer(tid, text, user):
-    """The reply to a pending fact question -> the build call to resume, after saving the answer to the member's profile."""
+def _ask_key(tid): return f"agent_ask:{tid}"
+
+
+def _ask_set(tid, rec):
+    """Remember the open question for this thread. Kept in this process AND the shared store: on Render the turn that asks and the turn
+    that answers can run in different processes (the answer was sometimes taken as a brand-new request)."""
+    _ASK[tid] = rec
+    try:
+        from . import settings
+        settings.put(_ask_key(tid), json.dumps(rec), by="agent")
+    except Exception as e:
+        from . import ops_alerts; ops_alerts.report("agent.ask_store", e)
+
+
+def _ask_get(tid):
+    if not tid: return None
     qa = _ASK.get(tid)
-    if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or _NEW_ASK.match(text) or len(text) > 400:
-        if qa and (time.time() - qa["at"] > ASK_TTL or _NEW_ASK.match(text or "")): _ASK.pop(tid, None)
+    if qa: return qa
+    try:
+        from . import settings
+        raw = settings.get(_ask_key(tid))
+        qa = json.loads(raw) if isinstance(raw, str) and raw else None
+    except Exception: qa = None
+    if isinstance(qa, dict) and qa.get("field") and qa.get("skill"): _ASK[tid] = qa; return qa
+    return None
+
+
+def _ask_clear(tid):
+    had = _ASK.pop(tid, None)
+    try:
+        from . import settings
+        if had or settings.get(_ask_key(tid)): settings.put(_ask_key(tid), "", by="agent")
+    except Exception: pass
+
+
+def take_answer(tid, text, user):
+    """The reply to a pending fact question -> the build call to resume, after saving the answer to the member's profile.
+    t980u: any reply is the answer (a full sentence too; the relevant fact is pulled out of it) unless it clearly asks for a different thing."""
+    from . import ask_answer as AA
+    qa = _ask_get(tid)
+    if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or len(text) > AA.MAX_ANSWER or AA.is_new_request(text):
+        if qa and (time.time() - qa["at"] > ASK_TTL or AA.is_new_request(text or "")): _ask_clear(tid)
         return None
-    _ASK.pop(tid, None)
+    _ask_clear(tid)
+    val, extra = AA.extract(qa["field"], text)
     if qa["field"] and qa.get("client_id"):   # building for a client: the answer is about the CLIENT, saved on their record
         from . import client_memory as CM
         if CLIENT_FIELD.get(qa["field"]):
-            try: CM.set_field(user, qa["client_id"], CLIENT_FIELD[qa["field"]], scrub(text.strip())[:400])
+            try: CM.set_field(user, qa["client_id"], CLIENT_FIELD[qa["field"]], scrub(val)[:400])
             except (ValueError, KeyError): return None
     if qa["field"] and not qa.get("client_id"):
         from . import workers
-        try: workers.put_profile(user["username"], {qa["field"]: scrub(text.strip())[:400], "_provenance": {qa["field"]: "chat:answer"}}, user["username"])
+        try:
+            have = member_context.profile(user)
+            data = {qa["field"]: scrub(val)[:400], **{k: scrub(v)[:400] for k, v in extra.items() if k in ("offer", "price", "avatar") and not member_context._filled(have.get(k))}}
+            workers.put_profile(user["username"], {**data, "_provenance": {k: "chat:answer" for k in data}}, user["username"])
         except ValueError: return None
     return {"tool": "build", "skill": qa["skill"], "request": qa["request"], "answered": True, **({"client_id": qa["client_id"]} if qa.get("client_id") else {})}
 
@@ -1387,7 +1428,7 @@ def t_build(turn, sid, c, user):
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     q = _needs_fact(turn, sk, req, user, c)
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
-        if turn.tid: _ASK[turn.tid] = {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()}
+        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
@@ -1593,7 +1634,7 @@ def _already_built_ref(user, tid, text):
     if not tid or not GO_AHEAD.match(text or ""): return None, []
     try:
         from . import automation, paused_builds, sites
-        if automation.peek(tid) or tid in _ASK: return None, []   # a held plan ("Run it") or a question back owns this go-ahead
+        if automation.peek(tid) or _ask_get(tid): return None, []   # a held plan ("Run it") or a question back owns this go-ahead
         if any(r.get("thread_id") == tid for r in paused_builds.awaiting((user or {}).get("username")) or []): return None, []
         for s in sites.mine(user):
             m = sites._meta(s["slug"])
@@ -3189,7 +3230,7 @@ def run_turn(tid, mid, user, text):
         pend = automation.take(tid) if tid and automation.peek(tid) else None
         if pend and automation.STOP.search(text or ""):
             turn.say("OK, I've dropped that. Nothing ran and nothing was sent."); return turn.finish()
-        resume = take_answer(tid, text, user) if tid and tid in _ASK and not pend else None   # P9 #14: the answer to "Who exactly is this for?"
+        resume = take_answer(tid, text, user) if tid and _ask_get(tid) and not pend else None   # P9 #14: the answer to "Who exactly is this for?"
         if pend and automation.GO.search(text or ""):
             p, how = pend["plan"], "confirmed"; text = pend["text"]; turn.user_text = text; turn.confirmed = True   # C-02: the quoted plan
         elif resume:
