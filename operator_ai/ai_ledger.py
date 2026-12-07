@@ -412,11 +412,10 @@ _ENTRIES_CACHE = {}   # t984u: path -> ((size, content hash), entries). The owne
 
 def _read_entries():
     p = _ledger_path()
-    try: st = p.stat()
+    import hashlib
+    try: raw = p.read_bytes()
     except FileNotFoundError:
         return []
-    import hashlib
-    raw = p.read_bytes()
     key = (len(raw), hashlib.blake2b(raw, digest_size=16).digest())   # keyed on the exact bytes: a same-size rewrite (tamper) is re-read
     hit = _ENTRIES_CACHE.get(str(p))
     if hit and hit[0] == key:
