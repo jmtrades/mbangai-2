@@ -598,6 +598,8 @@ def settle_message(aid):
     except Exception as ex:
         db.audit("meta_ads", "settle_failed", aid, type(ex).__name__)
 
+LEFT_FIX = "Open Ads Manager now and pause or delete this campaign and its ad sets by hand, then try again."
+
 def _targeting(spec, creative=None):
     """Generic spec: geo/age/Advantage+ audience. Manifest spec: + stage includes, suppression audiences (buyers/opt-outs/revoked) and
     the creative's OWN 3-second-view exclusion audience when it already exists (never another creative's)."""
@@ -684,12 +686,24 @@ def execute_launch(aid, spec, m):
             if chk.get("status") != "ACTIVE": raise MetaError("Meta didn't confirm the campaign is on.", fix="Open Ads Manager to check it; nothing else was changed.", kind="verify")
             _progress(aid, "Live: Meta confirmed the campaign is ACTIVE" + (" (practice account)" if m == "practice" else ""))
             status_ = "ACTIVE"
-    except MetaError:
+    except (SG.Blocked, SG.Duplicate): raise   # refused before any write (no approved card): nothing to clean up
+    except Exception as e:
+        # t985u: ANY failure cleans up (a dropped connection mid-activation used to skip this and leave ad sets on), and the message only
+        # says "nothing is left running" when every object was confirmed removed.
+        left = []
         for kind, oid in reversed(made):
             try: g.update(oid, f"rollback_{kind}", status="DELETED")
-            except MetaError: pass
-        if made: _progress(aid, f"Rolled back: deleted the {len(made)} object(s) created before the error, so nothing is left running", "done")
-        raise
+            except Exception:
+                try: g.update(oid, f"rollback_pause_{kind}", status="PAUSED")
+                except Exception: left.append((kind, oid))
+        if made and not left: _progress(aid, f"Rolled back: deleted the {len(made)} object(s) created before the error, so nothing is left running", "done")
+        if left:
+            _progress(aid, f"I couldn't confirm the clean-up of {len(left)} of the {len(made)} object(s) created before the error", "failed", LEFT_FIX)
+            db.audit("meta_ads", "meta_rollback_incomplete", aid, json.dumps(left)[:400])
+            raise MetaError("The launch stopped part-way and I couldn't confirm everything was switched off.", fix=LEFT_FIX, kind="rollback_incomplete") from e
+        if isinstance(e, MetaError): raise
+        raise MetaError("The launch stopped because the connection to Meta dropped part-way.",
+                        fix="Everything created before the error was removed, so nothing is left running. Try again.", retryable=True, kind="network") from e
     db.x("INSERT INTO meta_campaigns(mode,account,campaign_id,name,objective,currency,objects,status,created,launched,ends,action_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
          (m, g.account, camp["id"], spec["name"], spec["objective"], cur, json.dumps(objs), status_, time.time(), time.time() if status_ == "ACTIVE" else None, end.timestamp(), aid))
     db.x("INSERT OR REPLACE INTO meta_campaign_strategy(campaign_id,mode,strategy,stage,policy,manifest_fp,created) VALUES(?,?,?,?,?,?,?)",

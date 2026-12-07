@@ -459,11 +459,17 @@ def start_from_goal(member, text, *, goal_id=None, source="chat", now=None):
 
 
 def pause(jid, by):
-    _set(jid, status="paused"); db.audit(by, "brain_job_pause", f"brain:{jid}", "")
+    """t985u: only a job that is still going can be paused. Pausing a stopped job used to turn it into a paused one, which Resume then
+    started again although its approval cards were already void."""
+    j = job(jid)
+    if not j or j["status"] not in CONTROL_FROM["pause"]: return False
+    _set(jid, status="paused"); db.audit(by, "brain_job_pause", f"brain:{jid}", ""); return True
 
 
 def resume(jid, by, now=None):
-    _set(jid, status="running", blocked={}, next_check=time.time() if now is None else now); db.audit(by, "brain_job_resume", f"brain:{jid}", "")
+    j = job(jid)
+    if not j or j["status"] == "stopped": return False   # t985u: stopped is final
+    _set(jid, status="running", blocked={}, next_check=time.time() if now is None else now); db.audit(by, "brain_job_resume", f"brain:{jid}", ""); return True
 
 
 STOPPED_NOTE = ("You stopped this job. Everything on your accounts is left as they are: nothing is paused, deleted or changed by stopping. "
@@ -1247,7 +1253,10 @@ def api_job(jid: int, u=Depends(_ME)): return _view(_mine(jid, u))
 
 
 @router.post("/api/operator/jobs/{jid}/pause")
-def api_pause(jid: int, u=Depends(_ME)): _mine(jid, u); pause(jid, u["username"]); return _view(job(jid))
+def api_pause(jid: int, u=Depends(_ME)):
+    j = _mine(jid, u)
+    if j["status"] == "stopped": raise HTTPException(409, "This job was stopped, so there is nothing to pause. Start a new one when you want me back on it.")
+    pause(jid, u["username"]); return _view(job(jid))
 
 
 @router.post("/api/operator/jobs/{jid}/resume")

@@ -957,6 +957,7 @@ TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prosp
 def _finish_if_done(rid):
     rows = db.q("SELECT status FROM goal_steps WHERE run_id=?", (rid,))
     st = {r["status"] for r in rows}; now = time.time()
+    if run_status(rid) == "stopped": return "stopped"   # t985u: a run the member stopped is final (it used to be relabelled done / partial / failed)
     if st <= {"done", "skipped", "blocked"} and "blocked" in st:
         db.x("UPDATE goal_runs SET status='partial', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
         return "partial"
@@ -1115,7 +1116,13 @@ def _exec_step(rid, sid):
                     if out0.get("recovered"): step = {**step, "output": json.dumps(out0, default=str)}
         effect_guard(run)   # cancelled or paused meanwhile: stop before doing anything
         out = TOOLS[step["tool"]](run, step)
-        db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), time.time(), sid))
+        if not db.xn("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=? AND status!='skipped'", (json.dumps(out, default=str), time.time(), sid)):
+            # t985u: the run was stopped while this step was working. It stays stopped (it used to flip back to "done"); what it made is kept.
+            db.x("UPDATE goal_steps SET output=?, finished=? WHERE id=?", (json.dumps(out, default=str), time.time(), sid))
+            if key: _claim_state(key, "done", out)
+            _ev(rid, "observation", f"Step {step['idx'] + 1} ({step['label']}) was already working when the run was stopped. What it made is kept; nothing else will run.",
+                f"{sid}:after-stop", run=run, action_id=sid)
+            return
         if key: _claim_state(key, "done", out)
         _ev(rid, "milestone", (f"Step {step['idx'] + 1} ({step['label']}): drafts are in your approval queue; nothing goes out until you approve."
                                if step["tool"] in QUEUE_TOOLS else f"Step {step['idx'] + 1} ({step['label']}) produced its result."), f"{sid}:ok", run=run, action_id=sid)

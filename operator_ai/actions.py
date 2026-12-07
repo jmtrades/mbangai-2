@@ -94,6 +94,11 @@ def propose(system, op, params, reason, account=None, target=None, run_id=None, 
     if system == "ads" and op.startswith("create_"): params = {**params, "status": "PAUSED"}
     if op == "launch_test":   # snapshot every object the launch touches, so rollback returns all of them to PAUSED at $0
         prior = {"objects": {i: {k: (a.get(i) or {}).get(k) for k in ("status", "daily_budget")} for i in _launch_ids(params)}}
+    elif op == "upsert_contact" and system != "ads":
+        # t985u: remember the contact as it was. With no snapshot, undo treated every upsert as a new contact and deleted one that already existed.
+        try: ex = db.q("SELECT * FROM crm_contacts WHERE email=?", (params.get("email"),), one=True)
+        except Exception: ex = None
+        prior = dict(ex) if ex else {}
     else:
         prior = (a.get(target) if target else None) or {}
     na = needs_approval(system, a, op, params, prior)
@@ -218,7 +223,18 @@ def rollback(aid, by="owner"):
             return _rollback(act, a, prior, res, op, aid, by)
     return _rollback(act, a, prior, res, op, aid, by)
 
+class CannotUndo(PermissionError):
+    """t985u: an action with no automatic undo. Raised BEFORE anything is marked, so the list never says 'rolled back' for a change that is still there."""
+
+NO_UNDO = {"add_note": "The note is still on the contact: I can't take a note back automatically. Remove it in your CRM if you don't want it there.",
+           "create_task": "The task is still on the contact: I can't take a task back automatically. Remove it in your CRM if you don't want it there.",
+           "upload_creative": "The uploaded creative is still in the ad account's library (unused, nothing is spending on it). I can't remove it automatically.",
+           "upsert_contact": "This change updated a contact that already existed, and I didn't keep the earlier values, so I can't put them back automatically."}
+
 def _rollback(act, a, prior, res, op, aid, by):
+    if op in ("add_note", "create_task", "upload_creative") or (op == "upsert_contact" and prior and not (prior.get("id") and hasattr(a, "set_fields")))             or (op.startswith("create_") and not res.get("id")):
+        db.audit(by, f"{act['system']}_rollback_not_possible", f"action:{aid}", op)
+        raise CannotUndo(NO_UNDO.get(op, "This change can't be undone automatically, so nothing was changed."))
     if op.startswith("create_"):
         if act["system"] == "ads": a.delete(res.get("id"))
         else: a.delete_contact(res.get("id"))
@@ -231,6 +247,8 @@ def _rollback(act, a, prior, res, op, aid, by):
     elif op == "set_targeting": a.set_targeting(act["target"], prior.get("targeting") or {})
     elif op == "move_stage": a.move_stage(act["target"], prior.get("stage", "new"))
     elif op == "upsert_contact" and not prior: a.delete_contact(res.get("id"))
+    elif op == "upsert_contact":   # the contact existed before: put its earlier values back (never delete it)
+        a.set_fields(prior["id"], **{k: prior.get(k) for k in ("name", "stage", "owner", "heat")})
     db.x("UPDATE actions SET status='rolled_back', rolled_back=? WHERE id=?", (time.time(), aid))
     db.audit(by, f"{act['system']}_action_rolled_back", f"action:{aid}", f"{op} reverted to prior state")
     return get(aid)
