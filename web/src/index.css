@@ -236,6 +236,11 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
   /* G35: the floating "I'm stuck" button never sits on top of the last form field or button: the page scrolls clear of it */
   body:has([data-stuck-button]) main { padding-bottom: 4.5rem; }
   input, select, textarea { min-width: 0; max-width: 100%; }
+  /* t980u: every button and stand-alone link is at least 44px tall on a phone. Links inside a sentence (p, .prose) keep their line height. */
+  button:not(.sr-only):not([hidden]), [role="button"]:not(.sr-only), summary, select,
+  a[href]:not(.sr-only):not(p a):not(.prose a) { min-height: 44px; }
+  a[href]:not(.sr-only):not(p a):not(.prose a):not([class*="flex"]):not([class*="block"]):not([class*="grid"]):not([class*="w-full"]):not([class*="hidden"]) { display: inline-flex; align-items: center; }
+  button:not(.sr-only) { min-width: 44px; }
 }
 
 /* t858u simple layout: the chat rail is a quiet light panel (like the chat itself), not an ink sidebar. Re-points the sidebar tokens for
