@@ -103,7 +103,9 @@ def test_stripe_card_shows_coming_soon_to_a_member(monkeypatch):
 def test_requests_for_coming_soon_capabilities_get_the_honest_answer(text, key):
     assert LS.which(text) == key
     r = LS.route(text)
-    assert r["action"] == "reply" and "Coming soon" in r["reply"] and r["reply"] == LS.ANSWERS[key]
+    # t990u: calls with the AI avatar now work, so the voice.calls answer no longer says "Coming soon"; it says outbound calling isn't connected
+    assert r["action"] == "reply" and r["reply"] == LS.ANSWERS[key]
+    assert ("isn't connected yet" in r["reply"]) if key == "voice.calls" else ("Coming soon" in r["reply"])
     assert MF.coming_soon(key)
 
 # Junior t888u (12:11 UK): acting on websites moved from Coming soon to a live Beta web task (agentpc/web_agent.py, tests/test_web_agent.py)
@@ -144,6 +146,7 @@ def test_use_my_computer_is_coming_soon_only_where_the_computer_is_off(monkeypat
 
 def test_every_coming_soon_answer_says_nothing_happened_and_offers_what_works():
     for k, a in LS.ANSWERS.items():
+        if k == "voice.calls": assert "isn't connected yet" in a and "Coming soon" not in a; assert "nothing was" in a.lower() and a.rstrip().endswith("?"); continue   # t990u
         assert "Coming soon" in a and "nothing was" in a.lower() and a.rstrip().endswith("?"), k
 
 
@@ -168,11 +171,12 @@ def test_voice_screens_say_coming_soon_when_the_server_has_no_speech_or_phone():
     root = Path(__file__).resolve().parents[1] / "web" / "src"
     va = (root / "views" / "VoiceAgent.tsx").read_text(encoding="utf-8")
     assert 'data-testid="voice-coming-soon"' in va and "!h.stt.installed" in va and "h.phone.gates.length > 0" in va
-    assert 'soon("Call (voice or video)", noSpeech)' in va and 'soon("Phone line", noPhone)' in va
+    assert 'soon("Phone line", noPhone)' in va and 'href="/video-call"' in va   # t990u
     mc = (root / "components" / "MemberCall.tsx").read_text(encoding="utf-8")
-    assert "Voice and video calls are Coming soon" in mc and "No speech engine on this server" not in mc
+    assert "Voice and video calls are Coming soon" not in mc and 'href="/video-call"' in mc and "No speech engine on this server" not in mc   # t990u: the avatar call works
     menu = (root / "components" / "SimpleMenu.tsx").read_text(encoding="utf-8")
-    for label in ("Your computer", "Voice and video calls", "Phone line"): assert f'label: "{label}"' in menu
+    for label in ("Your computer", "Phone line"): assert f'label: "{label}"' in menu
+    assert 'label: "Voice and video calls"' not in menu and "label: VIDEO_CALL.menu" in menu   # t990u: now a working row
 
 
 def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citations():
@@ -180,8 +184,7 @@ def test_landing_labels_unproven_items_coming_soon_and_promises_no_lesson_citati
     root = Path(__file__).resolve().parents[1] / "web"
     land = (root / "src" / "door" / "Landing.tsx").read_text(encoding="utf-8")
     assert "Rolling out" not in land and "rolling out" not in land and "Cited lessons" not in land
-    for soon in ("Its own computer and browser", "Runs code for you",
-                 "Live voice and video calls with the AI", "Books calls into your calendar"):
+    for soon in ("Its own computer and browser", "Runs code for you", "Books calls into your calendar"):   # t990u: avatar voice/video calls work for members
         assert f'["{soon}", "R"]' in land, soon
     assert '"Builds web apps with their own database (publishing is Beta)"' in land and "Full web apps with their own database" not in land   # webapps-domains merged
     assert '"Does tasks on websites for you, with your approval (Beta)"' in land and "Fills in forms and books on websites" not in land   # Junior t888u: Beta, live

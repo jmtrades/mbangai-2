@@ -9,14 +9,14 @@ Planned stack (Junior, t933u: "we're making our own, so choose the best"):
 
 Every dial passes ALL of these checks (fail closed), in request_call():
   1. the owner switch live_phone_enabled is ON (live/twilio.gates) and a Twilio account + number are in the vault
-  2. the member's approval for THIS call (a queue item approved by the member) or the member's standing approval for outbound calls
+  2. the member's standing Auto-dial approval (Settings > Auto-dial, default OFF). t991u: no per-call approval
   3. prior consent from the person (their registration / form ticked calls) and not opted out / on the do-not-call list
   4. calling hours in the person's own time zone (08:00-21:00, webinar_ops.calling_hours_ok)
   5. a valid E.164 number
 When every check passes, the call is still NOT dialled by this skeleton: it returns "ready" with the gates passed, and dial() raises
 NotImplementedError until the Media Streams bridge is built and Junior approves the provider spend.
 
-Disclosure: the setter says it's an AI assistant when asked, and at the start where the law requires (UK PECR / US TCPA rules on
+Disclosure: the setter says it's an AI assistant at the START of every call (auto_dial.opening_line), and again whenever asked (UK PECR / US TCPA rules on
 artificial voices). It never claims to be a named real person or to be human."""
 from __future__ import annotations
 
@@ -66,7 +66,8 @@ def check_gates(req, now=None):
     now = now or time.time(); reasons = []
     g = _phone_gate()
     if not g.get("ok"): reasons += [f"phone: {r}" for r in g.get("reasons") or ["off"]]
-    if not (req.get("approved") or req.get("standing_approval")): reasons.append("no member approval for this call")
+    # t991u: no per-call tap. Only the standing Auto-dial approval counts (auto_dial.py), and it defaults OFF.
+    if not req.get("standing_approval"): reasons.append("Auto-dial is off (no standing approval)")
     if not req.get("consent"): reasons.append("no prior consent to be called")
     if req.get("opted_out"): reasons.append("the person opted out")
     if req.get("dnc"): reasons.append("the number is on the do-not-call list")

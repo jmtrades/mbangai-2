@@ -8,7 +8,7 @@ from operator_ai import voice_outbound as V
 
 NOON = dt.datetime(2026, 12, 4, 12, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
 LATE = dt.datetime(2026, 12, 4, 22, 30, tzinfo=ZoneInfo("Europe/London")).timestamp()
-OK_REQ = {"to": "+447700900123", "tz": "Europe/London", "consent": True, "approved": True}
+OK_REQ = {"to": "+447700900123", "tz": "Europe/London", "consent": True, "standing_approval": True}   # t991u: standing Auto-dial, no per-call tap
 
 
 def test_phone_switch_off_blocks_even_with_approval_and_consent():
@@ -29,7 +29,7 @@ def test_all_gates_pass_is_ready_but_not_dialled(phone_on):
 
 def test_each_gate_blocks(phone_on):
     cases = {
-        "no member approval for this call": {**OK_REQ, "approved": False},
+        "Auto-dial is off (no standing approval)": {**OK_REQ, "standing_approval": False, "approved": True},   # a per-call tap no longer counts
         "no prior consent to be called": {**OK_REQ, "consent": False},
         "the person opted out": {**OK_REQ, "opted_out": True},
         "the number is on the do-not-call list": {**OK_REQ, "dnc": True},

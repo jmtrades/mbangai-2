@@ -27,8 +27,13 @@ ANSWERS = {
                         "private browser, which isn't switched on yet, so nothing was opened, typed or sent. Right now I can open any public page "
                         "and read it, take screenshots of it, research it, and write exactly what to type or post so you can paste it in yourself. "
                         "Want me to do that?"),
-    "voice.calls": ("Calls are **Coming soon**: I can't phone anyone or talk out loud yet, so nothing was dialled. I can write the call script, "
-                    "the voicemail and the follow-up message right now, ready for you to use. Want those?"),
+    # t990u (Junior: the "Voice and video calls" coming-soon row needs to be working): members CAN have a video or voice-only call
+    # with the AI avatar (/video-call). Only calls OUT to leads are not connected yet. The key stays so these asks are still answered
+    # here, before any planner, and nothing is dialled.
+    "voice.calls": ("You can have a video call or a voice-only call with my AI avatar now: open **Voice and video calls** in the menu "
+                    "(mbangai.com/video-call). It's an AI avatar, clearly labelled, not MBang himself, and it's one short call a day. "
+                    "Calling your leads by phone isn't connected yet: that needs a phone number and calling registration, so nothing was dialled. "
+                    "I can write the call script, the voicemail and the follow-up message right now, ready for you to use. Want those?"),
     "send.sms_whatsapp": ("Sending texts or WhatsApp messages for you is **Coming soon**, so nothing was sent. I can write the messages now, "
                           "short and ready to paste, or draft them as emails that wait for your approval. Which would you like?"),
 }
@@ -58,4 +63,38 @@ def route(text, user=None):
     from . import member_features as MF
     k = which(text, user)
     if not k or not MF.coming_soon(k): return None
+    if k == "voice.calls" and not _avatar_ok(): return {"action": "reply", "reply": NO_AVATAR_CALLS}
     return {"action": "reply", "reply": ANSWERS[k]}
+
+
+# t990u: capability QUESTIONS about having a video or voice call with the AI avatar ("can I video call MBang", "can I voice call you").
+# Answered from the product's own facts before the coach / quick answer, which used to say "No, you can't". Questions about calling leads
+# are left alone (they are coaching, or launch_soon.which above catches the requests).
+AVATAR_Q = re.compile(r"\b(?:video|voice)[- ]?(?:calls?|chat)\b|\btalk\s+to\s+(?:mbang|you)\s+on\s+(?:video|voice)\b|\b(?:video|voice)\s+call\s+with\s+mbang\b", re.I)
+_LEADS = re.compile(r"\b(?:leads?|prospects?|clients?|customers?|contacts?)\b", re.I)
+AVATAR_ANSWER = ("Yes. Open **Voice and video calls** in the menu (mbangai.com/video-call) and choose **Video call** or **Voice-only call**. "
+                 "You're talking to an AI avatar of MBang, and the page says so: it's an AI, not MBang himself. It's one short call a day, "
+                 "up to a few minutes. Calling your leads by phone isn't connected yet.")
+
+
+NO_AVATAR_CALLS = ("Calling your leads by phone isn't connected yet: it needs a phone number and calling registration, so nothing was dialled. "
+                    "I can write the call script, the voicemail and the follow-up message right now, ready for you to use. Want those?")
+
+
+def _avatar_ok():
+    """The avatar call page is for programme members and the owner workspace only (avatar_call._eligible); other workspaces never hear of it."""
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return (not t) or (tenancy.is_programme() and t.get("id") != "sample-studio")
+    except Exception: return False
+
+
+def avatar_question(text):
+    """-> a reply plan for a question about video/voice calls with the AI avatar, else None."""
+    t = (text or "").strip()
+    if not t or len(t) > 300 or "[Attached " in t or _LEADS.search(t) or not _avatar_ok(): return None
+    if not AVATAR_Q.search(t): return None
+    if re.match(r"\s*(?:how|why)\b", t, re.I) and not re.search(r"\bcan\s+(?:i|we)\b", t, re.I): return None
+    if re.search(r"\b(?:review|transcript|recording|write|script)\b", t, re.I): return None
+    return {"action": "reply", "reply": AVATAR_ANSWER}

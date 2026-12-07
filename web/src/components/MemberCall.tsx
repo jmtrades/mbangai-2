@@ -194,7 +194,7 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
       <div className="space-y-3 p-4 pt-0">
         {c && <p className="text-[12.5px] text-muted-foreground">{c.text.mode} {c.text.tools} {c.text.no_phone}</p>}
         {c?.engine?.controlled && <Badge tone="warn">Test engine: the voice is a tone, not speech</Badge>}
-        {c && !c.voice_call && <p data-testid="call-coming-soon" className="rounded-[10px] border border-dashed border-rule px-3 py-2 text-[13px] text-muted-foreground">Voice and video calls are Coming soon. Type to the agent under “Talk to it” instead.</p>}
+        {c && !c.voice_call && <p data-testid="call-coming-soon" className="rounded-[10px] border border-dashed border-rule px-3 py-2 text-[13px] text-muted-foreground">Live calls inside this screen aren't switched on yet. For a video call or a voice-only call with the AI avatar, open <a className="underline" href="/video-call">Voice and video calls</a>. Or type to the agent under “Talk to it”.</p>}
         {!!err && <ErrorBox error={err} />}
 
         {!live && (
