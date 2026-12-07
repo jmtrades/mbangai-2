@@ -191,7 +191,12 @@ _WL_METHOD = re.compile(r"(?:\bthe\s+)?\[(?:course|source) author\](?:'s|’s)?\
 _WL_ANY = re.compile(r"(?:\bthe\s+)?\[(?:course author|source author|source brand)\](?:'s|’s)?", re.I)
 _STEP_NOTE = re.compile(r"\s*\((?:at |from |in |see )?step \d+\)|\s+over (?:multiple|several|many|a few) (?:iterations|passes|rounds)\b", re.I)
 _STEP_DONE = re.compile(r"\b(created|saved|built|made|written|recorded|generated|finished|done)\s+(?:in|at|during) step \d+\b(?!\s+of\b)", re.I)
+# t980u live: a flash-sale reply carried "Make sure every money figure stays in $ exactly as typed." (the currency rule, echoed back)
+_RULE_ECHO = re.compile(r"(?:(?<=[.!?])\s+|^)(?:Make sure|Ensure|Remember)\b[^.!?\n]{0,40}\b(?:money|currency|amounts?|figures?)\b[^.!?\n]{0,60}\b(?:exactly as typed|as typed|the member typed|never convert\w*|no conversion)[^.!?\n]*[.!?]?", re.I)
+
+
 def scrub_internal_notes(text):
+    if text and _RULE_ECHO.search(text): text = _RULE_ECHO.sub("", text)
     if not text or not re.search(r"\[(?:course|source)|\bstep \d|iterations|passes|rounds", text, re.I): return text
     out, fence = [], False
     for line in text.split("\n"):

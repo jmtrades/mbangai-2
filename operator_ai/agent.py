@@ -928,7 +928,10 @@ def _awaiting_consent(tid):
     return False
 
 GREET = re.compile(r"^(hi+|hey+|hello+|hiya|yo|morning|good (morning|afternoon|evening)|sup)( there| mate| man)?[\s!.,?]*$", re.I)
-CAN_DO = re.compile(r"^(so )?(what (can|do) you (do|help( me)? with)|how can you help( me)?|help|what are your (features|capabilities))[\s!.?]*$", re.I)
+# t980u live: "what can u do for me" fell to the coach ("The programme doesn't cover this"). Slang, "for me", "please" and "what can i ask you" all count.
+CAN_DO = re.compile(r"^(?:(?:hey|hi|ok|okay|so|and|but)\b[\s,!]*)*(?:what (?:can|could|do|would) (?:you|u|ya) (?:actually )?(?:do|help(?: me)? with)(?: (?:for|to help) (?:me|us|my business))?|what(?:'s| is) it you do|"
+                    r"how (?:can|could|would) (?:you|u|ya) help(?: me| us)?|help(?: me)?|what are (?:you|u) (?:good at|able to do|capable of)|what can i (?:ask|get|use) (?:you|u)(?: for| to do)?|"
+                    r"what are your (?:features|capabilities)|what do (?:you|u) (?:offer|provide))(?:\s*(?:please|pls|plz|lol|now|here))?[\s!.?]*$", re.I)
 
 def _greet(owner):
     if client(): return "Hi. What are you working on today? Give me the offer, a piece of copy, a call or your numbers and I'll get going."

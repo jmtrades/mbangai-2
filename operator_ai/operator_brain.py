@@ -496,6 +496,22 @@ def control_all(member, op, by, now=None, domain=None):
 
 # AP-07 / FULL_AUTONOMY A-01: chat controls, recognised once in control_intent.parse (whole short commands only, so "how do I stop my
 # ads from fatiguing?" is never a control). Always free: no model call, no charge, and they run before any credit gate.
+_DEICTIC = re.compile(r"^\W*(?:(?:ok|okay|no|nah|please|pls|actually|just|yes|hey|wait|sorry)\W+)*(?:cancel|stop|abort|halt|kill)\s+(?:that|this|it)\W*(?:please|pls|now)?\W*$", re.I)
+
+
+def _deictic_stop(text, op, area, c, turn):
+    """A bare "cancel that" / "stop it" names nothing, so it must not stop every Autopilot job. It only counts as an Autopilot control when the
+    last reply in this chat was about Autopilot or the jobs themselves."""
+    if op != "stop" or area or c.get("kill") or not _DEICTIC.match(text or ""): return False
+    try:
+        tid = getattr(turn, "tid", None)
+        if not tid: return False
+        last = db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND TRIM(COALESCE(text,''))!='' ORDER BY id DESC LIMIT 1", (tid,))
+        return not re.search(r"autopilot|\bjobs?\b|\bgoal run|running now", (last[0]["text"] if last else "") or "", re.I)
+    except Exception:
+        return False
+
+
 def control_turn(turn, text, user):
     from . import control_intent
     c = control_intent.parse(text)
@@ -513,6 +529,14 @@ def control_turn(turn, text, user):
         try:
             from . import credits as _cr
             _cr.no_charge("Autopilot status", who)
+        except Exception: pass
+        return True
+    if _deictic_stop(text, op, area, c, turn):   # t980u live: "cancel that" after a script stopped ALL the member's Autopilot jobs and goal runs
+        turn.say("Cancel what? Nothing is running from this chat right now, and nothing has been sent. If you mean the draft I just made, it's saved in your "
+                 "deliverables: tell me to change it or leave it. To stop your Autopilot jobs, say \"stop autopilot\". This cost nothing.")
+        try:
+            from . import credits as _cr
+            _cr.no_charge("Cancel that: nothing to cancel", who)
         except Exception: pass
         return True
     changed = control_all(who, op, who, domain=area)

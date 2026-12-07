@@ -766,3 +766,44 @@ def test_dropping_a_figure_never_leaves_a_stray_bold_mark():
     assert "**" not in out
     out, _ = claim_check.check("Here it is: **$500 Plan**\n\nBody", {}, "I have 500 dollars")
     assert out.count("**") == 2
+
+
+def test_the_currency_rule_is_not_echoed_into_a_reply():
+    from operator_ai import story_guard
+    t = "Numbers first: you're running a 50% sale. Make sure every money figure stays in $ exactly as typed.\n1. 50% Off"
+    out = story_guard.scrub_internal_notes(t)
+    assert "exactly as typed" not in out and "50% sale." in out and "1. 50% Off" in out
+
+
+def test_short_english_asks_are_never_taken_for_portuguese():
+    from operator_ai import translate
+    for s in ("actually no, do a sales call script instead", "no do a call script", "ok do that", "nah make it shorter",
+              "actually no, do a webinar instead"):
+        assert translate.detect(s) == "en", s
+    assert translate.detect("Como faço para aumentar a minha taxa de fecho nas chamadas de vendas?") == "pt"
+    assert translate.detect("¿Cómo puedo subir mi tasa de cierre en las llamadas de venta?") == "es"
+
+
+def test_what_can_you_do_in_slang_gets_the_capabilities_list():
+    from operator_ai import agent
+    for q in ("what can u do for me", "what can you do", "ok what can you do for me?", "how can u help", "what can i ask you", "what are you good at", "help", "so what do u do pls"):
+        assert agent.CAN_DO.match(q), q
+    for q in ("what can you do about my low show rate", "help me write an email", "what do you think of my offer"):
+        assert not agent.CAN_DO.match(q), q
+
+
+def test_cancel_that_does_not_stop_the_members_autopilot(monkeypatch):
+    from operator_ai import operator_brain as ob, db
+    class T:
+        tid = 7; said = []
+        def say(self, t): self.said.append(t)
+        def emit(self, *_a, **_k): pass
+    monkeypatch.setattr(db, "q", lambda *a, **k: [{"text": "Here's your sales script. It's saved in your deliverables."}])
+    called = []
+    monkeypatch.setattr(ob, "control_all", lambda *a, **k: called.append(a) or [])
+    t = T(); assert ob.control_turn(t, "cancel that", {"username": "u"}) is True
+    assert not called and "Cancel what?" in t.said[0]
+    monkeypatch.setattr(db, "q", lambda *a, **k: [{"text": "You have 2 Autopilot jobs running."}])
+    t2 = T(); t2.said = []; ob.control_turn(t2, "cancel that", {"username": "u"}); assert called
+    called.clear(); t3 = T(); t3.said = []
+    ob.control_turn(t3, "stop autopilot", {"username": "u"}); assert called    # an explicit command still works

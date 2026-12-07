@@ -12,7 +12,11 @@ STOP = {
  "nl": {"het", "een", "hoe", "waarom", "ik", "mijn", "met", "voor", "niet", "kan", "moet", "wat", "zijn", "verbeteren", "meer", "ook", "naar", "bij", "van", "deze", "dat", "mijn"},
  "pt": {"o", "os", "as", "é", "como", "por", "que", "meu", "minha", "uma", "com", "para", "em", "qual", "fazer", "mas", "você", "do", "da", "muito", "tenho", "posso", "não", "nas", "nos", "na", "no", "de", "melhorar", "aumentar", "um", "eu", "devo", "faço", "escrevo", "cobrar", "seu", "sua", "teu", "tua"},   # C-09
 }
-EN = {"the", "is", "how", "why", "what", "my", "with", "for", "in", "do", "can", "i", "to", "of", "and", "should"}
+EN = {"the", "is", "how", "why", "what", "my", "with", "for", "in", "do", "can", "i", "to", "of", "and", "should",
+      # t980u live: "actually no, do a sales call script instead" came back in Portuguese ("no" and "do" count as pt stop words)
+      "an", "no", "it", "this", "that", "me", "you", "your", "we", "our", "want", "need", "write", "make", "build", "give", "show", "get",
+      "actually", "instead", "please", "pls", "now", "just", "on", "at", "be", "are", "was", "about", "from", "not", "but", "or", "if", "so",
+      "script", "call", "calls", "sales", "less", "more", "new", "again", "shorter", "longer", "it's", "i'm"}
 GLOSSARY = {
  "fr": {"taux de présence": "show rate", "taux de conversion": "conversion rate", "taux de closing": "close rate", "rendez-vous": "booked call", "appel": "call",
         "prospect": "prospect", "prospects": "prospects", "relance": "follow-up", "relances": "follow-ups", "message d'ouverture": "opener", "premier message": "first message",
