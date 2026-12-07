@@ -208,13 +208,18 @@ def provider_state(p):
     r = _row(p)
     if r and r.get("state") == "ok": return "ready_to_connect", ""
     if r and r.get("state") in STATES: return r["state"], r.get("reason") or ""
-    if p in KNOWN and not (p in REVIEW_GATED and p in _confirmed()): return KNOWN[p]
+    if p in KNOWN and not (p in _NOTE_CLEARED_BY_OWNER and p in _confirmed()): return KNOWN[p]
     return "ready_to_connect", ""
 
 # launch-push: "stripe" (Stripe Connect for members' own accounts) is gated too. The Connect client id on the server belongs to another
 # platform, so Stripe's page said "Connect with ramsey elkhatib". Members see Coming soon until MBang's own Connect app is registered
 # and the owner confirms it (OPERATOR_PROVIDERS_READY=stripe). Pasting a restricted key on the card still works.
-REVIEW_GATED = ("google", "tiktok", "stripe")
+# sweep t981u: Figma, ClickFunnels and Square are gated the same way. Their app credentials are currently rejected by the provider, and the
+# live checks below fail OPEN (no row, a locked database, an inconclusive answer or a boot thread that hasn't run all leave Connect on),
+# so a member could still land on a provider page that errors. Members see Coming soon until the owner names the provider in
+# OPERATOR_PROVIDERS_READY; the platform owner can still test the sign-in from their own workspace.
+REVIEW_GATED = ("google", "tiktok", "stripe", "figma", "clickfunnels", "square")
+_NOTE_CLEARED_BY_OWNER = ("google", "tiktok", "stripe")   # as before the sweep: Square's known note still clears only on a real sign-in
 # t939u correction: the app credentials of these providers are checked live on the server (creds_check: a deliberately invalid code
 # at the token endpoint). invalid_client = our credentials are wrong -> Coming soon; invalid_grant / bad code = they are accepted.
 # t973u: Figma is checked at its REFRESH endpoint (invalid_client = wrong id/secret pair); its token endpoint answers invalid_grant for every bad input.
@@ -352,7 +357,13 @@ def member_view(cid, v=None, connected=None):
     ls = launch_state(cid, v); s = ls["state"]
     if s == "connected" or connected:   # connected = the area's own "ready" flag (what the card shows), when the caller has it
         return {"status": "connected", "label": "Connected", "text": ""}
-    if s in _SOON or (s == "setup_required" and ls["missing_env"]):
+    gated = False
+    try:   # sweep t981u: the chat card agrees with the Connections page and the start gate (a Connect that would answer 404 is never shown)
+        from . import connections as C
+        p, _aid = C._wiring(cid)
+        gated = bool(p) and p != "meta" and start_blocked(p)
+    except Exception: gated = False
+    if gated or s in _SOON or (s == "setup_required" and ls["missing_env"]):
         return {"status": "coming_soon", "label": COMING_SOON, "text": "We're finishing setup with this provider. It will appear here as soon as it's ready."}
     return {"status": "available", "label": "Not connected", "text": ls.get("member_text") or ""}
 

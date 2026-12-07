@@ -164,6 +164,9 @@ def verify(dom, client=None):
             if r["value"].lower().rstrip(".") not in got: bad.append(f"{r['type']} {r['host']} → {', '.join(got) or 'nothing yet'}")
         return (not bad), ("All records resolve." if not bad else "Not live yet: " + "; ".join(bad))
     try:
+        if client is None:   # sweep t981u: a member-named host is only fetched when it resolves to a public address
+            from . import browser_service
+            browser_service.guard_url(f"http://{d}/")
         r = (client or httpx).get(f"http://{d}/", headers=UA, timeout=12, follow_redirects=False)
         loc = r.headers.get("location", "")
         if r.status_code in (301, 302, 307, 308) and loc.rstrip("/").startswith(dom["target"].rstrip("/").rsplit("/", 1)[0]): return True, f"{d} forwards to your funnel."

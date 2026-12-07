@@ -258,7 +258,8 @@ How to read the tables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `OPERATOR_PROVIDERS_READY` | `` (empty) | Comma-separated providers whose OAuth app is approved; others show "rolling out". |
+| `OPERATOR_PROVIDERS_READY` | `` (empty) | Comma-separated providers whose OAuth app is approved; others show "rolling out". Gated until named here: google, tiktok, stripe, figma, clickfunnels, square. |
+| `OPERATOR_GOOGLE_AREAS` | `sheets,email_send` | Which Google areas a Connect may start (and so which scopes are requested: drive.file and gmail.send by default). Add `booking` (Calendar) or `google_ads` only once Google has verified those scopes. |
 | `OPERATOR_OAUTH_REFRESH_ATTEMPTS` | `3` | Consecutive token refresh failures before a connection is marked as needing sign-in. |
 | `OPERATOR_OAUTH_REFRESH_BACKOFF_S` | `900` | Seconds between refresh attempts after a failure. |
 | `OPERATOR_ADS_MODE` | `mock` | Ads adapter: `mock` or `meta` (real Meta writes also need the allowlist and the live gates). |

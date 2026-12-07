@@ -265,10 +265,21 @@ def _check_dns(d, client=None):
     return not wrong, wrong, False
 
 def _https_ok(host, client=None):
+    """sweep t981u: the member names this host, so it is checked like any member link: public addresses only, and every redirect hop is
+    checked again (a redirect to 127.0.0.1 or the cloud metadata address is never followed)."""
     import httpx
+    from urllib.parse import urljoin
+    url = f"https://{host}/"
     try:
-        r = (client or httpx).get(f"https://{host}/", timeout=15, follow_redirects=True)
-        return r.status_code == 200
+        for _hop in range(4):
+            if client is None:
+                from . import browser_service
+                browser_service.guard_url(url)
+            r = (client or httpx).get(url, timeout=15, follow_redirects=False)
+            if r.status_code in (301, 302, 303, 307, 308) and r.headers.get("location"):
+                url = urljoin(url, r.headers["location"]); continue
+            return r.status_code == 200
+        return False
     except Exception: return False
 
 def _say_wrong(wrong):

@@ -198,6 +198,13 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
     try: aid = oc.callback(provider, q, u)
     except oc.OAuthError as e:
         return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": e.kind, "provider": provider, "area": getattr(e, "area", "") or "", "msg": str(e)[:160]}), 303)
+    except HTTPException: raise
+    except Exception as e:   # sweep t981u: the provider timed out or reset mid-exchange: back to the app with a plain line, never a bare error page
+        try:
+            from . import ops_alerts; ops_alerts.report("oauth.callback", e)
+        except Exception: pass
+        return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": "provider", "provider": provider, "area": "",
+                                                               "msg": f"{oc.PROV.get(provider, {}).get('label') or 'The provider'} didn't answer. Press Connect again."}), 303)
     res, cid = {}, None
     try:
         cid = hub.AREAS[aid]["conn"] if hub.load_areas() or aid in hub.AREAS else None
@@ -251,6 +258,11 @@ def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
     try: hub.set_live(aid, False, u)
     except Exception: pass
     cid = hub.AREAS[aid]["conn"]; note = oc.revoke(cid); connections.clear(cid, u["username"])   # clear() marks revoked + moves the generation
+    if provider == "slack":   # sweep t981u: one Slack sign-in fills both cards (alerts and Slack); the token is revoked, so neither stays "connected"
+        for other in ("notify", "slack"):
+            try:
+                if other != cid and connections.has(other) and (oc.oauth_meta(other) or {}).get("provider") == "slack": connections.clear(other, u["username"])
+            except Exception: pass
     return {**hub.area_status(aid), "revoke": note, "state": connections.connection_state(cid), "generation": connections.generation(cid)}
 
 @router.get("/api/oauth/inventory")

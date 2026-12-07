@@ -475,6 +475,10 @@ def badge(cid, have=None, tested=None):
         v = _load(); have = v.get(canon(cid), {}); tested = (v.get("_tests") or {}).get(canon(cid))
     if not has(cid):
         return {"state": "not_connected", "tone": "warn", "text": f"Not connected: {needs(cid)}"}
+    try: expired = _flag(cid) == "refresh_failed"
+    except Exception: expired = False
+    if expired:   # sweep t981u: the sign-in could not be renewed; say so and offer Reconnect instead of a stale "Connected"
+        return {"state": "reconnect", "tone": "warn", "text": "Sign-in expired: reconnect this account"}
     if not tested:
         return {"state": "untested", "tone": "neutral", "text": "Saved, not tested yet"}
     if tested.get("ok"):
@@ -593,6 +597,10 @@ def test(cid, by):
     cid = canon(cid)
     if not has(cid): return {"ok": False, "ran": False, "message": needs(cid), "badge": badge(cid)}
     vals = get(cid)
+    try:   # sweep t981u: an expired access token is refreshed first, so a healthy sign-in is not shown as "Error" after an hour or two
+        from . import oauth_connect as _oc
+        vals = _oc.fresh(cid, vals) or vals
+    except Exception: pass
     import concurrent.futures as _cf, contextvars as _cv
     ex = _cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"conn-test-{cid}")
     fut = ex.submit(_cv.copy_context().run, CONN[cid]["test"], vals)

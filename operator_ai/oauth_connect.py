@@ -59,9 +59,18 @@ def google_sensitive_on():
         from . import exec_hub
         return not exec_hub._is_member()
     return False
+# sweep t981u: which Google areas may start at all. Default: Sheets/Drive (drive.file) and Gmail sending (gmail.send) only, so the
+# platform client never asks a member for the Calendar or Google Ads scopes. Calendar and Ads stay "rolling out" (with their
+# alternatives) until the owner adds them: OPERATOR_GOOGLE_AREAS=sheets,email_send,booking,google_ads.
+GOOGLE_AREAS_ENV = "OPERATOR_GOOGLE_AREAS"
+GOOGLE_AREAS_DEFAULT = ("sheets", "email_send")
+def google_areas_on():
+    v = [x.strip().lower() for x in (env(GOOGLE_AREAS_ENV) or "").split(",") if x.strip()]
+    return {x for x in v if x in GOOGLE_SCOPES} if v else set(GOOGLE_AREAS_DEFAULT)
 def google_rolling_out(aid):
-    """True when this Google area would need a sensitive/restricted scope and the switch is off (the Connect button must not start)."""
-    return AREA_PROVIDER.get(aid) == "google" and bool(GOOGLE_SCOPES.get(aid)) and not google_sensitive_on()
+    """True when this Google area would need a sensitive/restricted scope and the switch is off, or the area is not one of the
+    allowed Google areas (the Connect button must not start)."""
+    return AREA_PROVIDER.get(aid) == "google" and bool(GOOGLE_SCOPES.get(aid)) and (not google_sensitive_on() or aid not in google_areas_on())
 def google_fallback(aid):
     """The fallback hook member flows use while an area is rolling out: {'rolling_out', 'message', 'alternative'} (plain words)."""
     on = google_rolling_out(aid)
@@ -84,7 +93,7 @@ LI_ORG_SCOPES = ["w_organization_social", "r_organization_social"]   # only once
 PROV = {
  "google": dict(label="Google", env=("OPERATOR_GOOGLE_CLIENT_ID", "OPERATOR_GOOGLE_CLIENT_SECRET"), pkce=True,
                 auth="https://accounts.google.com/o/oauth2/v2/auth", token="https://oauth2.googleapis.com/token",
-                extra={"access_type": "offline", "prompt": "consent", "include_granted_scopes": "true"}, sep=" "),
+                extra={"access_type": "offline", "prompt": "consent"}, sep=" "),   # sweep t981u: no include_granted_scopes (each grant carries only what its own area asked for)
  "tiktok": dict(label="TikTok for Business", env=("OPERATOR_TIKTOK_APP_ID", "OPERATOR_TIKTOK_APP_SECRET"),
                 auth="https://business-api.tiktok.com/portal/auth", token="https://business-api.tiktok.com/open_api/v1.3/oauth2/access_token/",
                 id_param="app_id", no_response_type=True),

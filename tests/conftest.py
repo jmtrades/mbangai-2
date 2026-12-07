@@ -211,7 +211,10 @@ _install_csrf_echo()
 def _review_gated_providers_ready_in_tests(monkeypatch):
     # Launch FINAL A-4 keeps Google and TikTok Ads "Coming soon" until OPERATOR_PROVIDERS_READY names them (O-2 done).
     # The OAuth suites test the connected path; tests/test_launch_final_a4_connectors.py removes this to prove the gate.
-    monkeypatch.setenv("OPERATOR_PROVIDERS_READY", "google,tiktok")
+    # sweep t981u: Figma, ClickFunnels and Square are gated the same way, and Google Calendar / Ads are off unless OPERATOR_GOOGLE_AREAS
+    # names them; tests/test_sweep_t981u_connections.py removes both to prove the defaults.
+    monkeypatch.setenv("OPERATOR_PROVIDERS_READY", "google,tiktok,figma,clickfunnels,square")
+    monkeypatch.setenv("OPERATOR_GOOGLE_AREAS", "sheets,email_send,booking,google_ads")
 
 
 
