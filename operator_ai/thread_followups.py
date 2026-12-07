@@ -80,11 +80,16 @@ def is_followup(text):
     return bool(ANAPHOR.search(t)) or bool(re.match(_LEAD_IN + r"add that\b", t, re.I))
 
 
+UNDO_ASK = re.compile(r"^\s*(?:please\s+)?(?:undo(?:\s+(?:that|it|this|the\s+last\s+(?:edit|change)))?|revert(?:\s+(?:that|it|this))?|go\s+back|put\s+it\s+back|change\s+it\s+back|redo(?:\s+(?:that|it|this))?)\s*(?:please)?[.!]*\s*$", re.I)
+
+
 def route(text, tid, user):
     """-> (plan, how) for a follow-up on this chat's last artefact, or None."""
     t = (text or "").strip()
     cm = CRM_TAG.match(t)
     if cm: return {"action": "tools", "say": "", "calls": [{"tool": "crm_tag", "who": cm.group("who").strip(), "tag": cm.group("tag").strip()}]}, "followup"
+    if tid and UNDO_ASK.match(t) and not made_anything(tid) and not last_artefact(tid):   # t980u: "undo" in a chat that made nothing
+        return {"action": "tools", "say": "", "calls": [{"tool": "nothing_to_undo"}]}, "followup"
     if not tid or not is_followup(t): return None
     a = last_artefact(tid)
     if not a:
@@ -507,12 +512,17 @@ def nothing_to_edit(turn, user, noun=None):
     return {"tool": "nothing_to_edit", "status": "none", "final": True}
 
 
+def t_nothing_to_undo(turn, sid, c, user):
+    turn.say("There's nothing to undo yet: this chat hasn't made or changed anything. Tell me what to make and who it's for, and once it exists I can change it, or take a change back.")
+    return {"tool": "nothing_to_undo", "status": "none", "final": True}
+
+
 def t_nothing_to_edit(turn, sid, c, user):
     turn.step(sid, label="Nothing to change yet", status="done")
     return nothing_to_edit(turn, user)
 
 
-TOOLS = {"nothing_to_edit": t_nothing_to_edit, "schedule_change": t_schedule_change, "schedule_from_parent": t_schedule_from_parent, "assistant_edit": t_assistant_edit, "scaling_edit": t_scaling_edit,
+TOOLS = {"nothing_to_edit": t_nothing_to_edit, "nothing_to_undo": t_nothing_to_undo, "schedule_change": t_schedule_change, "schedule_from_parent": t_schedule_from_parent, "assistant_edit": t_assistant_edit, "scaling_edit": t_scaling_edit,
          "creative_edit": t_creative_edit, "booking_change": t_booking_change, "crm_tag": t_crm_tag}
-LABELS = {"nothing_to_edit": "Nothing to change yet", "schedule_change": "Change the schedule", "schedule_from_parent": "Schedule it", "assistant_edit": "Update the assistant", "scaling_edit": "Update the scaling plan",
+LABELS = {"nothing_to_edit": "Nothing to change yet", "nothing_to_undo": "Nothing to undo yet", "schedule_change": "Change the schedule", "schedule_from_parent": "Schedule it", "assistant_edit": "Update the assistant", "scaling_edit": "Update the scaling plan",
           "creative_edit": "Remake the creative", "booking_change": "Change the booking request", "crm_tag": "Tag the lead"}

@@ -117,7 +117,7 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
         <span className="min-w-0"><span className={sub ? "text-[12.5px]" : "text-[13px] font-medium"}>{name}</span></span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
-          {!(oauth && !c.ready && !k.available) && <span className="min-w-0 overflow-hidden" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone}>{oauth && !c.ready ? "Not connected" : b.text}</Badge></span>}
+          {!(oauth && !c.ready && !k.available) && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : b.text}</Badge></span>}
           {action}
         </span>
       </div>
