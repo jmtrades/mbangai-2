@@ -410,7 +410,7 @@ def chat(X):
         turn.step(sid, label="Funnel updated", status="done", detail="; ".join(done)[:200])
         _card(turn, pub, "Live: changes are already on the published link." if pub.get("published") else "Preview, not live. Say 'publish it' when you're happy.")
         net = " The Netlify copy updates when you say 'publish it' again." if settings.get(f"ex_netlify_site_live_{s['slug']}", None) else ""
-        turn.say("Done: " + "; ".join(done) + "." + net)
+        _dn = "; ".join(done); turn.say("Done: " + _dn + ("" if _dn.rstrip()[-2:-1] in ".!?" or _dn.rstrip()[-1:] in ".!?" else ".") + net)   # no '”.' after a quoted line that already ends in a full stop
         return {"tool": "funnel_edit", "status": "done", "final": True}
 
     # ---- publish ----------------------------------------------------------------------------------------

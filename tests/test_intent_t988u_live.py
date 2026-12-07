@@ -81,3 +81,15 @@ def test_headline_edit_full_turn_is_not_a_new_priced_build(monkeypatch):
     tid, m = K.turn(c, "Make the headline on my landing page punchier")
     assert "site_build" not in _tools(m) and "1,100" not in (m.get("text") or ""), (_tools(m), m.get("text"))
     assert "funnel_edit" in _tools(m) and "vsl funnel" not in (m.get("text") or "").lower(), (_tools(m), m.get("text"))
+
+
+def test_strategist_open_in_another_thread_never_swallows_a_new_question(monkeypatch):
+    K.model_off(monkeypatch)
+    c = K.client("owner")
+    tid_a, m = K.turn(c, "walk me through my offer")
+    assert "strategist" in _tools(m), (_tools(m), m.get("text"))
+    tid_b, m2 = K.turn(c, "what should i charge for a 12 week program")
+    assert tid_b != tid_a
+    assert "strategist" not in _tools(m2) and "checkpoints answered" not in (m2.get("text") or ""), (_tools(m2), m2.get("text"))
+    tid_a2, m3 = K.turn(c, "Gym owners who want 20 more members in 90 days", tid_a)   # the open thread still takes its answer
+    assert "strategist" in _tools(m3), (_tools(m3), m3.get("text"))

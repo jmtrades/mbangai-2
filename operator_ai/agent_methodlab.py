@@ -72,11 +72,19 @@ ORDER = ["insights", "prompts", "strategist", "digest", "grade", "convo_audit", 
 
 STOP_STRAT = re.compile(r"^\s*(?:stop|cancel|exit|quit|end|leave)(?: (?:the )?strategist| this)?\s*[.!]?\s*$|\bstop (?:the )?strategist\b", re.I)
 
-def _strat_active(text, user):
+def _strat_here(st, tid):
+    """The guided strategist only takes replies in the thread it was started in, and only for 6 hours."""
+    if not st: return False
+    if time.time() - int(st.get("started") or 0) > 6 * 3600: return False
+    if "tid" not in st: return False   # saved before threads were tracked: never captures a new thread
+    if not st["tid"]: return not tid   # started outside a thread (API / tests): only thread-less turns
+    return bool(tid) and st["tid"] == tid
+
+def _strat_active(text, user, tid=None):
     """While a guided strategist is running, the member's next plain reply is its answer (unless they clearly ask for another tool)."""
     try:
         from . import parity_pack as PP
-        if not PP.strat_state((user or {}).get("username")): return None
+        if not _strat_here(PP.strat_state((user or {}).get("username")), tid): return None   # t988u live: a strategist left open in ANOTHER thread never swallows this ask
         t = (text or "")[:600]
         if STOP_STRAT.search(t) or not any(R[k].search(t) for k in ORDER if k != "strategist"):
             return {"action": "tools", "say": "", "calls": [{"tool": "strategist"}]}, "methodlab"
@@ -94,7 +102,7 @@ def _is_render(t):
 def fast(text, tid, user):
     try:
         t = (text or "")[:600]
-        a = _strat_active(t, user)
+        a = _strat_active(t, user, tid)
         if a: return a
         if _is_render(text or ""): return None
         for k in ORDER:
@@ -124,7 +132,7 @@ def strong(text, tid, user):
     """Named method requests that should reach the method tool even when a broader role route would also match."""
     try:
         t = (text or "")[:600]
-        a = _strat_active(t, user)
+        a = _strat_active(t, user, tid)
         if a: return a
         if _is_render(text or ""): return None
         for k in ("strategist", "digest", "grade"):
@@ -703,13 +711,14 @@ def t_strategist(turn, sid, c, user):
     u = user.get("username") or "anon"; t = turn.user_text or ""
     turn.step(sid, label="Strategist", tool="strategist", status="running")
     st = PP.strat_state(u)
+    if st and not _strat_here(st, getattr(turn, "tid", None)) and not STOP_STRAT.search(t): st = None   # another thread's (or a stale) strategist: start fresh here
     if st and STOP_STRAT.search(t):
         PP.strat_save(u, None); turn.step(sid, status="done", detail="stopped")
         turn.say("Strategist stopped. Your answers so far are cleared; say 'walk me through my ad launch' (or offer / webinar) to start again.")
         return {"tool": "strategist", "final": True, "stopped": True}
     if not st or R["strategist"].search(t):
         flow = c.get("flow") or ("webinar" if re.search(r"webinar", t, re.I) else "offer" if re.search(r"\boffer\b", t, re.I) and not re.search(r"\bads?\b", t, re.I) else "ad_launch")
-        st = {"flow": flow, "answers": {}, "started": int(time.time())}; ans = None
+        st = {"flow": flow, "answers": {}, "started": int(time.time()), "tid": getattr(turn, "tid", None)}; ans = None
     else: ans = t
     answers, pending, problem = PP.strat_step(st["flow"], st["answers"], ans)
     st["answers"] = answers
