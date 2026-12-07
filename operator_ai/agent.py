@@ -271,6 +271,8 @@ def chip_ok(item, member_text=""):
         if m.group(0).lower() not in (member_text or "").lower(): return False
     return True
 
+_LESSON_QUOTE = re.compile(r"^\W*(?:(?:can|could)\s+you\s+|please\s+)?(?:quote|read|show|give|send|paste|copy|play|open)\s+(?:me\s+)?(?:out\s+)?(?:the\s+)?(?:text\s+of\s+)?(?:lesson|module|video)\s+\d{1,3}(?:\s+(?:for|to)\s+me)?(?:\s+please)?\W*$", re.I)
+
 class Turn:
     def __init__(self, tid, mid, user):
         self.tid, self.mid, self.user, self.t0 = tid, mid, user, time.time()
@@ -558,7 +560,7 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
-        if status == "done" and (start or "").strip() and not (self.text or "").strip():   # t984u: "quote lesson 3 for me" was scrubbed to an empty reply
+        if status == "done" and not (self.text or "").strip() and not any(e.get("t") in ("card", "deliverable", "edit") for e in self.events):   # t984u: "quote lesson 3 for me" came back empty (and charged)
             self.text = ("I don't quote or point to specific lessons, so I haven't copied any here. " if re.search(r"\b(?:lessons?|modules?|course|video)\b", getattr(self, "user_text", "") or "", re.I)
                          else "I can't share that part as written. ") + "Tell me what you want to know or make (for example how to price your offer or write a hook) and I'll answer it straight, tailored to your business."
         if status == "done" and self.text and "_(" in self.text:   # t980u: a retyped fill-in slot keeps its closing italic mark
@@ -743,9 +745,23 @@ def _pasted(tid, min_words):
 
 URL = re.compile(r"https?://[^\s)>\]]+")
 CONSENT_YES = re.compile(r"\b(?:both|everyone|every(?:one|body)|all (?:of us|parties|three|two)|they|he|she|the prospect)\b[^.?!\n]{0,40}\b(?:agreed|consented|gave (?:their |his |her )?consent|said yes|okayed)\b"
-                         r"|\bconsent(?:ed)?\b[^.?!\n]{0,30}\b(?:given|recorded|on the recording|from (?:everyone|both|all))\b|\bagreed to (?:be(?:ing)? )?record", re.I)
+                         r"|\bconsent(?:ed)?\b[^.?!\n]{0,30}\b(?:given|recorded|on the recording|from (?:everyone|both|all))\b|\bagreed to (?:be(?:ing)? )?record"
+                         r"|\b(?:recorded|filmed)\s+(?:it\s+)?(?:with|w/)\s+(?:their\s+|his\s+|her\s+|full\s+)?(?:consent|permission)\b"
+                         r"|\b(?:with|w/|got|have|had)\s+(?:everyone'?s|their|his|her|both|full)\s+(?:consent|permission|ok|okay)\b"
+                         r"|\b(?:they|he|she|both|everyone)\s+(?:knew|know)\s+(?:it\s+)?(?:was|is|were)\s+(?:being\s+)?recorded\b", re.I)
 EDIT_INTENT = re.compile(r"^\s*(?:make|change|rewrite|shorten|tighten|cut|add|remove|swap|redo|tweak|fix|give it|turn|punch|use a|more|less|can you make|now make)\b|\b(?:punchier|shorter|longer|snappier|the hook|that hook|the headline|the cta|the close|the opener|section \d|slide \d)\b", re.I)
 _VAGUE_COACH = re.compile(r"^\s*(?:wat|wut|hw|y)\b|\b(?:shud|shld)\b|\bidk\b|\bwhere (?:do|should) i start\b|\b(?:it'?s|its) not w[ou]?r?k[ie]n?g?\b|\bnot working\b|\bmake me money\b|\bget me (?:more )?(?:clients|leads|sales)\b", re.I)
+WRITE_DO = re.compile(r"^\W*(?:(?:can|could)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:write|draft|make|create|put\s+together|knock\s+up|whip\s+up|do)\s+(?:me\s+)?(?:a|an|some|my|the|\d+)?\s*(?:[\w'-]+\s+){0,4}?(?:message|messages|email|emails|text|texts|dm|dms|template|proposal|post|posts|script|challenge|case\s+study|sequence|caption|captions|letter|follow[- ]?up|reply|bio|headline|headlines|hooks?|offer\s+doc|one[- ]pager)\b", re.I)
+BUILD_IMP = re.compile(r"^\W*(?:(?:can|could|would)\s+you\s+)?(?:write|draft|make|create|build|design|generate|put\s+together|knock\s+up|whip\s+up)\s+(?:me\s+|us\s+)?(?:a|an|some|my|the|\d+|\w+)", re.I)
+VAGUE_FIRST = re.compile(r"^\W*(?:i'?m\s+stuck|i\s+am\s+stuck|stuck|help(?:\s+me)?|idk(?:\s+what\s+to\s+do)?|i\s+don'?t\s+know\s+what\s+to\s+do|nothing'?s?\s+(?:is\s+)?working|"
+                         r"my\s+business\s+is\s+(?:struggling|dying|stuck|failing)|where\s+do\s+i\s+(?:start|begin)|help\s+me\s+grow|get\s+me\s+(?:more\s+)?(?:clients|leads|sales|customers)|what\s+now)"
+                         r"(?:\s+(?:mate|bro|pls|please|today|asap|thanks|cheers|for\s+me))*\W*$", re.I)
+BIZ_HOWTO = re.compile(r"^\W*(?:how\s+(?:do|should|can|would|could)\s+(?:i|we)\b|how\s+to\b|why\s+(?:do|does|are|is|am|isn'?t|aren'?t|won'?t|don'?t)\s+(?:my|i|we|people|leads|prospects|clients)\b|"
+                       r"explain\b|tell\s+me\s+how\b|what'?s\s+the\s+best\s+way\b|is\s+it\s+worth\b|should\s+i\s+(?:run|do|hire|charge|use|post|start|go|focus|raise|lower|offer)\b)", re.I)
+APP_HELP = re.compile(r"\b(?:connect|connector|cancel|subscription|credits?|password|log\s*in|sign\s*in|account|refund|turn\s+(?:on|off)|autopilot|upload|export|delete|settings|billing|"
+                      r"this\s+app|mbang\s*ai|the\s+app|dashboard|integrat\w+|api\s+key|invite|team\s+member)\b", re.I)
+HOWTO_Q = re.compile(r"^\W*(?:is\s+it\s+worth|are\s+\w+\s+worth|how|hw|hwo|howd|how'?d|why|y|wat|wut|wht|what|whats|what'?s|explain|tell\s+me\s+(?:about|how|why|what)|should\s+i|shud\s+i|do\s+i|is\s+it|whch|which)\b", re.I)
+ASK_DO = re.compile(r"^\W*(?:(?:can|could|would|will|pls|please)\s+(?:you|u)\b|please\b|pls\b)|\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\b|\bjust\s+(?:build|write|make|do|draft)\b|\b(?:write|make|build|create|draft|generate|give)\s+(?:me|us)\b", re.I)
 QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|which|where)\b", re.I)
 REVIEW_INTENT = re.compile(r"\b(?:review|critique|score|rate|audit|tear down|feedback on|check)\b", re.I)
 CALL_INTENT = re.compile(r"\b(?:sales call|discovery call|closing call|call transcript|my call|this call|the call|call recording)\b", re.I)
@@ -783,12 +799,14 @@ NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
 
 def plan_rules(text, tid, owner):
     t = text or ""
+    tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
+    if VAGUE_FIRST.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
     if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
     if (RESEARCH_INTENT.search(t) or _FIND_EXAMPLES.search(t)) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
-    if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120):
+    if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120) and not SUMMARY_WORDS.search(tn.split("\n", 1)[0]) and not WRITE_DO.search(tn):
         return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
     if (REVIEW_INTENT.search(t) or re.search(r"\[Attached image:", t)) and (URL.search(t) or len(t.split()) >= 25):
         return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}
@@ -809,17 +827,20 @@ def plan_rules(text, tid, owner):
             return {"action": "tools", "calls": [{"tool": "build", "skill": "ads", "request": t}]}
     except Exception:
         pass
-    if COACH_Q.search(t) and ks != ["optimise"]: return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if COACH_Q.search(tn) and ks != ["optimise"] and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
-    if ks and _coachq(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and _coachq(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and (HOWTO_Q.search(tn) or COACH_Q.search(tn)) and not ASK_DO.search(tn) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t985u: "hw do i get more clients" is a question, not a build
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
-    if QUESTIONY.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if QUESTIONY.search(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
     try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
         from . import capmap
         cr = capmap.route(t, None, fallback=True)
         if cr: return cr
     except Exception: traceback.print_exc()
+    if (WRITE_DO.search(tn) or BUILD_IMP.search(tn)) and len(t.split()) >= 3:   # t985u: "write a referral message for past clients" is written first time, never the "what do you want built?" menu
+        return {"action": "tools", "calls": [{"tool": "build", "skill": "copy", "request": t}]}
     return {"action": "clarify", "question": "What do you want me to build or fix first?",
             "options": ["Build my webinar", "Make me ads", "Review my sales call", "Plan my client fulfilment", "Find my bottleneck"]}
 
@@ -1028,6 +1049,109 @@ CALL_WORDS = re.compile(r"\b(?:sales call|discovery call|closing call|strategy c
 SUMMARY_WORDS = re.compile(r"\b(?:summar\w*|recap|notes|action items|key points|what (?:was|did) (?:said|we|they|he|she)|tl;?dr|transcri(?:be|pt))\b", re.I)
 EMBED_WORDS = re.compile(r"\b(?:add|embed|swap|replace|put|use|change)\b[^.?!\n]{0,30}\b(?:video|loom|vsl|link)\b", re.I)
 
+# t985u (Junior, live): "review my sales call" got webinar advice and a pasted transcript went to the goal engine ("By when do you want
+# this?") because the transcript said "what's the goal". A call review is decided here, before any other fast route reads the words.
+SPEAKER_LINE = re.compile(r"(?m)^\s*\[?(?:\d{1,2}:\d{2}(?::\d{2})?\]?\s*)?[A-Z][\w.'-]{0,20}(?:\s[A-Z][\w.'-]{0,20})?\s*(?:\(\d{1,2}:\d{2}\))?\s*:\s+\S")
+CALL_NOUN = r"(?:(?:sales|discovery|closing|close|strategy|consult(?:ation)?|setter|closer'?s?|triage|zoom|prospect|client|booked)\s+)?calls?"
+CALL_REVIEW_ASK = re.compile(
+    r"\b(?:review|critique|score|rate|grade|audit|analy[sz]e|feedback\s+on|check|look\s+(?:at|over|through)|go\s+(?:thr?u|through|over)|break\s*down|"
+    r"listen\s+to|assess|evaluate|judge|mark|roast|tear\s+down)\b[^.?!\n]{0,40}?\b(?:my|this|the|that|a|last|today'?s|our|his|her|their)\b[^.?!\n]{0,25}?\b" + CALL_NOUN + r"\b"
+    r"|\b(?:what\s+(?:did\s+i\s+do|i\s+did)\s+wrong\b[^.?!\n]{0,30}\b" + CALL_NOUN + r"|where\s+did\s+i\s+lose|how\s+did\s+(?:my|the|that)\b[^.?!\n]{0,25}\b" + CALL_NOUN + r"\s+go)\b"
+    r"|\b(?:sales|discovery|closing|setter|strategy)?\s*call\s+(?:review|feedback|score|audit|breakdown|critique)\b", re.I)
+CALL_NOT = re.compile(r"\b(?:script|scripts|template|book(?:ing)?\s+(?:a|more|calls)|schedule|set\s+up\s+a\s+call|how\s+(?:do|should|can)\s+i\s+(?:structure|run|do|start|open|close))\b", re.I)
+
+
+_LEAD_FILLER = re.compile(r"^\W*(?:(?:yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
+_TYPOS = [(r"\b(?:reveiw|reviw|revew|reivew|reveiew|rview|revie)\b", "review"), (r"\b(?:scoe|scor|socre)\b", "score"), (r"\b(?:roat|rost)\b", "roast"),
+          (r"\bcritque\b", "critique"), (r"\b(?:hw|hwo)\b", "how"), (r"\b(?:wat|wut|wht)\b", "what"), (r"\bwats\b", "whats"), (r"\bu\b", "you"), (r"\bur\b", "your"),
+          (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because")]
+
+
+_ROUTE_VOCAB = ("review critique score roast feedback wrong with this good any call calls sales discovery closing strategy transcript landing page script email video "
+                "message sequence write make build create draft objection proposal challenge template follow outreach analyse analyze setter offer funnel hooks caption "
+                "recording what should there their about could would").split()
+_ROUTE_REAL = {"age", "ake", "ales", "all", "cal", "close", "cold", "core", "crate", "daft", "discover", "god", "hat", "heir", "here", "his", "hook", "loser", "losing",
+               "mail", "rast", "raft", "rite", "sale", "sore", "thee", "ther", "tis", "vide", "ooks", "cation", "etter", "ould", "bout", "ffer", "pag", "seter", "sette", "ollow"}
+_ROUTE_DEL1 = {}
+for _w in _ROUTE_VOCAB:
+    for _i in range(len(_w)):
+        _x = _w[:_i] + _w[_i + 1:]
+        if len(_x) >= 3 and _x not in _ROUTE_VOCAB and _x not in _ROUTE_REAL: _ROUTE_DEL1.setdefault(_x, _w)
+
+
+def _fix_dropped_letter(m):
+    w = m.group(0); fix = _ROUTE_DEL1.get(w.lower())
+    return fix if fix else w
+
+
+def route_norm(t):
+    """t988u: routing reads the ask without the casual lead-in ("yo", "pls", "need help:", "quick one,") and with the common typos fixed, so
+    "bro reveiw my sales call" routes exactly like "review my sales call". Only the ROUTE reads this; the job still gets the member's own words."""
+    t = (t or "").strip()
+    head, sep, rest = t.partition("\n")
+    head = _LEAD_FILLER.sub("", head, count=1)
+    for rx, rp in _TYPOS: head = re.sub(rx, rp, head, flags=re.I)
+    head = re.sub(r"[A-Za-z]{3,}", _fix_dropped_letter, head)   # one dropped letter in a routing word ("reviw", "ths", "wron", "sles call")
+    return (head + sep + rest).strip()
+
+
+_NOT_SPEAKER = {"headline", "subheadline", "sub", "subhead", "button", "cta", "section", "subject", "features", "testimonials", "body", "hook", "ps", "p.s",
+                "title", "intro", "offer", "price", "bonus", "guarantee", "faq", "q", "a", "step", "note", "from", "to", "date", "re"}
+
+
+def looks_like_transcript(t):
+    """A call transcript: 4+ speaker lines from at least two speakers who each talk more than once (page copy's 'Headline:' labels don't count)."""
+    t = t or ""
+    if len(t.split()) < 40: return False
+    labs = [re.sub(r"^\W*(?:\d{1,2}:\d{2}(?::\d{2})?\W*)?", "", m.group(0)).split(":")[0].split("(")[0].strip().lower() for m in SPEAKER_LINE.finditer(t)]
+    labs = [x for x in labs if x and x not in _NOT_SPEAKER]
+    from collections import Counter
+    rep = [k for k, v in Counter(labs).items() if v >= 2]
+    return len(labs) >= 4 and len(rep) >= 2
+
+
+def call_route(text):
+    """A sales-call review asked for, or a pasted call transcript: the call-review tool, first time (it asks for the call when none is attached)."""
+    t = route_norm(text)
+    if not t or URL.search(t) or "[Attached " in t: return None   # links and files have their own routes (link_route, attachments)
+    head = t.split("\n", 1)[0] if looks_like_transcript(t) else t
+    if not looks_like_transcript(t) and work_route(t): return None   # "review my landing page: ... Book a call" is a page review
+    if looks_like_transcript(t) and not re.search(r"\b(?:summar\w*|recap|notes|action items|tl;?dr|follow[- ]?up (?:email|message)|write)\b", head, re.I):
+        return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
+    if len(t) <= 300 and CALL_REVIEW_ASK.search(t) and not CALL_NOT.search(t) and not SUMMARY_WORDS.search(t):
+        return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(t))}]}
+    return None
+
+
+WORK_NOUN = r"(?:ads?|ad\s+copy|ad\s+script|creative|email(?:\s+sequence)?|emails|follow[- ]?up(?:\s+email)?|newsletter|dms?|cold\s+dms?|dm\s+script|message|outreach|landing\s+page|sales?\s+page|opt-?in(?:\s+page)?|page\s+copy|copy|headlines?|hooks?|vsl|vsl\s+script|webinar\s+script|script|post|caption|offer|funnel|loom(?:\s+video|\s+script)?|video\s+script|sequence)"
+WORK_REVIEW_ASK = re.compile(
+    r"^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?(?:review|critique|score|rate|grade|audit|roast|tear\s+down|feedback\s+on|give\s+(?:me\s+)?feedback\s+on|check\s+(?:this|over)|look\s+over|assess|evaluate|mark)\s+"
+    r"(?:my|this|the|our|that|his|her|their|these|those)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
+    r"|^\W*(?:is|are)\s+(?:this|these|my|the|his|her|their)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\s+(?:any\s+good|good|ok(?:ay)?|decent|strong|bad|weak|gonna\s+work|going\s+to\s+work|converting)\b"
+    r"|^\W*(?:is|was)\s+(?:this|that|my)\s+(?:a|an)?\s*(?:good|decent|strong|solid|bad|weak|ok(?:ay)?)\s+(?:[\w'-]+\s+){0,1}?" + WORK_NOUN + r"\b"
+    r"|^\W*what'?s\s+wrong\s+with\s+(?:my|this|the)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
+    r"|^\W*(?:how\s+(?:good|bad)\s+is|why\s+(?:isn'?t|is)\s+)\s*(?:my|this|the)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b", re.I)
+_WORK_KIND = [(r"\bloom\b", "loom_transcript"), (r"\b(?:vsl|webinar\s+script|video\s+script)\b", "vsl"), (r"\b(?:dms?|dm\s+script|outreach|message)\b", "dm_script"),
+              (r"\b(?:landing|sales?\s+page|opt-?in|page\s+copy|funnel)\b", "landing"), (r"\b(?:ads?|creative|headlines?|hooks?)\b", "ad")]
+
+
+def work_route(text):
+    """t985u: 'review my ad' / 'is this dm any good? <dm>' / 'what's wrong with my landing page copy <copy>' is a REVIEW of the member's work,
+    never a fresh build or a coaching essay. With nothing pasted, review_work asks for the words (or reviews their own published page)."""
+    t = route_norm(text)
+    if not t or URL.search(t) or "[Attached " in t: return None
+    first = t.split("\n", 1)[0][:200]
+    if looks_like_transcript(t) and re.search(r"\bcalls?\b|\btranscript\b", first, re.I): return None
+    if not WORK_REVIEW_ASK.search(first): return None
+    if re.search(r"\bmy\s+(?:emails?|inbox|messages|dms)\b", first, re.I) and re.search(r"^\W*check\b", first, re.I): return None   # "check my emails" is the inbox
+    kind = next((k for rx, k in _WORK_KIND if re.search(rx, first, re.I)), "auto")
+    own = kind == "landing" and len(t.split()) < 25 and re.search(r"\bmy\b", first, re.I)
+    return {"action": "tools", "calls": [{"tool": "review_work", "kind": "landing" if own else kind}]}
+
+
+CALL_SELF_REVIEW = re.compile(r"\b(?:what\s+(?:did\s+(?:i\s+)?do|i\s+did)\s+wrong|how\s+did\s+i\s+do|where\s+did\s+i\s+(?:lose|go\s+wrong|mess\s+up)|what\s+should\s+i\s+have\s+said|be\s+brutal|tear\s+(?:it|this)\s+apart|roast)\b", re.I)
+
+
 def link_route(text):
     """t865u / t866u: deterministic routes for links the general planner kept sending to the wrong reader.
     - a call recording link (Fathom, Read.ai, Zoom; Loom or YouTube when the message says it's a call) with a call/review ask, or a bare
@@ -1042,7 +1166,10 @@ def link_route(text):
     if k == "page": return None
     rest = URL.sub(" ", t).strip()
     if k in ("youtube", "loom") and EMBED_WORDS.search(rest) and not REVIEW_INTENT.search(rest): return None   # 'add my video <link>' is a funnel embed
-    callish = bool(CALL_WORDS.search(rest)) or (bool(REVIEW_INTENT.search(rest)) and k in ("fathom", "readai", "zoom"))
+    rn = route_norm(rest)
+    callish = bool(CALL_WORDS.search(rn)) or (bool(REVIEW_INTENT.search(rn) or CALL_SELF_REVIEW.search(rn)) and k in ("fathom", "readai", "zoom")) \
+        or (k == "loom" and bool(CALL_SELF_REVIEW.search(rn)) and bool(re.search(r"\b(?:call|sale|close|prospect|lead|him|her|them)\b|\bi\s+do\b", rn, re.I)))
+    if k in ("fathom", "readai", "zoom") and CALL_SELF_REVIEW.search(rn): callish = True
     if SUMMARY_WORDS.search(rest) and not REVIEW_INTENT.search(rest) and not re.search(r"\b(?:score|feedback|critique|grade)\b", rest, re.I):
         return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
     if LR.is_recording_link(url) and (callish or (k in ("fathom", "readai", "zoom") and len(rest.split()) < 6)):
@@ -1061,6 +1188,10 @@ def plan(text, tid, user):
     t0 = (text or "").strip()
     lr = link_route(t0)   # t865u / t866u: a pasted call recording or shared doc goes to the tool that can really read it
     if lr: return lr, "link"
+    cr = call_route(t0)   # t985u: a call review (or a pasted transcript) is never read as a goal, a webinar or a coaching question
+    if cr: return cr, "call"
+    wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
+    if wr: return wr, "review"
     try:   # B9: an objection role-play chat (started from Practice calls) keeps the AI in the prospect's role, turn after turn
         from . import agent_roleplay as _rp
         rp = _rp.fast(t0, tid, user)
@@ -1194,6 +1325,9 @@ def plan(text, tid, user):
     except ImportError: pass
     wp = agent_web.fast(text, tid, user)
     if wp: return wp
+    _tn = route_norm(t0)
+    if BIZ_HOWTO.search(_tn) and not ASK_DO.search(_tn) and not BUILD_IMP.search(_tn) and not APP_HELP.search(_tn):   # t988u: "how do i hire my first setter" is coached, not a task build
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t0}]}, "rules"
     fp = agent_plus.fast_plan(text, tid, user)
     if fp: return fp
     try:   # grokparity: a clearly general ask (poem, trip, code question, personal email, maths, translation) gets a full answer, never a refusal
@@ -3149,6 +3283,14 @@ def run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None):
             from . import operator_brain as _obx
             if _obx.explain_turn(turn, text, user): return turn.finish()   # t984u: 'what is autopilot' is a fixed free answer
+            if _LESSON_QUOTE.match(text or ""):   # t984u: "quote lesson 3 for me" streamed nothing and still charged 20 credits
+                turn.emit({"t": "plan", "how": "rules", "tools": []})
+                turn.say("I don't quote or point to specific lessons. Tell me what you want to know (for example how to price your offer, write a VSL hook or "
+                         "handle 'I need to think about it') and I'll answer it straight, tailored to your business. This cost nothing.")
+                try:
+                    from . import credits as _crq; _crq.no_charge("Lesson quote asked: answered without a lesson", (user or {}).get("username") or "")
+                except Exception: pass
+                return turn.finish()
         if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.parse(text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})
