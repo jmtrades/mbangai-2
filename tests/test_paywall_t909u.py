@@ -38,7 +38,7 @@ def _all_routes(app):  # noqa: F811
 
 
 # Public on purpose for a signed-out visitor (landing, pricing, checkout, legal, auth, health, webhooks, published member pages).
-ANON_PUBLIC = re.compile(r"^(/$|/health|/healthz|/ready|/readyz|/pricing|/checkout/whop|/about|/contact|/privacy|/terms|/refunds|/cookies|/dpa|"
+ANON_PUBLIC = re.compile(r"^(/$|/health|/healthz|/ready|/readyz|/pricing|/checkout/whop|/about|/contact|/privacy|/terms|/refunds?|/cookies|/dpa|"
                          r"/acceptable-use|/ai-disclaimer|/security|/subprocessors|/support|/data-deletion|/meta/data-deletion|/robots\.txt|"
                          r"/sitemap\.xml|/favicon\.ico|/icon|/apple-touch-icon|/manifest|/og-image|/\.well-known/|/security\.txt|/fx/fonts/|"
                          r"/embed\.js|/mini-widget\.js|/mini/|/s/|/d/|/w/|/p/|/api/webhooks/|/api/auth/|/api/signup|/api/join|/api/door|"

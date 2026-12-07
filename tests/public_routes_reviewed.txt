@@ -60,6 +60,7 @@ GET /pricing
 GET /privacy
 GET /ready
 GET /readyz
+GET /refund
 GET /refunds
 GET /robots.txt
 GET /s/{slug}

@@ -62,7 +62,7 @@ def _save_site(path, m):
     finally:
         try:
             if tmp.exists(): tmp.unlink()
-        except OSError: pass
+        except OSError: _sw.note("sites.save_site.cleanup")
 def _meta(slug):
     try: return _recover(json.loads((_dir(slug) / "site.json").read_text()))
     except (OSError, ValueError): raise HTTPException(404, "not found")   # unreadable file: a plain not-found page, never a stack trace
