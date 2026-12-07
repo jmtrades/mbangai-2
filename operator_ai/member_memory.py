@@ -37,8 +37,57 @@ SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, user
           # prov = JSON provenance of the write (edited_from / corrected_from, who, when).
           "CREATE TABLE IF NOT EXISTS member_memory_tombstones(username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY(username, kind, key))",
           "CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT, target TEXT, detail TEXT)"]
-_COLS = (("version", "INTEGER DEFAULT 1"), ("lineage", "INTEGER"), ("superseded_by", "INTEGER"), ("superseded_at", "REAL"), ("prov", "TEXT"))
-LIVE = "superseded_by IS NULL"
+_COLS = (("version", "INTEGER DEFAULT 1"), ("lineage", "INTEGER"), ("superseded_by", "INTEGER"), ("superseded_at", "REAL"), ("prov", "TEXT"),
+         ("archived", "REAL"), ("archived_why", "TEXT"))   # t988u: archived rows are kept (never deleted) but no longer live
+LIVE = "superseded_by IS NULL AND archived IS NULL"
+PASTED_SOURCE = "pasted"   # t988u: a conversation summary of a chat where the member pasted someone else's words (a call, an email, an ad under review)
+
+def is_pasted(txt, tools=()):
+    """A message that carries someone else's words (their copy under review, a lead's details, a call transcript): never facts about the member."""
+    txt = txt or ""
+    if re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on|qualify|rewrite|edit|improve)\b", txt, re.I) or \
+            "[Attached " in txt or len(txt) > 1500:
+        return True
+    if set(tools or ()) & {"review_call", "review_work", "convo_audit", "copy_check", "ad_check", "deep_review"}: return True
+    if len(re.findall(r"(?m)^\s*[A-Z][\w .'-]{0,24}:\s+\S", txt)) >= 3: return True
+    try:
+        from . import agent as _ag
+        return bool(_ag.looks_like_transcript(txt) or _ag.call_route(_ag.route_norm(txt)) or _ag.work_route(_ag.route_norm(txt)))
+    except Exception:
+        return False
+
+def _norm(t): return re.sub(r"\s+", " ", re.sub(r"[^\w$£€%]+", " ", str(t or "").lower())).strip()
+
+def archive_pasted():
+    """t988u one-off (and idempotent) clean-up: auto-saved facts / preferences / goals / progress that were lifted out of a pasted call,
+    email or ad ('Our programme is 12 weeks, it's $3,000', 'I run a yoga studio, about 60 members') are archived: the row is kept with
+    archived=<when> and archived_why='pasted_review', and it stops being used in answers. Conversation summaries of those chats are marked
+    source='pasted' (still listed, never used as context for an answer). Nothing is deleted. Returns (facts archived, summaries marked)."""
+    n_f = n_c = 0; now = time.time(); cache = {}
+    def pasted_msgs(tid):
+        if tid not in cache:
+            out = []
+            try:
+                for m in db.q("SELECT text FROM messages WHERE thread_id=? AND role='user'", (tid,)):
+                    t = m.get("text") or ""
+                    if not t or not is_pasted(t): continue
+                    head, _, body = t.partition("\n")
+                    strong = is_pasted(t, ()) and (len(t) > 1500 or "[Attached " in t or len(re.findall(r"(?m)^\s*[A-Z][\w .'-]{0,24}:\s+\S", t)) >= 3
+                                                  or re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on)\b", t, re.I))
+                    # only the pasted part counts: a fact the member typed in the request line itself ("how did my call go? I sell a $3k offer") stays
+                    out.append(t if strong else body if len(body.split()) >= 15 else "")
+            except Exception: pass
+            cache[tid] = [x for x in out if x]
+        return cache[tid]
+    rows = db.q(f"SELECT id, kind, text, thread_id FROM member_memory WHERE source='auto' AND thread_id IS NOT NULL AND kind IN ({','.join('?' * len(ABOUT))}) AND {LIVE}", ABOUT)
+    for r in rows:
+        f = _norm(r["text"])
+        if len(f) >= 6 and any(f in _norm(m) for m in pasted_msgs(r["thread_id"])):
+            db.x("UPDATE member_memory SET archived=?, archived_why='pasted_review' WHERE id=?", (now, r["id"])); n_f += 1
+    for r in db.q(f"SELECT id, thread_id FROM member_memory WHERE kind='conversation' AND source='auto' AND thread_id IS NOT NULL AND {LIVE}"):
+        if pasted_msgs(r["thread_id"]):
+            db.x("UPDATE member_memory SET source=? WHERE id=?", (PASTED_SOURCE, r["id"])); n_c += 1
+    return n_f, n_c
 
 def _secret(t):
     """Key / password / card-like text (agent_memory.SECRETY plus the agent's SECRETISH key-shape rule when importable)."""
@@ -68,6 +117,15 @@ def ensure():
         db.x("UPDATE member_memory SET lineage=id WHERE lineage IS NULL")
         db.x("UPDATE member_memory SET version=1 WHERE version IS NULL")
         db.x("CREATE INDEX IF NOT EXISTS member_memory_lin ON member_memory(username, lineage)")
+        try:   # t988u: one-off archive of facts lifted from pasted reviews before batch 11 (marker row so it runs once per workspace database)
+            db.x("CREATE TABLE IF NOT EXISTS member_memory_migrations(name TEXT PRIMARY KEY, at REAL, detail TEXT)")
+            if db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages'", one=True) and \
+                    not db.q("SELECT 1 FROM member_memory_migrations WHERE name='archive_pasted_v1'", one=True):   # chats not set up yet: try again next process
+                nf, nc = archive_pasted()
+                db.x("INSERT OR IGNORE INTO member_memory_migrations(name, at, detail) VALUES('archive_pasted_v1', ?, ?)", (time.time(), json.dumps({"facts": nf, "summaries": nc})))
+                _LOG.info("member_memory archive_pasted_v1: %d facts archived, %d chat summaries marked pasted", nf, nc)
+        except Exception:
+            _LOG.exception("member_memory archive_pasted_v1 failed (nothing deleted)")
         _READY.add(p)
 
 def _migrate(user):
@@ -350,16 +408,9 @@ def after_turn(turn, status="done"):
         if not u or status == "stopped" or not getattr(turn, "tid", None): return
         txt = getattr(turn, "user_text", "") or ""
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
-        pasted = bool(re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on|qualify|rewrite|edit|improve)\b", txt, re.I)) or \
-                 "[Attached " in txt or len(txt) > 1500   # their copy / a lead's details / a transcript: not facts about the member
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
-        if not pasted:   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
-            try:
-                from . import agent as _ag
-                pasted = bool(tools & {"review_call", "review_work", "convo_audit", "copy_check", "ad_check", "deep_review"}) or _ag.looks_like_transcript(txt) \
-                    or len(re.findall(r"(?m)^\s*[A-Z][\w .'-]{0,24}:\s+\S", txt)) >= 3
-            except Exception: pass
+        pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text:
             refs = []
@@ -380,7 +431,7 @@ def after_turn(turn, status="done"):
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") == "review":
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/100. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
-        _auto(u, "conversation", _summary(turn), "auto", turn.tid, key=f"thread:{turn.tid}")
+        _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
     finally:
@@ -397,7 +448,8 @@ def _score(q, t):
 def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     from .agent_memory import _toks
     q = set(_toks(text))
-    rows = [r for r in list_(user, kinds, 800) if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")]
+    rows = [r for r in list_(user, kinds, 800) if not (exclude_tid and r["thread_id"] == exclude_tid and r["kind"] == "conversation")
+            and r.get("source") != PASTED_SOURCE]   # t988u: a chat about someone else's pasted words is never context for an answer
     sc = [(_score(q, r["text"]), r) for r in rows] if q else []
     sc = [x for x in sc if x[0] >= min_hits]
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))

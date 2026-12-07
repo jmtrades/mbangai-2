@@ -550,6 +550,11 @@ class Turn:
                 if any(isinstance(e, dict) and e.get("tool") == "review_call" for e in (getattr(self, "events", None) or [])):
                     from . import review_guard as _rgp; self.text = _rgp.member_is_rep(self.text, self.user_text or "")
             except Exception: traceback.print_exc()
+            try:   # t988u #145: a bare "review my landing page" reviewed their only page: the reply says which page it was
+                rp = self.__dict__.get("_reviewed_page")
+                if rp and rp[0] and rp[0].lower() not in (self.text or "").lower():
+                    self.text = f"I reviewed your page \"{rp[0]}\"" + (f" ({rp[1]})" if rp[1] else "") + ".\n\n" + (self.text or "")
+            except Exception: traceback.print_exc()
             try:   # t988u live 300: a landing-page review said "...instead of selling attendance at a webinar" for a page with no webinar
                 if any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call") for e in (getattr(self, "events", None) or [])):
                     from . import review_guard as _rgw; self.text = _rgw.no_pivot(self.text, self.user_text or "")
@@ -1446,6 +1451,22 @@ def plan(text, tid, user):
     except llm.LLMError:
         return plan_rules(text, tid, owner), "rules"
 
+def _dedupe_plan(planv):
+    """t988u: each progress label shows at most once per step card. Two plan lines that read the same to a member are merged; the merged line is
+    'doing' while any of them is in progress (or some are done and some not), 'done' when all are, else 'todo'."""
+    out, at = [], {}
+    for p in planv:
+        k = re.sub(r"\W+", " ", str(p.get("step") or "").lower()).strip()
+        if k in at:
+            q = out[at[k]]; ss = {q["status"], p.get("status", "todo")}
+            q["status"] = "doing" if "doing" in ss or ss == {"done", "todo"} else ("done" if ss == {"done"} else q["status"])
+        else:
+            at[k] = len(out); out.append(dict(p))
+    return out
+
+REVIEW_LABEL = {"email": "Reviewing your email", "ad": "Reviewing your ad", "funnel_page": "Reviewing your page", "vsl": "Reviewing your script",
+                "dm_script": "Reviewing your DM script", "loom_transcript": "Reviewing your video script"}
+
 def _tail(turn, sid, label, fn, *a, **kw):
     """Run a capability that writes a runtime.Run, mirroring its live plan/notes into the step card."""
     box, res = {}, {}
@@ -1463,7 +1484,7 @@ def _tail(turn, sid, label, fn, *a, **kw):
             row = db.q("SELECT trace FROM runs WHERE id=?", (box["rid"],), one=True)
             tr = json.loads(row["trace"] or "{}") if row else {}
         except Exception: continue
-        planv = [{"step": safe(p.get("step", ""))[:120], "status": p.get("status", "todo")} for p in tr.get("plan", [])]
+        planv = _dedupe_plan([{"step": safe(p.get("step", ""))[:120], "status": p.get("status", "todo")} for p in tr.get("plan", [])])
         notes = [safe(str(n))[:160] for n in tr.get("notes", [])][-5:]
         sig = json.dumps([planv, notes])
         if sig != last:
@@ -2359,20 +2380,42 @@ def t_review_work(turn, sid, c, user):
         if det:
             text = det; turn.step(sid, label="Reviewing the details you gave", status="running")
     if len((text or "").split()) < 15 and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):
-        try:   # "review my funnel" with nothing pasted: review the member's own newest published page
+        try:   # "review my funnel" with nothing pasted. t988u #145: the page built in this chat, else the member's ONLY page; several or none -> ask which
             from . import sites
             want = "webinar" if re.search(r"\bwebinar\b", turn.user_text, re.I) else "vsl" if re.search(r"\b(?:funnel|landing|vsl|opt-?in)\b", turn.user_text, re.I) else None
-            s = (sites.latest(user, turn.tid, kind=want) if want else None) or sites.latest(user, turn.tid)
-            if s and s.get("kind") != "tool":
-                m = sites._meta(s["slug"]); cp = m.get("copy") or {}
+            here = sites.latest(user, turn.tid, kind=want) if want else None
+            here = here or sites.latest(user, turn.tid)
+            if here and (sites._meta(here["slug"]).get("thread_id") != turn.tid): here = None   # latest() falls back to the newest anywhere: decide by count instead
+            if not here:
+                pages = []
+                for x in sites.mine(user):
+                    if x.get("kind") in ("tool", "vslf", "webr"): continue
+                    try:
+                        if sites._meta(x["slug"]).get("username") == user["username"]: pages.append(x)
+                    except Exception: pass
+                pick = [x for x in pages if x.get("kind") == want] if want == "webinar" else []
+                pages = pick or pages
+                if len(pages) == 1: here = pages[0]
+                elif len(pages) > 1 and not (own_page and len(_pasted(turn.tid, 25).split()) >= 15):
+                    names = [str(x.get("title") or x["slug"])[:60] for x in pages[:6]]
+                    turn.question("Which page should I review? You have " + ", ".join(f"\"{n}\"" for n in names) + (" and more" if len(pages) > 6 else "") +
+                                  ". Tell me which one, or paste the copy.", names[:4])
+                    return {"tool": "review_work", "needs": "which_page", "final": True}
+            if here and here.get("kind") != "tool":
+                m = sites._meta(here["slug"]); cp = m.get("copy") or {}
                 def flat(v): return " ".join(flat(x) for x in v.values()) if isinstance(v, dict) else " ".join(flat(x) for x in v) if isinstance(v, list) else str(v)
                 body = flat({k: v for k, v in cp.items() if k not in ("brand", "theme", "colors", "palette", "font")})
                 if len(body.split()) >= 15:
-                    text = f"{m.get('title', '')} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
-                    turn.step(sid, label=f"Reviewing your published page: {m.get('title', 'your funnel')}", status="running")
-        except Exception: pass
+                    ttl = str(m.get("title") or here.get("title") or "your page")
+                    text = f"{ttl} (landing page)\n\n{body}"[:12000]; c = {**c, "kind": "landing"}
+                    turn._reviewed_page = (ttl, ((here.get("published") or {}).get("url") if isinstance(here.get("published"), dict) else None) or here.get("url") or "")
+                    turn.step(sid, label=f"Reviewing your page: {ttl}", status="running")
+        except Exception: traceback.print_exc()
     if own_page and len((text or "").split()) < 15: text = _pasted(turn.tid, 25)   # no published page yet: fall back to what they pasted
     if len((text or "").split()) < 15:
+        if own_page and re.search(r"\b(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I):   # t988u #145: no page of theirs to open
+            turn.question("I can't see a page you've built here yet. Which page do you mean? Paste its link or the copy and I'll review it.", [])
+            return {"tool": "review_work", "needs": "which_page", "final": True}
         turn.question("Paste the ad, page copy or script you want reviewed (the words, not a screenshot) and I'll score it and rewrite the weak lines.", [])
         return {"tool": "review_work", "needs": "text", "final": True}
     kind = {"landing": "funnel_page", "funnel": "funnel_page", "webinar": "vsl", "dm": "dm_script", "loom": "loom_transcript"}.get(c.get("kind"), c.get("kind"))
@@ -2381,7 +2424,8 @@ def t_review_work(turn, sid, c, user):
         usage.relabel("Funnel page review" if kind == "funnel_page" else "VSL review" if kind == "vsl" else "Ad review" if kind in ("ad", "auto", None) else "Work review")
     except Exception: pass
     kind = kind if kind in reviewer.RUBRICS else "auto"   # 'landing' used to miss the rubric key and fall back to auto-detect (funnels scored as ads)
-    out, rid = _tail(turn, sid, ("Checking it against a proven structure" if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])
+    _lab0 = f"Reviewing your page: {turn._reviewed_page[0]}" if turn.__dict__.get("_reviewed_page") else REVIEW_LABEL.get(kind, "Reviewing your copy")
+    out, rid = _tail(turn, sid, (_lab0 if client() else "Reviewing against the programme rubric"), reviewer.run, text[:12000], kind, user["username"])   # t988u: one label per step, distinct from its sub-steps
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
         turn.step(sid, label="Not reviewed", status="blocked"); turn.say(out.get("answer") or ""); return {"tool": "review_work", "not_reviewed": True, "credits": 0, "final": True}
     deep = out.get("deep") or {}
