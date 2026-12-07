@@ -2397,8 +2397,13 @@ def t_review_work(turn, sid, c, user):
                 pages = pick or pages
                 if len(pages) == 1: here = pages[0]
                 elif len(pages) > 1 and not (own_page and len(_pasted(turn.tid, 25).split()) >= 15):
-                    names = [str(x.get("title") or x["slug"])[:60] for x in pages[:6]]
-                    turn.question("Which page should I review? You have " + ", ".join(f"\"{n}\"" for n in names) + (" and more" if len(pages) > 6 else "") +
+                    names = []
+                    for x in pages:   # distinct titles, cut at a word (never "…high-performing re")
+                        n = re.sub(r"\s+", " ", str(x.get("title") or x["slug"])).strip()
+                        n = n if len(n) <= 50 else n[:50].rsplit(" ", 1)[0].rstrip(" ,:;-") + "…"
+                        if n.lower() not in {y.lower() for y in names}: names.append(n)
+                    more = len(names) > 6; names = names[:6]
+                    turn.question("Which page should I review? You have " + ", ".join(f"\"{n}\"" for n in names) + (" and more" if more else "") +
                                   ". Tell me which one, or paste the copy.", names[:4])
                     return {"tool": "review_work", "needs": "which_page", "final": True}
             if here and here.get("kind") != "tool":
