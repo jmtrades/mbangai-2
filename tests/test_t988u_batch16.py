@@ -27,3 +27,16 @@ def test_greeting_then_question_is_a_quick_answer(q):
     p, how = A.plan(q, None, {"username": "t988u16", "role": "member"})
     tools = [x.get("tool") for x in p.get("calls") or []]
     assert tools and set(tools) <= {"quick_answer", "coach"}, (q, p, how)
+
+
+@pytest.mark.parametrize("q", ["help me grow!!", "quick one, help me grow!!", "urgent: help me grow thanks"])
+def test_help_me_grow_gets_the_one_bottleneck_question(q):
+    from operator_ai import agent as A
+    p, how = A.plan(q, None, {"username": "t988u16", "role": "member"})
+    assert p.get("action") == "reply" and p.get("reply") == A.VAGUE_REPLY, (q, p, how)
+
+
+def test_help_me_write_is_still_a_build():
+    from operator_ai import agent as A
+    p, _ = A.plan("help me write a cold email to gyms", None, {"username": "t988u16", "role": "member"})
+    assert [x.get("tool") for x in p.get("calls") or []] == ["build"], p

@@ -779,6 +779,12 @@ BUILD_IMP = re.compile(r"^\W*(?:(?:can|could|would)\s+you\s+)?(?:write|draft|mak
 VAGUE_FIRST = re.compile(r"^\W*(?:i'?m\s+stuck|i\s+am\s+stuck|stuck|help(?:\s+me)?|idk(?:\s+what\s+to\s+do)?|i\s+don'?t\s+know\s+what\s+to\s+do|nothing'?s?\s+(?:is\s+)?working|"
                          r"my\s+business\s+is\s+(?:struggling|dying|stuck|failing)|where\s+do\s+i\s+(?:start|begin)|help\s+me\s+grow|get\s+me\s+(?:more\s+)?(?:clients|leads|sales|customers)|what\s+now)"
                          r"(?:\s+(?:mate|bro|pls|please|today|asap|thanks|cheers|for\s+me))*\W*$", re.I)
+def _vague(t):
+    """t988u fresh 300: route_norm drops a leading 'help' as filler, so 'help me grow!!' became 'me grow!!' and missed: check the raw ask too."""
+    t = str(t or "")
+    raw = re.sub(r"^\W*(?:(?:quick one|urgent|so|ok|right|yo|hey|hiya|bro|pls|please)\W+)+", "", t, flags=re.I)
+    return bool(VAGUE_FIRST.search(route_norm(t)) or VAGUE_FIRST.search(t) or VAGUE_FIRST.search(raw))
+
 VAGUE_REPLY = ("Let's find what's actually stuck. Which one is it right now: not enough leads, leads not booking calls, people not showing up, "
                "calls not closing, or clients not getting results? Give me rough numbers if you have them (leads a week, calls booked, shows, closes) "
                "and I'll pinpoint the bottleneck and build the fix.")
@@ -827,7 +833,7 @@ NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
 def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
-    if VAGUE_FIRST.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
+    if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
     if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
@@ -1424,7 +1430,7 @@ def plan(text, tid, user):
     if HOW_TO_Q.match(t0) and SETUP_Q.search(t0) and not BUILD_CUE.search(t0) and len(t0.split()) <= 40 and not URL.search(t0) and "[Attached " not in t0 \
             and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):   # capmap: "how do I set up X?" is coached (the answer offers to build it); "yes" builds
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if agent_plus.quick_question(t0, tid) else {"tool": "coach", "question": t0}]}, "coach"
-    if VAGUE_FIRST.search(route_norm(t0)) and "[Attached " not in t0 and not URL.search(t0) \
+    if _vague(t0) and "[Attached " not in t0 and not URL.search(t0) \
             and not (tid and re.search(r"\bwhat\s+now\b", route_norm(t0), re.I) and _latest_deliverable(tid)):   # 'what now' after a build is answered from that build   # t988u live 300: "nothing is working" rebuilt the same bottleneck plan (credits) or said "the programme doesn't cover this"
         return {"action": "reply", "reply": VAGUE_REPLY}, "fast"
     _tw = route_norm(t0)   # t988u live: "write a follow up text for no shows" got a one-line model reply; a clear write ask is built, first time
