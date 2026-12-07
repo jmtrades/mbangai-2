@@ -170,7 +170,7 @@ REVIEWED_READS = {   # every op that runs with no approval card and only reads. 
     "activecampaign": {"find_contact"}, "airtable": {"list_bases"}, "asana": {"list_workspaces"}, "booking": {"events", "slots"},
     "calendly": {"event_types", "link", "find_booking"}, "canva": {"list_brand_templates", "job_status"}, "clickfunnels": {"list_contacts"},
     "clickup": {"list_workspaces"}, "close": {"find_leads"}, "community_discord": {"list_channels"}, "community_live": {"probe"},
-    "dropbox": {"list_folder"}, "email_send": {"replies"}, "figma": {"get_file", "export_nodes"}, "google_ads": {"perf"}, "keap": {"find_contacts"},
+    "dropbox": {"list_folder"}, "figma": {"get_file", "export_nodes"}, "google_ads": {"perf"}, "keap": {"find_contacts"},
     "kit": {"list_tags", "list_sequences"}, "klaviyo": {"list_lists", "list_flows"}, "linkedin_ads": {"list_campaigns"},
     "mailchimp": {"list_audiences", "list_tags", "list_automations"}, "microsoft_calendar": {"events"}, "monday": {"list_boards"},
     "notify": {"list_channels"}, "notion": {"query_database"}, "pinterest": {"list_boards"}, "pinterest_ads": {"list_campaigns"},
@@ -293,3 +293,22 @@ def test_publish_it_targets_the_page_on_the_open_card(monkeypatch):
     # with no card open, "publish it" means this chat's own page again
     _, m2 = turn(o, "publish it", tid)
     assert [c["action"]["payload"]["slug"] for c in cards(m2, "ex_action")] == [here["slug"]], m2["text"]
+
+
+# ------------------------------------------------------------------------------------------------ PR2 review: hidden writes are not free reads
+def test_hidden_writes_are_not_free_reads():
+    hub.load_areas()
+    assert not hub.is_read("email_send", "replies")          # adds to the suppression list and skips queued sequence emails
+    assert not hub.is_read("calendly", "link", {"single_use": True})   # creates a one-time scheduling link
+    assert hub.is_read("calendly", "link", {})
+    assert not hub.is_read("ghl_full", "upsert_contact")
+    # a "read" key can never make a gated op (send / spend) a free read
+    for aid, a in hub.AREAS.items():
+        for op, o in a["ops"].items():
+            if o.get("gate") is not None:
+                saved = o.get("read", "__none__")
+                o["read"] = True
+                try: assert not hub.is_read(aid, op), (aid, op)
+                finally:
+                    if saved == "__none__": o.pop("read", None)
+                    else: o["read"] = saved

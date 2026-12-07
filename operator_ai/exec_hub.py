@@ -543,14 +543,21 @@ def _spent_today(aid):
 # and is not one of the few ungated ops that change something (listed here; tests/test_addendum1_reads.py fails on a new ungated op
 # that nobody classified).
 READ_KIND = "app_read"
-UNGATED_WRITES = frozenset({("email_send", "suppress"), ("social_schedule", "cancel")})
+# PR2 review: email_send.replies adds new bounces / unsubscribes to the suppression list (ex_email_suppress) and marks their queued
+# sequence emails 'skipped'; calendly.link with single_use creates a one-time scheduling link on the member's Calendly. Both change
+# something, so they are ungated writes (billed as before), not free reads.
+UNGATED_WRITES = frozenset({("email_send", "suppress"), ("email_send", "replies"), ("social_schedule", "cancel")})
+def _payload_write(aid, op, payload):
+    return aid == "calendly" and op == "link" and bool((payload or {}).get("single_use"))
 def is_read(aid, op, payload=None):
-    """True when this connected-app op only reads (nothing sent, changed or spent)."""
+    """True when this connected-app op only reads (nothing sent, changed or spent). A gated op (send / spend / post / publish / change)
+    is never a read, whatever a "read" key says."""
     o = ((AREAS.get(aid) or {}).get("ops") or {}).get(op)
     if o is None: return False
+    if aid == "ghl_full": return ghl_class(op, payload) == "read" and o.get("gate") in (None, "read")
+    if o.get("gate") is not None: return False
     if "read" in o: return bool(o["read"])
-    if aid == "ghl_full": return ghl_class(op, payload) == "read"
-    return o.get("gate") is None and (aid, op) not in UNGATED_WRITES and not o.get("money_object")
+    return (aid, op) not in UNGATED_WRITES and not o.get("money_object") and not _payload_write(aid, op, payload)
 
 def propose(aid, op, payload, user, thread_id=None):
     """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""

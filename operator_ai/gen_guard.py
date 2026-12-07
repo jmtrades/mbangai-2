@@ -76,8 +76,8 @@ def _map_sentences(text, fn):
 _YEARS = r"(?:\d+|a|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|several|many|a few|a couple of)\+?"
 HISTORY = re.compile(
     r"\b(?:I|we)(?:'ve| have|'d| had)?\s+(?:also\s+|already\s+|personally\s+|previously\s+|once\s+)?"
-    r"(?:charged|worked with|worked for|worked in|worked as|helped|coached|consulted|trained|mentored|advised|served|audited|managed (?!to\b)|"
-    r"built (?:and sold|up|funnels|campaigns|ads|websites|businesses|a business|an agency|my agency|my business)|ran|scaled|grew|sold|"
+    r"(?:charged|worked with(?!\s+you\b)|worked for|worked in|worked as|helped|coached|consulted|trained|mentored|advised|served|audited|managed (?!to\b)|"
+    r"built (?:and sold|up|funnels|campaigns|ads|websites|businesses|a business|an agency|my agency|my business)|ran(?!\s+(?:a\s+|the\s+|some\s+)?(?:survey|surveys|test|tests|numbers|poll|polls)\b)|scaled(?!\s+back\b)|grew|sold(?!\s+out\b)|"
     r"started (?:out|my career|in|as|this|my|with)|began (?:my career|in|as)|founded|launched|left my|quit my|"
     r"spent (?:the (?:last|past) |over |more than |nearly |almost )?" + _YEARS + r" (?:years?|months?|decades?)|"
     r"been (?:doing|running|coaching|helping|in (?:this|the) (?:business|industry|game|space)|working)|"
@@ -127,13 +127,36 @@ NICHES = {
 _NICHE_RX = {k: re.compile(r"(?<![\w-])(?:" + v + r")(?![\w-])", re.I) for k, v in NICHES.items()}
 
 
+_CMP_BEFORE = re.compile(r"\b(?:not|isn'?t|aren'?t|never|unlike|no)\s+(?:a\s+|an\s+|the\s+|your\s+|some\s+)?$", re.I)
+_AUTHORITY = re.compile(r"^\s*(?:recommend|say|agree|suggest|advise|love|trust)\b", re.I)
+_CMP_LIKE = re.compile(r"\b(?:like|as)\s+(?:a\s+|an\s+|the\s+|some\s+)?$", re.I)
+
+def _mention_only(s, m):
+    """PR2 review: an industry named only as a comparison ('your gym is not a clinic', 'stop running your gym like a software company',
+    'doctors recommend ...') is not another niche the copy is written for."""
+    before = s[:m.start()]
+    return bool(_CMP_BEFORE.search(before) or _CMP_LIKE.search(before) or _AUTHORITY.search(s[m.end():]))
+
+
+def _foreign_all(s, known):
+    out = []
+    for fam, rx in _NICHE_RX.items():
+        if rx.search(known or ""): continue
+        for m in rx.finditer(s):
+            if not _mention_only(s, m): out.append((fam, m.group(0))); break
+    return out
+
+
+def _foreign_in(s, known):
+    hits = _foreign_all(s, known)
+    return hits[0] if hits else None
+
+
 def foreign_niches(text, known=""):
     """[(family, word, sentence)] for every industry named in the text that the member never named (nor anything in its family)."""
     out = []
     for s in _all(text):
-        for fam, rx in _NICHE_RX.items():
-            m = rx.search(s)
-            if m and not rx.search(known or ""): out.append((fam, m.group(0), s.strip()))
+        for fam, w in _foreign_all(s, known): out.append((fam, w, s.strip()))
     return out
 
 
@@ -208,7 +231,7 @@ def internal_terms(text):
 
 # ------------------------------------------------------------------------------------------------ spend that does not exist
 SPEND = re.compile(
-    r"\b(?:I|we)(?:'ve| have|'m| am|'re| are|'d| had)?\s+(?:already\s+|just\s+|also\s+)?(?:put|putting|spent|spending|allocated|allocating|weighted|weighting|"
+    r"\b(?:I|we)(?:'ve| have|'m| am|'re| are|'d| had)?\s+(?:already\s+|just\s+|also\s+)?(?:put(?!\s+together\b)|putting(?!\s+together\b)|spent|spending|allocated|allocating|weighted|weighting|"
     r"pushed|pushing|moved|moving|shifted|shifting|scaled|scaling|doubled|cut|paused|killed|launched|turned (?:on|off))\b[^.!?\n]{0,70}"
     r"\b(?:spend|budgets?|ad sets?|campaigns?|ads?|money)\b"
     r"|\bthat(?:'s| is) where (?:I|we|the|most of the|the bulk of the|the rest of the)\b[^.!?\n]{0,40}\b(?:spend|budget|money)\b"
@@ -326,6 +349,8 @@ def email_cap_price(md, price="", cap=2):
     hit = lambda t: bool(_money(t) & want) if want else bool(_money(t))
     idx = [i for i, (_h, b) in enumerate(parts) if hit(b)]
     if len(idx) <= cap: return md
+    def has_body(b):
+        return any(ln.strip() and not _META.match(ln) and not _GREET.match(ln) and not re.fullmatch(r"\s*[-*_]{3,}\s*", ln) for ln in b.split("\n"))
     for i in idx[:-cap]:
         h, b = parts[i]
         kept = []
@@ -335,8 +360,15 @@ def email_cap_price(md, price="", cap=2):
             rest = " ".join(s for s in _sentences(ln[len(lead):]) if not hit(s))
             if rest.strip(): kept.append(lead + rest)
             elif _META.match(ln): kept.append(re.sub(r"\s*[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?k\b)?", "", ln).rstrip())
-        parts[i] = (h, re.sub(r"\n{3,}", "\n\n", "\n".join(kept)))
+        nb = re.sub(r"\n{3,}", "\n\n", "\n".join(kept))
+        if has_body(b) and not has_body(nb):
+            # PR2 review: never ship an email that is only a greeting. If taking the price sentence out would empty it, the email keeps
+            # its words (email_price_count still reports it, so the retry asks the writer for a version without the price).
+            nb = b
+        parts[i] = (h, nb)
     return _join(pre, parts)
+
+
 
 
 def email_repeats(md, min_share=0.6, n=3, known=""):
@@ -403,13 +435,12 @@ def clean(text, known="", kind="", price="", campaign=False):
         if STORY_SLOT in s: state["slot"] = True; return s
         if INTERNAL.search(s): return None
         if not campaign and SPEND.search(s2): return None
-        for fam, rx in _NICHE_RX.items():
-            if rx.search(s) and not rx.search(known or ""): return None
+        if _foreign_in(s, known or ""): return None
         g = _GAP.search(s)
         if g and not _GAP_OK.search(g.group(0)): return None
         return s
     if (HISTORY.search(t.replace("’", "'")) or INTERNAL.search(t) or SPEND.search(t.replace("’", "'")) or _GAP.search(t)
-            or any(rx.search(t) and not rx.search(known or "") for rx in _NICHE_RX.values())):
+            or any(_foreign_in(x, known or "") for x in _all(t))):
         out = []
         for para in t.split("\n\n"):   # one story placeholder per paragraph, not one per sentence
             state["slot"] = False; out.append(_map_sentences(para, fix))
