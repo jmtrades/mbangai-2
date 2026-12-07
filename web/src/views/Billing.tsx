@@ -20,7 +20,7 @@ interface Summary {
   paid_open?: boolean; membership?: { label: string; line: string; credits_line?: string; checkout?: WhopCheckout }; currency?: string; charges?: Record<string, Charge>; rollover_text?: string; currency_note?: string;
 }
 const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
-  canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
+  canceled_pending: "Ends at the period end", active: "Active", free: "Free", included: "Included in your plan" };
 const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() });
 /** A21: the price list shown on Billing, in plain words. Anything the balance doesn't cover says how many more credits it needs. */
 /** fix-all P0-9: each row shows the rule the action is really charged by (usage.charge_rule): a fixed price, or "up to N" for metered work. */
@@ -63,6 +63,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const disableAr = () => run("ar", async () => { await api("/api/credits/auto-refill", { enabled: false }); setMsg("Automatic top-up is off."); setArOn(false); s.reload(); });
   const saveCap = () => run("cap", async () => { await api("/api/credits/spend-cap", { monthly_cap_minor: Math.round(Number(cap || 0) * 100) }); setMsg(cap ? "Monthly spend cap saved." : "Monthly spend cap removed."); s.reload(); });
   const onPaid = d.plan !== "free";
+  // t980u: a membership with no subscription behind it (a comped or invited workspace) is "Included", not "Free": it has the paid plan's credits
+  const included = d.plan !== "free" && !d.subscription?.linked && (!d.state || d.state === "free");
+  const stateKey = included ? "included" : (d.state || "");
   const ar = d.auto_refill && d.auto_refill.enabled ? d.auto_refill : null;
   const roi = Object.entries(d.roi || {});
   return (
@@ -105,8 +108,8 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><Stat label="Plan" value={<>{d.plan_label}{d.founding && <Badge tone="ok" className="ml-2">Founding</Badge>}</>} /></Card>
-        <Card><Stat label={d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
-        <Card><Stat label="Status" value={STATE[d.state || ""] || "-"} /></Card>
+        <Card><Stat label={included ? "Credits refresh" : d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
+        <Card><Stat label="Status" value={STATE[stateKey] || "-"} /></Card>
       </div>
       {d.subscription?.linked && <div><Button onClick={portal} disabled={busy === "portal"}>Manage billing</Button></div>}
 
