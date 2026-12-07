@@ -66,7 +66,8 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={cn("inline-flex flex-wrap gap-0.5 rounded-full bg-[var(--color-bg-secondary)] p-1 ring-1 ring-border", className)}
+      // t985u: on a phone the pills stay on ONE row that scrolls sideways (a long set wrapped into a ragged pill three rows tall)
+      className={cn("inline-flex max-w-full flex-nowrap gap-0.5 overflow-x-auto rounded-[22px] bg-[var(--color-bg-secondary)] p-1 ring-1 ring-border [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:rounded-full", className)}
     >
       {items.map(([k, l]) => (
         <button
@@ -76,7 +77,7 @@ export function Tabs<T extends string>({
           aria-selected={value === k}
           onClick={() => onChange(k)}
           className={cn(
-            "h-7 rounded-full px-3 text-[12.5px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "h-7 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
             value === k ? "bg-card text-foreground shadow-[var(--shadow-sm)] ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
           )}
         >

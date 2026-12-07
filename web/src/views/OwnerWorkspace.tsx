@@ -4,7 +4,7 @@ import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { CheckCircle2, Circle } from "lucide-react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, LoadingOrSlow, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { PersonaliseCard } from "@/components/Personalise";
 import { n } from "@/lib/format";
 
@@ -87,7 +87,7 @@ export function AiBudgetCard() {
   const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
   const d = b.data;
   return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: spending caps are set in the server settings, not in the app." />
-    {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <Skeleton className="h-16" /> : <div data-testid="ai-budget-card">
+    {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <LoadingOrSlow label="Loading your AI spend…" className="h-16" onRetry={b.reload} /> : <div data-testid="ai-budget-card">
       {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
       <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
         <div className="flex justify-between gap-3"><dt>AI state</dt><dd className="font-medium">{d.state ?? "not known"}</dd></div>
@@ -115,8 +115,8 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
             <div className="flex justify-between"><dt>Self-critique AI rewrites</dt><dd className="font-mono">{s.data.critique_token_budget ? `${n(s.data.critique_token_budget)} tokens` : "off (rules checks still run)"}</dd></div></dl> : <Skeleton className="h-12" />}</Card>
         <AiBudgetCard />
         <Card><CardHeader title="Activity" subtitle="Last 24 hours" />
-          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : "…"}</dd></div>
-            <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : "…")}</dd></div>
+          <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : <span role="status" className="font-sans text-muted-foreground">Checking…</span>}</dd></div>
+            <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : <span role="status" className="text-muted-foreground">Checking…</span>)}</dd></div>
             <p className="text-[12px] text-muted-foreground">Members' credit use is on <button className="underline" onClick={() => go("usage")}>Usage</button>.</p></dl></Card>
         <Card className="sm:col-span-2"><CardHeader title="Client plans" subtitle="Each client workspace has its own Plan and billing page with its plan and limits." />
           <Button size="sm" onClick={() => go("settings")}>Settings</Button></Card>

@@ -10,7 +10,7 @@ import { Landing } from "./Landing";   // landing v2 (15 Nov 2026): prerendered 
 const LEGAL: [string, string][] = [["terms", "Terms"], ["privacy", "Privacy"], ["refunds", "Refunds"], ["acceptable-use", "Acceptable use"],
   ["cookies", "Cookies"], ["ai-disclaimer", "AI disclaimer"], ["data-deletion", "Data deletion"], ["support", "Support"]];
 function LegalLink({ to, children }: { to: string; children: React.ReactNode }) {
-  return <a className="underline underline-offset-4" href={`/${to}`} target="_blank" rel="noopener">{children}</a>;
+  return <a className="tap-pad underline underline-offset-4" href={`/${to}`} target="_blank" rel="noopener">{children}</a>;
 }
 
 type View = "home" | "signin" | "signup" | "join" | "reset" | "verify" | "request" | "terms" | "privacy";

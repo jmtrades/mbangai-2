@@ -10,7 +10,9 @@ import { StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 // After a new build is deployed, an open tab still points at the old chunk names: reload once (instead of a blank screen) to pick up the new build.
 function lazyR<T extends React.ComponentType<any>>(f: () => Promise<{ default: T }>) {   // eslint-disable-line @typescript-eslint/no-explicit-any
-  return React.lazy(() => f().catch((e) => {
+  // t985u: a chunk request that never answers left "Loading your dashboard…" up forever. After 25 seconds treat it like a failed load.
+  const timed = () => Promise.race([f(), new Promise<{ default: T }>((_, no) => setTimeout(() => no(new Error("This page took too long to load. Check your connection and try again.")), 25000))]);
+  return React.lazy(() => timed().catch((e) => {
     const k = "opai-chunk-reload", last = Number(sessionStorage.getItem(k) || 0);
     if (Date.now() - last > 30000) { sessionStorage.setItem(k, String(Date.now())); window.location.reload(); return new Promise<{ default: T }>(() => {}); }
     throw e;

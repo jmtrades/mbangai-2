@@ -98,3 +98,49 @@ def test_error_pages_use_the_dark_site_theme(make):
         out = fn(); body = out if isinstance(out, str) else out.body.decode()
     assert "#fbfaf7" not in body and "#e4521b" not in body
     assert "color-scheme:dark" in body and "#030303" in body
+
+
+# ---------------------------------------------------------------- A1 / A2: the owner dashboard never spins forever
+def test_three_routes_asking_at_once_read_each_workspace_once(monkeypatch):
+    """#/insights asks the summary, the member list and (on other pages) more at the same moment. Each used to read every stale workspace."""
+    import threading, time
+    from operator_ai import owner_analytics as OA, owner_command as oc
+    seen = []
+    def slow_scan(t, reg, now=None):
+        seen.append(t["id"]); time.sleep(0.15); return {"id": t["id"], "workspace": t["id"]}
+    monkeypatch.setattr(OA, "scan", slow_scan)
+    monkeypatch.setattr(OA, "_registry", lambda: {"signups": {}, "emails": {}})
+    monkeypatch.setattr(oc, "_members", lambda: [{"id": f"t985-{i}", "name": f"W{i}", "status": "active"} for i in range(4)])
+    monkeypatch.setattr(oc, "_path", lambda t: t["id"]); monkeypatch.setattr(oc, "_sig", lambda p: ("same",))
+    with OA._L: OA._CACHE.clear()
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(OA.scans())) for _ in range(3)]
+    for t in ts: t.start()
+    for t in ts: t.join(20)
+    assert len(out) == 3 and all(len(x) == 4 for x in out)
+    assert sorted(seen) == [f"t985-{i}" for i in range(4)], seen     # 4 reads, not 12
+    with OA._L: OA._CACHE.clear()
+
+
+def _src(rel):
+    from pathlib import Path
+    return (Path(__file__).resolve().parents[1] / rel).read_text(encoding="utf-8")
+
+
+def test_owner_dashboard_loading_states_have_a_way_out():
+    ui, ins, ws, app = _src("web/src/components/ui.tsx"), _src("web/src/views/OwnerInsights.tsx"), _src("web/src/views/OwnerWorkspace.tsx"), _src("web/src/App.tsx")
+    assert "export function LoadingOrSlow" in ui and "Try again" in ui and "taking longer than usual" in ui
+    assert ins.count("<LoadingOrSlow") == 3 and "onRetry={s.reload}" in ins and "onRetry={d.reload}" in ins
+    assert "<LoadingOrSlow" in ws and 'load" : "…"' not in ws and ws.count("Checking…") == 2     # A2: no bare "…" for AI status, no bare grey box for AI spend
+    assert "Promise.race([f()," in app and "took too long to load" in app          # a chunk that never answers ends in an error with a retry
+
+
+# ---------------------------------------------------------------- A8 / A9 / A12 / A17: phone width
+def test_phone_tap_targets_and_tab_pills():
+    css, form, landing, door = _src("web/src/index.css"), _src("web/src/components/form.tsx"), _src("web/src/door/Landing.tsx"), _src("web/src/door/Door.tsx")
+    assert css.count('label:has(> input[type="checkbox"]), label:has(> input[type="radio"]) { min-height: 44px; cursor: pointer; }') == 2   # phone + any touch screen
+    assert css.count('input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex-shrink: 0; }') == 2
+    assert "flex-nowrap" in form and "overflow-x-auto" in form and "sm:flex-wrap" in form and "shrink-0 whitespace-nowrap" in form
+    # A12: links inside the legal sentence are padded inline links, not 44px-tall boxes that push the lines apart
+    assert css.count(":not(.tap-pad)") == 3
+    assert landing.count('className="tap-pad underline underline-offset-2"') == 7 and 'className="tap-pad underline underline-offset-4"' in door

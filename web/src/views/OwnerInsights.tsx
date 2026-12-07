@@ -4,7 +4,7 @@
    thread titles, counts and times only. A member's detail page opens at #/insights?m=<workspace id>. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Card, CardHeader, Demo, ErrorBox, LoadingOrSlow, PageHeader, Stat, useAsync } from "@/components/ui";
 import { TestTag, useShowTest } from "@/components/TestFilter";
 import { cn } from "@/lib/utils";
 
@@ -124,7 +124,7 @@ function Members({ inc }: { inc: number }) {
             className="h-9 w-64 rounded-[10px] border border-border bg-background px-3 text-[13.5px]" />
           <a href={`/api/owner/insights/members.csv?${params}`} download className="inline-flex h-9 items-center rounded-[10px] border border-border px-3 text-[13px] hover:bg-muted" data-testid="members-csv">Export CSV</a>
         </>} />
-      {d.error ? <ErrorBox error={d.error} /> : !d.data ? <Skeleton className="h-40" /> : (
+      {d.error ? <ErrorBox error={d.error} /> : !d.data ? <LoadingOrSlow label="Loading your members…" onRetry={d.reload} /> : (
         <>
           <div className="max-w-full overflow-x-auto">
             <table className="w-full min-w-[980px] text-left text-[13px]">
@@ -176,7 +176,7 @@ function MemberDetail({ tid }: { tid: string }) {
   const d = useAsync(() => api<Detail>(`/api/owner/insights/members/${encodeURIComponent(tid)}`), [tid]);
   const back = <a href="#/insights" className="text-[13px] text-muted-foreground hover:text-foreground">← All members</a>;
   if (d.error) return <>{back}<ErrorBox error={d.error} /></>;
-  if (!d.data) return <Skeleton className="h-64" />;
+  if (!d.data) return <>{back}<LoadingOrSlow label="Loading this member…" className="h-64" onRetry={d.reload} /></>;
   const { member: m, usage } = d.data;
   const kv = (o: unknown) => Object.entries((o as Record<string, number>) || {}).map(([name, count]) => ({ name, count: typeof count === "object" ? Number((count as { events?: number }).events || 0) : Number(count) }));
   return (
@@ -243,12 +243,7 @@ export default function OwnerInsights(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Members and usage" subtitle="Who signed up, who is using it, what they use, what it costs you and what it earns. Real members only unless you tick test accounts." actions={toggle} />
-      {s.error ? <ErrorBox error={s.error} /> : !s.data ? (
-        <div aria-busy className="grid gap-3">
-          <p role="status" className="text-[14px] text-muted-foreground">Loading your dashboard…</p>
-          <Skeleton className="h-44" />
-        </div>
-      ) : <Overview d={s.data} />}
+      {s.error ? <ErrorBox error={s.error} /> : !s.data ? <LoadingOrSlow label="Loading your dashboard…" className="h-44" onRetry={s.reload} /> : <Overview d={s.data} />}
       <Members inc={inc} />
       {s.data && (
         <Card>

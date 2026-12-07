@@ -199,8 +199,16 @@ def _scan_one(t, sig, reg, now):
     return t["id"], s
 
 
+_SCAN_L = threading.Lock()   # t985u: one scan at a time. The page asks three routes at once; each used to read every stale workspace itself.
+
+
 def scans(now=None):
-    """Every member workspace, re-read only when its tenant.db (or its WAL) changed. Stale workspaces are scanned in parallel."""
+    """Every member workspace, re-read only when its tenant.db (or its WAL) changed. Stale workspaces are scanned in parallel.
+    Callers that arrive while a scan is running wait for it and then read its results from the cache."""
+    with _SCAN_L: return _scans(now)
+
+
+def _scans(now=None):
     now = now or time.time(); reg = _registry()
     ts = oc._members(); ids = {t["id"] for t in ts}
     with _L:

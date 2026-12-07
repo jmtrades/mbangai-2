@@ -246,6 +246,32 @@ export function LoadingBlock({ label = "Loading…", className = "h-40" }: { lab
   );
 }
 
+/** t985u: true once `active` has stayed true for `ms`. A read that is slow (or never comes back) must not leave a bare spinner forever. */
+export function useSlow(active: boolean, ms = 12000) {
+  const [slow, setSlow] = React.useState(false);
+  React.useEffect(() => {
+    if (!active) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), ms);
+    return () => clearTimeout(t);
+  }, [active, ms]);
+  return slow;
+}
+/** t985u: the loading state for a panel: a label and a skeleton, then after 12 seconds a plain line and a "Try again" button. */
+export function LoadingOrSlow({ label = "Loading…", className = "h-40", onRetry }: { label?: string; className?: string; onRetry?: () => void }) {
+  const slow = useSlow(true);
+  return (
+    <div aria-busy="true" className="grid gap-3" data-testid="loading-or-slow">
+      <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span aria-hidden className="live-dot" />{label}</p>
+      {slow ? (
+        <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-border p-3 text-[13px]" data-testid="loading-slow">
+          <span>This is taking longer than usual. It's still trying; you can wait, or try again.</span>
+          {onRetry && <Button size="sm" onClick={onRetry}>Try again</Button>}
+        </div>
+      ) : <Skeleton className={className} />}
+    </div>
+  );
+}
+
 /** G33: while a page's data loads, its title paints at once with a labelled skeleton under it (never a blank or a bare grey box). */
 export function PageLoading({ title, eyebrow, rows = 2 }: { title: string; eyebrow?: string; rows?: number }) {
   return (
