@@ -276,3 +276,15 @@ def member_is_rep(text, source):
     t = re.sub(r"\byour (?:closer|setter|sales rep|rep)'s\b", "your", t, flags=re.I)
     t = re.sub(r"\b(Y|y)our (?:closer|setter|sales rep|rep)\b(?=\s+(?:said|asked|jumped|went|pitched|skipped|missed|never|didn't|did|needs|should|has|had|was|is)\b)", lambda m: m.group(1) + "ou", t)
     return t
+
+
+def no_pivot(text, source):
+    """t985u/t988u: a review of a call, page, ad or email never drifts into webinar / VSL advice the member didn't ask about.
+    Sentences that bring one in are dropped (the rest of the review stays)."""
+    t = text or ""
+    for word in ("webinar", "vsl"):
+        if not re.search(r"\b" + word + r"s?\b", t, re.I) or re.search(r"\b" + word + r"s?\b|video sales letter" if word == "vsl" else r"\b" + word + r"s?\b", source or "", re.I): continue
+        parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])", t)
+        kept = [p for p in parts if not re.search(r"\b" + word + r"s?\b", p, re.I)]
+        if kept and len(" ".join(kept)) > 0.3 * len(t): t = " ".join(kept)
+    return t

@@ -550,6 +550,10 @@ class Turn:
                 if any(isinstance(e, dict) and e.get("tool") == "review_call" for e in (getattr(self, "events", None) or [])):
                     from . import review_guard as _rgp; self.text = _rgp.member_is_rep(self.text, self.user_text or "")
             except Exception: traceback.print_exc()
+            try:   # t988u live 300: a landing-page review said "...instead of selling attendance at a webinar" for a page with no webinar
+                if any(isinstance(e, dict) and e.get("tool") in ("review_work", "review_call") for e in (getattr(self, "events", None) or [])):
+                    from . import review_guard as _rgw; self.text = _rgw.no_pivot(self.text, self.user_text or "")
+            except Exception: traceback.print_exc()
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())
@@ -2402,7 +2406,8 @@ def t_review_work(turn, sid, c, user):
                     "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
                     "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. "
                     "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
-                    "from earlier chats, other reviews, uploads or the saved profile presented as the piece's own). " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
+                    "from earlier chats, other reviews, uploads or the saved profile presented as the piece's own). "
+                    "Don't bring in webinars, VSLs or other funnel types the piece doesn't mention; judge it as the thing it is. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
                      "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
                      "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
                     "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "

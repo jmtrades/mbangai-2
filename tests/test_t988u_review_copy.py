@@ -68,3 +68,13 @@ def test_pasted_call_or_email_is_never_saved_as_member_facts(monkeypatch):
         t.events = [{"t": "step", "tool": x} for x in tools]
         mm.after_turn(t)
     assert not [a for a in saved if a[1] not in ("coaching",) and ("3,000" in str(a) or "$3k" in str(a) or "12 week" in str(a))], saved
+
+
+def test_review_reply_never_pivots_to_a_webinar_the_member_did_not_mention():
+    from operator_ai import review_guard as g
+    t = ("Your page scored 40. It is a funnel page that drives straight to a sales call instead of selling attendance at a webinar. "
+         "The top fix is the headline. Rewrite it to name who it is for.")
+    out = g.no_pivot(t, "critique this landing page copy\n\nHeadline: Get More Clients")
+    assert "webinar" not in out.lower() and out.startswith("Your page scored 40.") and "headline" in out
+    assert "webinar" in g.no_pivot("Your webinar page scored 40. Fix the headline.", "review my webinar registration page")
+    assert "VSL" in g.no_pivot("Your VSL hook is weak. Fix the first line.", "review my video sales letter script")
