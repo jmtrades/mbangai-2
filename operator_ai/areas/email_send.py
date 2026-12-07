@@ -488,6 +488,7 @@ def chat(X):
             n = int(m.group(1)) if (m := re.search(r"\b([2-7])[- ](?:part\s+|step\s+)?e-?mails?\b", turn.user_text or "", re.I)) else 3
             steps = _draft(user, turn.user_text, n)
             md = f"# {n}-email sequence (draft)\n\n" + "\n\n".join(f"## Email {i + 1} (day {float(e.get('day', 0) or 0):g})\n**Subject:** {e['subject']}\n\n{e['body']}" for i, e in enumerate(steps))
+            from .. import emailfmt as _efq; md = _efq.fix_subject_lines(md)   # t980u: the subject is always its own line
             did = _core.save(user, "email_sequence", f"{n}-email sequence (draft)", turn.user_text, md)
             _core.emit_deliverable(turn, did, user)
             turn.step(sid, label=f"{n}-email sequence drafted and saved", status="done", detail="Nothing sent")

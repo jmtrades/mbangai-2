@@ -537,6 +537,11 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
+        if status == "done" and self.text and "**Subject:**" in self.text:   # t980u: a subject line never runs into the body
+            try:
+                from . import emailfmt as _efm
+                self.text = _efm.fix_subject_lines(self.text)
+            except Exception: traceback.print_exc()
         if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
             try:
                 from . import signoff as _so
@@ -2470,6 +2475,8 @@ def t_edit(turn, sid, c, user):
     if d.get("skill") == "webinar":
         new = _fill_when(new)
         new, _vt = _webinar_rename(new, d["title"], instr)   # fix6: the rename reaches every mention (run of show, replay) and the saved title
+    if "**Subject:**" in new:   # t980u: the subject always sits on its own line in the saved edit too
+        from . import emailfmt as _efx; new = _efx.fix_subject_lines(new)
     owner = _ownf(user); n = mbang._next_version(d, owner)
     meta = dict(d.get("meta") or {}); meta.pop("deck", None)
     meta.update(edited_from=d["id"], root=mbang._root_of(d), parent=d["id"], version=n, mode="edit", instruction=instr, edit=instr, ai=True,
@@ -2507,8 +2514,14 @@ def t_edit(turn, sid, c, user):
                         blk = new[a0:e0].strip()
                         if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
             except Exception: pass
+            try:   # t980u: after an edit the preview IS the saved version: every email the edit changed, whole, placeholder lines included
+                if "**Subject:**" in new:
+                    from . import emailfmt as _ef
+                    _hit = _ef.changed(d.get("markdown") or "", new)
+                    if _hit and len(_hit) <= 4 and all(len(x) < 1800 for x in _hit): _afters = _hit
+            except Exception: traceback.print_exc()
             try:   # t980u live: "make the second one friendlier" showed only its last line ("Let me know if you'd like a couple of examples."). Show the whole edited email
-                if d.get("skill") == "copy" and "**Subject:**" in new:
+                if d.get("skill") == "copy" and "**Subject:**" in new and not any("**Subject:**" in x[:14] for x in _afters):
                     _hit = []
                     for _ch in changes:
                         _a = (_ch.get("after") or "").strip()

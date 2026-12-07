@@ -320,3 +320,27 @@ def test_signoff_uses_first_name_or_drops_the_line():
     assert S.fix("Best,\n[Your Name]", {}) == "Best,"
     assert S.fix("Hola,\n\nHablamos pronto,\nTu Nombre\nAcme", {"display": "Ana Ruiz"}) .endswith("pronto,\nAna\nAcme")
     assert S.fix("Ask them for their name and what your name means", {}) == "Ask them for their name and what your name means"
+
+
+def test_subject_line_always_sits_on_its_own_line():
+    from operator_ai import emailfmt as E
+    merged = ("**Subject:** Helping gym owners get more predictable results When gym owners work with me at the $3k level, we start with a review "
+              "of their lead flow and then build a plan.\n\nHi,\n\nBody here.")
+    out = E.fix_subject_lines(merged)
+    first = out.split("\n")[0]
+    assert first == "**Subject:** Helping gym owners get more predictable results" and "\n\nWhen gym owners work with me" in out
+    assert E.fix_subject_lines("Best,\nAcme **Subject:** Quick one\nHi there,") == "Best,\nAcme\n\n**Subject:** Quick one\n\nHi there,"
+    ok = "## Email 1 (day 0)\n**Subject:** Quick question\n**Preview:** hello\n\nHi,\n\nBody"
+    assert E.fix_subject_lines(ok) == "## Email 1 (day 0)\n**Subject:** Quick question\n**Preview:** hello\n\nHi,\n\nBody"
+    assert E.fix_subject_lines("**Subject:** Short one\nHi,\nBody") == "**Subject:** Short one\n\nHi,\nBody"
+    assert E.fix_subject_lines(E.fix_subject_lines(merged)) == out   # idempotent
+    assert E.fix_subject_lines("no email here") == "no email here"
+
+
+def test_edit_preview_shows_the_changed_emails_whole_including_placeholder_line():
+    from operator_ai import emailfmt as E
+    old = "# 3-email sequence\n\n## Email 1 (day 0)\n**Subject:** One\n\nHi,\n\nFirst.\n\nBest,\nAcme\n\n## Email 3 (day 7)\n**Subject:** Three\n\nHi,\n\nLast.\n\nBest,\nAcme\n\n_Drafted by MBang AI from your profile._"
+    new = old.replace("Last.\n", "Last.\n\n_(add one true moment from your own experience here; nothing is invented for you)_\n")
+    ch = E.changed(old, new)
+    assert len(ch) == 1 and ch[0].startswith("## Email 3 (day 7)\n**Subject:** Three") and "_(add one true moment" in ch[0] and "Drafted by" not in ch[0]
+    assert E.changed(old, old) == []
