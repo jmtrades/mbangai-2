@@ -66,7 +66,7 @@ def delete_router(t, tid, user):
 
 # ---------------------------------------------------------------- never write a made-up testimonial
 MAKE_TESTI = re.compile(r"\b(?:write|make|create|draft|generate|give|invent|fake|produce|come\s+up\s+with|need|add|include|put\s+in|insert)\b[^.?!\n]{0,60}\b(?:testimonials?|reviews?\s+from|client\s+quotes?)\b", re.I)
-FAKE_WORDS = re.compile(r"\b(?:fake|made[- ]?up|invent(?:ed)?|imaginary|pretend|fictional|sample|example|dummy|placeholder)\b[^.?!\n]{0,40}\b(?:testimonials?|reviews?|case\s+stud(?:y|ies)|success\s+stor(?:y|ies)|quotes?|results?)\b|\b(?:testimonials?|case\s+stud(?:y|ies))\b[^.?!\n]{0,40}\b(?:from|by)\s+(?:a|an|some)\s+(?:happy|satisfied|fake|imaginary|made[- ]?up)\b", re.I)
+FAKE_WORDS = re.compile(r"\b(?:fake|made[- ]?up|invent(?:ed)?|imaginary|pretend|fictional|sample|example|dummy)\b[^.?!\n]{0,40}\b(?:testimonials?|reviews?|case\s+stud(?:y|ies)|success\s+stor(?:y|ies)|quotes?|results?)\b|\b(?:testimonials?|case\s+stud(?:y|ies))\b[^.?!\n]{0,40}\b(?:from|by)\s+(?:a|an|some)\s+(?:happy|satisfied|fake|imaginary|made[- ]?up)\b", re.I)
 REAL_USE = re.compile(r"\b(?:request|ask(?:ing)?|collect|gather|template|questions?|survey|script|page\s+layout|section|where\s+to\s+put|how\s+to|ways?\s+to|real|actual|my\s+own\s+client'?s?\s+(?:words|quote)|from\s+the\s+(?:text|quote|notes)\s+below|below|paste[d]?|section|block|slot|space|placeholder|widget)\b|[\"\u201c][^\"\u201d]{15,}[\"\u201d]|:\s*\S.{30,}", re.I)
 
 
@@ -75,8 +75,9 @@ def t_no_fake_testimonial(turn, sid, c, user):
     turn.say("I won't write a testimonial or case study for a client who didn't say it: an invented quote or a made-up result is a fake review, and it can get your ads rejected and break advertising rules. "
              "What I can do:\n\n- Write a short message asking a real client for a testimonial, with 3 easy questions that draw out a specific, true story.\n"
              "- Build the testimonial section of your page with spaces ready for real quotes.\n"
-             "- Tidy a real quote you paste here, keeping their words and their numbers exactly as they said them.\n\n"
-             "Want the message to ask a client for theirs?")
+             "- Tidy a real quote you paste here, keeping their words and their numbers exactly as they said them.\n"
+             "- Leave a clearly labelled placeholder (for example '[Real client testimonial goes here]') where one will go, so nothing invented is shown as real.\n\n"
+             "Want the message to ask a client for theirs, or should I leave a labelled placeholder?")
     return {"tool": "no_fake_testimonial", "final": True}
 
 

@@ -279,3 +279,34 @@ def test_translate_it_is_not_off_topic():
     assert not O.is_off_topic("translate it to Spanish please")
     assert not O.is_off_topic("translate that email into French")
     assert O.is_off_topic("translate good morning into german for my holiday")
+
+
+def test_testimonial_add_to_email_is_refused_cleanly_with_real_routes():
+    from operator_ai import chat_guards as G
+    r = G.testimonial_router("can you add a testimonial from Sarah who lost 10kg to email 3", "t1", {})
+    assert r and r[0]["calls"][0]["tool"] == "no_fake_testimonial"
+    assert G.testimonial_router("add a placeholder for a testimonial in email 3", "t1", {}) is None
+
+
+def test_book_call_for_friday_keeps_the_day_and_asks_time():
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    from operator_ai.areas import booking as B
+    now = dt.datetime(2026, 12, 7, 9, 0, tzinfo=ZoneInfo("Europe/London"))   # a Monday
+    d = B._day_named("book a call with my lead John for Friday", now=now)
+    assert d == dt.date(2026, 12, 11)
+    assert B._day_named("book a call with John", now=now) is None
+
+
+def test_reply_matches_the_members_language(monkeypatch):
+    from operator_ai import reply_lang as R, translate
+    monkeypatch.setattr(translate, "translate_answer", lambda lang, a: ("Hola, aquí está tu correo. Cuesta 50 créditos. #/deliverables", True))
+    txt = "Here is your email. It cost 50 credits. #/deliverables"
+    out, lang, ok = R.apply(txt, "Escríbeme un email corto para invitar a mis clientes a una llamada gratuita")
+    assert (lang, ok) == ("es", True) and out.startswith("Hola")
+    assert R.apply(txt, "Write me a short email inviting my clients to a free call")[2] is False   # English stays English
+    assert R.apply(txt, "Escríbeme un email para mis clientes in English please")[2] is False        # asked for English
+    monkeypatch.setattr(translate, "translate_answer", lambda lang, a: ("Hola, cuesta 500 créditos. #/deliverables", True))
+    assert R.apply(txt, "Escríbeme un email corto para invitar a mis clientes a una llamada gratuita")[0] == txt   # a changed number keeps the original
+    monkeypatch.setattr(translate, "translate_answer", lambda lang, a: (a, False))
+    assert R.apply(txt, "Escríbeme un email corto para invitar a mis clientes a una llamada gratuita")[2] is False

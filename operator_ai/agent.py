@@ -537,6 +537,11 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
+        if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
+            try:
+                from . import reply_lang as _rl
+                self.text, _lg, _tr = _rl.apply(self.text, self.user_text)
+            except Exception: traceback.print_exc()
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -1024,6 +1029,11 @@ def plan(text, tid, user):
         job = _axr.task_without_approval_rule(t0)
         if job and job != t0 and len(job.split()) >= 2: return plan(job, tid, user)
     except RecursionError: raise
+    except Exception: traceback.print_exc()
+    try:   # t980u: "add a testimonial from Sarah to email 3" is refused before the edit route can read it as an edit
+        from . import chat_guards as _cgt
+        tg = _cgt.testimonial_router(t0, tid, user)
+        if tg: return tg
     except Exception: traceback.print_exc()
     try:   # audit 596beae5 items 2 + 4: "change it to Fridays at 4pm", "make the second one shorter", "pause it for Christmas week" mean the
         from . import thread_followups as _tfu   # last thing THIS chat made; resolved before any fast route can read them as a new job

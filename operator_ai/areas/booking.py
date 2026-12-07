@@ -316,6 +316,18 @@ def calendar_range(text, z=None, now=None):
         if s is None: s = d0
     return s, s + dt.timedelta(days=1), f"{lab} ({s.strftime('%a %d %b').replace(' 0', ' ')})"
 
+def _day_named(text, z=None, now=None):
+    """The date of a day the text names ('Friday', 'tomorrow', 'next Monday'), or None. Used when the text has a day but no time."""
+    z = z or ZoneInfo("Europe/London"); now = (now or dt.datetime.now(z)).astimezone(z)
+    tl = (text or "").lower()
+    if "tomorrow" in tl: return now.date() + dt.timedelta(days=1)
+    if re.search(r"\btoday\b", tl): return now.date()
+    for i, d in enumerate(DAYS):
+        if re.search(rf"\b(next\s+)?{d[:3]}(?:{d[3:]})?\b", tl):
+            from ..dates import days_ahead, week_later
+            return now.date() + dt.timedelta(days=days_ahead(i, now.weekday(), week_later(tl)))
+    return None
+
 def clarify_when(when):
     """None when the parsed wall time is fine; otherwise the question to ask (DST gap or overlap) instead of guessing."""
     if when is None: return None
@@ -416,6 +428,13 @@ def chat(X):
         em = EMAIL.findall(turn.user_text); when = parse_when(turn.user_text)
         q = clarify_when(when)
         if q: turn.step(sid, label="Which time did you mean?", status="done"); turn.say(q + " Nothing has been booked."); return {"tool": "booking_book", "final": True}
+        if not when:   # t980u: "book a call for Friday" names a day but no time: keep the day and ask for the time, book nothing
+            d = _day_named(turn.user_text)
+            if d:
+                who = _who_named(turn.user_text)
+                turn.step(sid, label="Which time on " + d.strftime("%A") + "?", status="done")
+                turn.say(f"What time on {d.strftime('%A')} {d.day} {d.strftime('%b')} suits you" + (f" for the call with {who}" if who else "") + "? Say e.g. '" + d.strftime("%A") + " at 3pm'. Nothing has been booked yet.")
+                return {"tool": "booking_book", "final": True}
         if not em:
             from .. import lead_lookup as _ll   # audit 596beae5 item 5: a stored lead named in the request is looked up, never asked for
             _lead = _ll.first(turn.user_text)
