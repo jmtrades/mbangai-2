@@ -103,6 +103,17 @@ STATE = ["how many credits do i have", "is autopilot on right now", "what is aut
 for i in range(110): add("state", dress(R.choice(STATE)), "answer")
 SUMM = ["summarise this call", "give me the action items from this call", "write a follow up email from this call"]
 for i in range(60): add("call_summary", R.choice(SUMM) + "\n\n" + transcript(R.choice(NICHE)), "not_score")
+CORR = ["no, i meant ", "no i meant ", "nah, ", "not that, ", "sorry i meant ", "actually ", "no! ", "wrong one, "]
+for i in range(140):
+    k = R.random(); n = R.choice(NICHE); pre = R.choice(CORR)
+    if k < 0.3: add("correction", pre + typo(R.choice(["review my sales call", "review my last call", "score my discovery call"])), "review_call")
+    elif k < 0.55: add("correction", pre + typo(R.choice(["review this ad: ", "rate this ad "])) + R.choice(AD).format(n=n), "review_work")
+    elif k < 0.8: add("correction", pre + typo(R.choice(BUILD).format(n=n)), "build")
+    else: add("correction", pre + typo(R.choice(HOW).format(n=n)), "answer")
+for i in range(60):
+    n = R.choice(NICHE); d = R.choice(["3", "5", "5-day", "7", "five", "3-day", "14"]); d = d if d.endswith("day") else d + R.choice([" day", "-day"])
+    add("challenge", dress(R.choice([f"build me a {d} challenge", f"build me a {d} challenge funnel", f"create a {d} challenge for my {n}", f"set up a {d} challenge",
+                                     f"i want a {d} challenge for my {n}", f"make me a {d} challenge"])), "challenge")
 R.shuffle(cases)
 for i, c in enumerate(cases): c["id"] = i
 json.dump(cases, open("/workspace/review/intent-t985u/suite2000.json", "w"), indent=0)

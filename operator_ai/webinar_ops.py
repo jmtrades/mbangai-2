@@ -46,12 +46,14 @@ def wants_stats(text):
 # t984u: "write a 5 email follow-up sequence for people who booked a call but didn't show" is a deliverable ask (written copy),
 # not a request to triage the webinar registrant list; with no webinar word in it, leave it to the normal build pipeline.
 WRITE_COPY = re.compile(r"\b(?:sequence|series|template|script|campaign|cadence|\d+[- ]?(?:e-?mails?|texts?|messages?|steps?|touches))\b", re.I)
+WRITE_ONE = re.compile(r"^\W*(?:(?:can|could)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:write|draft|make|create|give\s+me)\b[^.?!\n]{0,40}\b(?:texts?|sms|messages?|msgs?|e-?mails?|dms?|scripts?|voicemails?|copy)\b", re.I)
 WEBINAR_WORD = re.compile(r"\b(?:webinar|registrants?|attendees?|leavers?|masterclass|workshop)\b", re.I)
 
 
 def wants_triage(text):
     t = text or ""
     if WRITE_COPY.search(t) and not WEBINAR_WORD.search(t): return False
+    if WRITE_ONE.search(t) and not WEBINAR_WORD.search(t): return False   # t988u: "write a follow up text for no shows" is copy to write, not webinar triage
     return bool(TRIAGE_Q.search(t) and not BUILDISH.search(t))
 
 
