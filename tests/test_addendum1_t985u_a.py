@@ -228,7 +228,7 @@ def test_a_read_is_free_and_never_an_approved_send(net, monkeypatch):
 
 
 def test_a_read_runs_with_no_credits_left(net, monkeypatch):
-    from operator_ai import credits, oauth_connect as oc, usage
+    from operator_ai import oauth_connect as oc, usage
     monkeypatch.setattr(oc, "_secret_file", lambda: {}); monkeypatch.delenv("OPERATOR_WHOP_MODE", raising=False)
     net.on("GET", "/memberships", {"data": []})
     with tenancy.use(_whop()):
