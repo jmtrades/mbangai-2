@@ -1102,7 +1102,7 @@ def plan(text, tid, user):
     try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
         from . import ads_intent as _ads
         if _ads.wants(text):
-            return {"action": "tools", "say": "On it. I'm building your ads now — hooks, copy and creatives — and they'll appear below when they're ready.",
+            return {"action": "tools", "say": "On it. Starting your ads: the hooks and copy first, then the creatives.",
                     "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
     except ImportError: pass
     if not (tid and _latest_deliverable(tid)) and "[Attached " not in t0:   # capmap: a course play named word for word builds that play

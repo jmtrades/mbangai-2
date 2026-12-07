@@ -261,8 +261,8 @@ def inline(md, did, label, limit=INLINE_MAX, miss=None):
     parts = _cm.part_count(body)
     body = _trim(body, limit)
     if notice: return body + "\n\n" + notice + "\n\n" + link
-    if parts >= 2: return body + f"\n\n_Preview: open the full deliverable for all {parts} parts._ " + link
-    return body + f"\n\n_That's the start; the full {label} is saved._ " + link
+    if parts >= 2: return body + f"\n\nPreview: open the full deliverable for all {parts} parts. " + link
+    return body + f"\n\nThat's the start; the full {label} is saved. " + link
 
 def emit_deliverable(turn, did, user):
     from .. import agent
