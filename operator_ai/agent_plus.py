@@ -238,6 +238,9 @@ DEICTIC = re.compile(r"\b(?:it|this|that|these|those|above|the (?:script|deck|ad
 
 def quick_question(t, tid=None):
     t = (t or "").strip()
+    try:   # t988u fresh 300: "hiya what makes a good vsl for me" missed the question check on its greeting and went to a build
+        if "\n" not in t: t = (agent.route_norm(t) or t).strip()
+    except Exception: pass
     if not t or len(t.split()) > 24 or len(t) > 220 or agent.URL.search(t) or "\n" in t: return False
     if not (QWORD.search(t) or t.endswith("?")) or NOT_QUICK.search(t): return False
     if len(re.findall(r"\d+", t)) >= 3 or agent.creative_intent(t) or agent.LAUNCH_INTENT.search(t) or agent.LEADS_INTENT.search(t): return False

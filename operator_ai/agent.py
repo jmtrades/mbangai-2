@@ -3636,7 +3636,7 @@ def run_turn(tid, mid, user, text):
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
         if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not _HOWMANY_Q.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say(send_from_chat_line()); return turn.finish()
-        if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
+        if not do_here and not named_play and not _rv_ask and not getattr(turn, "att_kinds", None):   # t988u fresh 300: "what's wrong with my landing page copy" + pasted copy is a review, never the share-link reply. t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:
                 from . import growth_systems
                 gs = growth_systems.chat_turn(turn, text, user, tid)
