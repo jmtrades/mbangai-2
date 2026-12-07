@@ -55,3 +55,16 @@ def test_member_is_rep_guard():
     assert g.member_is_rep("Rewrite your closer's script. Your closer jumped to price.", "review my sales call") == "Rewrite your script. You jumped to price."
     assert "closer's" in g.member_is_rep("Rewrite your closer's script.", "review my closer's call from today")
     assert "closer's" in g.member_is_rep("Rewrite your closer's script.", "my closer Dan ran this one, review it")
+
+
+def test_pasted_call_or_email_is_never_saved_as_member_facts(monkeypatch):
+    from operator_ai import member_memory as mm
+    saved = []
+    monkeypatch.setattr(mm, "save", lambda *a, **k: saved.append(a))
+    class T: pass
+    for txt, tools in [("hiya where did i lose him? mate\n\nRep: Hey Mike, thanks for jumping on.\nMike: We're stuck at 180 members.\nRep: Our programme is 12 weeks, it's $3,000.\nMike: I need to think.", {"review_call"}),
+                       ("here's my email\nSubject: hi\nHi Tom, our 12 week programme is $3k and adds 20 members. Worth a chat?", {"review_work"})]:
+        t = T(); t.user = {"username": "t988u"}; t.tid = 7; t.user_text = txt; t.text = "ok"
+        t.events = [{"t": "step", "tool": x} for x in tools]
+        mm.after_turn(t)
+    assert not [a for a in saved if a[1] not in ("coaching",) and ("3,000" in str(a) or "$3k" in str(a) or "12 week" in str(a))], saved
