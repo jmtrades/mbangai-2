@@ -88,3 +88,17 @@ def test_bare_review_with_several_or_no_pages_asks_which(monkeypatch):
     tid, m = K.turn(c, "can u review my landing page copy")
     t = m.get("text") or ""
     assert "Which page" in t and not [e for e in m["meta"].get("events") or [] if e.get("kind") == "review"], t
+
+
+def test_which_page_list_has_distinct_whole_word_titles(monkeypatch):
+    from operator_ai import sites
+    K.model_off(monkeypatch)
+    c = K.client("owner"); me = K.me(c)
+    cp = {"headline": "x"}
+    titles = ["Landing page: Walkthrough Test Co", "Landing page: Walkthrough Test Co", "Answering your questions about building a high-performing referral engine"]
+    metas = {f"q{i}": {"slug": f"q{i}", "title": t, "username": me["username"], "copy": cp, "kind": "vsl", "thread_id": None} for i, t in enumerate(titles)}
+    monkeypatch.setattr(sites, "mine", lambda u: [{"slug": k, "kind": "vsl", "title": m["title"]} for k, m in metas.items()])
+    monkeypatch.setattr(sites, "_meta", lambda slug: metas[slug])
+    tid, m = K.turn(c, "can u review my landing page copy")
+    t = m.get("text") or ""
+    assert t.count("Landing page: Walkthrough Test Co") == 1 and "high-performing re\"" not in t and "…" in t, t
