@@ -202,3 +202,17 @@ def test_api_signed_out_and_member_demo(app):  # noqa: F811
     c, _ = owner(app)
     r = c.get("/api/autodial")
     assert r.status_code == 200 and r.json()["standing"]["on"] is False
+
+
+def test_outcome_route_logs_and_opt_out_goes_to_dnc(ad):
+    c = ad
+    _on()
+    AD.record_optin(P1, "form", tz="Europe/London")
+    AD.attempt(P1, NOON)
+    lid = AD.owner_view()["calls"][0]["id"]
+    # the test client is a member workspace with its own database; call the handler's logic directly in this database
+    out = AD.record_outcome(lid, "qualified", "don't call me again")
+    assert out["dnc"] is True and AD.on_dnc(P1)
+    assert AD.owner_view()["calls"][0]["outcome"] == "qualified"
+    with pytest.raises(Exception): AD.record_outcome(lid, "nonsense")
+    assert c.post("/api/autodial/outcome", json={}).status_code == 400   # the route exists and validates

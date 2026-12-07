@@ -322,6 +322,15 @@ def api_dnc(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
     return add_dnc(p.get("phone"), p.get("reason") or "added by the owner", "owner")
 
 
+@router.post("/api/autodial/outcome")
+def api_outcome(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
+    """Record a call's outcome in the log (and a lead's words, which can put them on the do-not-call list)."""
+    _guard(u)
+    try: lid = int(p.get("log_id"))
+    except (TypeError, ValueError): raise HTTPException(400, "log_id required")
+    return record_outcome(lid, str(p.get("outcome") or ""), p.get("said"))
+
+
 @router.post("/api/autodial/check")
 def api_check(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
     """Dry run of the guardrails for one lead. Logs nothing and dials nothing."""
