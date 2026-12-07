@@ -341,6 +341,8 @@ def register():
     _inv.chat(sys.modules[__name__])
     from . import challenge_build as _chb   # t978u: "create a 5 day challenge" builds hosted pages + the schedule, not a few paragraphs
     _chb.chat(sys.modules[__name__])
+    from . import chat_guards as _cg   # t980u: "how much money will I make" is answered plainly, with no figure
+    _cg.chat(sys.modules[__name__]); _cg.chat2(sys.modules[__name__])
     agent.TOOLS.update(TOOLS); agent.LABELS.update(LABELS)
     from . import goals as _g
     agent.TOOLS.update(_g.TOOLS_CHAT); agent.LABELS.update({k: "Goal run" for k in _g.TOOLS_CHAT})

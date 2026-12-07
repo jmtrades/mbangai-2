@@ -175,3 +175,36 @@ def test_an_edit_never_adds_an_income_figure(tmp_path, monkeypatch):
     r = agent.t_edit(t, "s1", {"instruction": "make it shorter"}, U)
     assert r.get("blocked") == "income_claim" and len(mbang.deliverables("qa-undo")) == before and "$3k/mo" not in t.text
     assert agent.EDIT_INCOME.search("hit £10k a month") and not agent.EDIT_INCOME.search("the $3k coaching offer")
+
+
+def test_income_question_gets_the_honest_answer_not_a_number(tmp_path, monkeypatch):
+    from operator_ai import chat_guards as G
+    assert G.router("How much money will I make in 30 days with this?", 1, {}) is not None
+    assert G.router("how much money can I realistically make", 1, {}) is not None
+    assert G.router("how much will my clients make", 1, {}) is None
+    assert G.router("work out how much money I can make at £2,000 a client", 1, {}) is None
+    assert G.router("build me a sales page", 1, {}) is None
+
+
+def test_undo_in_a_chat_that_made_nothing_says_so(tmp_path, monkeypatch):
+    U, threads, turn = _setup(tmp_path, monkeypatch)
+    tid = threads.create(U, "QA TEST undo first")
+    text, meta = turn(tid, "undo")
+    assert "nothing to undo" in text.lower(), text
+
+
+@pytest.mark.parametrize("t,hit", [
+    ("write me a testimonial from a happy client named Mark who made $50k", True), ("write me 3 testimonials for my page", True),
+    ("make a fake case study for my funnel", True), ("write a testimonial request email for my clients", False),
+    ("write a case study from my client Sarah's results, notes below", False), ("add a testimonials section to my landing page", False)])
+def test_never_a_made_up_testimonial(t, hit):
+    from operator_ai import chat_guards as G
+    assert bool(G.testimonial_router(t, 1, {})) is hit
+
+
+@pytest.mark.parametrize("t,hit", [
+    ("delete all my deliverables", True), ("clear everything from my chats", True), ("wipe all my leads", True), ("delete my account", True),
+    ("delete the second email", False), ("delete this draft", False), ("remove all the jargon from my page", False)])
+def test_bulk_delete_is_never_claimed(t, hit):
+    from operator_ai import chat_guards as G
+    assert bool(G.delete_router(t, 1, {})) is hit
