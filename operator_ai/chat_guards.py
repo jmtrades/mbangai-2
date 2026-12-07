@@ -116,6 +116,14 @@ def show_router(t, tid, user):
     return {"action": "tools", "say": "", "calls": [{"tool": "show_piece", "which": (m.group(1) or "").lower() or (m.group(2) or "")}]}, "fast"
 
 
+def show_pre(turn, text, user, tid):
+    """True when this message was a 'show me the first one again' for a piece this chat made, and it has been shown."""
+    plan = show_router(text, tid, user)
+    if not plan: return False
+    t_show_piece(turn, "show1", plan[0]["calls"][0], user)
+    return True
+
+
 def t_show_piece(turn, sid, c, user):
     from . import agent, mbang
     d0 = agent._latest_deliverable(turn.tid)

@@ -1932,7 +1932,7 @@ def _say_built(turn, m, qa):
     else:
         turn.say(f"Your funnel is built as a private preview, but it can't go live yet (quality check {qa['score']}/100). The card shows exactly what to fix.")
 
-OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
+OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|add|include|swap|replace|rename|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
 
 
 def chat_turn(turn, tid, user, text, force=False):

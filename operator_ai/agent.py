@@ -3083,6 +3083,10 @@ def run_turn(tid, mid, user, text):
             r = t_review_work(turn, "s1", {"kind": rk}, user)
             if r and not r.get("final"): _wrap(turn, [r])
             return turn.finish()
+        try:   # t980u: "show me the first one again" reprints this chat's piece; it is not a request to open a screen called "first one"
+            from . import chat_guards as _cgs
+            if _cgs.show_pre(turn, text, user, tid): return turn.finish()
+        except Exception: traceback.print_exc()
         from . import nav_intent   # fix3 #2: "take me to my funnels" / "open settings" navigates instead of building or coaching
         nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) else False
         if nv is True: return turn.finish()

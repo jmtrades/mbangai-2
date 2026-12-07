@@ -224,7 +224,7 @@ class _T:
     def step(self, *a, **k): pass
 
 
-@pytest.mark.parametrize("t", ["write me a 3 email sequence for new leads", "make it shorter", "undo", "show me the deliverables you made", "redo it"])
+@pytest.mark.parametrize("t", ["write me a 3 email sequence for new leads", "make it shorter", "undo", "show me the deliverables you made", "redo it", "can you add a testimonial from Sarah to email 3"])
 def test_an_open_funnel_card_does_not_swallow_a_different_ask(monkeypatch, t):
     from operator_ai import vslfunnel as V
     monkeypatch.setattr(V, "_pending", lambda tid: {"offer": "Coaching"})
@@ -258,3 +258,10 @@ def test_show_it_again_prints_the_piece_or_its_nth_email(tmp_path, monkeypatch):
     assert G.show_router("show me the second one again", t.tid, U) is not None and G.show_router("show me the dashboard", t.tid, U) is None
     G.t_show_piece(t, "s1", {"which": "second"}, U)
     assert "Body two." in t.text and "Body one." not in t.text and f"id={v2}" in t.text
+
+
+def test_show_me_the_first_one_again_is_answered_before_the_screen_finder(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "show me the first one again")
+    from operator_ai import chat_guards as G
+    assert G.show_pre(t, "show me the first one again", U, t.tid) is True and "no 'first one' screen" not in t.text
+    assert G.show_pre(t, "show me the dashboard", U, t.tid) is False
