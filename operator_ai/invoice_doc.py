@@ -38,7 +38,25 @@ def _amount(t, prof):
     return None, None
 
 
+_TOK = r"[A-Z](?:[\w'&-]|\.(?=\w))*"
+_NAME = "(" + _TOK + r"(?:\s+(?:" + _TOK + r"|&|and|of|the)(?=\s+[A-Z]))*(?:\s+" + _TOK + r"){0,4})"
+_NAMED = re.compile(r"(?i:\b(?:clients?|customers?|compan(?:y|ies)|business)\b[,:]?\s+(?:is\s+)?(?:called\s+|named\s+)?)" + _NAME
+                    + r"|(?i:\b(?:invoice|bill|billing|receipt for|made out to|addressed to)\s+)" + _NAME)
+_NOT_NAME = re.compile(r"^(?:I|We|My|Our|The|A|An|For|To|Who|That|Paid|Invoice|Receipt|Word|PDF|Stripe|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
+                       r"January|February|March|April|May|June|July|August|September|October|November|December)$")
+
+
+def _trim_name(n):
+    n = re.sub(r"\s+", " ", str(n or "")).strip(" .,;:")
+    return None if (not n or _NOT_NAME.match(n.split()[0])) else n[:80]
+
+
 def _client(t):
+    # addendum-1 item 6: "for my client Acme Gym Ltd" named the client and the file still said [Client name]. A name that follows
+    # "client / customer / company (called)" or "invoice / bill / made out to" is the client.
+    for m in _NAMED.finditer(t or ""):
+        n = _trim_name(m.group(1) or m.group(2))
+        if n: return n
     m = re.search(r"\b(?:for|to|bill|billing)\s+(?!a\b|an\b|the\b|my\b|our\b|client\b|customer\b|someone\b)([A-Z][\w'&.-]+(?:\s+[A-Z][\w'&.-]+){0,3})", t or "")
     return m.group(1).strip() if m else None
 
@@ -51,6 +69,11 @@ def _what(t, prof):
     m = re.search(r"\b(\d+\s+(?:coaching\s+)?sessions?)\b", t or "", re.I)
     if m: return m.group(1)
     return str((prof or {}).get("offer") or "").strip()[:80] or "[Describe the work or programme]"
+
+
+def _day(d):
+    """7 December 2026 ('%-d' is not a valid strftime code on every platform)."""
+    return f"{d.day} {d:%B %Y}"
 
 
 def spec(user, text, now=None):
@@ -66,8 +89,8 @@ def spec(user, text, now=None):
     biz = str(prof.get("business_name") or "").strip() or "[Your business name]"
     who = _client(text) or "[Client name]"
     money = (f"{cur}{amt:,.2f}" if amt is not None else "[Amount]")
-    rows = {"title": f"{'Receipt' if re.search(r'receipt', text or '', re.I) else 'Invoice'} {num}", "number": num, "date": now.strftime("%-d %B %Y"),
-            "due": ("Paid in full, " + now.strftime("%-d %B %Y")) if paid else (now + dt.timedelta(days=14)).strftime("%-d %B %Y"),
+    rows = {"title": f"{'Receipt' if re.search(r'receipt', text or '', re.I) else 'Invoice'} {num}", "number": num, "date": _day(now),
+            "due": ("Paid in full, " + _day(now)) if paid else _day(now + dt.timedelta(days=14)),
             "from": biz, "to": who, "item": _what(text, prof), "amount": money, "paid": paid}
     return rows
 

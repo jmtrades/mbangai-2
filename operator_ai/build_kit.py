@@ -268,8 +268,11 @@ def docx_bytes(blocks, title):
 
 def pdf_bytes(blocks, title):
     from . import pdfout
-    sub = next((t for k, t in blocks if k == "p"), "")[:110]
-    d = pdfout.Doc(next((t for k, t in blocks if k == "h1"), title)[:80], sub, _brand_label())
+    # addendum-1 item 7: the first paragraph is the header line only when it is short; a long intro is a normal wrapped paragraph
+    # (it used to be cut at 110 characters and still ran past the right margin)
+    sub = next((t for k, t in blocks if k == "p"), "")
+    if len(sub) > 110 or pdfout._w(sub, 10.5) > 2 * (pdfout.W - 2 * pdfout.M): sub = ""
+    d = pdfout.Doc(next((t for k, t in blocks if k == "h1"), title)[:160], sub, _brand_label())
     lis = []
     def flush():
         if lis: d.bullets(list(lis)); lis.clear()

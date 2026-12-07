@@ -421,8 +421,24 @@ def chat(X):
         if wait: return f"No: '{s['title']}' is a private draft. Publishing is waiting for the workspace owner's tap on its approval card, so nobody outside the workspace can open it yet"
         return f"No: '{s['title']}' is a private draft that only your workspace can open. Say 'publish it' and I'll put it on an approval card"
 
+    def _open_card_site(user, tid):
+        """addendum-1 item 10: the page named on the publish card that is still waiting in THIS chat, else None. A typed 'publish it'
+        answers that card's page; it never picks a different page while that card is open."""
+        if not tid: return None
+        try:
+            from .. import db as _db
+            for r in _db.q("SELECT id FROM ex_actions WHERE thread_id=? AND status='awaiting' AND op='publish' AND area IN ('hosted_site','publish_site') "
+                           "ORDER BY created DESC LIMIT 3", (tid,)) or []:
+                a = hub.public(r["id"])
+                if not a or a["status"] != "awaiting": continue
+                slug = (a.get("payload") or {}).get("slug")
+                hit = next((x for x in sites.mine(user) if x["slug"] == slug), None)
+                if hit: return hit
+        except Exception: _sw.note("areas.publish_site._open_card_site")
+        return None
+
     def t_pub(turn, sid, c, user):
-        s = _pick(user, turn.user_text, turn.tid)
+        s = _open_card_site(user, turn.tid) or _pick(user, turn.user_text, turn.tid)
         if not s: return _none(turn, "netlify_publish")
         ut = turn.user_text or ""
         if sites.is_question(ut) or not (sites.asked_to_publish(ut) or R_PUB.search(ut) or R_PUB_IT.search(ut)):

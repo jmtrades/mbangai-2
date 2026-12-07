@@ -232,6 +232,12 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
             from .. import member_method as MM
             if ns and MM.copied(md, ns): return None   # ideas yes, wording no (licence)
         except Exception: pass
+    try:   # addendum 1 (t985u) item 1: the same backstop as the copywriter: no invented history, no other industry, no internal words
+        from .. import gen_guard
+        kn = gen_guard.known_text(request, {k: v for k, v in f.items() if not str(k).startswith("_")}, mem, data_md,
+                                  profile(f["_username"]) if f.get("_username") else {})
+        md = gen_guard.clean(md, kn, campaign=bool(data_md)) or md
+    except Exception: pass
     return md.strip()
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):

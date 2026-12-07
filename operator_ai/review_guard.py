@@ -210,6 +210,25 @@ def clean_rewrite(text, asset, profile=None):
     except Exception:
         pass
     t = deslot(drop_invented(t, known_text(asset, profile)))   # retest 29b01706 #4: no invented client life, no visible slot
+    try:   # addendum 1 (t985u) item 3: no invented peers ("guys in your exact spot")
+        from . import gen_guard
+        t = gen_guard.drop_invented_peers(t, known_text(asset, profile))
+    except Exception:
+        pass
+    return re.sub(r"[ \t]{2,}", " ", t).strip()
+
+
+def clean_copy(text, asset, profile=None):
+    """Addendum 1 (t985u) item 3: replacement copy (a rewrite, an 'after' line) goes through clean_rewrite AND may not carry a number
+    the member's draft or profile never had. Live: an email review rewrite said "the same 5-10 new members trickle in every month";
+    the email had no such figure. The sentence with the new figure is removed."""
+    t = clean_rewrite(text, asset, profile)
+    if not t or not isinstance(t, str): return t
+    try:
+        from . import gen_guard
+        t = gen_guard.drop_new_numbers(t, (asset or "") + " " + _flat(profile or {}))
+    except Exception:
+        pass
     return re.sub(r"[ \t]{2,}", " ", t).strip()
 
 
@@ -249,18 +268,18 @@ def clean_review(out, asset, profile=None):
     out["summary"] = _finding(out.get("summary"), asset, profile)
     out["top_fixes"] = [x for x in (clean_rewrite(drop_invented_quotes(clean_finding(str(f), asset), asset) if not re.search(r"\b(?:replace|change|swap|instead|rewrite|try|say)\b", str(f), re.I) else clean_finding(str(f), asset), asset, profile)
                                     for f in out.get("top_fixes") or []) if x]
-    if out.get("rewrite"): out["rewrite"] = clean_rewrite(out["rewrite"], asset, profile)
+    if out.get("rewrite"): out["rewrite"] = clean_copy(out["rewrite"], asset, profile)
     d = out.get("deep")
     if isinstance(d, dict):
         if d.get("verdict"): d["verdict"] = _finding(str(d["verdict"]), asset, profile)
-        if d.get("rewrite"): d["rewrite"] = clean_rewrite(str(d["rewrite"]), asset, profile)
+        if d.get("rewrite"): d["rewrite"] = clean_copy(str(d["rewrite"]), asset, profile)
         fx = []
         for f in d.get("fixes") or []:
             if not isinstance(f, dict): continue
             if f.get("before") and not quote_present(f["before"], asset): continue   # a fix for a line that isn't in the draft
             if f.get("why"): f["why"] = _finding(str(f["why"]), asset, profile)
             if f.get("title") and absent_tactics(str(f["title"]), asset): continue
-            if f.get("after"): f["after"] = clean_rewrite(str(f["after"]), asset, profile)
+            if f.get("after"): f["after"] = clean_copy(str(f["after"]), asset, profile)
             if "after" in f and not str(f.get("after") or "").strip(): continue   # nothing true left to suggest
             fx.append(f)
         if "fixes" in d: d["fixes"] = fx

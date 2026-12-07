@@ -111,14 +111,31 @@ def collect_objections(user, extra=None, limit=6):
                 add(words or row.get("objection"), "objection tracker: " + (f"'{_s(row.get('objection'), 40)}'" if row.get("objection") and words else "row"))
     except Exception: pass
     try:
-        if db.q("SELECT name FROM sqlite_master WHERE name='drills'"):
-            for r in db.q("SELECT objection, COUNT(*) n FROM drills GROUP BY objection ORDER BY n DESC LIMIT 5"):
+        # addendum-1 item 8: only objections from THIS member's own real call reviews. The old query read every drill in the
+        # database (practice calls, other people's reviews), so test objections turned up in a member's calendar.
+        if db.q("SELECT name FROM sqlite_master WHERE name='drills'") and db.q("SELECT name FROM sqlite_master WHERE name='calls'"):
+            who = _owner(user); staff = isinstance(user, dict) and user.get("role") in ("owner", "coach")
+            sql = ("SELECT d.objection objection, COUNT(DISTINCT d.call_id) n FROM drills d JOIN calls c ON c.id=d.call_id WHERE "
+                   + ("1=1" if db.is_demo_db() else "COALESCE(c.demo,1)=0") + ("" if staff else " AND (c.reviewed_by=? OR c.rep=?)")
+                   + " GROUP BY d.objection ORDER BY n DESC LIMIT 5")
+            for r in db.q(sql, () if staff else (who, who)):
                 add({"think": "I need to think about it", "price": "It's too expensive right now", "partner": "I need to ask my partner", "time": "I don't have the time",
                      "trust": "How do I know this works?"}.get(r["objection"], r["objection"]), f"call reviews: {r['n']} call(s)")
     except Exception: pass
     return out[:limit]
 
 # ------------------------------------------------------------------ pillars tied to objections, assets and voice
+def objection_why(source):
+    """The member-facing reason for an objection pillar (addendum-1 item 8: the calendar showed the raw record label,
+    'recorded objection (call reviews: 3 call(s))'). `source` stays on the objection as the internal record of where it came from."""
+    src = str(source or "")
+    m = re.match(r"call reviews: (\d+)", src)
+    if m:
+        n = int(m.group(1))
+        return "a buyer raised this on one of your sales calls" if n == 1 else f"buyers raised this on {n} of your sales calls"
+    if src.startswith("objection tracker"): return "it is logged in your objection tracker"
+    return "you told me your buyers say this"
+
 def voice_of(prof):
     tone = _s((prof or {}).get("tone") or (prof or {}).get("voice"), 80)
     return tone or "plain, direct, first person"
@@ -129,7 +146,7 @@ def pillars_for(prof, objections, assets, limit=6):
     prof = prof or {}; offer = _s(prof.get("offer"), 90) or "the offer"; who = _s(prof.get("avatar"), 70) or "the people you help"
     out = []
     for o in objections or []:
-        out.append({"key": "objection", "label": f"Answer: \"{o['text']}\"", "why": f"recorded objection ({o['source']})", "objection": o["text"], "asset": None})
+        out.append({"key": "objection", "label": f"Answer: \"{o['text']}\"", "why": objection_why(o.get("source")), "objection": o["text"], "asset": None})
     media = [a for a in assets or [] if a.get("kind") in ("video", "audio")]
     for a in media[:2]:
         out.append({"key": "repurpose", "label": f"Clips from: {a['title']}", "why": "your own long-form recording", "asset": a["id"]})

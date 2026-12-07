@@ -96,6 +96,12 @@ A_SPINE = ("Return JSON: {\"title\": short package title, \"offer\": one line, \
            "\"core_idea\": the belief or pain it hits, \"why\": one line, \"format\": \"static|video|carousel\"}]}")
 PLACEMENTS = "Facebook/Instagram Feed (1:1 or 4:5), Instagram Stories/Reels (9:16), Facebook right column/desktop (1.91:1 headline-led)"
 
+# Addendum 1 (t985u) item 5. Live: the image ad copy said "built these from the package spine angles" and "that's where I put the bulk of
+# the spend". The plan the parts share was handed to the writer under our own working name, and nothing told it no campaign exists yet.
+PLAN_LABEL = "AGREED PLAN (working notes for you only: never mention them, the plan, or how these ads were put together)"
+NO_CAMPAIGN = ("\nNothing has been launched and no money has been spent: never write as if a campaign is running, as if you chose where the "
+               "budget went, or as if there are results. Talk only about the ads and what the member does next.")
+
 def _a_spine(request, ctx_line, ev):
     sys = tools.persona("copy") + "\n\n" + RULES + "\nTASK: pick 3 distinct ad angles to test for this offer (angles, not wording tweaks). " + A_SPINE
     return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.5)
@@ -109,7 +115,7 @@ def _a_angle(i, angle, spine, request, ctx_line, ev):
            "style, lighting, composition, on-image headline text in quotes; no people's faces, no logos, no real people}. Then ONE short video ad "
            "script for this angle: 20-40 seconds, a shot list with timings (shot, on-screen text, voiceover line) and a caption. "
            "Return JSON {\"ads\": [..3..], \"video\": {\"title\": .., \"length_s\": n, \"shots\": [{\"t\": \"0-3s\", \"shot\": .., \"on_screen\": .., \"vo\": ..}], \"caption\": ..}}")
-    user = (f"PACKAGE SPINE: {json.dumps(spine)[:1200]}\nTHIS ANGLE ({i}): {json.dumps(angle)[:500]}\nREQUEST: {request}\n"
+    user = (f"{PLAN_LABEL}: {json.dumps(spine)[:1200]}\nTHIS ANGLE ({i}): {json.dumps(angle)[:500]}\nREQUEST: {request}\n"
             f"THEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
     return _call(sys, user, 3400, 0.6)
 
@@ -117,7 +123,11 @@ def _angle_problems(o, spine):
     from . import copy_gate
     ads = [x for x in ((o or {}).get("ads") or []) if isinstance(x, dict)]
     if not ads: return ["No ads came back"]
-    return [f"{x.get('name') or 'Ad ' + str(n)}: {p}" for n, x in enumerate(ads, 1) for p in copy_gate.ad_problems(x, spine.get("offer") or "", spine.get("audience") or "")]
+    from . import gen_guard   # addendum 1 item 5: the whole ad is read, not only its hook and headline
+    v = (o or {}).get("video") if isinstance((o or {}).get("video"), dict) else {}
+    vid = [f"Video script: {p}" for s in [{"caption": v.get("caption")}] + [x for x in (v.get("shots") or []) if isinstance(x, dict)] for p in gen_guard.ad_text_problems(s)]
+    return [f"{x.get('name') or 'Ad ' + str(n)}: {p}" for n, x in enumerate(ads, 1)
+            for p in copy_gate.ad_problems(x, spine.get("offer") or "", spine.get("audience") or "") + gen_guard.ad_text_problems(x)] + vid
 
 def _a_angle_checked(i, angle, spine, request, ctx_line, ev):
     """F-155: every angle's ads pass the copy gate before anything is shown. A failing set is written once more with the problems
@@ -125,8 +135,8 @@ def _a_angle_checked(i, angle, spine, request, ctx_line, ev):
     o = _a_angle(i, angle, spine, request, ctx_line, ev)
     bad = _angle_problems(o, spine)
     if bad:
-        fix = ("\nFIX THESE IN THE FIRST DRAFT (every hook must be a complete sentence, name the audience or the offer's result in the "
-               "brief's own words, and use no AI-sounding words): " + "; ".join(bad)[:900])
+        fix = ("\nFIX THESE IN THE FIRST DRAFT (every line must be a complete sentence with no word missing, name the audience or the offer's "
+               "result in the brief's own words, use no AI-sounding words, and never mention how the ads were made or any ad spend): " + "; ".join(bad)[:900])
         try:
             o2 = _a_angle(i, angle, spine, request + fix, ctx_line, ev); bad2 = _angle_problems(o2, spine)
             if len(bad2) < len(bad): o, bad = o2, bad2
@@ -141,7 +151,7 @@ def _a_extras(spine, request, ctx_line, ev):
            "rules, no invented benchmarks - use [your target CPL] placeholders unless the SOURCES give a figure, labelled as the speaker's). "
            "Also a summary (2-3 sentences, coaching voice), best_practice (markdown bullets, no [S#]) and next_steps (3 imperative steps; never invent a daily budget, spend or ad account detail the member didn't give, write [daily budget] instead). "
            "Return JSON {\"summary\": .., \"sections\": [{\"heading\": .., \"body\": markdown}], \"best_practice\": .., \"next_steps\": [..]}")
-    return _call(sys, f"PACKAGE SPINE: {json.dumps(spine)[:1200]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}", 2400)
+    return _call(sys + NO_CAMPAIGN, f"{PLAN_LABEL}: {json.dumps(spine)[:1200]}\nREQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 500)}", 2400)
 
 def _ad_md(a):
     cb = a.get("creative_brief") if isinstance(a.get("creative_brief"), dict) else {}
@@ -291,12 +301,16 @@ def _w_assemble(spine, res, skill, meta):
             "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
 
 def _a_assemble(spine, res, meta):
-    angles = [a for a in (spine.get("angles") or []) if isinstance(a, dict)][:3]
+    from . import gen_guard as _gg   # addendum 1 item 5: nothing internal, garbled or about spend that never happened reaches the member
+    angles = [_gg.clean_notes(a) for a in (spine.get("angles") or []) if isinstance(a, dict)][:3]
     secs = [{"heading": "Angles to test", "body": "\n".join(f"{i}. **{a.get('name')}** ({a.get('format') or 'static'}): {a.get('core_idea') or ''} _{a.get('why') or ''}_" for i, a in enumerate(angles, 1))}]
     pkg = []
     for i, a in enumerate(angles):
         o = res.get(f"angle{i}") or {}
-        ads = [x for x in (o.get("ads") or []) if isinstance(x, dict)][:4]
+        ads = [_gg.clean_ad(x) for x in (o.get("ads") or []) if isinstance(x, dict)][:4]
+        if isinstance(o.get("video"), dict):
+            o = {**o, "video": {**o["video"], "caption": _gg.clean_notes(o["video"].get("caption")),
+                                "shots": [_gg.clean_ad(s) if isinstance(s, dict) else s for s in (o["video"].get("shots") or [])]}}
         if not ads and not o.get("video"): continue
         body = "\n".join(_ad_md(x) for x in ads) + "\n" + _video_md(o.get("video"))
         secs.append({"heading": f"Angle {i + 1}: {a.get('name')} · {len(ads)} ads + video script", "body": body})
@@ -310,7 +324,8 @@ def _a_assemble(spine, res, meta):
             pkg.append({"angle": str(a.get("name") or ""), "name": str(v.get("title") or "Video ad"), "placement": "Reels/Stories", "aspect": "9:16", "kind": "video",
                         "hook": scrub(str(((v.get("shots") or [{}])[0] or {}).get("on_screen") or "")), "image_prompt": scrub("; ".join(str(s.get("shot")) for s in (v.get("shots") or [])[:3] if isinstance(s, dict)))[:900]})
     ex = res.get("extras") or {}
-    secs += [{"heading": str(s.get("heading")), "body": s["body"]} for s in _secs(ex)]
+    ex = {**ex, **{k: _gg.clean_notes(ex[k]) for k in ("summary", "best_practice", "next_steps") if ex.get(k)}} if isinstance(ex, dict) else {}
+    secs += [{"heading": str(s.get("heading")), "body": _gg.clean_notes(s["body"])} for s in _secs(ex)]
     if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Make ads again to fill this part." for x in meta["failed_parts"])})
     try:
         d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", meta["key"]); d.mkdir(parents=True, exist_ok=True)
