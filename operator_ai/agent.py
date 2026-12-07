@@ -48,6 +48,8 @@ def disclosure():
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 # addendum s.1: the product name "MBang AI" is platform branding and passes the buyer nets; the person ("MBang", "MBang's") is still removed
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
+# t980u live: "how many dms do i need to send a day to get 40 members a month" got "Nothing was sent. I can't send or post from a chat message"
+_HOWMANY_Q = re.compile(r"^\s*(?:(?:ok(?:ay)?|so|and|hey)\W+)*(?:how (?:many|much|often|long|do i|should i|can i|would i)|what(?:'s| is| are) the (?:best|right)|should i|do i need|how come)\b", re.I)
 SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+)?(?:send|email|dm|message|text|post|publish|launch|go live|push (?:it )?live|blast)\b", re.I)
 WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
 # fix5o: a 'testimonial-style' concept the member films about their own offer is invented proof; a payback-time line is an unbacked result claim
@@ -1189,6 +1191,8 @@ def plan(text, tid, user):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
             names = " and ".join(_say_name(mbang.BY[k]["title"]) for k in ks[:2])
+            _asked = _asked_name(text)
+            if _asked: names = _asked   # t980u: "3 DM openers" is announced as DM openers, not as "client acquisition and outreach plan"
             if re.search(r"\bobjections?\b", text or "", re.I) and re.search(r"\b(?:sheet|handling|handle|responses?|answers?|cheat)\b", text or "", re.I): names = "objection handling sheet"   # t980u: the opener names what was asked for
             return {"action": "tools", "say": f"On it. I'm writing your {names} now, using what I know about your business. It appears below when it's ready.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
     if not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(text or "")) and not (owner and LEADS_INTENT.search(text or "")):
@@ -2025,8 +2029,22 @@ def t_coach(turn, sid, c, user):
     if _mem: hist = [{"role": "student", "text": _mem}] + hist
     from . import tenancy as _tn
     _cl = _tn.is_client()
-    out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q, hist, user["username"], no_budget=llm.budget_zero())
+    q_ask = q
+    try:   # t980u: "which one should I do first?" is answered from the comparison just made; "help me get clients" gets a three-channel plan fitted to the profile
+        from . import coach_followup as _cfu
+        _prev = [h["text"] for h in _hist(turn.tid, 6)[:-1] if h["role"] != "user" and h["text"]]
+        q_ask = _cfu.resolve(q_ask, _prev[-1] if _prev else "")
+        if _cl: q_ask = _cfu.balanced(q_ask, member_context.profile(user))
+    except Exception: traceback.print_exc()
+    out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
+    try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
+        from . import coach_followup as _cfu2
+        _own = q + " " + " ".join(h["text"] for h in hist if h["role"] == "student")
+        try: _own += " " + " ".join(str(v) for v in (member_context.profile(user) or {}).values() if isinstance(v, (str, int, float)))
+        except Exception: pass
+        ans = _cfu2.label_assumptions(ans, _own)
+    except Exception: traceback.print_exc()
     if _cl:   # B2: no proof on file + "write me a success story" -> the marked slot, never an invented or borrowed story
         try:
             from . import story_guard as _sgb
@@ -2166,6 +2184,19 @@ _SAY = {"niche & ideal client": "niche and ideal client profile", "client acquis
         "offer & unique mechanism": "offer and unique mechanism", "ads & creative": "ads and creative", "funnel map": "funnel map",
         "kpi dashboard & tracking": "KPI dashboard", "hiring & team plan": "hiring and team plan", "retention & upsell plan": "retention and upsell plan",
         "bottleneck & optimisation plan": "bottleneck and optimisation plan", "webinar plan & script": "webinar plan and script"}
+_ASKED_NAMES = ((r"\bdm\s+(?:opener|openers|opening lines?)\b|\b(?:opener|openers)\b[^.?!\n]{0,25}\b(?:dms?|direct messages?)\b|\bdms?\s+openers?\b", "DM openers"),
+                (r"\bdm\s+(?:scripts?|sequences?|templates?|messages?)\b", "DM script"),
+                (r"\bcold\s+(?:emails?|e-mails?)\b", "cold email"),
+                (r"\bfollow[- ]?up\s+(?:emails?|sequences?|messages?|texts?)\b", "follow-up sequence"))
+
+
+def _asked_name(text):
+    """The thing the member named, in their words, for the chat opener; '' when it isn't one of the few that the skill title gets wrong."""
+    for rx, name in _ASKED_NAMES:
+        if re.search(rx, text or "", re.I): return name
+    return ""
+
+
 def _say_name(title):
     """Plain-English name for a skill in the chat opener ('client acquisition and outreach plan', never '... & outreach from your profile')."""
     t = (title or "").strip().lower(); t = _SAY.get(t, t.replace(" & ", " and "))
@@ -3234,7 +3265,7 @@ def run_turn(tid, mid, user, text):
         if not do_here and DRAFT_FOLLOWUP.search(text):   # G19 / retest 29b01706 #7: "Draft a follow-up for <deal or lead>" -> one queued draft
             from . import api_member_areas as _ama
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
-        if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not _HOWMANY_Q.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say(send_from_chat_line()); return turn.finish()
         if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:

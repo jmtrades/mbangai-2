@@ -440,7 +440,7 @@ def numbers_block(user):
         L.append(f"Goal: {int(f['units'])} {f.get('unit') or 'new clients'} in {f['horizon']} days" + ("" if stated else " (no deadline given: assume 90 days and say it's an assumption)")
                  + f", about {math.ceil(f['units'] / (max(7, f['horizon']) / 7))} a week. Never restate the goal over a different timeframe.")
     known = [f"{k} {int(f[k] * 100)}%" for k in ("close", "show", "margin") if f.get(k)] + ([f"ad budget {_gbp(f['budget_month'], f.get('currency'))}/month"] if f.get("budget_month") else [])
-    L.append("Known rates: " + (", ".join(known) if known else "none given") + ". Don't invent show, close or conversion rates; if you need one, say 'assuming ...'.")
+    L.append("Known rates: " + (", ".join(known) if known else "none given") + ". Don't invent show, close or conversion rates. If you need one you don't have, ask for it in one short question, or write 'for example, if your close rate were 25% (replace it with your real one)'. Never state a rate as theirs.")
     try:
         from . import member_memory as MM
         recs = [r["text"] for r in MM.list_(user, ["recommendation"], 5)]

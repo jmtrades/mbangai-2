@@ -1124,6 +1124,9 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         from . import stat_guard as _sg5; md = _sg5.limit_slots(md, 2)
     if skill in ("sales_call", "growth_setter"):   # t980u: no two near-identical discovery questions (after the slot pass, so the numbering is whole)
         from . import stat_guard as _sg6; md = _sg6.dedupe_questions(md)
+    try:   # t980u: "Here are 8 ... openers" above a list of 3 says 3
+        from . import count_fix as _cf; md = _cf.fix(md)
+    except Exception: pass
     if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence
         from . import stat_guard as _sg2; md = _sg2.slot_spacing(md)
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
