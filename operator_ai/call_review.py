@@ -245,6 +245,8 @@ def needs_labels(transcript):
     """True when the text has enough words to be a call but fewer than two real speaker labels."""
     t = str(transcript or "").strip()
     if len(t.split()) < 80: return False
+    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))   # merge t985u: corrupt text is refused as corrupt, not sent to labelling
+    if printable < 0.95 or sum(1 for ch in t if ch.isalpha()) / max(1, len(t)) < 0.4 or "\x00" in t: return False
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]
     names = {x["who"] for x in turns if not _GENERIC.match(x["who"])}
