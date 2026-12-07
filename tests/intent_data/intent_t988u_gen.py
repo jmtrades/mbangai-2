@@ -124,6 +124,8 @@ for q in ["how did m sales call go", "y sales call, how did it go"]: add("live_i
 for q in ["need help: is my landing page copy any good today", "ok is my ad copy an good mate", "is my landing page any good?"]: add("live_items", q, "review_work")
 _AD = "Attention med spa owners: still relying on referrals? Our system books 15+ appointments a month on autopilot. Tap Learn More to see how it works."
 for q in ["give me feedback on tis ad copy cheers\n" + _AD, "thoughts?\n\n" + _AD, "need help: what's wrong with y ad\n\n" + _AD]: add("live_items", q, "review_work")
+_VSL = "In this video I'm going to show you the three mistakes keeping your chiropractic clinic stuck at the same revenue, and the simple system that fixes all three. Stick around to the end because I'll show you how to get it set up for your clinic in 30 days."
+for q in ["so can you review my vsl script\n" + _VSL, "hiya give me eedback on this vsl\n" + _VSL, "urgent: critique this video script\n\n" + _VSL]: add("live_items", q, "review_work")   # live 300 #286/#290/#291
 R.shuffle(cases)
 for i, c in enumerate(cases): c["id"] = i
 json.dump(cases, open("/workspace/review/intent-t985u/suite2000.json", "w"), indent=0)

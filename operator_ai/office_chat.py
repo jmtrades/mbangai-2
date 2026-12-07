@@ -45,6 +45,10 @@ def _bigger_ask(t):
 def route(turn, text, user, tid=None):
     t = (text or "").strip()
     if not t or len(t) > 900 or "[Attached " in t: return None
+    try:   # t988u live 300: a pasted VSL saying "stuck at the same revenue" is a review, never the pipeline / revenue readout
+        from . import agent as _ag
+        if _ag.call_route(t) or _ag.work_route(t): return None
+    except Exception: pass
     try:   # capmap-v1: a request that clearly names a course capability is a build, not a dashboard readout
         from . import capmap
         if capmap.route(t, None): return None

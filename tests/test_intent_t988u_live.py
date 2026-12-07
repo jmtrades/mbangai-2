@@ -132,3 +132,16 @@ def test_pasted_ad_mentioning_autopilot_is_reviewed_not_a_goal():
     assert p["calls"][0]["tool"] == "goal_start", (p, how)   # the member's own autopilot ask still starts a goal
     p, how = A.plan("need help: what's wrong with y ad\n\n" + q.split("\n\n", 1)[1], None, {"username": "t988u", "role": "owner"})
     assert p["calls"][0]["tool"] == "review_work", (p, how)
+
+
+VSL = ("In this video I'm going to show you the three mistakes keeping your chiropractic clinic stuck at the same revenue, and the simple "
+       "system that fixes all three. Stick around to the end because I'll show you how to get it set up for your clinic in 30 days.")
+
+
+@pytest.mark.parametrize("q", ["so can you review my vsl script\n" + VSL, "hiya give me eedback on this vsl\n" + VSL, "urgent: critique this video script\n\n" + VSL])
+def test_pasted_vsl_is_reviewed_not_a_pipeline_readout_or_funnel_quote(q, monkeypatch):
+    K.model_off(monkeypatch)
+    c = K.client("owner")
+    tid, m = K.turn(c, q)
+    assert "review_work" in _tools(m), (_tools(m), m.get("text"))
+    assert "pipeline" not in _tools(m) and "1,100" not in (m.get("text") or ""), (_tools(m), m.get("text"))
