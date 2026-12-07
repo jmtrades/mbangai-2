@@ -770,6 +770,9 @@ BUILD_IMP = re.compile(r"^\W*(?:(?:can|could|would)\s+you\s+)?(?:write|draft|mak
 VAGUE_FIRST = re.compile(r"^\W*(?:i'?m\s+stuck|i\s+am\s+stuck|stuck|help(?:\s+me)?|idk(?:\s+what\s+to\s+do)?|i\s+don'?t\s+know\s+what\s+to\s+do|nothing'?s?\s+(?:is\s+)?working|"
                          r"my\s+business\s+is\s+(?:struggling|dying|stuck|failing)|where\s+do\s+i\s+(?:start|begin)|help\s+me\s+grow|get\s+me\s+(?:more\s+)?(?:clients|leads|sales|customers)|what\s+now)"
                          r"(?:\s+(?:mate|bro|pls|please|today|asap|thanks|cheers|for\s+me))*\W*$", re.I)
+VAGUE_REPLY = ("Let's find what's actually stuck. Which one is it right now: not enough leads, leads not booking calls, people not showing up, "
+               "calls not closing, or clients not getting results? Give me rough numbers if you have them (leads a week, calls booked, shows, closes) "
+               "and I'll pinpoint the bottleneck and build the fix.")
 BIZ_HOWTO = re.compile(r"^\W*(?:how\s+(?:do|should|can|would|could)\s+(?:i|we)\b|how\s+to\b|why\s+(?:do|does|are|is|am|isn'?t|aren'?t|won'?t|don'?t)\s+(?:my|i|we|people|leads|prospects|clients)\b|"
                        r"explain\b|tell\s+me\s+how\b|what'?s\s+the\s+best\s+way\b|is\s+it\s+worth\b|should\s+i\s+(?:run|do|hire|charge|use|post|start|go|focus|raise|lower|offer)\b)", re.I)
 APP_HELP = re.compile(r"\b(?:connect|connector|cancel|subscription|credits?|password|log\s*in|sign\s*in|account|refund|turn\s+(?:on|off)|autopilot|upload|export|delete|settings|billing|"
@@ -1072,6 +1075,7 @@ CALL_REVIEW_ASK = re.compile(
     r"\b(?:review|critique|score|rate|grade|audit|analy[sz]e|feedback\s+on|check|look\s+(?:at|over|through)|go\s+(?:thr?u|through|over)|break\s*down|"
     r"listen\s+to|assess|evaluate|judge|mark|roast|tear\s+down)\b[^.?!\n]{0,40}?\b(?:my|this|the|that|a|last|today'?s|our|his|her|their)\b[^.?!\n]{0,25}?\b" + CALL_NOUN + r"\b"
     r"|\b(?:what\s+(?:did\s+i\s+do|i\s+did)\s+wrong\b[^.?!\n]{0,30}\b" + CALL_NOUN + r"|where\s+did\s+i\s+lose|how\s+did\s+(?:my|the|that)\b[^.?!\n]{0,25}\b" + CALL_NOUN + r"\s+go)\b"
+    r"|^\W*(?:my|the|that|today'?s|last)\s+(?:[\w'-]+\s+){0,2}?" + CALL_NOUN + r"\s*[,:-]?\s*(?:how\s+did\s+(?:it|that|i)\s+(?:go|do)|was\s+it\s+(?:good|any\s+good|ok(?:ay)?)|what\s+did\s+i\s+do\s+wrong|thoughts)\b"   # t988u: "my sales call, how did it go"
     r"|\b(?:sales|discovery|closing|setter|strategy)?\s*call\s+(?:review|feedback|score|audit|breakdown|critique)\b", re.I)
 CALL_NOT = re.compile(r"\b(?:script|scripts|template|book(?:ing)?\s+(?:a|more|calls)|schedule|set\s+up\s+a\s+call|how\s+(?:do|should|can)\s+i\s+(?:structure|run|do|start|open|close))\b", re.I)
 
@@ -1080,7 +1084,8 @@ _LEAD_FILLER = re.compile(r"^\W*(?:(?:no+|nah|nope|not\s+that|wrong(?:\s+one)?|s
 _TYPOS = [(r"\b(?:reveiw|reviw|revew|reivew|reveiew|rview|revie)\b", "review"), (r"\b(?:scoe|scor|socre)\b", "score"), (r"\b(?:roat|rost)\b", "roast"),
           (r"\bcritque\b", "critique"), (r"\b(?:hw|hwo)\b", "how"), (r"\b(?:wat|wut|wht)\b", "what"), (r"\bwats\b", "whats"), (r"\bu\b", "you"), (r"\bur\b", "your"),
           (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because"),
-          (r"\b(?:wnt|wan|wnat)\b", "want"), (r"\b(?:buid|biuld|bulid)\b", "build"), (r"\b(?:chalenge|challnge|challange)\b", "challenge")]
+          (r"\b(?:wnt|wan|wnat)\b", "want"), (r"\b(?:buid|biuld|bulid)\b", "build"), (r"\b(?:chalenge|challnge|challange)\b", "challenge"),
+          (r"\b(?:m|y|mi|mt)\s+(?=(?:sales|last|discovery|closing|close|ad|ads|email|emails|landing|vsl|call|calls|page|funnel|dm|dms|script|copy|offer)\b)", "my "), (r"\b(?:an|ani|amy) good\b", "any good"), (r"\b(?:tis|thsi|ths|htis)\b", "this")]
 
 
 _ROUTE_VOCAB = ("review critique score roast feedback wrong with this good any call calls sales discovery closing strategy transcript landing page script email video "
@@ -1172,7 +1177,12 @@ def work_route(text):
     if not t or URL.search(t) or "[Attached " in t: return None
     first = t.split("\n", 1)[0][:200]
     if looks_like_transcript(t) and re.search(r"\bcalls?\b|\btranscript\b", first, re.I): return None
-    if not WORK_REVIEW_ASK.search(first): return None
+    if not WORK_REVIEW_ASK.search(first):
+        body = t.split("\n", 1)[1].strip() if "\n" in t else ""
+        if body and len(body.split()) >= 15 and not looks_like_transcript(t) and \
+                re.match(r"^\W*(?:(?:any\s+)?thoughts|what\s+do\s+(?:you|u)\s+think|(?:is\s+(?:this|it)\s+)?any\s+good|feedback|(?:is\s+(?:this|it)\s+)?(?:good|ok(?:ay)?)\s+enough|would\s+this\s+work|rate\s+(?:this|it))(?:\s+(?:on|about)\s+(?:this|it))?\W*$", first, re.I):
+            return {"action": "tools", "calls": [{"tool": "review_work", "kind": "auto"}]}   # t988u live 300: "thoughts?" + a pasted ad is a review of that ad
+        return None
     if re.search(r"\bmy\s+(?:emails?|inbox|messages|dms)\b", first, re.I) and re.search(r"^\W*check\b", first, re.I): return None   # "check my emails" is the inbox
     kind = next((k for rx, k in _WORK_KIND if re.search(rx, first, re.I)), "auto")
     own = kind == "landing" and len(t.split()) < 25 and re.search(r"\bmy\b", first, re.I)
@@ -1353,7 +1363,8 @@ def plan(text, tid, user):
             TOOLS.update(_ge.TOOLS_CHAT); LABELS.update(_ge.LABELS_CHAT)
             return er
     except ImportError: pass
-    gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
+    _gh, _, _grest = (text or "").partition("\n"); _gtext = _gh if len(_grest.split()) >= 15 else text   # t988u live 300: an ad pasted under the ask ("…books 15+ a month on autopilot") never starts a team goal
+    gr = _goals.route_chat(_gtext, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
     try:   # api_ops wiring: explicit asks for the ops views/drafts ("show my practice plan", "thinking time questions", ...)
         from . import chat_ops_tools as _cot
@@ -1402,6 +1413,9 @@ def plan(text, tid, user):
     if HOW_TO_Q.match(t0) and SETUP_Q.search(t0) and not BUILD_CUE.search(t0) and len(t0.split()) <= 40 and not URL.search(t0) and "[Attached " not in t0 \
             and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):   # capmap: "how do I set up X?" is coached (the answer offers to build it); "yes" builds
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if agent_plus.quick_question(t0, tid) else {"tool": "coach", "question": t0}]}, "coach"
+    if VAGUE_FIRST.search(route_norm(t0)) and "[Attached " not in t0 and not URL.search(t0) \
+            and not (tid and re.search(r"\bwhat\s+now\b", route_norm(t0), re.I) and _latest_deliverable(tid)):   # 'what now' after a build is answered from that build   # t988u live 300: "nothing is working" rebuilt the same bottleneck plan (credits) or said "the programme doesn't cover this"
+        return {"action": "reply", "reply": VAGUE_REPLY}, "fast"
     _tw = route_norm(t0)   # t988u live: "write a follow up text for no shows" got a one-line model reply; a clear write ask is built, first time
     if WRITE_DO.search(_tw) and len(t0) < 600 and not URL.search(t0) and "[Attached " not in t0 and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
         _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:1] or ["copy"]
@@ -3462,7 +3476,9 @@ def run_turn(tid, mid, user, text):
         from . import agent_lead, vslfunnel, webinarrun
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
         _pe_ask = _page_edit_ask(text, user)   # t988u live: an edit to a built page skips every new-build intake below (site, VSL funnel, webinar)
-        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask else _sa.kind(text)   # t988u: an edit to a built page is never a new build
+        try: _rv_ask = bool(call_route(route_norm(text)) or work_route(route_norm(text)))   # t988u live 300: "is my landing page copy any good" is a review, never a new build
+        except Exception: _rv_ask = False
+        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask or _rv_ask else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):

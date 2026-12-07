@@ -120,6 +120,10 @@ for q in ["Can you review a sales call for me?", SARAH, "review this call\n" + S
     add("live_items", q, "review_call")   # t988u live tester items 1-3 (17:40 UK)
 for q in ["Build me a 5-day challenge", "build me a 5 day challenge funnel", "i wnt a five day challenge", "buid me a 7 day chalenge"]:
     add("live_items", q, "challenge")     # t988u live tester item 5
+for q in ["how did m sales call go", "y sales call, how did it go"]: add("live_items", q, "review_call")   # t988u live 300 sample
+for q in ["need help: is my landing page copy any good today", "ok is my ad copy an good mate", "is my landing page any good?"]: add("live_items", q, "review_work")
+_AD = "Attention med spa owners: still relying on referrals? Our system books 15+ appointments a month on autopilot. Tap Learn More to see how it works."
+for q in ["give me feedback on tis ad copy cheers\n" + _AD, "thoughts?\n\n" + _AD, "need help: what's wrong with y ad\n\n" + _AD]: add("live_items", q, "review_work")
 R.shuffle(cases)
 for i, c in enumerate(cases): c["id"] = i
 json.dump(cases, open("/workspace/review/intent-t985u/suite2000.json", "w"), indent=0)

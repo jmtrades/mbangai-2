@@ -23,7 +23,8 @@ def fast_plan(text, tid, user):
     except Exception: fm = None
     if fm: return fm
     from . import goals as _goals
-    g = _goals.route(t, tid, user)        # autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
+    _h, _, _rest = t.partition("\n")
+    g = _goals.route(_h if len(_rest.split()) >= 15 else t, tid, user)   # t988u: only the member's own ask, never a pasted ad ("…on autopilot"); autonomous goal runs / swarms: explicit asks only ("... on autopilot", "get me 10 booked calls")
     if g: return g
     from . import agent_ops, agent_meta
     from .areas import clients as _cl                     # "add client Acme", "remove client Acme": per-user client memory
