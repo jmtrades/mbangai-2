@@ -96,7 +96,7 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
             if code: auth.note_failure(ip, key, dev)
             raise HTTPException(401, mfa.WRONG_CODE if code else mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
         if not tok: auth.note_failure(ip, key, dev); raise HTTPException(401, "Wrong username or password")
-        auth.clear_failures(ip, key, dev)
+        auth.clear_failures(ip, key, dev, signin=True); auth.note_success(ip, key)
         kd = auth.remember_device(key, dev)
         if kd: resp.set_cookie(f"{auth.DEVICE_COOKIE}_{tid}", kd, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL)
         resp.set_cookie(f"opai_t_{tid}", tok, httponly=True, samesite="lax", path=f"/t/{tid}", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))

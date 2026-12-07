@@ -1135,7 +1135,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         raise HTTPException(401, mfa.WRONG_CODE if code else mfa.NEED_CODE, headers={"X-MFA-Required": "1"})   # sweep: a rejected code says so
     if not t:
         auth.note_failure(ip, username, dev); raise HTTPException(401, "Wrong username or password")
-    auth.clear_failures(ip, username, dev); _set_session_cookie(resp, t, remember)
+    auth.clear_failures(ip, username, dev, signin=True); auth.note_success(ip, username); _set_session_cookie(resp, t, remember)
     kd = auth.remember_device(username, dev)   # only after the whole sign-in (password and any code) succeeded
     if kd:   # "keep me signed in" off (a shared computer): the mark goes when the browser closes, like the session
         resp.set_cookie(auth.DEVICE_COOKIE, kd, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=auth.DEVICE_TTL if remember else None)

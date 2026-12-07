@@ -209,7 +209,7 @@ def test_room_on_one_wifi_is_not_locked_out_by_a_few_typos():
     assert auth.throttled(ip, "member99") == 0                       # nobody else in the room is blocked
     for _ in range(auth.FAIL_LIMIT): auth.note_failure("198.51.100.9", "victim")
     assert auth.throttled("198.51.100.9", "victim") > 0              # that device is locked for that name
-    assert auth.throttled("198.51.100.10", "victim") > 0             # v4 B2 (replaces F-014): 8 fails lock the username on every device
+    assert auth.throttled("198.51.100.10", "victim") == 0            # t985u (replaces v4 B2): 8 misses at one address do not refuse the member elsewhere
     assert auth.throttled("198.51.100.10", "member99") == 0          # other members on that device are not locked
 
 

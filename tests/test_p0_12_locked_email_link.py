@@ -32,9 +32,14 @@ def locked(env, monkeypatch):  # noqa: F811
     monkeypatch.delenv("OPERATOR_CLIENT_IP_HEADER", raising=False); monkeypatch.delenv("OPERATOR_TRUSTED_PROXY_HOPS", raising=False)
     monkeypatch.delenv("OPERATOR_LOGIN_FAILS_PER_USER", raising=False)
     auth._FAILS.clear(); buyer._RL.clear()
-    _guess(env, email, "203.0.113.50")
+    _guess(env, email, "203.0.113.50"); _fill_hard(email)
     yield env, email
     auth._FAILS.clear()
+
+
+def _fill_hard(email):
+    """t985u: 8 misses lock one address + account pair; the account-wide lock for new devices is the hard ceiling."""
+    for i in range(auth.FAIL_HARD_USER): auth.note_failure(f"203.0.113.{100 + i}", email)
 
 
 def _guess(env, email, ip, n=8):
@@ -76,7 +81,7 @@ def test_the_browser_that_used_the_link_is_a_known_device_afterwards(locked):
     sc = [v for k, v in ok.headers.multi_items() if k.lower() == "set-cookie" and v.startswith(auth.DEVICE_COOKIE + "=")]
     assert len(sc) == 1 and "httponly" in sc[0].lower() and "samesite=lax" in sc[0].lower(), sc
     assert x.post("/api/auth/logout").status_code == 200
-    _guess(env, email, "203.0.113.51")   # the guessing starts again and refills the lock
+    _guess(env, email, "203.0.113.51"); _fill_hard(email)   # the guessing starts again and refills the lock
     assert _login(_c(env), email, NEW_PW, "198.51.100.9").status_code == 429, "a fresh device is still locked out"
     back = _login(x, email, NEW_PW, "198.51.100.7")
     assert back.status_code == 200, back.text

@@ -57,9 +57,10 @@ def test_ninth_wrong_password_is_429_with_retry_after_and_success_clears(app, mo
     assert codes == [401] * 8
     r = c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=_render_headers())
     assert r.status_code == 429 and int(r.headers.get("retry-after", "0")) > 0
-    # v4 B2: the lock is on the username, so another visitor trying the same name is locked too; a different name is not
-    other = c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=_render_headers("192.0.2.200"))
-    assert other.status_code == 429
+    # t985u (replaces the v4 B2 account-wide lock at 8): the lock is on the address + account pair. Another visitor trying the same
+    # name is not refused outright, but gets FAIL_SOFT_PAIR tries, not 8, while the account is under pressure; a different name is untouched
+    codes = [c.post("/api/auth/login", json={"username": name, "password": "wrong-pass-1"}, headers=_render_headers("192.0.2.200")).status_code for _ in range(3)]
+    assert codes == [401] * auth.FAIL_SOFT_PAIR + [429], codes
     other = c.post("/api/auth/login", json={"username": "qa-test-sw1-other", "password": "wrong-pass-1"}, headers=_render_headers("192.0.2.200"))
     assert other.status_code == 401
     # a successful sign-in clears this visitor's count

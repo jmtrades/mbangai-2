@@ -133,6 +133,7 @@ def _fdb():
     c.execute("PRAGMA journal_mode=WAL"); c.execute("CREATE TABLE IF NOT EXISTS fails (k TEXT NOT NULL, t REAL NOT NULL)")
     c.execute("CREATE INDEX IF NOT EXISTS fails_k ON fails(k, t)")
     c.execute("CREATE TABLE IF NOT EXISTS known (u TEXT NOT NULL, h TEXT NOT NULL, t REAL NOT NULL, PRIMARY KEY (u, h))")
+    c.execute("CREATE TABLE IF NOT EXISTS seen_ok (ip TEXT NOT NULL, u TEXT NOT NULL, t REAL NOT NULL, PRIMARY KEY (ip, u))")   # t985u: completed sign-ins per address
     try: _os.chmod(str(d / "login_fails.db"), 0o600)
     except OSError: pass
     return c
@@ -140,9 +141,9 @@ def _key(k): return f"{k[0]}:{k[1]}"
 class _Fails:
     """Old in-memory dict API kept for tests (auth._FAILS.clear())."""
     def clear(self):
-        _MEM.clear()
+        _MEM.clear(); _SEEN_OK.clear()
         try:
-            c = _fdb(); c.execute("DELETE FROM fails"); c.close()
+            c = _fdb(); c.execute("DELETE FROM fails"); c.execute("DELETE FROM seen_ok"); c.close()
         except Exception: pass
 _FAILS = _Fails()
 def _counts(keys, now):
@@ -198,16 +199,55 @@ def forget_devices(username):
 def _dev_key(username, device):
     return ("dev", f"{_dh(device)}|{username.lower()}") if device_known(username, device) else None
 
+# ---- t985u: the lock is on the (address, account) PAIR first. Before this, 8 wrong passwords for one username from anywhere (a stranger,
+# a script, our own monitoring) refused the member's very first try on a new browser, and 20 misses from one shared address refused
+# everyone behind it. Now:
+# - pair: FAIL_LIMIT (8) misses for this account from this address lock that pair, as before;
+# - account under pressure (FAIL_LIMIT_USER misses from anywhere): an address gets FAIL_SOFT_PAIR tries at it, not 8, and not zero;
+# - account hard ceiling (FAIL_HARD_USER misses from anywhere): locked for every device the account has not signed in on, as before.
+#   So guessing spread over many addresses is still capped per account (40 per 15 minutes by default), and the owner is alerted;
+# - address: FAIL_LIMIT_IP misses across all accounts, plus IP_SHARED_BONUS for each DIFFERENT account that completed a sign-in from
+#   that address in the last day (an office, a workshop room), up to IP_SHARED_MAX. An address nobody has ever signed in from stays at 20.
+FAIL_SOFT_PAIR = 2
+FAIL_HARD_USER = max(FAIL_LIMIT_USER, int(_os.environ.get("OPERATOR_LOGIN_FAILS_HARD_PER_USER", "40") or 40))
+IP_SHARED_BONUS, IP_SHARED_MAX, IP_SEEN_TTL = 10, 200, 86400
+_SEEN_OK = {}   # memory fallback: ip -> {account: t}
+def note_success(ip, username):
+    """A COMPLETED sign-in from this address (called by the sign-in routes only). Feeds the shared-address allowance; never raises."""
+    u, now = username.lower(), time.time()
+    try:
+        c = _fdb()
+        try:
+            c.execute("INSERT OR REPLACE INTO seen_ok (ip, u, t) VALUES (?, ?, ?)", (ip, u, now))
+            c.execute("DELETE FROM seen_ok WHERE t < ?", (now - IP_SEEN_TTL,))
+        finally: c.close()
+    except Exception:
+        if len(_SEEN_OK) > 10000: _SEEN_OK.clear()
+        _SEEN_OK.setdefault(ip, {})[u] = now
+def ip_limit(ip):
+    """How many misses this address gets in the window before everyone unknown behind it waits."""
+    now = time.time(); n = 0
+    try:
+        c = _fdb()
+        try: n = c.execute("SELECT COUNT(*) FROM seen_ok WHERE ip=? AND t>=?", (ip, now - IP_SEEN_TTL)).fetchone()[0]
+        finally: c.close()
+    except Exception: n = 0
+    n = max(n, sum(1 for t in _SEEN_OK.get(ip, {}).values() if now - t < IP_SEEN_TTL))
+    return min(IP_SHARED_MAX, FAIL_LIMIT_IP + IP_SHARED_BONUS * n)
+
 def throttled(ip, username, device=None):
     """Seconds to wait before another attempt (0 = go ahead). `device` is the request's known-device cookie value, if any."""
-    now = time.time(); lims = _keys(ip, username)
+    now = time.time(); u = username.lower()
+    pk, uk, ik = ("pair", f"{ip}|{u}"), ("user", u), ("ip", ip)
     dk = _dev_key(username, device)
+    with _FLOCK: got = _counts([pk, uk, ik] + ([dk] if dk else []), now)
+    def _w(k, lim): return int(FAIL_WINDOW - (now - got[k][0])) + 1 if len(got[k]) >= lim else 0
     if dk:   # this account's own device: its own limit instead of the account-wide lock, and not the shared per-address bucket either:
         # a member on a known device behind an office, school or phone-carrier address must not be locked out by other people's wrong passwords
-        lims.pop(("user", username.lower()), None); lims.pop(("ip", ip), None); lims[dk] = FAIL_LIMIT
-    with _FLOCK: got = _counts(list(lims), now)
-    waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, xs in got.items() if len(xs) >= lims[k]]
-    return max(waits) if waits else 0
+        return max(_w(pk, FAIL_LIMIT), _w(dk, FAIL_LIMIT))
+    waits = [_w(pk, FAIL_LIMIT), _w(uk, FAIL_HARD_USER), _w(ik, ip_limit(ip))]
+    if len(got[uk]) >= FAIL_LIMIT_USER and len(got[pk]) >= FAIL_SOFT_PAIR: waits.append(_w(uk, FAIL_LIMIT_USER))
+    return max(waits)
 def note_failure(ip, username, device=None):
     now = time.time(); keys = tuple(_keys(ip, username)); u = username.lower()
     dk = _dev_key(username, device)
@@ -236,16 +276,18 @@ def note_failure(ip, username, device=None):
             from . import ops_alerts
             ops_alerts.alert("login_lock:" + hashlib.sha256(u.encode()).hexdigest()[:12],
                              f"Sign-in lock: the account {u[:2]}*** had {n_user} failed sign-ins from {n_ips} different addresses in "
-                             f"{FAIL_WINDOW // 60} minutes. New devices are locked out of it for now; a device the member has signed in on before still works.")
+                             f"{FAIL_WINDOW // 60} minutes. Each new address now gets {FAIL_SOFT_PAIR} tries at it, and past {FAIL_HARD_USER} misses new devices are locked out; a device the member has signed in on before still works.")
         except Exception as e: print("login lock alert:", type(e).__name__)
-def clear_failures(ip, username, device=None):
+def clear_failures(ip, username, device=None, signin=False):
     """After a completed sign-in (or a password reset). A sign-in that came through on a known device while the account-wide lock was
     full clears that device's own counts only: the member signing in must not hand everyone else a fresh set of guesses."""
     lims = _keys(ip, username); u = username.lower()
     dk = _dev_key(username, device)
     keys = list(lims) + ([dk] if dk else [])
     with _FLOCK:
-        if dk and len(_counts([("user", u)], time.time())[("user", u)]) >= lims[("user", u)]: keys.remove(("user", u))
+        # t985u: the same for any completed SIGN-IN while the account is under pressure (a fresh address can get through now). A reset
+        # by emailed link proved the mailbox, so it still clears everything.
+        if (dk or signin) and len(_counts([("user", u)], time.time())[("user", u)]) >= lims[("user", u)]: keys.remove(("user", u))
         for k in keys: _MEM.pop(k, None)
         try:
             c = _fdb()

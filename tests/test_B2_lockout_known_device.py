@@ -48,6 +48,11 @@ def _attack(app, name, ip="203.0.113.50", n=8):
     return a
 
 
+def _fill_hard(name):
+    """t985u: the account's hard ceiling (FAIL_HARD_USER misses from many addresses). Past it every device the account has not signed in on waits."""
+    for i in range(auth.FAIL_HARD_USER): auth.note_failure(f"203.0.113.{100 + i}", name)
+
+
 def test_a_member_locked_by_someone_else_still_signs_in_from_their_known_device(member):
     app, name = member
     home = TestClient(app)
@@ -55,7 +60,10 @@ def test_a_member_locked_by_someone_else_still_signs_in_from_their_known_device(
     assert r.status_code == 200 and home.cookies.get(auth.DEVICE_COOKIE), "a sign-in marks the device as known"
     home.post("/api/auth/logout")                       # signed out: the known-device cookie is not the session
     assert home.cookies.get(auth.DEVICE_COOKIE) and home.get(NEEDS_SESSION).status_code == 401
-    _attack(app, name)                                  # someone else fills the account's lock from IP A
+    _attack(app, name)                                  # someone else fills the lock from IP A
+    first = TestClient(app)                             # t985u: 8 misses from one address no longer refuse the member's first try elsewhere
+    assert _login(first, name, PW, "192.0.2.76").status_code == 200
+    _fill_hard(name)                                    # guessing spread over many addresses: the account's hard ceiling
     fresh = TestClient(app)
     r = _login(fresh, name, PW, "192.0.2.77")           # a device the account has never used: locked, right password or not
     assert r.status_code == 429 and int(r.headers.get("retry-after", "0")) > 0
@@ -84,7 +92,7 @@ def test_a_device_cookie_only_counts_for_its_own_account_and_cannot_be_forged(me
     other = f"ex-boss-{_n[0]}"
     dev = TestClient(app)
     assert _login(dev, other, PW, "198.51.100.12").status_code == 200   # this device is known for `other`, not for `name`
-    _attack(app, name)
+    _fill_hard(name)
     assert _login(dev, name, PW, "198.51.100.12").status_code == 429
     forged = TestClient(app); forged.cookies.set(auth.DEVICE_COOKIE, "A" * 43)
     assert _login(forged, name, PW, "198.51.100.13").status_code == 429
