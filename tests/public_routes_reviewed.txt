@@ -191,3 +191,5 @@ GET /api/owner/insights
 GET /api/owner/insights/members
 GET /api/owner/insights/members.csv
 GET /api/owner/insights/members/{tid}
+GET /video-call
+GET /video-call/

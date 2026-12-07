@@ -117,7 +117,7 @@ import { VslFunnelsScreen } from "@/components/VslFunnelCard";
 import { WebinarsScreen } from "@/components/WebinarRunCard";
 import { setCurrency } from "@/lib/currency";
 import { ConnectionsView } from "@/views/ConnectionsView";
-import { SimpleMenu } from "@/components/SimpleMenu";
+import { SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
 import { useSimpleLayout } from "@/lib/layout";
 import { ArrowLeft } from "lucide-react";
 
@@ -460,7 +460,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
         <a href="#/agent" aria-label="Back to chat" className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowLeft size={15} aria-hidden /> <span className="max-[480px]:sr-only">Back to chat</span></a>
         <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur?.label}</p>
         {metered && <CreditsChip credits={cr.credits} onOpen={() => go("credits")} />}
-        <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
+        <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
       </header>
       <div className="relative isolate min-w-0">{page}</div>
       <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />

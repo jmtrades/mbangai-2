@@ -11,6 +11,8 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
             "live_whatsapp_enabled": False, "live_ghl_enabled": False, "ghl_live_locked": False, "live_hubspot_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False,
             # J7/D12: source names (Kajabi, Haynes, Jeremy...) on the OWNER-only pages; false = neutral "Library source A/B". Members: always neutral
             "show_source_names": True,
+            # video call with MBang (avatar_call.py): the owner kill switch (ON) and limits, in the owner database; never env flips
+            "avatar_call_enabled": True, "avatar_call_per_member_per_day": 1, "avatar_call_max_seconds": 300, "avatar_call_global_daily_minutes": 20,
             # G22: the one follow-up cadence (days after first contact) for sales, lead_followups, outreach_loop and lead outreach drafts
             "followup_cadence": [3, 7, 14]}
 LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enabled", "live_slack_enabled", "live_whatsapp_enabled",

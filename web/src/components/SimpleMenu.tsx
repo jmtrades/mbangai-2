@@ -2,9 +2,10 @@
    Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
    be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
 import * as React from "react";
-import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
+import { Video, BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { setSimple } from "@/lib/layout";
+import { VIDEO_CALL } from "@/lib/videoCall";
 
 type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onClick?: () => void };
 /** Agentic features not yet proven end to end on live (all-agentic run: goals don't finish their cycles, pause/resume 409, no speech engine on the server). */
@@ -15,8 +16,13 @@ export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = 
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
 ];
 
-export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk, speak, className }: {
-  can: (k: string) => boolean; name: string; onLogout?: () => void; place?: "up" | "down";
+/** The video call page speaks as MBang: programme members and the owner workspace only, never the sample or a demo (the server checks again). */
+export function videoCallOk(me: { user: { demo: number }; tenant?: { programme?: boolean; sample: boolean } }) {
+  return !me.user.demo && (!me.tenant || (!!me.tenant.programme && !me.tenant.sample));
+}
+
+export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk, speak, className, videoCall }: {
+  can: (k: string) => boolean; videoCall?: boolean; name: string; onLogout?: () => void; place?: "up" | "down";
   onLibrary?: () => void; onAsk?: (t: string) => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -37,6 +43,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },
   ];
   const account: Item[] = [
+    ...(videoCall ? [{ key: "_vcall", label: VIDEO_CALL.label, icon: Video, hint: VIDEO_CALL.hint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } } as Item] : []),
     { key: "insights", label: "Members and usage", icon: BarChart3, hint: "Sign-ups, activity, costs, revenue" },   // owner only (can() is false for members)
     { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
     { key: "settings", label: "Settings", icon: Settings2 },
