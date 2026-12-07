@@ -22,13 +22,24 @@ def _tenant(tid):
     if not t or t["status"] != "active": raise HTTPException(404, "unknown tenant")
     return t
 
-def _user(request: Request, tid):
+def _tok(request: Request, tid):
     tok = request.cookies.get(f"opai_t_{tid}") or request.headers.get("x-tenant-session")
     # launch48: buyer/programme main-door session is T.<tid>.… — same workspace, so it counts for /t/<tid>/…
     if not tok:
         main = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
         if isinstance(main, str) and main.startswith(f"T.{tid}."): tok = main
+    return tok if isinstance(tok, str) and 0 < len(tok) <= 200 else None
+
+def _user(request: Request, tid):
+    tok = _tok(request, tid)
     if not tok: return None
+    # sweep t981u: the owner's read-only "view as member" session keeps its rules on this door too. The main middleware only sees the
+    # opai_session cookie, so the same token sent as x-tenant-session (or as this door's cookie) used to be able to write and never ended.
+    from . import view_as
+    if view_as.is_view(tok):
+        if view_as.expired(tok): return None
+        if request.method.upper() not in ("GET", "HEAD", "OPTIONS"):
+            raise HTTPException(403, view_as.READ_ONLY.format(name=(tenancy.get(tid) or {}).get("name") or tid))
     r = db.q("SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.created>?", (db.tok_hash(tok), time.time() - SESSION_TTL), one=True)
     if r:
         r.pop("pw", None)
@@ -39,6 +50,12 @@ def _need(request, tid, level):
     u = _user(request, tid)
     if not u: raise HTTPException(401, "Sign in to this workspace first")
     if u["role"] not in ROLE_OK[level]: raise HTTPException(403, f"Role '{u['role']}' can't do that here")
+    # sweep t981u: the membership paywall holds on this door as well (it was only checked for the opai_session cookie in the middleware)
+    from . import paywall, view_as
+    if not view_as.is_view(_tok(request, tid) or ""):
+        paid = paywall.tenant_paid(tenancy.get(tid))
+        if paid is None: raise HTTPException(503, "We couldn't check your membership just now. Try again in a moment.", headers={"Retry-After": "5"})
+        if not paid: raise HTTPException(402, paywall.MSG)
     return u
 
 # ---------------- webhooks (public, signature-verified)
@@ -77,7 +94,7 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
         tok = auth._session(u) if u else None
         if not tok and need:
             if code: auth.note_failure(ip, key, dev)
-            raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
+            raise HTTPException(401, mfa.WRONG_CODE if code else mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
         if not tok: auth.note_failure(ip, key, dev); raise HTTPException(401, "Wrong username or password")
         auth.clear_failures(ip, key, dev)
         kd = auth.remember_device(key, dev)

@@ -731,29 +731,43 @@ HANDLERS = {"followup": h_followup, "crm": h_crm, "hook_url": h_hook_url, "link"
             "objection": h_objection, "calendar": h_calendar, "survey": h_survey}
 
 # ------------------------------------------------------------------ API
+def _staff(u):
+    """sweep t981u: a follow-up system holds leads' names, emails and phone numbers and can deliver them to an outside address. In a member
+    workspace the member is the owner; in a team workspace students never reach it and only the owner sets where leads are sent."""
+    if u.get("role") == "student": raise HTTPException(403, "Follow-up systems are for the workspace owner and their team.")
+    return u
+def _owner_only(u):
+    if u.get("role") != "owner": raise HTTPException(403, "Only the workspace owner can change where leads are sent.")
+    return u
+
 @router.get("/api/growth/followup")
 def api_list(u=Depends(R("mbang"))):
+    _staff(u)
     _init(); return {"systems": [get(r["id"]) for r in db.q("SELECT id FROM followup_systems ORDER BY created DESC LIMIT 20")]}
 
 @router.get("/api/growth/followup/{sid}")
 def api_get(sid: str, u=Depends(R("mbang"))):
+    _staff(u)
     s = get(sid)
     if not s: raise HTTPException(404, "No such follow-up system")
     return s
 
 @router.get("/api/growth/followup/{sid}/export.csv")
 def api_csv(sid: str, u=Depends(R("mbang"))):
+    _staff(u)
     if not get(sid): raise HTTPException(404, "No such follow-up system")
     return Response(export_csv(sid), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="followup-{sid}.csv"'})
 
 @router.post("/api/growth/followup/{sid}/webhook")
 def api_webhook(sid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    _owner_only(u)
     if not get(sid): raise HTTPException(404, "No such follow-up system")
     try: return set_webhook(sid, str(p.get("url") or "")[:500], u.get("username") or "owner")
     except ValueError as e: raise HTTPException(400, str(e))
 
 @router.post("/api/growth/followup/{sid}/enroll")
 def api_enroll(sid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    _staff(u)
     s = get(sid)
     if not s: raise HTTPException(404, "No such follow-up system")
     r = enroll({"name": p.get("name"), "email": p.get("email"), "phone": p.get("phone"), "source": "manual", "demo": bool(p.get("demo"))}, u, s)

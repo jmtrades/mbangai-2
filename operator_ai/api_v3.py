@@ -373,13 +373,18 @@ auth.ACCESS.update({"calls": {"owner", "coach", "closer", "setter"}, "deck": {"o
 @router.post("/api/calls/consent")
 def call_consent(p: dict = Body(...), u=Depends(R("calls"))):
     return {"consent_id": _e(call_review.record_consent, p.get("call_ref"), p.get("parties"), u["username"], p.get("note", ""))}
-@router.get("/api/calls/consent/{cid}")
-def call_consent_get(cid: int, u=Depends(R("calls"))):
+def _my_consent(cid, u):
+    """sweep t981u: a consent record (who was on a call, and how they agreed) is read or withdrawn by the person who recorded it, a rep on
+    a call reviewed under it, or the owner/coach. Anyone else gets 404, the same as an id that doesn't exist."""
     c = call_review.consent(cid)
     if not c: raise HTTPException(404)
+    if u.get("role") not in ("owner", "coach") and c.get("recorded_by") != u["username"]:
+        if not db.q("SELECT 1 FROM calls WHERE consent_id=? AND (reviewed_by=? OR rep=?) LIMIT 1", (cid, u["username"], u["username"]), one=True): raise HTTPException(404)
     return c
+@router.get("/api/calls/consent/{cid}")
+def call_consent_get(cid: int, u=Depends(R("calls"))): return _my_consent(cid, u)
 @router.post("/api/calls/consent/{cid}/withdraw")
-def call_withdraw(cid: int, u=Depends(R("calls"))): return _e(call_review.withdraw, cid, u["username"])
+def call_withdraw(cid: int, u=Depends(R("calls"))): _my_consent(cid, u); return _e(call_review.withdraw, cid, u["username"])
 @router.post("/api/calls/review")
 def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
     V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name"))
@@ -413,7 +418,10 @@ def call_get(cid: int, u=Depends(R("calls"))):
     r["consent"] = call_review.consent(r["consent_id"])
     return r
 @router.post("/api/calls/drills/{did}/done")
-def drill_done(did: int, u=Depends(R("calls"))): call_review.done_drill(did, u["username"]); return {"ok": True}
+def drill_done(did: int, u=Depends(R("calls"))):
+    d = db.q("SELECT rep FROM drills WHERE id=?", (did,), one=True)   # sweep t981u: your own drill (or any, for the owner/coach)
+    if not d or (u.get("role") not in ("owner", "coach") and d.get("rep") != u["username"]): raise HTTPException(404)
+    call_review.done_drill(did, u["username"]); return {"ok": True}
 
 @router.post("/api/deck/from-voice-note")
 def deck(p: dict = Body(...), u=Depends(R("deck"))):
