@@ -66,6 +66,8 @@ def _start():
             from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
             _start_ops_worker()   # api_ops: lifecycle drafts, EOD completeness, retention checks (drafts/approval queue only, never sends)
+        try: _auto_dial.start_scheduler()   # Auto-dial scheduler: inert (logs only) until a workspace's CRM calling is ready and the platform switch is on
+        except Exception as e: print("autodial scheduler:", type(e).__name__)
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
         from . import upkeep as _upkeep; _upkeep.start()   # P9 addendum O3: daily backup, weekly archive restore drill, daily store verify (no cron on Render)
         from . import ops_alerts as _ops_alerts; _ops_alerts.start(_sys_metrics)   # G4: push alerts (off until OPERATOR_ALERT_WEBHOOK / _EMAIL)

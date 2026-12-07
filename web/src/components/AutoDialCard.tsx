@@ -6,10 +6,12 @@ import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
 
 interface Standing { on: boolean; by: string | null; at: number | null; statement: string | null; off_at: number | null; consent_text: string }
+interface Check { key: string; label: string; ok: boolean; detail: string }
 interface CallRow { id: number; phone: string; name: string | null; kind: string; outcome: string; reasons: string[]; dialled: number; created: number }
 interface View {
   standing: Standing; kill_switch: boolean; limits: { daily_cap: number; per_lead_daily_cap: number; retry_limit: number };
-  connection: { connected: boolean; missing: string[]; status_text: string };
+  connection: { connected: boolean; missing: string[]; status_text: string; checklist: Check[]; blockers: string[]; provider: string | null };
+  crm: { workflow_id: string; agent_id: string; consent_capture: boolean; uses_sms: boolean };
   calls: CallRow[]; leads: { phone: string; name: string | null; consent_source: string }[]; dnc: { phone: string }[]; today: { attempts: number };
 }
 const when = (t: number | null) => (t ? new Date(t * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "");
@@ -23,6 +25,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
   const s = useAsync(() => api<View>("/api/autodial"), []);
   const [agree, setAgree] = React.useState(false);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(false);
+  const [wf, setWf] = React.useState<string | null>(null); const [ag, setAg] = React.useState<string | null>(null);
   if (s.error) return <Card><CardHeader title="Auto-dial (AI appointment setter)" /><ErrorBox error={s.error} /></Card>;
   if (!s.data) return <Skeleton className="h-48" />;
   const d = s.data; const st = d.standing;
@@ -32,7 +35,26 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
       <CardHeader title="Auto-dial (AI appointment setter)" subtitle="The setter calls opted-in leads, qualifies them, follows up and books on its own, with no tap before each call."
         actions={<Badge tone={st.on && !d.kill_switch ? "ok" : "neutral"}>{d.kill_switch ? "Stopped by kill switch" : st.on ? "On" : "Off"}</Badge>} />
       <div className="grid gap-4 text-[13.5px]">
-        <p role="status" data-testid="autodial-connection" className="rounded-[10px] border border-dashed border-rule px-3 py-2 text-muted-foreground">{d.connection.status_text}</p>
+        <section aria-label="What's needed to make calls" className="grid gap-1 rounded-[10px] border border-dashed border-rule px-3 py-2">
+          <h3 className="text-[13px] font-medium">What's needed to make calls</h3>
+          <ul className="grid gap-1 text-[12.5px]" data-testid="autodial-checklist">
+            {(d.connection.checklist || []).map((i) => (
+              <li key={i.key}><span aria-hidden="true">{i.ok ? "✓" : "○"}</span> <strong>{i.label}</strong>{i.ok ? "" : " (not yet)"} · <span className="text-muted-foreground">{i.detail}</span></li>
+            ))}
+          </ul>
+          <p role="status" data-testid="autodial-connection" className="text-[12.5px] text-muted-foreground">{d.connection.status_text}</p>
+        </section>
+        <section aria-label="Your CRM calling setup" className="grid gap-2 text-[12.5px]">
+          <h3 className="text-[13px] font-medium">Your CRM calling setup (HighLevel)</h3>
+          <p className="text-muted-foreground">Calls go out from your own number on your HighLevel sub-account, through a workflow with the Voice AI Outbound Call action. Its first line must say it's an AI.</p>
+          <label className="grid gap-0.5">Workflow id<input className="rounded border border-rule px-2 py-1" value={wf ?? d.crm.workflow_id} onChange={(e) => setWf(e.target.value)} /></label>
+          <label className="grid gap-0.5">Voice AI agent id<input className="rounded border border-rule px-2 py-1" value={ag ?? d.crm.agent_id} onChange={(e) => setAg(e.target.value)} /></label>
+          <div><Button size="sm" disabled={busy} onClick={() => run(() => api("/api/autodial/crm", { workflow_id: wf ?? d.crm.workflow_id, agent_id: ag ?? d.crm.agent_id }))}>Save and check my CRM</Button></div>
+          <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={d.crm.consent_capture} disabled={busy} data-testid="autodial-capture"
+            onChange={(e) => run(() => api("/api/autodial/crm", { consent_capture: e.target.checked }))} /><span>Consent capture: add an optional “you can call me” tick box to my forms and booking pages</span></label>
+          <label className="flex items-start gap-2"><input type="checkbox" className="mt-1" checked={d.crm.uses_sms} disabled={busy}
+            onChange={(e) => run(() => api("/api/autodial/crm", { uses_sms: e.target.checked }))} /><span>The setter also sends texts (then A2P registration is needed; voice-only calls don't need it)</span></label>
+        </section>
         {err !== undefined && <ErrorBox error={err} />}
         {st.on ? (
           <div className="grid gap-2">
@@ -55,6 +77,8 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
           <ul className="grid list-disc gap-0.5 pl-5">
             <li>Only leads with a recorded opt-in to calls (a form, a booking or a message they sent). The consent source is kept on the lead.</li>
             <li>Only 08:00-21:00 in the lead's own time zone. No recorded time zone means no call.</li>
+            <li>UK numbers must be screened against the TPS in the last 28 days, and numbers on it are not called.</li>
+            <li>Do-not-disturb set on the contact in your CRM is respected too.</li>
             <li>Anyone on the do-not-call list, or who says “stop” or “don't call”, is never called again.</li>
             <li>The AI says it is an AI at the start of every call.</li>
             <li>Limits: {d.limits.daily_cap} calls a day, {d.limits.per_lead_daily_cap} per lead a day, {d.limits.retry_limit} retries per lead.</li>
@@ -72,7 +96,7 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
           {d.calls.length === 0 ? <p className="text-[12.5px] text-muted-foreground">No calls yet.</p> : (
             <ul className="grid gap-1 text-[12.5px]">
               {d.calls.slice(0, 20).map((c) => (
-                <li key={c.id} className="border-t border-rule py-1">{when(c.created)} · {c.name || mask(c.phone)} · <strong>{c.outcome.replace("_", " ")}</strong>{c.reasons.length ? ` · ${c.reasons.join("; ")}` : ""}</li>
+                <li key={c.id} className="border-t border-rule py-1">{when(c.created)} · {c.name || mask(c.phone)} · <strong>{c.outcome.replace(/_/g, " ")}</strong>{c.reasons.length ? ` · ${c.reasons.join("; ")}` : ""}</li>
               ))}
             </ul>
           )}

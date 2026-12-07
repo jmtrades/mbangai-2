@@ -60,7 +60,7 @@ COMING_SOON = {
     "computer": {"label": "Your computer", "why": "the member computer needs bubblewrap and the root launcher, which the Render image does not have (GA-10)"},
     # t990u: member voice and video calls with the AI avatar work (/video-call, avatar_call.py), so the menu row is no longer labelled
     # "Coming soon" (label None). The key stays listed because outbound calls to leads are still not connected (auto_dial.py).
-    "voice.calls": {"label": None, "why": "member voice/video calls with the AI avatar work; outbound calls to leads are not connected yet (no provider number, no A2P)"},
+    "voice.calls": {"label": None, "why": "member voice/video calls with the AI avatar work; outbound calls to leads go through the member's own CRM telephony (Auto-dial) and are not connected yet"},
     "phone.line": {"label": "Phone line", "why": "needs a paid Twilio number and a UK sender id or US A2P registration (J-13)"},
     "publish.social": {"label": None, "why": "direct publishing to social accounts is not proven on live"},
     "ads.spend_changes": {"label": None, "why": "ad spend changes need a live Meta sandbox ad account (AG-F4); spend stays behind the approval card"},

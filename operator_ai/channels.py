@@ -362,6 +362,9 @@ def sms_inbound(form):
     n = _number(form.get("From")); text = (form.get("Body") or "").strip()
     if not _as("sms", _first_delivery, form.get("MessageSid")): return {"ignored": "duplicate delivery"}
     from . import lead_search; lead_search.on_inbound_reply("sms", n, text)   # NEW-07
+    try:   # Auto-dial: "stop" / "don't call" -> do-not-call at once; "call me" -> an opt-in with this message as its source
+        from . import auto_dial; auto_dial.on_inbound_message(n, text, "sms")
+    except Exception: pass
     if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
     text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
     upd = {"message": {"text": text[:1600], "chat": {"id": n, "type": "private"}, "from": {"id": n}}}
