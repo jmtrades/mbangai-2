@@ -101,4 +101,8 @@ def test_chat_calendar_uses_member_resources_and_recorded_objections():
     # recorded objections from call reviews (drills table) feed the pillars with their source
     db.x("CREATE TABLE IF NOT EXISTS drills(id INTEGER PRIMARY KEY, rep TEXT, call_id INTEGER, objection TEXT, drill TEXT, status TEXT DEFAULT 'open', created REAL)")
     db.x("INSERT INTO drills(rep,call_id,objection,drill,created) VALUES('rep',1,'price','{}',0)")
+    # addendum-1 item 8: a drill only counts when it belongs to a real (non-practice) reviewed call
+    from operator_ai import call_review
+    call_review.init(); db.x("DELETE FROM calls WHERE id=1")
+    db.x("INSERT INTO calls(id,consent_id,call_ref,rep,source,transcript,result,overall,created,reviewed_by,demo) VALUES(1,1,'c1','rep','transcript','x','{}',5,0,'owner',0)")
     got = CE.collect_objections(U); assert any(o["source"].startswith("call reviews") and "expensive" in o["text"] for o in got)

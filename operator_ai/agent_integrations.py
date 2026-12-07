@@ -8,7 +8,7 @@ area's own ops and goes through hub.propose, so the gate, the approval card (R1)
    the message), otherwise the choices are shown and the owner is asked; nothing is guessed;
  - named but no intent matched: the area's card plus what it can do here. Never "I can't" about an integration that has a card.
 Writing requests that merely mention a platform ("write me a LinkedIn post", "I tried to open Canva, so write captions") are left alone."""
-import re
+import json, re, time
 from . import exec_hub as hub
 
 # Order matters: the more specific name first (Pinterest Ads before Pinterest, Outlook calendar before Outlook mail).
@@ -543,9 +543,32 @@ DIGEST = {   # area -> (read op, payload(), line(result)) ; reads only, never a 
     "whop": ("list_memberships", dict, lambda r: _n(sum(1 for m in r.get("memberships") or [] if m.get("status") in ("active", "trialing")), "active membership")),
 }
 
-def weekly_lines(user=None):
+WEEKLY_KEY = "weekly_tool_lines"
+WEEKLY_REUSE_S = 15 * 60
+
+def weekly_cached():
+    """The lines from the last real read of the connected tools in this workspace: {"at": ts, "lines": [...]} or None."""
+    try:
+        from . import settings as _st
+        c = _st.get(WEEKLY_KEY)
+        return c if isinstance(c, dict) and isinstance(c.get("lines"), list) else None
+    except Exception: return None
+
+def _weekly_store(lines):
+    try:
+        from . import settings as _st, db as _db
+        _st._init(); _db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (WEEKLY_KEY, json.dumps({"at": time.time(), "lines": lines})))
+    except Exception: pass
+
+def weekly_lines(user=None, fresh=True):
     """K-8: for each integration that is connected and live here, one plain line from a read of it, or 'connected, nothing to report'.
-    Nothing is written anywhere; a read that fails says so instead of guessing."""
+    Nothing is written anywhere; a read that fails says so instead of guessing.
+    addendum-1 item 9: fresh=False (a page load) never calls a third party or refreshes a token: it returns the lines kept from the
+    last real read (the scheduled weekly run, or the member asking for their numbers), or nothing when there has been none. A fresh
+    read made in the last 15 minutes is reused."""
+    c = weekly_cached()
+    if not fresh: return list(c["lines"]) if c else []
+    if c and time.time() - float(c.get("at") or 0) < WEEKLY_REUSE_S: return list(c["lines"])
     hub.load_areas(); user = user or {"role": "owner", "username": "weekly-report"}
     out = []
     for aid in sorted(set(chat_areas()) | {"stripe_pay"}):
@@ -558,6 +581,7 @@ def weekly_lines(user=None):
         except Exception as e:
             line = f"{label}: connected, but I couldn't read it this week ({str(e)[:80] or type(e).__name__})."
         out.append({"area": aid, "line": line})
+    _weekly_store(out)
     return out
 
 # ------------------------------------------------------------------ router
