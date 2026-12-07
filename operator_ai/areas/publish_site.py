@@ -318,9 +318,11 @@ def chat(X):
     def _rewrite(field, c, hint):
         lim = {"headline": 90, "sub": 200, "cta": 28, "eyebrow": 40}.get(field, 90)
         try:
-            j, _ = llm.chat("You rewrite one line of a sales page. Plain, specific, believable. No prices, income figures, guarantees, urgency or scarcity, no emojis. "
+            j, _ = llm.chat("You rewrite one line of a sales page. Do exactly what the request asks (punchier = shorter, sharper, an active verb and the concrete result for who it is for). "
+                            "Keep the same offer and audience as the current page, and never make the line vaguer or more generic than the current one. "
+                            "Plain, specific, believable. No prices, income figures, guarantees, urgency or scarcity, no emojis. "
                             'Return JSON {"text": "..."}.',
-                            json.dumps({"field": field, "current": c.get(field), "headline": c.get("headline"), "brand": c.get("brand"), "request": hint, "max_chars": lim}),
+                            json.dumps({"field": field, "current": c.get(field), "headline": c.get("headline"), "sub": c.get("sub"), "brand": c.get("brand"), "request": hint, "max_chars": lim}),
                             json_mode=True, max_tokens=120, temperature=0.7)
             v = (j or {}).get("text") if isinstance(j, dict) else None
             if v and v.strip() != (c.get(field) or "").strip(): return v.strip()[:lim]

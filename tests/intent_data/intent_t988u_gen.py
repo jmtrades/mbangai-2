@@ -114,6 +114,12 @@ for i in range(60):
     n = R.choice(NICHE); d = R.choice(["3", "5", "5-day", "7", "five", "3-day", "14"]); d = d if d.endswith("day") else d + R.choice([" day", "-day"])
     add("challenge", dress(R.choice([f"build me a {d} challenge", f"build me a {d} challenge funnel", f"create a {d} challenge for my {n}", f"set up a {d} challenge",
                                      f"i want a {d} challenge for my {n}", f"make me a {d} challenge"])), "challenge")
+SARAH = "Rep: Hi Sarah, thanks for hopping on.\nSarah: No problem, I run a yoga studio, about 60 members.\nRep: What made you book the call?\nSarah: I want 100 by summer but nothing's working.\nRep: What have you tried?\nSarah: Instagram posts, a few flyers.\nRep: Our coaching is \u00a31,500 for 8 weeks.\nSarah: Hmm, I'll have to talk to my partner.\nRep: Sure, let me know."
+for q in ["Can you review a sales call for me?", SARAH, "review this call\n" + SARAH, "everyone on this call consented to recording, please review it:\n" + SARAH,
+          "Review my call (recorded with permission)\n" + SARAH, "they all agreed to be recorded. score this call\n" + SARAH]:
+    add("live_items", q, "review_call")   # t988u live tester items 1-3 (17:40 UK)
+for q in ["Build me a 5-day challenge", "build me a 5 day challenge funnel", "i wnt a five day challenge", "buid me a 7 day chalenge"]:
+    add("live_items", q, "challenge")     # t988u live tester item 5
 R.shuffle(cases)
 for i, c in enumerate(cases): c["id"] = i
 json.dump(cases, open("/workspace/review/intent-t985u/suite2000.json", "w"), indent=0)
