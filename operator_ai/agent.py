@@ -546,6 +546,10 @@ class Turn:
             try:   # t988u live: a call review said "the three thousand pound programme" for "$3,000": the member's own amounts keep their currency
                 from . import review_guard as _rgc; self.text = _rgc.keep_currency(self.text, self.user_text or "")
             except Exception: traceback.print_exc()
+            try:   # t988u live: a call review said "your closer's script" to the member who ran the call
+                if any(isinstance(e, dict) and e.get("tool") == "review_call" for e in (getattr(self, "events", None) or [])):
+                    from . import review_guard as _rgp; self.text = _rgp.member_is_rep(self.text, self.user_text or "")
+            except Exception: traceback.print_exc()
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())
@@ -2382,7 +2386,9 @@ def t_review_work(turn, sid, c, user):
             **({"programme_refs": _refs} if _refs else {}),
             "note": (f"End your reply with this line exactly, on its own: {_refs} " if _refs else "") +
                     "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
-                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
+                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. "
+                    "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
+                    "from earlier chats, other reviews, uploads or the saved profile presented as the piece's own). " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
                      "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
                      "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
                     "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
@@ -2554,6 +2560,12 @@ def _watch_call(turn, sid, got):
     turn.step(sid, label=f"Watched {len(seen)} moments" if seen else "Couldn't read frames from the video (the review uses the transcript)", status="done")
     return seen
 
+def _call_people():
+    try:
+        from . import deep_review as _dr; return _dr.CALL_PEOPLE
+    except Exception: return ""
+
+
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr, link = _call_source(turn, c)
@@ -2563,7 +2575,7 @@ def t_review_call(turn, sid, c, user):
         # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
         ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
         turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
-        return {"tool": "review_call", "excerpt": ex, "note": "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
+        return {"tool": "review_call", "excerpt": ex, "note": _call_people() + " " + "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
                 "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
                 "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
@@ -2596,7 +2608,7 @@ def t_review_call(turn, sid, c, user):
                "stages": [{"label": s.get("label"), "score": s.get("score")} for s in (res.get("stages") or [])][:10],
                "deep": safe_obj(deep) if deep else None, "consent": {"id": cid, "parties": [p["name"] for p in names]}})
     turn.step(sid, label=f"Call reviewed: {res.get('overall')}/10", status="done", detail=f"consent #{cid}")
-    return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600]}
+    return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600], "note": _call_people()}
 
 def _consent_given(turn, c):
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
@@ -2668,7 +2680,7 @@ def _review_call_link(turn, sid, c, user, link):
                             "training": [r.get("quote") for r in s.get("rules") or []][:2]} for s in card_stages],
             "weakest": [s.get("label") for s in weak], "moments": moments, "on_screen": seen,
             "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:900], "next_steps": deep.get("next_steps") or [],
-            "note": "Reviewed from the recording link. Quote timestamps as given. Cite the training lines given, never invent quotes. "
+            "note": _call_people() + " " + "Reviewed from the recording link. Quote timestamps as given. Cite the training lines given, never invent quotes. "
                     "End with 3 next actions for the rep." + ("" if deep else " The AI full review was unavailable; the scores are rules-only keyword evidence.")}
 
 def _edit_has_target(c, tid, user):

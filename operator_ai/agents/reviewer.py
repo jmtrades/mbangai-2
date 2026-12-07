@@ -9,6 +9,15 @@ CTA_VERB = r"(?:book|click|tap|apply|register|sign up|call (?:us|me|now|our)|dm|
 CTA_START = re.compile(r"^\s*(?:(?:so|just|now|then|also|go ahead and|simply)[, ]+)?" + CTA_VERB + r"\b", re.I)
 CTA_INLINE = re.compile(r"\b(?:link (?:below|in (?:the )?bio)|book a (?:call|slot|time)|dm me|reply (?:with|yes|y)\b|comment ['\"]?\w+['\"]? below)", re.I)
 
+def review_ctx(ctx_line):
+    """The profile part of the member context only: drop 'also remember' (facts saved from other chats, reviews and uploads)
+    and the worked funnel maths, so a review never quotes an offer or price from somewhere else."""
+    t = str(ctx_line or "")
+    t = re.split(r";\s*also remember \(told to the assistant\):", t)[0]
+    t = re.sub(r";\s*their worked funnel maths[^;]*", "", t)
+    return t.strip("; ")
+
+
 def cta_asks(text):
     """Deterministic CTA check: find the sentences that actually ASK the reader to do something (imperative directives, or
     'link below' / 'book a call' / 'dm me' style asks) and count the distinct asks inside them ('Click X, or DM me, or book Y' = 3).
@@ -313,6 +322,7 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     from ..full_build import _ctx_runner
     try: ctx_line = mbang._context(student) if student else ""
     except Exception: ctx_line = ""
+    ctx_line = review_ctx(ctx_line)   # t988u live: only the reviewed work and the member's profile; never facts remembered from other reviews or uploads
     _ex = ThreadPoolExecutor(1); deep_f = _ex.submit(_ctx_runner(), deep_review.work, text, rub["label"], ev_all, ctx_line); _ex.shutdown(wait=False)
     try:
         sysmsg = tools.persona() + (

@@ -74,8 +74,14 @@ def _ctx_block(ctx_line, seller=False):
     if seller:   # call review: this is the business the REP sells for, never the prospect's own business
         return (f"\nTHE SELLER'S BUSINESS (the rep sells this offer; it is NOT the prospect's business, never name it as theirs): {ctx_line}\n"
                 "Match this tone in the verdict and rewritten lines.\n")
-    return f"\nTHEIR BUSINESS (write for exactly this business, in this tone): {ctx_line}\n"
+    return (f"\nTHEIR BUSINESS (background only, for tone and audience; write for exactly this business): {ctx_line}\n"
+            "Never say the asset contains, offers or promises anything it does not. Any offer, programme length, price or figure you attribute to the asset "
+            "must appear in the ASSET text itself; if the asset names no offer, say so rather than filling one in from this background.\n")
 
+# t988u live: the member IS the rep unless they say otherwise; nobody's gender is assumed
+CALL_PEOPLE = ("The member asking is the rep on this call: talk to them as 'you' about what you said; never say 'your closer', 'your rep' or 'your setter' "
+               "unless the member said someone else ran the call. Refer to the prospect by their name from the transcript, or 'they/them'; "
+               "never 'he/him' or 'she/her' unless the transcript itself makes it clear.")
 # ---------------- call review ----------------
 CALL_JSON = ('Return JSON: {"verdict": "4-6 short lines: claim, reason, example from the call, right?, the move", '
              '"score": 0-100 overall, "scorecard": [{"stage": "Opener|Discovery|Pain|Qualification|Offer/Pitch|Objections|Close|Tone and control", "score": 0-10, '
@@ -111,7 +117,7 @@ def call(transcript, res, ctx_line="", on_screen=None):
             f"\n\nSOURCES:\n{tools.fmt_evidence(ev, 600)}" + _ctx_block(ctx_line, seller=True))
     try:
         out, _ = llm.chat(tools.persona("coach") + "\n\nYou are reviewing a recorded sales call (every party consented) for the rep, against the programme's "
-                          "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + _style() + " " + RULES +
+                          "sales SOPs. Be thorough and honest: score hard, quote the rep's exact words, and rewrite the lines that cost the most. " + CALL_PEOPLE + " " + _style() + " " + RULES +
                           "\n" + CALL_JSON, body, json_mode=True, max_tokens=3800, temperature=0.3)
     except Exception:
         return None
