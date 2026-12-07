@@ -543,6 +543,9 @@ class Turn:
             try:   # audit 596beae5 item 8: the daily ad budget typed in this chat is never the price of the offer ("book the £5 assessment")
                 from . import ads_thread as _adt; self.text = _adt.price_guard(self.text, self)
             except Exception: traceback.print_exc()
+            try:   # t988u live: a call review said "the three thousand pound programme" for "$3,000": the member's own amounts keep their currency
+                from . import review_guard as _rgc; self.text = _rgc.keep_currency(self.text, self.user_text or "")
+            except Exception: traceback.print_exc()
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())
@@ -1062,7 +1065,7 @@ CALL_REVIEW_ASK = re.compile(
 CALL_NOT = re.compile(r"\b(?:script|scripts|template|book(?:ing)?\s+(?:a|more|calls)|schedule|set\s+up\s+a\s+call|how\s+(?:do|should|can)\s+i\s+(?:structure|run|do|start|open|close))\b", re.I)
 
 
-_LEAD_FILLER = re.compile(r"^\W*(?:(?:yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
+_LEAD_FILLER = re.compile(r"^\W*(?:(?:no+|nah|nope|not\s+that|wrong(?:\s+one)?|sorry|actually|i\s+meant|i\s+mean|what\s+i\s+meant\s+(?:is|was)|i\s+said|yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
 _TYPOS = [(r"\b(?:reveiw|reviw|revew|reivew|reveiew|rview|revie)\b", "review"), (r"\b(?:scoe|scor|socre)\b", "score"), (r"\b(?:roat|rost)\b", "roast"),
           (r"\bcritque\b", "critique"), (r"\b(?:hw|hwo)\b", "how"), (r"\b(?:wat|wut|wht)\b", "what"), (r"\bwats\b", "whats"), (r"\bu\b", "you"), (r"\bur\b", "your"),
           (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because")]
@@ -1365,6 +1368,10 @@ def plan(text, tid, user):
     if HOW_TO_Q.match(t0) and SETUP_Q.search(t0) and not BUILD_CUE.search(t0) and len(t0.split()) <= 40 and not URL.search(t0) and "[Attached " not in t0 \
             and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):   # capmap: "how do I set up X?" is coached (the answer offers to build it); "yes" builds
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if agent_plus.quick_question(t0, tid) else {"tool": "coach", "question": t0}]}, "coach"
+    _tw = route_norm(t0)   # t988u live: "write a follow up text for no shows" got a one-line model reply; a clear write ask is built, first time
+    if WRITE_DO.search(_tw) and len(t0) < 600 and not URL.search(t0) and "[Attached " not in t0 and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
+        _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:1] or ["copy"]
+        return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": _sk[0], "request": text}]}, "rules"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])

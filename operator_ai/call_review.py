@@ -436,6 +436,17 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
         deep = deep_review.call(transcript, res, mbang._context(by), **({"on_screen": res["on_screen"]} if res.get("on_screen") else {}))
     except Exception: deep = None
     if deep: res["deep"] = deep
+    try:   # t988u live: the keyword stage scorer read a real (weak) call as 0/10 on every stage while the full review scored it 22/100. The card,
+        # the stored row and the chat summary use the full review's score and its stage scorecard whenever it exists.
+        if deep and isinstance(deep.get("score"), (int, float)):
+            res["rule_overall"] = res["overall"]; res["overall"] = round(max(0.0, min(100.0, float(deep["score"]))) / 10, 1)
+            sc = [x for x in deep.get("scorecard") or [] if isinstance(x, dict) and isinstance(x.get("score"), (int, float))]
+            if sc and all((x.get("score") or 0) == 0 for x in res["stages"]):
+                res["rule_stages"] = res["stages"]
+                res["stages"] = [{"key": re.sub(r"\W+", "_", str(x.get("stage") or "stage").lower()).strip("_"), "label": str(x.get("stage") or "Stage"),
+                                  "score": max(0, min(10, x["score"])), "lines": [], "rules": []} for x in sc]
+            db.x("UPDATE calls SET overall=?, result=? WHERE id=?", (res["overall"], json.dumps(res), cid))
+    except Exception: pass
     ai = None if deep else ai_coach(transcript, res)
     if ai: res["ai_coach"] = ai
     bad = verify_quotes(res, transcript)   # no invented quotes: a model line that quotes words not in the transcript is removed, and the removal is reported
@@ -449,6 +460,8 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
     res["basis"] = {"stages": "rules", "objections": "rules", "compliance": "rules", "summary": "rules", "speaker": "rules", "sales_line": "rules", "stage_card": "rules",
                     "on_screen": "model (vision, frames from the recording)" if res.get("on_screen") else None,
                     "deep": "model (screened; quotes verified)" if res.get("deep") else None, "ai_coach": "model (screened; quotes verified)" if res.get("ai_coach") else None}
+    if res.get("rule_stages"): res["basis"]["stages"] = "model (full review scorecard; the rule stages are kept in rule_stages)"
+    if res.get("rule_overall") is not None: res["basis"]["overall"] = "model (full review score out of 100, shown out of 10)"
     if deep or ai or bad: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
     # P9 addendum L6: the member's OWN call is scored by the rules (no AI needed) and is never labelled DEMO; only the sample call is.
