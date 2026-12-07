@@ -415,16 +415,30 @@ def t_scaling_plan(turn, sid, c, user):
         turn.emit({"t": "card", "kind": "scaling_plan", "plan": prev})
         return {"tool": "scaling_plan", "constraint": prev["constraint"]["key"], "final": True}
     base = {k: v for k, v in ((prev or {}).get("inputs") or {}).items() if v}
-    nums = {**base, **SP.parse(agent_memory.context(user["username"], 1200), prof), **said}
+    carry = {k: v for k, v in (c.get("carry") or {}).items() if v}   # t980u: numbers already given in the form conversation
+    if c.get("answered"):   # a typed reply to the numbers form: read the numbers from it (a bare amount fills the one field still missing)
+        try:
+            from . import agent as _ag
+            said = {**said, **_ag._plan_numbers(turn.user_text, carry, c.get("miss"))}
+        except Exception: traceback.print_exc()
+    nums = {**base, **SP.parse(agent_memory.context(user["username"], 1200), prof), **carry, **said}
     if said.get("sales") and nums.get("price") and not said.get("revenue"):   # "12 clients a month" + the price on file
         nums["revenue"] = said["sales"] * nums["price"]
         if not said.get("goal"): nums["goal"] = nums["revenue"] * 2; nums["goal_assumed"] = True
     miss = SP.missing(nums)
     if miss:
         turn.step(sid, label="Need a few numbers first", status="done", detail=f"{len(miss)} to fill")
-        turn.say((f"Got it: {nums['sales']:g} clients a month. I just need your offer price to turn that into revenue. " if nums.get("sales") and "price" in miss else "")
+        _got = ", ".join(f"{lab.lower().split(' (')[0]} {'£' if u == '£' else ''}{nums[k]:,.0f}{'%' if u == '%' else ''}" for k, lab, u, _r in SP.FIELDS if nums.get(k) and k in (said or {}))
+        _need = ", ".join(lab.lower().split(" (")[0] for k, lab, u, _r in SP.FIELDS if k in miss)
+        turn.say((f"Got it: {nums['sales']:g} clients a month. I just need your offer price to turn that into revenue. " if nums.get("sales") and "price" in miss else
+                  (f"Got it: {_got}. Still missing: {_need}. " if c.get("answered") and _got else ""))
                  + "Let's build your 90-day scaling plan. I need a few numbers first: fill in what you know below (rough is fine) and I'll do the maths, "
                  "find the one constraint and lay out the 12 weeks.")
+        try:   # t980u: remember the open form for this thread, so a typed sentence is taken as its answer (not routed as a new goal)
+            from . import agent as _ag
+            if turn.tid: _ag._ask_set(turn.tid, {"field": "_plan", "skill": "scaling_plan", "tool": "scaling_plan", "request": (turn.user_text or "")[:400],
+                                                 "at": time.time(), "client_id": None, "nums": {k: v for k, v in nums.items() if isinstance(v, (int, float)) and v}, "miss": miss})
+        except Exception: traceback.print_exc()
         turn.emit({"t": "card", "kind": "scaling_form", "fields": [{"key": k, "label": l, "unit": u, "required": r, "value": nums.get(k)} for k, l, u, r in SP.FIELDS]})
         return {"tool": "scaling_plan", "needs": miss, "final": True}
     pl = SP.compute(nums)

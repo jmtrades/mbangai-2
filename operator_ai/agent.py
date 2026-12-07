@@ -1380,6 +1380,21 @@ def _ask_clear(tid):
     except Exception: pass
 
 
+def _plan_numbers(text, have=None, miss=None):
+    """-> the numbers a typed reply gives the 90-day plan form ({} when none). A bare amount ("3k") fills the one field still missing."""
+    from . import scaling_plan as SP
+    out = SP.parse(text)
+    t = str(text or "").strip()
+    for k in ("revenue", "price", "goal"):   # "reach 40 new members a month" is a count, not £40 of revenue
+        if out.get(k) is not None and out[k] < 100 and not re.search(r"[£$€]", t) and not re.search(rf"\b{int(out[k])}\s*k\b", t, re.I): out.pop(k)
+    if out.get("sales") and "revenue" not in out and re.search(r"\b(?:want to|aim(?:ing)? (?:for|to)|goal|target|reach|hit)\b", t, re.I): out.pop("sales"); out.pop("goal_assumed", None); out.pop("goal", None) if out.get("goal") == (out.get("revenue") or 0) * 2 else None
+    if not [k for k in out if k in ("revenue", "price", "goal", "sales", "calls", "show", "close", "hours")] and miss and len(miss) == 1 and len(t.split()) <= 4:
+        m = re.fullmatch(r"(?:about |around |roughly |~)?[£$€]?\s?([\d.,]+\s*k?)(?:\s*(?:a month|/month|per month|pm))?", t, re.I)
+        v = SP._num(m.group(1)) if m else None
+        if v: out[miss[0]] = v
+    return out
+
+
 def take_answer(tid, text, user):
     """The reply to a pending fact question -> the build call to resume, after saving the answer to the member's profile.
     t980u: any reply is the answer (a full sentence too; the relevant fact is pulled out of it) unless it clearly asks for a different thing."""
@@ -1388,6 +1403,10 @@ def take_answer(tid, text, user):
     if not qa or time.time() - qa["at"] > ASK_TTL or not str(text or "").strip() or len(text) > AA.MAX_ANSWER or AA.is_new_request(text):
         if qa and (time.time() - qa["at"] > ASK_TTL or AA.is_new_request(text or "")): _ask_clear(tid)
         return None
+    if qa.get("tool") == "scaling_plan":   # t980u: the 90-day plan numbers form: a typed sentence is its answer ("made 6k last month, offer is 3k, want 20k")
+        if not _plan_numbers(text, qa.get("nums"), qa.get("miss")): return None   # no numbers in it: an ordinary message; the form stays open
+        _ask_clear(tid)
+        return {"tool": "scaling_plan", "answered": True, "carry": qa.get("nums") or {}, "miss": qa.get("miss") or [], "request": qa.get("request") or ""}
     _ask_clear(tid)
     val, extra = AA.extract(qa["field"], text)
     if qa["field"] and qa.get("client_id"):   # building for a client: the answer is about the CLIENT, saved on their record

@@ -589,3 +589,82 @@ def test_a_restarted_list_is_not_renumbered_by_an_earlier_drop():
 def test_a_result_answer_is_a_short_outcome_phrase_not_the_whole_sentence(sentence, want):
     from operator_ai import ask_answer as AA
     assert AA.extract("result", sentence)[0] == want
+
+
+# ---- t980u: the 90-day plan numbers form takes a typed sentence ----
+@pytest.mark.parametrize("t,want", [
+    ("I made 6k last month, my offer is 3k and I want to hit 20k a month", {"revenue": 6000, "price": 3000, "goal": 20000}),
+    ("revenue was $8,000, price $2,000, goal $20k", {"revenue": 8000, "price": 2000, "goal": 20000}),
+    ("I'm making around 10k a month and charge 2500, aiming for 25k", {"revenue": 10000, "price": 2500}),
+])
+def test_plan_form_numbers_are_pulled_from_a_sentence(t, want):
+    from operator_ai import agent
+    got = agent._plan_numbers(t)
+    assert all(got.get(k) == v for k, v in want.items())
+
+
+def test_a_count_is_not_read_as_money_and_a_bare_amount_fills_the_missing_field():
+    from operator_ai import agent
+    assert not agent._plan_numbers("I want to reach 40 new members a month and sign five more gym owners by March")
+    assert agent._plan_numbers("3k", None, ["price"]) == {"price": 3000.0}
+    assert agent._plan_numbers("about 12k", None, ["goal"]) == {"goal": 12000.0}
+    assert agent._plan_numbers("3k", None, ["price", "goal"]) == {}
+
+
+def _open_form(agent, tid, nums=None, miss=("revenue", "price", "goal")):
+    import time
+    agent._ask_set(tid, {"field": "_plan", "skill": "scaling_plan", "tool": "scaling_plan", "request": "build me a 90 day plan",
+                         "at": time.time(), "client_id": None, "nums": nums or {}, "miss": list(miss)})
+
+
+def test_a_typed_sentence_answers_the_open_plan_form():
+    from operator_ai import agent
+    _open_form(agent, "t-plan1")
+    out = agent.take_answer("t-plan1", "I made 6k last month, my offer is 3k and I want to hit 20k a month", {"username": "qa"})
+    assert out["tool"] == "scaling_plan" and out["answered"] and agent._ask_get("t-plan1") is None
+
+
+def test_the_plan_form_stays_open_for_a_message_with_no_numbers_and_for_a_new_ask(monkeypatch):
+    from operator_ai import agent
+    _open_form(agent, "t-plan2")
+    assert agent.take_answer("t-plan2", "thanks, I will think about it", {"username": "qa"}) is None and agent._ask_get("t-plan2")
+    assert agent.take_answer("t-plan2", "write me a sales call script", {"username": "qa"}) is None and agent._ask_get("t-plan2") is None
+
+
+def test_plan_answer_numbers_are_carried_and_finish_the_plan(monkeypatch):
+    from operator_ai import agent_plus, scaling_plan as SP
+    monkeypatch.setattr(SP, "get", lambda u: None)
+    monkeypatch.setattr(agent_plus.agent_memory, "context", lambda *a, **k: "")
+    monkeypatch.setattr(agent_plus.member_context, "profile", lambda *a, **k: {})
+    monkeypatch.setattr(agent_plus, "_cites", lambda q: [])
+    made = {}
+    monkeypatch.setattr(SP, "create", lambda u, nums, cites: made.update(nums) or SP.compute(nums))
+
+    class T:
+        tid = "t-plan3"; user_text = "my offer is 3k and I want to hit 20k a month"; events = []; said = []
+        def step(self, *a, **k): pass
+        def say(self, x, *a, **k): self.said.append(x)
+        def emit(self, e): self.events.append(e)
+    t = T()
+    out = agent_plus.t_scaling_plan(t, "s1", {"answered": True, "carry": {"revenue": 6000.0}, "miss": ["price", "goal"]}, {"username": "qa"})
+    assert out.get("constraint") and made.get("revenue") == 6000.0 and made.get("price") == 3000.0 and made.get("goal") == 20000.0
+    assert any(e.get("kind") == "scaling_plan" for e in t.events)
+
+
+def test_a_partial_answer_reopens_the_form_with_what_was_understood(monkeypatch):
+    from operator_ai import agent, agent_plus, scaling_plan as SP
+    monkeypatch.setattr(SP, "get", lambda u: None)
+    monkeypatch.setattr(agent_plus.agent_memory, "context", lambda *a, **k: "")
+    monkeypatch.setattr(agent_plus.member_context, "profile", lambda *a, **k: {})
+
+    class T:
+        tid = "t-plan4"; user_text = "I made 6k last month"; events = []; said = []
+        def step(self, *a, **k): pass
+        def say(self, x, *a, **k): self.said.append(x)
+        def emit(self, e): self.events.append(e)
+    t = T(); agent._ASK.clear()
+    agent_plus.t_scaling_plan(t, "s1", {"answered": True, "carry": {}, "miss": ["revenue", "price", "goal"]}, {"username": "qa"})
+    assert "Got it: revenue last month £6,000" in t.said[0] and "Still missing: main offer price, monthly revenue goal" in t.said[0]
+    rec = agent._ask_get("t-plan4")
+    assert rec and rec["tool"] == "scaling_plan" and rec["nums"].get("revenue") == 6000.0 and set(rec["miss"]) == {"price", "goal"}
+    assert any(e.get("kind") == "scaling_form" for e in t.events)
