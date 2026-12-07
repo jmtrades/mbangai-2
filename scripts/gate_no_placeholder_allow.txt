@@ -64,3 +64,4 @@ operator_ai/price_book.py:Price coming soon  # comment: same pack rule; never a 
 operator_ai/voice_outbound.py:NotImplementedError  # the Twilio Media Streams bridge is not built; the call refuses honestly ('no call was placed') until Junior approves the provider spend
 web/src/views/Billing.tsx:Price coming soon  # shown for a credit pack whose price the owner has not set yet (data-testid pack-price-pending)
 web/src/views/Credits.tsx:Price coming soon  # shown for a credit pack whose price the owner has not set yet
+operator_ai/chat_guards.py:FAKE_WORDS = re  # the detector regex that refuses made-up testimonials: it lists the words fake/imaginary/made-up on purpose, it is not placeholder content

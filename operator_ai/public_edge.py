@@ -97,11 +97,12 @@ def public_host():
 def _html_404(brand):
     b = (brand or "").replace("<", "").replace(">", "")
     return ("<!doctype html><html lang=\"en-GB\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            "<meta name=\"color-scheme\" content=\"dark\"><meta name=\"theme-color\" content=\"#030303\">"
             f"<meta name=\"robots\" content=\"noindex\"><title>Page not found · {b}</title></head>"
-            "<body style=\"font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:14vh auto;padding:0 20px;color:#1d1c19;background:#fbfaf7\">"
+            "<body style=\"font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:14vh auto;padding:0 20px;color:#ebe6da;background:#030303\">"
             f"<p style=\"font-weight:700;letter-spacing:.02em\">{b}</p><h1 style=\"font-weight:600;font-size:28px\">We couldn't find that page</h1>"
-            "<p>The link may be old or mistyped.</p><p><a href=\"/\" style=\"color:#2f5bff\">Go to the home page</a> &nbsp;·&nbsp; "
-            "<a href=\"/#/signin\" style=\"color:#2f5bff\">Sign in</a></p></body></html>")
+            "<p style=\"color:#b6afa1\">The link may be old or mistyped.</p><p><a href=\"/\" style=\"color:#ebe6da;text-decoration:underline\">Go to the home page</a> &nbsp;·&nbsp; "
+            "<a href=\"/#/signin\" style=\"color:#ebe6da;text-decoration:underline\">Sign in</a></p></body></html>")
 
 
 def install(app, brand=""):

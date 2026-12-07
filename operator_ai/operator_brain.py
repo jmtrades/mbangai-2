@@ -518,6 +518,25 @@ def _deictic_stop(text, op, area, c, turn):
         return False
 
 
+_EXPLAIN = re.compile(r"^\W*(?:(?:hey|ok|okay|so|and)\W+)?(?:what(?:'s|\s+is|\s+are|s)|explain|tell\s+me\s+about|what\s+does|how\s+does|whats)\s+(?:the\s+|my\s+|this\s+)?auto[\s-]?pilot"
+                      r"(?:\s+(?:do|mean|work|actually\s+do|for|feature|thing))?\W*$", re.I)
+
+
+def explain_turn(turn, text, user):
+    """t984u: "what is autopilot" was answered by the model as a sleep-tech bed sheet. A fixed, free, accurate answer instead."""
+    if len(text or "") > 60 or not _EXPLAIN.match(text or ""): return False
+    turn.emit({"t": "plan", "how": "rules", "tools": []})
+    turn.say("Autopilot is the part of MBang AI that keeps your work moving without you having to ask each time. You give it a goal, it works "
+             "through the steps (drafting, checking your ads, following up), and anything it would send or spend on your behalf follows your "
+             "approval settings. You stay in control: say \"show my Autopilot jobs\" to see what's running, \"pause autopilot\" to hold it, or "
+             "\"stop autopilot\" to stop it, or open the Autopilot page for the detail. This cost nothing.")
+    try:
+        from . import credits as _cr
+        _cr.no_charge("Autopilot explained", (user or {}).get("username") or "")
+    except Exception: pass
+    return True
+
+
 def control_turn(turn, text, user):
     from . import control_intent
     c = control_intent.parse(text)

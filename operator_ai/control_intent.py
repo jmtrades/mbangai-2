@@ -46,7 +46,7 @@ def _norm(text):
 
 _STATUS = re.compile(r"^(?:(?:can|could)\s+you\s+|please\s+)?(?:(?:show|list|see|check)\s+(?:me\s+)?(?:all\s+)?(?:of\s+)?(?:my\s+|the\s+)?"
                      r"(?:autopilot\s+)?(?:jobs?|autopilot)(?:\s+status)?|what(?:\s+is|'s|s)\s+(?:my\s+)?autopilot\s+doing(?:\s+(?:now|right now))?|"
-                     r"(?:my\s+)?autopilot\s+status|is\s+(?:my\s+)?autopilot\s+(?:on|running|paused))(?:\s+please)?\s*$")
+                     r"(?:my\s+)?autopilot\s+status|is\s+(?:my\s+)?autopilot\s+(?:on|running|paused)(?:\s+(?:right\s+)?now)?)(?:\s+please)?\s*$")
 
 
 def parse(text):

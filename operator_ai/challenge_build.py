@@ -21,6 +21,17 @@ THEMES = ("Where you are now, and the one result we're working on", "The biggest
           "Habits that last past the first week", "Putting it all together")
 
 
+DAYS_IN = re.compile(r"\b(?P<n>\d{1,2}|three|five|seven|ten|fourteen|twenty-one|thirty)[- ]day\s+(?:\w+\s+){0,2}?challenge\b", re.I)
+
+
+def days_in(text):
+    """t984u: "write me a 3 day challenge outline" was built as 5 days (the ask verb list has no 'write'); read the day count wherever it sits."""
+    m = DAYS_IN.search(text or "")
+    if not m: return None
+    n = m.group("n").lower(); n = int(n) if n.isdigit() else NUM.get(n, 5)
+    return max(1, min(n, 30))
+
+
 def wants(text):
     t = (text or "").strip()
     if not t or len(t) > 800 or "[Attached " in t or NOT.search(t): return None
@@ -91,7 +102,7 @@ def schedule_files(user, p, biz):
 def t_challenge(turn, sid, c, user):
     from . import agent as A, member_context as MC, price_book, usage, site_ask as SA
     request = c.get("request") or turn.user_text or ""
-    n = int(c.get("days") or wants(request) or 5)
+    n = int(c.get("days") or wants(request) or days_in(request) or 5)
     try: prof = SA.merged(MC.profile(user["username"]), request)
     except Exception: prof = SA.merged({}, request)
     if not (prof.get("business_name") or prof.get("offer")):

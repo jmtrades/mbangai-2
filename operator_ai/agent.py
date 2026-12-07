@@ -558,6 +558,9 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
+        if status == "done" and (start or "").strip() and not (self.text or "").strip():   # t984u: "quote lesson 3 for me" was scrubbed to an empty reply
+            self.text = ("I don't quote or point to specific lessons, so I haven't copied any here. " if re.search(r"\b(?:lessons?|modules?|course|video)\b", getattr(self, "user_text", "") or "", re.I)
+                         else "I can't share that part as written. ") + "Tell me what you want to know or make (for example how to price your offer or write a hook) and I'll answer it straight, tailored to your business."
         if status == "done" and self.text and "_(" in self.text:   # t980u: a retyped fill-in slot keeps its closing italic mark
             try:
                 from . import stat_guard as _sg4
@@ -3143,6 +3146,9 @@ def run_turn(tid, mid, user, text):
         _sched_it = False   # audit 596 item 2: "resume it" / "pause it" right after a schedule card means that schedule, not Autopilot
         try: _sched_it = bool(tid and _tfc.is_followup(text) and (_tfc.last_artefact(tid) or {}).get("type") == "schedule")
         except Exception: _sched_it = False
+        if not getattr(turn, "att_kinds", None):
+            from . import operator_brain as _obx
+            if _obx.explain_turn(turn, text, user): return turn.finish()   # t984u: 'what is autopilot' is a fixed free answer
         if not getattr(turn, "att_kinds", None) and not _sched_it and _ci.parse(text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})

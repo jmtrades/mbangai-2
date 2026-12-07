@@ -122,11 +122,17 @@ def live_fact(t):
 COURSE_Q = re.compile(r"\b(?:course|lessons?|modules?|programme|program|training|curriculum|the method|sops?|playbook|mbang)\b", re.I)
 
 
+# t984u: questions about this app itself ("how much is the plan", "is autopilot on right now") are never a live-web lookup (the live check
+# showed a 120-credit web-research confirmation for them).
+APP_SELF = re.compile(r"\b(?:how\s+much|what(?:'s|\s+is|s)|price|cost)\b[^.?!\n]{0,25}\b(?:the|my|your|this)\s+(?:plan|membership|subscription|mbang(?:\s+ai)?|app)\b|\bautopilot\b", re.I)
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
+    if APP_SELF.search(t): return False
     if COURSE_Q.search(t): return False   # t980u: "what does the course say about hooks in a VSL?" is answered from the member's own material, never a 120-credit web search
     if live_fact(t): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
     if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked

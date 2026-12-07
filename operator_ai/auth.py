@@ -202,8 +202,9 @@ def throttled(ip, username, device=None):
     """Seconds to wait before another attempt (0 = go ahead). `device` is the request's known-device cookie value, if any."""
     now = time.time(); lims = _keys(ip, username)
     dk = _dev_key(username, device)
-    if dk:   # this account's own device: its own limit instead of the account-wide lock
-        lims.pop(("user", username.lower()), None); lims[dk] = FAIL_LIMIT
+    if dk:   # this account's own device: its own limit instead of the account-wide lock, and not the shared per-address bucket either:
+        # a member on a known device behind an office, school or phone-carrier address must not be locked out by other people's wrong passwords
+        lims.pop(("user", username.lower()), None); lims.pop(("ip", ip), None); lims[dk] = FAIL_LIMIT
     with _FLOCK: got = _counts(list(lims), now)
     waits = [int(FAIL_WINDOW - (now - xs[0])) + 1 for k, xs in got.items() if len(xs) >= lims[k]]
     return max(waits) if waits else 0

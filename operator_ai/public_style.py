@@ -39,7 +39,7 @@ LEGAL_CSS = (
     + f"th{{font-family:{MONO};font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);background:var(--pop)}}tr:last-child td{{border-bottom:0}}"
     + "blockquote{border-left:2px solid var(--sig);margin:10px 0;padding:4px 14px;color:#c6bfb1}"
     # pricing / join buttons
-    + "a.btn,a.b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;margin:6px 8px 6px 0;border-radius:8px;" + _METAL_BTN + "}a.btn:hover,a.b:hover{filter:brightness(1.06)}"
+    + "a.btn,a.b{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;margin:6px 8px 6px 0;border-radius:8px;box-sizing:border-box;max-width:100%;text-align:center;" + _METAL_BTN + "}a.btn:hover,a.b:hover{filter:brightness(1.06)}"
     + "a.btn+a.btn,#join a.btn:nth-of-type(2){background:transparent;color:var(--sig);box-shadow:inset 0 0 0 1px #5d5236}"
     + "#join{margin:18px 0 6px}#price-monthly,#price-yearly{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}"
     + "@media (max-width:640px){body{padding:20px 16px 48px}h1{font-size:28px}a.btn{width:100%;justify-content:center;margin-right:0}}"

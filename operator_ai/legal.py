@@ -43,7 +43,8 @@ ON_REQUEST_EMAIL = "hello@mbangai.com"
 ON_REQUEST = f"Details on request, contact {ON_REQUEST_EMAIL}"
 # Junior, 5 Dec 2026 (Meta business verification): who operates the site, on every public page footer and in place of
 # "Business details: Details on request" on the legal pages. No address is published. Also in web/src/door/Door.tsx (Footer).
-OPERATED_BY = "MBang AI is operated by Ramsey Elkhatib."
+OPERATOR_NAME = "Ramsey Elkhatib"
+OPERATED_BY = f"MBang AI is operated by {OPERATOR_NAME}."
 def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")   # raw {TOKEN} placeholders (owner preview only)
 # Launch FINAL A-10 (NR-05): until the business details land, every legal page carries the "Draft: pending legal review" banner. It goes
 # away by itself once readiness() is green; OPERATOR_LEGAL_SHOW_DRAFT=0 hides it early (only if Junior says so in writing).
@@ -141,6 +142,19 @@ def _v(k):
     if not _is_placeholder(val): return e(val)
     if _show_draft(): return f"<span class='ph'>{e(PLACEHOLDER.get(k, '{NOT_SET}'))}</span>"
     return f"<span class='onreq'>details on request (contact <a href='mailto:{e(ON_REQUEST_EMAIL)}'>{e(ON_REQUEST_EMAIL)}</a>)</span>"
+
+def _party():
+    """Who the member contracts with, for the terms, privacy and DPA sentences. The legal entity once it is set; until then the named operator,
+    never a 'details on request' fragment in the middle of a sentence and never an invented company."""
+    d = details()
+    if not _is_placeholder(d["OPERATOR_LEGAL_ENTITY"]) or _show_draft(): return _v("OPERATOR_LEGAL_ENTITY")
+    return f"the operator of MBang AI, {html.escape(OPERATOR_NAME)}"
+
+def _addr_clause():
+    """' (address: ...)' only when an address is on file (or the owner preview shows placeholders); otherwise nothing, and the Contact line says details are on request."""
+    d = details()
+    if not _is_placeholder(d["OPERATOR_LEGAL_ADDRESS"]) or _show_draft(): return f" (address: {_v('OPERATOR_LEGAL_ADDRESS')})"
+    return ""
 
 def _page(title, body, slug="", desc=None):
     d = details(); r = readiness(); e = html.escape
@@ -370,7 +384,7 @@ feature, MBang AI also revokes its access at Google. You can also remove access 
 def privacy():
     from . import billing_state as BS
     return _page("Privacy Policy", f"""
-<p>MBang AI is a business assistant for coaches and small agencies. This policy explains what data the app handles, why, and your rights. The data controller is {_v('OPERATOR_LEGAL_ENTITY')}. Contact: {_contact()}</p>
+<p>MBang AI is a business assistant for coaches and small agencies. This policy explains what data the app handles, why, and your rights. The data controller is {_party()}. Contact: {_contact()}</p>
 <h2>What we collect</h2>
 <ul><li><b>Account data</b>: your name, login email or username and a salted password hash; session tokens; which version of the terms you accepted.</li>
 <li><b>Workspace content</b>: what you type into the app, files you upload, leads and contacts you add, drafts, approvals and an audit log of actions.</li>
@@ -425,7 +439,7 @@ def subprocessors_page():
 def terms():
     d = details(); e = html.escape
     return _page("Terms of Service", f"""
-<p>These terms are an agreement between you and {_v('OPERATOR_LEGAL_ENTITY')} (address: {_v('OPERATOR_LEGAL_ADDRESS')}) for use of MBang AI. Contact: {_contact()}</p>
+<p>These terms are an agreement between you and {_party()}{_addr_clause()} for use of MBang AI. Contact: {_contact()}</p>
 <h2>The service</h2><p>MBang AI drafts content, analyses results and, when you connect your own accounts and approve, takes actions in them (for example launching or pausing ads). You stay responsible for your accounts, your ad spend, your content and compliance with each platform's policies.</p>
 <h2>Accounts and eligibility</h2><p>You must be 18 or over and using MBang AI for a business. Keep your login safe; you are responsible for what happens in your workspace.</p>
 <h2>Your content</h2><p>You own what you put in and what the app makes for you. You give us permission to store and process it only to run the service for you.</p>
@@ -478,7 +492,7 @@ def dpa():
     """launch-push (gap A8/C13): the data processing terms that apply when a member's workspace holds personal data about THEIR clients and
     leads. Business details come from the same settings as every legal page (placeholders and the draft banner until Junior gives them)."""
     return _page("Data Processing Agreement", f"""
-<p>This Data Processing Agreement ("DPA") forms part of the <a href='/terms'>Terms of Service</a> between you (the "customer") and {_v('OPERATOR_LEGAL_ENTITY')} (address: {_v('OPERATOR_LEGAL_ADDRESS')}) for MBang AI. It applies when you put personal data about other people (your clients, leads, contacts or team) into MBang AI. Contact: {_contact()}</p>
+<p>This Data Processing Agreement ("DPA") forms part of the <a href='/terms'>Terms of Service</a> between you (the "customer") and {_party()}{_addr_clause()} for MBang AI. It applies when you put personal data about other people (your clients, leads, contacts or team) into MBang AI. Contact: {_contact()}</p>
 <h2>Roles</h2><p>For personal data about the people in your workspace, you are the controller and we are your processor. For your own account details (name, email, billing) we are the controller, as described in the <a href='/privacy'>Privacy Policy</a>.</p>
 <h2>What we process and why</h2><p>Contact details, messages, call recordings and transcripts, notes, lead and pipeline records, files and anything else you add, only to run MBang AI for you: storing it, answering your questions, drafting and, when you approve, sending or publishing through the accounts you connect. We keep it for as long as your workspace exists, then delete it as set out in <a href='/data-deletion'>Data Deletion</a>.</p>
 <h2>Our commitments</h2><ul>

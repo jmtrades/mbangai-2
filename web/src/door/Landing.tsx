@@ -45,15 +45,17 @@ function useGoogleOn() {
   return on;
 }
 const GoogleG = () => <svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48" className="shrink-0"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
-function StartCta({ className, id, tabIndex, label = "Become a member", center }: { className?: string; id?: string; tabIndex?: number; label?: string; center?: boolean }) {
+function StartCta({ className, id, tabIndex, label = "Become a member", center, compact }: { className?: string; id?: string; tabIndex?: number; label?: string; center?: boolean; compact?: boolean }) {
   const google = useGoogleOn();
   if (!google) return <CtaLink id={id} href="#/signup" className={className} tabIndex={tabIndex}>{label} <Arrow /></CtaLink>;
   return (
     <span className={cx("grid gap-2", center && "justify-items-center text-center")} data-google-signup="">
       <CtaLink id={id} href={GOOGLE_SIGNUP_HREF} className={cx("!bg-white !text-[#1f1f1f] ring-1 ring-black/15 hover:!bg-[#f4f4f4]", className)} tabIndex={tabIndex}><GoogleG /> Continue with Google</CtaLink>
-      <span className="max-w-[26rem] text-[12px] leading-snug text-[#9c9587]">
+      {compact ? <span className="max-w-[26rem] text-[11.5px] leading-tight text-[#9c9587]">
+        $297 a month or $2,497 a year. By continuing you agree to the <a className="underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a>, <a className="underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a> and <a className="underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>.
+      </span> : <span className="max-w-[26rem] text-[12px] leading-snug text-[#9c9587]">
         Membership is $297 a month or $2,497 a year. By continuing with Google you agree to the <a className="underline underline-offset-2" href="/terms" target="_blank" rel="noopener" tabIndex={tabIndex}>terms</a> and <a className="underline underline-offset-2" href="/privacy" target="_blank" rel="noopener" tabIndex={tabIndex}>privacy policy</a>, and confirm you've read the <a className="underline underline-offset-2" href="/ai-disclaimer" target="_blank" rel="noopener" tabIndex={tabIndex}>AI disclaimer</a>. Or <a className="underline underline-offset-2" href="#/signup" tabIndex={tabIndex}>sign up with your email</a>.
-      </span>
+      </span>}
     </span>
   );
 }
@@ -498,17 +500,27 @@ const FAQ: [string, string][] = [
 function StickyCta({ hidden }: { hidden: boolean }) {
   const [show, setShow] = React.useState(false);
   React.useEffect(() => {
-    const hero = document.getElementById("hero-cta"), fin = document.getElementById("final");
-    if (!hero || !fin) return;
-    const seen = { hero: true, fin: false };
-    const io = new IntersectionObserver((es) => { for (const e of es) { if (e.target === hero) seen.hero = e.isIntersecting || e.boundingClientRect.top > 0; else seen.fin = e.isIntersecting; } setShow(!seen.hero && !seen.fin); });
-    io.observe(hero); io.observe(fin); return () => io.disconnect();
+    // t984u: measured on scroll, not with an IntersectionObserver on the hero button: the Google swap re-mounts that button, and an observer left
+    // on the removed node reported "hero not visible" from the first paint, so the bar sat on top of the hero and covered "See how it works".
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const hero = document.getElementById("hero-cta"), fin = document.getElementById("final");
+      if (!hero || !fin) { setShow(false); return; }
+      const h = hero.getBoundingClientRect(), f = fin.getBoundingClientRect();
+      const heroGone = h.height > 0 && h.bottom < 0;   // scrolled past (above the screen), not merely not painted yet
+      const finalNear = f.top < window.innerHeight;
+      setShow(heroGone && !finalNear);
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(measure); };
+    measure(); window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on);
+    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); if (raf) cancelAnimationFrame(raf); };
   }, []);
   const on = show && !hidden;
   return (
     <div className={cx("lx-sticky-cta fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#030303] px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:hidden", on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0")}
       aria-hidden={!on}>
-      <StartCta className="w-full" tabIndex={on ? 0 : -1} center />
+      <StartCta className="w-full" tabIndex={on ? 0 : -1} center compact />
     </div>
   );
 }

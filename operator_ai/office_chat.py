@@ -68,6 +68,8 @@ def route(turn, text, user, tid=None):
     if len(t) > 300: return None
     if (R_OFF.match(t) or R_DIR_ADD.search(t)) and admin: return directory_edit_turn(turn, t, user)
     if R_TEAM.search(t) and not re.search(r"\b(?:hire|hiring|recruit|job (?:ad|description)|how (?:do|should|can) i)\b", t, re.I): return team_turn(turn, t, user)
+    if R_PLAN_PRICE.match(t): return plan_price_turn(turn, user)
+    if R_REFUND.match(t): return refund_turn(turn, user)
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
@@ -120,20 +122,46 @@ def credits_turn(turn, user):
     turn.say("\n\n".join(lines))
     turn.emit({"t": "suggest", "items": ["What's waiting for my approval?", "Plan my day", "Every Monday at 8am send me my credit usage"]}); return True
 
+R_PLAN_PRICE = re.compile(r"^\W*(?:(?:hey|ok|okay|so|and)\W+)?(?:how\s+much\s+(?:is|does|do)|what(?:'s|\s+is|s)\s+(?:the\s+)?(?:price|cost)\s+of)\s+(?:the\s+|my\s+|your\s+|this\s+)?"
+                          r"(?:plan|membership|subscription|mbang(?:\s+ai)?|app)(?:\s+(?:cost|price))?\W*$", re.I)
+
+
+R_REFUND = re.compile(r"^\W*(?:(?:hey|ok|so|hi)\W+)?(?:(?:can|could|do|how\s+(?:do|can))\s+i\s+(?:get|have|ask\s+for|request)\s+(?:a|my)\s+refund|i\s+(?:want|need)\s+(?:a|my)\s+refund|"
+                      r"(?:what(?:'s|\s+is)\s+)?(?:the|your)\s+refund\s+policy)(?:\s+(?:please|pls|on\s+(?:my|the)\s+(?:plan|membership|subscription)))?\W*$", re.I)
+
+
+def refund_turn(turn, user):
+    """t984u: "can i get a refund" was answered by the model with the member's OWN offer policy ("No refunds on the 12-week programme")."""
+    turn.say("Refunds and credits for your MBang AI membership are set out on the [Refunds and Credits](/refunds) page, including what can be refunded "
+             "and how unused credits are treated. I can't issue a refund or change a payment from chat, so nothing has been changed. "
+             "If you meant a refund policy for your own clients, tell me and I'll help you write one. This cost nothing.")
+    return True
+
+
+def plan_price_turn(turn, user):
+    """t984u: "how much is the plan" opened a 120-credit web-research confirmation. The membership price is fixed and known: say it."""
+    from . import price_book
+    m = price_book.MEMBERSHIP
+    turn.say(f"The {m['label']} is ${m['monthly']:,} a month or ${m['yearly']:,} a year. Both include {m['included_credits']:,} credits every month. "
+             "You can see your plan and balance on the Credits page. This cost nothing.")
+    return True
+
+
 def topup_turn(turn, user):
     """'How do I buy more credits?': the real balance, the real packs and prices, and where to buy. Never invented numbers (launch QA, 1 Nov)."""
     from . import credits as C
     turn.step("tu", label="Reading your balance and the credit packs", tool="usage", status="running")
     try: b = C.balance()
     except Exception: b = {}
-    packs = C.packs(); mode = C.stripe_mode(); turn.step("tu", status="done")
+    packs = C.member_packs(); mode = C.stripe_mode()   # t984u: the packs as members see them (dollars, or price pending), never the internal pound list; turn.step("tu", status="done")
     sym = {"gbp": "£", "usd": "$", "eur": "€"}
     if not C._charged():
         turn.say("This workspace isn't charged credits, so there's nothing to top up."); return True
     lines = []
     if b.get("balance") is not None: lines.append(f"You have **{b['balance']:,.0f} credits** left right now.")
     if packs:
-        rows = [f"- **{p['credits']:,} credits** for {sym.get(p.get('currency'), '')}{p['price_minor'] / 100:,.2f}".replace(".00", "")
+        rows = [(f"- **{p['credits']:,} credits**: price shown when card payments open" if p.get("price_pending") or p.get("price_minor") is None
+                 else f"- **{p['credits']:,} credits** for {sym.get(p.get('currency'), '')}{p['price_minor'] / 100:,.2f}".replace(".00", ""))
                 for k, p in sorted(packs.items(), key=lambda kv: kv[1]["credits"])]
         lines.append("Top-up packs (one-off, they don't expire with your monthly allowance):\n" + "\n".join(rows))
     lines.append("To buy one, open [Credits](#/credits), pick a pack and press **Buy**. Payment happens on Stripe's secure checkout page; your card never touches this app.")
