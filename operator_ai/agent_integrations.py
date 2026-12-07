@@ -592,7 +592,11 @@ def _weekly_kept(c):
         line = str(x.get("line") or "")
         if age >= WEEKLY_STALE_S and line:
             days = int(age // 86400)
-            line = line.rstrip(".") + (f" (read {days} day{'s' if days != 1 else ''} ago)." if days >= 1 else "")
+            age_txt = f"read {days} day{'s' if days != 1 else ''} ago"
+            body = line.rstrip()
+            if body.endswith(")."): line = body[:-2] + f"; {age_txt})."
+            elif body.endswith(")"): line = body[:-1] + f"; {age_txt})"
+            else: line = body.rstrip(".") + f" ({age_txt})."
         out.append({**x, "line": line})
     return out
 
