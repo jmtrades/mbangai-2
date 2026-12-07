@@ -87,6 +87,9 @@ def tick(now):
             if why in ("missed", "stopped"):
                 db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=? AND status='queued'", (why, json.dumps({"message": reason}), r["id"]))
             continue
+        # sweep t981u: claim first (queued -> posting; exactly one tick or worker wins), as the email sequence does. Two workers, or a tick
+        # that overlaps the next one, used to both publish the same post. A row left 'posting' by a crash is never posted again on a timer.
+        if db.xn("UPDATE ex_social_queue SET status='posting' WHERE id=? AND status='queued'", (r["id"],)) != 1: continue
         stamp = row_stamp(r)
         try:
             h = hub.Http("social_schedule", r["mode"], bound=stamp); ctx = hub.ctx_for("social_schedule", r["mode"], stamp)
@@ -94,6 +97,11 @@ def tick(now):
             db.x("UPDATE ex_social_queue SET status='posted', result=?, posted_at=? WHERE id=?", (json.dumps(res), now, r["id"])); n += 1
         except hub.ExError as e:
             db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=?", ("unknown" if e.kind == "unknown" else "queued" if e.retry else "failed", json.dumps(e.public()), r["id"]))   # unknown may have posted: never requeued
+        except Exception as e:   # anything else mid-post: it may have gone out, so it is marked unknown (never requeued) and the rest of the queue still runs
+            db.x("UPDATE ex_social_queue SET status='unknown', error=? WHERE id=?", (json.dumps({"message": "We couldn't confirm this post went out. Check the account before posting it again."}), r["id"]))
+            try:
+                from .. import ops_alerts; ops_alerts.report("social_schedule.tick", e)
+            except Exception: pass
     if n: db.audit("exec_hub", "social_posts_published", "social_schedule", f"{n} scheduled posts")
     return n
 

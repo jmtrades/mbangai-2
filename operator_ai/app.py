@@ -485,6 +485,14 @@ def owner_system(u=Depends(auth.require("usage_admin"))):
     return _mx.system(_sys_metrics())
 
 _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
+def _page(limit, offset=0, top=500, default=100):
+    """sweep t981u: (limit, offset) for a list route, clamped. A huge or negative limit (SQLite reads LIMIT -1 as "everything") used to
+    return a whole table in one answer."""
+    try: lim = int(limit)
+    except (TypeError, ValueError): lim = default
+    try: off = int(offset)
+    except (TypeError, ValueError): off = 0
+    return max(1, min(lim, top)), max(0, off)
 @app.middleware("http")
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
@@ -1511,6 +1519,7 @@ def api_demo(u=Depends(R("demo"))): return {"run_id": launch(pipeline.demo_run)}
 @app.get("/api/runs")
 def runs(agent: str = "", limit: int = 50, students: bool = False, subject: str = "", u=Depends(R("coach"))):
     """students=1: only questions asked by students (live asks and the replayed DEMO story), not answer-eval probes or owner tests."""
+    limit, _ = _page(limit, default=50)
     extra = sorted(RUN_ROLE_AGENTS.get(u["role"], set()))   # same rule as can_see_run (detail)
     mine = "" if u["role"] in ("owner", "coach") else " AND (subject=?" + (f" OR agent IN ({','.join('?' * len(extra))})" if extra else "") + ")"
     args = ([agent] if agent else []) + ([u["username"], *extra] if mine else []) + [limit]
@@ -1571,6 +1580,7 @@ def api_jobs(u=Depends(R("dashboard"))):
 @app.get("/api/queue")
 def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
     kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
+    limit, offset = _page(limit, offset)
     where, args = [], []
     if u["role"] == "setter": where.append("(kind='reply' OR kind LIKE 'follow-up%')")          # setters work first replies + follow-ups
     if u["role"] == "closer": where.append("(kind='booking' OR agent='webinar_ops')")          # closers work bookings + webinar hand-offs
@@ -1579,7 +1589,11 @@ def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queu
     if status: where.append("status=?"); args.append(status)
     else: where.append("status!='archived_demo'")
     if kinds: where.append(f"agent IN ({','.join('?' * len(kinds))})"); args += list(kinds)
-    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY id DESC LIMIT ? OFFSET ?", args + [limit, offset])
+    # sweep t981u: with no status filter, items still waiting for a decision come first. The page asks for the newest 300; once a workspace
+    # had more than 300 newer decided items, an older item still waiting for approval never appeared and could not be approved.
+    first = "" if status else f"CASE WHEN status IN ({','.join('?' * len(db.OPEN))}) THEN 0 ELSE 1 END, "
+    rows = db.q("SELECT * FROM queue" + (" WHERE " + " AND ".join(where) if where else "") + f" ORDER BY {first}id DESC LIMIT ? OFFSET ?",
+                args + ([] if status else list(db.OPEN)) + [limit, offset])
     from . import recipients as _rcp
     for r in rows:
         r["meta"] = json.loads(r["meta"] or "{}")
@@ -1977,6 +1991,7 @@ def dashboard(u=Depends(R("dashboard"))):
             "cohort": settings.get("demo_story"), "scale_test": settings.get("scale_test")}
 @app.get("/api/students")
 def students(limit: int = 50, offset: int = 0, q: str = "", detail: bool = False, u=Depends(R("students"))):
+    limit, offset = _page(limit, offset, default=50)
     rows = db.q("SELECT * FROM students WHERE name LIKE ? ORDER BY id LIMIT ? OFFSET ?", (f"%{q}%", limit, offset))
     if not detail: return rows
     # detail=1 (new UI): each student with risk, flags and their last 6 weekly check-ins, newest first (one query, no AI)
@@ -1992,6 +2007,7 @@ def students(limit: int = 50, offset: int = 0, q: str = "", detail: bool = False
 @app.get("/api/leads")
 def leads(limit: int = 25, offset: int = 0, q: str = "", u=Depends(R("leads"))):
     """Setters see new + setter-routed leads, closers see closer-routed leads, owner sees all. Search + pagination."""
+    limit, offset = _page(limit, offset, default=25)
     where, args = ["(name LIKE ? OR message LIKE ? OR answers LIKE ?)", "COALESCE(status,'') NOT IN ('archived_demo', 'suggested')"], [f"%{q}%"] * 3   # JI-04: suggested leads list separately
     if u["role"] == "setter": where.append("(status NOT LIKE 'routed:%' OR status LIKE 'routed:setter%')")
     if u["role"] == "closer": where.append("status LIKE 'routed:closer%'")
@@ -2022,7 +2038,7 @@ def clients(u=Depends(R("fulfilment"))):
         except Exception: pass
     return out
 @app.get("/api/audit")
-def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (limit,))
+def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))
 @app.get("/api/search")
 def search(q: str, u=Depends(R("coach"))):
     from . import retrieval

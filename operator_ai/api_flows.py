@@ -37,7 +37,10 @@ def run(fn, *a, **k):
     except F.NotFound: raise HTTPException(404, "Not found") from None
     except PermissionError as e: raise HTTPException(403, str(e) or "Not allowed") from None
     except F.TransitionError as e: raise HTTPException(409, str(e)) from None
-    except (F.FlowError, ValueError, TypeError, KeyError, InvalidOperation) as e: raise HTTPException(400, str(e)[:500] or "Bad request") from None
+    except (F.FlowError, ValueError, InvalidOperation) as e: raise HTTPException(400, str(e)[:500] or "Bad request") from None
+    except (TypeError, KeyError) as e:   # sweep t981u: Python's own text for a malformed field or a bug of ours is not shown to the member
+        from .api_ops import _plain_bug
+        raise HTTPException(400, _plain_bug(e, "flows")) from None
 
 def _int(v, name):
     if isinstance(v, bool): raise HTTPException(400, f"{name} must be a whole number")

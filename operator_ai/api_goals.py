@@ -35,7 +35,10 @@ def _ge(fn, *a, **k):
     except PermissionError as e: raise HTTPException(403, str(e) or "Not allowed") from None
     except GE.TransitionError as e: raise HTTPException(409, str(e)) from None
     except OverflowError as e: raise HTTPException(429, str(e)) from None
-    except (GE.GoalError, ValueError, TypeError, KeyError) as e: raise HTTPException(400, str(e)[:400] or "Bad request") from None
+    except (GE.GoalError, ValueError) as e: raise HTTPException(400, str(e)[:400] or "Bad request") from None
+    except (TypeError, KeyError) as e:   # sweep t981u: Python's own text for a malformed field or a bug of ours is not shown to the member
+        from .api_ops import _plain_bug
+        raise HTTPException(400, _plain_bug(e, "goals")) from None
 
 async def J(request: Request) -> dict:
     raw = await request.body()

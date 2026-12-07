@@ -79,7 +79,11 @@ def va_end(sid: int, u=Depends(R("voice_agent"))): return _e(voice_agent.end, si
 @router.post("/api/voice/stt/warm")
 def va_warm(u=Depends(R("voice_agent"))):
     try: return {**voice_agent.STT.warm(), **voice_agent.stt_status()}
-    except Exception as e: return {**voice_agent.stt_status(), "error": str(e)[:200]}
+    except Exception as e:   # sweep t981u: the raw error goes to the owner's error list, not the screen
+        try:
+            from . import ops_alerts; ops_alerts.report("voice.stt_warm", e)
+        except Exception: pass
+        return {**voice_agent.stt_status(), "error": "Speech recognition couldn't start just now. Try again in a minute."}
 @router.get("/api/voice/metrics")
 def va_metrics(u=Depends(R("voice_agent"))): return voice_agent.metrics()
 
@@ -145,7 +149,10 @@ def ghl_home(u=Depends(R("crm_ghl"))):
                 "calendars": a.calendars(), "slots": a.free_slots(n=4), "contacts": a.contacts(limit=25),
                 "appointments": a.appointments() if hasattr(a, "appointments") else []}
     except Exception as e:
-        raise HTTPException(502, f"GoHighLevel: {type(e).__name__}: {str(e)[:160]}")
+        try:   # sweep t981u: no exception class name or raw provider text on screen
+            from . import ops_alerts; ops_alerts.report("crm.ghl", e)
+        except Exception: pass
+        raise HTTPException(502, "GoHighLevel didn't answer as expected. Check the connection on the Connections page, then try again.")
 @router.get("/api/crm/ghl/contacts")
 def ghl_contacts(q: str = "", u=Depends(R("crm_ghl"))): return ghl.adapter().contacts(q[:100])
 @router.get("/api/crm/ghl/contacts/{cid}")

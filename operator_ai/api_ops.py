@@ -57,9 +57,18 @@ def run(fn, *a, **k):
         if names & _FORBID: raise HTTPException(403, _msg(e)) from None
         if names & _NOTFOUND: raise HTTPException(404, _msg(e)) from None
         if names & _CONFLICT: raise HTTPException(409, _msg(e)) from None
-        if names & _BAD or isinstance(e, (ValueError, TypeError, KeyError, AttributeError, InvalidOperation)):
+        if names & _BAD or isinstance(e, (ValueError, InvalidOperation)):
             raise HTTPException(400, _msg(e)[:500]) from None
+        if isinstance(e, (TypeError, KeyError, AttributeError)): raise HTTPException(400, _plain_bug(e)) from None
         raise
+
+def _plain_bug(e, where="ops"):
+    """sweep t981u: a TypeError / KeyError / AttributeError is usually a malformed field, sometimes a bug of ours. Either way the Python text
+    ("'NoneType' object has no attribute 'get'") is not shown to the member; it goes to the owner's error list instead."""
+    try:
+        from . import ops_alerts; ops_alerts.report(f"api.{where}", e)
+    except Exception: pass
+    return "Something in that request wasn't in the shape we expected, so nothing was changed. Check the details and try again."
 
 def pub(r): return S.public(r) if isinstance(r, dict) and "kind" in r and "data" in r else r
 def pubs(xs): return {"items": [S.public(x) for x in xs]}

@@ -53,7 +53,19 @@ def _dir(slug):
     d = root() / slug
     if not (d / "site.json").is_file(): raise HTTPException(404, "not found")
     return d
-def _meta(slug): return _recover(json.loads((_dir(slug) / "site.json").read_text()))
+def _save_site(path, m):
+    """sweep t981u: site.json is written to a temp file beside it and swapped in, so a crash, a full disk or a redeploy in the middle of
+    a save leaves the previous good file, never half of one (a half-written file made the published page answer 500 for visitors)."""
+    path = Path(path); tmp = path.with_name(f"site.json.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        tmp.write_text(json.dumps(m)); os.replace(tmp, path)
+    finally:
+        try:
+            if tmp.exists(): tmp.unlink()
+        except OSError: pass
+def _meta(slug):
+    try: return _recover(json.loads((_dir(slug) / "site.json").read_text()))
+    except (OSError, ValueError): raise HTTPException(404, "not found")   # unreadable file: a plain not-found page, never a stack trace
 
 # Fix prompt v2 P0: before this fix "unpublish" archived the site, which hid it from its own owner (list + preview 404) and kept a stale
 # `published` flag, so "restore" put it straight back on the public web. These three were taken offline that way on production; they
@@ -64,7 +76,7 @@ def _recover(m):
     if m and m.get("slug") in RECOVER_UNPUBLISHED and m.get("archived") and not m.get("recovered_v2"):
         m.update(archived=False, archived_at=None, published=None, unpublished_at=m.get("archived_at") or time.time(), recovered_v2=True)
         try:
-            with _LOCK: (_dir(m["slug"]) / "site.json").write_text(json.dumps(m))
+            with _LOCK: _save_site(_dir(m["slug"]) / "site.json", m)
         except OSError: _sw.note("sites._recover")
     return m
 
@@ -668,7 +680,7 @@ def edit(slug, user, changes):
     if m.get("kind") not in ("vslf", "webr", "tool"):
         vs = m.setdefault("versions", []); vs.append(_before); m["versions"] = vs[-10:]; m["last_instruction"] = "; ".join(done)[:200]
     m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": done})
-    (_dir(slug) / "site.json").write_text(json.dumps(m))
+    _save_site(_dir(slug) / "site.json", m)
     return public(m), done
 
 def customise(slug, user, instruction, mode=""):
@@ -696,7 +708,7 @@ def customise(slug, user, instruction, mode=""):
     vs = m.setdefault("versions", []); vs.append({"at": time.time(), "copy": old, "instruction": (m.get("last_instruction") or "")}); m["versions"] = vs[-10:]
     m["copy"] = c; m["ai"] = True; m["last_instruction"] = instruction or mode
     m.setdefault("edits", []).append({"at": time.time(), "by": user["username"], "what": [f"copy rewritten with AI: {instruction or mode}"[:200]]})
-    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(_dir(slug) / "site.json", m)
     return public(m)
 
 def restore(slug, user, idx):
@@ -707,7 +719,7 @@ def restore(slug, user, idx):
     cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or "", **({"design": m["design"]} if m.get("design") else {})}
     v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
     if v.get("design"): m["design"] = v["design"]   # t974u: 'make it darker' is undone with the copy
-    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(_dir(slug) / "site.json", m)
     return public(m)
 
 def set_when(slug, user, when):
@@ -721,11 +733,11 @@ def set_when(slug, user, when):
             from . import webinar_system as _W
             ev = _W.load(m["webinar"]); ev["when"] = {**_W.when_obj(dt.datetime.fromisoformat(when["iso"]).timestamp(), ev["when"].get("tz") or "Europe/London"), "picked": True}; _W.save(ev)
         except Exception as ex: print("webinar date sync failed:", type(ex).__name__)
-    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(root() / slug / "site.json", m)
     return public(m)
 
 def set_domain(slug, d):
-    m = _meta(slug); m["domain"] = d; (_dir(slug) / "site.json").write_text(json.dumps(m))
+    m = _meta(slug); m["domain"] = d; _save_site(_dir(slug) / "site.json", m)
 
 def pending_domains():
     out = []
@@ -823,7 +835,7 @@ def publish_hosted(slug, user, base):
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
     m["published"]["local_only"] = journey.is_local_url(m["published"]["url"]); m["published"]["public_verified"] = False
-    (_dir(slug) / "site.json").write_text(json.dumps(m))
+    _save_site(_dir(slug) / "site.json", m)
     return m["published"]["url"]
 
 def held_pages(m):
@@ -854,7 +866,7 @@ def advance_page(slug, user, to, evidence=None):
     if not (m.get("lifecycle") or {}).get("state"):
         m["lifecycle"] = {"state": "preview", "history": [{"from": None, "to": "preview", "evidence": {"legacy": True}, "by": "system", "at": m.get("created") or time.time()}]}
     journey.page_transition(m, to, evidence, by=user["username"])
-    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(_dir(slug) / "site.json", m)
     return page_state(slug)
 
 
@@ -1038,7 +1050,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             meta["engine"] = eng; meta["pages"] = ["register", "confirm"]
         except Exception as ex:
             print("funnel engine failed, using the classic builder:", type(ex).__name__)
-    (d / "site.json").write_text(json.dumps(meta))
+    _save_site(d / "site.json", meta)
     from . import sample_scope; sample_scope.own("site", slug)
     return public(meta)
 
@@ -1154,13 +1166,13 @@ def unpublish(slug, u):
     m.update(published=None, unpublished_at=time.time(), archived=False, archived_at=None)
     lc = m.get("lifecycle")
     if isinstance(lc, dict): lc["indexable"] = False
-    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(root() / slug / "site.json", m)
     return m
 
 def archive(slug, u, on=True):
     """fix6 t214: 'delete that tracker' takes it offline and out of the lists; the files stay so 'bring it back' can restore it."""
     m = _own(slug, u); m["archived"] = bool(on); m["archived_at"] = time.time() if on else None
-    with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+    with _LOCK: _save_site(root() / slug / "site.json", m)
     return m
 
 def archived(u, tid=None):
@@ -1398,7 +1410,7 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
     if m.get("archived"): archive(slug, u, False)
     if m.get("unpublished"):   # an explicit publish lifts the webinar's unpublished hold
         m = _meta(slug); m["unpublished"] = False
-        with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+        with _LOCK: _save_site(root() / slug / "site.json", m)
     kind = m.get("kind")
     try:
         if kind == "vslf":
@@ -1434,7 +1446,7 @@ def _bring_back(slug, u):
     m = _own(slug, u)
     if m.get("archived") or m.get("unpublished_at"):
         m.update(archived=False, archived_at=None, published=None)
-        with _LOCK: (root() / slug / "site.json").write_text(json.dumps(m))
+        with _LOCK: _save_site(root() / slug / "site.json", m)
     try:
         from . import db as _db; _db.audit(u["username"], "site_restored", slug, m.get("kind") or "")
     except Exception: _sw.note("sites._bring_back")

@@ -567,7 +567,7 @@ def _is_owner(user):
     return (not t or t.get("kind") == "owner") and (user or {}).get("role") in ("owner", None)
 
 def _save(m):
-    with _LOCK: (sites.root() / m["slug"] / "site.json").write_text(json.dumps(m))
+    with _LOCK: sites._save_site(sites.root() / m["slug"] / "site.json", m)
 
 def load(slug):
     m = sites._meta(slug)

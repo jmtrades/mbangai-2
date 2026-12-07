@@ -338,13 +338,13 @@ PR = "/api/progress"
 @router.get(PR + "/events")
 def progress_events(after: int = 0, task_id: str | None = None, limit: int = 200, u=Depends(R("progress"))):
     t, name = _who(u)
-    return {"events": te.events(t, name, after=after, task_id=task_id, limit=limit), "last_seq": te.last_seq(t, name), "server_time": time.time()}
+    return {"events": te.events(t, name, after=after, task_id=task_id, limit=max(1, min(int(limit), 500))), "last_seq": te.last_seq(t, name), "server_time": time.time()}
 
 
 @router.get(PR + "/tasks")
 def progress_tasks(limit: int = 20, u=Depends(R("progress"))):
     t, name = _who(u)
-    return {"tasks": te.tasks(t, name, limit=limit), "server_time": time.time()}
+    return {"tasks": te.tasks(t, name, limit=max(1, min(int(limit), 200))), "server_time": time.time()}
 
 
 @router.get(PR + "/stream")

@@ -153,7 +153,7 @@ def _page(title, body, slug="", desc=None):
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
            f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#030303'>"
            f"<meta property='og:title' content='{e(title)} · MBang AI'><meta property='og:description' content='{e(desc)}'><meta property='og:type' content='website'>"
-           f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
+           f"<meta name='twitter:card' content='summary_large_image'><meta name='twitter:title' content='{e(title)} · MBang AI'><meta name='twitter:description' content='{e(desc)}'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
            f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"
            f"<main><h1>{e(title)}</h1><p class='muted'>{_operator_line()} Version {VERSION}, last updated {UPDATED}.</p>{banner}{body}</main>"
            f"<footer class='muted'>{_NAV}<p data-operated-by>{e(OPERATED_BY)}</p><p>Contact: {_contact()}</p><p data-sha='{sha[:12]}'>Page version {VERSION}.</p></footer></body></html>")

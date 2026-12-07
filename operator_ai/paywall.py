@@ -32,7 +32,7 @@ UNPAID_EXACT = {
     "/api/me", "/api/config", "/api/health", "/api/door", "/api/auth/logout", "/api/auth/sessions/revoke-others",
     "/health", "/healthz", "/ready", "/readyz", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/icon-192.png",
     "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/og-image.png", "/security.txt", "/embed.js", "/mini-widget.js",
-    "/about", "/contact", "/privacy", "/terms", "/refunds", "/cookies", "/dpa", "/acceptable-use", "/ai-disclaimer", "/security",
+    "/about", "/contact", "/privacy", "/terms", "/refunds", "/refund", "/cookies", "/dpa", "/acceptable-use", "/ai-disclaimer", "/security",
     "/subprocessors", "/support", "/data-deletion", "/data-deletion/status", "/meta/data-deletion",
     "/api/signup", "/api/join", "/api/owner/view-as/end",   # account creation / joining / ending the owner's read-only view
 }
