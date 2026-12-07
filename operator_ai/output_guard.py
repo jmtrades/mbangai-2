@@ -125,6 +125,11 @@ def guard(text, profile=None, member_text=""):
     t, slots = _cc.check(t, profile or {}, member_text or "", money=profile is not None)
     removed = len(_SLOT.findall(t)) - len(_SLOT.findall(text))
     t, _ = hygiene(t, profile)
+    try:   # t980u: a rate the member never gave ("at 25% close", "assuming a 25% close rate") is an example to replace, never stated as theirs
+        from . import coach_followup as _cfu
+        t = _cfu.label_assumptions(t, (member_text or "") + " " + " ".join(str(v) for v in (profile or {}).values() if isinstance(v, (str, int, float))))
+    except Exception:
+        pass
     added = [s for s in _SLOT.findall(t) if f"_(add {s})_" not in text]
     slots = list(dict.fromkeys(slots + added))
     removed = max(removed, len(set(added)))

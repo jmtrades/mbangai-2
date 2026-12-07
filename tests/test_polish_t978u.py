@@ -894,3 +894,11 @@ def test_how_many_dms_question_is_advice_not_a_send():
         assert agent._HOWMANY_Q.search(q), q
     for q in ("send an email to John", "dm all my leads now"):
         assert not agent._HOWMANY_Q.search(q), q
+
+
+def test_every_member_visible_text_labels_an_unknown_rate():
+    from operator_ai import output_guard
+    t = "From your $3k offer you need 7 clients a month so at 25% close you need 28 booked calls."
+    out = output_guard.guard(t, {"price": 3000}, "my goal is 40 members")[0]
+    assert "at an example 25% close rate (replace it with your real one)" in out
+    assert output_guard.guard(t, {"price": 3000, "close_rate": 25}, "my goal is 40 members")[0].count("example") == 0
