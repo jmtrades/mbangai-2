@@ -2045,6 +2045,10 @@ def t_coach(turn, sid, c, user):
         except Exception: pass
         ans = _cfu2.label_assumptions(ans, _own)
         ans = _cfu2.no_phantom(ans, " ".join(h["text"] for h in hist) + " " + q)   # t983u: never "the DM openers I gave you" when none were given
+        try:
+            from . import advice_math as _amg
+            ans = _cfu2.goal_guard(ans, _amg.figures(user["username"], ""), _own)   # t984u: never "your goal is 20k a month" when the profile goal is 40 members a month
+        except Exception: traceback.print_exc()
     except Exception: traceback.print_exc()
     if _cl:   # B2: no proof on file + "write me a success story" -> the marked slot, never an invented or borrowed story
         try:

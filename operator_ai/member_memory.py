@@ -297,6 +297,9 @@ R_GOAL = re.compile(r"\b(?:my|our)\s+(?:main\s+|big\s+|\d+[- ]day\s+)?goal\s+(?:
 R_PROG = re.compile(r"\b(?:i|we)\s+(?:just\s+|finally\s+)?(?:booked|closed|signed|hit|made|launched|landed|got|finished|completed)\s+[^.?!\n]{3,160}|\b(?:this|last)\s+week\s+(?:i|we)\s+[^.?!\n]{3,160}", re.I)
 _Q = re.compile(r"^\s*(?:what|how|why|can|could|should|would|do|does|is|are|which|who|when|where|tell me|give me|show me|make|build|write|create|draft|review|find)\b", re.I)
 
+# t984u: "if 25% of my calls close how many calls do i need to book a month to hit my goal" (no "?") was saved as the member's goal and replaced the real one
+_QMID = re.compile(r"\b(?:how (?:many|much|often|long)|what (?:do|should|would|if)|should i|can i|could i|do i need|would i)\b", re.I)
+
 def _sentences(t):
     t = re.sub(r"\[Attached[^\]]*\][\s\S]*", "", t or "")
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", t) if 6 < len(s.strip()) < 260]
@@ -306,7 +309,7 @@ def extract(text):
     out = []
     if not text or len(text) > 4000: return out
     for s in _sentences(text):
-        if s.endswith("?") or _Q.match(s) or _secret(s): continue
+        if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
             m = rx.search(s)
             if not m: continue

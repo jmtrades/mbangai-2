@@ -120,7 +120,7 @@ def no_phantom(ans, context=""):
     return _PHANTOM.sub(fix, ans)
 
 
-_HM = re.compile(r"^\W*(?:(?:ok(?:ay)?|so|and|hey)\W+)*(?:if\b[^?]{0,90}?(?:[,;]\s*|\s+(?=how many))\s*)?how many\s+(?:(?:booked|sales|discovery|strategy|qualified|new)\s+)*(?P<what>calls?|conversations?|appointments?|clients?|customers?|members?|students?)\b(?P<rest>.*)$", re.I | re.S)
+_HM = re.compile(r"^\W*(?:(?:ok(?:ay)?|so|and|hey)\W+)*(?:if\b[^?]{0,90}?(?:[,;]\s*|\s+(?=how many))\s*)?how many\s+(?:(?:booked|sales|discovery|strategy|qualified|new)\s+)*(?P<what>(?:cold\s+|outreach\s+|direct\s+)?(?:dms?|messages?)|calls?|conversations?|appointments?|clients?|customers?|members?|students?)\b(?P<rest>.*)$", re.I | re.S)
 _ADS = re.compile(r"\b(?:ads?|adverts?|advertising|meta|facebook|paid)\b", re.I)
 _CLOSE = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%\s*(?:of\s+(?:my\s+|the\s+)?(?:calls?|prospects?|leads?|people)\s+)?(?:close|buy|convert|say yes|sign)|clos(?:e|ing)\s+rate\D{0,14}(\d{1,3}(?:\.\d+)?)\s*%", re.I)
 _UNITS = r"(clients|customers|members|students|patients|sales|deals)"
@@ -148,7 +148,10 @@ def howmany_reply(text, f):
               if own_close else "you 20 clients if 20% close, 25 if 25% close, 33 if a third close (examples only: replace them with your real close rate). "))
         return (lead + ex + "Tell me your monthly ad budget and what a booked call costs you now, or say you have no data yet and I'll show you how to get it from the first week of a small test. "
                 "Nothing was launched or changed; say 'build the ad' when you want it made, and you'll approve it before anything runs.")
-    if not re.match(r"(?:calls?|conversations?|appointments?)$", what) or not re.search(r"\b(?:need|book|take|have to|should i|must|require)\b", rest, re.I): return None
+    is_dm = bool(re.search(r"(?:dms?|messages?)$", what))
+    if is_dm:
+        if not re.search(r"\b(?:need|send|have to|should i|must|require)\b", rest, re.I): return None
+    elif not re.match(r"(?:calls?|conversations?|appointments?)$", what) or not re.search(r"\b(?:need|book|take|have to|should i|must|require)\b", rest, re.I): return None
     um = re.search(r"(\d[\d,]*)\s+(?:new\s+|more\s+|extra\s+|paying\s+)?(?:[a-z\-]+\s+){0,2}?" + _UNITS, rest, re.I)
     units = unit = hz = None; src = "message"
     if um:
@@ -162,6 +165,7 @@ def howmany_reply(text, f):
     if not units or units <= 0 or hz <= 0: return None
     per = "a month" if hz == 30 else ("a week" if hz == 7 else f"in {hz} days")
     spw = units / (hz / 7.0)
+    if is_dm: return _dm_reply(text, units, unit, hz, per, src, close, own_close)
     head = (f"Your goal on file is {_say_n(units)} {unit} {per}, which takes {_say_n(units)} sales" if src == "profile" else f"To get {_say_n(units)} {unit} {per} you need {_say_n(units)} sales")
     if not close:
         rows = "; ".join(f"if {int(c * 100)}% of calls close, about {math.ceil(spw / c):,} calls a week ({math.ceil(units / c):,} {per})" for c in (0.2, 0.25, 0.33))
@@ -170,3 +174,50 @@ def howmany_reply(text, f):
     own = "your" if own_close else "an example"
     return (f"{head}. With {own} {_say_n(close * 100)}% close rate that's about {math.ceil(units / close):,} calls {per}, roughly {math.ceil(spw / close):,} a week. "
             "That counts calls that actually happen: if some people don't show, book more. Tell me your show rate and I'll add it in.")
+
+
+_REPLY = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%\s*(?:of\s+(?:my\s+|the\s+)?(?:dms?|messages?|people)\s+)?(?:reply|replies|respond|responds|response)|(?:reply|response)\s+rate\D{0,14}(\d{1,3}(?:\.\d+)?)\s*%", re.I)
+_BOOK = re.compile(r"(\d{1,3}(?:\.\d+)?)\s*%\s*(?:of\s+(?:my\s+|the\s+)?(?:replies|repliers|people who reply|conversations)\s+)?(?:book|booking|agree to a call)|(?:booking|book)\s+rate\D{0,14}(\d{1,3}(?:\.\d+)?)\s*%", re.I)
+
+
+def _rate(rx, text):
+    m = rx.search(text or "")
+    if not m: return None
+    v = float(m.group(1) or m.group(2)) / 100
+    return v if 0 < v <= 1 else None
+
+
+def _dm_reply(text, units, unit, hz, per, src, close, own_close):
+    """DMs a day to reach a target, worked back through reply, booking and close rates. A rate the member gave is theirs; every other one is a labelled example."""
+    rr, br = _rate(_REPLY, text), _rate(_BOOK, text)
+    ex = []
+    if rr is None: rr = 0.20; ex.append("20% of DMs get a reply")
+    if br is None: br = 0.30; ex.append("30% of replies agree to a call")
+    if not close: close = 0.25; ex.append("25% of calls close")
+    own = [x for x, v in (("a " + _say_n(rr * 100) + "% reply rate", bool(_rate(_REPLY, text))), ("a " + _say_n(br * 100) + "% booking rate", bool(_rate(_BOOK, text))),
+                          ("a " + _say_n(close * 100) + "% close rate", own_close)) if v]
+    sales = units; calls = sales / close; talks = calls / br; dms = talks / rr
+    days = hz if hz >= 7 else 30
+    per_day = math.ceil(dms / days); per_work = math.ceil(dms / max(1, days * 5 // 7))
+    head = (f"Your goal on file is {_say_n(units)} {unit} {per}, which takes {_say_n(units)} sales" if src == "profile" else f"To get {_say_n(units)} {unit} {per} you need {_say_n(units)} sales")
+    used = (" Using " + " and ".join(own) + " (yours).") if own else ""
+    lab = ((" I don't have " + ("these" if len(ex) > 1 else "this") + " yet, so these are examples only, replace them with your real numbers: " + "; ".join(ex) + ".") if ex else "")
+    return (f"{head}. Working back: {math.ceil(calls):,} calls, from {math.ceil(talks):,} conversations, from about {math.ceil(dms):,} DMs {per}, which is roughly {per_day:,} a day "
+            f"({per_work:,} on a working day).{used}{lab} Raising your reply rate cuts that fastest. Tell me your real reply, booking and close rates and I'll give you the exact number.")
+
+
+_GOALSTATE = re.compile(r"\b(?:[Yy]our|[Tt]he) (?:main |big |monthly )?(?:goal|target) (?:is|of|was) (?:about |roughly |around )?(?P<fig>[\u00a3$\u20ac]?\s?\d[\d,.]*\s?[kKmM]?)(?P<per>\s+(?:a|per|each)\s+(?:month|week))?")
+
+
+def goal_guard(ans, f, own_text=""):
+    """t984u: a model answer that states a goal figure the member never gave ("Your goal is 20k a month") while their profile goal is on file becomes
+    the profile goal. A figure the member said in their own words is left alone."""
+    f = f or {}
+    if not ans or not f.get("units") or not f.get("unit"): return ans
+    per = {30: "a month", 7: "a week"}.get(int(f.get("horizon") or 0), f"in {int(f.get('horizon') or 90)} days")
+    own = set(re.findall(r"\d[\d,.]*", str(own_text or "")))
+    def fix(m):
+        fig = re.sub(r"[^\d,.]", "", m.group("fig"))
+        if fig in own or fig.rstrip(",.") in own: return m.group(0)
+        return f"Your goal on file is {int(f['units']):,} {f['unit']} {per}"
+    return _GOALSTATE.sub(fix, ans)

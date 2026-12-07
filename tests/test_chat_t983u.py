@@ -45,3 +45,35 @@ def test_phantom_deliverable_is_rewritten():
 def test_followup_instruction_forbids_inventing_what_was_given():
     q = cf.resolve("which one should i do first", "Outreach, content or ads?")
     assert "never say 'I gave you'" in q
+
+
+# ---- t984u ----
+def test_dms_a_day_is_arithmetic_with_labelled_example_rates():
+    a = cf.howmany_reply("how many dms do i need to send a day to get 40 members a month", PROF)
+    assert a and "By when" not in a
+    assert "examples only" in a and "20% of DMs get a reply" in a and "30% of replies" in a and "25% of calls close" in a
+    assert "2,667 DMs a month" in a and "89 a day" in a
+
+
+def test_dm_rates_the_member_gave_are_theirs():
+    a = cf.howmany_reply("how many dms do i need to send a day to get 20 clients a month if 40% reply and 50% book and 25% of calls close", PROF)
+    assert a and "(yours)" in a and "examples only" not in a
+    assert "a 40% reply rate" in a and "a 50% booking rate" in a and "a 25% close rate" in a
+    assert "400 DMs a month" in a   # 20 sales / .25 = 80 calls / .5 = 160 talks / .4 = 400
+
+
+def test_dm_question_without_a_target_falls_through():
+    assert cf.howmany_reply("how many dms can i send a day on instagram", PROF) is None
+
+
+def test_goal_guard_replaces_an_invented_goal_with_the_profile_goal():
+    f = {"units": 40.0, "unit": "members", "horizon": 30}
+    assert cf.goal_guard("Your goal is 20k a month. At $3,000 per sale...", f, "how many calls") == "Your goal on file is 40 members a month. At $3,000 per sale..."
+    assert cf.goal_guard("Your goal is 20k a month.", f, "my goal is 20k a month") == "Your goal is 20k a month."
+    assert cf.goal_guard("Your goal is 20k a month.", {}, "") == "Your goal is 20k a month."
+
+
+def test_a_conditional_question_without_a_question_mark_is_never_saved_as_a_goal():
+    from operator_ai import member_memory as MM
+    assert MM.extract("if 25% of my calls close how many calls do i need to book a month to hit my goal") == []
+    assert MM.extract("My goal is 40 new members a month")[0][0] == "goal"

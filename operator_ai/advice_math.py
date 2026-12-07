@@ -438,7 +438,8 @@ def numbers_block(user):
     if f.get("units"):
         stated = (f.get("sources") or {}).get("horizon")
         L.append(f"Goal: {int(f['units'])} {f.get('unit') or 'new clients'} in {f['horizon']} days" + ("" if stated else " (no deadline given: assume 90 days and say it's an assumption)")
-                 + f", about {math.ceil(f['units'] / (max(7, f['horizon']) / 7))} a week. Never restate the goal over a different timeframe.")
+                 + f", about {math.ceil(f['units'] / (max(7, f['horizon']) / 7))} a week. Never restate the goal over a different timeframe. "
+                 "This is their only goal, from their Business profile: never state a different goal, income target or monthly revenue figure as theirs, even if a memory note below says otherwise, unless they said it in this chat.")
     known = [f"{k} {int(f[k] * 100)}%" for k in ("close", "show", "margin") if f.get(k)] + ([f"ad budget {_gbp(f['budget_month'], f.get('currency'))}/month"] if f.get("budget_month") else [])
     L.append("Known rates: " + (", ".join(known) if known else "none given") + ". Don't invent show, close or conversion rates. If you need one you don't have, ask for it in one short question, or write 'for example, if your close rate were 25% (replace it with your real one)'. Never state a rate as theirs.")
     try:
