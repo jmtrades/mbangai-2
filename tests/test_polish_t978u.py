@@ -359,3 +359,9 @@ def test_a_slot_alone_on_a_line_gets_a_blank_line_after_it():
     assert G.slot_spacing("# VSL\n\n_(add name)_\nIf you're a gym owner") == "# VSL\n\n_(add name)_\n\nIf you're a gym owner"
     assert G.slot_spacing("_(add date)_\n\nAlready spaced") == "_(add date)_\n\nAlready spaced"
     assert G.slot_spacing("Call on _(add date)_ please\nNext") == "Call on _(add date)_ please\nNext"
+
+
+def test_a_dangling_italic_mark_at_the_end_of_a_plain_line_is_removed():
+    from operator_ai import stat_guard as G
+    assert G.stray_marks("Best,\nWalkthrough Test Co_\n\n_Built for you from: your stage_") == "Best,\nWalkthrough Test Co\n\n_Built for you from: your stage_"
+    assert G.stray_marks("snake_case_ word") == "snake_case_ word"

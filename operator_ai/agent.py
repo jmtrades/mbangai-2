@@ -2518,7 +2518,9 @@ def t_edit(turn, sid, c, user):
             try:   # t980u: after an edit the preview IS the saved version: every email the edit changed, whole, placeholder lines included
                 if "**Subject:**" in new:
                     from . import emailfmt as _ef
-                    _hit = _ef.changed(d.get("markdown") or "", new)
+                    try: _saved_md = (mbang.deliverable(nid) or {}).get("markdown") or new   # the preview is the SAVED version (save adds fill-in slots and tidies)
+                    except Exception: _saved_md = new
+                    _hit = _ef.changed(d.get("markdown") or "", _saved_md)
                     if _hit and len(_hit) <= 4 and all(len(x) < 1800 for x in _hit): _afters = _hit
             except Exception: traceback.print_exc()
             try:   # t980u live: "make the second one friendlier" showed only its last line ("Let me know if you'd like a couple of examples."). Show the whole edited email

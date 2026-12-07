@@ -1114,6 +1114,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 md = _mcu.one_currency(md, _cur) if _ads else _mcu.ad_budget_currency(md, _cur)
                 meta = {**(meta or {}), "currency": _cur}
         except Exception: pass
+    if "_" in md:   # t980u: no lone italic mark dangling at the end of a plain line
+        from . import stat_guard as _sg3; md = _sg3.stray_marks(md)
     if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence
         from . import stat_guard as _sg2; md = _sg2.slot_spacing(md)
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},

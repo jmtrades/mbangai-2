@@ -22,3 +22,11 @@ def slot_spacing(md):
     """A fill-in slot that sits alone on its line gets a blank line after it, so it never renders glued to the sentence below
     ("(add name) If you're a gym owner…")."""
     return _SLOT_LINE.sub(r"\1\n\n", str(md or ""))
+
+
+_STRAY = re.compile(r"(?m)^([^_\n]*[A-Za-z0-9.!?)])_[ \t]*$")
+
+
+def stray_marks(md):
+    """A single italic mark left dangling at the end of a plain line ("Walkthrough Test Co_") is removed."""
+    return _STRAY.sub(r"\1", str(md or ""))
