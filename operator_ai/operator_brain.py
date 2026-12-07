@@ -427,6 +427,12 @@ def chat_goal_question(text, member=None):
     if not str(prof.get("offer") or "").strip():
         return ("Happy to. One question first, so I build the right thing: what do you sell, and who is it for? For example "
                 "\"12-week fat loss coaching for dads over 40\"." + CHAT_GOAL_FREE)
+    if re.search(r"\b(?:clients?|customers?|leads?|sales|business|bookings?|calls?|students?|members?|sign[\s-]?ups?|income|money|revenue)\b", text or "", re.I):
+        try:   # t980u: a vague "get clients" gets a balanced outreach + content + ads plan fitted to the profile (free, no model), never a Meta-ads-only question
+            from . import coach_followup
+            return coach_followup.balanced_reply(prof, _symbol(member)) + CHAT_GOAL_FREE
+        except Exception:
+            pass
     return goal_question(text, member=member) + CHAT_GOAL_FREE
 
 

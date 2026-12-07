@@ -807,3 +807,74 @@ def test_cancel_that_does_not_stop_the_members_autopilot(monkeypatch):
     t2 = T(); t2.said = []; ob.control_turn(t2, "cancel that", {"username": "u"}); assert called
     called.clear(); t3 = T(); t3.said = []
     ob.control_turn(t3, "stop autopilot", {"username": "u"}); assert called    # an explicit command still works
+
+
+def test_follow_up_questions_resolve_to_the_message_before(monkeypatch):
+    from operator_ai import coach_followup as cf
+    last = "A webinar builds more trust. A VSL is faster to test on cold traffic."
+    for q in ("which one should i do first", "which one should I do first?", "ok which one first", "what about the second one", "which is better", "the first one", "which should I do first"):
+        assert last[:20] in cf.resolve(q, last), q
+    for q in ("write me a webinar script", "which lesson covers pricing", "what is a VSL and how long should it be for a gym owner"):
+        assert cf.resolve(q, last) == q, q
+    assert cf.resolve("which one should i do first", "") == "which one should i do first"
+
+
+def test_vague_get_clients_gets_a_three_channel_plan():
+    from operator_ai import coach_followup as cf
+    for q in ("help me get clients", "i need more clients", "how do i get clients", "get me leads fast", "i want to get more customers"):
+        out = cf.balanced(q, {"channels": "Instagram, referrals", "ad_spend": ""})
+        assert "direct outreach" in out and "content" in out and "paid ads" in out and "Instagram, referrals" in out and "ads come last" in out, q
+    assert "real ad slot" in cf.balanced("help me get clients", {"ad_spend": 500}) or "get a real slot" in cf.balanced("help me get clients", {"ad_spend": 500})
+    for q in ("help me get clients for my gym through cold email", "write me a webinar", "how do I get clients to show up to calls"):
+        assert cf.balanced(q, {}) == q, q
+
+
+def test_an_unknown_rate_becomes_an_example_not_an_assumption():
+    from operator_ai import coach_followup as cf
+    t = "Assuming a 25% close rate, you need about 13 booked calls a week. Assuming 30% show rate too."
+    out = cf.label_assumptions(t, "I want 40 members")
+    assert "Assuming" not in out and "If your close rate were 25% (an example only" in out and "your show rate were 30%" in out
+    assert cf.label_assumptions(t, "my close rate is 25%").startswith("Assuming a 25% close rate")
+
+
+def test_the_numbers_block_no_longer_invites_assumed_rates():
+    from operator_ai import advice_math
+    import inspect
+    assert "say 'assuming" not in inspect.getsource(advice_math.numbers_block)
+
+
+def test_a_wrong_count_in_the_lead_in_is_corrected():
+    from operator_ai import count_fix as cf
+    md = "Your openers are short. Here are 8 ready-to-use Instagram DM openers that lead with the pain.\n\n1. One\n\n2. Two\n\n3. Three\n"
+    out = cf.fix(md)
+    assert "Here are 3 ready-to-use Instagram DM openers" in out and out.count("8") == 0
+    ok = "Here are 3 openers.\n\n1. a\n2. b\n3. c"
+    assert cf.fix(ok) == ok
+    other = "Run this for 12 weeks.\n\n1. a\n2. b"
+    assert cf.fix(other) == other
+    assert cf.fix("Here are 5 hooks.\n\n1. only one") == "Here are 5 hooks.\n\n1. only one"
+
+
+def test_the_opener_names_dm_openers_as_dm_openers():
+    from operator_ai import agent
+    assert agent._asked_name("write 3 DM openers for gym owners") == "DM openers"
+    assert agent._asked_name("write me a cold email for my gym") == "cold email"
+    assert agent._asked_name("write me a webinar script") == ""
+
+
+def test_balanced_reply_covers_three_channels_and_the_profile():
+    from operator_ai import coach_followup as cf
+    t = cf.balanced_reply({"offer": "12 week coaching programme", "avatar": "gym owners", "channels": "Instagram and referrals", "ad_spend": ""}, "$")
+    assert "Outreach" in t and "Content" in t and "Ads" in t and "gym owners" in t and "Instagram and referrals" in t and "last, not first" in t
+    assert "Meta" not in t and "%" not in t
+    t2 = cf.balanced_reply({"offer": "x", "avatar": "y", "ad_spend": 500}, "£")
+    assert "£500" in t2 and "already spend" in t2
+
+
+def test_chat_goal_question_gives_the_balanced_plan_when_the_profile_has_an_offer(monkeypatch):
+    from operator_ai import operator_brain as B, member_context
+    monkeypatch.setattr(member_context, "profile", lambda m=None: {"offer": "coaching", "avatar": "gym owners"})
+    out = B.chat_goal_question("help me get clients", "u")
+    assert "Outreach" in out and "Content" in out and "Ads" in out and "?" in out and "cost nothing" in out.lower() and "Meta ads toward" not in out
+    monkeypatch.setattr(member_context, "profile", lambda m=None: {})
+    assert "what do you sell" in B.chat_goal_question("help me get clients", "u")
