@@ -75,6 +75,25 @@ def route(turn, text, user, tid=None):
     return None
 
 # ------------------------------------------------------------------ credits
+R_COST_OF = re.compile(r"\b(?:would|will|does|do|did|to|can)\b[^.?!\n]{0,40}\b(?:cost|costs|use|uses|take|takes|charge|burn)\b|\bcost(?:s)?\s+(?:me|us)\b|\bprice\s+(?:of|for)\b|\bhow much\b[^.?!\n]{0,30}\b(?:is|are|for)\b", re.I)
+R_MEDIA = re.compile(r"\b(?:video|reel|clip|image|photo|picture|graphic|render)s?\b", re.I)
+
+def cost_note(text):
+    """t980u live: "how many credits would a video ad cost me" got only the balance. A question about what a THING costs now gets the real
+    render price (from the price book) and the plain rule that anything pricier than a normal reply asks first. No invented per-build numbers."""
+    t = text or ""
+    if not R_COST_OF.search(t) or re.search(r"\b(?:i|have i)\s+(?:used|spent|use|spend)\b|\bleft\b|\bbalance\b|\bremaining\b", t, re.I): return ""
+    out = []
+    try:
+        if R_MEDIA.search(t):
+            from . import credits as C
+            if C._charged() and C._v2():
+                rc = float(C.cost("media_render", 1))
+                if rc: out.append(f"A video or image render costs {rc:g} credits each, plus a few more for me to write its copy. I always show you the price and wait for your yes before rendering anything.")
+    except Exception: pass
+    out.append("Written work (emails, scripts, plans, replies) costs a small amount per reply, and each reply shows what it used. Anything bigger than that, like a render or deep research, asks for your yes with the price first, so nothing expensive runs by surprise.")
+    return " ".join(out)
+
 def credits_turn(turn, user):
     from . import office
     turn.step("cr", label="Reading your credit balance and usage", tool="usage", status="running")
@@ -93,6 +112,10 @@ def credits_turn(turn, user):
     else:
         lines = ["This workspace isn't charged credits, so there's no balance to run down.",
                  f"For reference, the last 30 days of usage would have cost a member {u['total']:,.0f} credits: {spent}."]
+    try:
+        _cn = cost_note(getattr(turn, "user_text", "") or "")
+        if _cn: lines = [_cn] + lines
+    except Exception: pass
     turn.emit({"t": "card", "kind": "files", "title": "Usage and credits, last 30 days", "files": [{"fmt": f.upper(), "url": f"/api/office/export/usage.{f}"} for f in ("pdf", "xlsx", "csv")]})
     turn.say("\n\n".join(lines))
     turn.emit({"t": "suggest", "items": ["What's waiting for my approval?", "Plan my day", "Every Monday at 8am send me my credit usage"]}); return True

@@ -4119,6 +4119,8 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
 
 NOTHING_MADE = re.compile(r"\b(?:no (?:page|deliverable|draft|file|script) was (?:made|built|written|saved)|nothing was (?:made|built|written|saved|charged)|"
                           r"i can'?t (?:help with|do) that|i won'?t (?:write|make|build) that|"
+                          # t980u live: "make it shorter" with nothing built said "I haven't changed anything" and was still charged 20
+                          r"i haven'?t changed anything|there'?s nothing to (?:undo|change|edit)|"
                           # AG-1 (DFY A1): a reply whose only content is "it didn't run" costs 0
                           r"(?:browser|research|step|render) didn'?t finish|no (?:image|video|post|list|draft)s? (?:got|was|were) (?:made|written|found)|"
                           r"(?:isn'?t|is not|aren'?t|are not) connected(?: yet)?, so i couldn'?t|"

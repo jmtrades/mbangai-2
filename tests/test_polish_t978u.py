@@ -739,3 +739,30 @@ def test_the_email_sequence_writer_is_told_not_to_mention_other_work():
     from operator_ai.areas import email_send
     src = open(email_send.__file__, encoding="utf-8").read()
     assert "never mention other industries" in src and "'also' sells" in src
+
+
+def test_a_no_op_edit_reply_is_not_charged():
+    from operator_ai import agent
+    class T:
+        deliverables = []; events = []; clarifying = False
+        text = "There's no draft in this chat yet, so I haven't changed anything.\n\nNext step: tell me what to make and who or what it is for, and once it exists I'll change any part of it you name."
+    assert agent._nothing_made(T())
+    T.text = "There's nothing to undo yet: this chat hasn't made or changed anything."
+    assert agent._nothing_made(T())
+
+
+def test_a_cost_question_gets_the_rule_not_only_the_balance():
+    from operator_ai import office_chat as oc
+    assert "yes" in oc.cost_note("how many credits would a video ad cost me")
+    assert "yes" in oc.cost_note("how much would it cost to write a sales script in credits")
+    assert oc.cost_note("how many credits do I have left") == ""
+    assert oc.cost_note("how many credits have I used") == ""
+    assert oc.cost_note("what's my balance") == ""
+
+
+def test_dropping_a_figure_never_leaves_a_stray_bold_mark():
+    from operator_ai import claim_check
+    out, _ = claim_check.check("Here it is: **$7,000 Funnel Plan**\n\nBody", {}, "")
+    assert "**" not in out
+    out, _ = claim_check.check("Here it is: **$500 Plan**\n\nBody", {}, "I have 500 dollars")
+    assert out.count("**") == 2
