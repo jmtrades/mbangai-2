@@ -739,6 +739,13 @@ def given_details(text):
         return "What the member told me about it (described in chat, not pasted):\n" + t[:4000]
     return ""
 
+def _pasted_transcript(tid):
+    """t988u live: a short real transcript pasted earlier in this chat (under 80 words) is still THE transcript after the consent 'yes'."""
+    for h in reversed(_hist(tid, 8)):
+        if h["role"] == "user" and looks_like_transcript(h["text"]): return h["text"]
+    return ""
+
+
 def _pasted(tid, min_words):
     """The longest recent user message with enough words (a transcript / asset pasted earlier in the thread counts)."""
     best = ""
@@ -1068,7 +1075,8 @@ CALL_NOT = re.compile(r"\b(?:script|scripts|template|book(?:ing)?\s+(?:a|more|ca
 _LEAD_FILLER = re.compile(r"^\W*(?:(?:no+|nah|nope|not\s+that|wrong(?:\s+one)?|sorry|actually|i\s+meant|i\s+mean|what\s+i\s+meant\s+(?:is|was)|i\s+said|yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
 _TYPOS = [(r"\b(?:reveiw|reviw|revew|reivew|reveiew|rview|revie)\b", "review"), (r"\b(?:scoe|scor|socre)\b", "score"), (r"\b(?:roat|rost)\b", "roast"),
           (r"\bcritque\b", "critique"), (r"\b(?:hw|hwo)\b", "how"), (r"\b(?:wat|wut|wht)\b", "what"), (r"\bwats\b", "whats"), (r"\bu\b", "you"), (r"\bur\b", "your"),
-          (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because")]
+          (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because"),
+          (r"\b(?:wnt|wan|wnat)\b", "want"), (r"\b(?:buid|biuld|bulid)\b", "build"), (r"\b(?:chalenge|challnge|challange)\b", "challenge")]
 
 
 _ROUTE_VOCAB = ("review critique score roast feedback wrong with this good any call calls sales discovery closing strategy transcript landing page script email video "
@@ -1196,6 +1204,22 @@ def plan(text, tid, user):
     if cr: return cr, "call"
     wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
     if wr: return wr, "review"
+    try:   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
+        from .areas import publish_site as _ps0
+        from . import sites as _sites0
+        _te = route_norm(t0)
+        if _ps0.FIRST and len(_te) <= 600 and _ps0.SITE_WORD.search(_te) and (_ps0.R_FIELD.search(_te) or _ps0.R_SAY.search(_te) or _ps0.R_BROAD.search(_te)) \
+                and re.search(r"\b(?:my|the|our|this|that)\s+(?:\w+\s+){0,2}?(?:funnel|page|landing|site|website|registration page|order page)\b", _te, re.I) \
+                and not _ps0.OTHER_THING.search(_te) and not re.search(r"\b(?:build|create|make\s+me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", _te, re.I) \
+                and not _sites0.is_question(_te) and _sites0.mine(user):
+            return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
+    except Exception: traceback.print_exc()
+    try:   # t988u live: "build me a 5-day challenge" got the goal engine's deadline question and "...challenge funnel" opened the VSL funnel intake
+        from . import challenge_build as _chb0
+        if _chb0.wants(route_norm(t0)) and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
+            _cr0 = _chb0.router(route_norm(t0), tid, user)
+            if _cr0: return _cr0
+    except Exception: traceback.print_exc()
     try:   # B9: an objection role-play chat (started from Practice calls) keeps the AI in the prospect's role, turn after turn
         from . import agent_roleplay as _rp
         rp = _rp.fast(t0, tid, user)
@@ -2528,7 +2552,7 @@ def t_review_call(turn, sid, c, user):
     from . import call_review
     tr, link = _call_source(turn, c)
     if link: return _review_call_link(turn, sid, c, user, link)
-    tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80))
+    tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 or looks_like_transcript(turn.user_text) else (_pasted(turn.tid, 80) or _pasted_transcript(turn.tid)))
     if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
         # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
         ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
@@ -2544,7 +2568,9 @@ def t_review_call(turn, sid, c, user):
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
     if not (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) and not CONSENT_YES.search(turn.user_text):
         turn.step(sid, label="Consent check", status="blocked", detail="Nothing is scored or stored until every person on the call has agreed")
-        turn.question("Before I touch it: did everyone on this call agree to it being recorded and reviewed? Nothing gets scored or stored until they have.",
+        _sp = call_review.transcript_speakers(tr) if hasattr(call_review, "transcript_speakers") else []
+        _got = f"Got your transcript ({len([x for x in tr.splitlines() if x.strip()])} lines" + (f", {' and '.join(_sp[:2])}" if len(_sp) >= 2 else "") + "). "
+        turn.question(_got + "One check before I score it: did everyone on this call agree to it being recorded and reviewed? Nothing gets scored or stored until they have.",
                       ["Yes, everyone agreed on the recording", "Not yet"])
         return {"tool": "review_call", "needs": "consent", "final": True}
     _spk = call_review.transcript_speakers(tr)   # system-builder: a pasted transcript's own "Name:" labels spell every name

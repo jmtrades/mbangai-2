@@ -65,6 +65,7 @@ def _grade(c, p):
     if e == "review_work": return "review_work" in ts
     if e == "build": return p.get("action") != "clarify" and bool([t for t in ts if t not in NONBUILD])
     if e in ("answer", "answer_or_clarify"): return not [t for t in ts if t not in NONBUILD] and not set(ts) & {"review_work", "review_call"}
+    if e == "challenge": return "challenge_build" in ts
     if e == "not_score": return not set(ts) & {"review_call", "goal_engine_intake"}
     return True
 
@@ -79,7 +80,7 @@ def test_generated_suite_first_ask_pass_rate(monkeypatch):
     total = sum(a for a, b in fam.values())
     assert total / len(SUITE) >= 0.99, (total, len(SUITE), bad[:20])
     for k, (a, b) in fam.items(): assert a / (a + b) >= 0.95, (k, a, b, bad[:20])
-    for k in ("call_transcript", "call_summary", "build", "howto", "vague", "state", "correction"): assert fam[k][1] == 0, (k, bad[:20])
+    for k in ("call_transcript", "call_summary", "build", "howto", "vague", "state", "correction", "challenge"): assert fam[k][1] == 0, (k, bad[:20])
 
 
 @pytest.mark.parametrize("q,tool", [("make me an ad image", "creative"), ("how do i write a good hook", "coach"),

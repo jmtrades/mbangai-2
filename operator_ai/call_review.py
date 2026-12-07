@@ -239,7 +239,8 @@ def check_transcript(transcript):
     """Refuse (ValueError, nothing stored) a transcript that is not text, too short, corrupt, or has no speaker turns to tell rep and prospect apart."""
     if transcript is None or not isinstance(transcript, str): raise ValueError("The transcript must be plain text (paste it as text)")
     t = transcript.strip()
-    if len(t.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
+    if len(t.split()) < (40 if len(re.findall(r"(?m)^\s*\[?[\w:. -]{0,12}\]?\s*[A-Z][\w.'-]{0,20}\s*:\s+\S", t)) >= 6 else 80):   # t988u: a short real call (6+ labelled turns) is scored too
+        raise ValueError("Paste the call transcript (80+ words)")
     printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
     letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
     if printable < 0.95 or letters < 0.4 or "\x00" in t: raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")

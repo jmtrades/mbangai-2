@@ -571,14 +571,26 @@ def control_turn(turn, text, user):
             from . import goals as _g
             goals_stopped = _g.stop_runs(who, by=who)
         except Exception as e: db.audit("system", "goal_stop_error", who, type(e).__name__)
+    if op in ("pause", "resume") and not area:   # t988u live: "pause autopilot" right after starting a goal said "nothing to pause"; the member's goal runs pause/resume too
+        try:
+            from . import goals as _g
+            _g._ensure(); _now = time.time()
+            _from, _to = (("queued", "running", "waiting_approval"), "paused") if op == "pause" else (("paused",), "running")
+            for _r in db.q(f"SELECT id FROM goal_runs WHERE username=? AND status IN ({','.join('?' * len(_from))})", (who, *_from)):
+                if db.xn(f"UPDATE goal_runs SET status=?, updated=? WHERE id=? AND status IN ({','.join('?' * len(_from))})", (_to, _now, _r["id"], *_from)):
+                    goals_stopped.append(_r["id"])
+                    _g._ev(_r["id"], "blocker" if op == "pause" else "milestone", f"{'Paused' if op == 'pause' else 'Resumed'} by {who} from chat.", f"{op}{int(_now)}", actor=who)
+        except Exception as e: db.audit("system", "goal_pause_error", who, type(e).__name__)
     try:
         from . import credits as _cr
         _cr.no_charge(f"Autopilot {op}" + (f" ({area})" if area else ""), who)
     except Exception: pass
     db.audit(who, "autopilot_control", who, f"op={op} area={area or 'all'} kill={int(bool(c.get('kill')))} jobs={len(changed)} goals={len(goals_stopped)}")
     label = f"{area} jobs" if area else "Autopilot jobs"   # C-20: "none of your ads jobs are"
-    g = len(goals_stopped); gs = (f" I also stopped {g} goal{'s' if g != 1 else ''} that {'were' if g != 1 else 'was'} running and cancelled "
-                                  "what they had waiting.") if g else ""
+    g = len(goals_stopped)
+    _gv = {"pause": "paused", "resume": "resumed"}.get(op)
+    gs = ((f" I {_gv} {g} goal{'s' if g != 1 else ''}" + (" that " + ("were" if g != 1 else "was") + " running; nothing more runs until you say \"resume autopilot\"." if op == "pause" else ", so it picks up where it left off."))
+          if _gv else (f" I also stopped {g} goal{'s' if g != 1 else ''} that {'were' if g != 1 else 'was'} running and cancelled what they had waiting.")) if g else ""
     if not changed:
         if gs: turn.say(gs.strip() + " This cost nothing."); turn.emit({"t": "suggest", "items": ["Show my Autopilot jobs"]}); return True
         has = db.q("SELECT 1 FROM brain_jobs WHERE member=?" + (" AND domain=?" if area else ""), (who, area) if area else (who,), one=True)
@@ -587,8 +599,8 @@ def control_turn(turn, text, user):
                  + " This cost nothing.")
         return True
     n = len(changed); s = "s" if n != 1 else ""
-    if op == "pause": turn.say(f"Paused {n} job{s}. I won't check or change anything until you say \"resume autopilot\" or tap Resume on the Autopilot page. This cost nothing.")
-    elif op == "resume": turn.say(f"Resumed {n} job{s}. I've run a check now; the Autopilot page shows what I saw. This cost nothing.")
+    if op == "pause": turn.say(f"Paused {n} job{s}. I won't check or change anything until you say \"resume autopilot\" or tap Resume on the Autopilot page.{gs} This cost nothing.")
+    elif op == "resume": turn.say(f"Resumed {n} job{s}. I've run a check now; the Autopilot page shows what I saw.{gs} This cost nothing.")
     else: turn.say(f"Stopped {n} job{s}. " + STOPPED_NOTE.split(". ", 1)[1] + gs + " Anything they had waiting for your approval is cancelled. This cost nothing.")
     turn.emit({"t": "suggest", "items": ["Show my Autopilot jobs"]})
     return True
