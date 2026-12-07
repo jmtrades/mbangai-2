@@ -21,7 +21,7 @@ ROUTE = "/video-call"
 API = "/api/avatar-call"
 DEPLOYMENT_ID = "696d4a59-3a48-4982-9840-6b70f5c9b008"   # a public id, not a secret
 EMBED_SRC = "https://unpkg.com/@tavus/embed@latest"
-LABEL = "AI avatar of MBang. You're talking to an AI, not MBang himself."
+LABEL = "AI avatar. You're talking to an AI, not a real person."
 KEYS = ("avatar_call_enabled", "avatar_call_per_member_per_day", "avatar_call_max_seconds", "avatar_call_global_daily_minutes")
 HARD = {"avatar_call_per_member_per_day": (0, 20), "avatar_call_max_seconds": (30, 900), "avatar_call_global_daily_minutes": (0, 600)}
 STALE_AFTER = 120   # seconds past max_seconds before an open call counts as ended (the browser died without telling us)
@@ -254,7 +254,7 @@ HEADERS = {"Permissions-Policy": "camera=(self), microphone=(self), geolocation=
            "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "X-Robots-Tag": "noindex"}
 
 _PAGE = """<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Video call with MBang</title>
+<meta name="robots" content="noindex"><meta name="color-scheme" content="dark"><title>Video call with your AI coach</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;background:#0b0b0c;color:#f3f3f1;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 main{max-width:980px;margin:0 auto;padding:20px 16px 48px}a{color:#9bb7ff}
@@ -270,7 +270,7 @@ h1{font-size:22px;margin:0}p{margin:0 0 10px}.muted{color:#a8a8a2;font-size:13.5
 .note{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#17171a;border:1px solid #2b2b2f}
 [hidden]{display:none!important}
 </style></head><body><main>
-<div class="top"><h1>Video call with MBang</h1><a href="/">Back to MBang AI</a></div>
+<div class="top"><h1>Video call with your AI coach</h1><a href="/">Back to MBang AI</a></div>
 <div class="modes" role="group" aria-label="Call type" id="modes">
 <a href="/video-call" id="m-video" data-testid="mode-video">Video call</a>
 <a href="/video-call?mode=voice" id="m-voice" data-testid="mode-voice">Voice-only call</a>
@@ -290,7 +290,7 @@ function post(p,b,keep){return fetch(API+p,{method:"POST",credentials:"same-orig
 var MODE=(new URLSearchParams(location.search).get("mode")||"").toLowerCase()==="voice"?"voice":"video", VOICE=MODE==="voice";
 var KIND=VOICE?"voice call":"video call";
 $("m-"+(VOICE?"voice":"video")).setAttribute("aria-current","true");
-if(VOICE){document.title="Voice call with MBang";document.querySelector("h1").textContent="Voice call with MBang"}
+if(VOICE){document.title="Voice call with your AI coach";document.querySelector("h1").textContent="Voice call with your AI coach"}
 var el=null, callId=null, timer=null, finished=false, startedAt=0;
 function mins(s){return Math.max(1,Math.round(s/60))}
 function done(reason,text){
