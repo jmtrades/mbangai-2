@@ -233,6 +233,66 @@ def speakers(transcript, rep=None):
     return {"rep_label": rep_labels[0] if rep_labels else None, "prospect_labels": [n for n in labels if n not in rep_labels], "labels": labels, "basis": basis,
             "ambiguous": basis == "first_speaker"}
 
+# ---- t985u: a recording's transcript often has no speaker names (uploaded audio or video, Loom / YouTube captions: one "Speaker:" label
+# or none). It used to be refused as "no usable speaker turns", so every recording upload failed. Now the words are kept exactly as they
+# are and only WHO said each sentence is worked out (one model pass, checked); when that can't be done the member gets a plain reason.
+NO_SPEAKERS = ("I have the words of this call, but the recording doesn't say who is speaking, and I couldn't tell the two of you apart reliably, "
+               "so it wasn't reviewed or stored and nothing was charged. Paste the transcript with a name at the start of each turn "
+               "(for example 'Closer: ...' and 'Prospect: ...'), or share the call from a recorder that labels speakers.")
+_GENERIC = re.compile(r"(?i)^(speaker(\s*\d+)?|unknown|participant(\s*\d+)?|transcript|\?)$")
+
+def needs_labels(transcript):
+    """True when the text has enough words to be a call but fewer than two real speaker labels."""
+    t = str(transcript or "").strip()
+    if len(t.split()) < 80: return False
+    turns = split_turns(t)
+    while turns and turns[0]["who"] == "?": turns = turns[1:]
+    names = {x["who"] for x in turns if not _GENERIC.match(x["who"])}
+    return len(names) < 2 or sum(1 for x in turns if not _GENERIC.match(x["who"])) < 4
+
+def _units(transcript):
+    """The transcript as sentences, generic 'Speaker:' prefixes and caption timestamps removed. Words are never changed."""
+    out = []
+    for l in str(transcript or "").splitlines():
+        l = re.sub(r"^\s*(?:\[?\(?\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d+)?\)?\]?\s*[-–>]*\s*)+", "", l).strip()
+        l = re.sub(r"(?i)^(?:speaker(?:\s*\d+)?|unknown|participant(?:\s*\d+)?)\s*:\s*", "", l).strip()
+        if not l: continue
+        out += [s.strip() for s in re.split(r"(?<=[.?!])\s+", l) if s.strip()]
+    return out
+
+def label_speakers(transcript, _chat=None):
+    """'Rep: ... / Prospect: ...' turns for a transcript with no speaker names. Raises ValueError(NO_SPEAKERS) when the model is off, answers
+    badly, or hears only one voice. Every sentence is kept word for word; only the label is added."""
+    from . import llm
+    units = _units(transcript)
+    if len(units) < 6: raise ValueError(NO_SPEAKERS)
+    chat = _chat or llm.chat
+    if _chat is None and not llm.available(): raise ValueError(NO_SPEAKERS)
+    labels, CH = [], 220
+    for i in range(0, min(len(units), 2200), CH):
+        part = units[i:i + CH]
+        prev = "".join(labels[-4:])
+        body = "\n".join(f"{n}. {s[:400]}" for n, s in enumerate(part, 1))
+        try:
+            out, _ = chat("You are labelling who speaks in a two-person sales call transcript that lost its speaker names. A = the person selling "
+                          "(the rep, closer or setter: asks the discovery questions, explains the offer and the price). B = the prospect (describes their own "
+                          "business or problem, raises objections). Go by content and by the back-and-forth of question and answer. "
+                          f"Return JSON only: {{\"labels\":\"<exactly {len(part)} letters, each A or B, one per numbered sentence, in order>\"}}.",
+                          (f"The four sentences before these were spoken by: {prev}\n\n" if prev else "") + body, json_mode=True, max_tokens=900)
+        except llm.LLMError: raise ValueError(NO_SPEAKERS) from None
+        got = re.sub(r"[^AB]", "", str((out or {}).get("labels") or "").upper()) if isinstance(out, dict) else ""
+        if len(got) != len(part): raise ValueError(NO_SPEAKERS)
+        labels += list(got)
+    units = units[:len(labels)]
+    if min(labels.count("A"), labels.count("B")) < 2: raise ValueError(NO_SPEAKERS)   # one voice only: a monologue is not a call with two sides
+    turns = []
+    for lab, s in zip(labels, units):
+        who = "Rep" if lab == "A" else "Prospect"
+        if turns and turns[-1][0] == who: turns[-1][1] += " " + s
+        else: turns.append([who, s])
+    if len(turns) < 4: raise ValueError(NO_SPEAKERS)
+    return "\n".join(f"{w}: {s}" for w, s in turns)
+
 NEG = re.compile(r"\b(?:not|no|never|can't|cannot|don't|won't|isn't|aren't|haven't|hasn't|didn't|doesn't|wouldn't|couldn't|shouldn't|nothing|none|nobody)\b", re.I)
 
 def check_transcript(transcript):
@@ -401,20 +461,30 @@ def transcribe_audio(data: bytes, name="call.mp3"):
 
 @_mm.applies(kind='call_review', text='transcript')
 def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None, call_ref=None,
-           segments=None, source_link=None, frames=None):
+           segments=None, source_link=None, frames=None, _label=None):
     c = require_consent(consent_id, by, call_ref)   # FIRST: nothing below runs without valid consent from every party, in this workspace, for this call
     rep = scrub(str(rep or "")).strip()[:60] or "rep"
     if audio_b64:
-        transcript = (_transcribe or transcribe_audio)(base64.b64decode(audio_b64), audio_name); source = "audio (local transcription)"
+        _ext = Path(str(audio_name or "")).suffix.lower().lstrip(".")
+        transcript = (_transcribe or transcribe_audio)(base64.b64decode(audio_b64), audio_name)
+        source = "transcript file" if _ext in ("txt", "md", "vtt", "srt", "docx", "pdf") else "recording (transcribed)" if _transcribe else "audio (local transcription)"
     else: source = "transcript"
     if source_link: source = f"link ({str(source_link.get('source') or 'page')[:20]})"
     if transcript is not None and not isinstance(transcript, str):
         db.audit(by, "call_refused_bad_transcript", f"consent:{consent_id}", "not text; nothing stored"); raise ValueError("The transcript must be plain text (paste it as text)")
-    try: transcript = check_transcript(scrub((transcript or "").strip()))   # short / corrupt / no speaker turns: refused before anything is stored
+    inferred = False
+    try:
+        transcript = scrub((transcript or "").strip())
+        if needs_labels(transcript):   # t985u: a recording with no speaker names: work out who said what (words untouched), or say why not
+            transcript = label_speakers(transcript, _label); inferred = True
+        transcript = check_transcript(transcript)   # short / corrupt / no speaker turns: refused before anything is stored
     except ValueError as e:
         db.audit(by, "call_refused_bad_transcript", f"consent:{consent_id}", str(e)[:200]); raise
     res = score(transcript, rep)
     res["speaker"] = speakers(transcript, rep)
+    if inferred:
+        res["speaker"].update(basis="inferred", ambiguous=True,
+                              note="The recording didn't name the speakers, so who said each line was worked out from the conversation. The words are exactly as recorded; check the labels if a line looks misattributed.")
     try:   # extra read on the sales-call method principles (sales_line.py); additive field, rules-only
         from . import sales_line
         _t = split_turns(transcript, rep)

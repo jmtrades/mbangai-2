@@ -15,6 +15,18 @@ interface Review { call_id: number; call_ref: string; rep: string; source: strin
 interface Trend { rep: string; calls: number; avg_overall: number; trend: number; most_common_leak: string | null; open_drills: number; stage_avg: Record<string, number> }
 interface CallsList { calls: { id: number; call_ref: string; rep: string; overall: number; leak: string; created: number; transcript_deleted: number; consent_id: number }[]; trends: Trend[]; drills: { id: number; rep: string; objection: string; drill: Drill }[] }
 
+// t985u: the review is one request, so the page says what is happening and for how long instead of a still button.
+function useElapsed(on: boolean) {
+  const [s, setS] = React.useState(0);
+  React.useEffect(() => { if (!on) { setS(0); return; } const t0 = Date.now(); const id = window.setInterval(() => setS(Math.round((Date.now() - t0) / 1000)), 1000); return () => window.clearInterval(id); }, [on]);
+  return s;
+}
+function progressLine(rec: boolean, s: number) {
+  const step = rec ? (s < 20 ? "Uploading and reading the recording" : s < 90 ? "Turning the recording into words" : "Scoring each stage and writing the better lines")
+    : (s < 8 ? "Reading the transcript" : s < 30 ? "Scoring each stage and the objections" : "Writing the better lines and next steps");
+  return `${step}… ${s}s${s > 150 ? ". Long calls take a few minutes; you can leave this page open." : ""}`;
+}
+
 const METHODS: [string, string][] = [["verbal_on_recording", "Said yes on the recording"], ["written", "In writing"], ["e-sign", "E-signature"], ["form", "Booking form tick-box"]];
 const now = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };   // local time for datetime-local
 const SAMPLE = "Closer: Thanks for jumping on. What made you book the call today?\nProspect: My show rate is bad, about a third of people turn up.\nCloser: What have you tried so far, and what happens if nothing changes over the next six months?\nProspect: I lose money on ads and I burn out every quarter.\nCloser: Here's how the programme works, step by step, for your situation, including weekly reviews and the scripts.\nProspect: Sounds good but I need to think about it, and honestly the price is a lot for me right now.\nCloser: Okay. It's a great programme and lots of people love it. Do you want to start today?\nProspect: Let me get back to you next week on it.";
@@ -46,9 +58,18 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
   const record = async () => { setErr(undefined); try { setConsentId((await api<{ consent_id: number }>("/api/calls/consent", { call_ref: ref, parties })).consent_id); } catch (e) { setErr(e); } };
   const sample = () => { setRef("Discovery call, Priya (DEMO)"); setRep("Ana (DEMO)"); setTranscript(SAMPLE); setAudio(null); setConsentId(null);
     setParties([{ name: "Ana (DEMO)", role: "rep", consented: true, method: "verbal_on_recording", at: now() }, { name: "Priya Shah (DEMO)", role: "prospect", consented: true, method: "verbal_on_recording", at: now() }]); };
-  const readText = async (f?: File | null) => { if (f) { setTranscript(await f.text()); setAudio(null); } };
+  // t985u: one file box. Plain text is shown in the transcript box; captions, Word, PDF, audio and video are read on the server (after the consent check).
+  const MAX_FILE = 40 * 1024 * 1024;
+  const pick = async (f?: File | null) => {
+    setErr(undefined);
+    if (!f) { setAudio(null); return; }
+    if (f.size > MAX_FILE) { setAudio(null); setErr(new Error("That file is over 40 MB. Upload just the audio, or paste the transcript instead.")); return; }
+    if (/\.(txt|md)$/i.test(f.name) || f.type === "text/plain") { setTranscript(await f.text()); setAudio(null); } else setAudio(f);
+  };
+  const isRec = !!audio && !/\.(vtt|srt|docx|pdf)$/i.test(audio.name);
+  const secs = useElapsed(busy);
   const review = async () => { setErr(undefined); setBusy(true);
-    try { setRes(await api<Review>("/api/calls/review", { consent_id: consentId, rep, ...(audio ? { audio_b64: await fileToB64(audio), audio_name: audio.name } : { transcript }), demo: isDemo })); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
+    try { setRes(await api<Review>("/api/calls/review", { consent_id: consentId, rep, ...(audio ? { file_b64: await fileToB64(audio), file_name: audio.name } : { transcript }), demo: isDemo })); onDone(); } catch (e) { setErr(e); } finally { setBusy(false); } };
   return (
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="grid gap-4">
@@ -74,13 +95,14 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
           </div>
         </Card>
         <Card>
-          <CardHeader title="2. The call" subtitle="Paste the transcript, or upload the recording (transcribed on this server, no paid AI)." />
+          <CardHeader title="2. The call" subtitle="Paste the transcript, or upload the transcript file or the recording." />
           <div className="grid gap-3">
             <Field label="Rep"><Input value={rep} onChange={(e) => setRep(e.target.value)} /></Field>
             <Field label="Transcript" hint="One line per turn, e.g. 'Closer: ...' / 'Prospect: ...'"><TextArea rows={8} value={transcript} onChange={(e) => setTranscript(e.target.value)} disabled={!!audio} /></Field>
-            <Field label="Or a transcript file" hint=".txt, .vtt or .srt from Zoom, Meet or Fathom"><input type="file" accept=".txt,.vtt,.srt,text/plain" onChange={(e) => void readText(e.target.files?.[0])} className="text-[12.5px]" /></Field>
-            <Field label="Or a recording"><input type="file" accept="audio/*,.mp3,.m4a,.wav" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} className="text-[12.5px]" /></Field>
-            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (audio ? "Transcribing and reviewing… (about a minute)" : "Reviewing the call… (about 30 seconds)") : "Review the call"}</Button>{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
+            <Field label="Or a file" hint="Transcript (.txt, .vtt, .srt, Word, PDF) or the recording (audio or video, up to 40 MB)"><input type="file" accept=".txt,.md,.vtt,.srt,.docx,.pdf,audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov,text/plain" onChange={(e) => void pick(e.target.files?.[0])} className="max-w-full text-[12.5px]" /></Field>
+            {audio && <p className="text-[12.5px] text-muted-foreground">Using {audio.name}. <button type="button" className="underline" onClick={() => setAudio(null)}>Use the pasted transcript instead</button></p>}
+            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (isRec ? "Transcribing and reviewing…" : "Reviewing the call…") : "Review the call"}</Button>{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
+            {busy && <p role="status" aria-live="polite" className="text-[12.5px] text-muted-foreground">{progressLine(isRec, secs)}</p>}
             {err !== undefined && <ErrorBox error={err} />}
           </div>
         </Card>

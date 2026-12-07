@@ -387,12 +387,39 @@ def call_consent_get(cid: int, u=Depends(R("calls"))): return _my_consent(cid, u
 def call_withdraw(cid: int, u=Depends(R("calls"))): _my_consent(cid, u); return _e(call_review.withdraw, cid, u["username"])
 @router.post("/api/calls/review")
 def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
-    V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name"))
+    V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name", "file_b64", "file_name"))
+    from . import usage as _us
+    blob, name = p.get("file_b64") or p.get("audio_b64"), p.get("file_name") or p.get("audio_name") or "call.mp3"
     try:
-        return call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
-                                  audio_b64=p.get("audio_b64"), audio_name=p.get("audio_name") or "call.mp3", demo=_pitch() and bool(p.get("demo", True)))
+        # t985u: ONE ledger row for the whole review (speaker labelling + the full AI review); a review that fails charges nothing.
+        # The rules-only review costs nothing, so a workspace at 0 credits still gets it.
+        with _us.one_charge("agent reviewer", label="Sales-call review", cap=1e12) as box:
+            out = call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
+                                     audio_b64=blob, audio_name=name, demo=_pitch() and bool(p.get("demo", True)),
+                                     _transcribe=(lambda data, nm: call_file_text(u["username"], nm, data)) if p.get("file_b64") else None)   # audio_b64: the older local-transcription path, unchanged
+        out["cost_credits"] = (box or {}).get("credits") or 0
+        return out
     except call_review.ConsentError as e: raise HTTPException(412, str(e))
     except ValueError as e: raise HTTPException(400, str(e))
+
+CALL_FILE_SHORT = ("I couldn't get enough words out of that file to review it (a call needs 80 or more). Nothing was stored or charged. "
+                   "Try the transcript as text, or a clearer recording.")
+def call_file_text(username, name, data):
+    """t985u: the words of an uploaded call (txt, vtt, srt, Word, PDF, audio or video), read the same way chat attachments are. Called only
+    after the consent check. The working copy is removed once its words are read: the review keeps the transcript, under the consent record."""
+    from . import uploads
+    try: m = uploads.save(username, name, data)
+    except uploads.UploadError as e: raise ValueError(f"{e} Nothing was reviewed or charged.") from None
+    text = ""
+    try:
+        text = (uploads.load(username, m["id"]) or {}).get("text") or ""
+    finally:
+        try:
+            d = uploads._dir(username)
+            for f in d.glob(f"{m['id']}.*"): f.unlink(missing_ok=True)
+        except Exception: pass
+    if len(text.split()) < 80: raise ValueError((m.get("note") + " " if m.get("note") else "") + CALL_FILE_SHORT)
+    return text
 @router.get("/api/calls")
 def calls(u=Depends(R("calls"))):
     mine = u.get("role") not in ("owner", "coach")   # reps see only the calls they reviewed or were reviewed on

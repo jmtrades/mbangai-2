@@ -33,6 +33,7 @@ def _safe_name(n): return (re.sub(r"[^\w .()-]", "_", (n or "file").split("/")[-
 def _vtt(t):
     t = re.sub(r"^(WEBVTT.*|NOTE.*|\d+)\s*$", "", t, flags=re.M)
     t = re.sub(r"^\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3}\s*-->.*$", "", t, flags=re.M)
+    t = re.sub(r"<v(?:\.[\w.-]+)*\s+([^>]{1,40})>", r"\1: ", t)   # t985u: a caption file's voice tags are its speaker names; keep them as "Name: "
     t = re.sub(r"<[^>]+>", "", t)
     return re.sub(r"\n{2,}", "\n", t).strip()
 

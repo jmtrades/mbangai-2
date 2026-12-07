@@ -143,3 +143,119 @@ def test_undo_route_answers_in_plain_words():
     a = actions.propose("crm", "add_note", {"body": "hello"}, "test", target=con["result"]["id"], account="crm")
     r = c.post(f"/api/actions/{a['id']}/rollback")
     assert r.status_code == 409 and "can't take a note back automatically" in r.json()["detail"]
+
+
+# ---------------------------------------------------------------- B1 Sales-call review: files, recordings with no speaker names, one charge
+import base64, io, zipfile   # noqa: E402
+
+TURNS = [("Closer", "Thanks for jumping on, Sam. Tell me about the gym and what is going on right now with your trial bookings."),
+         ("Prospect", "We have about one hundred and twenty members and we want two hundred. Most trial leads from Instagram never show up."),
+         ("Closer", "What have you tried so far to fix the no-shows, and what does it cost you each month when they do not show?"),
+         ("Prospect", "Reminder texts, that is about it. It probably costs us four thousand a month."),
+         ("Closer", "So the programme is twelve weeks. We install the booking system and the follow-up for you. Does that fit what you need?"),
+         ("Prospect", "That is a lot. I need to think about it and talk to my business partner before I decide anything."),
+         ("Closer", "Other than talking to your partner, is there anything else holding you back from starting this month?"),
+         ("Prospect", "No, that is the only thing. If she agrees we can start.")]
+LABELLED = "\n".join(f"{w}: {t}" for w, t in TURNS)
+BARE = " ".join(t for _, t in TURNS)                      # what a transcription of a recording gives: the words, no names
+PARTIES = [{"name": "Ana", "role": "rep", "consented": True, "method": "verbal_on_recording", "at": "2026-12-07T10:00:00"},
+           {"name": "Sam", "role": "prospect", "consented": True, "method": "verbal_on_recording", "at": "2026-12-07T10:00:00"}]
+
+
+def _b64(b): return base64.b64encode(b).decode()
+
+
+def _docx(text):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", "<w:document><w:body>" + "".join(f"<w:p><w:r><w:t>{l}</w:t></w:r></w:p>" for l in text.splitlines()) + "</w:body></w:document>")
+    return buf.getvalue()
+
+
+def _ab(units):
+    """A model answer for the labelling pass: who said each numbered sentence, read off the fixture."""
+    out = ""
+    for line in units.splitlines():
+        s = line.split(". ", 1)[-1] if line[:1].isdigit() else None
+        if s is None: continue
+        out += next("A" if w == "Closer" else "B" for w, t in TURNS if s[:40] in t)
+    return out
+
+
+def _calls_client():
+    from tests.test_v2 import client
+    c = client("owner")
+    cid = c.post("/api/calls/consent", json={"call_ref": "Sam gym call", "parties": PARTIES}).json()["consent_id"]
+    return c, cid
+
+
+def test_speaker_names_are_worked_out_without_changing_a_word():
+    from operator_ai import call_review as CR
+    assert CR.needs_labels(BARE) and CR.needs_labels("\n".join(f"Speaker: {t}" for _, t in TURNS)) and not CR.needs_labels(LABELLED)
+    asked = []
+    def chat(system, user, **k):
+        asked.append(user); return {"labels": _ab(user)}, 0.1
+    out = CR.label_speakers("\n".join(f"Speaker: {t}" for _, t in TURNS), _chat=chat)
+    assert [l.split(": ", 1) for l in out.splitlines()] == [["Rep" if w == "Closer" else "Prospect", t] for w, t in TURNS]   # every word as recorded
+    assert CR.check_transcript(out) and len(asked) == 1
+    for bad in ({"labels": "AB"}, {"labels": "A" * 12}, {}, "nonsense"):       # wrong length, one voice only, no answer: refused in plain words
+        with pytest.raises(ValueError) as e: CR.label_speakers(BARE, _chat=lambda *a, _b=bad, **k: (_b, 0.1))
+        assert "doesn't say who is speaking" in str(e.value) and "nothing was charged" in str(e.value)
+    with pytest.raises(ValueError): CR.label_speakers(BARE)                    # the model is off in tests: an honest refusal, never a guess
+
+
+@pytest.mark.parametrize("name,make", [("call.docx", lambda: _docx(LABELLED)),
+                                         ("call.vtt", lambda: ("WEBVTT\n\n" + "\n\n".join(f"{i}\n00:0{i}:00.000 --> 00:0{i}:30.000\n<v {w}>{t}</v>" for i, (w, t) in enumerate(TURNS, 1))).encode()),
+                                         ("call.srt", lambda: "\n\n".join(f"{i}\n00:0{i}:00,000 --> 00:0{i}:30,000\n{w}: {t}" for i, (w, t) in enumerate(TURNS, 1)).encode())])
+def test_a_transcript_file_is_reviewed_and_its_working_copy_removed(name, make):
+    from operator_ai import uploads
+    c, cid = _calls_client()
+    r = c.post("/api/calls/review", json={"consent_id": cid, "rep": "Closer", "file_b64": _b64(make()), "file_name": name})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["source"] == "transcript file" and j["turns"] == 8 and j["speaker"]["rep_label"] == "Closer" and j["cost_credits"] == 0
+    assert [s["key"] for s in j["stage_card"]] == ["opener", "discovery", "pain", "pitch", "objections", "close"]
+    assert {o["type"] for o in j["objections"]} >= {"think", "partner"} and j["drills"]
+    assert c.get(f"/api/calls/{j['call_id']}").json()["result"]["overall"] == j["overall"]            # viewable again later
+    assert not list(uploads._dir(c.get("/api/me").json().get("username") or "owner_demo").glob("*.*"))  # only the transcript is kept, under the consent
+
+
+def test_a_recording_is_transcribed_labelled_and_reviewed(monkeypatch):
+    from operator_ai import voice, llm
+    monkeypatch.setattr(voice, "_to_mp3", lambda data, ext: data); monkeypatch.setattr(voice, "stt", lambda mp3, ct: {"text": BARE})
+    monkeypatch.setattr(llm, "available", lambda: True)
+    def chat(system, user, **k):
+        if "lost its speaker names" in system: return {"labels": _ab(user)}, 0.1
+        raise llm.LLMError("off")                                                                      # the full AI review stays off here
+    monkeypatch.setattr(llm, "chat", chat)
+    c, cid = _calls_client()
+    r = c.post("/api/calls/review", json={"consent_id": cid, "rep": "Ana", "file_b64": _b64(b"ID3 fake audio"), "file_name": "call.m4a"})
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["source"] == "recording (transcribed)" and j["turns"] == 8                               # was: 400 "no usable speaker turns" for every recording
+    assert j["speaker"]["basis"] == "inferred" and j["speaker"]["rep_label"] == "Rep" and "exactly as recorded" in j["speaker"]["note"]
+    assert j["quote_check"]["verified"] and any(o["type"] == "partner" for o in j["objections"])
+
+
+def test_a_recording_that_cannot_be_reviewed_says_why_and_stores_nothing(monkeypatch):
+    from operator_ai import voice
+    monkeypatch.setattr(voice, "_to_mp3", lambda data, ext: data); monkeypatch.setattr(voice, "stt", lambda mp3, ct: {"text": BARE})
+    c, cid = _calls_client()
+    n = db.q("SELECT COUNT(*) n FROM calls", one=True)["n"]
+    r = c.post("/api/calls/review", json={"consent_id": cid, "rep": "Ana", "file_b64": _b64(b"ID3 fake audio"), "file_name": "call.mp3"})
+    assert r.status_code == 400 and "doesn't say who is speaking" in r.json()["detail"] and "nothing was charged" in r.json()["detail"]
+    monkeypatch.setattr(voice, "stt", lambda mp3, ct: {"text": "hello hello"})
+    r = c.post("/api/calls/review", json={"consent_id": cid, "rep": "Ana", "file_b64": _b64(b"ID3 fake audio"), "file_name": "call.mp3"})
+    assert r.status_code == 400 and "enough words" in r.json()["detail"]
+    r = c.post("/api/calls/review", json={"consent_id": cid, "rep": "Ana", "file_b64": _b64(b"MZ\x90\x00 not a call"), "file_name": "call.exe"})
+    assert r.status_code == 400 and "file type" in r.json()["detail"]
+    assert db.q("SELECT COUNT(*) n FROM calls", one=True)["n"] == n
+    r = c.post("/api/calls/review", json={"consent_id": None, "file_b64": _b64(_docx(LABELLED)), "file_name": "call.docx"})
+    assert r.status_code == 412                                                                        # no consent: the file is never opened
+
+
+def test_calls_page_takes_every_file_type_and_shows_progress():
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / "web/src/views/Calls.tsx").read_text(encoding="utf-8")
+    assert ".docx,.pdf,audio/*,video/*" in src and "file_b64" in src and "audio_b64" not in src
+    assert 'role="status"' in src and "progressLine(isRec, secs)" in src and "no paid AI" not in src
