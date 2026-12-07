@@ -118,7 +118,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
     <span className="inline-flex items-center gap-1">
       <button type="button" onClick={down} disabled={disabled && !mic.listening} aria-pressed={mic.listening}
         aria-label={mic.listening ? "Stop and send voice" : mic.busy ? "Transcribing" : "Talk"} title={mic.state === "unsupported" ? "Voice needs Chrome or Safari" : mic.listening ? "Tap to stop" : "Tap to talk"}
-        className={cn("relative grid size-9 place-items-center rounded-full transition", mic.listening ? "bg-signal text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground", mic.state === "unsupported" && "opacity-50")}>
+        className={cn("relative grid size-9 place-items-center rounded-full transition", mic.listening ? "bg-signal text-[var(--signal-foreground,white)]" : "text-muted-foreground hover:bg-muted hover:text-foreground", mic.state === "unsupported" && "opacity-50")}>
         {mic.listening && <span className="absolute inset-0 rounded-full bg-signal/40" style={{ transform: `scale(${1 + mic.level * 0.6})`, transition: "transform 80ms" }} />}
         <span className="relative">{mic.busy ? <Loader2 size={16} className="animate-spin" /> : mic.listening ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}</span>
       </button>

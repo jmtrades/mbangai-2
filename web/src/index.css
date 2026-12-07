@@ -30,6 +30,7 @@
   --primary-foreground: #fafafa;
   --primary-soft: #f3f3f5;
   --signal: #6f5a2c;
+  --signal-foreground: #ffffff;
   --signal-soft: #f4efe2;
   --ink: #0b0b0d;
   --ink-foreground: #fafafa;
@@ -94,6 +95,7 @@
   --primary-foreground: #14110a;
   --primary-soft: #15130e;
   --signal: #d4c29a;
+  --signal-foreground: #14110a;
   --signal-soft: #1c1910;
   --ink: #ebe6da;
   --ink-foreground: #030303;

@@ -461,7 +461,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
         <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
           {STARTERS.filter((s) => !s.owner || hello?.owner_tools).map((s) => (
             <button key={s.title} onClick={() => onPick(s.text)} className="group flex items-start gap-3 rounded-[14px] border border-border bg-card px-4 py-3.5 text-left transition hover:-translate-y-px hover:border-foreground/25 hover:shadow-[0_8px_24px_rgba(23,22,15,0.06)]">
-              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary-soft text-foreground/80 transition group-hover:bg-signal group-hover:text-white"><s.icon size={16} /></span>
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-[9px] bg-primary-soft text-foreground/80 transition group-hover:bg-signal group-hover:text-[var(--signal-foreground,white)]"><s.icon size={16} /></span>
               <span className="min-w-0"><span className="block text-[13.5px] font-medium">{s.title}</span><span className="block text-[12px] leading-[1.45] text-muted-foreground">{s.hint}</span></span>
             </button>
           ))}

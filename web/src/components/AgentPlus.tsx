@@ -419,7 +419,7 @@ export function NotificationBell() {
     <div ref={box} className="relative">
       <button onClick={toggle} aria-label={d.unread ? `${d.unread} new notifications` : "Notifications"} className="relative grid size-8 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground">
         <svg {...ic} width={16} height={16}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" /></svg>
-        {d.unread > 0 && <span className="absolute top-1 right-1 grid min-w-[15px] place-items-center rounded-full bg-signal px-1 text-[9.5px] leading-[15px] font-semibold text-white">{d.unread > 9 ? "9+" : d.unread}</span>}
+        {d.unread > 0 && <span className="absolute top-1 right-1 grid min-w-[15px] place-items-center rounded-full bg-signal px-1 text-[9.5px] leading-[15px] font-semibold text-[var(--signal-foreground,white)]">{d.unread > 9 ? "9+" : d.unread}</span>}
       </button>
       {open && (
         <div className="absolute top-full right-0 z-40 mt-2 w-[min(340px,calc(100vw-24px))] rounded-[14px] border border-border bg-card p-1.5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]">

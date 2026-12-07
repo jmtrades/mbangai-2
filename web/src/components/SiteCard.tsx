@@ -121,7 +121,7 @@ export function PublishButton({ slug, onLive }: { slug: string; onLive: (url: st
       <button disabled={busy} onClick={() => setAsk(false)} className="text-muted-foreground hover:text-foreground">Cancel</button>
       {msg && <span role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-ok" : "text-destructive"}>{msg.t}</span>}</span>);
   return (<span className="inline-flex items-center gap-2">
-    <button data-testid="site-publish" onClick={() => setAsk(true)} className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3.5 py-1.5 text-[12.5px] font-medium text-white hover:opacity-90"><Rocket size={13} aria-hidden /> Publish</button>
+    <button data-testid="site-publish" onClick={() => setAsk(true)} className="inline-flex items-center gap-1.5 rounded-full bg-signal px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--signal-foreground,white)] hover:opacity-90"><Rocket size={13} aria-hidden /> Publish</button>
     {msg && <span role={msg.ok ? "status" : "alert"} className={cn("text-[12px]", msg.ok ? "text-ok" : "text-destructive")}>{msg.t}</span>}</span>);
 }
 
