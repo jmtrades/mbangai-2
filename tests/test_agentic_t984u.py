@@ -161,3 +161,17 @@ def test_sourced_reply_keeps_currency_and_figures_through_finish(monkeypatch):
         out[bool(src)] = t.text
     assert "$49" in out[False]   # proves finish ran its relabel on an unsourced reply
     assert "£49/month" in out[True] and "£10k+" in out[True] and "£30k+" in out[True]
+
+
+def test_review_reads_the_members_own_hosted_page_only(monkeypatch):
+    from operator_ai import review_input as ri, sites, oauth_connect, browser_service as BS
+    monkeypatch.setattr(oauth_connect, "public_base", lambda r=None: "https://mbangai.com")
+    monkeypatch.setattr(sites, "mine", lambda u: [{"slug": "d44cfdd05388"}])
+    seen = {}
+    def _get(url, check_robots=True, **k): seen["robots"] = check_robots; return {"text": "<p>x</p>", "final_url": url}
+    monkeypatch.setattr(BS, "_get", _get)
+    monkeypatch.setattr(BS, "parse_html", lambda h, u: ("Gym", "We help gym owners get twenty more members in twelve weeks without expensive ads or broken promises today", {}, []))
+    g = ri.own_hosted("https://mbangai.com/s/d44cfdd05388/watch", {"username": "u"})
+    assert g and g["words"] >= ri.MIN_WORDS and seen["robots"] is False
+    assert ri.own_hosted("https://mbangai.com/s/someoneelse1/watch", {"username": "u"}) is None   # not theirs: normal rules
+    assert ri.own_hosted("https://evil.example/s/d44cfdd05388/watch", {"username": "u"}) is None

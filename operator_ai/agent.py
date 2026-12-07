@@ -2137,13 +2137,22 @@ def t_review_work(turn, sid, c, user):
     elif link:
         turn.step(sid, label="Opening the page in a sandboxed browser", status="running", detail=link[:120])
         try:
-            pg = _open_page(turn, link)
+            own = _ri.own_hosted(link, user) if isinstance(user, dict) else None
+            pg = own or _open_page(turn, link)
             from . import untrusted as _ut   # G29: instruction-like lines on the page never reach the reviewer's prompt
             text = _ut.strip_directives(f"{pg.get('title', '')}\n\n{pg.get('text', '')}")[:12000]
             if _ri.words(pg.get("text")) < _ri.MIN_WORDS: return _review_unfetchable(turn, sid, _ri.PAGE_MSG, "no_text")
             if pg.get("design"): text += f"\n\n[What the page looks like above the fold, from the screenshot]\n{pg['design']}"[:3000]
         except browse.BrowseError as e:
-            return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
+            try:   # t984u live: when the screenshot browser can't start, the guarded plain read (same SSRF rules, no charge) still gets the words
+                got = _ri.resolve(link)
+                from . import untrusted as _ut
+                text = _ut.strip_directives(got["text"])[:12000]
+                turn.step(sid, label=f"Read the page ({got['words']} words)", status="done", detail=link[:120])
+            except _ri.Unfetchable:
+                return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
+            except Exception:
+                return _review_unfetchable(turn, sid, _ri.PAGE_MSG, safe(str(e)))
     if len((text or "").split()) < 15 and not m:   # details given in the message itself ("headline 'Get fit fast', a 12-field form, button 'Submit'")
         det = given_details(turn.user_text)
         if det:

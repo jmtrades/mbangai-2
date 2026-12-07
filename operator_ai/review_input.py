@@ -111,3 +111,25 @@ def resolve(url):
     url = _clean(url)
     if not re.fullmatch(r"https?://[^\s\x00-\x1f]{4,2000}", url): raise Unfetchable(PAGE_MSG, "bad_link")
     return _video(url) if is_video(url) else _page(url)
+
+
+_OWN = re.compile(r"^/s/([a-z0-9]{6,40})(?:/|$)", re.I)
+
+
+def own_hosted(url, user):
+    """t984u live: the member's own hosted page (mbangai.com/s/<slug>/...) is read straight from our server, robots aside (our robots.txt
+    keeps search crawlers off members' pages; it is not meant to stop the member's own review). Same guarded GET otherwise. -> page dict or None."""
+    from urllib.parse import urlsplit
+    try:
+        from . import oauth_connect, sites, browser_service as BS
+        u, base = urlsplit(_clean(url)), urlsplit(oauth_connect.public_base(None) or "")
+        m = _OWN.match(u.path or "")
+        if not m or not base.hostname or (u.hostname or "").lower() != base.hostname.lower(): return None
+        if m.group(1) not in {x["slug"] for x in sites.mine(user)}: return None
+        r = BS._get(_clean(url), check_robots=False)
+        title, text, _meta, _links = BS.parse_html(r["text"], r["final_url"])
+        if words(text) < MIN_WORDS: return None
+        return {"kind": "page", "url": r["final_url"], "title": str(title or "").strip(), "text": str(text or "")[:12000], "words": words(text)}
+    except Exception:
+        return None
+
