@@ -554,21 +554,59 @@ def weekly_cached():
         return c if isinstance(c, dict) and isinstance(c.get("lines"), list) else None
     except Exception: return None
 
+WEEKLY_STALE_S = 24 * 3600
+
+
+def _area_gen(aid):
+    """The connection generation of one area (changes when its credentials are saved or cleared), or None when unknown."""
+    try:
+        hub.load_areas()
+        if aid not in hub.AREAS: return None
+        conn = hub.AREAS[aid].get("conn")
+        return str(hub.generation(conn)) if conn else "app"
+    except Exception: return None
+
+
 def _weekly_store(lines):
+    """Keep the lines of a real read, each with the generation of its tool's connection, so a tool that is disconnected or reconnected
+    later drops out of the kept lines."""
     try:
         from . import settings as _st, db as _db
-        _st._init(); _db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (WEEKLY_KEY, json.dumps({"at": time.time(), "lines": lines})))
+        gens = {x.get("area"): _area_gen(x.get("area")) for x in lines if isinstance(x, dict) and x.get("area")}
+        _st._init(); _db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (WEEKLY_KEY, json.dumps({"at": time.time(), "lines": lines, "gens": gens})))
     except Exception: pass
+
+
+def _weekly_kept(c):
+    """The kept lines still valid now: a line whose tool's connection changed since the read (disconnected, reconnected, new key) is
+    dropped. Lines older than a day carry their age: 'Whop: 7 active memberships (read 3 days ago)'."""
+    out = []
+    gens = c.get("gens") if isinstance(c.get("gens"), dict) else {}
+    age = max(0.0, time.time() - float(c.get("at") or 0))
+    for x in c.get("lines") or []:
+        if not isinstance(x, dict): continue
+        aid = x.get("area")
+        if aid and aid in gens and gens[aid] is not None:
+            now = _area_gen(aid)
+            if now is not None and now != gens[aid]: continue
+        line = str(x.get("line") or "")
+        if age >= WEEKLY_STALE_S and line:
+            days = int(age // 86400)
+            line = line.rstrip(".") + (f" (read {days} day{'s' if days != 1 else ''} ago)." if days >= 1 else "")
+        out.append({**x, "line": line})
+    return out
+
 
 def weekly_lines(user=None, fresh=True):
     """K-8: for each integration that is connected and live here, one plain line from a read of it, or 'connected, nothing to report'.
-    Nothing is written anywhere; a read that fails says so instead of guessing.
-    addendum-1 item 9: fresh=False (a page load) never calls a third party or refreshes a token: it returns the lines kept from the
-    last real read (the scheduled weekly run, or the member asking for their numbers), or nothing when there has been none. A fresh
-    read made in the last 15 minutes is reused."""
+    A read that fails says so instead of guessing.
+    addendum-1 item 9: fresh=False (a page load) never calls a third party or refreshes a token: it returns the lines kept in this
+    workspace's own settings from the last real read (the scheduled weekly run, or the member asking for their numbers), or nothing
+    when there has been none. The kept lines are a local copy only: a line whose tool was disconnected or reconnected since is dropped,
+    and lines older than a day say how old they are. A fresh read made in the last 15 minutes is reused."""
     c = weekly_cached()
-    if not fresh: return list(c["lines"]) if c else []
-    if c and time.time() - float(c.get("at") or 0) < WEEKLY_REUSE_S: return list(c["lines"])
+    if not fresh: return _weekly_kept(c) if c else []
+    if c and time.time() - float(c.get("at") or 0) < WEEKLY_REUSE_S: return _weekly_kept(c)
     hub.load_areas(); user = user or {"role": "owner", "username": "weekly-report"}
     out = []
     for aid in sorted(set(chat_areas()) | {"stripe_pay"}):

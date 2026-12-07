@@ -40,10 +40,22 @@ def _amount(t, prof):
 
 _TOK = r"[A-Z](?:[\w'&-]|\.(?=\w))*"
 _NAME = "(" + _TOK + r"(?:\s+(?:" + _TOK + r"|&|and|of|the)(?=\s+[A-Z]))*(?:\s+" + _TOK + r"){0,4})"
+# PR2 review (item 6): lowercase names ('acme gym ltd') and quoted names ('"Bright Smiles Dental"'). A lowercase name is read only
+# straight after client / customer / company / business, and stops at a joining word (for, who, that, on...).
+_LTOK = r"[A-Za-z](?:[\w'&.-])*"
+_LSTOP = r"(?!(?:for|who|whom|that|which|and|to|on|in|at|by|with|from|of|is|was|paid|owes|about|called|named|the|a|an|my|our|their)\b)"
+_LNAME = "(" + _LSTOP + _LTOK + r"(?:\s+" + _LSTOP + _LTOK + r"){0,4})"
+_QC = "\"'\u201c\u201d\u2018\u2019"
+_QO = "[" + _QC + "]"
 _NAMED = re.compile(r"(?i:\b(?:clients?|customers?|compan(?:y|ies)|business)\b[,:]?\s+(?:is\s+)?(?:called\s+|named\s+)?)" + _NAME
                     + r"|(?i:\b(?:invoice|bill|billing|receipt for|made out to|addressed to)\s+)" + _NAME)
-_NOT_NAME = re.compile(r"^(?:I|We|My|Our|The|A|An|For|To|Who|That|Paid|Invoice|Receipt|Word|PDF|Stripe|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
-                       r"January|February|March|April|May|June|July|August|September|October|November|December)$")
+_QUOTED = re.compile(r"(?i:\b(?:clients?|customers?|compan(?:y|ies)|business|invoice|bill|receipt)\b[^" + _QC + r"\n]{0,30}?)" + _QO + r"\s*([^" + _QC + r"\n]{2,80}?)\s*" + _QO)
+_LOWER = re.compile(r"(?i:\b(?:clients?|customers?|compan(?:y|ies)|business)\b[,:]?\s+(?:is\s+)?(?:called\s+|named\s+)?)" + _LNAME)
+_SUFFIX = re.compile(r"\b(?:ltd|limited|llc|inc|plc|co|company|corp|studio|studios|agency|gym|fitness|clinic|dental|yoga|coaching|group|partners|consulting)\b\.?$", re.I)
+
+
+_NOT_NAME = re.compile(r"^(?:I|We|My|Our|The|A|An|For|To|Who|That|Paid|Invoice|Receipt|PDF|Stripe|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|"
+                       r"January|February|March|April|May|June|July|August|September|October|November|December|Today|Tomorrow|Yesterday|Next|Last|This)$", re.I)
 
 
 def _trim_name(n):
@@ -54,11 +66,19 @@ def _trim_name(n):
 def _client(t):
     # addendum-1 item 6: "for my client Acme Gym Ltd" named the client and the file still said [Client name]. A name that follows
     # "client / customer / company (called)" or "invoice / bill / made out to" is the client.
-    for m in _NAMED.finditer(t or ""):
+    t = t or ""
+    for m in _QUOTED.finditer(t):
+        n = _trim_name(m.group(1))
+        if n: return n
+    for m in _NAMED.finditer(t):
         n = _trim_name(m.group(1) or m.group(2))
         if n: return n
-    m = re.search(r"\b(?:for|to|bill|billing)\s+(?!a\b|an\b|the\b|my\b|our\b|client\b|customer\b|someone\b)([A-Z][\w'&.-]+(?:\s+[A-Z][\w'&.-]+){0,3})", t or "")
-    return m.group(1).strip() if m else None
+    for m in _LOWER.finditer(t):
+        n = _trim_name(m.group(1))
+        if n and (_SUFFIX.search(n) or len(n.split()) >= 2): return n   # a lone lowercase word is not taken as a name
+    # PR2 review: only right after an invoice / bill / receipt word, and never a day or a month ('make an invoice for Monday').
+    m = re.search(r"\b(?i:invoice|bill|receipt)\s+(?:for|to)\s+(?!a\b|an\b|the\b|my\b|our\b|client\b|customer\b|someone\b)([A-Z][\w'&.-]+(?:\s+[A-Z][\w'&.-]+){0,3})", t)
+    return _trim_name(m.group(1)) if m else None
 
 
 def _what(t, prof):

@@ -78,7 +78,11 @@ HISTORY = re.compile(
     r"\b(?:I|we)(?:'ve| have|'d| had)?\s+(?:also\s+|already\s+|personally\s+|previously\s+|once\s+)?"
     r"(?:charged|worked with(?!\s+you\b)|worked for|worked in|worked as|helped|coached|consulted|trained|mentored|advised|served|audited|managed (?!to\b)|"
     r"built (?:and sold|up|funnels|campaigns|ads|websites|businesses|a business|an agency|my agency|my business)|ran(?!\s+(?:a\s+|the\s+|some\s+)?(?:survey|surveys|test|tests|numbers|poll|polls)\b)|scaled(?!\s+back\b)|grew|sold(?!\s+out\b)|"
-    r"started (?:out|my career|in|as|this|my|with)|began (?:my career|in|as)|founded|launched|left my|quit my|"
+    r"started (?:out|my career|in|as|this|my|with)|began (?:my career|in|as)|founded|"
+    # PR2 review: 'launched' is a history only when it founded something ('launched my agency in 2019'); ads, a campaign or a page
+    # launched for the member ('We've launched three ads for you') is this week's work, not a backstory
+    r"launched(?=\s+(?:(?:my|our)\s+(?:own\s+)?(?:business|agency|company|brand|startup|practice|consultancy|coaching)|(?:a|an|my|our|the)\s+(?:new\s+)?(?:business|agency|company|brand|startup|consultancy)\b)|\s+(?:out\s+)?(?:in|back in)\s+(?:19|20)\d\d\b)|"
+    r"left my|quit my|"
     r"spent (?:the (?:last|past) |over |more than |nearly |almost )?" + _YEARS + r" (?:years?|months?|decades?)|"
     r"been (?:doing|running|coaching|helping|in (?:this|the) (?:business|industry|game|space)|working)|"
     r"used to (?:work|run|be|charge|sell|coach|own|manage))\b"
@@ -89,6 +93,8 @@ HISTORY = re.compile(
     r"|\b(?:I|we)(?:'m| am|'re| are) (?:a|an|the) (?:former|ex-|certified|qualified|licensed|award[- ]winning|best[- ]selling)\b"
     r"|\b(?:I|we) (?:was|were) (?:a|an|the) [a-z-]+(?: [a-z-]+)? (?:for|at|in|before|until|when)\b", re.I)
 _ADVICE = re.compile(r"\b(?:avoid|never|don't|do not|instead of|e\.g\.|for example|such as)\b|\blines? like\b|\[(?:your|proof)\b", re.I)
+_OFFER_HELP = re.compile(   # PR2 review: a promise of help to come ('I'll show you how we helped gyms like yours') is an offer, not a claimed history
+    r"\b(?:I|we)(?:'ll| will|'m going to| am going to| are going to|'re going to| can| could)\s+(?:\w+\s+){0,3}?(?:show|walk|explain|tell|share)\b", re.I)
 
 
 def backstory(text, known=""):
@@ -96,7 +102,7 @@ def backstory(text, known=""):
     out = []
     for s in _all(text):
         m = HISTORY.search(s)
-        if m and not _told(s, known) and not _ADVICE.search(s[:m.start()]): out.append(s.strip())
+        if m and not _told(s, known) and not _ADVICE.search(s[:m.start()]) and not _OFFER_HELP.search(s[:m.start()]): out.append(s.strip())
     return out
 
 
@@ -232,8 +238,8 @@ def internal_terms(text):
 # ------------------------------------------------------------------------------------------------ spend that does not exist
 SPEND = re.compile(
     r"\b(?:I|we)(?:'ve| have|'m| am|'re| are|'d| had)?\s+(?:already\s+|just\s+|also\s+)?(?:put(?!\s+together\b)|putting(?!\s+together\b)|spent|spending|allocated|allocating|weighted|weighting|"
-    r"pushed|pushing|moved|moving|shifted|shifting|scaled|scaling|doubled|cut|paused|killed|launched|turned (?:on|off))\b[^.!?\n]{0,70}"
-    r"\b(?:spend|budgets?|ad sets?|campaigns?|ads?|money)\b"
+    r"pushed|pushing|moved|moving|shifted|shifting|scaled(?!\s+back\b)|scaling(?!\s+back\b)|doubled|cut|paused|killed|turned (?:on|off))\b[^.!?\n]{0,70}"
+    r"\b(?:spend|ad spend|budgets?(?!\s+(?:ideas?|plans?|planning|templates?|spreadsheets?|tips?))|ad sets?|campaigns?|ads?|money)\b"
     r"|\bthat(?:'s| is) where (?:I|we|the|most of the|the bulk of the|the rest of the)\b[^.!?\n]{0,40}\b(?:spend|budget|money)\b"
     r"|\b(?:the )?(?:bulk|most|majority|rest|half) of (?:the|your|our|my) (?:spend|budget) (?:is|went|goes|sits|has gone|is going)\b"
     r"|\b(?:is|are|was|were) (?:already |currently |now )?(?:getting|pulling|converting at|performing|winning|outperforming|running at)\b[^.!?\n]{0,50}"
@@ -362,10 +368,74 @@ def email_cap_price(md, price="", cap=2):
             elif _META.match(ln): kept.append(re.sub(r"\s*[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?k\b)?", "", ln).rstrip())
         nb = re.sub(r"\n{3,}", "\n\n", "\n".join(kept))
         if has_body(b) and not has_body(nb):
-            # PR2 review: never ship an email that is only a greeting. If taking the price sentence out would empty it, the email keeps
-            # its words (email_price_count still reports it, so the retry asks the writer for a version without the price).
-            nb = b
+            # PR2 review: never ship an email that is only a greeting, and still keep the cap: if taking the price sentence out would empty
+            # the email, only the price itself is taken out of it ('Only $3,000 for the whole thing.' -> 'Only for the whole thing.' is
+            # tidied to 'Only the whole thing.'? no: to 'Only.'). If even that leaves nothing, the email keeps its words.
+            # PR2 review: never ship an email that is only a greeting, and still keep the cap: if taking the price sentence out would empty
+            # the email, only the price itself becomes plain words ('Only $3,000 for the whole thing.' -> 'Only this price for the whole thing.').
+            nb2 = "\n".join(_neutral_price(ln, want) if hit(ln) else ln for ln in b.split("\n"))
+            nb = nb2 if not hit(nb2) else b
         parts[i] = (h, nb)
+    return _join(pre, parts)
+
+
+_PRICE_RX = re.compile(r"(?:(?:US|A|C|NZ)?[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?k\b)?|\b\d[\d,]*(?:\.\d+)?\s?(?:dollars|pounds|euros|USD|GBP|EUR)\b)", re.I)
+
+
+def _neutral_price(text, want):
+    """Replace the price (the given amount, or any amount) with plain words, keeping the sentence grammatical:
+    'Only $3,000 for the whole thing.' -> 'Only this price for the whole thing.'; 'The price is $3,000 today.' -> 'The price is the same
+    today.'; 'It is $3,000.' -> 'It is this price.'"""
+    def rep(m):
+        if want and not (_money(m.group(0)) & want): return m.group(0)
+        before = text[:m.start()]
+        return "the same" if re.search(r"\b(?:price|cost|investment|fee)\s+(?:is|was|of|:)?\s*$", before, re.I) else "this price"
+    return _PRICE_RX.sub(rep, text)
+
+
+def _email_has_body(b):
+    return any(ln.strip() and not _META.match(ln) and not _GREET.match(ln) and not re.fullmatch(r"\s*[-*_]{3,}\s*", ln) for ln in b.split("\n"))
+
+
+def email_drop_repeats(md, known=""):
+    """PR2 review (item 4): a phrase that turns up in most emails is removed, not only flagged. The first email that uses it keeps it; in
+    the later emails it goes, with its clause ('You want a predictable result.') when the phrase is the clause's content. A sentence that
+    would be left as a fragment, or an email that would be left with only a greeting, stays as it was."""
+    pre, parts = email_split(md)
+    if len(parts) < 3: return md
+    reps = email_repeats(md, known=known)
+    if not reps: return md
+    for ph in reps:
+        words = ph.split()
+        rx = re.compile(r"\b" + r"[\s,]+".join(re.escape(w) for w in words) + r"\b", re.I)
+        seen = False
+        for i, (h, b) in enumerate(parts):
+            if not rx.search(b): continue
+            if not seen: seen = True; continue
+            out = []
+            for ln in b.split("\n"):
+                if not rx.search(ln) or _META.match(ln):
+                    if _META.match(ln) and rx.search(ln): ln = rx.sub("", ln).rstrip(" :-,")
+                    out.append(ln); continue
+                lead = re.match(r"^\s*(?:[-*>]\s+|\d+[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", ln).group(0)
+                kept = []
+                for sent in _sentences(ln[len(lead):]):
+                    if not rx.search(sent): kept.append(sent); continue
+                    clauses = re.split(r"(?<=[,;:])\s+", sent)
+                    rest = [c for c in clauses if not rx.search(c)]
+                    if len(clauses) > 1 and rest:
+                        ns = " ".join(rest).strip()
+                        ns = re.sub(r"[,;:]\s*([.!?])$", r"\1", ns)
+                        if ns[-1:] not in ".!?" and sent[-1:] in ".!?": ns += sent[-1]
+                        if len(_WORD.findall(rx.sub("", ns))) >= 2 or len(clauses) == len(rest): kept.append(ns)
+                        continue
+                    ns = rx.sub("", sent)
+                    ns = re.sub(r"\s+([,.!?;:])", r"\1", ns).strip()
+                    if len([w for w in _WORD.findall(ns) if w not in _STOP]) >= 2: kept.append(ns)
+                if kept: out.append(lead + " ".join(kept))
+            nb = re.sub(r"\n{3,}", "\n\n", "\n".join(out))
+            if _email_has_body(b) and not _email_has_body(nb): nb = b
+            parts[i] = (h, nb)
     return _join(pre, parts)
 
 
@@ -429,7 +499,7 @@ def clean(text, known="", kind="", price="", campaign=False):
     def fix(s):
         s2 = s.replace("’", "'")
         m = HISTORY.search(s2)
-        if m and not _told(s2, known) and not _ADVICE.search(s2[:m.start()]):
+        if m and not _told(s2, known) and not _ADVICE.search(s2[:m.start()]) and not _OFFER_HELP.search(s2[:m.start()]):
             if state["slot"]: return None
             state["slot"] = True; return STORY_SLOT
         if STORY_SLOT in s: state["slot"] = True; return s
@@ -446,7 +516,9 @@ def clean(text, known="", kind="", price="", campaign=False):
             state["slot"] = False; out.append(_map_sentences(para, fix))
         t = "\n\n".join(p for p in out if p is not None)
     t = fmt_money(t)
-    if kind == "email": t = email_cap_price(email_fix_structure(t), price)
+    from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
+    t = _ps.scrub(t)
+    if kind == "email": t = email_drop_repeats(email_cap_price(email_fix_structure(t), price), known)
     return re.sub(r"\n{3,}", "\n\n", t).strip()
 
 

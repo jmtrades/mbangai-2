@@ -123,6 +123,11 @@ def safe(text):
         t = meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
     except Exception:
         pass
+    try:   # Junior's standing rule: the meaning guard can put back a dropped citation ('3 (step 27) ...'), so scrub providers / citations last
+        from . import provider_scrub as _ps
+        t = _ps.scrub(t)
+    except Exception:
+        pass
     return _member_fill(t)
 
 def _member_fill(t):
@@ -147,6 +152,8 @@ def _safe_all_raw(text):
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
+    from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
+    t = _ps.scrub(t)
     try:   # A2 (20 Nov): the same claim/story/hygiene pass as the coach and builders, on every member-visible agent reply
         from . import tenancy as _tg, output_guard as _og
         if _tg.is_client(): t = _og.guard(t)[0]
