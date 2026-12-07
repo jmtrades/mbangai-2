@@ -63,3 +63,20 @@ def test_pause_autopilot_pauses_a_goal_just_started(monkeypatch):
     tid, m = K.turn(c, "resume autopilot")
     with db.use(db.DB):
         assert db.q("SELECT status FROM goal_runs WHERE id=?", (rid,), one=True)["status"] == "running"
+
+
+def test_challenge_funnel_full_turn_never_opens_the_vsl_intake(monkeypatch):
+    K.model_off(monkeypatch)
+    c = K.client("owner")
+    tid, m = K.turn(c, "build me a 5 day challenge funnel")
+    assert "vsl" not in (m.get("text") or "").lower(), m.get("text")
+    assert "challenge_build" in _tools(m), (_tools(m), m.get("text"))
+
+
+def test_headline_edit_full_turn_is_not_a_new_priced_build(monkeypatch):
+    from operator_ai import sites
+    K.model_off(monkeypatch)
+    monkeypatch.setattr(sites, "mine", lambda user: [{"slug": "t988u-page"}])
+    c = K.client("owner")
+    tid, m = K.turn(c, "Make the headline on my landing page punchier")
+    assert "site_build" not in _tools(m) and "1,100" not in (m.get("text") or ""), (_tools(m), m.get("text"))

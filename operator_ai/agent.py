@@ -1096,6 +1096,20 @@ def _fix_dropped_letter(m):
     return fix if fix else w
 
 
+def _page_edit_ask(t0, user):
+    """t988u live: an edit to a page the member already has (headline punchier, change the price on my page), never a new build."""
+    try:
+        from .areas import publish_site as _ps0
+        from . import sites as _sites0
+        _te = route_norm(t0 or "")
+        return bool(_ps0.FIRST and len(_te) <= 600 and _ps0.SITE_WORD.search(_te) and (_ps0.R_FIELD.search(_te) or _ps0.R_SAY.search(_te) or _ps0.R_BROAD.search(_te))
+                    and re.search(r"\b(?:my|the|our|this|that)\s+(?:\w+\s+){0,2}?(?:funnel|page|landing|site|website|registration page|order page)\b", _te, re.I)
+                    and not _ps0.OTHER_THING.search(_te) and not re.search(r"\b(?:build|create|make\s+me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", _te, re.I)
+                    and not _sites0.is_question(_te) and _sites0.mine(user))
+    except Exception:
+        traceback.print_exc(); return False
+
+
 def route_norm(t):
     """t988u: routing reads the ask without the casual lead-in ("yo", "pls", "need help:", "quick one,") and with the common typos fixed, so
     "bro reveiw my sales call" routes exactly like "review my sales call". Only the ROUTE reads this; the job still gets the member's own words."""
@@ -1204,16 +1218,8 @@ def plan(text, tid, user):
     if cr: return cr, "call"
     wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
     if wr: return wr, "review"
-    try:   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
-        from .areas import publish_site as _ps0
-        from . import sites as _sites0
-        _te = route_norm(t0)
-        if _ps0.FIRST and len(_te) <= 600 and _ps0.SITE_WORD.search(_te) and (_ps0.R_FIELD.search(_te) or _ps0.R_SAY.search(_te) or _ps0.R_BROAD.search(_te)) \
-                and re.search(r"\b(?:my|the|our|this|that)\s+(?:\w+\s+){0,2}?(?:funnel|page|landing|site|website|registration page|order page)\b", _te, re.I) \
-                and not _ps0.OTHER_THING.search(_te) and not re.search(r"\b(?:build|create|make\s+me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", _te, re.I) \
-                and not _sites0.is_question(_te) and _sites0.mine(user):
-            return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
-    except Exception: traceback.print_exc()
+    if _page_edit_ask(t0, user):   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
+        return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
     try:   # t988u live: "build me a 5-day challenge" got the goal engine's deadline question and "...challenge funnel" opened the VSL funnel intake
         from . import challenge_build as _chb0
         if _chb0.wants(route_norm(t0)) and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
@@ -3443,7 +3449,7 @@ def run_turn(tid, mid, user, text):
                 return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
-        _sk = None if getattr(turn, "att_kinds", None) else _sa.kind(text)
+        _sk = None if getattr(turn, "att_kinds", None) or _page_edit_ask(text, user) else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
@@ -3474,10 +3480,14 @@ def run_turn(tid, mid, user, text):
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
         if not getattr(turn, "att_kinds", None) and _wops.chat_turn(turn, tid, user, text): return turn.finish()
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
-        if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        try:
+            from . import challenge_build as _chb_g
+            _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
+        except Exception: _chal_ask = False
+        if not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
         _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if _ppa == "funnel_build" and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
+        if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)
