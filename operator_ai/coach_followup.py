@@ -58,6 +58,9 @@ _ASSUME = re.compile(r"\b(?P<lead>[Aa]ssuming|[Aa]ssume|[Ii]f we assume|[Ss]ay)\
                      r"(?P<n>\d{1,3}(?:\.\d+)?)\s*%\s*(?P<k>(?:close|show|show-up|no-show|conversion|booking|opt-?in|reply|response|win|sales?)(?:\s+rate)?)", re.I)
 
 
+_AT_RATE = re.compile(r"\b(?P<lead>[Aa]t)\s+(?:(?:a|an|about|roughly|around)\s+)?(?P<n>\d{1,3}(?:\.\d+)?)\s*%\s*(?P<k>close|show|show-up|conversion|booking|opt-?in|reply|response)(?P<r>\s+rate)?\b")
+
+
 def label_assumptions(ans, own_text=""):
     """'Assuming a 25% close rate' with no such rate in the member's own words becomes 'if your close rate were 25% (an example only: replace it with
     your real one)'. A rate they did give is left alone."""
@@ -68,7 +71,10 @@ def label_assumptions(ans, own_text=""):
         k = m.group("k"); k = k if re.search(r"rate$", k, re.I) else k + " rate"
         out = f"if your {k.lower()} were {m.group('n')}% (an example only: replace it with your real one)"
         return out[:1].upper() + out[1:] if m.group(0)[:1].isupper() else out
-    return _ASSUME.sub(fix, ans)
+    def fix_at(m):   # "at 25% close you need 28 booked calls"
+        if m.group("n") in own: return m.group(0)
+        return f"at an example {m.group('n')}% {m.group('k').lower()} rate (replace it with your real one)"
+    return _AT_RATE.sub(fix_at, _ASSUME.sub(fix, ans))
 
 
 def balanced_reply(prof, sym="$"):
@@ -81,7 +87,7 @@ def balanced_reply(prof, sym="$"):
     except ValueError: spend_n = 0.0
     where = f"on {ch[:80]}" if ch else "wherever your buyers already spend time"
     lines = [f"Here's a balanced way to get clients for your {offer}, aimed at {avatar}. It uses all three routes, in the order that pays back fastest:", ""]
-    lines.append(f"1. **Outreach (start today).** Message people who already fit {avatar}: past clients, warm contacts and people who engage with you {where}. "
+    lines.append(f"1. **Outreach (start today).** Message people who are, or who know, {avatar}: past clients, warm contacts and anyone who engages with you {where}. "
                  "Short, personal, one question. Aim for a handful of real conversations a day and book calls from the replies.")
     lines.append(f"2. **Content (runs in the background).** Post a few times a week {where}: one story or lesson per post, each ending with a clear next step to message or book. "
                  "It warms people up so outreach gets easier.")

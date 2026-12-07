@@ -48,6 +48,8 @@ def disclosure():
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
 # addendum s.1: the product name "MBang AI" is platform branding and passes the buyer nets; the person ("MBang", "MBang's") is still removed
 NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
+# t980u live: "how many dms do i need to send a day to get 40 members a month" got "Nothing was sent. I can't send or post from a chat message"
+_HOWMANY_Q = re.compile(r"^\s*(?:(?:ok(?:ay)?|so|and|hey)\W+)*(?:how (?:many|much|often|long|do i|should i|can i|would i)|what(?:'s| is| are) the (?:best|right)|should i|do i need|how come)\b", re.I)
 SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+)?(?:send|email|dm|message|text|post|publish|launch|go live|push (?:it )?live|blast)\b", re.I)
 WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
 # fix5o: a 'testimonial-style' concept the member films about their own offer is invented proof; a payback-time line is an unbacked result claim
@@ -3263,7 +3265,7 @@ def run_turn(tid, mid, user, text):
         if not do_here and DRAFT_FOLLOWUP.search(text):   # G19 / retest 29b01706 #7: "Draft a follow-up for <deal or lead>" -> one queued draft
             from . import api_member_areas as _ama
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
-        if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
+        if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not _HOWMANY_Q.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say(send_from_chat_line()); return turn.finish()
         if not do_here and not named_play and not getattr(turn, "att_kinds", None):   # t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:

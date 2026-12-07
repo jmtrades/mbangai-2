@@ -878,3 +878,19 @@ def test_chat_goal_question_gives_the_balanced_plan_when_the_profile_has_an_offe
     assert "Outreach" in out and "Content" in out and "Ads" in out and "?" in out and "cost nothing" in out.lower() and "Meta ads toward" not in out
     monkeypatch.setattr(member_context, "profile", lambda m=None: {})
     assert "what do you sell" in B.chat_goal_question("help me get clients", "u")
+
+
+def test_at_a_rate_is_labelled_unless_the_member_gave_it():
+    from operator_ai import coach_followup as cf
+    t = "so at 25% close you need 28 booked calls."
+    out = cf.label_assumptions(t, "I want 40 members")
+    assert "at an example 25% close rate (replace it with your real one)" in out and "28 booked calls" in out
+    assert cf.label_assumptions(t, "my close rate is 25%") == t
+
+
+def test_how_many_dms_question_is_advice_not_a_send():
+    from operator_ai import agent
+    for q in ("how many dms do i need to send a day to get 40 members a month", "how often should i email my list", "should i send a follow up after 3 days"):
+        assert agent._HOWMANY_Q.search(q), q
+    for q in ("send an email to John", "dm all my leads now"):
+        assert not agent._HOWMANY_Q.search(q), q
