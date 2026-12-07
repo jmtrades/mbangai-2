@@ -1932,6 +1932,9 @@ def _say_built(turn, m, qa):
     else:
         turn.say(f"Your funnel is built as a private preview, but it can't go live yet (quality check {qa['score']}/100). The card shows exactly what to fix.")
 
+OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
+
+
 def chat_turn(turn, tid, user, text, force=False):
     """True when this module handled the turn. Never raises (the normal pipeline takes over on any error)."""
     try:
@@ -1966,9 +1969,13 @@ def chat_turn(turn, tid, user, text, force=False):
         if not (ANSWERS_HDR.match(t) or DEFAULTS.match(t) or wants_funnel(t)):
             if re.search(r"\?\s*$", t) and not re.search(r"[£$€]", t): return False   # a side question: answer normally, the card stays open
             got = parse_free(t)
+            if OTHER_ASK.match(t) and not any(got.get(k) for k in ("price", "booking", "video_url", "not_for")) \
+                    and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
+                return False   # t980u: "write me 3 emails for new leads" read "new leads" as the audience; a different ask goes to the normal chat, the card stays open
             if not any(got.get(k) for k in ("price", "who", "booking", "video_url", "not_for")):
                 ex = {k: v for k, v in ai_extract(t, pend).items() if k in ("offer", "price", "who", "result") and v}
                 if not ex and missing(pend) and len(t.split()) > 25: _clear_pending(tid); return False   # a different request: let the normal pipeline have it
+                if not ex and OTHER_ASK.match(t): return False   # t980u live: with the card open, "write me 3 emails", "make it shorter", "undo", "show my deliverables" all got "Nearly there. I just need the price". A clear different ask goes to the normal chat; the card stays open
         a = merge_answers(t, pend)
         miss = missing(a)
         if miss:

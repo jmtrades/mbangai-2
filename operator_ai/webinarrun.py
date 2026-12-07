@@ -2010,6 +2010,11 @@ def chat_turn(turn, tid, user, text, force=False):
         if pend is not None and not (ANSWERS_HDR.match(t) or wants_webinar(t) or re.match(r"(?i)^\s*(?:use )?defaults?\b", t)):
             if re.search(r"\?\s*$", t): return False
             got = parse_free(t)
+            try:
+                from .vslfunnel import OTHER_ASK as _OA
+                if _OA.match(t) and not any(got.get(k) for k in ("price", "offer", "topic")) and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
+                    return False   # t980u: a clear different ask ("write me 3 emails", "undo") is not an answer to the open webinar card; the card stays open
+            except ImportError: pass
             if not got and len(t.split()) > 25: _clear_pending(tid); return False
         a = merge(t, pend if pend is not None else prefill(user, ""))
         if pend is None and not ANSWERS_HDR.match(t):

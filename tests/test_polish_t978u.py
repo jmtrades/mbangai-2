@@ -208,3 +208,36 @@ def test_never_a_made_up_testimonial(t, hit):
 def test_bulk_delete_is_never_claimed(t, hit):
     from operator_ai import chat_guards as G
     assert bool(G.delete_router(t, 1, {})) is hit
+
+
+def test_planner_preamble_never_ends_in_a_stub():
+    from operator_ai import agent
+    assert agent._no_jargon("I'll book the call with John for Friday using the booking tool.") == "I'll book the call with John for Friday."
+    assert agent._no_jargon("I'll run the optimise skill on your funnel.") == "Finding the leak in your funnel."
+    assert agent._no_jargon("Using the booking tool.") == ""
+
+
+class _T:
+    def __init__(self): self.said, self.cards = [], []
+    def say(self, x, *a, **k): self.said.append(x)
+    def emit(self, e): self.cards.append(e)
+    def step(self, *a, **k): pass
+
+
+@pytest.mark.parametrize("t", ["write me a 3 email sequence for new leads", "make it shorter", "undo", "show me the deliverables you made", "redo it"])
+def test_an_open_funnel_card_does_not_swallow_a_different_ask(monkeypatch, t):
+    from operator_ai import vslfunnel as V
+    monkeypatch.setattr(V, "_pending", lambda tid: {"offer": "Coaching"})
+    monkeypatch.setattr(V, "ai_extract", lambda *a, **k: {})
+    monkeypatch.setattr(V, "_clear_pending", lambda tid: (_ for _ in ()).throw(AssertionError("card must stay open")))
+    turn = _T()
+    assert V.chat_turn(turn, 1, {"username": "qa"}, t) is False and not turn.said
+
+
+def test_an_answer_to_the_open_funnel_card_is_still_taken(monkeypatch):
+    from operator_ai import vslfunnel as V
+    monkeypatch.setattr(V, "_pending", lambda tid: {"offer": "Coaching"})
+    monkeypatch.setattr(V, "ai_extract", lambda *a, **k: {})
+    monkeypatch.setattr(V, "_set_pending", lambda *a, **k: None)
+    turn = _T()
+    assert V.chat_turn(turn, 1, {"username": "qa"}, "it's £997 for busy dads") is True and "Nearly there" in " ".join(turn.said)

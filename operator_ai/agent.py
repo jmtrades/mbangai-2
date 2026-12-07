@@ -964,10 +964,14 @@ def _no_jargon(t: str) -> str:
         rest = re.split(r"\s+and\s+(?:find|fix|flag|spot|show|tell|see|pull|get)\b", rest, maxsplit=1, flags=re.I)[0].strip()
         for key, with_r, bare in _JARGON_VERB:
             if key in name: break
-        else: with_r, bare = "Building {r}", "Building it"
+        else:
+            if not rest: return end if end in ("?", "!") else "."   # t980u: "book the call using the booking tool" became "...for Friday Building it."; an unknown tool name is just dropped
+            with_r, bare = "Building {r}", "Building it"
         if rest and re.match(r"(?:build|make|write|create|draft)\s", rest, re.I): rest = re.sub(r"^\w+\s+", "", rest)
         return (with_r.format(r=rest) if rest else bare) + (end if end != "" else ".")
     t = _JARGON_SENT.sub(fix, t or "")
+    t = re.sub(r"[ \t]+([.!?])", r"\1", t); t = re.sub(r",\s*([.!?])", r"\1", t); t = re.sub(r"([.!?])\.", r"\1", t)
+    if t.strip() in (".", "!", "?"): return ""
     t = re.sub(r"\b(?:the\s+)?(?:optimi[sz]e|build|quick_answer|coach|research)\s+(?:skill|tool)\b", "it", t, flags=re.I)
     return re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), t)
 
