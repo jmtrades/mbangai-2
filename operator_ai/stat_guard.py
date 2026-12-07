@@ -30,3 +30,12 @@ _STRAY = re.compile(r"(?m)^([^_\n]*[A-Za-z0-9.!?)])_[ \t]*$")
 def stray_marks(md):
     """A single italic mark left dangling at the end of a plain line ("Walkthrough Test Co_") is removed."""
     return _STRAY.sub(r"\1", str(md or ""))
+
+
+_OPEN_SLOT = re.compile(r"(?m)^(_\((?:add|your|a real)[^\n_]*\))[ \t]*$")
+
+
+def close_slots(md):
+    """A fill-in slot line opened with "_(" but missing its closing "_" (a model retyping a draft drops it) gets the mark back,
+    so it never shows as a literal underscore."""
+    return _OPEN_SLOT.sub(r"\1_", str(md or ""))

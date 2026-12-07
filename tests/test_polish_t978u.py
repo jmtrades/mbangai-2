@@ -406,3 +406,11 @@ def test_the_plan_line_is_left_out_when_the_message_only_asks(monkeypatch):
     assert agent._will_ask(calls, "outline a webinar", {"username": "qa"}) is True
     monkeypatch.setattr(agent, "_needs_fact", lambda *a, **k: None)
     assert agent._will_ask(calls, "outline a webinar", {"username": "qa"}) is False
+
+
+def test_a_retyped_slot_line_gets_its_closing_mark_back():
+    from operator_ai import stat_guard as SG
+    a = "Cost is $3k.\n\n_(add one true moment from your own experience here; nothing is invented for you)\n\nReply"
+    assert SG.close_slots(a) == a.replace("for you)\n", "for you)_\n")
+    ok = "x\n\n_(add the real figure)_\n\ny"
+    assert SG.close_slots(ok) == ok and SG.close_slots(SG.close_slots(a)) == SG.close_slots(a)

@@ -537,6 +537,11 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
+        if status == "done" and self.text and "_(" in self.text:   # t980u: a retyped fill-in slot keeps its closing italic mark
+            try:
+                from . import stat_guard as _sg4
+                self.text = _sg4.close_slots(self.text)
+            except Exception: traceback.print_exc()
         if status == "done" and self.text and "**Subject:**" in self.text:   # t980u: a subject line never runs into the body
             try:
                 from . import emailfmt as _efm
