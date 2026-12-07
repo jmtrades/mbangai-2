@@ -25,10 +25,10 @@ const readLater = (k: string) => {
   try { if (localStorage.getItem(k) === "1") return true; } catch { /* private mode */ }
   try { return sessionStorage.getItem(k) === "1"; } catch { return false; }
 };
-const writeLater = (k: string, v: boolean) => {
+const writeLater = (LATER_KEY: string, v: boolean) => {
   const x = v ? "1" : "0";
-  try { localStorage.setItem(k, x); } catch { /* private mode */ }
-  try { sessionStorage.setItem(k, x); } catch { /* private mode */ }
+  try { localStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
+  try { sessionStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
 };
 
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
