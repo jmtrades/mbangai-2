@@ -21,6 +21,14 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
   const rep = useAsync(() => api<Report>("/api/operator/report"), []);
   const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState(0);
   const [goal, setGoal] = React.useState("");
+  // t985u: the page was read once, so a job's checks, a pause from another tab or a "needs you" never showed until a manual reload.
+  // While a job is live and this tab is in front, re-read every 20 seconds.
+  const live = (jobs.data?.jobs ?? []).some((j) => j.status === "running" || j.status === "blocked" || j.status === "needs_member");
+  React.useEffect(() => {
+    if (!live) return;
+    const id = window.setInterval(() => { if (document.visibilityState === "visible" && busy === 0) { jobs.reload(); rep.reload(); } }, 20000);
+    return () => window.clearInterval(id);
+  }, [live, busy]); // eslint-disable-line
   const [reply, setReply] = React.useState("");   // L-06 / L-31: one question, or what a job needs before it can run
   // LB-09 / AP-07: start Autopilot from here with the goal in the member's own words (chat and onboarding use the same route)
   const startGoal = async () => {

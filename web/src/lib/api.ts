@@ -192,11 +192,17 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
     try { ({ run_id } = await api<{ run_id: number }>(url, body)); break; }
     catch (e) { if (!(e instanceof ApiError) || e.status !== 429 || tries >= 24 || signal?.aborted) throw e; await new Promise((z) => setTimeout(z, 5000)); }
   }
+  let misses = 0;   // t985u: a run we can no longer read ends in a plain message instead of polling for ever
   for (;;) {
     if (signal?.aborted) throw new Error("Stopped");
-    await new Promise((z) => setTimeout(z, 700));
+    await new Promise((z) => setTimeout(z, misses ? Math.min(5000, 700 * (misses + 1)) : 700));
     let r: RunDetail<O>;
-    try { r = await api<RunDetail<O>>(`/api/runs/${run_id}`); } catch { continue; }
+    try { r = await api<RunDetail<O>>(`/api/runs/${run_id}`); misses = 0; }
+    catch (e) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 401 || e.status === 403)) throw e;
+      if (++misses >= 20) throw new ApiError(0, "We lost the connection while this was running. It may still have finished: reload the page to check. If it didn't, run it again; a run that doesn't finish isn't charged.");
+      continue;
+    }
     onTick?.(r);
     if (r.status !== "running") return r;
   }

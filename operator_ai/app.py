@@ -1329,7 +1329,11 @@ def api_review(p: dict = Body(...), u=Depends(R("review"))):
             from . import credits as _crn; _crn.no_charge("Work review: the link couldn't be opened")   # G18: said in the history
             raise HTTPException(422, e.msg)   # no run, nothing scored, 0 credits; the page shows this line as it is
         text = fetched["text"]
-        if kind == "auto" and fetched["kind"] == "video": kind = "vsl"
+        if kind == "auto" and fetched["kind"] == "video":
+            # t985u: a call recording (Fathom, Read.ai, Zoom, Grain, Gong, or any video whose words are a two-sided conversation) is
+            # reviewed as a sales call; it used to be scored as a VSL script.
+            from . import rubrics as _rb
+            kind = "sales_call" if (_rb.is_call(text) or _re.search(r"(?i)//(?:[\w-]+\.)*(?:fathom\.video|fathom\.ai|read\.ai|zoom\.us|grain\.com|gong\.io)/", link or "")) else "vsl"
     if len(text.strip()) < 20 or _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:   # G16: under 15 real words: ask for the work, no run
         raise HTTPException(400, f"Paste more of the work to review: at least {_ri.MIN_WORDS} words of copy, or a link to the page or video. Nothing was charged.")
     from . import credits as _crq; _crq.require("ad_review")   # F-002
@@ -1557,9 +1561,16 @@ def member_run_view(r):
     inp = r.get("input") if isinstance(r.get("input"), dict) else {}
     return {**{k: r.get(k) for k in MEMBER_RUN_KEYS if k in r}, "input": {k: inp[k] for k in ("question", "original_question") if k in inp}, "output": out}
 
+RUN_STALE_S = int(os.environ.get("OPERATOR_RUN_STALE_S") or 1800)
 @app.get("/api/runs/{rid}")
 def run_detail(rid: int, u=Depends(R("coach"))):
     r = _run(rid)
+    # t985u: a run cut off by a restart stayed "running" for ever, so the page polling it never stopped. After RUN_STALE_S with no
+    # finish it is settled as an error (once), and the page shows its normal "didn't finish" message.
+    if r and r.get("status") == "running" and time.time() - float(r.get("started") or 0) > RUN_STALE_S:
+        if db.xn("UPDATE runs SET status='error', finished=? WHERE id=? AND status='running'", (time.time(), rid)):
+            db.audit("system", "run_interrupted", f"run:{rid}", str(r.get("agent") or "")[:40])
+        r = _run(rid)
     if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
     from . import agent, attribution
     if agent._member_facing(u): return member_run_view(r)   # F-022: a member's coach answer is an allow-list; other runs go through the member filter as before

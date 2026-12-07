@@ -53,8 +53,27 @@ RUBRICS = {
    {"key": "honesty", "label": "No false urgency, guarantees or invented proof", "w": 20, "docs": [], "q": "fat cat closer real sales person honest"}]},
 }
 
+# t985u: emails had no rubric, so an email was scored as an ad (hook in "the first 3 seconds", market sophistication...).
+RUBRICS["email"] = {"label": "Email (sales / follow-up / nurture)", "criteria": [
+   {"key": "subject", "label": "Subject line: short, specific, earns the open without a trick", "w": 20, "docs": [], "q": "email subject line open rate curiosity specific"},
+   {"key": "hook", "label": "First line is about the reader and gives a reason to keep reading", "w": 20, "docs": [], "q": "email opening line first sentence reader"},
+   {"key": "structure", "label": "One idea, short paragraphs, easy to read on a phone", "w": 15, "docs": [], "q": "email one idea short paragraphs follow-up sequence"},
+   {"key": "cta", "label": "One clear call to action", "w": 20, "docs": [], "q": "one clear call to action email reply book"},
+   {"key": "language", "label": "Sounds like one person writing to one person; no AI-sounding words", "w": 10, "docs": [], "q": "banned words AI sounding conversational copy"},
+   {"key": "honesty", "label": "No invented results, fake urgency or pressure", "w": 15, "docs": [], "q": "honest proof real results no fake scarcity"}]}
+
+_TURN = __import__("re").compile(r"(?m)^\s*(?:\[?\d{1,2}:\d{2}(?::\d{2})?\]?\s*)?([A-Za-z][\w .'-]{0,24}):\s+\S")
+_EMAIL = __import__("re").compile(r"(?im)^\s*(subject|subject line|preview text|preheader)\s*:")
+
+def is_call(text):
+    """A two-sided conversation: 6+ labelled turns from 2+ speakers, with questions in it. Any length (a 10-minute call is ~1,500 words)."""
+    who = [w.strip().lower() for w in _TURN.findall(text or "") if w.strip().lower() not in ("subject", "subject line", "preview text", "preheader", "ps", "p.s", "cta", "headline", "hook", "note")]
+    return len(who) >= 6 and len(set(who)) >= 2 and max(who.count(w) for w in set(who)) >= 3 and (text or "").count("?") >= 2
+
 def detect(text):
     t = text.lower()
+    if is_call(text): return "sales_call"   # t985u: before the page / ad checks ("application", "your website" are said on calls too)
+    if _EMAIL.search(text[:600]): return "email"
     if any(w in t for w in ["register", "sign up", "opt in", "opt-in", "application", "apply now", "save my seat"]) and len(t) < 6000: return "funnel_page"
     if "loom" in t or "i'm on your website" in t or "your website" in t or "ads library" in t: return "loom_transcript"
     if t.count("?") >= 3 and len(t) > 3000: return "sales_call"

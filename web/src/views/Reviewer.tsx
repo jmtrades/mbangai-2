@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Badge, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { ExampleCreatives } from "@/components/media";
 import { WorkDeep, type WorkDeepT } from "@/components/DeepReview";
-import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useLatestRun, useStart, type Evidence } from "@/components/agent";
+import { AiOffNote, EvidenceList, Inline, Md, RunButton, RunLabel, Section, useElapsed, useLatestRun, useStart, type Evidence } from "@/components/agent";
 import { CostLines } from "@/components/credits";
 
 // G17: a criterion passes only on a line quoted from the work; with no evidence it is "not shown" (left out of the score)
@@ -37,6 +37,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
   const [kind, setKind] = React.useState("auto");
   const pitch = useIsDemo();
   const { start, busy, error } = useStart<Review>("/api/review", (r) => latest.setRun(r));
+  const secs = useElapsed(busy);
   const review = () => { latest.setRun(null); void start({ text, kind }); };   // G33: the old result goes as soon as a new review starts
   const run = latest.run;
   const o = run?.output;
@@ -70,7 +71,7 @@ export default function Reviewer({ me }: { me: Me; go: (k: string) => void }) {
         </Card>
         <div className="grid min-w-0 gap-4">
           {latest.error !== undefined ? <ErrorBox error={latest.error} />
-            : busy ? <Card aria-busy="true"><p role="status" className="mb-3 text-[13px] text-muted-foreground">{link ? "Opening the link and reviewing…" : "Reviewing…"}</p><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card>
+            : busy ? <Card aria-busy="true"><p role="status" className="mb-3 text-[13px] text-muted-foreground">{secs < 6 ? (link ? "Opening the link…" : "Reading your work…") : secs < 25 ? "Checking it against each rule…" : "Writing the fixes and the rewrite…"} {secs}s{secs > 120 ? ". Long pieces can take a few minutes." : ""}</p><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card>
             : latest.loading ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card>
             : !o || !run ? <Card><Empty art title={me.user.role === "student" ? "No reviews yet" : "No reviews yet"} hint="Paste a piece of work and press Review." /></Card>
             : <ReviewView run={run} o={o} />}

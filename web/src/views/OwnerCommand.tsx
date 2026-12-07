@@ -15,7 +15,7 @@ type Credits = { opened?: boolean; plan?: string; allowance?: number; allowance_
 type Onb = { steps: { label: string; done: boolean }[]; done: number; total: number } | null;
 type FU = { awaiting_approval: number; held_guardrail: number; done: number; rejected: number; overdue: number; due: number } | null;
 type Ful = { clients: number; deliverables: number; goals_running: number; goals_done: number; goals_failed: number } | null;
-interface Member { id: string; name: string; member?: string; demo?: boolean; test?: boolean; status?: string; created?: number; last_active?: number; chats?: number; chats_24h?: number; builds?: number; funnels?: number; tools?: number; errors?: number; inactive?: boolean; error?: string; credits: Credits; onboarding: Onb; followups: FU; fulfilment: Ful }
+interface Member { id: string; name: string; member?: string; demo?: boolean; test?: boolean; status?: string; created?: number; last_active?: number; chats?: number; chats_24h?: number; builds?: number; funnels?: number; tools?: number; errors?: number; inactive?: boolean; error?: string; credits: Credits; onboarding: Onb; followups: FU; fulfilment: Ful; agentic?: Record<string, number> }
 interface Feed { ts: number; member: string; kind: string; what: string; tid: string; workspace: string; demo?: boolean }
 interface Log { ts: number; member: string; area: string; status: string; ms?: number; first_ms?: number; title?: string; thread_id?: number; request_chars?: number; response_chars?: number; href?: string | null; credits?: number; tid: string; workspace: string; demo?: boolean; msg_id: number }
 interface Person { name: string; stage: string; source: string; ts?: number; demo?: boolean; detail?: string; workspace?: string }
@@ -23,7 +23,7 @@ interface Cmd {
   generated: number; stale: number; ms: number; refresh_secs: number; members_total: number;
   totals: Record<string, number>; ai_images?: AiImg | null; ai_video?: AiVid | null; feed: Feed[]; log: Log[]; members: Member[];
   pipeline: { stages: string[]; counts: Record<string, number>; people: Person[]; total_people: number };
-  followups: Record<string, number>; fulfilment: Record<string, number>;
+  followups: Record<string, number>; fulfilment: Record<string, number>; agentic?: Record<string, number>;
   reporting: { days: string[]; chats: number[]; credits: number[]; signups: number[]; p50_ms: number | null; p95_ms: number | null; error_rate: number };
   freshness?: Fresh; own_queue?: { pending: number; held: number; overdue: number; href: string } | null; approvals?: Tile; blockers?: Tile; finance?: Tile; capacity?: Tile; providers?: Providers; reconciliation?: Recon;
   privacy?: { note?: string };
@@ -156,6 +156,7 @@ export default function OwnerCommand() {
       <Onboarding d={d} />
       <Followups d={d} />
       <Delivery d={d} />
+      <Agentic d={d} />
       <Reporting d={d} />
       <p className="pt-6 text-[11.5px] text-muted-foreground">Times are UK time. Served in {Math.round(d.ms)}ms. Members never see this page.</p>
     </div>
@@ -467,6 +468,23 @@ function Delivery({ d }: { d: Cmd }) {
     <Section id="cc-delivery" title="Client delivery" hint="What members are delivering: client profiles, finished assets, and multi-step goals in progress.">
       <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">{([["Clients", F.clients], ["Assets delivered", F.deliverables], ["Goals running", F.goals_running], ["Goals done", F.goals_done], ["Goals failed", F.goals_failed]] as [string, number][]).map(([l, v]) => <div key={l}><p className="text-[11.5px] text-muted-foreground">{l}</p><p className="mt-1 font-display text-[32px] leading-none tabular-nums">{fmtN(v)}</p></div>)}</div>
       {!ms.length ? <Empty>No client delivery yet.</Empty> : <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex min-w-0 items-center justify-between gap-3 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="text-[12.5px] whitespace-nowrap text-muted-foreground tabular-nums">{m.fulfilment!.clients} clients · {m.fulfilment!.deliverables} assets{m.fulfilment!.goals_running ? ` · ${m.fulfilment!.goals_running} running` : ""}</span></li>)}</ul>}
+    </Section>
+  );
+}
+
+/* t985u: the agentic work members have running (Autopilot, goals, ads, undo, reviews), counts only, with who has something that needs a look. */
+function Agentic({ d }: { d: Cmd }) {
+  const A = d.agentic;
+  if (!A) return null;
+  const tiles: [string, number, string?][] = [["Autopilot jobs running", A.autopilot_running], ["Autopilot waiting on the member", A.autopilot_needs_you, "warn"], ["Autopilot paused", A.autopilot_paused],
+    ["Goals in progress", A.engine_active + (d.fulfilment.goals_running || 0)], ["Ad launches waiting for approval", A.ads_waiting, "warn"], ["Ad launches done", A.ads_done], ["Ad launches failed", A.ads_failed, "bad"],
+    ["Actions undone", A.undone], ["Actions failed", A.actions_failed, "bad"], ["Calls reviewed", A.calls_reviewed], ["Work reviews done", A.reviews], ["Work reviews that didn't finish", A.reviews_failed, "bad"]];
+  const look = (m: Member) => { const a = m.agentic; return a ? a.autopilot_needs_you + a.ads_failed + a.actions_failed + a.reviews_failed : 0; };
+  const ms = d.members.filter((m) => m.agentic && (look(m) || m.agentic.autopilot_running || m.agentic.ads_waiting)).sort((a, b) => look(b) - look(a)).slice(0, 20);
+  return (
+    <Section id="cc-agentic" title="Agentic work" hint="What members have running on their behalf: Autopilot, goals, ad launches, undo and reviews. Counts only.">
+      <div className="mb-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">{tiles.map(([l, v, tone]) => <div key={l} className="min-w-0"><p className="text-[11.5px] text-muted-foreground">{l}</p><p className={cn("mt-1 font-display text-[28px] leading-none tabular-nums", v > 0 && tone === "bad" && "text-bad", v > 0 && tone === "warn" && "text-warn")}>{fmtN(v, 0)}</p></div>)}</div>
+      {!ms.length ? <Empty>Nothing running that needs a look.</Empty> : <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{ms.map((m) => <li key={m.id} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-rule/60 py-2.5"><Who name={m.member || m.name} sub={m.name} demo={m.demo} /><span className="text-[12.5px] text-muted-foreground tabular-nums">{[m.agentic!.autopilot_running && `${m.agentic!.autopilot_running} running`, m.agentic!.autopilot_needs_you && `${m.agentic!.autopilot_needs_you} waiting on them`, m.agentic!.ads_waiting && `${m.agentic!.ads_waiting} ad approval`, (m.agentic!.ads_failed + m.agentic!.actions_failed + m.agentic!.reviews_failed) > 0 && `${m.agentic!.ads_failed + m.agentic!.actions_failed + m.agentic!.reviews_failed} failed`].filter(Boolean).join(" · ")}</span></li>)}</ul>}
     </Section>
   );
 }

@@ -1,6 +1,6 @@
 /* Hand-built: shared pieces for the agent screens (latest saved run, run label, AI-off note, simple markdown, evidence list). */
 import * as React from "react";
-import { api, runAgent, type RunDetail } from "@/lib/api";
+import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
 import { when } from "@/lib/format";
 import { neutral, neutralFor } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
@@ -37,9 +37,21 @@ export function useStart<O>(url: string, onDone: (r: RunDetail<O>) => void) {
   const [error, setError] = React.useState<unknown>();
   const start = async (body: unknown) => {
     setBusy(true); setError(undefined);
-    try { onDone(await runAgent<O>(url, body)); } catch (e) { setError(e); } finally { setBusy(false); }
+    try {
+      const r = await runAgent<O>(url, body);
+      // t985u: a run that stopped with nothing to show used to leave the page on its empty state, as if nothing had been asked
+      if (r.status === "error" && !r.output) throw new ApiError(0, "That didn't finish, so nothing was charged. Try it again; if it keeps happening, send us what you pasted and we'll look.");
+      onDone(r);
+    } catch (e) { setError(e); } finally { setBusy(false); }
   };
   return { start, busy, error };
+}
+
+/** Seconds since `on` became true (0 while off): for "Reviewing… 12s" lines on work that takes a while. */
+export function useElapsed(on: boolean) {
+  const [s, setS] = React.useState(0);
+  React.useEffect(() => { if (!on) { setS(0); return; } const t0 = Date.now(); const id = window.setInterval(() => setS(Math.round((Date.now() - t0) / 1000)), 1000); return () => window.clearInterval(id); }, [on]);
+  return s;
 }
 
 export function useAi() {

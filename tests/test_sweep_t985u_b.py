@@ -259,3 +259,123 @@ def test_calls_page_takes_every_file_type_and_shows_progress():
     src = (Path(__file__).resolve().parents[1] / "web/src/views/Calls.tsx").read_text(encoding="utf-8")
     assert ".docx,.pdf,audio/*,video/*" in src and "file_b64" in src and "audio_b64" not in src
     assert 'role="status"' in src and "progressLine(isRec, secs)" in src and "no paid AI" not in src
+
+
+# ---------------------------------------------------------------- B2 The other reviews: right type, email rubric, no silent hang
+EMAIL = ("Subject: quick question about your trial no-shows\n\nHi Sam,\n\nYou said most of your Instagram trial leads never show up. "
+         "We fixed that for a gym your size with one follow-up message.\n\nWant me to send you the message we use? Reply yes and I'll send it over.\n\nAna")
+AD = "Gym owners: tired of trial no-shows? Our follow-up system gets your booked trials to turn up. Book a free call today."
+
+
+def test_work_is_reviewed_as_what_it_is():
+    from operator_ai import rubrics
+    assert rubrics.detect(LABELLED) == "sales_call"                       # a pasted call of any length (was: under 3,000 characters = "ad")
+    assert rubrics.detect(LABELLED + "\nCloser: Fill in the application on your website after this call?") == "sales_call"   # not a funnel page / Loom
+    assert rubrics.detect(EMAIL) == "email" and "email" in rubrics.RUBRICS
+    assert rubrics.detect(AD) == "ad" and rubrics.detect("Hey Sam, saw your post about the gym. Want the checklist we use?") == "dm_script"
+    assert rubrics.detect("Headline: Stop no-shows\nCTA: Register now for the free training and save my seat") == "funnel_page"
+    keys = [c["key"] for c in rubrics.RUBRICS["email"]["criteria"]]
+    assert keys[0] == "subject" and "cta" in keys and sum(c["w"] for c in rubrics.RUBRICS["email"]["criteria"]) == 100
+
+
+def _wait_run(c, rid, secs=90):
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        r = c.get(f"/api/runs/{rid}").json()
+        if r["status"] != "running": return r
+        time.sleep(0.3)
+    raise AssertionError("run did not finish")
+
+
+def test_an_email_review_runs_end_to_end_against_the_email_rules():
+    from tests.test_v2 import client
+    c = client("owner")
+    assert "email" in c.get("/api/config").json()["rubrics"]              # the Reviewer page's type list
+    for kind in ("auto", "email"):
+        rid = c.post("/api/review", json={"text": EMAIL, "kind": kind}).json()["run_id"]
+        o = _wait_run(c, rid)["output"]
+        assert o["type"] == "email" and [x["key"] for x in o["criteria"]][0] == "subject", o.get("type")
+    rid = c.post("/api/review", json={"text": LABELLED, "kind": "auto"}).json()["run_id"]
+    assert _wait_run(c, rid)["output"]["type"] == "sales_call"
+
+
+def test_a_call_recording_link_on_the_reviewer_page_is_reviewed_as_a_call(monkeypatch):
+    from tests.test_v2 import client
+    from operator_ai import review_input
+    c = client("owner"); seen = {}
+    monkeypatch.setattr(review_input, "resolve", lambda url: {"url": url, "kind": "video", "title": "Call", "words": 120, "text": seen.get("text", LABELLED)})
+    from operator_ai.agents import reviewer
+    real = reviewer.run
+    def spy(text, kind="auto", *a, **k): seen["kind"] = kind; return real(text, kind, *a, **k)
+    monkeypatch.setattr(reviewer, "run", spy)
+    for url, text, want in (("https://fathom.video/share/abc123", BARE, "sales_call"), ("https://www.loom.com/share/abc123", LABELLED, "sales_call"),
+                            ("https://www.loom.com/share/def456", BARE, "vsl")):
+        seen["text"] = text
+        r = c.post("/api/review", json={"text": f"review this {url}", "kind": "auto"})
+        assert r.status_code == 200, r.text
+        _wait_run(c, r.json()["run_id"]); assert seen["kind"] == want, (url, seen["kind"])
+
+
+def test_a_run_cut_off_by_a_restart_is_settled_instead_of_polled_for_ever(monkeypatch):
+    from tests.test_v2 import client
+    from operator_ai import app as A
+    c = client("owner")
+    old = db.x("INSERT INTO runs(agent,title,status,input,started) VALUES('reviewer','Review (auto): x','running','{}',?)", (time.time() - A.RUN_STALE_S - 5,))
+    new = db.x("INSERT INTO runs(agent,title,status,input,started) VALUES('reviewer','Review (auto): y','running','{}',?)", (time.time() - 30,))
+    assert c.get(f"/api/runs/{new}").json()["status"] == "running"         # a run that is simply still going is left alone
+    r = c.get(f"/api/runs/{old}").json()
+    assert r["status"] == "error" and r["finished"]
+    assert db.q("SELECT COUNT(*) n FROM audit WHERE action='run_interrupted' AND target=?", (f"run:{old}",), one=True)["n"] == 1
+    c.get(f"/api/runs/{old}"); assert db.q("SELECT COUNT(*) n FROM audit WHERE action='run_interrupted'", one=True)["n"] == 1   # settled once
+
+
+def test_reviewer_page_never_ends_in_silence():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "web/src"
+    api, agent, rev = (root / "lib/api.ts").read_text(encoding="utf-8"), (root / "components/agent.tsx").read_text(encoding="utf-8"), (root / "views/Reviewer.tsx").read_text(encoding="utf-8")
+    assert "++misses >= 20" in api and "We lost the connection while this was running" in api and "e.status === 404" in api
+    assert 'r.status === "error" && !r.output' in agent and "That didn't finish, so nothing was charged" in agent
+    assert "useElapsed(busy)" in rev and "{secs}s" in rev
+
+
+# ---------------------------------------------------------------- B10 Owner command centre: the agentic work is visible
+from tests.test_api_exec import app as cc_app   # noqa: E402,F401  (fixture)
+
+
+def test_command_centre_counts_autopilot_goals_ads_undo_and_reviews(cc_app):
+    from operator_ai import tenancy, operator_brain as B, call_review, meta_ads
+    from tests.test_owner_command import owner
+    from tests.test_operator_brain import ADS
+    from fastapi.testclient import TestClient
+    from operator_ai import auth
+    c, tid = owner(cc_app)
+    with tenancy.use(tid):
+        B.init(); call_review.init()
+        for s in meta_ads.SCHEMA: db.x(s)
+        j1 = B.start("m", "ads", "Calls", goal={"target_cpr": 50}, caps={"daily_budget_cap": 100}, source=ADS)
+        j2 = B.start("m", "ads", "Calls 2", goal={"target_cpr": 50}, caps={"daily_budget_cap": 100}, source=ADS)
+        B.pause(j2, "m")
+        db.x("INSERT INTO meta_actions(id,kind,status) VALUES('a1','launch','awaiting')"); db.x("INSERT INTO meta_actions(id,kind,status) VALUES('a2','launch','failed')")
+        con = actions.propose("crm", "upsert_contact", {"name": "Z (DEMO)", "email": "z@example.invalid"}, "test", account="crm"); actions.rollback(con["id"])
+        db.x("INSERT INTO runs(agent,title,status,input,started) VALUES('reviewer','r','done','{}',?)", (time.time(),))
+        db.x("INSERT INTO runs(agent,title,status,input,started) VALUES('reviewer','r','error','{}',?)", (time.time(),))
+        cid = call_review.record_consent("Sam gym call", PARTIES, "m"); call_review.review(cid, "Closer", "m", transcript=LABELLED)
+        want = {"autopilot_running": B.job(j1)["status"] == "running" and 1 or 0, "autopilot_paused": 1, "ads_waiting": 1, "ads_failed": 1, "undone": 1,
+                "calls_reviewed": 1, "reviews": 1, "reviews_failed": 1}
+    with db.use(db.DB):
+        try: auth.create_user("owner-cc2", "owner", "Owner", pw="owner-cc-password-2", demo=False)
+        except Exception: pass
+    boss = TestClient(cc_app); boss.__enter__()
+    assert boss.post("/api/auth/login", json={"username": "owner-cc2", "password": "owner-cc-password-2"}).status_code == 200
+    d = boss.get("/api/owner/command").json()
+    m = next(x for x in d["members"] if x["id"] == tid)
+    for k, v in want.items(): assert m["agentic"][k] == v, (k, m["agentic"])
+    assert all(d["agentic"][k] >= v for k, v in want.items()) and set(d["agentic"]) == set(m["agentic"])   # the top tiles are the sum of the rows
+    assert "message" not in json.dumps(m["agentic"]) and all(isinstance(v, int) for v in m["agentic"].values())   # counts only
+    src = (__import__("pathlib").Path(__file__).resolve().parents[1] / "web/src/views/OwnerCommand.tsx").read_text(encoding="utf-8")
+    assert "<Agentic d={d} />" in src and 'id="cc-agentic"' in src
+
+
+def test_autopilot_page_refreshes_while_a_job_is_live():
+    src = (__import__("pathlib").Path(__file__).resolve().parents[1] / "web/src/views/Autopilot.tsx").read_text(encoding="utf-8")
+    assert "window.setInterval(() => { if (document.visibilityState === \"visible\" && busy === 0) { jobs.reload(); rep.reload(); } }, 20000)" in src

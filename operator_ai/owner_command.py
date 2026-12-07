@@ -236,6 +236,7 @@ def summarise(t, now=None):
         clients_known = _has(c, "client_profiles")
         goals = {r["status"]: r["n"] for r in _q(c, "SELECT status, COUNT(*) n FROM goal_runs GROUP BY status")}
         deals = {r["stage"]: r["n"] for r in _q(c, "SELECT stage, COUNT(*) n FROM office_deals GROUP BY stage")}
+        agentic = _agentic(c)
         prof = _n(c, "SELECT COUNT(*) FROM audit WHERE action IN ('profile_saved','setup_step')") or _n(c, "SELECT COUNT(*) FROM profiles WHERE data LIKE '%offer%'")
         logins = _n(c, "SELECT COUNT(*) FROM audit WHERE action='login'")
     st = _sites_by_tenant().get(t["id"], {})
@@ -263,7 +264,26 @@ def summarise(t, now=None):
             "onboarding": {"steps": [{"label": a, "done": b} for a, b in steps], "done": sum(1 for _, b in steps if b), "total": len(steps)},
             "fulfilment": {"clients": clients, "deliverables": builds, "goals_running": goals.get("running", 0) + goals.get("queued", 0),
                            "goals_done": goals.get("done", 0) + goals.get("finished", 0), "goals_failed": goals.get("failed", 0) + goals.get("error", 0)},
-            "deals": deals, "webinars": _webinars().get(t["id"], {})}
+            "agentic": agentic, "deals": deals, "webinars": _webinars().get(t["id"], {})}
+
+AGENTIC_KEYS = ("autopilot_running", "autopilot_paused", "autopilot_needs_you", "autopilot_stopped", "engine_active", "engine_done", "ads_waiting", "ads_done",
+                "ads_failed", "undone", "actions_failed", "calls_reviewed", "reviews", "reviews_failed")
+def _agentic(c):
+    """t985u: the agentic work the command centre did not show: Autopilot jobs, goal-engine goals, ad actions, undone actions, call and work
+    reviews. Counts only, straight from the workspace's own tables; a table that doesn't exist yet counts 0."""
+    def by(table, col="status"):
+        return {r["k"]: r["n"] for r in _q(c, f"SELECT {col} k, COUNT(*) n FROM {table} GROUP BY {col}")} if _has(c, table) else {}
+    bj, ge, ma, ac = by("brain_jobs"), by("ge_goals"), by("meta_actions"), by("actions")
+    rv = {r["k"]: r["n"] for r in _q(c, "SELECT status k, COUNT(*) n FROM runs WHERE agent='reviewer' GROUP BY status")}
+    done = ("done", "completed", "finished")
+    return {"autopilot_running": bj.get("running", 0), "autopilot_paused": bj.get("paused", 0), "autopilot_needs_you": bj.get("blocked", 0) + bj.get("needs_member", 0),
+            "autopilot_stopped": bj.get("stopped", 0),
+            "engine_active": sum(n for k, n in ge.items() if k not in done + ("cancelled", "canceled", "failed", "rejected", "expired", "stopped")),
+            "engine_done": sum(ge.get(k, 0) for k in done),
+            "ads_waiting": ma.get("awaiting", 0) + ma.get("pending", 0), "ads_done": ma.get("done", 0), "ads_failed": ma.get("failed", 0),
+            "undone": ac.get("rolled_back", 0), "actions_failed": ac.get("failed", 0),
+            "calls_reviewed": _n(c, "SELECT COUNT(*) FROM calls") if _has(c, "calls") else 0,
+            "reviews": rv.get("done", 0), "reviews_failed": rv.get("error", 0)}
 
 def _members():
     return [t for t in tenancy.all_tenants() if t.get("kind") != "owner" and not t.get("legacy")]
@@ -395,7 +415,7 @@ def _build(now, stale):
     members = []
     for s in sorted(cache.values(), key=lambda s: -(s.get("last_active") or s.get("created") or 0)):
         members.append({k: s.get(k) for k in ("id", "name", "member", "demo", "test", "status", "created", "last_active", "chats", "chats_24h", "builds", "funnels", "tools", "errors", "inactive", "error")}
-                       | {"credits": s.get("credits"), "onboarding": s.get("onboarding"), "followups": s.get("followups"), "fulfilment": s.get("fulfilment"),
+                       | {"credits": s.get("credits"), "onboarding": s.get("onboarding"), "followups": s.get("followups"), "fulfilment": s.get("fulfilment"), "agentic": s.get("agentic"),
                           "approvals": s.get("approvals"), "blockers": s.get("blockers"), "finance": s.get("finance"), "capacity": s.get("capacity"),
                           "as_of": s.get("at"), "stale": _stale(s.get("at"), now, s["id"]), "source": "cache"})
     # P9 addendum O1/O5: every total and tile below counts real member workspaces only; demo and test workspaces are still listed
@@ -417,6 +437,7 @@ def _build(now, stale):
         if 0 <= i < 14: sday[i] += 1
     fu = {k: int(tot(lambda s, k=k: (s.get("followups") or {}).get(k))) for k in ("due", "awaiting_approval", "held_guardrail", "done", "overdue", "rejected")}
     ful = {k: int(tot(lambda s, k=k: (s.get("fulfilment") or {}).get(k))) for k in ("clients", "deliverables", "goals_running", "goals_done", "goals_failed")}
+    agentic = {k: int(tot(lambda s, k=k: (s.get("agentic") or {}).get(k))) for k in AGENTIC_KEYS}
     totals = {"members": len([s for s in cache.values() if not s.get("inactive")]), "real_members": len(real),
               "demo_members": sum(1 for s in cache.values() if s.get("demo") and not s.get("inactive")), "test_members": n_test,
               "active_24h": sum(1 for s in live if (s.get("last_active") or 0) > now - DAY), "active_7d": sum(1 for s in live if (s.get("last_active") or 0) > now - 7 * DAY),
@@ -445,7 +466,7 @@ def _build(now, stale):
     if not finance["known"]: finance["why"] = "no real member workspace pays credits yet"
     if not capacity["known"]: capacity["why"] = "no workspace reports goal runs and a job queue yet"
     return {"generated": now, "stale": stale, "totals": totals, "feed": feed, "log": log, "members": members[:500], "members_total": len(members),
-            "pipeline": pipeline(cache), "followups": fu, "fulfilment": ful, "approvals": approvals, "blockers": blockers, "finance": finance, "capacity": capacity,
+            "pipeline": pipeline(cache), "followups": fu, "fulfilment": ful, "agentic": agentic, "approvals": approvals, "blockers": blockers, "finance": finance, "capacity": capacity,
             "webinars": {k: sum(int((s.get("webinars") or {}).get(k) or 0) for s in live) for k in ("webinars", "registrants", "attended", "offer_clicks", "bought", "demo_registrants")},
             "reporting": {"days": days, "chats": series("daily_chats"), "credits": series("daily_credits_x"), "signups": sday,
                           "p50_ms": lat[len(lat) // 2] if lat else None, "p95_ms": lat[int(len(lat) * .95) - 1] if len(lat) > 1 else (lat[0] if lat else None),

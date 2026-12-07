@@ -1,6 +1,7 @@
 import * as React from "react";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { api, fileToB64, when, type Me } from "@/lib/api";
+import { useElapsed } from "@/components/agent";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Stat, useAsync, useIsDemo } from "@/components/ui";
 import { Field, Input, Select, TextArea, ScoreBar, Tabs } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
@@ -16,11 +17,6 @@ interface Trend { rep: string; calls: number; avg_overall: number; trend: number
 interface CallsList { calls: { id: number; call_ref: string; rep: string; overall: number; leak: string; created: number; transcript_deleted: number; consent_id: number }[]; trends: Trend[]; drills: { id: number; rep: string; objection: string; drill: Drill }[] }
 
 // t985u: the review is one request, so the page says what is happening and for how long instead of a still button.
-function useElapsed(on: boolean) {
-  const [s, setS] = React.useState(0);
-  React.useEffect(() => { if (!on) { setS(0); return; } const t0 = Date.now(); const id = window.setInterval(() => setS(Math.round((Date.now() - t0) / 1000)), 1000); return () => window.clearInterval(id); }, [on]);
-  return s;
-}
 function progressLine(rec: boolean, s: number) {
   const step = rec ? (s < 20 ? "Uploading and reading the recording" : s < 90 ? "Turning the recording into words" : "Scoring each stage and writing the better lines")
     : (s < 8 ? "Reading the transcript" : s < 30 ? "Scoring each stage and the objections" : "Writing the better lines and next steps");

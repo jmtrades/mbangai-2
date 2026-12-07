@@ -24,7 +24,7 @@ def cta_asks(text):
     last = bool(found) and found[-1]["position"] >= len(sents) - 2
     return {"cta_sentences": [f["sentence"] for f in found], "cta_asks": total, "cta_in_close": last}
 
-FLOOR_KINDS = {"ad", "funnel_page"}   # where the rubric's CTA rule is exactly "one clear CTA" (VSL/Loom CTAs must also be "book a call": left to the model)
+FLOOR_KINDS = {"ad", "funnel_page", "email"}   # where the rubric's CTA rule is exactly "one clear CTA" (VSL/Loom CTAs must also be "book a call": left to the model)
 def calibrate(crit, h, kind="ad"):
     """Mechanically checkable rules override the model's score where the check is unambiguous (labelled in the issue text)."""
     for c in crit:
@@ -107,7 +107,7 @@ ABSENCE_FAIL = {
         if not 5 <= float(h.get("est_minutes_spoken") or 0) <= 15 else None,
 }
 
-KIND_NOUN = {"ad": "ad", "funnel_page": "page", "vsl": "VSL or webinar script", "dm_script": "DM script", "loom_transcript": "video", "sales_call": "call"}
+KIND_NOUN = {"ad": "ad", "funnel_page": "page", "vsl": "VSL or webinar script", "dm_script": "DM script", "loom_transcript": "video", "sales_call": "call", "email": "email"}
 
 
 def assess(crit, text, h, kind=None):
