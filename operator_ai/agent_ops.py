@@ -152,7 +152,7 @@ def t_report_now(turn, sid, c, user):
     turn.step(sid, label="Pulling this week's numbers from the app", status="running")
     n = agent_plus.numbers(user)
     facts = (f"Real in-app numbers for the last 7 days: {n['chats']} working chats, {n['built']} finished pieces built, {n['creatives']} ad creatives made, "
-             f"{n['answered']} questions answered from the lessons, {n['pending']} drafts waiting in the approval queue."
+             f"{n['answered']} coaching answers given, {n['pending']} drafts waiting in the approval queue."
              + (f" 90-day plan: week {n['week']}, constraint {n['constraint']}, this week's target {n['kpi']['target']} {n['kpi']['kpi']}." if n.get("kpi") else " No 90-day plan set yet.")
              + (" This is a DEMO workspace." if n.get("demo") else ""))
     turn.step(sid, label="Numbers pulled", status="done", detail=facts[:200])

@@ -432,7 +432,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
           ))}
         </div>
         {bits.length > 0
-          ? <p className="mt-5 text-center text-[12px] text-muted-foreground">Personalised to <span className="text-foreground/80">{bits.join(" · ")}</span> · <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a> · <a href="#/deliverables" className="underline decoration-rule underline-offset-2 hover:text-foreground">See your work</a></p>
+          ? <p className="mt-5 text-center text-[12px] text-muted-foreground">Personalised to <span className="text-foreground/80">{bits.join(" · ")}</span> · <a href="#/settings" className="tap-pad underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a> · <a href="#/deliverables" className="tap-pad underline decoration-rule underline-offset-2 hover:text-foreground">See your work</a></p>
           : hello && <p className="mt-5 text-center text-[12.5px] text-muted-foreground"><span className="font-medium text-foreground">First win in 10 minutes.</span> <button type="button" className="underline decoration-rule underline-offset-2 hover:text-foreground" onClick={() => onPick("My business: I sell \u00a0")}>Tell me what you sell</button> and I'll write a post, three hooks and a DM opener. Uses at most 30 credits.</p>}
         <p className="mt-10 text-center text-[11px] leading-[1.5] text-muted-foreground">{AI_LINE} Anything going out waits for your OK.</p>
       </div>
@@ -451,7 +451,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Target size={13} className="text-signal" /> Personalised to</span>
             <span className="text-foreground/80">{bits.join(" · ")}</span>
-            <a href="#/settings" className="underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
+            <a href="#/settings" className="tap-pad underline decoration-rule underline-offset-2 hover:text-foreground">Edit</a>
           </p>
         )}
         {hello && !(p.business_name && p.offer) && <QuickWin onPick={onPick} />}

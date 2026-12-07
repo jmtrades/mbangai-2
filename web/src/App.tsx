@@ -441,7 +441,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
           <CostConfirmHost />
           {cur ? <React.Suspense fallback={<div role="status" aria-busy className="grid gap-4"><p className="text-[14px] font-medium">Loading your dashboard…</p><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
-          {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="underline" href="#/help">Help</a></p>}
+          {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="tap-pad underline" href="#/help">Help</a></p>}
         </main>
   );
   if (simple) return (   // t858u: no second sidebar. A slim bar: back to the chat, this page's name, and the same one menu.

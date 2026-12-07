@@ -922,7 +922,7 @@ def fallback(skill, request, ev):
 BYLINE = "built by MBang AI on the programme's method"
 def _unbranded(md):
     """The fixed stage line and footer name the product; the guardrail scans only what the model wrote."""
-    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and BYLINE not in l and "built by MBang AI, on MBang's method" not in l and not l.startswith("_AI-generated draft by"))
+    return "\n".join(l for l in md.splitlines() if "an AI assistant built on" not in l and BYLINE not in l and not re.search(r"^_[^\n]* · built by MBang AI_$", l.strip()) and "built by MBang AI, on MBang's method" not in l and not l.startswith("_AI-generated draft by"))
 
 # fix5q: onboarding / plans never invent a client, a booked meeting, or who runs it. Names, days and times not given by the member become fill-ins.
 _WD = r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day"
@@ -963,7 +963,7 @@ def _unset_prices(md):
 UNCITED = "No sources cited. This draft does not rest on a cited passage; it is built from your own details and general practice."
 
 def render(skill, d, ev, ai, allow_guarantee=False):
-    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE}_", ""]
+    md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
     if d.get("summary") and not script_first: md += [_clean(_md_text(d["summary"]), ev), ""]
     secs = [s for s in (d.get("sections") or []) if isinstance(s, dict)]
@@ -1078,6 +1078,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
         db.audit(owner or "", "deliverable_not_saved", skill, "template fallback text")
         raise _of.NoDraft(_of.NO_DRAFT)
     title, md = voice_style.tone_down(title or ""), voice_style.tone_down(md or "")   # the assistant never swears, even in a hook it borrowed from a lesson
+    if tenancy.is_client() and "%" in md:   # t980u: no invented result percentage in a member's copy
+        from . import stat_guard as _sg; md = _sg.fix(md, request)
     if "**Subject:**" in md:   # t980u: every saved email has its subject on its own line
         from . import emailfmt as _ef; md = _ef.fix_subject_lines(md)
     try:   # fix-all P0-4: completeness is computed ONCE, here, on the canonical markdown (old notices stripped, at most one added); later

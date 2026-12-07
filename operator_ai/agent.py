@@ -1181,6 +1181,7 @@ def plan(text, tid, user):
         ks, _ = mbang.route_rules(text)
         if ks and not (owner and LEADS_INTENT.search(text)):
             names = " and ".join(_say_name(mbang.BY[k]["title"]) for k in ks[:2])
+            if re.search(r"\bobjections?\b", text or "", re.I) and re.search(r"\b(?:sheet|handling|handle|responses?|answers?|cheat)\b", text or "", re.I): names = "objection handling sheet"   # t980u: the opener names what was asked for
             return {"action": "tools", "say": f"On it. I'm writing your {names} now, using what I know about your business. It appears below when it's ready.", "calls": [{"tool": "build", "skill": k, "request": text} for k in ks[:2]]}, "fast"
     if not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(text or "")) and not (owner and LEADS_INTENT.search(text or "")):
         try:   # capmap-v1: a request that clearly names a course capability is built on that playbook
