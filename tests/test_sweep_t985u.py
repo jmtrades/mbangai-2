@@ -144,3 +144,39 @@ def test_phone_tap_targets_and_tab_pills():
     # A12: links inside the legal sentence are padded inline links, not 44px-tall boxes that push the lines apart
     assert css.count(":not(.tap-pad)") == 3
     assert landing.count('className="tap-pad underline underline-offset-2"') == 7 and 'className="tap-pad underline underline-offset-4"' in door
+
+
+# ---------------------------------------------------------------- A7: the start-up clean-up job cannot fill the audit log
+def test_clean_up_job_writes_one_audit_row_however_many_workspaces_fail(monkeypatch, tmp_path):
+    import contextlib, sqlite3
+    from operator_ai import outbound_filter as of, agent_schedules as asch, db
+    monkeypatch.setattr(asch, "_contexts", lambda: iter([("db", None)] * 40))
+    monkeypatch.setattr(db, "use", lambda c: contextlib.nullcontext())
+    def boom(): raise KeyError("runs")
+    monkeypatch.setattr(of, "clean_existing", boom)
+    con = sqlite3.connect(str(tmp_path / "a.db")); con.row_factory = sqlite3.Row
+    con.execute("CREATE TABLE audit(id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT, target TEXT, detail TEXT)")
+    def q(sql, args=(), one=False):
+        rows = [dict(r) for r in con.execute(sql, args).fetchall()]
+        return (rows[0] if rows else None) if one else rows
+    monkeypatch.setattr(db, "q", q)
+    monkeypatch.setattr(db, "audit", lambda actor, action, target="", detail="": con.execute(
+        "INSERT INTO audit(ts,actor,action,target,detail) VALUES(strftime('%s','now'),?,?,?,?)", (actor, action, target, detail)))
+    for _ in range(5): of.clean_all()                      # five restarts, 40 failing workspaces each
+    rows = q("SELECT * FROM audit")
+    assert len(rows) == 1, rows                            # was 200
+    assert rows[0]["target"] == "KeyError" and rows[0]["detail"] == "40 workspace(s): KeyError x40"
+    con.execute("UPDATE audit SET ts = ts - 90000")        # a day later the same failure is reported once more
+    of.clean_all()
+    assert len(q("SELECT * FROM audit")) == 2
+
+
+def test_clean_up_job_is_quiet_when_nothing_fails(monkeypatch):
+    import contextlib
+    from operator_ai import outbound_filter as of, agent_schedules as asch, db
+    monkeypatch.setattr(asch, "_contexts", lambda: iter([("db", None)] * 3))
+    monkeypatch.setattr(db, "use", lambda c: contextlib.nullcontext())
+    monkeypatch.setattr(of, "clean_existing", lambda: {"deliverables": 0, "queue": 0, "refunded": 0, "runs": 1})
+    wrote = []
+    monkeypatch.setattr(db, "audit", lambda *a, **k: wrote.append(a))
+    assert of.clean_all()["runs"] == 3 and wrote == []

@@ -123,11 +123,29 @@ def clean_all():
     from . import db, tenancy
     from .agent_schedules import _contexts
     total = {"deliverables": 0, "queue": 0, "refunded": 0, "runs": 0}
+    errs = {}
     for kind, c in _contexts():
         try:
             with (db.use(c) if kind == "db" else tenancy.use(c)):
                 for k, v in clean_existing().items(): total[k] = total.get(k, 0) + v   # t984u: clean_existing also returns "runs"; the missing key raised KeyError per workspace at every start
         except Exception as e:
-            try: db.audit("system", "fallback_clean_error", str(kind), type(e).__name__)
-            except Exception: pass
+            errs[type(e).__name__] = errs.get(type(e).__name__, 0) + 1
+    _note_errors(errs)
     return total
+
+
+CLEAN_ERR_EVERY_S = 86400
+
+
+def _note_errors(errs):
+    """t985u: this job runs at every start (several deploys an hour) over every workspace, and wrote one audit row per workspace per
+    start: dozens of 'Fallback Clean Error / KeyError' rows in a minute. Now ONE row per run, naming how many workspaces failed, and
+    not again within a day for the same error. Never raises."""
+    if not errs: return False
+    from . import db
+    detail = ", ".join(f"{k} x{v}" for k, v in sorted(errs.items())); kinds = ",".join(sorted(errs))
+    try:
+        if db.q("SELECT 1 FROM audit WHERE action='fallback_clean_error' AND target=? AND ts>? LIMIT 1", (kinds, time.time() - CLEAN_ERR_EVERY_S), one=True):
+            return False
+        db.audit("system", "fallback_clean_error", kinds, f"{sum(errs.values())} workspace(s): {detail}"); return True
+    except Exception: return False
