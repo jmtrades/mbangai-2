@@ -304,7 +304,7 @@ def doc_spec(text, ground, kind):
     if kind == "pptx":
         slides = [{"title": _clip(s.get("title"), 90), "bullets": [_clip(b, 160) for b in (s.get("bullets") or [])[:6] if _clip(b)]} for s in ((spec or {}).get("slides") or [])[:15] if isinstance(s, dict) and s.get("title")] if ai else []
         if not slides:
-            slides = [{"title": title, "bullets": ["Outline built from the programme's method (AI writing is off on this server): edit it in your own words."]}]
+            slides = [{"title": title, "bullets": ["Outline built from a standard structure (AI writing is off on this server): edit it in your own words."]}]
             for f in ground[:2]:
                 slides.append({"title": f["name"], "bullets": [f["summary"][:160]] if f["summary"] else []})
                 slides.append({"title": "Do this first", "bullets": [f["first_move"][:160]]} if f["first_move"] else {"title": "Steps", "bullets": []})
@@ -316,7 +316,7 @@ def doc_spec(text, ground, kind):
         if not isinstance(s, dict): continue
         secs.append({"heading": _clip(s.get("heading"), 120), "paragraphs": [_clip(p, 1500) for p in (s.get("paragraphs") or [])[:6]],
                      "bullets": [_clip(b, 300) for b in (s.get("bullets") or [])[:12]], "checklist": [_clip(b, 300) for b in (s.get("checklist") or [])[:12]]})
-    intro = _clip((spec or {}).get("intro"), 1500) if ai else "Outline built from the programme's method (AI writing is off on this server). It is a starting structure, not a finished draft: fill it in your own words."
+    intro = _clip((spec or {}).get("intro"), 1500) if ai else "Outline built from a standard structure (AI writing is off on this server). It is a starting structure, not a finished draft: fill it in your own words."
     if not secs:
         # live-fixes-2 (#5): "a one-page Word doc outlining a client onboarding checklist" is a checklist first; a one-page / checklist ask
         # gets one framework (the best match), and a second framework only when it is about the same thing as the title
@@ -541,7 +541,7 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
         except Exception: traceback.print_exc()
         files[f"{fn}.html"] = deck_preview_html(spec)
         m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})
-        lead = "Here's your slide deck" if spec["ai"] else "Here's a slide deck outline built from the programme's method (AI writing is off on this server, so edit it in your own words)"
+        lead = "Here's your slide deck" if spec["ai"] else "Here's a slide deck outline built from a standard structure (AI writing is off on this server, so edit it in your own words)"
         dfiles = [{"fmt": "PPTX", "url": url(m["id"], f"{fn}.pptx"), "name": f"{fn}.pptx"}]
         if f"{fn}.pdf" in files: dfiles.append({"fmt": "PDF", "url": url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"})
         dfiles.append({"fmt": "Preview", "url": url(m["id"], f"{fn}.html", view=True), "name": "preview"})
@@ -551,7 +551,7 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
     B = blocks_for(spec, ground)
     files = {f"{fn}.docx": build_kit.docx_bytes(B, spec["title"]), f"{fn}.pdf": build_kit.pdf_bytes(B, spec["title"]), f"{fn}.html": preview_html(spec, B)}
     m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})
-    lead = "Here's your document" if spec["ai"] else "Here's a document outline built from the programme's method (AI writing is off on this server, so it's a structure to fill in, not a finished draft)"
+    lead = "Here's your document" if spec["ai"] else "Here's a document outline built from a standard structure (AI writing is off on this server, so it's a structure to fill in, not a finished draft)"
     return {"status": "done", "title": spec["title"], "files": [{"fmt": "DOCX", "url": url(m["id"], f"{fn}.docx"), "name": f"{fn}.docx"}, {"fmt": "PDF", "url": url(m["id"], f"{fn}.pdf"), "name": f"{fn}.pdf"},
             {"fmt": "Preview", "url": url(m["id"], f"{fn}.html", view=True), "name": "preview"}],
             "text": f"{lead}: **{spec['title']}**, {len(spec['sections'])} sections." + _cite_line(ground), "build": m["id"]}

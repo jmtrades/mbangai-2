@@ -370,7 +370,7 @@ def _book_by_name(X, turn, sid, user, name, when):
     except Exception: note = "I couldn't update the pipeline just now, so add it there when you get a sec."
     turn.step(sid, label=f"Call with {name} requested ({wl})", status="done")
     draft = (f"Hey {first}, great chatting. I've pencilled in {wl} (UK time) for our call and I'll send the calendar invite to confirm it. It's a relaxed 30-minute call: "
-             f"we'll look at where you are now, what's got in the way before, and whether the programme's a fit. No pressure either way. "
+             f"we'll look at where you are now, what's got in the way before, and whether working together is a fit. No pressure either way. "
              f"Reply here if the time stops working and I'll move it. Speak then!")
     turn.say(f"{note}\n\n**Confirmation message (draft, not sent):**\n\n> {draft}\n\n"
              f"I don't have {first}'s email, so no calendar invite yet: this is a request, not a confirmed booking. Add it (e.g. 'book {name} {first.lower()}@example.com "

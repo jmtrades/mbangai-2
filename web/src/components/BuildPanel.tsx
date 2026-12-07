@@ -74,6 +74,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
           {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`${ASK_API}/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
           {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
+          <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/docx`}><Download size={13} />Word</a>
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/print`}>Print / PDF</a>
         </div>
         {doc.site && <div className="mb-4"><SiteCard site={doc.site} /></div>}

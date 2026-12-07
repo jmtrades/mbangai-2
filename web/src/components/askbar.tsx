@@ -135,6 +135,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
         <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Export">
           <Button size="sm" onClick={copy} aria-live="polite">{copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}{copied ? "Copied" : "Copy"}</Button>
           <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/md`}><Download size={13} aria-hidden />Markdown</a>
+          <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/docx`}><FileDown size={13} aria-hidden />Word</a>
           <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/print?print=1`} target="_blank" rel="noopener"><FileDown size={13} aria-hidden />PDF</a>
           {onDelete && <Button size="sm" variant="ghost" onClick={onDelete} aria-label="Delete deliverable"><Trash2 size={13} aria-hidden /></Button>}
         </div>

@@ -16,7 +16,7 @@ CLAIMS = re.compile(r"\b(?:guaranteed?|make \$?\d[\d,]*k?\s*(?:/|per|a)\s*(?:mon
 FAKE_PROOF = re.compile(r"[\"\u201c][^\"\u201d]{10,200}[\"\u201d]\s*[-\u2014]\s*[A-Z][a-z]+ [A-Z]\.?", re.M)
 DISCLOSURE = "_Drafted by AI from your profile and the course playbook. Review before you use it; nothing has been sent or published._"
 MEMBER_DISCLOSURE = "_Drafted by AI from your profile and the built-in growth method. Review before you use it; nothing has been sent or published._"   # fix4: members never see 'course'
-PROGRAMME_DISCLOSURE = "_Drafted by MBang AI from your profile and the programme's method. Review before you use it; nothing has been sent or published._"
+PROGRAMME_DISCLOSURE = "_Drafted by MBang AI from your profile and what you asked for. Review before you use it; nothing has been sent or published._"
 def disclosure():
     if not member(): return DISCLOSURE
     return PROGRAMME_DISCLOSURE if tenancy.is_programme() else MEMBER_DISCLOSURE

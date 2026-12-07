@@ -101,6 +101,16 @@ def md(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)
     return PlainTextResponse(d["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{_fname(d["title"])}.md"'})
 
+@router.get("/api/mbang/deliverables/{did}/docx")
+def docx(did: int, u=Depends(R("mbang"))):
+    """t980u: the saved piece as a Word file (the same export the chat 'download as Word' uses), nothing rewritten or charged."""
+    from fastapi.responses import Response
+    from . import build_kit, deliverable_export as dx
+    d = _get(did, u); title = str(d.get("title") or "Document").strip()[:120]
+    body = build_kit.docx_bytes(dx.md_blocks(d.get("markdown") or "", title), title)
+    return Response(body, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="{_fname(title)}.docx"'})
+
 @router.get("/api/mbang/deliverables/{did}/print")
 def pr(did: int, u=Depends(R("mbang"))):
     d = _get(did, u); return HTMLResponse(mbang.to_html(d["markdown"], d["title"]))

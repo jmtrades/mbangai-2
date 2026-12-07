@@ -139,7 +139,7 @@ def test_agent_line_has_no_whitelabel_placeholder_or_step_log():
          "Last version (step 27) has clean layout.\n\nWrite your hook here: [your story here: what changed]")
     out = sg.scrub_internal_notes(t)
     assert "[course author]" not in out and "(step 27)" not in out and "iterations" not in out
-    assert "the programme's method" in out and "[your story here: what changed]" in out
+    assert "this method" in out and "[your story here: what changed]" in out
     assert sg.scrub_internal_notes("```\n# (step 2)\n```") == "```\n# (step 2)\n```"
 
 

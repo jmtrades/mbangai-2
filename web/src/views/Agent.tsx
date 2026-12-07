@@ -690,6 +690,7 @@ function DeliverableCard({ d }: { d: Ev }) {
         {d.deck ? <Act href={`${base}/deck.pptx`} icon={Download}>Slides (.pptx)</Act> : null}
         {d.deck_html ? <Act href={`${base}/deck.html`} icon={Presentation} newTab>View slides</Act> : null}
         <Act href={`${base}/md`} icon={Download}>Markdown</Act>
+        <Act href={`${base}/docx`} icon={Download}>Word</Act>
         <Act href={`${base}/print`} icon={Printer} newTab>Print / PDF</Act>
         <Act href={`#/deliverables?id=${id}`} icon={Sparkles}>Customise with AI</Act>
         <Act href={`#/deliverables?id=${id}`} icon={ExternalLink}>Library</Act>
