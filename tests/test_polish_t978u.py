@@ -352,3 +352,10 @@ def test_invented_result_percentage_becomes_a_fill_in_unless_the_member_gave_it(
     assert "85%" not in G.fix(t, "7 day content plan") and "[your real retention rate]" in G.fix(t, "7 day content plan")
     assert G.fix(t, "my retention is 85% so use it") == t
     assert G.fix("Save 20% on the offer", "x") == "Save 20% on the offer"
+
+
+def test_a_slot_alone_on_a_line_gets_a_blank_line_after_it():
+    from operator_ai import stat_guard as G
+    assert G.slot_spacing("# VSL\n\n_(add name)_\nIf you're a gym owner") == "# VSL\n\n_(add name)_\n\nIf you're a gym owner"
+    assert G.slot_spacing("_(add date)_\n\nAlready spaced") == "_(add date)_\n\nAlready spaced"
+    assert G.slot_spacing("Call on _(add date)_ please\nNext") == "Call on _(add date)_ please\nNext"

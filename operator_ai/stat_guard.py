@@ -13,3 +13,12 @@ def fix(md, request=""):
         w = re.sub(r"\s+rates?$", "", m.group(2).strip(), flags=re.I)
         return f"[your real {w} rate]"
     return RESULT_PCT.sub(one, str(md or ""))
+
+
+_SLOT_LINE = re.compile(r"(?m)^([ \t]*_\(add [^)\n]{1,80}\)_)[ \t]*\n(?=[^\n])")
+
+
+def slot_spacing(md):
+    """A fill-in slot that sits alone on its line gets a blank line after it, so it never renders glued to the sentence below
+    ("(add name) If you're a gym owner…")."""
+    return _SLOT_LINE.sub(r"\1\n\n", str(md or ""))

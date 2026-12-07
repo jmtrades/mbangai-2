@@ -1114,6 +1114,8 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
                 md = _mcu.one_currency(md, _cur) if _ads else _mcu.ad_budget_currency(md, _cur)
                 meta = {**(meta or {}), "currency": _cur}
         except Exception: pass
+    if "_(add " in md:   # t980u: a fill-in slot alone on its line never renders glued to the next sentence
+        from . import stat_guard as _sg2; md = _sg2.slot_spacing(md)
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
             **{k: e[k] for k in ("source_type", "source_label") if e.get(k)}} for e in used]   # item 5: course | library | third_party travels with the saved source
     # R4: the record says how many sources the document carries; with none it is marked uncited, and the document says so itself
