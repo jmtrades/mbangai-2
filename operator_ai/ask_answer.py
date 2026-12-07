@@ -51,6 +51,20 @@ def extract(field, text):
     if field == "avatar": val = aud or (_LEAD.sub("", t) if short else t)
     elif field == "offer": val = fr.get("offer") or (_LEAD.sub("", t) if short else t)
     elif field == "price": val = fr.get("price") or t
-    elif field == "result": val = fr.get("promise") or t
+    elif field == "result": val = result(t, fr.get("promise"))
     else: val = t
     return re.sub(r"\s+", " ", str(val)).strip(" .,;")[:400] or t[:400], extras
+
+
+_RES_VERB = re.compile(r"\b(?:adding|add|getting|get|gaining|gain|reaching|reach|booking|book|signing|sign|landing|land|losing|lose|growing|grow|hitting|hit|winning|win|making|make)\s+(.+?)(?=\s*[,.;]|\s+(?:mostly|mainly|through|using|by|via|thanks|because|so)\b|$)", re.I)
+
+
+def result(text, promise=None):
+    """The outcome in a sentence as a short phrase that reads after "get" / "adding": "...go from stuck at 150 members to adding 20 new
+    members within 12 weeks, mostly from referrals" -> "20 new members within 12 weeks"."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    for src in ([promise] if promise else []) + [t]:
+        m = _RES_VERB.search(str(src or ""))
+        if m and len(m.group(1).split()) >= 2: return m.group(1).strip()[:160]
+    short = re.split(r"[,.;]", t, maxsplit=1)[0].strip()
+    return (short if 2 <= len(short.split()) <= 24 else t)[:160]

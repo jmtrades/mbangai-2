@@ -579,3 +579,13 @@ def test_a_restarted_list_is_not_renumbered_by_an_earlier_drop():
     md = "1. What is your goal?\n2. What is your target goal?\n\nLater:\n\n1. Who decides?\n2. When can you start?\n"
     out = SG.dedupe_questions(md)
     assert "1. Who decides?" in out and "2. When can you start?" in out
+
+
+@pytest.mark.parametrize("sentence,want", [
+    ("Our gym owners go from stuck at 150 members to adding 20 new members within 12 weeks, mostly from referrals and local ads", "20 new members within 12 weeks"),
+    ("20 more members in 12 weeks", "20 more members in 12 weeks"),
+    ("I sell a 12 week programme that helps gym owners get 20 more members, for $3k", "20 more members"),
+])
+def test_a_result_answer_is_a_short_outcome_phrase_not_the_whole_sentence(sentence, want):
+    from operator_ai import ask_answer as AA
+    assert AA.extract("result", sentence)[0] == want
