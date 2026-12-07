@@ -2044,6 +2044,7 @@ def t_coach(turn, sid, c, user):
         try: _own += " " + " ".join(str(v) for v in (member_context.profile(user) or {}).values() if isinstance(v, (str, int, float)))
         except Exception: pass
         ans = _cfu2.label_assumptions(ans, _own)
+        ans = _cfu2.no_phantom(ans, " ".join(h["text"] for h in hist) + " " + q)   # t983u: never "the DM openers I gave you" when none were given
     except Exception: traceback.print_exc()
     if _cl:   # B2: no proof on file + "write me a success story" -> the marked slot, never an invented or borrowed story
         try:
@@ -3120,6 +3121,13 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
         from . import operator_brain as _obq, lead_lookup as _ll596
         if not getattr(turn, "att_kinds", None) and _ll596.chat_turn(turn, tid, user, text): return turn.finish()   # audit 596beae5 item 5: a named stored lead is looked up (booking, qualifying), never asked for
+        try:   # t983u: "how many calls do I need a week for 40 members a month" is arithmetic from their own figures; "how many clients if I run ads" is advice. Free, no model, never a goal intake or a launch
+            if not getattr(turn, "att_kinds", None) and (user or {}).get("username"):
+                from . import coach_followup as _cfhm, advice_math as _amhm
+                _hm = _cfhm.howmany_reply(text, _amhm.figures(user["username"], text))
+                if _hm:
+                    turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_hm + _obq.CHAT_GOAL_FREE); return turn.finish()
+        except Exception: traceback.print_exc()
         if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
             turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
             return turn.finish()
