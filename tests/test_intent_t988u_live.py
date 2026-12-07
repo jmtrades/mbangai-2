@@ -80,3 +80,4 @@ def test_headline_edit_full_turn_is_not_a_new_priced_build(monkeypatch):
     c = K.client("owner")
     tid, m = K.turn(c, "Make the headline on my landing page punchier")
     assert "site_build" not in _tools(m) and "1,100" not in (m.get("text") or ""), (_tools(m), m.get("text"))
+    assert "funnel_edit" in _tools(m) and "vsl funnel" not in (m.get("text") or "").lower(), (_tools(m), m.get("text"))

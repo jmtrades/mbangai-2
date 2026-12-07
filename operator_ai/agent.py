@@ -3449,7 +3449,8 @@ def run_turn(tid, mid, user, text):
                 return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
-        _sk = None if getattr(turn, "att_kinds", None) or _page_edit_ask(text, user) else _sa.kind(text)   # t988u: an edit to a built page is never a new build
+        _pe_ask = _page_edit_ask(text, user)   # t988u live: an edit to a built page skips every new-build intake below (site, VSL funnel, webinar)
+        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
@@ -3479,13 +3480,13 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
         if not getattr(turn, "att_kinds", None) and _wops.chat_turn(turn, tid, user, text): return turn.finish()
-        if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
+        if not _pe_ask and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         try:
             from . import challenge_build as _chb_g
             _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
         except Exception: _chal_ask = False
-        if not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
-        _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if not _pe_ask and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = None if _pe_ask else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
