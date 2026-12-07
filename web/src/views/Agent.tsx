@@ -28,7 +28,7 @@ import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
-import { SimpleMenu } from "@/components/SimpleMenu";
+import { SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
 import { setSimple, useSimpleLayout } from "@/lib/layout";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
 import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
@@ -352,7 +352,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="border-t border-border px-2 py-2">
-        <SimpleMenu can={can ?? (() => true)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
+        <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
           onLibrary={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={(t) => { setDrawer(false); askFromMenu(t); }} />
       </div>
     </div>

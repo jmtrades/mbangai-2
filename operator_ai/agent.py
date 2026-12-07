@@ -543,6 +543,13 @@ class Turn:
             try:   # audit 596beae5 item 8: the daily ad budget typed in this chat is never the price of the offer ("book the £5 assessment")
                 from . import ads_thread as _adt; self.text = _adt.price_guard(self.text, self)
             except Exception: traceback.print_exc()
+            try:   # t988u live: a call review said "the three thousand pound programme" for "$3,000": the member's own amounts keep their currency
+                from . import review_guard as _rgc; self.text = _rgc.keep_currency(self.text, self.user_text or "")
+            except Exception: traceback.print_exc()
+            try:   # t988u live: a call review said "your closer's script" to the member who ran the call
+                if any(isinstance(e, dict) and e.get("tool") == "review_call" for e in (getattr(self, "events", None) or [])):
+                    from . import review_guard as _rgp; self.text = _rgp.member_is_rep(self.text, self.user_text or "")
+            except Exception: traceback.print_exc()
         if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
             try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
                 self.text = voice_style.dedupe_signatures(self.text, self._prior())
@@ -736,6 +743,13 @@ def given_details(text):
         return "What the member told me about it (described in chat, not pasted):\n" + t[:4000]
     return ""
 
+def _pasted_transcript(tid):
+    """t988u live: a short real transcript pasted earlier in this chat (under 80 words) is still THE transcript after the consent 'yes'."""
+    for h in reversed(_hist(tid, 8)):
+        if h["role"] == "user" and looks_like_transcript(h["text"]): return h["text"]
+    return ""
+
+
 def _pasted(tid, min_words):
     """The longest recent user message with enough words (a transcript / asset pasted earlier in the thread counts)."""
     best = ""
@@ -760,6 +774,7 @@ BIZ_HOWTO = re.compile(r"^\W*(?:how\s+(?:do|should|can|would|could)\s+(?:i|we)\b
                        r"explain\b|tell\s+me\s+how\b|what'?s\s+the\s+best\s+way\b|is\s+it\s+worth\b|should\s+i\s+(?:run|do|hire|charge|use|post|start|go|focus|raise|lower|offer)\b)", re.I)
 APP_HELP = re.compile(r"\b(?:connect|connector|cancel|subscription|credits?|password|log\s*in|sign\s*in|account|refund|turn\s+(?:on|off)|autopilot|upload|export|delete|settings|billing|"
                       r"this\s+app|mbang\s*ai|the\s+app|dashboard|integrat\w+|api\s+key|invite|team\s+member)\b", re.I)
+DO_IT = re.compile(r"\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\s+(?:for\s+me|now|please|pls)\b|\bjust\s+(?:build|write|make|do|draft)\b", re.I)
 HOWTO_Q = re.compile(r"^\W*(?:is\s+it\s+worth|are\s+\w+\s+worth|how|hw|hwo|howd|how'?d|why|y|wat|wut|wht|what|whats|what'?s|explain|tell\s+me\s+(?:about|how|why|what)|should\s+i|shud\s+i|do\s+i|is\s+it|whch|which)\b", re.I)
 ASK_DO = re.compile(r"^\W*(?:(?:can|could|would|will|pls|please)\s+(?:you|u)\b|please\b|pls\b)|\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\b|\bjust\s+(?:build|write|make|do|draft)\b|\b(?:write|make|build|create|draft|generate|give)\s+(?:me|us)\b", re.I)
 QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|which|where)\b", re.I)
@@ -827,12 +842,12 @@ def plan_rules(text, tid, owner):
             return {"action": "tools", "calls": [{"tool": "build", "skill": "ads", "request": t}]}
     except Exception:
         pass
-    if COACH_Q.search(tn) and ks != ["optimise"] and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if COACH_Q.search(tn) and ks != ["optimise"] and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
-    if ks and _coachq(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and _coachq(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks and (HOWTO_Q.search(tn) or COACH_Q.search(tn)) and not ASK_DO.search(tn) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t985u: "hw do i get more clients" is a question, not a build
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
-    if QUESTIONY.search(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if QUESTIONY.search(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
     try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
         from . import capmap
@@ -1061,10 +1076,11 @@ CALL_REVIEW_ASK = re.compile(
 CALL_NOT = re.compile(r"\b(?:script|scripts|template|book(?:ing)?\s+(?:a|more|calls)|schedule|set\s+up\s+a\s+call|how\s+(?:do|should|can)\s+i\s+(?:structure|run|do|start|open|close))\b", re.I)
 
 
-_LEAD_FILLER = re.compile(r"^\W*(?:(?:yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
+_LEAD_FILLER = re.compile(r"^\W*(?:(?:no+|nah|nope|not\s+that|wrong(?:\s+one)?|sorry|actually|i\s+meant|i\s+mean|what\s+i\s+meant\s+(?:is|was)|i\s+said|yo|hey|hi|hiya|hello|ok|okay|right|so|bro|mate|pls|please|quick\s+one|quick\s+q(?:uestion)?|need\s+help|urgent|help|um+|erm+|alright|sup|morning|evening)\b\W*)+", re.I)
 _TYPOS = [(r"\b(?:reveiw|reviw|revew|reivew|reveiew|rview|revie)\b", "review"), (r"\b(?:scoe|scor|socre)\b", "score"), (r"\b(?:roat|rost)\b", "roast"),
           (r"\bcritque\b", "critique"), (r"\b(?:hw|hwo)\b", "how"), (r"\b(?:wat|wut|wht)\b", "what"), (r"\bwats\b", "whats"), (r"\bu\b", "you"), (r"\bur\b", "your"),
-          (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because")]
+          (r"\bmsg\b", "message"), (r"\bmsgs\b", "messages"), (r"\bshud\b", "should"), (r"\bplz\b", "please"), (r"\bim\b", "i'm"), (r"\bcuz\b", "because"),
+          (r"\b(?:wnt|wan|wnat)\b", "want"), (r"\b(?:buid|biuld|bulid)\b", "build"), (r"\b(?:chalenge|challnge|challange)\b", "challenge")]
 
 
 _ROUTE_VOCAB = ("review critique score roast feedback wrong with this good any call calls sales discovery closing strategy transcript landing page script email video "
@@ -1082,6 +1098,20 @@ for _w in _ROUTE_VOCAB:
 def _fix_dropped_letter(m):
     w = m.group(0); fix = _ROUTE_DEL1.get(w.lower())
     return fix if fix else w
+
+
+def _page_edit_ask(t0, user):
+    """t988u live: an edit to a page the member already has (headline punchier, change the price on my page), never a new build."""
+    try:
+        from .areas import publish_site as _ps0
+        from . import sites as _sites0
+        _te = route_norm(t0 or "")
+        return bool(_ps0.FIRST and len(_te) <= 600 and _ps0.SITE_WORD.search(_te) and (_ps0.R_FIELD.search(_te) or _ps0.R_SAY.search(_te) or _ps0.R_BROAD.search(_te))
+                    and re.search(r"\b(?:my|the|our|this|that)\s+(?:\w+\s+){0,2}?(?:funnel|page|landing|site|website|registration page|order page)\b", _te, re.I)
+                    and not _ps0.OTHER_THING.search(_te) and not re.search(r"\b(?:build|create|make\s+me|draft)\s+(?:me\s+)?(?:a|an|another|new)\b", _te, re.I)
+                    and not _sites0.is_question(_te) and _sites0.mine(user))
+    except Exception:
+        traceback.print_exc(); return False
 
 
 def route_norm(t):
@@ -1192,6 +1222,14 @@ def plan(text, tid, user):
     if cr: return cr, "call"
     wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
     if wr: return wr, "review"
+    if _page_edit_ask(t0, user):   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
+        return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
+    try:   # t988u live: "build me a 5-day challenge" got the goal engine's deadline question and "...challenge funnel" opened the VSL funnel intake
+        from . import challenge_build as _chb0
+        if _chb0.wants(route_norm(t0)) and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
+            _cr0 = _chb0.router(route_norm(t0), tid, user)
+            if _cr0: return _cr0
+    except Exception: traceback.print_exc()
     try:   # B9: an objection role-play chat (started from Practice calls) keeps the AI in the prospect's role, turn after turn
         from . import agent_roleplay as _rp
         rp = _rp.fast(t0, tid, user)
@@ -1266,6 +1304,9 @@ def plan(text, tid, user):
             TOOLS["client_build"] = _cb.t_client_build; LABELS["client_build"] = "Client build"
             return {"action": "tools", "say": f"Building every piece for {cb['client']} now. Each one is tracked on the client's board; nothing is sent.", "calls": [cb]}, "fast"
     except Exception: traceback.print_exc()
+    _tq = route_norm(t0)   # t988u: "how do i write a good hook" is a question for the coach, never 10 hooks built (method tools and roles come after this)
+    if BIZ_HOWTO.search(_tq) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t0}]}, "rules"
     from . import agent_plus, agent_web, goals as _goals
     try:   # methodgap-v1: pure-text method tools named in the opening request (summarise this chat, pressure-test this pitch) never go to the computer lane
         from . import agent_methodlab as _mlt
@@ -1284,7 +1325,8 @@ def plan(text, tid, user):
     except ImportError: pass
     try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
         from . import ads_intent as _ads
-        if _ads.wants(text):
+        _one_visual = re.search(r"\b(?:an?|one|1)\s+(?:\w+\s+){0,2}?(?:ad\s+)?(?:image|picture|photo|graphic|thumbnail|visual)\b", text or "", re.I) and creative_intent(text) and len(text.split()) <= 20
+        if _ads.wants(text) and not _one_visual:   # t988u: "make me an ad image" is ONE image, not the whole ads package
             return {"action": "tools", "say": "On it. Starting your ads: the hooks and copy first, then the creatives.",
                     "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
     except ImportError: pass
@@ -1360,6 +1402,10 @@ def plan(text, tid, user):
     if HOW_TO_Q.match(t0) and SETUP_Q.search(t0) and not BUILD_CUE.search(t0) and len(t0.split()) <= 40 and not URL.search(t0) and "[Attached " not in t0 \
             and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):   # capmap: "how do I set up X?" is coached (the answer offers to build it); "yes" builds
         return {"action": "tools", "say": "", "calls": [{"tool": "quick_answer"} if agent_plus.quick_question(t0, tid) else {"tool": "coach", "question": t0}]}, "coach"
+    _tw = route_norm(t0)   # t988u live: "write a follow up text for no shows" got a one-line model reply; a clear write ask is built, first time
+    if WRITE_DO.search(_tw) and len(t0) < 600 and not URL.search(t0) and "[Attached " not in t0 and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
+        _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:1] or ["copy"]
+        return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": _sk[0], "request": text}]}, "rules"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
@@ -2340,7 +2386,9 @@ def t_review_work(turn, sid, c, user):
             **({"programme_refs": _refs} if _refs else {}),
             "note": (f"End your reply with this line exactly, on its own: {_refs} " if _refs else "") +
                     "The full score, criteria and rewrite are in the review card above. Reply in your own words: open with the score out of 100 and what it is, "
-                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
+                    "then the 2-3 biggest fixes from top_fixes, each with the exact line to change. "
+                    "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
+                    "from earlier chats, other reviews, uploads or the saved profile presented as the piece's own). " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
                      "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
                      "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
                     "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
@@ -2512,16 +2560,22 @@ def _watch_call(turn, sid, got):
     turn.step(sid, label=f"Watched {len(seen)} moments" if seen else "Couldn't read frames from the video (the review uses the transcript)", status="done")
     return seen
 
+def _call_people():
+    try:
+        from . import deep_review as _dr; return _dr.CALL_PEOPLE
+    except Exception: return ""
+
+
 def t_review_call(turn, sid, c, user):
     from . import call_review
     tr, link = _call_source(turn, c)
     if link: return _review_call_link(turn, sid, c, user, link)
-    tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 else _pasted(turn.tid, 80))
+    tr = tr or (turn.user_text if len(turn.user_text.split()) >= 80 or looks_like_transcript(turn.user_text) else (_pasted(turn.tid, 80) or _pasted_transcript(turn.tid)))
     if not tr and len(re.findall(r"(?:^|[\s'\"])(?:me|them|rep|prospect|lead|client|i|she|he|[A-Z][a-z]{1,14})\s*:", turn.user_text, re.I)) >= 3:
         # a short excerpt the member typed themselves: coach it straight from the training (no scorecard, nothing stored)
         ex = re.sub(r"^.*?(?=['\"]?\b(?:me|them|rep|prospect|lead|i)\s*:)", "", turn.user_text, count=1, flags=re.I | re.S)[:1500]
         turn.step(sid, label="Short call excerpt: coaching it directly", status="done", detail="under 80 words, so no scorecard and nothing stored")
-        return {"tool": "review_call", "excerpt": ex, "note": "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
+        return {"tool": "review_call", "excerpt": ex, "note": _call_people() + " " + "Short excerpt the member typed. Coach it now from the training: what went wrong line by line, "
                 "the exact better lines to say (discovery, cost of the problem, the close, handling 'I need to think about it'), and one thing to practise. "
                 "Mention once, briefly, that a full transcript (80+ words) gets a scored review. Do not ask for the transcript first."}
     if not tr:
@@ -2532,7 +2586,9 @@ def t_review_call(turn, sid, c, user):
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
     if not (c.get("consent_confirmed") is True and (CONSENT_YES.search(said) or (c.get("consent_answer") and YES.search(turn.user_text)))) and not CONSENT_YES.search(turn.user_text):
         turn.step(sid, label="Consent check", status="blocked", detail="Nothing is scored or stored until every person on the call has agreed")
-        turn.question("Before I touch it: did everyone on this call agree to it being recorded and reviewed? Nothing gets scored or stored until they have.",
+        _sp = call_review.transcript_speakers(tr) if hasattr(call_review, "transcript_speakers") else []
+        _got = f"Got your transcript ({len([x for x in tr.splitlines() if x.strip()])} lines" + (f", {' and '.join(_sp[:2])}" if len(_sp) >= 2 else "") + "). "
+        turn.question(_got + "One check before I score it: did everyone on this call agree to it being recorded and reviewed? Nothing gets scored or stored until they have.",
                       ["Yes, everyone agreed on the recording", "Not yet"])
         return {"tool": "review_call", "needs": "consent", "final": True}
     _spk = call_review.transcript_speakers(tr)   # system-builder: a pasted transcript's own "Name:" labels spell every name
@@ -2552,7 +2608,7 @@ def t_review_call(turn, sid, c, user):
                "stages": [{"label": s.get("label"), "score": s.get("score")} for s in (res.get("stages") or [])][:10],
                "deep": safe_obj(deep) if deep else None, "consent": {"id": cid, "parties": [p["name"] for p in names]}})
     turn.step(sid, label=f"Call reviewed: {res.get('overall')}/10", status="done", detail=f"consent #{cid}")
-    return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600]}
+    return {"tool": "review_call", "overall": res.get("overall"), "leak": (res.get("biggest_leak") or {}).get("label"), "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:600], "note": _call_people()}
 
 def _consent_given(turn, c):
     said = " ".join(h["text"] for h in _hist(turn.tid, 6) if h["role"] == "user")
@@ -2624,7 +2680,7 @@ def _review_call_link(turn, sid, c, user, link):
                             "training": [r.get("quote") for r in s.get("rules") or []][:2]} for s in card_stages],
             "weakest": [s.get("label") for s in weak], "moments": moments, "on_screen": seen,
             "deep_summary": str(deep.get("verdict") or deep.get("summary") or "")[:900], "next_steps": deep.get("next_steps") or [],
-            "note": "Reviewed from the recording link. Quote timestamps as given. Cite the training lines given, never invent quotes. "
+            "note": _call_people() + " " + "Reviewed from the recording link. Quote timestamps as given. Cite the training lines given, never invent quotes. "
                     "End with 3 next actions for the rep." + ("" if deep else " The AI full review was unavailable; the scores are rules-only keyword evidence.")}
 
 def _edit_has_target(c, tid, user):
@@ -3405,7 +3461,8 @@ def run_turn(tid, mid, user, text):
                 return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
         from . import site_ask as _sa   # live-fixes-2 (#10): 'website' / 'booking page' asks are their own build, never the VSL funnel
-        _sk = None if getattr(turn, "att_kinds", None) else _sa.kind(text)
+        _pe_ask = _page_edit_ask(text, user)   # t988u live: an edit to a built page skips every new-build intake below (site, VSL funnel, webinar)
+        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
@@ -3435,11 +3492,15 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
         if not getattr(turn, "att_kinds", None) and _wops.chat_turn(turn, tid, user, text): return turn.finish()
-        if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
-        if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
-        _ppa = _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if not _pe_ask and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
+        try:
+            from . import challenge_build as _chb_g
+            _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
+        except Exception: _chal_ask = False
+        if not _pe_ask and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = None if _pe_ask else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
-        if _ppa == "funnel_build" and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
+        if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
             from . import member_memory
             got = member_memory.extract(text)

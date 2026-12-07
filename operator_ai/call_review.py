@@ -305,7 +305,8 @@ def check_transcript(transcript):
     """Refuse (ValueError, nothing stored) a transcript that is not text, too short, corrupt, or has no speaker turns to tell rep and prospect apart."""
     if transcript is None or not isinstance(transcript, str): raise ValueError("The transcript must be plain text (paste it as text)")
     t = transcript.strip()
-    if len(t.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
+    if len(t.split()) < (40 if len(re.findall(r"(?m)^\s*\[?[\w:. -]{0,12}\]?\s*[A-Z][\w.'-]{0,20}\s*:\s+\S", t)) >= 6 else 80):   # t988u: a short real call (6+ labelled turns) is scored too
+        raise ValueError("Paste the call transcript (80+ words)")
     if _unreadable(t): raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]   # a request line before the first labelled turn ("Review my sales call") is not a turn
@@ -510,6 +511,17 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
         deep = deep_review.call(transcript, res, mbang._context(by), **({"on_screen": res["on_screen"]} if res.get("on_screen") else {}))
     except Exception: deep = None
     if deep: res["deep"] = deep
+    try:   # t988u live: the keyword stage scorer read a real (weak) call as 0/10 on every stage while the full review scored it 22/100. The card,
+        # the stored row and the chat summary use the full review's score and its stage scorecard whenever it exists.
+        if deep and isinstance(deep.get("score"), (int, float)):
+            res["rule_overall"] = res["overall"]; res["overall"] = round(max(0.0, min(100.0, float(deep["score"]))) / 10, 1)
+            sc = [x for x in deep.get("scorecard") or [] if isinstance(x, dict) and isinstance(x.get("score"), (int, float))]
+            if sc and all((x.get("score") or 0) == 0 for x in res["stages"]):
+                res["rule_stages"] = res["stages"]
+                res["stages"] = [{"key": re.sub(r"\W+", "_", str(x.get("stage") or "stage").lower()).strip("_"), "label": str(x.get("stage") or "Stage"),
+                                  "score": max(0, min(10, x["score"])), "lines": [], "rules": []} for x in sc]
+            db.x("UPDATE calls SET overall=?, result=? WHERE id=?", (res["overall"], json.dumps(res), cid))
+    except Exception: pass
     ai = None if deep else ai_coach(transcript, res)
     if ai: res["ai_coach"] = ai
     bad = verify_quotes(res, transcript)   # no invented quotes: a model line that quotes words not in the transcript is removed, and the removal is reported
@@ -523,6 +535,8 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
     res["basis"] = {"stages": "rules", "objections": "rules", "compliance": "rules", "summary": "rules", "speaker": "rules", "sales_line": "rules", "stage_card": "rules",
                     "on_screen": "model (vision, frames from the recording)" if res.get("on_screen") else None,
                     "deep": "model (screened; quotes verified)" if res.get("deep") else None, "ai_coach": "model (screened; quotes verified)" if res.get("ai_coach") else None}
+    if res.get("rule_stages"): res["basis"]["stages"] = "model (full review scorecard; the rule stages are kept in rule_stages)"
+    if res.get("rule_overall") is not None: res["basis"]["overall"] = "model (full review score out of 100, shown out of 10)"
     if deep or ai or bad: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
     # P9 addendum L6: the member's OWN call is scored by the rules (no AI needed) and is never labelled DEMO; only the sample call is.

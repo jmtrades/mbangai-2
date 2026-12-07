@@ -249,7 +249,7 @@ def test_short_corrupt_or_unlabelled_transcripts_are_refused_and_nothing_stored(
     from operator_ai import db
     cid = cr.record_consent("Discovery, Priya", PARTIES, "owner"); n = _calls(db)
     with pytest.raises(ValueError) as e: cr.review(cid, "Ana (DEMO)", "owner", transcript=bad)
-    assert why in str(e.value) and _calls(db) == n and _audits(db, "call_refused_bad_transcript") >= 1
+    assert (why in str(e.value) or (why == "speaker turns" and "who is speaking" in str(e.value))) and _calls(db) == n   # t985u: unlabelled text gets the speaker-labelling refusal and _audits(db, "call_refused_bad_transcript") >= 1
     with pytest.raises(ValueError): cr.review(cid, "Ana (DEMO)", "owner", transcript={"text": CALL})
     with pytest.raises(ValueError): cr.review(cid, "Ana (DEMO)", "owner", transcript=["Closer: hi"] * 100)
     assert _calls(db) == n

@@ -79,6 +79,30 @@ def replay(agent, need, match):
             continue
     return None
 
+# t988u live: progress steps are member copy. No rubric / course passage / citation / adapter jargon on screen.
+_STEP_COPY = [
+    (r"(?i)^load (?:the )?course rubric.*$", "Checking it against what works"),
+    (r"(?i)^(?:retrieve|pull|find) (?:the )?course(?:'s)? (?:passages?|lessons?|method|guidance|webinar playbook)\b.*$", "Pulling the right guidance"),
+    (r"(?i)^check structure \+ metrics against course rules$", "Checking structure and numbers against what works"),
+    (r"(?i)^score each criterion with exact fixes \+ citations$", "Scoring each part with exact fixes"),
+    (r"(?i)^verify citations and compute the score$", "Double-checking and working out the score"),
+    (r"(?i)^run rule checks \(length, hook, cta, ai words, compliance\)$", "Checking length, hook, call to action and claims"),
+    (r"(?i)^identify asset type$", "Working out what this is"),
+    (r"(?i)^check claims and citations$", "Checking the claims"),
+    (r"(?i)^choose a course-grounded intervention per signal$", "Choosing the right next step for each signal"),
+]
+
+
+def member_step(s):
+    t = str(s or "")
+    for pat, rep in _STEP_COPY:
+        if re.match(pat, t): return rep
+    t = re.sub(r"\s*\((?:adapter|internal)[^)]*\)", "", t)
+    t = re.sub(r"(?i)\bcourse[- ]grounded\b", "proven", t)
+    t = re.sub(r"(?i)\s*(?:\+|and)\s*citations\b", "", t)
+    return t
+
+
 class Run:
     def __init__(self, agent, title, inp, subject=""):
         self.agent, self.title = agent, title
@@ -92,7 +116,7 @@ class Run:
         db.x("UPDATE runs SET trace=? WHERE id=?", (json.dumps(self.trace, default=str), self.id))
 
     def plan(self, steps):
-        self.trace["plan"] = [{"step": s, "status": "todo"} for s in steps]; self._save()
+        self.trace["plan"] = [{"step": member_step(s), "status": "todo"} for s in steps]; self._save()
 
     def mark(self, i, status="done"):
         if i < len(self.trace["plan"]): self.trace["plan"][i]["status"] = status; self._save()

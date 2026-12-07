@@ -318,9 +318,11 @@ def chat(X):
     def _rewrite(field, c, hint):
         lim = {"headline": 90, "sub": 200, "cta": 28, "eyebrow": 40}.get(field, 90)
         try:
-            j, _ = llm.chat("You rewrite one line of a sales page. Plain, specific, believable. No prices, income figures, guarantees, urgency or scarcity, no emojis. "
+            j, _ = llm.chat("You rewrite one line of a sales page. Do exactly what the request asks (punchier = shorter, sharper, an active verb and the concrete result for who it is for). "
+                            "Keep the same offer and audience as the current page, and never make the line vaguer or more generic than the current one. "
+                            "Plain, specific, believable. No prices, income figures, guarantees, urgency or scarcity, no emojis. "
                             'Return JSON {"text": "..."}.',
-                            json.dumps({"field": field, "current": c.get(field), "headline": c.get("headline"), "brand": c.get("brand"), "request": hint, "max_chars": lim}),
+                            json.dumps({"field": field, "current": c.get(field), "headline": c.get("headline"), "sub": c.get("sub"), "brand": c.get("brand"), "request": hint, "max_chars": lim}),
                             json_mode=True, max_tokens=120, temperature=0.7)
             v = (j or {}).get("text") if isinstance(j, dict) else None
             if v and v.strip() != (c.get(field) or "").strip(): return v.strip()[:lim]
@@ -408,7 +410,7 @@ def chat(X):
         turn.step(sid, label="Funnel updated", status="done", detail="; ".join(done)[:200])
         _card(turn, pub, "Live: changes are already on the published link." if pub.get("published") else "Preview, not live. Say 'publish it' when you're happy.")
         net = " The Netlify copy updates when you say 'publish it' again." if settings.get(f"ex_netlify_site_live_{s['slug']}", None) else ""
-        turn.say("Done: " + "; ".join(done) + "." + net)
+        _dn = "; ".join(done); turn.say("Done: " + _dn + ("" if _dn.rstrip()[-2:-1] in ".!?" or _dn.rstrip()[-1:] in ".!?" else ".") + net)   # no '”.' after a quoted line that already ends in a full stop
         return {"tool": "funnel_edit", "status": "done", "final": True}
 
     # ---- publish ----------------------------------------------------------------------------------------

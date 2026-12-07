@@ -502,6 +502,11 @@ def _drop_cite_sentences(o):
 def no_lessons_text(t):
     """A reply with every lesson pointer taken out: [S#] markers, the provenance lines (including 'Training used'), named SOP/lesson titles, and a bare 'Sources:' left behind. Nothing else changes."""
     if not isinstance(t, str) or not t: return t
+    _keep = "I'm MBang AI, an AI assistant built on the programme's method."   # the sanctioned identity line (voice_style.PROGRAMME_DISCLOSURE) is not a lesson pointer
+    if _keep in t:
+        _ph = "\u2063IDLINE\u2063"
+        out = no_lessons_text(t.replace(_keep, _ph))
+        return out.replace(_ph, _keep) if isinstance(out, str) else t
     o, changed = t, False
     o, _c = _drop_cite_sentences(o); changed = changed or _c
     if _LESSON_HINT.search(o):

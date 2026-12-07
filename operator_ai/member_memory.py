@@ -352,9 +352,15 @@ def after_turn(turn, status="done"):
         if re.match(r"^\s*(?:remember|forget)\b", txt, re.I): return   # explicit memory commands are handled by agent_memory
         pasted = bool(re.match(r"^\s*(?:please\s+)?(?:review|critique|rate|score|audit|check|give me feedback on|qualify|rewrite|edit|improve)\b", txt, re.I)) or \
                  "[Attached " in txt or len(txt) > 1500   # their copy / a lead's details / a transcript: not facts about the member
-        for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
+        if not pasted:   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
+            try:
+                from . import agent as _ag
+                pasted = bool(tools & {"review_call", "review_work", "convo_audit", "copy_check", "ad_check", "deep_review"}) or _ag.looks_like_transcript(txt) \
+                    or len(re.findall(r"(?m)^\s*[A-Z][\w .'-]{0,24}:\s+\S", txt)) >= 3
+            except Exception: pass
+        for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text:
             refs = []
             for e in evs:

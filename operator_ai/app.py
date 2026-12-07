@@ -149,7 +149,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
-CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice")
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice", "/api/avatar-call", "/video-call")   # video call with MBang (avatar_call.py): programme members only (the module checks)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/membership", "/api/billing/whop")   # t909u: the member's own membership state and the Join links
@@ -484,7 +484,7 @@ def owner_system(u=Depends(auth.require("usage_admin"))):
     if _tn.is_client(): raise HTTPException(403, "Not available in this workspace")   # owner only; member workspaces never see it
     return _mx.system(_sys_metrics())
 
-_PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview")
+_PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/classic", "/preview", "/video-call")
 def _page(limit, offset=0, top=500, default=100):
     """sweep t981u: (limit, offset) for a list route, clamped. A huge or negative limit (SQLite reads LIMIT -1 as "everything") used to
     return a whole table in one answer."""
@@ -741,6 +741,7 @@ from . import api_calls as _calls_api
 app.include_router(_calls_api.router)   # member-to-agent voice and video calls (api_calls.py)
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 from . import api_flows as _flows_api
+from . import avatar_call as _avatar_call; app.include_router(_avatar_call.router)   # video call with MBang: labelled AI avatar page + gate (avatar_call.py)
 from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 from . import member_sender as _member_sender; app.include_router(_member_sender.router)   # d1 GA-01: Settings > Sending, owner switch, unsubscribe
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
@@ -1867,6 +1868,7 @@ def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
         if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
         if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
         if k == "brand" and (not isinstance(v, str) or not v.strip() or len(v) > 40 or guardrails.scan(v)): raise HTTPException(400, "Brand must be 1-40 chars and pass guardrails")
+        if k in __import__("operator_ai.avatar_call", fromlist=["KEYS"]).KEYS: v = __import__("operator_ai.avatar_call", fromlist=["clean_setting"]).clean_setting(k, v)
         if k == "followup_cadence":   # G22
             from . import followup_cadence as _FC
             if not _FC.clean(v): raise HTTPException(400, "Follow-up days must be 1 to 6 whole days, each 1-90, in increasing order (e.g. [3, 7, 14])")

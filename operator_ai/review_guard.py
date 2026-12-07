@@ -285,3 +285,13 @@ def clean_review(out, asset, profile=None):
         if "fixes" in d: d["fixes"] = fx
         if d.get("next_moves"): d["next_moves"] = [x for x in (_finding(str(x), asset, profile) for x in d["next_moves"]) if x]
     return out
+
+
+def member_is_rep(text, source):
+    """t988u live: the member reviewing their call ran it. 'your closer's script' -> 'your script', 'your closer' -> 'you', unless the
+    member said someone else (a closer, setter or rep of theirs) was on the call."""
+    t = text or ""
+    if re.search(r"\b(?:my|our)\s+(?:closer|setter|rep|sales ?(?:rep|person|guy|girl)|salesman|team)s?\b|\b(?:closer|setter|rep)'s call\b", source or "", re.I): return t
+    t = re.sub(r"\byour (?:closer|setter|sales rep|rep)'s\b", "your", t, flags=re.I)
+    t = re.sub(r"\b(Y|y)our (?:closer|setter|sales rep|rep)\b(?=\s+(?:said|asked|jumped|went|pitched|skipped|missed|never|didn't|did|needs|should|has|had|was|is)\b)", lambda m: m.group(1) + "ou", t)
+    return t
