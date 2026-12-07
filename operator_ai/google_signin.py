@@ -225,6 +225,9 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
         with tenancy.use(t):
             u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
             if not u: return _door("not_here", view)
+            from . import mfa
+            if mfa.enabled(u):   # sweep: two-factor is never skipped; this account signs in with its password and code
+                db.audit(email, "google_refused_mfa", f"user:{email}", ""); return _door("mfa", "signin")
             db.audit(email, "signed_in_google", f"user:{email}", "")
         _link(email, str(c["sub"]), t["id"])
         r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)

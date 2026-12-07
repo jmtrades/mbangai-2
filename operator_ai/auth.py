@@ -18,6 +18,7 @@ def cookie_secure_default():
     no Domain attribute (host-only) is the protection."""
     if _env("OPERATOR_ENV", "").lower() in ("production", "prod", "live"): return True
     if _env("OPERATOR_PUBLIC_URL", "").lower().startswith("https://"): return True
+    if _env("RENDER", "").lower() in ("true", "1"): return True   # sweep t981u: the host always serves https, even if the two settings above are ever unset
     return _env("OPERATOR_COOKIE_SECURE", "0") == "1"
 COOKIE_SECURE = cookie_secure_default()   # decided once at start-up from the environment above
 DEMO_PASSWORD = "demo-only"   # fictional demo accounts only
@@ -75,11 +76,19 @@ def _public_host():
         from .public_edge import public_host; return public_host()
     except Exception: return True   # fail closed
 
+_DUMMY = {}
+def _dummy_hash():
+    n = pw_iterations()
+    if n not in _DUMMY: _DUMMY[n] = hashpw(secrets.token_hex(8))
+    return _DUMMY[n]
+
 def check(username, pw):
     """The user row when the password is right (no session yet), else None. e3: the second factor is checked between this and _session."""
     u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
-    if u and u["demo"] and _public_host(): return None   # no demo back door on mbangai.com
-    if not u or not checkpw(pw, u["pw"]): return None
+    if u and u["demo"] and _public_host(): u = None   # no demo back door on mbangai.com
+    if not u:   # sweep: an unknown login costs the same hash work as a wrong password, so timing does not say which emails have accounts
+        checkpw(pw, _dummy_hash()); return None
+    if not checkpw(pw, u["pw"]): return None
     if needs_rehash(u["pw"]):   # G3: upgrade an old hash now that we hold the right password; a failed write never blocks sign-in
         try: db.x("UPDATE users SET pw=? WHERE id=? AND pw=?", (hashpw(pw), u["id"], u["pw"]))
         except Exception as e: print("password rehash:", type(e).__name__)
@@ -276,6 +285,8 @@ def _touch_seen(u, tok):
         if last and now - last < SEEN_EVERY_S: return
         if len(_SEEN) > 50000: _SEEN.clear()
         _SEEN[k] = now
+        try: db.x("UPDATE sessions SET created=? WHERE token=?", (now, th(tok)))   # sweep: a session in daily use does not end mid-work on day 30; an idle one still ends after SESSION_TTL
+        except Exception: pass
         try: db.x("UPDATE users SET last_seen=? WHERE id=?", (now, u["id"]))
         except Exception:
             try: db.x("ALTER TABLE users ADD COLUMN last_seen REAL"); db.x("UPDATE users SET last_seen=? WHERE id=?", (now, u["id"]))

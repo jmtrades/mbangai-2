@@ -19,15 +19,16 @@ export const HOME_HASH = /^#\/?$|^#\/(agent|start|home)(?:[/?]|$)/;      // only
 export const BILLING_OR_CREDITS = /^#\/(billing|credits)(?:[/?]|$)/;      // never auto-show the wizard or banner here
 export const openSetupWizard = () => window.dispatchEvent(new Event("open-setup-wizard"));
 export const canOpenSetupWizard = (me: Me) => !!me.tenant && !me.tenant.sample && !me.user.demo && me.features.includes("profile");
-const LATER_KEY = "onboard_later";
-const readLater = () => {
-  try { if (localStorage.getItem(LATER_KEY) === "1") return true; } catch { /* private mode */ }
-  try { return sessionStorage.getItem(LATER_KEY) === "1"; } catch { return false; }
+/* sweep: "Later" is remembered per account, so a second account on the same browser still gets its own Get started */
+const laterKey = (me: Me) => "onboard_later:" + (me.user?.username ?? "");
+const readLater = (k: string) => {
+  try { if (localStorage.getItem(k) === "1") return true; } catch { /* private mode */ }
+  try { return sessionStorage.getItem(k) === "1"; } catch { return false; }
 };
-const writeLater = (v: boolean) => {
+const writeLater = (k: string, v: boolean) => {
   const x = v ? "1" : "0";
-  try { localStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
-  try { sessionStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
+  try { localStorage.setItem(k, x); } catch { /* private mode */ }
+  try { sessionStorage.setItem(k, x); } catch { /* private mode */ }
 };
 
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
@@ -36,8 +37,8 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   const [reopen, setReopen] = React.useState(() => WIZARD_HASH.test(location.hash));   // read at first render: the router then forwards the hash to #/setup
   const [hash, setHash] = React.useState(() => location.hash || "#/");
   /* "Later" is remembered in localStorage so it survives a new visit, not just this tab */
-  const [hide, setHideState] = React.useState(() => readLater());
-  const setHide = (v: boolean) => { writeLater(v); setHideState(v); };
+  const [hide, setHideState] = React.useState(() => readLater(laterKey(me)));
+  const setHide = (v: boolean) => { writeLater(laterKey(me), v); setHideState(v); };
   const eligible = canOpenSetupWizard(me);
   const home = HOME_HASH.test(hash);
   const money = BILLING_OR_CREDITS.test(hash);

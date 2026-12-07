@@ -524,7 +524,7 @@ async def _bind_db(request: Request, call_next):
                 return _ps.browser_or_json(request, 403, _va.READ_ONLY.format(name=ten.get("name") or ten["id"]))
         if ten and live and not _va.is_view(t):   # t909u paywall: a member workspace without a paid plan gets only the account basics and the way to pay
             from . import paywall as _pw
-            if not _pw.member_may(path, request.method):
+            if not _pw.member_may(path, request.method) and not _mail_link(request):
                 _paid = await asyncio.to_thread(_pw.tenant_paid, ten)
                 if not _paid: return _pw.refuse(request, ten, unknown=_paid is None)
         if ten:
@@ -784,6 +784,11 @@ def _anon(request):
     try: return auth.current(request) is None
     except Exception: return True
 
+_MAIL_TOKEN = _re.compile(r"^(SU|PR)-[A-Za-z0-9_-]{20,200}$")
+def _mail_link(request):
+    """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
+    try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
+    except Exception: return False
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
@@ -791,7 +796,7 @@ def home(request: Request = None):
     Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
     if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
     from . import door_gate as _dg
-    page = "door.html" if (_dg.built(WEB_DIST) and _anon(request)) else "index.html"
+    page = "door.html" if (_dg.built(WEB_DIST) and (_anon(request) or _mail_link(request))) else "index.html"   # sweep: an emailed sign-up / reset link opens its form even in a browser that is already signed in
     from . import public_site as _ps_home
     if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
         h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
@@ -1119,7 +1124,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
         t = auth._session(u, f"T.{ten['id']}." if client else "") if u else None
     if not t and need:
         if code: auth.note_failure(ip, username, dev)   # a wrong code counts toward the same lockout as a wrong password
-        raise HTTPException(401, mfa.NEED_CODE, headers={"X-MFA-Required": "1"})
+        raise HTTPException(401, mfa.WRONG_CODE if code else mfa.NEED_CODE, headers={"X-MFA-Required": "1"})   # sweep: a rejected code says so
     if not t:
         auth.note_failure(ip, username, dev); raise HTTPException(401, "Wrong username or password")
     auth.clear_failures(ip, username, dev); _set_session_cookie(resp, t, remember)
@@ -1129,7 +1134,8 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     return {"ok": True}
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
-    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)   # C15: same flags as login; return {"ok": True}
+    auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session", httponly=True, samesite="lax", secure=auth.COOKIE_SECURE)   # C15: same flags as login
+    return {"ok": True}
 @app.post("/api/auth/sessions/revoke-others")
 def revoke_other_sessions(request: Request):
     u = auth.current(request)
@@ -2042,7 +2048,7 @@ def preview(path: str = "", request: Request = None):
     # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
     if request is not None and _dg.built(WEB_DIST):
         rel = Path(f).resolve().relative_to(WEB_DIST.resolve()).as_posix()
-        anon = _anon(request)
+        anon = _anon(request) or _mail_link(request)
         if rel in ("index.html", "door.html"): f = WEB_DIST / ("door.html" if anon else "index.html")
         elif anon and not _dg.anon_may_load(rel):
             if "text/html" in (request.headers.get("accept") or "") and not rel.startswith(("assets/", "media/")):

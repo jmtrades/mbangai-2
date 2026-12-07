@@ -27,6 +27,7 @@ from . import auth, db
 STEP, DIGITS, WINDOW, N_RECOVERY = 30, 6, 1, 10
 ISSUER = "MBang AI"
 NEED_CODE = "Enter the 6-digit code from your authenticator app (or a recovery code)."
+WRONG_CODE = "That code didn't match. Enter the newest 6-digit code from your authenticator app (or a recovery code)."   # keeps "6-digit code": the sign-in forms key off it
 NEED_MFA = "Turn on two-factor sign-in first (Settings, Security)."
 
 router = APIRouter()

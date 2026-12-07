@@ -692,12 +692,13 @@ def join(request: Request, resp: Response, p: dict = Body(...)):
     tid, _, secret = code.partition(".")
     t = tenancy.get(tid) if tid and secret else None
     if not t or t.get("kind") != "client" or t.get("status") != "active" or tid == SAMPLE_TID: raise HTTPException(403, "That join code isn't valid. Ask your workspace owner for a new one.")
-    username, password, display = _check_new_account(p)
     with tenancy.use(t):
         init_team_tables()
         inv = db.q("SELECT * FROM team_invites WHERE code_hash=?", (_h(code),), one=True)
         bad = "That join code isn't valid (used, revoked or expired). Ask your workspace owner for a new one."
         if not inv or inv["used_at"] or inv["revoked"] or (inv["expires"] and inv["expires"] < time.time()): raise HTTPException(403, bad)
+    username, password, display = _check_new_account(p)   # sweep: only after a real unused code, so a made-up code can't probe which emails have accounts
+    with tenancy.use(t):
         # security-audit S-03: claim the one-time code atomically BEFORE the account is made. Two joins racing on one code used to
         # both pass the check above and both create an account; now exactly one claim wins and the other is refused.
         if db.xn("UPDATE team_invites SET used_at=?, used_by=? WHERE code_hash=? AND used_at IS NULL AND COALESCE(revoked,0)=0",

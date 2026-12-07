@@ -297,6 +297,7 @@ const GOOGLE_MSG: Record<string, string> = {
   closed: "Sign-up is closed right now. Join the waitlist instead.",
   busy: "Too many attempts from this connection. Try again later.",
   off: "Google sign-in isn't available right now. Use your email instead.",
+  mfa: "This account has two-factor sign-in on. Sign in with your email, password and code.",
 };
 function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
   const [on, setOn] = React.useState(false);
@@ -439,7 +440,7 @@ function Verify({ token }: { token: string }) {
   );
 }
 
-type RC = { recovery_code?: string; recovery_note?: string };
+type RC = { recovery_code?: string; recovery_note?: string; signed_in?: boolean };
 function Recovery({ rc }: { rc: RC }) {
   const [copied, setCopied] = React.useState(false); const [saved, setSaved] = React.useState(false);
   const code = rc.recovery_code ?? "";
@@ -452,7 +453,7 @@ function Recovery({ rc }: { rc: RC }) {
   React.useEffect(() => { box.current?.focus(); }, []);
   return (
     <section ref={box} tabIndex={-1} aria-labelledby="rc-title" className="grid gap-4 outline-none" data-testid="recovery">
-      <Alert tone="ok"><span id="rc-title">You're in. One last thing before you start.</span></Alert>
+      <Alert tone="ok"><span id="rc-title">{rc.signed_in === false ? "Password changed. One last thing, then sign in with your new password and your authenticator code." : "You're in. One last thing before you start."}</span></Alert>
       <p className="text-[15px] leading-relaxed">{rc.recovery_note || <>Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once.</>}</p>
       <code data-testid="recovery-code" className="select-all break-all rounded-[10px] bg-[var(--popover)] px-4 py-3.5 text-center font-mono text-[17px] font-semibold tracking-wide ring-1 ring-[var(--border)]">{code}</code>
       <div className="grid grid-cols-2 gap-2">
@@ -460,7 +461,7 @@ function Recovery({ rc }: { rc: RC }) {
         <Btn kind="ghost" type="button" onClick={download}>Download</Btn>
       </div>
       <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
-      <Btn type="button" disabled={!saved} onClick={enter} className="w-full">Continue to set-up</Btn>
+      <Btn type="button" disabled={!saved} onClick={rc.signed_in === false ? () => go("signin") : enter} className="w-full">{rc.signed_in === false ? "Go to sign in" : "Continue"}</Btn>
     </section>
   );
 }
