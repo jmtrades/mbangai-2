@@ -81,7 +81,7 @@ export default function Studio({ go }: { me: Me; go: (k: string) => void }) {
           <div className="grid content-start gap-4">
             <Card>
               <ol className="grid gap-3 sm:grid-cols-3" aria-label="Steps">
-                {(res?.steps ?? [{ key: "draft", label: "Draft", detail: "From your brief and your profile" }, { key: "review", label: "Review", detail: "Rubric and guardrails" }, { key: "queue", label: "Approval queue", detail: "Waits for you" }]).map((s, i) => { const I = STEP_ICON[i]; return (
+                {(res?.steps ?? [{ key: "draft", label: "Draft", detail: "From your brief and your profile" }, { key: "review", label: "Review", detail: "Quality checks and guardrails" }, { key: "queue", label: "Approval queue", detail: "Waits for you" }]).map((s, i) => { const I = STEP_ICON[i]; return (
                   <li key={s.key} className="flex gap-2.5">
                     <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full ring-1", res ? "bg-primary text-primary-foreground ring-transparent" : "bg-[var(--color-bg-secondary)] text-muted-foreground ring-border")}>{res ? <I size={14} aria-hidden /> : <CircleDashed size={14} aria-hidden />}</span>
                     <div className="min-w-0"><p className="text-[13px] font-medium">{s.label}</p><p className="text-[12px] leading-[1.4] text-muted-foreground">{s.detail}</p></div>
