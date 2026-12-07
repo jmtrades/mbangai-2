@@ -30,13 +30,22 @@ _LOCK = threading.Lock()
 _seen = set()
 auth.ACCESS["avatar_call"] = set(auth.ROLES)   # any signed-in role; the programme/demo checks below decide the rest
 
+MODES = ("video", "voice")
+VOICE_OVERRIDE = {"customization": {"conversation": {"modality": "audio"}}}   # documented override-config: audio-only conversation (no face video)
+
+
+def clean_mode(m):
+    m = str(m or "").strip().lower()
+    return m if m in MODES else "video"
+
+
 MSG = {
-    "off": "The video call is switched off right now. Please check back soon.",
-    "limit_member": "You've had today's video call. A new one opens up tomorrow.",
-    "limit_global": "Today's video calls are all taken. Please try again tomorrow.",
-    "open": "You already have a video call open in another tab or window.",
-    "workspace": "The video call isn't available in this workspace.",
-    "demo": "The video call isn't available in the sample workspace. Create your own workspace to try it.",
+    "off": "Calls are switched off right now. Please check back soon.",
+    "limit_member": "You've had today's call. A new one opens up tomorrow.",
+    "limit_global": "Today's calls are all taken. Please try again tomorrow.",
+    "open": "You already have a call open in another tab or window.",
+    "workspace": "Calls aren't available in this workspace.",
+    "demo": "Calls aren't available in the sample workspace. Create your own workspace to try it.",
     "bad": "That didn't work. Please refresh the page and try again.",
 }
 
@@ -50,6 +59,8 @@ def _init():
     if db.prepared(_seen, "avatar_calls"): return
     db.x("CREATE TABLE IF NOT EXISTS avatar_calls(id TEXT PRIMARY KEY, tid TEXT, username TEXT, day TEXT, started REAL, ended REAL, seconds REAL, state TEXT, conversation_id TEXT, end_reason TEXT)")
     db.x("CREATE INDEX IF NOT EXISTS avatar_calls_day ON avatar_calls(day)")
+    cols = {r["name"] for r in db.q("PRAGMA table_info(avatar_calls)")}
+    if "mode" not in cols: db.x("ALTER TABLE avatar_calls ADD COLUMN mode TEXT")   # t990u: 'video' or 'voice' (voice-only avatar call)
     _seen.add(str(db.path()))
 
 
@@ -152,7 +163,7 @@ def permit(u):
     return {"allowed": True, "code": "ok", "max_seconds": lim["max_seconds"], "context": context_for(u, lim)}
 
 
-def start(u, conversation_id):
+def start(u, conversation_id, mode="video"):
     """The embed reported the call started: re-run the gate, then log it. A refusal tells the page to end the call at once."""
     bad = _eligible(u)
     if bad: return {"allowed": False, "code": bad, "message": MSG[bad]}
@@ -163,8 +174,8 @@ def start(u, conversation_id):
         with _LOCK:
             code, lim = _decide(who, now, starting=True)
             if code != "ok": return code, lim
-            db.x("INSERT INTO avatar_calls(id,tid,username,day,started,state,conversation_id) VALUES(?,?,?,?,?,'live',?)", (call_id, who[0], who[1], day_key(now), now, cid))
-            db.audit(who[1], "avatar_call_start", f"{who[0]}:{call_id}", json.dumps({"conversation": cid, "max_seconds": lim["max_seconds"]}))
+            db.x("INSERT INTO avatar_calls(id,tid,username,day,started,state,conversation_id,mode) VALUES(?,?,?,?,?,'live',?,?)", (call_id, who[0], who[1], day_key(now), now, cid, clean_mode(mode)))
+            db.audit(who[1], "avatar_call_start", f"{who[0]}:{call_id}", json.dumps({"conversation": cid, "max_seconds": lim["max_seconds"], "mode": clean_mode(mode)}))
             return "ok", lim
     code, lim = _owner(_go)
     if code != "ok": return {"allowed": False, "code": code, "message": MSG[code]}
@@ -196,7 +207,7 @@ def owner_view(limit=50):
         with _LOCK:
             _init(); _settle(time.time())
         used, open_ = usage_today()
-        rows = db.q("SELECT id,tid,username,day,started,ended,seconds,state,conversation_id,end_reason FROM avatar_calls ORDER BY started DESC LIMIT ?", (max(1, min(200, int(limit))),))
+        rows = db.q("SELECT id,tid,username,day,started,ended,seconds,state,conversation_id,end_reason,mode FROM avatar_calls ORDER BY started DESC LIMIT ?", (max(1, min(200, int(limit))),))
         lim = limits()
         return {"enabled": lim["enabled"], "limits": lim, "today": {"day": day_key(), "minutes_used": round(used / 60, 1), "open_calls": open_,
                 "minutes_left": round(max(0, lim["global_daily_minutes"] * 60 - used) / 60, 1)}, "calls": rows}
@@ -209,7 +220,7 @@ def api_permit(u=Depends(auth.require("avatar_call"))): return permit(u)
 
 
 @router.post(API + "/start")
-def api_start(p: dict = Body(default={}), u=Depends(auth.require("avatar_call"))): return start(u, p.get("conversation_id"))
+def api_start(p: dict = Body(default={}), u=Depends(auth.require("avatar_call"))): return start(u, p.get("conversation_id"), p.get("mode"))
 
 
 @router.post(API + "/end")
@@ -253,10 +264,17 @@ h1{font-size:22px;margin:0}p{margin:0 0 10px}.muted{color:#a8a8a2;font-size:13.5
 .label b{display:inline-block;background:#f3f3f1;color:#0b0b0c;border-radius:6px;padding:1px 7px;font-size:12px;letter-spacing:.04em}
 .stage{width:100%;max-width:960px;aspect-ratio:16/9;margin:0 auto;border-radius:14px;overflow:hidden;background:#000}
 @media (max-width:900px){.stage{aspect-ratio:9/16;max-width:420px}}
+.modes{display:inline-flex;gap:4px;border:1px solid #3b3b3f;border-radius:10px;padding:3px;margin:0 0 4px}
+.modes a{color:#cfcfca;text-decoration:none;padding:6px 12px;border-radius:8px;font-size:14px}
+.modes a[aria-current="true"]{background:#f3f3f1;color:#0b0b0c;font-weight:600}
 .note{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#17171a;border:1px solid #2b2b2f}
 [hidden]{display:none!important}
 </style></head><body><main>
 <div class="top"><h1>Video call with MBang</h1><a href="/">Back to MBang AI</a></div>
+<div class="modes" role="group" aria-label="Call type" id="modes">
+<a href="/video-call" id="m-video" data-testid="mode-video">Video call</a>
+<a href="/video-call?mode=voice" id="m-voice" data-testid="mode-voice">Voice-only call</a>
+</div>
 <div class="label" role="note" data-testid="avatar-label"><b>AI</b><span>__LABEL__</span></div>
 <p class="muted" id="rules">A short practice call: one a day, up to a few minutes. Allow your camera and microphone when your browser asks.</p>
 <div id="msg" class="note" role="status" aria-live="polite" hidden></div>
@@ -269,6 +287,10 @@ var API="__API__", DEP="__DEP__", $=function(i){return document.getElementById(i
 function say(t){var m=$("msg");m.textContent=t;m.hidden=false}
 function csrf(){var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]+)/);return m?decodeURIComponent(m[1]):""}
 function post(p,b,keep){return fetch(API+p,{method:"POST",credentials:"same-origin",keepalive:!!keep,headers:{"Content-Type":"application/json","X-CSRF-Token":csrf()},body:JSON.stringify(b||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})}
+var MODE=(new URLSearchParams(location.search).get("mode")||"").toLowerCase()==="voice"?"voice":"video", VOICE=MODE==="voice";
+var KIND=VOICE?"voice call":"video call";
+$("m-"+(VOICE?"voice":"video")).setAttribute("aria-current","true");
+if(VOICE){document.title="Voice call with MBang";document.querySelector("h1").textContent="Voice call with MBang"}
 var el=null, callId=null, timer=null, finished=false, startedAt=0;
 function mins(s){return Math.max(1,Math.round(s/60))}
 function done(reason,text){
@@ -278,41 +300,42 @@ function done(reason,text){
 }
 function drop(text){try{if(el&&el.destroy)el.destroy();else if(el)el.remove()}catch(e){}el=null;$("stage").hidden=true;if(text)say(text)}
 function mount(ctx,maxS){
-  $("rules").textContent="A short practice call: one a day, up to "+mins(maxS)+" minutes. Allow your camera and microphone when your browser asks.";
+  $("rules").textContent="A short practice call: one a day (video and voice share it), up to "+mins(maxS)+" minutes. "+(VOICE?"Voice only: no video, and your camera stays off. Allow your microphone when your browser asks.":"Allow your camera and microphone when your browser asks.");
   el=document.createElement("tavus-embed");el.setAttribute("deployment-id",DEP);if(ctx)el.setAttribute("conversational-context",ctx);
+  if(VOICE){el.setAttribute("camera-on-start","off");el.setAttribute("override-config",JSON.stringify(__VOICE_OVERRIDE__));}
   $("stage").hidden=false;$("stage").appendChild(el);
   document.addEventListener("tavus:conversation-started",function(e){
-    if(callId){if(finished){try{el.endConversation()}catch(x){}drop("You've had today's video call. A new one opens up tomorrow.")}return}
+    if(callId){if(finished){try{el.endConversation()}catch(x){}drop("You've had today's "+KIND+". A new one opens up tomorrow.")}return}
     var cid=(e.detail&&e.detail.conversationId)||"";
-    post("/start",{conversation_id:cid}).then(function(r){
-      if(!r.ok||!r.j.allowed){try{el.endConversation()}catch(x){}drop(r.j&&r.j.message||"The video call can't start right now. Please try again later.");return}
+    post("/start",{conversation_id:cid,mode:MODE}).then(function(r){
+      if(!r.ok||!r.j.allowed){try{el.endConversation()}catch(x){}drop(r.j&&r.j.message||"The "+KIND+" can't start right now. Please try again later.");return}
       callId=r.j.call_id;startedAt=Date.now();
       timer=setTimeout(function(){try{el.endConversation()}catch(x){}done("time_limit","Time's up for today's call. Thanks for talking.")},(r.j.max_seconds||maxS)*1000);
-    }).catch(function(){try{el.endConversation()}catch(x){}drop("The video call can't start right now. Please try again later.")});
+    }).catch(function(){try{el.endConversation()}catch(x){}drop("The "+KIND+" can't start right now. Please try again later.")});
   });
   document.addEventListener("tavus:conversation-ended",function(){if(!callId||finished)return;done("ended","The call has ended. A new one opens up tomorrow.")});
   document.addEventListener("tavus:mode-change",function(e){
     var m=e.detail&&e.detail.mode;
-    if(m==="unavailable"){done("unavailable");say("The video call is unavailable right now. Please try again later.")}
+    if(m==="unavailable"){done("unavailable");say("The "+KIND+" is unavailable right now. Please try again later.")}
   });
   document.addEventListener("tavus:error",function(e){
     var c=e.detail&&e.detail.code;
-    if(c==="MICROPHONE_BLOCKED_BY_PAGE"||c==="MICROPHONE_BLOCKED"||c==="PERMISSION_DENIED")say("Your browser blocked the camera or microphone. Allow them for this site and refresh the page.");
+    if(c==="MICROPHONE_BLOCKED_BY_PAGE"||c==="MICROPHONE_BLOCKED"||c==="PERMISSION_DENIED")say(VOICE?"Your browser blocked the microphone. Allow it for this site and refresh the page.":"Your browser blocked the camera or microphone. Allow them for this site and refresh the page.");
   });
 }
 window.addEventListener("pagehide",function(){if(callId&&!finished){finished=true;post("/end",{call_id:callId,reason:"left_page"},true).catch(function(){})}});
 post("/permit").then(function(r){
-  if(!r.ok){say(r.status===401?"Please sign in again to use the video call.":((r.j&&r.j.detail)||"The video call isn't available right now."));return}
-  if(!r.j.allowed){say(r.j.message||"The video call isn't available right now.");return}
+  if(!r.ok){say(r.status===401?"Please sign in again to use the "+KIND+".":((r.j&&r.j.detail)||"The "+KIND+" isn't available right now."));return}
+  if(!r.j.allowed){say(r.j.message||"The "+KIND+" isn't available right now.");return}
   mount(r.j.context||"",r.j.max_seconds||300);
-}).catch(function(){say("The video call can't load right now. Please refresh the page.")});
+}).catch(function(){say("The "+KIND+" can't load right now. Please refresh the page.")});
 })();
 </script></body></html>"""
 
 
 def render(nonce):
     return (_PAGE.replace("__LABEL__", html.escape(LABEL, quote=False)).replace("__NONCE__", nonce).replace("__EMBED__", EMBED_SRC)
-            .replace("__API__", API).replace("__DEP__", DEPLOYMENT_ID))
+            .replace("__API__", API).replace("__DEP__", DEPLOYMENT_ID).replace("__VOICE_OVERRIDE__", json.dumps(VOICE_OVERRIDE)))
 
 
 @router.get(ROUTE, include_in_schema=False)

@@ -376,7 +376,7 @@ function DiffRows() {
 type Item = string | [string, "R"];
 const RUNS: { g: string; items: Item[] }[] = [
   { g: "24/7 coaching", items: ["Ask anything, day or night", "Coached on my method, telling you exactly what to do", "Remembers your business", "Runs a bottleneck analysis on your seven numbers", "Your next moves, in order", "Objection and script practice", "Feedback on anything you paste", ["Answers grounded in our SOPs", "R"]] },
-  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], ["Live voice and video calls with the AI", "R"]] },
+  { g: `Talk to ${PRODUCT_BRAND}`, items: [["Speak your question", "R"], ["Hear every answer read aloud", "R"], ["Talking AI avatar sessions", "R"], "Live voice and video calls with the AI (members)"] },
   { g: "Reviews", items: ["Sales call reviews", ["Loom reviews, from the link", "R"], "Ad reviews", "Funnel and page reviews", "VSL reviews", "Webinar reviews", ["Watches the recording itself", "R"]] },
   { g: "Offer and positioning", items: ["Niche and ideal client", "Offer stack", "Unique mechanism", "Price and value logic", "Messaging in your buyer's words"] },
   { g: "Research", items: ["Market research", "Competitor ad breakdowns", "Live web search, with linked sources", "Reads any web page", "Reads the files and images you upload", "Where your buyers hang out", "Who to contact, and how many a day"] },
@@ -456,7 +456,7 @@ const DAY: [string, string, string, "done" | "wait" | "you"][] = [
   ["09:30", "Reviews your sales call", "Flags the moment the price objection landed, and the line to use next time.", "done"],
   ["11:00", "Builds Thursday's registration page", "Written for your buyer. Publishes when you approve it.", "wait"],
   ["13:00", "Researches three competitors' ads", "Turns what it found into three new angles for your offer.", "done"],
-  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, following our SOPs. Voice is coming soon.", "you"],
+  ["14:30", "Coaches you through it", "You ask how to answer “I need to think about it”. It talks you through it in chat, following our SOPs.", "you"],
   ["16:00", "Cuts two ads from your own footage", "Set up paused in the practice account: no real spend until you connect an account and approve.", "wait"],
   ["18:00", "Drafts follow-ups for today's new leads", "One per lead, from what they told you.", "wait"],
   ["21:00", "Logs the day", "What it did, what it used, and the two things it needs from you tomorrow.", "done"],
@@ -476,7 +476,7 @@ function Day() {
           </li>
         ))}
       </ol>
-      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#9c9587]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and voice are coming soon.</p>
+      <p className="mt-8 max-w-[44rem] text-[13px] leading-relaxed text-[#9c9587]">Example day with sample content. Anything that sends, publishes or spends waits for your approval. Calendar booking, sending from your inbox, live ad launches, scheduled jobs and outbound phone calls to leads are coming soon.</p>
     </div>
   );
 }

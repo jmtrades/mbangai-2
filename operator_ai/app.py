@@ -149,6 +149,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/sessions/revoke-others", "/api/progress")   # fix 13 Nov: the sidebar's "Sign out other devices" and task progress
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/autodial",)   # t991u: a member workspace's own Auto-dial settings and call log
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice", "/api/avatar-call", "/video-call")   # video call with MBang (avatar_call.py): programme members only (the module checks)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
@@ -741,7 +742,8 @@ from . import api_calls as _calls_api
 app.include_router(_calls_api.router)   # member-to-agent voice and video calls (api_calls.py)
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 from . import api_flows as _flows_api
-from . import avatar_call as _avatar_call; app.include_router(_avatar_call.router)   # video call with MBang: labelled AI avatar page + gate (avatar_call.py)
+from . import avatar_call as _avatar_call; app.include_router(_avatar_call.router)
+from . import auto_dial as _auto_dial; app.include_router(_auto_dial.router)   # t991u: standing-approval Auto-dial for the AI setters (never dials; guardrails in code)   # video call with MBang: labelled AI avatar page + gate (avatar_call.py)
 from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 from . import member_sender as _member_sender; app.include_router(_member_sender.router)   # d1 GA-01: Settings > Sending, owner switch, unsubscribe
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)

@@ -2,7 +2,7 @@
    Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
    be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
 import * as React from "react";
-import { Video, BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { setSimple } from "@/lib/layout";
 import { VIDEO_CALL } from "@/lib/videoCall";
@@ -12,7 +12,6 @@ type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onCli
 export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = [
   { label: "Autopilot goals", icon: Workflow, hint: "Runs a goal on its own, start to finish" },
   { label: "Your computer", icon: MonitorSmartphone, hint: "The assistant works in a browser for you" },
-  { label: "Voice and video calls", icon: PhoneCall, hint: "Talk to the assistant out loud" },
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
 ];
 
@@ -43,7 +42,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },
   ];
   const account: Item[] = [
-    ...(videoCall ? [{ key: "_vcall", label: VIDEO_CALL.label, icon: Video, hint: VIDEO_CALL.hint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } } as Item] : []),
+    // t990u: the working "Voice and video calls" row (was greyed "Coming soon"): opens /video-call, which has a video and a voice-only mode
+    ...(videoCall ? [{ key: "_vcall", label: VIDEO_CALL.menu, icon: PhoneCall, hint: VIDEO_CALL.menuHint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } } as Item] : []),
     { key: "insights", label: "Members and usage", icon: BarChart3, hint: "Sign-ups, activity, costs, revenue" },   // owner only (can() is false for members)
     { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
     { key: "settings", label: "Settings", icon: Settings2 },

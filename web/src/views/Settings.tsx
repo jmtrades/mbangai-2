@@ -6,6 +6,7 @@ import { PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { PersonaliseCard } from "@/components/Personalise";
 import { AutonomySection } from "@/views/Office";
 import { SendingSection } from "@/components/SendingCard";
+import { AutoDialSection } from "@/components/AutoDialCard";
 import { VideoLinkConsent } from "@/components/VideoLinkConsent";
 import { n } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         {limits}
         <PersonaliseCard />
         {!pitch && _.me.user.role === "owner" && <SendingSection />}
+        {!pitch && _.me.user.role === "owner" && <AutoDialSection platformOwner={!_.me.tenant} />}
         <Card>
           <CardHeader title="Brand" subtitle="Shown on every page and in drafts" />
           <input value={form.brand} maxLength={40} onChange={(e) => set("brand", e.target.value)} aria-label="Brand name"

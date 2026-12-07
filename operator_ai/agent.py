@@ -1303,6 +1303,8 @@ def plan(text, tid, user):
         from . import launch_soon as _ls
         ls = _ls.route(t0, user)
         if ls: return ls, "fast"
+        aq = _ls.avatar_question(t0)   # t990u: "can I video call MBang" gets the product fact (the avatar call works), not a coach "no"
+        if aq: return aq, "fast"
     except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
         from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own

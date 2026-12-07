@@ -26,7 +26,8 @@ def test_one_menu_lists_the_rest_and_marks_unproven_agentic_features():
     m = read("components/SimpleMenu.tsx")
     for k in ("connections", "settings", "queue", "help", "start"): assert f'key: "{k}"' in m
     soon = re.search(r"COMING_SOON[^=]*= \[(.*?)\];", m, re.S).group(1)
-    for label in ("Autopilot goals", "Your computer", "Voice and video calls", "Phone line"): assert label in soon
+    for label in ("Autopilot goals", "Your computer", "Phone line"): assert label in soon
+    assert "Voice and video calls" not in soon and "label: VIDEO_CALL.menu" in m   # t990u: the row works and opens /video-call
     assert 'aria-disabled="true"' in m and "onClick" not in m.split("COMING_SOON.map")[1].split("</div>")[0]
 
 
