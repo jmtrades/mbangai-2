@@ -122,11 +122,11 @@ def clean_all():
     """clean_existing in every workspace database (startup, background thread). Idempotent."""
     from . import db, tenancy
     from .agent_schedules import _contexts
-    total = {"deliverables": 0, "queue": 0, "refunded": 0}
+    total = {"deliverables": 0, "queue": 0, "refunded": 0, "runs": 0}
     for kind, c in _contexts():
         try:
             with (db.use(c) if kind == "db" else tenancy.use(c)):
-                for k, v in clean_existing().items(): total[k] += v
+                for k, v in clean_existing().items(): total[k] = total.get(k, 0) + v   # t984u: clean_existing also returns "runs"; the missing key raised KeyError per workspace at every start
         except Exception as e:
             try: db.audit("system", "fallback_clean_error", str(kind), type(e).__name__)
             except Exception: pass

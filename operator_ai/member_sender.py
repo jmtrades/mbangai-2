@@ -415,8 +415,8 @@ def owner_view():
     missing = [] if f["configured"] else [KEY_ENV]
     return {"box_on": f["box"], "owner_on": f["owner"], "configured": f["configured"], "missing": missing, "sender": sender(), "sender_env": SENDER_ENV,
             "daily_cap": cp["daily"], "recipient_cap": cp["recipient"], "live": platform_on(),
-            "note": ("Members' approved emails go out as \"<Member> via " + BRAND + "\" only when this switch AND the box-only master switch "
-                     f"({BOX_FLAG}) are on and the server has {KEY_ENV}. Needs the owner (NJ-2): sending as <Member> via {BRAND}, the daily cap, shared reputation.")}
+            "note": ("Members' approved emails go out as \"<Member> via " + BRAND + "\" only when this switch AND the server's master send switch "
+                     "are on and the server has its mail key. Your call: sending as <Member> via " + BRAND + ", the daily cap, shared reputation.")}   # t984u: human labels, no setting names
 
 def set_owner(on=None, daily_cap=None, recipient_cap=None, user=None):
     by = _who(user)

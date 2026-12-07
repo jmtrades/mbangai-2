@@ -1171,8 +1171,18 @@ def buyers_overview(u=Depends(OWNER)):
     out = {"members": rows, "total": len(rows), "last_24h": sum(1 for r in rows if (r["created"] or 0) > day),
            "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
-           "requests": tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100")}
+           "requests": _mark_test_requests(tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100"))}
     _OV.update(t=time.time(), v=out); return out
 
 import contextlib as _ctx
 _null = _ctx.nullcontext
+
+
+def _mark_test_requests(rows):
+    """t984u: QA rows on the access-request list ('DELETE ME', '(test', 'e2e ...') are marked test, so the owner view hides them by default
+    like test workspaces (workers.is_test_row). Nothing is deleted; 'Show test accounts' brings them back."""
+    from . import workers
+    out = []
+    for r in rows or []:
+        r = dict(r); r["test"] = workers.is_test_row(r.get("name"), r.get("business"), r.get("email")); out.append(r)
+    return out

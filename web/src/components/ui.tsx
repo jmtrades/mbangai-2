@@ -236,6 +236,16 @@ export function Skeleton({ className }: { className?: string }) {
   return <div aria-hidden className={cn("animate-pulse rounded-[8px] bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)] ring-1 ring-inset ring-[color-mix(in_oklab,var(--foreground)_4%,transparent)]", className)} />;
 }
 
+/** t984u: an in-page panel that is still loading says so (a bare grey box read as broken for 3-6 seconds). */
+export function LoadingBlock({ label = "Loading…", className = "h-40" }: { label?: string; className?: string }) {
+  return (
+    <div aria-busy="true" className="grid gap-3">
+      <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span aria-hidden className="live-dot" />{label}</p>
+      <Skeleton className={className} />
+    </div>
+  );
+}
+
 /** G33: while a page's data loads, its title paints at once with a labelled skeleton under it (never a blank or a bare grey box). */
 export function PageLoading({ title, eyebrow, rows = 2 }: { title: string; eyebrow?: string; rows?: number }) {
   return (

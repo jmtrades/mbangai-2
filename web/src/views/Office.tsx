@@ -205,7 +205,7 @@ function Automation() {
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
 interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
-function AutonomyCard({ tools }: { tools: RuleRow[] }) {
+function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; toolsErr?: unknown }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
   const d = useAsync(() => api<AutonomyCfg>(`${ASK_API}/autonomy`));
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
   const [err, setErr] = React.useState(""); const [saved, setSaved] = React.useState(false);
@@ -229,10 +229,12 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
         <label className="text-[13px]">Credits cap{f.limits ? ` (up to ${f.limits.credits_cap.toLocaleString("en-GB")}${f.limits.credits_cap_why ? `: ${f.limits.credits_cap_why}` : ""})` : ""}<input type="number" min={0} max={f.limits?.credits_cap} value={f.credits_cap} onChange={(e) => setF({ ...f, credits_cap: Number(e.target.value) })} className={cn(input, "mt-1 w-full")} /></label>
       </div>
       <p className="mt-4 text-[12.5px] font-medium text-muted-foreground">Where I may act on my own</p>
-      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">{tools.length ? tools.map((t) => (
-        <label key={t.id} className="flex items-center gap-1.5 text-[13px]"><input type="checkbox" checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{t.label}</label>
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools just now. Refresh the page to try again.</span>
+        : tools === undefined ? <span role="status" className="text-[13px] text-muted-foreground">Loading your tools…</span>
+        : tools.length ? tools.map((t) => (
+        <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{t.label}</label>
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
-      <label className="mt-4 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-0.5" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
+      <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
         <span>Standing approval: act inside these limits without asking me each time. I'll still ask for anything outside them, account warnings, policy flags or anything unusual.</span></label>
       {was?.standing_pending && <p className="mt-3 rounded-md border border-border p-3 text-[13px]">Standing approval is confirmed and starts 24 hours after you turned it on. Until then every action waits for your approval.</p>}
       {needsConfirm && (
@@ -256,7 +258,7 @@ function AutonomyCard({ tools }: { tools: RuleRow[] }) {
 /** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
 export function AutonomySection() {
   const d = useAsync(() => api<{ rules: RuleRow[] }>(`${O}/rules`));
-  return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules ?? []} /></div>;
+  return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules} toolsErr={d.error} /></div>;
 }
 
 export function Rules({ go }: P) {
@@ -268,7 +270,7 @@ export function Rules({ go }: P) {
     <>
       <PageHeader title="Approval rules" subtitle="Decide, tool by tool, how much I may do on my own. Rules only tighten: sends, spend and posts always wait for your tap." actions={<><FileButtons files={files("audit")} /><Button onClick={() => go("audit")}>Audit log</Button></>} />
       {err && <ErrorBox error={err} />}
-      <AutonomyCard tools={d.data?.rules ?? []} />
+      <AutonomyCard tools={d.data?.rules} toolsErr={d.error} />
       <Automation />
       <Card className="p-0">
         <CardHeader title="Per tool" subtitle="Tighten individual connected tools further." />

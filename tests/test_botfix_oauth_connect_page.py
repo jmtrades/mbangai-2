@@ -35,7 +35,8 @@ def test_missing_credentials_member_coming_soon_owner_setup_needed(app, net, mon
     assert card["connect"]["kind"] == "oauth" and not card["connect"]["available"] and card["connect"]["status_text"] == "Coming soon"
     assert "OPERATOR_NOTION" not in body and "missing_env" not in card["connect"]
     st = {x["id"]: x for x in connections.status(for_member=False)}["notion"]["connect"]
-    assert st["status_text"] == "Setup needed: OPERATOR_NOTION_CLIENT_ID, OPERATOR_NOTION_CLIENT_SECRET"
+    assert st["status_text"] == "Setup needed: Notion app keys not added on the server yet"   # t984u: plain words in the UI
+    assert st["missing_env"] == ["OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"]   # the names stay in the data for the owner tooling
 
 def test_key_only_cards_are_guided_forms_and_ui_hides_keys_for_oauth():
     st = {x["id"]: x for x in connections.status(for_member=False)}

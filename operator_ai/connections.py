@@ -384,7 +384,7 @@ def connect_info(cid, wiring, member, v=None):
                          if hidden else soon_reason(p, miss, rolling, label))   # ui-search-fixes: every "Coming soon" row says why, in one line
         if rolling: out["rolling_out"] = True; out["alternative"] = oc.GOOGLE_ALTERNATIVE.get(aid, "")
         if member or rolling: out.update({"status_text": cs.COMING_SOON})
-        else: out.update({"status_text": ("Setup needed: " + ", ".join(miss)) if miss else f"Setup needed: waiting on {label} app review (set OPERATOR_PROVIDERS_READY once approved)",
+        else: out.update({"status_text": f"Setup needed: {label} app keys not added on the server yet" if miss else f"Setup needed: waiting on {label} app review",   # t984u: no setting names in the UI
                           "missing_env": miss})
     return out
 

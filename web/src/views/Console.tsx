@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Copy, KeyRound, Plus } from "lucide-react";
 import { api, send, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync, useIsDemo } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, LoadingBlock, PageHeader, Skeleton, Stat, useAsync, useIsDemo } from "@/components/ui";
 import { Field, GoLive, Input, Select, TextArea, Tabs } from "@/components/form";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ function KB() {
     <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <Card>
         <CardHeader title="Sources" subtitle="Each folder shows whose method it is, its licence, how much is live, and its priority in answers. The owner's own material always ranks first." />
-        {!kb.data ? <Skeleton className="h-40" /> : <ul className="grid gap-2">{kb.data.map((c) => (
+        {kb.error !== undefined ? <ErrorBox error={kb.error} /> : !kb.data ? <LoadingBlock label="Loading your sources…" /> : <ul className="grid gap-2">{kb.data.map((c) => (
           <li key={c.id} className="border-t border-rule">
             <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5">
               <button className="text-left" onClick={() => setOpen(open === c.id ? null : c.id)}><p className="text-[13px] font-medium">{c.label}</p>
@@ -180,7 +180,7 @@ function Connectors() {
       </Card>
       <Card>
         <CardHeader title="MCP server" subtitle={`Lets another app ask the coach. Read-only; each token acts as one user. Tools: ${(t.data?.tools ?? []).join(", ")}.`} />
-        <div className="flex gap-2"><Input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Token label" /><Button size="sm" variant="primary" onClick={async () => { setTok((await api<{ token: string }>("/api/mcp/tokens", { label })).token); t.reload(); }}><KeyRound size={14} />Make a token</Button></div>
+        <div className="flex flex-wrap gap-2 sm:flex-nowrap"><Input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Token label" /><Button size="sm" variant="primary" className="shrink-0 whitespace-nowrap" onClick={async () => { setTok((await api<{ token: string }>("/api/mcp/tokens", { label })).token); t.reload(); }}><KeyRound size={14} />Make a token</Button></div>
         {tok && <div className="mt-3 grid gap-1.5"><p className="text-[12px] text-warn">Shown once. Copy it now.</p><pre className="overflow-auto rounded-[12px] bg-[var(--color-bg-secondary)] p-3 text-[11.5px]">{cfg}</pre><div><Button size="sm" onClick={() => navigator.clipboard?.writeText(cfg)}><Copy size={14} />Copy config</Button></div></div>}
         <ul className="mt-3 grid gap-1.5 text-[12.5px]">{(t.data?.tokens ?? []).map((x) => <li key={x.id} className={cn("flex items-center justify-between gap-2", x.revoked && "text-muted-foreground line-through")}><span>{x.label} · {x.username}</span><span className="flex items-center gap-2 text-muted-foreground">{x.last_used ? `used ${when(x.last_used)}` : "never used"}{!x.revoked && <button className="underline underline-offset-2" onClick={async () => { await send("DELETE", `/api/mcp/tokens/${x.id}`); t.reload(); }}>Revoke</button>}</span></li>)}</ul>
       </Card>
@@ -269,9 +269,9 @@ function PlatformSend() {
       <div className="grid gap-3 text-[13px]">
         <label className="flex items-center gap-2"><input type="checkbox" checked={d.owner_on} disabled={busy} onChange={(e) => save({ on: e.target.checked })} />Let members' approved emails go out from the platform (owner switch)</label>
         <ul className="grid gap-1 text-[12.5px] text-muted-foreground">
-          <li>Box-only master switch: <Badge tone={d.box_on ? "ok" : "neutral"}>{d.box_on ? "On" : "Off"}</Badge></li>
-          <li>Server mail key: <Badge tone={d.configured ? "ok" : "warn"}>{d.configured ? "Present" : `Missing: ${d.missing.join(", ")}`}</Badge></li>
-          <li>Sender address: {d.sender} (env {d.sender_env})</li>
+          <li>Server master send switch: <Badge tone={d.box_on ? "ok" : "neutral"}>{d.box_on ? "On" : "Off"}</Badge></li>
+          <li>Server mail key: <Badge tone={d.configured ? "ok" : "warn"}>{d.configured ? "Present" : "Not added yet"}</Badge></li>
+          <li>Sender address: {d.sender || "not set yet"}</li>
         </ul>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Daily cap per workspace"><Input type="number" min={1} max={5000} value={cap.daily_cap} onChange={(e) => setCap({ ...cap, daily_cap: Number(e.target.value) })} /></Field>

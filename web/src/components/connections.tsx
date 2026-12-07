@@ -3,7 +3,7 @@
    write-only fields (saved values are never shown again) and a read-only connection test that always answers (K-4). */
 import * as React from "react";
 import { api, send, ApiError } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 import { Field, Input } from "@/components/form";
 import { ASK_API } from "@/lib/brand";
 import { PickChoice, type PickT } from "@/components/OAuthPick";
@@ -31,7 +31,7 @@ function badgeOf(c: Conn): BadgeT {
 export function Connections({ page = false }: { page?: boolean }) {
   const c = useAsync(() => api<List>("/api/owner/connections"), []);
   if (c.error) return <ErrorBox error={c.error instanceof ApiError && c.error.status === 403 ? "Connections are for the workspace owner." : c.error} />;
-  if (!c.data) return <Skeleton className="h-64" />;
+  if (!c.data) return <LoadingBlock label="Loading your connections…" className="h-64" />;
   const all = c.data.connections; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
   const order = c.data.groups?.length ? c.data.groups : Array.from(new Set(all.map((x) => x.group || "Other")));
   const byId = new Map(all.map((x) => [x.id, x] as const));
@@ -110,7 +110,7 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
   if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button>;
-  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`}><Badge tone="neutral">{k.status_text ?? "Not available yet"}</Badge></span>;
+  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">{k.status_text ?? "Not available yet"}</Badge></span>;
   else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
     <li className={sub ? "min-w-0 py-1.5" : "min-w-0 border-t border-rule py-3"} data-testid={`conn-${c.id}`}>

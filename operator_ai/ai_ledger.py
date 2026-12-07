@@ -407,13 +407,29 @@ def cost_from_usage(model, usage):
 
 
 # ---------------------------------------------------------------- identity, chain, head
+_ENTRIES_CACHE = {}   # t984u: path -> ((size, content hash), entries). The owner AI-spend panel replayed the whole ledger ~20 times (15-20 s).
+
+
 def _read_entries():
     p = _ledger_path()
-    if not p.exists():
+    try: st = p.stat()
+    except FileNotFoundError:
         return []
+    import hashlib
+    raw = p.read_bytes()
+    key = (len(raw), hashlib.blake2b(raw, digest_size=16).digest())   # keyed on the exact bytes: a same-size rewrite (tamper) is re-read
+    hit = _ENTRIES_CACHE.get(str(p))
+    if hit and hit[0] == key:
+        return [dict(e) for e in hit[1]]
+    out = _parse_lines(raw.decode("utf-8").split("\n"))   # same line split as reading the file (never splitlines: \u2028 inside a value)
+    _ENTRIES_CACHE.clear(); _ENTRIES_CACHE[str(p)] = (key, out)
+    return [dict(e) for e in out]
+
+
+def _parse_lines(lines):
     out = []
-    with open(p, "r", encoding="utf-8") as f:
-        for line in f:
+    if True:
+        for line in lines:
             line = line.strip()
             if not line:
                 continue

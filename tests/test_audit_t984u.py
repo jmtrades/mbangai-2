@@ -76,3 +76,19 @@ def test_refund_question_is_about_the_membership():
     for t in ["can i get a refund", "I want a refund", "what's the refund policy", "how do i get a refund?"]:
         assert oc.R_REFUND.match(t), t
     assert not oc.R_REFUND.match("write a refund policy for my clients")
+
+
+def test_fallback_clean_all_totals_include_runs(monkeypatch):
+    from operator_ai import outbound_filter as of, agent_schedules as asch
+    monkeypatch.setattr(asch, "_contexts", lambda: iter([("db", None)]))
+    monkeypatch.setattr(of, "clean_existing", lambda: {"deliverables": 1, "queue": 0, "refunded": 0, "runs": 2})
+    import contextlib
+    from operator_ai import db
+    monkeypatch.setattr(db, "use", lambda c: contextlib.nullcontext())
+    assert of.clean_all() == {"deliverables": 1, "queue": 0, "refunded": 0, "runs": 2}
+
+
+def test_mark_test_requests():
+    from operator_ai import buyer
+    rows = buyer._mark_test_requests([{"name": "DELETE ME", "business": "x", "email": "a@b.c"}, {"name": "Sam Lee", "business": "Gym", "email": "s@g.co"}])
+    assert [r["test"] for r in rows] == [True, False]

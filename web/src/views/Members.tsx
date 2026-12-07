@@ -2,12 +2,12 @@
    workspace), member sign-ups and usage, one-time password reset codes (no email is ever sent), suspend/resume. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, LoadingBlock, PageHeader, useAsync } from "@/components/ui";
 import { TestTag, TestToggle, useShowTest, withoutTests } from "@/components/TestFilter";
 
 type Row = { id: string; name: string; status: string; created: number; via: string; owner: string; users?: number; last_login?: number | null; tokens_24h?: number | null; credits_left?: number | null; plan?: string; error?: string; test?: boolean };
 type Code = { hint: string; note: string; created: number; expires: number | null; max_uses: number; uses: number; revoked: number };
-type O = { members: Row[]; total: number; last_24h: number; real_total?: number; real_last_24h?: number; test_total?: number; codes: Code[]; requests: { id: number; name: string; email: string; business: string; created: number; status: string }[] };
+type O = { members: Row[]; total: number; last_24h: number; real_total?: number; real_last_24h?: number; test_total?: number; codes: Code[]; requests: { id: number; name: string; email: string; business: string; created: number; status: string; test?: boolean }[] };
 const when = (t?: number | null) => (t ? new Date(t * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "never");
 const th = "py-2 pr-3 font-medium";
 
@@ -30,9 +30,10 @@ export default function Members(_: { me: Me; go: (k: string) => void }) {
     try { await api("/api/buyers/suspend", { tid, resume }); o.reload(); } catch (e) { setErr(e); } finally { setBusy(""); }
   };
   if (o.error) return <ErrorBox error={o.error} />;
-  if (!o.data) return <Skeleton className="h-64" />;
+  if (!o.data) return <LoadingBlock label="Loading your members…" className="h-64" />;
   const d = o.data;
-  const rows = withoutTests(d.members, (r) => !!r.test, showTest);   // D3: test workspaces hidden by default
+  const rows = withoutTests(d.members, (r) => !!r.test, showTest);
+  const reqs = withoutTests(d.requests, (q) => !!q.test, showTest);   // t984u: 'DELETE ME' QA rows hidden like test workspaces   // D3: test workspaces hidden by default
   const nTest = d.test_total ?? d.members.filter((r) => r.test).length;
   return (
     <div className="grid gap-6">
@@ -64,8 +65,8 @@ export default function Members(_: { me: Me; go: (k: string) => void }) {
               <td className="pr-3">{when(r.created)}</td><td className="pr-3">{r.via}</td><td className="pr-3">{r.users ?? "-"}</td><td className="pr-3">{when(r.last_login)}</td><td className="pr-3">{r.tokens_24h ?? "-"}</td><td className="pr-3">{r.credits_left ?? "-"}</td>
               <td className="whitespace-nowrap">{r.status === "active" && <Button size="sm" className="mr-1.5" data-testid={`view-as-${r.id}`} onClick={() => viewAs(r.id)}>View as</Button>}{r.status === "active" ? <Button size="sm" disabled={!!busy} onClick={() => suspend(r.id, false)}>{busy === r.id ? "Suspending…" : "Suspend"}</Button> : <Button size="sm" disabled={!!busy} onClick={() => suspend(r.id, true)}>{busy === r.id ? "Resuming…" : "Resume"}</Button>}</td></tr>)}</tbody></table></div>}
       </Card>
-      {d.requests.length > 0 && <Card><CardHeader title="Access requests" subtitle="People who asked for access without a code. Reply to them yourself." />
-        <ul className="grid gap-1 text-[13px]">{d.requests.map((q) => <li key={q.id}>{when(q.created)} · {q.name} · {q.business} · {q.status}</li>)}</ul></Card>}
+      {reqs.length > 0 && <Card><CardHeader title="Access requests" subtitle="People who asked for access without a code. Reply to them yourself." />
+        <ul className="grid gap-1 text-[13px]">{reqs.map((q) => <li key={q.id}>{when(q.created)} · {q.name} · {q.business} · {q.status}</li>)}</ul></Card>}
     </div>
   );
 }

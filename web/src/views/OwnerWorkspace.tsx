@@ -87,7 +87,7 @@ export function AiBudgetCard() {
   const b = useAsync(() => api<AiBudget>("/api/ops/ai-budget"), []);
   const d = b.data;
   return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: spending caps are set in the server settings, not in the app." />
-    {!d ? <Skeleton className="h-16" /> : <div data-testid="ai-budget-card">
+    {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <Skeleton className="h-16" /> : <div data-testid="ai-budget-card">
       {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
       <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
         <div className="flex justify-between gap-3"><dt>AI state</dt><dd className="font-medium">{d.state ?? "not known"}</dd></div>
