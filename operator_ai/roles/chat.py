@@ -99,7 +99,7 @@ def t_copywriter(turn, sid, c, user):
     _ok(turn, sid, f"{title} written", f"{len(ev)} playbook sources · {'AI' if ai else 'rules draft'}")
     lab = _label(title)
     turn.say(f"Here {'are' if lab.endswith('s') else 'is'} your {lab}:\n\n" + core.inline(core.scrub(md), did, lab) +   # fix4: shown inline, not only saved
-             f"\n\nSaved and marked as AI-written{(f', grounded in {len(ev)} source section' + ('s' if len(ev) != 1 else '')) if ev else ', built from your profile and the method'}; no invented testimonials or income claims. Say 'editor' to score and tighten it.")
+             f"\n\nSaved and marked as AI-written{(f', grounded in {len(ev)} source section' + ('s' if len(ev) != 1 else '')) if ev else ', written from the business details you gave me'}; no invented testimonials or income claims. Say 'editor' to score and tighten it.")
     return {"tool": "copywriter", "kind": kind, "ids": [did], "sources": len(ev), "final": True}
 
 def t_ad_designer(turn, sid, c, user):
@@ -181,7 +181,7 @@ def t_growth_task(turn, sid, c, user):
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         return {"tool": "growth_task", "key": key, "question": q, "ids": [], "final": True}
-    turn.step(sid, label=f"Writing your {EX.TASKS[key][0].lower()} from the method and your business", status="running")
+    turn.step(sid, label=f"Writing your {EX.TASKS[key][0].lower()} for your business", status="running")
     pb, pbs = _playbook_for(c, req)
     title, md, ev, ai = EX.run(key, req, user, **({"guide": _capmap().guidance(pb)} if pb else {}))
     meta = {"ai": ai}

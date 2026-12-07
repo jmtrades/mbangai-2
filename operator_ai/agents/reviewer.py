@@ -396,6 +396,16 @@ def run(text, kind="auto", student=None, _started=None, source=None):
     blocked = None
     if blocks:
         total = min(total, critique.BLOCK_CAP) if total is not None else None; blocked = "Blocked: " + "; ".join(critique.blocked_reasons(blocks))
+    # addendum 1 (t985u) item 2: compliance findings lead the review (summary, verdict, what to change), each with its fix
+    comp = compliance_findings(text)
+    if comp:
+        lead = compliance_lead(comp)
+        top_fixes = [compliance_line(c) for c in comp] + list(top_fixes or [])
+        summary = (lead + " " + summary).strip()
+        if isinstance(deep, dict):
+            deep = {**deep, "verdict": (lead + " " + str(deep.get("verdict") or "")).strip(),
+                    "fixes": [{"title": "Compliance: " + c["area"], "before": c["quote"], "after": f'Take out "{c["quote"]}". {c["fix"]}', "why": c["why"]} for c in comp]
+                             + [f for f in (deep.get("fixes") or [])]}
     cn = counts(crit_out)
     ans = review_answer(rub["label"], total, summary, top_fixes, deep, cn)
     if blocked and ans: ans = f"**{blocked}**\n\n" + ans
@@ -412,7 +422,34 @@ def run(text, kind="auto", student=None, _started=None, source=None):
                      "out; no score when under half can be checked; any blocked claim caps it at " + str(critique.BLOCK_CAP),
                      "mode": mode, "criteria": crit_out, "counts": cn, "summary": summary, **({"not_your_funnel": topic} if topic else {}),
                      "top_fixes": top_fixes, "rewrite": rewrite, "checks": h, "evidence": [_safe_ev(e) for e in ([e for e in ev_all if e["ref"] in used] or ev_all[:6])],
-                     "line_fixes": lf, "coaching_kind": ck, **({"programme_refs": marker} if marker else {})})
+                     "line_fixes": lf, "coaching_kind": ck, "compliance": comp, **({"programme_refs": marker} if marker else {})})
+
+
+def compliance_findings(text):
+    """Addendum 1 (t985u) item 2. Live (thread 1142): an ad scored 40 and the review never said why: "GUARANTEED" and "only 3 spots left"
+    were not named anywhere the member could see. Every review now runs the ad compliance check on the work itself: guarantees, income
+    claims, money-by-a-deadline, scarcity or urgency with no stated basis, before/after. Only what is quoted from the work is reported,
+    most serious first, each with its fix."""
+    from .. import ad_compliance
+    try: issues = ad_compliance.check(text).get("issues") or []
+    except Exception: return []
+    rank = {"high": 0, "medium": 1}
+    out = []
+    for i in sorted(issues, key=lambda i: rank.get(i.get("severity"), 2)):
+        q = next((str(x).strip() for x in (i.get("quotes") or []) if str(x).strip()), "")
+        if not q or i.get("rule") not in ("guarantee", "income_claim", "money_time", "fake_scarcity", "before_after"): continue
+        out.append({"rule": i["rule"], "area": i.get("area") or i["rule"], "quote": q[:140], "why": i.get("why") or "", "fix": i.get("fix") or "", "severity": i.get("severity") or "medium"})
+    return out
+
+
+def compliance_line(c):
+    return f'Compliance ({c["area"].lower()}): take out "{c["quote"]}". {c["fix"]}'
+
+
+def compliance_lead(comp):
+    n = len(comp)
+    return (f"Fix compliance first: {n} line{'s' if n != 1 else ''} in this would get it rejected or mislead a buyer ("
+            + "; ".join(f'"{c["quote"]}"' for c in comp[:4]) + "). Each has a fix under What to change.")
 
 
 def _safe_ev(e):
