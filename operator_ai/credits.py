@@ -476,6 +476,12 @@ def paid_open():
 def out_button():
     """The one button under every out-of-credits message: Top up once paid plans open, the paid-plan list until then."""
     if paid_open(): return {"label": "Top up", "sub": "", "page": "/credits"}
+    try:   # sweep t981u: a paying member is never told to "join the paid-plan list"
+        from . import whop_billing
+        if whop_billing.provider() == "whop" and (_wallet() or {}).get("plan") == "membership":
+            if whop_billing.pack_view(): return {"label": "Buy more credits", "sub": "", "page": "/credits"}
+            return {"label": "See your credits", "sub": "Your allowance refreshes each month", "page": "/credits"}
+    except Exception: pass
     return {"label": "Join the paid-plan list", "sub": "Paid plans open soon", "page": "/credits"}
 
 def answer_cost():
@@ -836,7 +842,7 @@ def _v1_set_plan(plan, by="owner"):
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
         w = _wallet(); allow = float(c["plans"][plan]["monthly_credits"]); used = w["allowance"] - w["allowance_left"]
-        db.x("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1", (plan, allow, allow - used, time.time()))
+        db.x("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1", (plan, allow, max(0.0, allow - used), time.time()))   # sweep t981u: never negative, or a downgrade ate paid top-up credits
         _ledger("plan", allow - w["allowance"], "allowance", plan, f"plan {w['plan']} -> {plan} (this cycle's usage carried)", by)
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
 

@@ -44,6 +44,9 @@ CSP_CONNECT = ("https://*.whop.com", "https://whop.com", "https://t.whop.tw", "h
 CSP_FONT = ("https://*.whop.com", "https://applepay.cdn-apple.com")
 
 
+STUCK_S = 300   # a webhook row left 'processing' this long was interrupted (deploy / crash), not in flight
+
+
 def provider():
     v = (os.environ.get("OPERATOR_BILLING_PROVIDER") or "whop").strip().lower()
     return v if v in ("whop", "stripe") else "whop"
@@ -230,8 +233,10 @@ def _tenant_for(f):
     return None
 
 
-def _set(tid, active, why):
-    """Move one workspace onto the membership plan (active) or back to Free. A no-op when it is already there."""
+def _set(tid, active, why, mid=None):
+    """Move one workspace onto the membership plan (active) or back to Free. A no-op when it is already there.
+    sweep t981u: ending ONE membership (mid) never downgrades a workspace that still has another active Whop membership (monthly
+    cancelled after buying yearly), nor one whose membership plan was last set by the owner (a comped account)."""
     from . import tenancy, credits
     t = tenancy.get(tid)
     if not t or t.get("kind") != "client" or t.get("status") != "active": return {"skipped": "unknown workspace"}
@@ -242,6 +247,15 @@ def _set(tid, active, why):
         cur = (credits._wallet() or {}).get("plan")
         if cur == want: return {"plan": want, "changed": False}
         if not active and cur != "membership": return {"plan": cur, "changed": False}   # never downgrade a plan Whop didn't give
+        if not active:
+            try:
+                with db.use(db.DB):
+                    other = db.q("SELECT membership_id FROM whop_memberships WHERE tenant=? AND membership_id<>? AND status='active' LIMIT 1", (tid, mid or ""), one=True)
+            except Exception: other = None
+            if other: return {"plan": cur, "changed": False, "kept": "another active membership"}
+            try: last = db.q("SELECT actor FROM audit WHERE action='credits_plan_set' AND detail='membership' ORDER BY id DESC LIMIT 1", one=True)
+            except Exception: last = None
+            if last and not str(last.get("actor") or "").startswith("whop"): return {"plan": cur, "changed": False, "kept": "set by the owner"}
         credits.set_plan(want, by=f"whop ({why})")
         db.audit("whop", "membership_" + ("granted" if active else "revoked"), tid, why[:200])
     return {"plan": want, "changed": True}
@@ -464,7 +478,7 @@ def handle(ev, event_id):
             # arrived first and was kept unclaimed): link it and apply the NEWER stored state, never this event's own.
             if tid and not r["tenant"]:
                 with db.use(db.DB): db.x("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (tid, f["membership"]))
-                res = _set(tid, r["status"] == "active", f"newest state {r['status']} {f['membership']}")
+                res = _set(tid, r["status"] == "active", f"newest state {r['status']} {f['membership']}", mid=f["membership"])
                 with db.use(db.DB): db.x("UPDATE whop_memberships SET applied=? WHERE membership_id=?", (r["status"], f["membership"]))
                 return {"stale": True, "tenant": tid, "active": r["status"] == "active", **res}
             return {"stale": True, "ignored": typ, "tenant": tid}
@@ -476,7 +490,7 @@ def handle(ev, event_id):
                     status=excluded.status, updated=excluded.updated, ev_ts=COALESCE(excluded.ev_ts, whop_memberships.ev_ts)""",
                  (f["membership"], tid or "", f["email"], f["plan"], "active" if active else "ended", "", now, ev_ts))
     if not tid: return {"unclaimed": True, "active": active}
-    res = _set(tid, active, f"{typ} {f['membership'] or event_id}")
+    res = _set(tid, active, f"{typ} {f['membership'] or event_id}", mid=f["membership"])
     if f["membership"]:
         with db.use(db.DB): db.x("UPDATE whop_memberships SET applied=? WHERE membership_id=?", ("active" if active else "ended", f["membership"]))
     return {"tenant": tid, "active": active, **res}
@@ -491,7 +505,7 @@ def claim_packs_for(t):
         logins = [r["username"].lower() for r in tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (t["id"],))]
         if not logins: return None
         with db.use(db.DB):
-            rows = db.q(f"SELECT * FROM whop_credit_pack_orders WHERE (tenant IS NULL OR tenant='') AND credited=0 AND lower(email) IN ({','.join('?' * len(logins))})", tuple(logins))
+            rows = db.q(f"SELECT * FROM whop_credit_pack_orders WHERE credited=0 AND ((tenant IS NULL OR tenant='') AND lower(email) IN ({','.join('?' * len(logins))}) OR tenant=?)", tuple(logins) + (t["id"],))
         n = 0
         for r in rows:
             give = round(float(r["credits"]) - float(r["clawed"] or 0), 4)
@@ -500,8 +514,8 @@ def claim_packs_for(t):
                     db.x("UPDATE whop_credit_pack_orders SET tenant=? WHERE purchase_key=? AND (tenant IS NULL OR tenant='')", (t["id"], r["purchase_key"]))
                 continue
             with db.use(db.DB):   # t972u: claim first (two credits reads at once both credited the pack under billing v1)
-                if db.xn("UPDATE whop_credit_pack_orders SET credited=-1, status=? WHERE purchase_key=? AND credited=0 AND (tenant IS NULL OR tenant='')",
-                         (f"crediting@{int(time.time())}", r["purchase_key"])) != 1: continue
+                if db.xn("UPDATE whop_credit_pack_orders SET credited=-1, status=? WHERE purchase_key=? AND credited=0 AND (tenant IS NULL OR tenant='' OR tenant=?)",
+                         (f"crediting@{int(time.time())}", r["purchase_key"], t["id"])) != 1: continue
             ok = False
             try: ok = _add_topup(t["id"], give, r["purchase_key"], f"Whop credit pack {r['plan']} (claimed)")
             finally:
@@ -528,7 +542,7 @@ def claim_for(t):
         out = None
         for r in rows:
             with db.use(db.DB): db.x("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (t["id"], r["membership_id"]))
-            out = _set(t["id"], r["status"] == "active", f"claimed {r['membership_id']}")
+            out = _set(t["id"], r["status"] == "active", f"claimed {r['membership_id']}", mid=r["membership_id"])
             with db.use(db.DB): db.x("UPDATE whop_memberships SET applied=? WHERE membership_id=?", (r["status"], r["membership_id"]))
         return out
     except Exception as e:
@@ -548,7 +562,9 @@ async def whop_webhook(request: Request):
     _init()
     with db.use(db.DB):
         if not db.xn("INSERT OR IGNORE INTO whop_events(event_id,type,ts,result) VALUES(?,?,?,?)", (mid, str(ev.get("type") or "")[:60], time.time(), "processing")):
-            return {"received": True, "duplicate": True}
+            # sweep t981u: a row still 'processing' after 5 minutes is a delivery whose worker died mid-way; Whop's retry takes it over
+            if not db.xn("UPDATE whop_events SET ts=? WHERE event_id=? AND result='processing' AND ts<?", (time.time(), mid, time.time() - STUCK_S)):
+                return {"received": True, "duplicate": True}
     try: res = handle(ev, mid)
     except BaseException:
         with db.use(db.DB): db.x("DELETE FROM whop_events WHERE event_id=? AND result='processing'", (mid,))   # let Whop's retry apply it

@@ -431,7 +431,13 @@ def billed(name, qty=1, job_id=None, detail=""):
     from . import credits
     need = credits.cost(name, qty) if credits._charged() and credits._v2() else 0
     hid = credits.reserve_action(name, qty, job_id=job_id, detail=detail) if need >= HOLD_AT else None
-    if need and not hid: credits.check(name, qty)
+    if need and not hid:
+        credits.check(name, qty)
+        # sweep t981u: a small action used to run the AI work and only then fail to charge when the balance was short (the result was
+        # thrown away and every retry repeated it). Refuse before the work instead.
+        try: avail = float(credits.balance().get("available"))
+        except Exception: avail = None
+        if avail is not None and avail < need: raise OutOfCredits(name, round(avail, 2), need)
     act = {"action": name, "job_id": job_id}
     tok = _ACTION.set(act)
     try:

@@ -240,4 +240,9 @@ def covers(amount):
 def needs_line(kind, cost, balance):
     """No grant and not enough credits: the plain sentence, never a dead button."""
     if balance >= cost: return None
-    return f"This build needs {cost:,.0f} credits; you have {max(0, balance):,.0f}. Paid plans open soon."
+    tail = "Paid plans open soon."
+    try:   # sweep t981u: a paying member is not told paid plans "open soon"
+        from . import credits, whop_billing
+        if whop_billing.provider() == "whop" and (credits._wallet() or {}).get("plan") == "membership": tail = "Your allowance refreshes each month; the Credits page shows the date."
+    except Exception: pass
+    return f"This build needs {cost:,.0f} credits; you have {max(0, balance):,.0f}. {tail}"
