@@ -127,6 +127,15 @@ def md_link(title, url):
 def source_lines(src, safe, n=40):
     return "\n".join(f"[{s['n']}] {md_link(safe(s['title'])[:100], s['url'])}" for s in src[:n])
 
+def say_sourced(turn, text, sourced):
+    """t984u (live): a cited web answer's own figures (a competitor's price, a published result) come from its sources, so the claim
+    check must not drop them as if the model had invented them for the member: the sourced answer joins the member text for this say()
+    only (MEMBER_TEXT is what output_guard allows figures from). Everything else in the guards still runs."""
+    from . import story_guard as _sg
+    tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + str(sourced or ""))[:200000])
+    try: return turn.say(text)
+    finally: _sg.MEMBER_TEXT.reset(tok)
+
 def t_research(turn, sid, c, user):
     from . import research, whitelabel as WL
     A = _agent()
@@ -147,7 +156,7 @@ def t_research(turn, sid, c, user):
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
             refs = source_lines(src, A.safe)
-            turn.say(WL.cited(A.safe(lr["text"])) + (f"\n\nSources:\n{refs}" if refs else ""))
+            say_sourced(turn, WL.cited(lr["text"]) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
         except Exception as e:   # falls back to the search engine + headless reader below
             turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
@@ -165,7 +174,7 @@ def t_research(turn, sid, c, user):
               detail="cited summary" if r["mode"] == "llm" else "extractive summary (AI off)")
     if src:
         refs = source_lines(src, A.safe)
-        turn.say(f"{WL.cited(A.safe(r['summary']))}\n\nSources:\n{refs}")
+        say_sourced(turn, f"{WL.cited(r['summary'])}\n\nSources:\n{refs}", r["summary"])
     elif r["results"]: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
     else: turn.say("The web search came back empty (the search engine may be rate-limiting, or nothing matched). Give it a minute and ask again, or paste a link and I'll read that page.")
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}

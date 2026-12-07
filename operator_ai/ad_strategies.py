@@ -216,6 +216,21 @@ class Manifest:
     def fingerprint(self): return hashlib.sha256(json.dumps(self.to_dict(), sort_keys=True).encode()).hexdigest()[:16]
 
 # ------------------------------------------------------------------ helpers
+def clip_words(text, n=40):
+    """t984u (live): an ad headline over n characters is cut at the last whole word, never mid-word ("...the same reve"), and loses a
+    dangling separator. A single word longer than n is cut hard (nothing better to do)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(t) <= n: return t
+    cut = t[:n + 1]
+    sp = cut.rfind(" ")
+    out = cut[:sp] if sp > n // 2 else t[:n]
+    out = out.rstrip(" ,;:-\u2013\u2014&/").rstrip()
+    w = out.split(" ")
+    while len(w) > 2 and w[-1].lower() in _CLIP_TAIL: w.pop()   # never end on "the" / "to" / "your"
+    return " ".join(w).rstrip(" ,;:-\u2013\u2014&/").rstrip()
+
+_CLIP_TAIL = {"the", "a", "an", "to", "of", "and", "or", "for", "with", "at", "in", "on", "by", "your", "my", "our", "same", "-", "\u2013", "\u2014", "&"}
+
 def _cap(account, name): return (account or {}).get("capabilities", {}).get(name, UNVERIFIED)
 
 def _aud(account, key): return ((account or {}).get("audiences") or {}).get(key)
@@ -228,7 +243,7 @@ def _cr_list(member, stage=None, kind=None):
         if stage and c.get("stage") != stage: continue
         if kind and c.get("kind") != kind: continue
         out.append(Creative(ref=c.get("ref") or f"c{i}", kind=c.get("kind", "video"), path=c.get("path", ""), thumb=c.get("thumb"),
-                            seconds=c.get("seconds"), headline=(c.get("headline") or "")[:40], text=(c.get("text") or "")[:600], cta=c.get("cta"),
+                            seconds=c.get("seconds"), headline=clip_words(c.get("headline") or ""), text=(c.get("text") or "")[:600], cta=c.get("cta"),
                             stage=c.get("stage") or (stage or ""), pillar=c.get("pillar"), category=c.get("category"), post_id=c.get("post_id"),
                             licensed=c.get("licensed", True), copyrighted_music=c.get("copyrighted_music", False), origin=c.get("origin"),
                             video_ref=c.get("video_ref")))

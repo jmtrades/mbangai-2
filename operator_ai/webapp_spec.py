@@ -81,7 +81,8 @@ def validate(spec):
 
 
 _STOP = {"a", "an", "the", "app", "web", "website", "site", "system", "tool", "portal", "dashboard", "simple", "full", "my", "our",
-         "me", "for", "to", "track", "manage", "store", "keep", "with", "and", "of", "that", "build", "make", "create", "please", "database"}
+         "me", "for", "to", "track", "manage", "store", "keep", "with", "and", "of", "that", "build", "make", "create", "please", "database",
+         "field", "fields", "column", "columns"}
 _FIELD_HINTS = {
     "client": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False), ("notes", "longtext", False)],
     "lead": [("full_name", "text", True), ("email", "email", False), ("phone", "phone", False),
@@ -94,6 +95,32 @@ _FIELD_HINTS = {
     "task": [("title", "text", True), ("due_on", "date", False), ("done", "boolean", False)],
     "note": [("title", "text", True), ("body", "longtext", False)],
 }
+
+
+_STATUS_OPTS = ["new", "contacted", "call booked", "won", "lost"]
+
+
+def _named_fields(text):
+    """Fields the member listed after a colon or 'with fields' ("... leads: name, email, status, next follow-up date") -> field dicts,
+    typed from the name. [] when fewer than two are listed or one can't be a field name."""
+    m = re.search(r"(?::|\bwith\s+(?:the\s+)?(?:fields?|columns?)\b\s*:?)\s*([^\n.?!:;]{3,300})", str(text or ""), re.I)
+    if not m: return []
+    parts = [re.sub(r"^\s*(?:and|a|an|the|their|its)\s+", "", x, flags=re.I).strip(" -") for x in re.split(r",|\band\b|/|\+", m.group(1))]
+    parts = [x for x in parts if x]
+    if not 2 <= len(parts) <= MAX_FIELDS or any(len(x) > 40 or len(x.split()) > 5 for x in parts): return []
+    from .webapp_chat import guess_type
+    out, seen = [], set()
+    for i, raw in enumerate(parts):
+        n = raw.lower()
+        try: fn = ident("full_name" if n in ("name", "full name") else raw, "field name")
+        except SpecError: return []
+        if fn in seen: continue
+        seen.add(fn)
+        ty = guess_type(raw)
+        f = {"name": fn, "label": raw[:1].upper() + raw[1:], "type": ty, "required": i == 0}
+        if fn in ("status", "stage"): f.update(type="choice", options=_STATUS_OPTS)
+        out.append(f)
+    return out
 
 
 def draft_from_text(text):
@@ -114,5 +141,7 @@ def draft_from_text(text):
         except SpecError: continue
         if len(ents) >= 6: break
     if not ents: ents = [{"name": "item", "fields": [{"name": "title", "type": "text", "required": True}, {"name": "notes", "type": "longtext"}]}]
+    named = _named_fields(text)
+    if named and len(ents) == 1: ents[0]["fields"] = named   # t984u live: "...track my gym leads: name, email, status, next follow-up date" gets those fields
     title = re.sub(r"\s+", " ", str(text or "")).strip()[:60] or "My app"
     return validate({"name": title[0].upper() + title[1:], "auth": True, "entities": ents})

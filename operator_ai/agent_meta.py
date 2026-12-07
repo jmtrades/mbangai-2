@@ -52,9 +52,19 @@ def fast(text, tid, user):
     if PERF.search(t): return go("meta_perf")
     if LAUNCH.search(t) and not NOT_ASK.search(t):
         # a bare "run it"/"launch them" only means ads when the message is about ads or is a short follow-up
-        if not re.search(r"\b" + ADS + r"\b|\b(?:meta|facebook|instagram)\b", t, re.I) and len(t.split()) > 8: return None
+        if not re.search(r"\b" + ADS + r"\b|\b(?:meta|facebook|instagram)\b", t, re.I):
+            if len(t.split()) > 8: return None
+            if not _ads_thread(tid): return None   # t984u live: "publish it" under a landing-page card opened a Meta launch; a bare "it" is ads only in an ads chat
         return go("meta_launch")
     return None
+
+def _ads_thread(tid):
+    """True when this chat is about ads: it made ad creatives or showed a Meta launch / ad card."""
+    if not tid: return False
+    if _thread_jobs(tid): return True
+    try: rows = db.q("SELECT meta FROM messages WHERE thread_id=? AND role='assistant' ORDER BY id DESC LIMIT 12", (tid,))
+    except Exception: return False
+    return any('"meta_preview"' in (r["meta"] or "") or '"tool": "meta_' in (r["meta"] or "") for r in rows)
 
 def _ma():
     from . import meta_ads; meta_ads.init(); return meta_ads

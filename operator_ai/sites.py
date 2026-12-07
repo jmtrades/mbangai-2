@@ -64,8 +64,16 @@ def _save_site(path, m):
             if tmp.exists(): tmp.unlink()
         except OSError: _sw.note("sites.save_site.cleanup")
 def _meta(slug):
-    try: return _recover(json.loads((_dir(slug) / "site.json").read_text()))
-    except (OSError, ValueError): raise HTTPException(404, "not found")   # unreadable file: a plain not-found page, never a stack trace
+    try: return _tid_int(_recover(json.loads((_dir(slug) / "site.json").read_text())))
+    except (OSError, ValueError): raise HTTPException(404, "not found")
+
+
+def _tid_int(m):
+    """t984u live: a build started from a Go ahead card (paused_builds keeps thread_id as TEXT) saved thread_id "926", so every
+    'this chat's page' lookup (== the chat's int id) missed it: 'publish my landing page' offered another chat's '5-Day Challenge'."""
+    t = m.get("thread_id") if isinstance(m, dict) else None
+    if isinstance(t, str) and t.strip().isdigit(): m["thread_id"] = int(t.strip())
+    return m   # unreadable file: a plain not-found page, never a stack trace
 
 # Fix prompt v2 P0: before this fix "unpublish" archived the site, which hid it from its own owner (list + preview 404) and kept a stale
 # `published` flag, so "restore" put it straight back on the public web. These three were taken offline that way on production; they
@@ -1145,7 +1153,7 @@ def mine(u):
     for k in [k for k in _IDX if k not in live]: _IDX.pop(k, None)
     from . import sample_scope; _hid = sample_scope.hidden("site")
     for _, f in sorted(files, key=lambda x: -x[0])[:200]:   # this workspace's newest 200
-        try: m = _recover(json.loads(f.read_text()))
+        try: m = _tid_int(_recover(json.loads(f.read_text())))
         except Exception: _sw.note("sites.mine"); continue
         if m.get("tenant") != tid: continue
         if u["role"] not in ("owner", "coach") and m.get("username") != u["username"]: continue

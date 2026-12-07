@@ -331,7 +331,7 @@ def build_spec(user, text, creatives, profile=None):
             "start_date": r.get("start"),
             "name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')}", "structure": "ABO Thunder Dome: one ad per ad set, budget on each ad set, CBO off",
             "strategy": "generic", "buying": "ABO",   # generic lead launcher: NOT a named-strategy proof (no exclusions, no stage/frequency policy); see spec_from_manifest
-            "creatives": [{"kind": c.get("kind", "image"), "path": c["path"], "thumb": c.get("thumb"), "headline": (c.get("headline") or biz)[:40],
+            "creatives": [{"kind": c.get("kind", "image"), "path": c["path"], "thumb": c.get("thumb"), "headline": AS.clip_words(c.get("headline") or biz),
                            "text": (c.get("text") or "")[:600], "cta": c.get("cta") or "LEARN_MORE", "preview_url": c.get("preview_url"), "job": c.get("job")} for c in cr]}
     spec["problems"] = problems(spec)
     return spec
@@ -377,7 +377,7 @@ def spec_from_manifest(manifest, account_state, member, stage_key=None, user=Non
     crs = []
     for ref in st.creatives:
         c = m.creative(ref); ex = next((e for e in st.exclusions if e.creative_ref == ref), None)
-        crs.append({"kind": c.kind, "path": c.path, "thumb": c.thumb, "headline": (c.headline or "")[:40], "text": (c.text or "")[:600], "cta": c.cta or "NO_BUTTON",
+        crs.append({"kind": c.kind, "path": c.path, "thumb": c.thumb, "headline": AS.clip_words(c.headline or ""), "text": (c.text or "")[:600], "cta": c.cta or "NO_BUTTON",
                     "post_id": c.post_id, "ref": c.ref, "exclusion": ({"audience_id": ex.audience_id, "video_ref": ex.video_ref, "event": ex.event, "identities": list(ex.identities),
                                                                        "binding": ex.key()} if ex else None)})
     t0 = AS._targeting(m, st, acc, None)

@@ -27,7 +27,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
         const r = await api<Row>(`/api/assistant/builds/${c.id}`);
         if (!alive) return;
         setRow(r);
-        if (r.status === "done" || r.status === "failed" || r.status === "paused_for_credits" || r.status === "cancelled") { setSt(r.status); return; }
+        if (r.status === "done" || r.status === "failed" || r.status === "paused_for_credits" || r.status === "cancelled" || r.status === "superseded") { setSt(r.status); return; }
       } catch { /* keep polling quietly */ }
       if (alive) setTimeout(tick, 3000);
     };
@@ -40,7 +40,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
     try {
       const r = await api<Row>(`/api/assistant/builds/${c.id}/${what}`, {});
       setRow(r);
-      setSt(what === "cancel" ? "cancelled" : r.status === "awaiting_confirm" ? "ask" : r.status === "paused_for_credits" ? "paused_for_credits" : r.status === "done" ? "done" : "running");
+      setSt(what === "cancel" ? "cancelled" : r.status === "awaiting_confirm" ? "ask" : r.status === "paused_for_credits" ? "paused_for_credits" : r.status === "done" ? "done" : r.status === "superseded" ? "superseded" : "running");   // t984u: a replaced card never spins forever
     } catch (e) { setErr(e instanceof Error ? e.message : "That didn't go through. Try again."); }
     finally { busy.current = false; }
   };
@@ -67,6 +67,7 @@ export function CostConfirmCard({ c }: { c: Card }) {
       {st === "paused_for_credits" && <p className="mt-3 text-warn" role="status">{row?.message || "Paused, nothing lost. It builds by itself after a top-up."} <a href="#/credits" className="font-medium hover:underline">Top up →</a></p>}
       {st === "failed" && <p className="mt-3 text-bad" role="status">The build didn't finish. Nothing was charged; ask again to retry.</p>}
       {st === "cancelled" && <p className="mt-3 text-muted-foreground" role="status">Cancelled. Nothing was used.</p>}
+      {st === "superseded" && <p className="mt-3 text-muted-foreground" role="status">A newer request for this replaced this card, so nothing was used here. Use the latest card, or ask again.</p>}
       {err && <p className="mt-2 text-bad" role="alert">{err}</p>}
     </div>
   );

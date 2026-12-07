@@ -164,7 +164,7 @@ def classify(goal):
 
 def _icp_from(goal, prof):
     m = re.search(r"\b(?:from|among|for|with)\s+((?:[a-z][\w'-]*\s?){1,5}?)(?:\s+(?:in|on|who|that|this|next|by|and)\b|[.,!?]|$)", goal or "", re.I)
-    who = (m.group(1).strip() if m else "") or prof.get("niche") or prof.get("audience") or ""
+    who = (m.group(1).strip() if m else "") or prof.get("niche") or prof.get("audience") or prof.get("avatar") or prof.get("who") or ""   # t984u live: the profile's avatar ("gym owners") was ignored
     who = re.sub(r"\b(?:me|my|the|some|more)\b", "", who, flags=re.I).strip()
     n = re.search(r"\b(\d{1,3})\b", goal or "")
     return {"who": who[:80] or "established coaches and course creators", "offer": (prof.get("offer") or prof.get("business_name") or "")[:120],

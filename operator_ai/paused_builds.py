@@ -250,7 +250,8 @@ def resume_one(pid):
     r = get(pid)
     user = json.loads(r["user"] or "{}"); answers = json.loads(r["answers"] or "{}"); extra = json.loads(r["extra"] or "{}")
     try:
-        meta = billed_build(r["action"], user, answers, r["thread_id"], extra, job_id=pid)
+        _t = r["thread_id"]; _t = int(_t) if isinstance(_t, str) and _t.strip().isdigit() else _t   # t984u: the chat's id is an int (TEXT column)
+        meta = billed_build(r["action"], user, answers, _t, extra, job_id=pid)
         db.x("UPDATE paused_builds SET status='done', finished=?, slug=? WHERE id=?", (time.time(), (meta or {}).get("slug"), pid))
         db.audit("credits", "build_resumed_done", f"{r['action']}:{pid}", (meta or {}).get("slug") or "")
         return "done"

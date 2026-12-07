@@ -329,6 +329,15 @@ class Turn:
             if (ev.get("t") in _SAVE_NOW) or gap > (1.5 if ev.get("t") == "delta" else SAVE_GAP_S): self.persist()
         return ev
 
+    def _card_currency(self):
+        """t984u live: a spend card this turn showed (meta_preview) fixes the budget currency of the reply: the practice GBP launch card said
+        £20/day while the profile's USD price relabelled the text to $20/day. '' when no such card."""
+        for e in reversed(getattr(self, "events", None) or []):
+            if isinstance(e, dict) and e.get("t") == "card" and e.get("kind") == "meta_preview":
+                a = e.get("action") or {}
+                return str((a.get("spec") or {}).get("currency") or (a.get("summary") or {}).get("currency") or "").upper()
+        return ""
+
     def step(self, sid, **kw):
         """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
         if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
@@ -533,7 +542,7 @@ class Turn:
         try:   # R10: ad budgets in a reply are written in the account's currency ('$20/day' for a GBP account becomes '£20/day'; a relabel)
             _u = getattr(self, "user", None)
             if isinstance(_u, dict) and _u.get("username") and self.text:
-                _cur = member_context.account_currency(_u["username"], getattr(self, "user_text", None))
+                _cur = Turn._card_currency(self) or member_context.account_currency(_u["username"], getattr(self, "user_text", None))
                 if _cur: self.text = member_context.ad_budget_currency(self.text, _cur)
         except Exception: pass
         if _member_facing(getattr(self, "user", None)):
@@ -2478,6 +2487,45 @@ UNDO_RX = re.compile(r"^\s*(?:please\s+)?(?:undo(?:\s+(?:that|it|this|the\s+last
 REDO_RX = re.compile(r"^\s*(?:please\s+)?(?:redo|regenerate|rewrite|try\s+again|do\s+it\s+again|give\s+me\s+another(?:\s+(?:one|version))?)(?:\s+(?:it|that|this))?\s*(?:please)?[.!]*\s*$", re.I)
 
 
+def chat_undo(turn, tid, user, text):
+    """t984u live: "undo that" with no tool picked got a model reply "Got it, all undone." while nothing had changed. A bare undo is
+    decided here: this chat's page (its last copy/design version) or its latest piece goes back one version; with nothing changed in
+    this chat it says so (free). Other artefacts (an ad creative, an assistant, a web app) keep their own undo path (returns False)."""
+    if not tid or not UNDO_RX.match(text or ""): return False
+    from . import sites as _ss, thread_followups as _tfu
+    d0 = _latest_deliverable(tid); site = None
+    try:
+        for x in _ss.mine(user)[:40]:
+            m = _ss._meta(x["slug"])
+            if m.get("thread_id") == tid and m.get("username") == (user or {}).get("username"): site = m; break
+    except Exception: site = None
+    vs = (site or {}).get("versions") or []
+    if site and vs and float(vs[-1].get("at") or 0) >= float((d0 or {}).get("created") or 0):
+        turn.emit({"t": "plan", "how": "rules", "tools": ["Undo"]}); turn.step("s1", label="Undo", tool="edit", status="running")
+        try: pub = _ss.restore(site["slug"], user, len(vs) - 1)
+        except _ss.NeedsTap:
+            turn.step("s1", label="Undo needs your tap", status="done")
+            turn.say("This page is live, so going back to the earlier version needs your tap: open it under Funnels and use Restore. Nothing changed yet.")
+            return True
+        except Exception as e:
+            turn.step("s1", label="Nothing changed", status="blocked"); turn.say(f"I couldn't put the earlier version back ({safe(str(e))[:160]}), so nothing changed.")
+            return True
+        turn.step("s1", label=f"Back to the earlier version: {pub.get('title') or 'your page'}", status="done")
+        turn.emit({"t": "card", "kind": "site", "site": pub, "label": "Earlier version back"})
+        turn.say(f"Done: **{safe(pub.get('title') or 'Your page')}** is back to the version before your last change. The newer one is kept, so say \"undo that\" again to switch back.")
+        return True
+    if d0:
+        turn.emit({"t": "plan", "how": "rules", "tools": ["Undo"]}); turn.step("s1", label="Undo", tool="edit", status="running")
+        r = t_edit(turn, "s1", {"instruction": text}, user)
+        if r and not r.get("final"): _wrap(turn, [r])
+        return True
+    try:
+        if _tfu.last_artefact(tid): return False
+    except Exception: return False
+    turn.emit({"t": "plan", "how": "rules", "tools": []})
+    turn.say("There's nothing to undo in this chat: I haven't changed anything here yet, so nothing was changed.")
+    return True
+
 def _undo_edit(turn, sid, d, user):
     """t978u: 'undo' goes back to the version this one was made from. Nothing new is written; the earlier version is opened as it was."""
     m = d.get("meta") or {}; pid = m.get("parent") or m.get("edited_from")
@@ -3132,6 +3180,15 @@ def run_turn(tid, mid, user, text):
                 if _hm:
                     turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_hm + _obq.CHAT_GOAL_FREE); return turn.finish()
         except Exception: traceback.print_exc()
+        try:   # t984u: a bare "undo that" is decided from this chat's page / piece, never a model "all undone" with nothing changed
+            if not getattr(turn, "att_kinds", None) and chat_undo(turn, tid, user, text): return turn.finish()
+        except Exception: traceback.print_exc()
+        try:   # t984u: "turn on the appointment setter" gets the honest state and what works today (free, no model, nothing sent)
+            from . import setter_answer as _sta984
+            _sa984 = None if getattr(turn, "att_kinds", None) else _sta984.reply(text)
+            if _sa984:
+                turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_sa984); return turn.finish()
+        except Exception: traceback.print_exc()
         if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
             turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
             return turn.finish()
@@ -3648,7 +3705,7 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse" and str(r.get("reason") or "").startswith("xai_video"):
             fb.append(f"{_why(r)}, so I made this one as the free in-house motion ad instead: a {r.get('secs') or 12:g}-second 9:16 ad with captions burned in, and the script is on the card.")
         elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
-            fb.append(f"{_why(r)}, so I built this one in-house from your copy, not on Higgsfield. " +
+            fb.append(f"{_why(r)}, so I built this one in-house from your copy. " +   # t984u: no "..., not with the professional renderer" echo
                       (f"It's a {r.get('secs') or 12:g}-second 9:16 motion ad with captions burned in, and the script is on the card." if r["kind"] == "video" else
                        f"The lead size is above with {r.get('variants') or 0} more sizes and layouts underneath, ready to download."))
         elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "xai_video": fb.append(f"Your AI video clip is ready above: play it or download it. {r.get('message') or ''}".strip())

@@ -37,6 +37,7 @@ class ExError(Exception):
 class SetupNeeded(ExError):
     def __init__(self, area):
         a = AREAS[area]; login = connections.CONN[a["conn"]]["login"]; login = login[:1].lower() + login[1:] if login[:4] == "Your" else login
+        if not re.match(r"(?i)(your|the|a|an|any)\b", login): login = "the " + login   # t984u live: "needs Google account that owns..." read wrong
         note = _setup_note(a["conn"])
         if note:   # t947u: signed in, one step left (e.g. Whop: which business): say that, not "isn't connected"
             super().__init__(f"{a['label']} is signed in but not finished, so nothing ran. {note}", note, "setup"); return
