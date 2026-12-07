@@ -310,3 +310,13 @@ def test_reply_matches_the_members_language(monkeypatch):
     assert R.apply(txt, "Escríbeme un email corto para invitar a mis clientes a una llamada gratuita")[0] == txt   # a changed number keeps the original
     monkeypatch.setattr(translate, "translate_answer", lambda lang, a: (a, False))
     assert R.apply(txt, "Escríbeme un email corto para invitar a mis clientes a una llamada gratuita")[2] is False
+
+
+def test_signoff_uses_first_name_or_drops_the_line():
+    from operator_ai import signoff as S
+    t = "Hi,\n\nSee you then.\n\nTalk soon,\nYour Name\nAcme Co"
+    assert S.fix(t, {"display": "Sarah Jones"}) == "Hi,\n\nSee you then.\n\nTalk soon,\nSarah\nAcme Co"
+    assert S.fix(t, {"display": "sarah@x.com"}) == "Hi,\n\nSee you then.\n\nTalk soon,\nAcme Co"
+    assert S.fix("Best,\n[Your Name]", {}) == "Best,"
+    assert S.fix("Hola,\n\nHablamos pronto,\nTu Nombre\nAcme", {"display": "Ana Ruiz"}) .endswith("pronto,\nAna\nAcme")
+    assert S.fix("Ask them for their name and what your name means", {}) == "Ask them for their name and what your name means"

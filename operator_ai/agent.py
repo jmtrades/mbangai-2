@@ -537,6 +537,11 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)   # live-fixes-4: last word, after every other reply fix
             from . import voice_net as _vn; self.text = _vn.clean(self.text)   # t918u: one voice, no person / lesson / model credit
+        if status == "done" and self.text:   # t980u: no "Your Name" placeholder sign-off in a draft
+            try:
+                from . import signoff as _so
+                self.text = _so.fix(self.text, getattr(self, "user", None))
+            except Exception: traceback.print_exc()
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
             try:
                 from . import reply_lang as _rl
