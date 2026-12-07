@@ -204,7 +204,17 @@ def check(text, profile=None, member_text="", money=True, mode=None):
             out.append("|".join(_line(c, ctx, found) if c.strip() and not re.fullmatch(r"\s*:?-{2,}:?\s*", c) else c for c in line.split("|"))); continue
         out.append(_line(line, ctx, found))
     res, gaps = place_slots("\n".join(out), mode)
+    res = _balance_bold(res)
     return res, list(dict.fromkeys(found + gaps))
+
+
+def _balance_bold(text):
+    """t980u live: dropping a figure from "Here it is: **$500 Media Buying Plan**" left "Media Buying Plan**". A line with an odd count of ** loses them."""
+    fence, out = False, []
+    for line in (text or "").split("\n"):
+        if line.strip().startswith("```"): fence = not fence
+        out.append(line.replace("**", "") if (not fence and line.count("**") % 2) else line)
+    return "\n".join(out)
 
 
 _WEB_CITED = re.compile(r"\[\[?\d{1,2}\]\]?(?:\(https?://[^)\s]+\))?")

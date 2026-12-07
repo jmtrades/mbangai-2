@@ -286,7 +286,7 @@ def _w_assemble(spine, res, skill, meta):
     for s in _secs(res.get("promo") or {}): secs.append({"heading": str(s.get("heading")), "body": s["body"]})
     if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Build again to fill this part." for x in meta["failed_parts"])})
     return {"title": str(spine.get("title") or skill["title"]),
-            "summary": f"Your full webinar, built out: word-for-word script, a {len(slides) or 'full'}-slide deck you can download, the registration page, the reminder sequence and the replay follow-up. Fill the [placeholders] with your real story and proof, rehearse the pitch out loud twice, then go.",
+            "summary": f"Your full webinar, built out: word-for-word script, a {len(slides) or 'full'}-slide deck you can download, the registration page, the reminder sequence and the replay follow-up. Replace the placeholder text with your real story and proof, rehearse the pitch out loud twice, then go.",
             "sections": secs, "best_practice": "- Rehearse the transition and the stack out loud twice; that's where most webinars leak.\n- Send reminders the day before, the hour before and at start.\n- Pin the single call to action in the chat when you open the offer.",
             "next_steps": ["Fill every [placeholder] with your real story, proof and dates", "Download the deck and drop in your brand", "Load the reminder sequence into your email/SMS tool as drafts"]}
 
