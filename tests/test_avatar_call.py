@@ -55,7 +55,8 @@ def test_programme_member_gets_the_page_with_the_label(app):  # noqa: F811
     c, _ = _member(app)
     r = c.get("/video-call")
     assert r.status_code == 200 and "text/html" in r.headers["content-type"]
-    assert AC.LABEL in r.text and "Video call with MBang" in r.text
+    assert AC.LABEL in r.text and "Video call with your AI coach" in r.text
+    assert not re.search(r"MBang(?! AI)", _visible(r.text))   # neutral wording: no real-person name on the page
     assert 'data-testid="avatar-label"' in r.text and AC.DEPLOYMENT_ID in r.text
     assert "tavus" not in _visible(r.text).lower() and "tavus" not in r.text.split("<script")[0].lower()   # no provider name in anything a member can read
     assert "tavusapi" not in _visible(r.text).lower()
