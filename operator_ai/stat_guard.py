@@ -106,7 +106,8 @@ def similar_questions(a, b):
 
 
 def dedupe_questions(md):
-    """In a numbered list of questions, a later question that is near-identical to an earlier one is dropped and the list renumbered."""
+    """In a numbered list of questions, a later question that is near-identical to an earlier one is dropped. Numbers after a drop shift down
+    by the number dropped (a list that restarts at 1, or is split by a slot line, keeps its own numbering)."""
     lines = str(md or "").split("\n"); out = []; i = 0
     while i < len(lines):
         if not _QNUM.match(lines[i]): out.append(lines[i]); i += 1; continue
@@ -116,11 +117,10 @@ def dedupe_questions(md):
             j += 1
         items = [_QNUM.match(r) for r in run]
         if sum(1 for m in items if m.group(3).rstrip().endswith("?")) * 2 < len(items): out.extend(lines[i:j]); i = j; continue
-        kept = []
+        kept, dropped = [], 0
         for m in items:
             q = m.group(3)
-            if q.rstrip().endswith("?") and any(k.rstrip().endswith("?") and similar_questions(k, q) for k in kept): continue
-            kept.append(q)
-        ind = items[0].group(1)
-        out.extend(f"{ind}{n}. {q}" for n, q in enumerate(kept, 1)); i = j
-    return "\n".join(out)
+            if q.rstrip().endswith("?") and any(k.rstrip().endswith("?") and similar_questions(k, q) for k in kept): dropped += 1; continue
+            kept.append(q); out.append(f"{m.group(1)}{max(1, int(m.group(2)) - dropped)}. {q}")
+        i = j
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))

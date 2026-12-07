@@ -563,3 +563,19 @@ def test_saving_a_sales_script_dedupes_questions():
     from operator_ai import mbang
     src = open(mbang.__file__, encoding="utf-8").read()
     assert 'skill in ("sales_call", "growth_setter")' in src and "dedupe_questions(md)" in src
+
+
+def test_dedupe_keeps_numbering_when_a_list_is_split_by_a_slot_line():
+    from operator_ai import stat_guard as SG
+    md = ("1. How many members do you have?\n2. What have you already tried to fix this, and what happened?\n3. What is stopping you?\n"
+          "4. What have you already tried that has not got you to 20 more yet?\n_(add a real result)_\n\n6. How important is this goal?\n")
+    out = SG.dedupe_questions(SG.limit_slots(md, 2))
+    nums = [l.split(".")[0] for l in out.splitlines() if l[:1].isdigit()]
+    assert nums == ["1", "2", "3", "4", "5"], out
+
+
+def test_a_restarted_list_is_not_renumbered_by_an_earlier_drop():
+    from operator_ai import stat_guard as SG
+    md = "1. What is your goal?\n2. What is your target goal?\n\nLater:\n\n1. Who decides?\n2. When can you start?\n"
+    out = SG.dedupe_questions(md)
+    assert "1. Who decides?" in out and "2. When can you start?" in out
