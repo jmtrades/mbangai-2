@@ -3207,6 +3207,12 @@ def run_turn(tid, mid, user, text):
             from . import chat_guards as _cgs
             if _cgs.show_pre(turn, text, user, tid): return turn.finish()
         except Exception: traceback.print_exc()
+        try:   # t980u: "which lesson covers pricing?" is a question about the substance; members get no lesson pointers
+            if _member_facing(user):
+                from . import lesson_loc as _ll
+                _rw = _ll.rewrite(text)
+                if _rw: turn.say(_ll.NOTE); text = _rw; turn.user_text = _rw
+        except Exception: traceback.print_exc()
         from . import nav_intent   # fix3 #2: "take me to my funnels" / "open settings" navigates instead of building or coaching
         nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) else False
         if nv is True: return turn.finish()

@@ -334,7 +334,8 @@ VOICE = ("VOICE: coach a growth operator the way the programme does: direct, pla
          "PERSONALISE: when THEIR BUSINESS gives a business name, niche, offer, price or tone, write for exactly that business and match that tone "
          "(keep the structure: claim, reason, example, then the move). "
          "SCOPE: write only about THEIR offer and THEIR buyer. Their profile history, other industries, past jobs or past clients are background only: "
-         "never turn them into analogies, comparisons or proof (no 'like a dentist does with check-ups'), no forced metaphors; plain, literal language.")
+         "never turn them into analogies, comparisons or proof (no 'like a dentist does with check-ups') and never mention them at all (other industries, other customer types, past clients); no forced metaphors; plain, literal language."
+         " Never write that the member works with, has helped or has audited other businesses, or that they started where the reader is (no 'gym owners we work with went from X to Y', no 'an audit I did on similar gyms', no 'that's where we started'): leave a [real client result] slot only where proof is truly needed.")
 
 
 # Per-deliverable quality bar (agent6 output audit): what a demanding growth operator would reject.

@@ -668,3 +668,74 @@ def test_a_partial_answer_reopens_the_form_with_what_was_understood(monkeypatch)
     rec = agent._ask_get("t-plan4")
     assert rec and rec["tool"] == "scaling_plan" and rec["nums"].get("revenue") == 6000.0 and set(rec["miss"]) == {"price", "goal"}
     assert any(e.get("kind") == "scaling_form" for e in t.events)
+
+
+# ---- t980u hunt round: lesson-style asks, own numbers, no invented clients ----
+@pytest.mark.parametrize("t", ["what does the course say about hooks in a VSL?", "which lesson covers pricing in the programme?", "what does the training say about Facebook ads?"])
+def test_a_lesson_style_question_is_never_a_web_search(t):
+    from operator_ai import agent_deep_research as D
+    assert D.needs_web(t) is False
+
+
+def test_a_real_web_ask_still_searches():
+    from operator_ai import agent_deep_research as D
+    assert D.needs_web("search the web for the latest Meta ads news") is True
+
+
+@pytest.mark.parametrize("t,topic", [
+    ("which lesson covers pricing my offer?", "pricing my offer"),
+    ("what module teaches about closing calls?", "closing calls"),
+    ("can you point me to the lesson where he explains objection handling", "objection handling"),
+    ("in which video does he talk about hooks?", "hooks"),
+])
+def test_where_is_it_taught_is_rewritten_to_the_substance(t, topic):
+    from operator_ai import lesson_loc
+    r = lesson_loc.rewrite(t)
+    assert r and topic in r and "lesson" not in r.lower() and "module" not in r.lower() and "video" not in r.lower()
+
+
+@pytest.mark.parametrize("t", ["what did the course teach about scaling ads", "what's a good lesson plan for my gym", "write me a script", "how do I price my offer"])
+def test_other_questions_are_left_alone_by_the_lesson_rewrite(t):
+    from operator_ai import lesson_loc
+    assert lesson_loc.rewrite(t) is None
+
+
+def test_the_lesson_rewrite_is_wired_for_members():
+    from operator_ai import agent
+    src = open(agent.__file__, encoding="utf-8").read()
+    assert "lesson_loc as _ll" in src and "_ll.rewrite(text)" in src and "_member_facing(user)" in src
+
+
+def test_a_sentence_that_points_at_a_lesson_by_number_title_or_empty_quotes_is_dropped():
+    from operator_ai import attribution as A
+    a = 'Your playbook for objections is Webinar Mastery, Lesson 03 "Closing Best Practices". Treat objections as a chance to ask what is really stopping them.'
+    out = A.no_lessons_text(a)
+    assert "Lesson" not in out and "Mastery" not in out and out.startswith("Treat objections")
+    b = 'The module that teaches closing calls is "". Open with why they are here.'
+    assert A.no_lessons_text(b) == "Open with why they are here."
+    c = "Make a 20 second video ad and watch the hook rate."
+    assert A.no_lessons_text(c) == c
+
+
+def test_the_members_own_numbers_survive_the_stat_scrub():
+    from operator_ai.roles import core
+    s = "We get gym owners 20 more members. Your goal is 40 new members a month."
+    assert core.scrub(s).count("[PROOF: your real number]") == 1   # nothing known: still removed
+    tok = core._ALLOW.set(frozenset({"20", "40"}))
+    try: assert core.scrub(s) == s
+    finally: core._ALLOW.reset(tok)
+    assert core.allowed_numbers("qa", "I want 40 new members a month") >= {"40"}
+
+
+def test_writers_never_invent_clients_or_mention_other_industries():
+    from operator_ai import mbang
+    from operator_ai.roles import core
+    for t in (mbang.VOICE, core.ART_SYS):
+        low = t.lower()
+        assert "has audited other businesses" in low and "mention them at all" in low
+
+
+def test_the_email_sequence_writer_is_told_not_to_mention_other_work():
+    from operator_ai.areas import email_send
+    src = open(email_send.__file__, encoding="utf-8").read()
+    assert "never mention other industries" in src and "'also' sells" in src

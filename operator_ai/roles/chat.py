@@ -191,7 +191,7 @@ def t_growth_task(turn, sid, c, user):
         except Exception: traceback.print_exc()
     did = core.save(user, f"growth_{key}", title, req, md, ev, meta=meta, demo=core.DEMO in md)
     core.emit_deliverable(turn, did, user); _ok(turn, sid, f"{title} ready")
-    turn.say(f"Your {_label(title)} {'are' if re.search(r'(?:s|questions|scripts)$', _label(title)) and not _label(title).endswith('ss') else 'is'} ready and saved.\n\n" + core.inline(core.scrub(md), did, _label(title)) + "\n\n" + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
+    turn.say(f"Your {_label(title)} {'are' if re.search(r'(?:s|questions|scripts)$', _label(title)) and not _label(title).endswith('ss') else 'is'} ready and saved.\n\n" + core.inline(core.scrub_for(user['username'], req, md), did, _label(title)) + "\n\n" + ("" if ai else " The AI was unavailable, so this one is the template version (marked); press Customise with AI to have it written for you.")
              + (f" Numbers marked {core.DEMO} are assumptions or practice data." if core.DEMO in md else ""))
     return {"tool": "growth_task", "key": key, "ids": [did], "final": True}
 

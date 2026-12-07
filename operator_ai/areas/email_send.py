@@ -457,7 +457,9 @@ def chat(X):
             from .. import llm
             if llm.available():
                 raw = llm.chat(f"Write {n} short plain-text emails as JSON {{emails:[{{subject, body, day}}]}} (day = days after the first, first is 0). "
-                               "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name.",
+                               "Honest, specific, no income or results claims, no guarantees, no urgency or scarcity, no fake familiarity. Sign off with the business name. "
+                               "Write only about THIS offer and THIS audience. 'known' is private background about the sender: never mention other industries, other types of "
+                               "customer, the sender's other work or past clients in an email, and never say the sender 'also' sells or works with anyone else.",
                                json.dumps({"business": biz, "offer": offer, "request": topic, **{k: v for k, v in extra.items() if v}}, default=str), json_mode=True, max_tokens=1200)
                 raw = raw[0] if isinstance(raw, tuple) else raw
                 out = (json.loads(raw) if isinstance(raw, str) else raw).get("emails")

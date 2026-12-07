@@ -483,10 +483,27 @@ def hide_lessons(user=None):
     except Exception: return True
     return bool(isinstance(user, dict) and user.get("role") == "student")
 
+_CITE_SENT = re.compile(r"\b(?:lesson|module|video|episode|class)\s*(?:#|no\.?\s*)?\d+\b|\b(?:in|from|on) (?:the|this|that|one of the) (?:lesson|module|course|programme|program|training|video)\b"
+                        r"|\b(?:lesson|module|video|course|playbook) (?:called|titled|named)\b|(?:\"\"|“”|''\s)|\b[A-Z][\w &]+ Mastery\b", re.I)
+
+
+def _drop_cite_sentences(o):
+    """t980u: a sentence that points at a lesson/module/video by number, title or empty quotes (a title that was removed) is dropped whole."""
+    if not _CITE_SENT.search(o): return o, False
+    out, ch = [], False
+    for line in o.split("\n"):
+        parts = re.split(r"(?<=[.!?])\s+", line)
+        keep = [x for x in parts if not _CITE_SENT.search(x)]
+        if len(keep) != len(parts): ch = True
+        out.append(" ".join(keep))
+    return "\n".join(out), ch
+
+
 def no_lessons_text(t):
     """A reply with every lesson pointer taken out: [S#] markers, the provenance lines (including 'Training used'), named SOP/lesson titles, and a bare 'Sources:' left behind. Nothing else changes."""
     if not isinstance(t, str) or not t: return t
     o, changed = t, False
+    o, _c = _drop_cite_sentences(o); changed = changed or _c
     if _LESSON_HINT.search(o):
         o = _PROVENANCE_LINE.sub("", o)
         o = _REF_MARK.sub("", o)

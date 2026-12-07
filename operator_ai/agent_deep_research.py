@@ -119,11 +119,15 @@ def live_fact(t):
     return bool(LIVE_FACT.search(t) and _named(t) and not re.search(r"\b(?:my|our|me|i|i'm|we|us|should)\b", t, re.I))
 
 
+COURSE_Q = re.compile(r"\b(?:course|lessons?|modules?|programme|program|training|curriculum|the method|sops?|playbook|mbang)\b", re.I)
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
+    if COURSE_Q.search(t): return False   # t980u: "what does the course say about hooks in a VSL?" is answered from the member's own material, never a 120-credit web search
     if live_fact(t): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
     if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked
     if ACT_RX.match(t): return False   # "send an email to sam@example.com…", "publish my funnel…": a task, not a lookup

@@ -139,13 +139,39 @@ def evidence_md(ev, n=4):
         return "\n\n**Built on the growth method** (" + ", ".join(sorted({scrub(e.get('title') or 'lesson') for e in ev[:n]})) + ")"
     return "\n\n**Sources (owner view)**\n" + "\n".join(f"- [{e.get('ref')}] {e.get('title')} - \"{str(e.get('quote') or '')[:140]}\"" for e in ev[:n])
 
+import contextvars
+_ALLOW = contextvars.ContextVar("scrub_allowed_numbers", default=frozenset())
+
+
+def allowed_numbers(username, request=""):
+    """t980u: the numbers the member typed or saved themselves ("20 more members", "150 members") are THEIR numbers, never an invented stat."""
+    texts = [str(request or "")]
+    try:
+        from .. import member_context as _mc
+        texts += [str(v) for v in (_mc.profile(username) or {}).values() if isinstance(v, (str, int, float))]
+    except Exception: pass
+    return frozenset(n.replace(",", "") for t in texts for n in re.findall(r"\d[\d,]*", t))
+
+
+def scrub_for(username, request, t):
+    """scrub(), keeping the member's own numbers."""
+    tok = _ALLOW.set(allowed_numbers(username, request))
+    try: return scrub(t)
+    finally: _ALLOW.reset(tok)
+
+
+def _stat_sub(m):
+    n = re.match(r"\d[\d,]*", m.group(0))
+    return m.group(0) if n and n.group(0).replace(",", "") in _ALLOW.get() else "[PROOF: your real number]"
+
+
 def scrub(t):
     t = str(t or "")
     if member(): t = NAMES.sub("the programme", t)
     t = CLAIMS.sub("[claim removed: no income or guarantee claims]", t)
     t = FAKE_PROOF.sub("[testimonial placeholder: use a real, consented quote]", t)
     t = RESULT_CLAIM.sub("[claim removed: no promised results]", t)
-    return INVENTED_STAT.sub("[PROOF: your real number]", t)
+    return INVENTED_STAT.sub(_stat_sub, t)
 
 def ai_json(system, prompt, max_tokens=1400):
     """One JSON-mode call; None when AI is off/over budget so callers fall back to the rules template (the stub in staging)."""
@@ -176,7 +202,8 @@ ART_SYS = ("You are the member's growth operator. Build the requested working as
            "Never invent testimonials, results, income figures, client counts or guarantees; mark where real proof goes as [PROOF: ...] and where an "
            "assumption is used say it is an assumption. Anything that would be sent, posted or would spend money is a draft that waits for approval. "
            "SCOPE: write only about THEIR offer and THEIR buyer. MEMBER MEMORY and profile history (other industries, past jobs, past clients, hobbies) are background: "
-           "never turn them into analogies, comparisons or proof (no 'like a dentist does with check-ups'); no forced metaphors. Plain, literal language. "
+           "never turn them into analogies, comparisons or proof (no 'like a dentist does with check-ups') and never mention them at all (other industries, other customer types, past clients); no forced metaphors. Plain, literal language."
+           " Never write that the member works with, has helped or has audited other businesses, or that they started where the reader is (no 'gym owners we work with went from X to Y', no 'an audit I did on similar gyms', no 'that's where we started'): leave a [real client result] slot only where proof is truly needed. "
            "Never mention any course, programme author or person by name. Keep every price in the currency the member wrote it in "
            "($2k stays $2,000; never convert it to pounds or another currency). Reply as JSON {\"markdown\": str}.")
 
@@ -209,7 +236,7 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
     from .. import mbang
-    md = scrub(md).rstrip() + evidence_md(ev or []) + "\n\n" + disclosure()
+    md = scrub_for(user["username"], request, md).rstrip() + evidence_md(ev or []) + "\n\n" + disclosure()
     did = mbang.save(user["username"], skill, title, request, md, ev or [], {"role": skill, **(meta or {})}, None, demo)
     try: db.audit(user["username"], "role_artifact", f"deliverable:{did}", f"{skill}: {title[:120]}")
     except Exception: pass
