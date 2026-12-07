@@ -22,7 +22,10 @@ def route(text, tid, user):
     t = (text or "").strip()
     if not t or len(t) > 6000 or "[Attached " in t: return None
     from .. import nav_intent
-    if nav_intent.is_do_instead(t): return None   # t210u: a screen that doesn't exist -> the planner builds it grounded, not a canned template
+    if nav_intent.is_do_instead(t): return None
+    from .. import agent as _ag   # t988u: "how do i hire my first setter" is a question for the coach, not a growth-team task ("do i" is not "do")
+    _tn = _ag.route_norm(t)
+    if (_ag.BIZ_HOWTO.search(_tn) or _ag.HOWTO_Q.search(_tn)) and not _ag.BUILD_IMP.search(_tn) and not _ag.ASK_DO.search(_tn): return None   # t210u: a screen that doesn't exist -> the planner builds it grounded, not a canned template
     def go(tool, **kw): return {"action": "tools", "say": "", "calls": [{"tool": tool, "request": t, **kw}]}, "fast"
     if R["growth_help"].search(t): return go("growth_team")
     if R["growth_team"].search(t) and user.get("role") in ("owner", "coach"): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"

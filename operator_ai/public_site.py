@@ -81,8 +81,11 @@ def security_policy_html():
     from . import config as _cfg
     e = html.escape; b = e(_cfg.BRAND)
     return (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            f"<title>Reporting a security problem · {b}</title><link rel='icon' href='/favicon.ico'><style>"
-            f"{_PAGE_CSS}body{{max-width:640px}}h2{{font-size:18px;margin-top:28px}}</style></head><body>"   # t985u: dark, like the rest of the site
+            f"<title>Reporting a security problem · {b}</title><meta name='description' content='How to report a security problem in {b} safely, and what happens next.'>"
+            f"<meta property='og:title' content='Reporting a security problem · {b}'><meta property='og:description' content='How to report a security problem in {b}.'>"
+            "<meta name='theme-color' content='#030303'><link rel='icon' href='/favicon.ico'><style>"
+            ":root{color-scheme:dark}body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;color:#ebe6da;background:#030303}a{color:#ebe6da}"
+            "h1{font-size:26px}h2{font-size:18px;margin-top:28px}</style></head><body>"
             f"<p><a href='/'>{b}</a></p><h1>Reporting a security problem</h1>"
             "<p>If you think you've found a security problem in this service, please tell us. We read every report.</p>"
             "<h2>How to report</h2><p>Email <a href='mailto:hello@mbangai.com'>hello@mbangai.com</a> with &ldquo;Security&rdquo; in the subject. "
@@ -193,8 +196,9 @@ def error_page(status, ref=""):
     r = f"<p class='m'>Reference: <code>{e(ref)}</code></p>" if ref else ""
     links = "" if status >= 500 else "<p class='l'><a href='/pricing'>Pricing</a> · <a href='/#/signin'>Sign in</a></p>"   # G10: no path echo
     doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<meta name='robots' content='noindex'><title>{e(t)} · {e(b)}</title><link rel='icon' href='/favicon.ico'><style>"
-           f"{_PAGE_CSS}.l{{margin-top:14px}}.l a,.m a{{color:#ebe6da}}code{{color:#ebe6da}}"   # t985u: the dark site theme (was a light page on a dark site)
+           f"<meta name='robots' content='noindex'><meta name='theme-color' content='#030303'><title>{e(t)} · {e(b)}</title><link rel='icon' href='/favicon.ico'><style>"
+           ":root{color-scheme:dark}body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:560px;margin:80px auto;padding:0 20px;color:#ebe6da;background:#030303}"   # t984u: dark like the site
+           "a{color:#ebe6da;text-decoration:underline}h1{font-size:26px}.m{color:#a8a294;font-size:14px}.l a{color:#ebe6da}a.b{display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;background:#e4521b;color:#fff;text-decoration:none;font-weight:600}"
            f"</style></head><body><p class='m'><strong>{e(b)}</strong></p><h1>{e(t)}</h1><p>{e(msg)}</p>{r}<a class='b' href='/'>Go to the home page</a>{links}"
            f"<p class='m'>Need help? Email <a href='mailto:{e(em)}'>{e(em)}</a>.</p></body></html>")
     return HTMLResponse(doc, status_code=status, headers={"Cache-Control": "no-store"})

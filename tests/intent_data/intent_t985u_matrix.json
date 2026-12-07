@@ -1,0 +1,1837 @@
+[
+ {
+  "conv": [
+   "review my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can u review a sales call for me"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "i want feedback on my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "rate my last sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my closing call pls"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "look at my discovery call and tell me what i did wrong"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can you score my sales calls"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "analyse my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "go thru my sales call and tell me where i lost him"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my setter call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how did my sales call go"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review this sales call:\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my call\n\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what did i do wrong on this call?\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "score this call:\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can u review this pls\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "Rep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my sales call https://fathom.video/share/abc123XYZ"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review this call https://app.fathom.video/calls/123456"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can you review my sales call https://www.loom.com/share/0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review https://app.read.ai/analytics/meetings/01ABCDEF"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "here's my call recording, tell me what i did wrong https://fathom.video/share/zzz999"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my sales call",
+   "Rep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   },
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "Rep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers.",
+   "what objections did he raise",
+   "what should i have said instead"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   },
+   {
+    "nobuild": true
+   },
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review this ad: Tired of an empty gym? Our 12 week programme adds 20 members or you don't pay. Book a call today."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "is this ad any good? Tired of an empty gym? Our 12 week programme adds 20 members or you don't pay. Book a call today."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "rate my facebook ad copy pls - Tired of an empty gym? Our 12 week programme adds 20 members or you don't pay. Book a call today."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "score this ad Tired of an empty gym? Our 12 week programme adds 20 members or you don't pay. Book a call today."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my landing page: Headline: Get More Members. Sub: We help gyms grow. Button: Book a call. Section: About us - we love fitness."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what's wrong with my landing page copy Headline: Get More Members. Sub: We help gyms grow. Button: Book a call. Section: About us - we love fitness."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my landing page https://example.com"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review this email Subject: quick question\nHi John, just checking in to see if you're still interested in growing your gym. Let me know. Thanks"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "is this follow up email ok?\nSubject: quick question\nHi John, just checking in to see if you're still interested in growing your gym. Let me know. Thanks"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "critique my email:\nSubject: quick question\nHi John, just checking in to see if you're still interested in growing your gym. Let me know. Thanks"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review this dm: hey bro saw ur gym looks sick, wanna get more members? i got a programme"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "is this a good cold dm? hey bro saw ur gym looks sick, wanna get more members? i got a programme"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "rate my dm hey bro saw ur gym looks sick, wanna get more members? i got a programme"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my vsl script: Hi, I'm Junior. If you own a gym and you're stuck, watch this. In 12 weeks we add 20 members. Click below to book."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "feedback on this vsl Hi, I'm Junior. If you own a gym and you're stuck, watch this. In 12 weeks we add 20 members. Click below to book."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_work",
+     "headlines",
+     "review",
+     "browse",
+     "deep_review"
+    ],
+    "bad": "(?i)^(?:on it\\. )?i'?ll build|here it is: \\*\\*"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my funnel https://example.com"
+  ],
+  "exp": [
+   {
+    "need": "(?i)open|page|link|loom|video|transcript|couldn|can.t|paste|review",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my loom https://www.loom.com/share/0f1e2d3c4b5a69788796a5b4c3d2e1f0"
+  ],
+  "exp": [
+   {
+    "need": "(?i)open|page|link|loom|video|transcript|couldn|can.t|paste|review",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my ad"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|link|send|upload|share|drop",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my landing page"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|link|send|upload|share|drop",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my email"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|link|send|upload|share|drop",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my vsl"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|link|send|upload|share|drop",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my funnel"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|link|send|upload|share|drop",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write me 3 dm openers for gym owners"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a cold email to gym owners"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "draft_outreach"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a 5 email nurture sequence"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "write_sequence",
+     "run_playbook",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a vsl script"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "copywriter",
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a sales call script"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "growth_task",
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make me a facebook ad"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write 5 instagram captions"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write me a lead magnet"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "build my offer"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a proposal for a client"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make an onboarding plan for new clients"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write my objection handling script"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "growth_task",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a follow up text for no shows"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "write_sequence",
+     "copywriter",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write 10 hooks for my ads"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "headlines"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make me an ad image"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "creative"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make me a landing page"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "site_build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "build my vsl funnel"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "vslfunnel",
+     "funnel_build",
+     "site_build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "plan my 90 day launch"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "run_playbook",
+     "plan_goal"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a 3 day challenge"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "challenge_build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make a kpi tracker"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "run_playbook",
+     "build",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "wrte me a cold dm"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "gimme 5 content ideas"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "quick_answer",
+     "coach",
+     ""
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a testimonial request message"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a welcome email for new clients"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a reactivation email for old leads"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "write_sequence"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write me 3 dm openers for gym owners",
+   "make the 2nd one shorter",
+   "now make them more casual",
+   "undo",
+   "export as pdf"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   },
+   {
+    "tools": [
+     "edit",
+     "undo"
+    ]
+   },
+   {
+    "tools": [
+     "deliverable_export"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a cold email to gym owners",
+   "change the subject line",
+   "add a ps line",
+   "make it under 100 words"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "draft_outreach"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make me a facebook ad",
+   "now one for tiktok",
+   "make the hook punchier"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   },
+   {
+    "tools": [
+     "build"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a vsl script",
+   "add a guarantee section",
+   "shorter"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "copywriter",
+     "build"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a sales call script",
+   "add a section for the price objection"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "growth_task",
+     "build",
+     "copywriter"
+    ]
+   },
+   {
+    "tools": [
+     "edit"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i handle the its too expensive objection"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "whats a good close rate"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how many calls do i need a week for 40 members a month"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "should i do ads or outreach first"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i get more show ups on my calls"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what should my offer price be"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "why arent my ads converting"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how long should a vsl be"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what is a good cost per lead for gym owners"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i write a good hook"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "hw do i get more clients"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "whats the best way to follow up with a lead"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how many dms a day should i send"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i structure a sales call"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what do i say when they ghost me"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "is 3k too expensive for my programme"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i get testimonials"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "whats my goal"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what do you know about my business"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "explain the 12 week offer structure"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how many credits do i have"
+  ],
+  "exp": [
+   {
+    "need": "(?i)credits",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what does a landing page cost"
+  ],
+  "exp": [
+   {
+    "need": "(?i)credit",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what is autopilot"
+  ],
+  "exp": [
+   {
+    "need": "(?i)autopilot",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how much is the plan"
+  ],
+  "exp": [
+   {
+    "need": "\\$297",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can i get a refund"
+  ],
+  "exp": [
+   {
+    "need": "(?i)refund",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what can you do"
+  ],
+  "exp": [
+   {
+    "need": "(?i)build|review",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "yo review my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "check my sales call bro"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "can u look at my call from today"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "feedback on my closer's call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "audit my sales calls"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "tell me what i did wrong on my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "break down my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "grade my sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review a call i did with a prospect"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "pls review my zoom sales call"
+  ],
+  "exp": [
+   {
+    "need": "(?i)paste|upload|link|transcript|recording|send (?:me )?(?:the|your) call|drop",
+    "bad": "(?i)webinar|registration page",
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "yo check this call\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "where did i lose the sale?\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my closer's call:\nRep: Hey Mike, thanks for jumping on. How's the gym going?\nMike: Busy but flat, we're stuck around 180 members.\nRep: Got it. So what's the goal for next year?\nMike: 250 members, but I've tried ads and they don't work.\nRep: Our programme is 12 weeks, it's $3,000 and we add 20 members minimum.\nMike: That's a lot of money, I need to think about it.\nRep: No worries, I'll send you some info. Talk soon.\nMike: Cheers."
+  ],
+  "exp": [
+   {
+    "tools": [
+     "review_call",
+     "call_review",
+     "review"
+    ],
+    "need": "(?i)objection|score|stage|next step|instead|missed",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "review my sales call https://fathom.video/share/q1w2e3"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "my call is here https://www.loom.com/share/a1b2c3d4e5f60718293a4b5c6d7e8f90 review it"
+  ],
+  "exp": [
+   {
+    "need": "(?i)transcript|couldn.t open|can.t open|paste|upload|access|private|sign.?in|recording",
+    "bad": "(?i)run a webinar|webinar plan"
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a webinar script"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "webinar_build",
+     "webinarrun"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make me a youtube ad script"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a google ad"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a referral message for past clients"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write me an sms for leads who didnt book"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter",
+     "write_sequence",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a linkedin post"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a case study template"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "run_playbook",
+     "growth_task"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "make a content calendar for next week"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a dm to a lead called sarah"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "draft_outreach",
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "write a price increase email"
+  ],
+  "exp": [
+   {
+    "tools": [
+     "build",
+     "copywriter"
+    ]
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i book more calls"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what should i post on instagram"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i close more deals"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "whats the bottleneck in my business"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i get my first client"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "should i lower my price"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "what do i say on a discovery call"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how do i qualify leads"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "how many followups before i stop"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ },
+ {
+  "conv": [
+   "whats a good show up rate"
+  ],
+  "exp": [
+   {
+    "nobuild": true
+   }
+  ]
+ }
+]

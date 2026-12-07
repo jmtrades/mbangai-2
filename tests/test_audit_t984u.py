@@ -92,3 +92,17 @@ def test_mark_test_requests():
     from operator_ai import buyer
     rows = buyer._mark_test_requests([{"name": "DELETE ME", "business": "x", "email": "a@b.c"}, {"name": "Sam Lee", "business": "Gym", "email": "s@g.co"}])
     assert [r["test"] for r in rows] == [True, False]
+
+
+def test_public_error_page_is_dark():
+    from operator_ai import public_site as ps
+    import inspect
+    src = inspect.getsource(ps)
+    assert "color:#ebe6da;background:#030303" in src
+
+
+def test_lesson_quote_rule():
+    from operator_ai import agent
+    for t in ["quote lesson 3 for me", "read me lesson 12", "show module 4", "can you quote lesson 3 please"]:
+        assert agent._LESSON_QUOTE.match(t), t
+    assert not agent._LESSON_QUOTE.match("what does the course say about hooks")

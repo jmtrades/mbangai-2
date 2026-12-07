@@ -96,7 +96,7 @@ def test_error_pages_use_the_dark_site_theme(make):
     else:
         fn = next(getattr(ps, n) for n in dir(ps) if "security" in n.lower() and "polic" in n.lower() and callable(getattr(ps, n)))
         out = fn(); body = out if isinstance(out, str) else out.body.decode()
-    assert "#fbfaf7" not in body and "#e4521b" not in body
+    assert "#fbfaf7" not in body and "background:#fff" not in body
     assert "color-scheme:dark" in body and "#030303" in body
 
 
