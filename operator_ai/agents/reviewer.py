@@ -453,8 +453,11 @@ def compliance_findings(text):
     return out
 
 
+_AREA_PLAIN = {"Guaranteed outcome": "outcome promise"}   # PR2 review: the chat scrub drops any line that says "guaranteed", even a finding about it
+
 def compliance_line(c):
-    return f'Compliance ({c["area"].lower()}): take out "{c["quote"]}". {c["fix"]}'
+    area = str(c["area"] or "")
+    return f'Compliance ({_AREA_PLAIN.get(area, area).lower()}): take out "{c["quote"]}". {c["fix"]}'
 
 
 def compliance_lead(comp):

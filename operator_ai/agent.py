@@ -176,7 +176,17 @@ PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes 
                (re.compile(r"\bthe in-house (?:visual|image|design)\b", re.I), "the image"), (re.compile(r"\bin-house (?:visual|image)s?\b", re.I), "image"),
                (re.compile(r"\b(?:see )?if the structure is right for you\b", re.I), "see if it's right for you"),
                (re.compile(r"\b(?:who )?followed? the (?:structure|framework|method|system)\b", re.I), "who took the course")]
-_REMOVING = re.compile(r"\b(?:drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+_REMOVING = re.compile(r"\b(?:take out|takes out|drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+def _claim_discussed(line):
+    """True when every guarantee / income / testimonial match on the line is quoted and introduced as something to take out / remove
+    ('Compliance (guarantee): take out "GUARANTEED".'). Such a line coaches the member; it does not promise anything."""
+    hits = [m for rx in (mbang.PROMISE, mbang.INCOME, TESTI) for m in rx.finditer(line)]
+    if not hits: return False
+    for m in hits:
+        before, after = line[:m.start()], line[m.end():]
+        quoted = re.search(r"[\"\u201c\u2018'][^\"\u201d\u2019']*$", before) and re.match(r"^[^\"\u201c\u2018']*[\"\u201d\u2019']", after)
+        if not (quoted and _REMOVING.search(re.sub(r"[\"\u201c\u2018'][^\"\u201d\u2019']*$", "", before)[-60:])): return False
+    return True
 def _deurge_chat(t):
     """fix6: coaching ABOUT scarcity ('drop the "Limited spots!" line') isn't scarcity: the scrub used to cut it to 'and drop the'.
     Only lines that would make the member's own copy pushy are reworded."""
@@ -225,6 +235,9 @@ def _safe(text):
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l))]   # P6 item 3: no income-range exception
+    if len(kept) != t.count("\n") + 1:   # PR2 review: a compliance finding that tells the member to TAKE OUT a guarantee ('take out "GUARANTEED"') is coaching, not a promise: keep it
+        src = t.split("\n")
+        kept = [l for l in src if l in kept or _claim_discussed(l)]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)
