@@ -323,7 +323,7 @@ def clarify_when(when):
     except BS.BookingError as e: return f"{e} {e.fix}"
 
 # ------------------------------------------------------------------ chat
-_NAME = re.compile(r"\bwith\s+((?:DEMO\s+)?[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?)")
+_NAME = re.compile(r"\bwith\s+(?:(?:my|our|the)\s+)?(?:(?:lead|client|prospect|contact|customer)\s+)?((?:DEMO\s+)?[A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+)?)")
 def _who_named(t):
     m = _NAME.search(t or "")
     if not m: return None

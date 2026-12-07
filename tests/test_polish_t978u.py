@@ -265,3 +265,17 @@ def test_show_me_the_first_one_again_is_answered_before_the_screen_finder(tmp_pa
     from operator_ai import chat_guards as G
     assert G.show_pre(t, "show me the first one again", U, t.tid) is True and "no 'first one' screen" not in t.text
     assert G.show_pre(t, "show me the dashboard", U, t.tid) is False
+
+
+def test_book_call_with_my_lead_john_finds_the_name():
+    from operator_ai.areas import booking as B
+    assert B._who_named("book a call with my lead John for Friday") == "John"
+    assert B._who_named("book a call with Sam Lee tomorrow") == "Sam Lee"
+    assert B._who_named("book a call with me tomorrow") is None
+
+
+def test_translate_it_is_not_off_topic():
+    from operator_ai import off_topic as O
+    assert not O.is_off_topic("translate it to Spanish please")
+    assert not O.is_off_topic("translate that email into French")
+    assert O.is_off_topic("translate good morning into german for my holiday")

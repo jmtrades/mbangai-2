@@ -15,7 +15,7 @@ _TRIVIA = re.compile(
     r"\b(?:capital (?:city )?of|population of|who (?:won|invented|wrote|painted|discovered)|when (?:was|did) (?!my|our|i\b)|how (?:far|tall|old|deep|big) is (?!my|our)|"
     r"weather|temperature (?:in|today)|recipes?|how (?:do|to) (?:i )?(?:cook|bake)|poems?|haikus?|limericks?|jokes?|riddles?|song lyrics|"
     r"trip to|holiday (?:in|to)|itinerary|things to do in|where to eat|football|premier league|world cup|lottery|horoscope|"
-    r"square root|what(?:'s| is) \d[\d.,]*\s*[x*/+-]\s*\d|solve (?:for )?x|homework|translate (?!my|our|this (?:ad|page|email|script|post)))", re.I)
+    r"square root|what(?:'s| is) \d[\d.,]*\s*[x*/+-]\s*\d|solve (?:for )?x|homework|translate (?!my|our|it\b|that\b|them\b|these\b|those\b|the (?:above|last|email|ad|page|script|post)|this (?:ad|page|email|script|post)))", re.I)
 _BIZ = re.compile(r"\b(?:business|offer|clients?|customers?|leads?|funnel|ads?|advert|marketing|sales?|selling|webinar|vsl|price|pricing|coaching|programme|"
                   r"course|niche|audience|followers|content|post|instagram|tiktok|facebook|youtube|linkedin|email|dm|outreach|call|closing|objection|"
                   r"revenue|profit|money|cash|brand|launch|website|landing page|copy|hook|headline|testimonial|offer|cpl|cpa|roas|ctr|cpm|bookings?|"
