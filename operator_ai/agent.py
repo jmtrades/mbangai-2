@@ -760,6 +760,7 @@ BIZ_HOWTO = re.compile(r"^\W*(?:how\s+(?:do|should|can|would|could)\s+(?:i|we)\b
                        r"explain\b|tell\s+me\s+how\b|what'?s\s+the\s+best\s+way\b|is\s+it\s+worth\b|should\s+i\s+(?:run|do|hire|charge|use|post|start|go|focus|raise|lower|offer)\b)", re.I)
 APP_HELP = re.compile(r"\b(?:connect|connector|cancel|subscription|credits?|password|log\s*in|sign\s*in|account|refund|turn\s+(?:on|off)|autopilot|upload|export|delete|settings|billing|"
                       r"this\s+app|mbang\s*ai|the\s+app|dashboard|integrat\w+|api\s+key|invite|team\s+member)\b", re.I)
+DO_IT = re.compile(r"\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\s+(?:for\s+me|now|please|pls)\b|\bjust\s+(?:build|write|make|do|draft)\b", re.I)
 HOWTO_Q = re.compile(r"^\W*(?:is\s+it\s+worth|are\s+\w+\s+worth|how|hw|hwo|howd|how'?d|why|y|wat|wut|wht|what|whats|what'?s|explain|tell\s+me\s+(?:about|how|why|what)|should\s+i|shud\s+i|do\s+i|is\s+it|whch|which)\b", re.I)
 ASK_DO = re.compile(r"^\W*(?:(?:can|could|would|will|pls|please)\s+(?:you|u)\b|please\b|pls\b)|\b(?:build|write|make|create|draft|do)\s+(?:it|this|that|one|them)\b|\bjust\s+(?:build|write|make|do|draft)\b|\b(?:write|make|build|create|draft|generate|give)\s+(?:me|us)\b", re.I)
 QUESTIONY = re.compile(r"\?\s*$|^\s*(?:how|why|what|when|should|can|do|does|is|which|where)\b", re.I)
@@ -827,12 +828,12 @@ def plan_rules(text, tid, owner):
             return {"action": "tools", "calls": [{"tool": "build", "skill": "ads", "request": t}]}
     except Exception:
         pass
-    if COACH_Q.search(tn) and ks != ["optimise"] and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if COACH_Q.search(tn) and ks != ["optimise"] and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
-    if ks and _coachq(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and _coachq(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks and (HOWTO_Q.search(tn) or COACH_Q.search(tn)) and not ASK_DO.search(tn) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t985u: "hw do i get more clients" is a question, not a build
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
-    if QUESTIONY.search(t) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if QUESTIONY.search(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
     try:   # capmap-v1: a request that names a course capability gets built on that playbook instead of the dead-end question
         from . import capmap
@@ -1266,6 +1267,9 @@ def plan(text, tid, user):
             TOOLS["client_build"] = _cb.t_client_build; LABELS["client_build"] = "Client build"
             return {"action": "tools", "say": f"Building every piece for {cb['client']} now. Each one is tracked on the client's board; nothing is sent.", "calls": [cb]}, "fast"
     except Exception: traceback.print_exc()
+    _tq = route_norm(t0)   # t988u: "how do i write a good hook" is a question for the coach, never 10 hooks built (method tools and roles come after this)
+    if BIZ_HOWTO.search(_tq) and not ASK_DO.search(_tq) and not BUILD_IMP.search(_tq) and not APP_HELP.search(_tq) and len(_tq) < 400 and "[Attached " not in t0:
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t0}]}, "rules"
     from . import agent_plus, agent_web, goals as _goals
     try:   # methodgap-v1: pure-text method tools named in the opening request (summarise this chat, pressure-test this pitch) never go to the computer lane
         from . import agent_methodlab as _mlt
@@ -1284,7 +1288,8 @@ def plan(text, tid, user):
     except ImportError: pass
     try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
         from . import ads_intent as _ads
-        if _ads.wants(text):
+        _one_visual = re.search(r"\b(?:an?|one|1)\s+(?:\w+\s+){0,2}?(?:ad\s+)?(?:image|picture|photo|graphic|thumbnail|visual)\b", text or "", re.I) and creative_intent(text) and len(text.split()) <= 20
+        if _ads.wants(text) and not _one_visual:   # t988u: "make me an ad image" is ONE image, not the whole ads package
             return {"action": "tools", "say": "On it. Starting your ads: the hooks and copy first, then the creatives.",
                     "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
     except ImportError: pass

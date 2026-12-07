@@ -80,3 +80,18 @@ def test_generated_suite_first_ask_pass_rate(monkeypatch):
     assert total / len(SUITE) >= 0.99, (total, len(SUITE), bad[:20])
     for k, (a, b) in fam.items(): assert a / (a + b) >= 0.95, (k, a, b, bad[:20])
     for k in ("call_transcript", "call_summary", "build", "howto", "vague", "state"): assert fam[k][1] == 0, (k, bad[:20])
+
+
+@pytest.mark.parametrize("q,tool", [("make me an ad image", "creative"), ("how do i write a good hook", "coach"),
+                                    ("write a follow up text for no shows", "build"), ("make me ads", "build"),
+                                    ("How do I build a webinar registration page? Build it for me.", "build")])
+def test_live_baseline_misroutes(q, tool, monkeypatch):
+    """Live baseline on 7e3f1036: an ad image built the whole ads package, a how-to question built 10 hooks, a no-show text became webinar triage."""
+    monkeypatch.setattr(llm, "available", lambda: False)
+    assert A.plan(q, None, U)[0]["calls"][0]["tool"] == tool
+
+
+def test_no_show_text_is_copy_not_webinar_triage():
+    from operator_ai import webinar_ops as W
+    assert not W.wants_triage("write a follow up text for no shows")
+    assert W.wants_triage("triage my no-shows") and W.wants_triage("draft a text for my webinar no shows")
