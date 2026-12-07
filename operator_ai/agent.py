@@ -1267,6 +1267,30 @@ ASK_TTL = 1800
 _NEW_ASK = re.compile(r"^\s*(?:build|make|write|create|plan|draft|design|generate|review|show|help|what|how|why|can you|could you)\b", re.I)
 
 
+GATED_TASKS = {"setter": "sales_call"}   # t980u: growth-ops tasks that need the same one-fact gate as a build (a call script needs the offer)
+
+
+def _task_gate_skill(c, req):
+    """-> the build skill whose required facts gate this growth_task call (None when the task has no gate)."""
+    try:
+        if c.get("tool") != "growth_task": return None
+        from .roles import extras as EX
+        return GATED_TASKS.get(c.get("key") or EX.match(req) or "")
+    except Exception: return None
+
+
+def _will_ask(calls, text, user):
+    """True when running these calls would only ask the one missing fact: the plan line ('I'll outline X for your offer') is then left out, so the
+    message asks cleanly instead of describing the thing it is about to ask for."""
+    try:
+        for c in calls or []:
+            req = scrub(str(c.get("request") or "").strip())[:1900] or text
+            sk = c.get("skill") if c.get("tool") == "build" and c.get("skill") in mbang.BY else _task_gate_skill(c, req)
+            if sk and _needs_fact(None, sk, req, user, c): return True
+    except Exception: traceback.print_exc()
+    return False
+
+
 def _needs_fact(turn, sk, req, user, c):
     """-> question dict when this member build lacks a required fact the request itself doesn't give; else None."""
     if not client() or c.get("answered"): return None
@@ -3175,7 +3199,7 @@ def run_turn(tid, mid, user, text):
                 return turn.finish()
         p = advice_route(p, text)
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
-        if p.get("say") and p["action"] == "tools" and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
+        if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "edit" and not _edit_has_target(c, tid, user) for c in p.get("calls") or []):   # C-3: no "Editing X" unless X exists
             turn.say(_no_jargon(safe(str(p["say"])))[:400])

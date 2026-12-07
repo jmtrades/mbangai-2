@@ -365,3 +365,44 @@ def test_a_dangling_italic_mark_at_the_end_of_a_plain_line_is_removed():
     from operator_ai import stat_guard as G
     assert G.stray_marks("Best,\nWalkthrough Test Co_\n\n_Built for you from: your stage_") == "Best,\nWalkthrough Test Co\n\n_Built for you from: your stage_"
     assert G.stray_marks("snake_case_ word") == "snake_case_ word"
+
+
+# ---- t980u: sales call script scope + ask for the offer; the webinar ask stays clean ----
+def test_writer_instructions_forbid_analogies_from_profile_history():
+    from operator_ai import mbang
+    from operator_ai.roles import core
+    for txt in (core.ART_SYS, mbang.VOICE):
+        low = txt.lower()
+        assert "their offer and their buyer" in low and "analogies" in low and "plain, literal" in low
+
+
+class _AskTurn(_T):
+    tid = None
+    def question(self, text, opts=None): self.said.append(text)
+
+
+def test_sales_call_script_asks_for_the_offer_when_none_is_saved(monkeypatch):
+    from operator_ai import agent
+    from operator_ai.roles import chat as RC, extras as EX
+    q = {"field": "offer", "question": "What do you sell, in one line?", "why": "I need this to build it for you; I won't write a generic version.", "suggestions": []}
+    monkeypatch.setattr(agent, "_needs_fact", lambda *a, **k: q)
+    monkeypatch.setattr(EX, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("must not write a script without an offer")))
+    turn = _AskTurn()
+    out = RC.t_growth_task(turn, "s1", {"key": "setter", "request": "write me a sales call script"}, {"username": "qa"})
+    assert out["final"] and not out["ids"] and turn.said and turn.said[0].startswith("What do you sell, in one line?")
+
+
+def test_sales_call_script_is_gated_like_a_build_and_other_tasks_are_not():
+    from operator_ai import agent, member_context as MC
+    assert agent._task_gate_skill({"tool": "growth_task", "key": "setter"}, "x") == "sales_call"
+    assert agent._task_gate_skill({"tool": "growth_task", "key": "hiring"}, "x") is None
+    assert MC.purpose_for("sales_call") == "call_script" and "offer" in MC.REQUIRED["call_script"]
+
+
+def test_the_plan_line_is_left_out_when_the_message_only_asks(monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(agent, "_needs_fact", lambda *a, **k: {"field": "offer"})
+    calls = [{"tool": "build", "skill": "webinar", "request": "outline a 45 minute webinar for my offer"}]
+    assert agent._will_ask(calls, "outline a webinar", {"username": "qa"}) is True
+    monkeypatch.setattr(agent, "_needs_fact", lambda *a, **k: None)
+    assert agent._will_ask(calls, "outline a webinar", {"username": "qa"}) is False

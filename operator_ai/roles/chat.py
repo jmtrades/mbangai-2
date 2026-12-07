@@ -166,8 +166,18 @@ def _playbook_for(c, req):
     except Exception: traceback.print_exc()
     return None, None
 
+def scrub_req(req): return core.scrub(str(req or "").strip())[:1900]
+
 def t_growth_task(turn, sid, c, user):
     req = c.get("request") or turn.user_text; key = c.get("key") or EX.match(req) or "offer"
+    from .. import agent as _ag   # t980u: a sales call script needs the offer; ask for it like a build does (never write it for "your programme")
+    _sk = _ag.GATED_TASKS.get(key)
+    q = _ag._needs_fact(turn, _sk, scrub_req(req), user, c) if _sk else None
+    if q:
+        if turn.tid: _ag._ASK[turn.tid] = {"field": q["field"], "skill": _sk, "request": scrub_req(req), "at": __import__("time").time(), "client_id": c.get("client_id")}
+        turn.step(sid, label="Need one detail first", status="done")
+        turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
+        return {"tool": "growth_task", "key": key, "question": q, "ids": [], "final": True}
     turn.step(sid, label=f"Writing your {EX.TASKS[key][0].lower()} from the method and your business", status="running")
     pb, pbs = _playbook_for(c, req)
     title, md, ev, ai = EX.run(key, req, user, **({"guide": _capmap().guidance(pb)} if pb else {}))
