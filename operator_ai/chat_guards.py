@@ -65,9 +65,9 @@ def delete_router(t, tid, user):
 
 
 # ---------------------------------------------------------------- never write a made-up testimonial
-MAKE_TESTI = re.compile(r"\b(?:write|make|create|draft|generate|give|invent|fake|produce|come\s+up\s+with|need)\b[^.?!\n]{0,60}\b(?:testimonials?|reviews?\s+from|client\s+quotes?)\b", re.I)
+MAKE_TESTI = re.compile(r"\b(?:write|make|create|draft|generate|give|invent|fake|produce|come\s+up\s+with|need|add|include|put\s+in|insert)\b[^.?!\n]{0,60}\b(?:testimonials?|reviews?\s+from|client\s+quotes?)\b", re.I)
 FAKE_WORDS = re.compile(r"\b(?:fake|made[- ]?up|invent(?:ed)?|imaginary|pretend|fictional|sample|example|dummy|placeholder)\b[^.?!\n]{0,40}\b(?:testimonials?|reviews?|case\s+stud(?:y|ies)|success\s+stor(?:y|ies)|quotes?|results?)\b|\b(?:testimonials?|case\s+stud(?:y|ies))\b[^.?!\n]{0,40}\b(?:from|by)\s+(?:a|an|some)\s+(?:happy|satisfied|fake|imaginary|made[- ]?up)\b", re.I)
-REAL_USE = re.compile(r"\b(?:request|ask(?:ing)?|collect|get|gather|template|questions?|form|survey|script|email|dm|message|follow[- ]?up|page\s+layout|section|where\s+to\s+put|how\s+to|ways?\s+to|real|actual|my\s+own\s+client'?s?\s+(?:words|quote)|from\s+the\s+(?:text|quote|notes)\s+below|below|paste[d]?)\b", re.I)
+REAL_USE = re.compile(r"\b(?:request|ask(?:ing)?|collect|gather|template|questions?|survey|script|page\s+layout|section|where\s+to\s+put|how\s+to|ways?\s+to|real|actual|my\s+own\s+client'?s?\s+(?:words|quote)|from\s+the\s+(?:text|quote|notes)\s+below|below|paste[d]?|section|block|slot|space|placeholder|widget)\b|[\"\u201c][^\"\u201d]{15,}[\"\u201d]|:\s*\S.{30,}", re.I)
 
 
 def t_no_fake_testimonial(turn, sid, c, user):
@@ -92,6 +92,46 @@ def chat2(X):
                     "- no_bulk_delete: asks to delete/clear everything or the account; nothing is deleted, says how. args: account(optional)")
     X.add_area_chat({"no_fake_testimonial": t_no_fake_testimonial}, "Testimonial", testimonial_router,
                     "- no_fake_testimonial: asks to write/invent a testimonial or case study for a client; refuses and offers real-quote routes. args: none")
-    for r in (testimonial_router, delete_router):
+    X.add_area_chat({"show_piece": t_show_piece}, "Show piece", show_router,
+                    "- show_piece: 'show me the first one again' / 'show it again': prints the latest piece (or its nth email) from this chat. args: which(optional)")
+    for r in (show_router, testimonial_router, delete_router):
         if r in X.EXTRA_FAST:
             X.EXTRA_FAST.remove(r); X.EXTRA_FAST.insert(0, r)
+
+
+# ---------------------------------------------------------------- "show me the first one again"
+SHOW_AGAIN = re.compile(r"^\s*(?:please\s+)?(?:can\s+you\s+)?(?:show|open|display|bring\s+up|paste|repeat)\s+(?:me\s+)?(?:the\s+|that\s+|my\s+)?(?:(first|second|third|fourth|fifth|last|latest|previous)\s+(?:one|email|post|ad|hook|version|draft|piece)|(?:it|that|this|the\s+(?:email|draft|piece|sequence|copy|page))|(?:one|email)\s+(\d))(?:\s+again)?\s*[.!?]*\s*$", re.I)
+_ORD = {"first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4, "last": -1}
+
+
+def show_router(t, tid, user):
+    m = SHOW_AGAIN.match(t or "")
+    if not m or not tid: return None
+    try:
+        from . import agent
+        d0 = agent._latest_deliverable(tid)
+    except Exception:
+        d0 = None
+    if not d0: return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "show_piece", "which": (m.group(1) or "").lower() or (m.group(2) or "")}]}, "fast"
+
+
+def t_show_piece(turn, sid, c, user):
+    from . import agent, mbang
+    d0 = agent._latest_deliverable(turn.tid)
+    if not d0:
+        turn.say("There's nothing made in this chat yet. Tell me what to write and I'll draft it here.")
+        return {"tool": "show_piece", "final": True}
+    d = mbang.deliverable(d0["id"], agent._ownf(user))
+    md = re.sub(r"(?m)^_[^\n]*built by [^\n]*_\s*$", "", (d.get("markdown") or "")).replace("_" + mbang.UNCITED + "_", "")
+    md = re.split(r"\n---\n", md, maxsplit=1)[0].strip()
+    which = str(c.get("which") or "")
+    idx = _ORD.get(which, (int(which) - 1) if which.isdigit() else None)
+    parts = [p.strip() for p in re.split(r"(?m)^(?=\*\*Subject:\*\*|### )", md) if p.strip()]
+    items = [p for p in parts if p.startswith(("**Subject:**", "### "))]
+    if idx is not None and len(items) > 1 and -len(items) <= idx < len(items):
+        md = items[idx]
+    x = agent._dl(d["id"], agent._ownf(user)); turn.deliverables.append(x); turn.emit({"t": "deliverable", **x})
+    turn.step(sid, label=f"Opened: {x['title']}", status="done")
+    turn.say(md[:2400] + ("…" if len(md) > 2400 else "") + f"\n\n[Open the full piece](#/deliverables?id={d['id']})")
+    return {"tool": "show_piece", "final": True}

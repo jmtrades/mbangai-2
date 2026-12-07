@@ -241,3 +241,20 @@ def test_an_answer_to_the_open_funnel_card_is_still_taken(monkeypatch):
     monkeypatch.setattr(V, "_set_pending", lambda *a, **k: None)
     turn = _T()
     assert V.chat_turn(turn, 1, {"username": "qa"}, "it's £997 for busy dads") is True and "Nearly there" in " ".join(turn.said)
+
+
+def test_adding_a_testimonial_from_a_named_person_is_refused_but_a_pasted_real_quote_is_not():
+    from operator_ai import chat_guards as G
+    assert G.testimonial_router("can you add a testimonial from Sarah who lost 10kg to email 3", 1, {})
+    assert not G.testimonial_router('add this testimonial from Sarah: "I lost 10kg in 12 weeks with the plan and I feel great"', 1, {})
+    assert not G.testimonial_router("add a testimonials section to my landing page", 1, {})
+
+
+def test_show_it_again_prints_the_piece_or_its_nth_email(tmp_path, monkeypatch):
+    agent, mbang, t, U, v1, v2 = _edit_turn(tmp_path, monkeypatch, "show me the second one again")
+    md = "# Seq\n\n**Subject:** One\n\nBody one.\n\n**Subject:** Two\n\nBody two.\n\n---\n_AI-generated draft_"
+    from operator_ai import db, chat_guards as G
+    db.x("UPDATE deliverables SET markdown=? WHERE id=?", (md, v2))
+    assert G.show_router("show me the second one again", t.tid, U) is not None and G.show_router("show me the dashboard", t.tid, U) is None
+    G.t_show_piece(t, "s1", {"which": "second"}, U)
+    assert "Body two." in t.text and "Body one." not in t.text and f"id={v2}" in t.text

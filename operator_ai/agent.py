@@ -2492,6 +2492,17 @@ def t_edit(turn, sid, c, user):
                         blk = new[a0:e0].strip()
                         if 40 < len(blk) < 2400 and "**Hook:**" in blk[:12]: _afters = [blk]
             except Exception: pass
+            try:   # t980u live: "make the second one friendlier" showed only its last line ("Let me know if you'd like a couple of examples."). Show the whole edited email
+                if d.get("skill") == "copy" and "**Subject:**" in new:
+                    _hit = []
+                    for _ch in changes:
+                        _a = (_ch.get("after") or "").strip()
+                        _b = next((x for x in re.split(r"(?m)^(?=\*\*Subject:\*\*)", new) if _a and _a[:60] in x), None)
+                        if _b:
+                            _b = re.split(r"\n(?:##\s|---)", _b, maxsplit=1)[0].strip()
+                            if _b not in _hit: _hit.append(_b)
+                    if _hit and all(len(x) < 1500 for x in _hit): _afters = _hit
+            except Exception: pass
             if d.get("skill") in ("ads", "copy"): _afters = [mbang._align_ads(a) for a in _afters]   # fix5q: the shown ad's CTA button matches its closing ask, as in the saved copy
             if _rel: _afters = _afters[:4] + ["(The reminder emails and texts that say 'tomorrow' or 'today' use the same time too.)"]
             show = "Here's the new version:\n\n" + "\n\n".join(_afters[:5])[:2200] + \
