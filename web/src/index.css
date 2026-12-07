@@ -238,6 +238,8 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
   /* G35: the floating "I'm stuck" button never sits on top of the last form field or button: the page scrolls clear of it */
   body:has([data-stuck-button]) main { padding-bottom: 4.5rem; }
   input, select, textarea { min-width: 0; max-width: 100%; }
+  /* sweep t981u: iOS Safari zooms the whole page when a field smaller than 16px takes focus, and does not zoom back out */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: 16px; }
   /* t980u: every button and stand-alone link is at least 44px tall on a phone. Links inside a sentence (p, .prose) keep their line height. */
   button:not(.sr-only):not([hidden]), [role="button"]:not(.sr-only), summary, select,
   a[href]:not(.sr-only):not(p a):not(.prose a) { min-height: 44px; }
@@ -245,6 +247,12 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
   button:not(.sr-only) { min-width: 44px; }
   /* t980u: a link inside a sentence gets a 44px tap area from padding that is cancelled by an equal negative margin, so the text does not move */
   a.tap-pad { padding: 14px 10px; margin: -14px -10px; }
+}
+/* sweep t981u: the same 44px floor on any touch screen wider than a phone (a tablet at 768px had 32px buttons) */
+@media (pointer: coarse) and (min-width: 641px) {
+  button:not(.sr-only):not([hidden]), [role="button"]:not(.sr-only), summary, select,
+  a[href]:not(.sr-only):not(p a):not(.prose a) { min-height: 44px; }
+  button:not(.sr-only) { min-width: 44px; }
 }
 
 /* t858u simple layout: the chat rail is a quiet light panel (like the chat itself), not an ink sidebar. Re-points the sidebar tokens for

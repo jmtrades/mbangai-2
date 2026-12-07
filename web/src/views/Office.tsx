@@ -30,9 +30,10 @@ export function Today(_: P) {
   const [plan, setPlan] = React.useState<{ items: PlanItem[]; minutes: number } | null>(null);
   const [planning, setPlanning] = React.useState(false);
   const [gone, setGone] = React.useState<string[]>([]);
+  const [planErr, setPlanErr] = React.useState<unknown>();   // sweep t981u: "Plan my day" failing used to do nothing at all
   if (t.error !== undefined) return <ErrorBox error={t.error} />;
   const d = t.data;
-  const doPlan = async () => { setPlanning(true); try { setPlan(await api(`${O}/plan-day`, {})); } finally { setPlanning(false); } };
+  const doPlan = async () => { if (planning) return; setPlanning(true); setPlanErr(undefined); try { setPlan(await api(`${O}/plan-day`, {})); } catch (e) { setPlanErr(e); } finally { setPlanning(false); } };
   const dismiss = async (id: string) => { setGone((g) => [...g, id]); await api(`${O}/suggestions/${id}/dismiss`, {}).catch(() => null); };
   const sugs = (d?.suggestions ?? []).filter((s) => !gone.includes(s.id));
   return (
@@ -40,6 +41,7 @@ export function Today(_: P) {
       {d?.demo ? <p className="mb-4"><Badge tone="warn">Demo data</Badge></p> : null}
       <PageHeader eyebrow={d?.date ?? "Today"} title={d ? `${d.greeting}.` : "Today"} subtitle={d ? d.headline : undefined}
         actions={<Button variant="primary" onClick={doPlan} disabled={planning}><Sparkles size={15} /> {planning ? "Planning…" : "Plan my day"}</Button>} />
+      {planErr !== undefined && <div className="mb-4"><ErrorBox error={planErr} onRetry={doPlan} /></div>}
       {!d ? <Skeleton className="h-40" /> : (
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="grid content-start gap-10">

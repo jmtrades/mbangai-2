@@ -54,7 +54,7 @@ export function SupportDock({ page }: { page?: string }) {
           <TextArea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="What's happening"
             placeholder={kind === "bug" ? "What did you click, and what happened?" : "What are you trying to do, and where are you stuck?"} />
           <Button variant="primary" disabled={busy || text.trim().length < 3} onClick={send}>Send to the team</Button>
-          {sent && <p className="text-[13px] text-ok">{sent}</p>}
+          {sent && <p role="status" className="text-[13px] text-ok">{sent}</p>}
           {err !== undefined && <ErrorBox error={err} />}
           {!!mine?.items.length && <div className="grid gap-2 border-t border-rule pt-3">
             <p className="text-[12px] font-medium text-muted-foreground">Your requests</p>

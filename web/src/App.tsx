@@ -230,18 +230,22 @@ const VALUE = [
 
 /** Signed out inside the app bundle. On the public door (/api/door) go back to "/", where the proxy serves the separate public
  *  bundle, so the app code is never what a signed-out visitor keeps looking at. Guarded against a redirect loop. */
-function SignedOut({ onDone }: { onDone: () => void }) {
+function SignedOut({ onDone, ended }: { onDone: () => void; ended?: boolean }) {
   const [local, setLocal] = React.useState(false);
   React.useEffect(() => {
     fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
       const last = Number(sessionStorage.getItem("door-bounce") || 0);
-      if (j && j.public && Date.now() - last > 8000) { sessionStorage.setItem("door-bounce", String(Date.now())); location.replace("/"); }
+      if (j && j.public && Date.now() - last > 8000) {
+        sessionStorage.setItem("door-bounce", String(Date.now()));
+        if (ended) { sessionStorage.setItem("session-ended", "1"); location.replace("/#/signin"); }   // sweep t981u: the sign-in form says why it appeared
+        else location.replace("/");
+      }
       else setLocal(true);
     }, () => setLocal(true));
   }, []);
-  return local ? <SignIn onDone={onDone} /> : <div className="h-dvh bg-background" />;
+  return local ? <SignIn onDone={onDone} ended={ended} /> : <div className="h-dvh bg-background" />;
 }
-function SignIn({ onDone }: { onDone: () => void }) {
+function SignIn({ onDone, ended }: { onDone: () => void; ended?: boolean }) {
   const [err] = React.useState<unknown>();   // launch v2 CP-01: the role switcher and its sign-in route are deleted
   // Public front door (operator_ai/public_proxy.py answers /api/door): the pitch demo and the classic UI are not reachable there, so
   // their controls are hidden. Hidden until the check returns, so the public page never flashes them.
@@ -261,6 +265,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
           <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]"><BrandMark size={28} letter="M" />{OWNER_BRAND}</p>
           <h1 className="mt-12 font-display text-[52px] leading-[1]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : tab === "reset" ? "Reset password" : "Sign in"}</h1>
           <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">{door === "local" ? "Owner account: opens your workspace on your real data." : "Sign in to your workspace. Owners, coaches, setters and students all sign in here."}</p>
+          {ended && tab === "signin" && <p role="status" data-testid="session-ended" className="mt-4 border-l-2 border-warn py-1 pl-4 text-[13.5px]">Your session ended, so you were signed out. Sign in again to carry on; anything you saved is still here.</p>}
           {door === "public" ? <BuyerDoor onDone={onDone} tab={tab} setTab={setTab} /> : null}
           {(door !== "public" || tab === "signin") && <OwnerSignIn onDone={onDone} />}
           {door === "public" && tab === "signin" && <button type="button" className="mt-3 text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("reset")}>Forgot password?</button>}
@@ -317,7 +322,8 @@ export default function App() {
   const [err, setErr] = React.useState<unknown>();
   const load = React.useCallback(() => api<Me>("/api/me").then((m) => (setCurrency(m?.currency), m)).then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
   React.useEffect(() => { load(); }, [load]);
-  React.useEffect(() => sessionSignal.sub(() => setMe((m) => (m ? null : m))), []);   // audit fix: session died mid-use -> sign-in screen
+  const [ended, setEnded] = React.useState(false);   // sweep t981u: the sign-in screen says why it appeared
+  React.useEffect(() => sessionSignal.sub(() => setMe((m) => { if (m) setEnded(true); return m ? null : m; })), []);   // audit fix: session died mid-use -> sign-in screen
   React.useEffect(() => { setCreditsAllowed(!!me?.features?.includes("usage")); }, [me]);   // P2-8: no GET /api/credits for a role without "usage" (no 403)
   const full = useHash();
   // fix prompt v2 I-12: "#/settings/autonomy" opens Settings at its Autonomy section (a sub-path is an anchor on the screen, never a dead end)
@@ -325,7 +331,7 @@ export default function App() {
   React.useEffect(() => { if (!sub) return; const t = window.setTimeout(() => document.getElementById(sub)?.scrollIntoView({ block: "start" }), 400); return () => window.clearTimeout(t); }, [sub, me]);
   if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
   if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
-  if (me === null) return <SignedOut onDone={load} />;
+  if (me === null) return <SignedOut onDone={() => { setEnded(false); load(); }} ended={ended} />;
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];

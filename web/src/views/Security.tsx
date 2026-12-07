@@ -24,7 +24,7 @@ export default function SecurityView({ me }: { me: Me; go?: (k: string) => void 
       <PageHeader title="Security" subtitle={<>Protect {me.tenant ? "your workspace" : "this account"}: it can hold ad-account and CRM connections and spend permissions.</>}
         actions={<Badge tone={s.enabled ? "ok" : "warn"}>{s.enabled ? "Two-factor on" : "Two-factor off"}</Badge>} />
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
-      {msg && <p className="mb-3 text-[12.5px] text-ok">{msg}</p>}
+      {msg && <p role="status" className="mb-3 text-[12.5px] text-ok">{msg}</p>}
       <Card data-testid="mfa-card">
         <CardHeader title="Two-factor sign-in" />
         {codes.length > 0 && (

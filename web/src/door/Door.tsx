@@ -303,8 +303,11 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
   const [on, setOn] = React.useState(false);
   const code = typeof window === "undefined" ? "" : new URLSearchParams(location.hash.split("?")[1] ?? "").get("google") ?? "";
   React.useEffect(() => { fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setOn(!!(j && j.google))).catch(() => null); }, []);
+  // sweep t981u: a session that ended while the app was open lands here; say so once instead of a bare sign-in form
+  const [ended] = React.useState(() => { try { const v = intent === "signin" && sessionStorage.getItem("session-ended") === "1"; if (v) sessionStorage.removeItem("session-ended"); return v; } catch { return false; } });
   return (
     <>
+      {ended && <Alert tone="info"><span data-testid="session-ended">Your session ended, so you were signed out. Sign in again to carry on; anything you saved is still here.</span></Alert>}
       {code && <Alert tone={code === "no_account" ? "info" : "bad"}>{GOOGLE_MSG[code] ?? GOOGLE_MSG.failed}</Alert>}
       {on && (
         <div className="grid gap-2" data-testid="google-signin">

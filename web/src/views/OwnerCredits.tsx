@@ -43,11 +43,12 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
   const [showTest, setShowTest] = useShowTest();
   const rows = withoutTests(data.workspaces, (w) => testIds.has(w.tenant), showTest);
   const nTest = data.workspaces.filter((w) => testIds.has(w.tenant)).length;
-  const setPlan = async (tid: string, plan: string) => { setErr(undefined); try { await api(`/api/owner/credits/${tid}/plan`, { plan }); setNote(`Plan changed for ${tid}. This cycle's usage carries over.`); reload(); } catch (e) { setErr(e); } };
+  const [busy, setBusy] = React.useState("");   // sweep t981u: a second tap on Apply used to adjust the balance twice
+  const setPlan = async (tid: string, plan: string) => { if (busy) return; setErr(undefined); setBusy(tid); try { await api(`/api/owner/credits/${tid}/plan`, { plan }); setNote(`Plan changed for ${tid}. This cycle's usage carries over.`); reload(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const doGrant = async (tid: string) => {
-    const g = grant[tid]; setErr(undefined);
+    const g = grant[tid]; if (busy) return; setErr(undefined); setBusy(tid);
     try { await api(`/api/owner/credits/${tid}/grant`, { amount: Number(g?.amount), why: g?.why || "owner adjustment" }); setNote(`Adjusted ${tid} by ${g?.amount} credits.`); setGrant((x) => ({ ...x, [tid]: { amount: "", why: "" } })); reload(); }
-    catch (e) { setErr(e); }
+    catch (e) { setErr(e); } finally { setBusy(""); }
   };
   return (
     <Card>
@@ -67,7 +68,7 @@ function Workspaces({ data, reload }: { data: O; reload: () => void }) {
               <td>{w.status === "active" && <div className="flex gap-1.5">
                 <Input aria-label="Credits (+/-)" className="h-8 w-[84px]" inputMode="decimal" placeholder="+/-" value={grant[w.tenant]?.amount ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], amount: e.target.value } }))} />
                 <Input aria-label="Reason" className="h-8 w-[130px]" placeholder="Reason" value={grant[w.tenant]?.why ?? ""} onChange={(e) => setGrant((x) => ({ ...x, [w.tenant]: { ...x[w.tenant], why: e.target.value } }))} />
-                <Button size="sm" disabled={!grant[w.tenant]?.amount || isNaN(Number(grant[w.tenant]?.amount))} onClick={() => doGrant(w.tenant)}>Apply</Button></div>}</td>
+                <Button size="sm" disabled={!!busy || !grant[w.tenant]?.amount || isNaN(Number(grant[w.tenant]?.amount))} onClick={() => doGrant(w.tenant)}>{busy === w.tenant ? "Applying…" : "Apply"}</Button></div>}</td>
             </tr>))}</tbody></table>}
     </Card>
   );

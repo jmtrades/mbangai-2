@@ -204,7 +204,13 @@ export async function runAgent<O>(url: string, body: unknown, onTick?: (r: RunDe
 
 /** PUT / PATCH / DELETE with the same error handling as api(). */
 export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  let r: Response;
+  try { r = await fetch(url, { method, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  catch {   // sweep t981u: a dropped connection used to surface as the browser's own "Failed to fetch"
+    throw new ApiError(0, typeof navigator !== "undefined" && navigator.onLine === false
+      ? "You're offline. Nothing was saved; reconnect and try again."
+      : "We couldn't reach the server, so nothing was saved. Try again in a few seconds.");
+  }
   if (!r.ok) return fail(r);
   noteCredits(r);
   const out = await (r.json() as Promise<T>);

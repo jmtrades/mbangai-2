@@ -147,3 +147,18 @@ def test_platform_only_routes_refuse_a_paid_member_and_every_team_role(app, gate
             if r.status_code not in (401, 403, 404): bad.setdefault(who, []).append((m, p, r.status_code))
     print(f"platform-only matrix: {len(routes)} routes x {len(callers)} member roles")
     assert not bad, {k: v[:30] for k, v in bad.items()}
+
+
+# ---------------------------------------------------------------- owner pages on a fresh install
+def test_no_owner_read_route_answers_5xx_on_an_empty_install(app):  # noqa: F811
+    """Every GET under /api/owner/ (and the owner's Members / credits / audit lists) is opened as the platform owner on a database with
+    no members, no payments and no usage. Any answer is fine except a server error."""
+    boss = _staff("owner", "sw-sec-owner")
+    routes = [(m, p) for m, p in _all_routes(app) if m == "GET" and (p.startswith("/api/owner") or p in ("/api/buyers", "/api/audit", "/api/usage", "/api/credits"))]
+    assert len(routes) > 40, len(routes)
+    bad = []
+    for m, p in routes:
+        r = _call(boss, m, _fill(p))
+        if r.status_code >= 500: bad.append((p, r.status_code, r.text[:80]))
+    print(f"owner empty-data sweep: {len(routes)} GET routes")
+    assert not bad, bad[:20]

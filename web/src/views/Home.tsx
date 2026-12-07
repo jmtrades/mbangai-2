@@ -66,6 +66,8 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
         <Card className="mt-12">
           <CardHeader title="Your recent questions" subtitle="Only you and your coach see these." actions={<Button size="sm" onClick={() => go("chat")}><MessagesSquare size={13} />Open chat</Button>} />
           {runs.data?.length ? <ul className="divide-y divide-border">{runs.data.filter((r, i, a) => a.findIndex((x) => x.title === r.title) === i).slice(0, 5).map((r) => <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-[13px]"><span className="truncate">{r.title.replace(/^Coach:\s*/, "")}</span><span className="shrink-0 text-[12px] text-muted-foreground">{new Date(r.started * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</span></li>)}</ul>
+            : runs.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Your recent questions didn't load. <button type="button" className="underline underline-offset-2" onClick={() => runs.reload()}>Try again</button></p>
+            : runs.loading ? <p className="text-[13px] text-muted-foreground">Loading…</p>
             : <p className="text-[13px] text-muted-foreground">No questions yet.</p>}
         </Card>
       </>}

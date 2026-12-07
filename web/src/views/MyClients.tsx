@@ -31,7 +31,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="My clients" subtitle="The businesses you build for. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
-      {note && <p className="mb-3 text-[12.5px] text-ok">{note}</p>}
+      {note && <p role="status" className="mb-3 text-[12.5px] text-ok">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
         <CardHeader title="Add a client" />

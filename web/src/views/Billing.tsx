@@ -35,6 +35,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
   const [arOn, setArOn] = React.useState(false); const [arPack, setArPack] = React.useState("pack_1k"); const [consent, setConsent] = React.useState("");
   const [confirmCancel, setConfirmCancel] = React.useState(false); const [cap, setCap] = React.useState("");
+  const leaving = React.useRef(false);   // sweep t981u: once the browser is on its way to checkout the buttons stay off (a second tap started a second checkout)
   if (s.error) return <ErrorBox error={s.error} />;
   if (!s.data) return <PageLoading eyebrow="Workspace" title="Plan and billing" />;   // G33: the title paints at once
   const d = s.data;
@@ -43,15 +44,16 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const closed = d.paid_open === false;   // C3: while paid plans are closed, no Choose/Buy reaches checkout (same as Credits and /pricing)
   const joinList = (pack: string) => run(pack, async () => { const r = await api<{ message: string }>("/api/credits/paid-plan-list", { pack }); setMsg(r.message); });
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} /><Empty title="No billing here" hint={d.message} /></div>;
-  const run = async (key: string, fn: () => Promise<void>) => { setErr(undefined); setBusy(key); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(""); } };
-  const portal = () => run("portal", async () => { const r = await api<{ url: string }>("/api/credits/portal", {}); location.href = r.url; });
+  const leave = (url: string) => { leaving.current = true; location.href = url; window.setTimeout(() => { leaving.current = false; setBusy(""); }, 8000); };
+  const run = async (key: string, fn: () => Promise<void>) => { if (leaving.current) return; setErr(undefined); setBusy(key); try { await fn(); } catch (e) { setErr(e); } finally { if (!leaving.current) setBusy(""); } };
+  const portal = () => run("portal", async () => { const r = await api<{ url: string }>("/api/credits/portal", {}); leave(r.url); });
   const subscribe = (plan: string) => run(plan, async () => {
     const r = await api<{ checkout_url?: string | null; message?: string }>("/api/credits/subscribe", { plan, interval: annual ? "y" : "m", currency: ccy });
-    if (r.checkout_url) location.href = r.checkout_url; else setMsg(r.message || "Saved. Card payments aren't switched on yet, so nothing was charged.");
+    if (r.checkout_url) leave(r.checkout_url); else setMsg(r.message || "Saved. Card payments aren't switched on yet, so nothing was charged.");
   });
   const buy = (pack: string) => run(pack, async () => {
     const r = await api<{ checkout_url: string | null; message: string }>("/api/credits/topup", { pack });
-    if (r.checkout_url) location.href = r.checkout_url; else { setMsg(r.message); s.reload(); }
+    if (r.checkout_url) leave(r.checkout_url); else { setMsg(r.message); s.reload(); }
   });
   const loadConsent = (pack: string, on: boolean) => run("consent", async () => {
     setArOn(on); setArPack(pack);
@@ -61,8 +63,13 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   });
   const enableAr = () => run("ar", async () => { await api("/api/credits/auto-refill", { pack: arPack, consent_text: consent, enabled: true }); setMsg("Automatic top-up is on."); setConsent(""); s.reload(); });
   const disableAr = () => run("ar", async () => { await api("/api/credits/auto-refill", { enabled: false }); setMsg("Automatic top-up is off."); setArOn(false); s.reload(); });
-  const saveCap = () => run("cap", async () => { await api("/api/credits/spend-cap", { monthly_cap_minor: Math.round(Number(cap || 0) * 100) }); setMsg(cap ? "Monthly spend cap saved." : "Monthly spend cap removed."); s.reload(); });
+  const saveCap = () => run("cap", async () => {
+    const n = Number(String(cap || "0").replace(/[,$£\s]/g, ""));
+    if (!Number.isFinite(n) || n < 0) throw new Error("Enter the cap as a number, for example 200. Leave it empty for no cap.");
+    await api("/api/credits/spend-cap", { monthly_cap_minor: Math.round(n * 100) }); setMsg(cap ? "Monthly spend cap saved." : "Monthly spend cap removed."); s.reload(); });
   const onPaid = d.plan !== "free";
+  // sweep t981u: a pack with no price yet ("Price coming soon") has no Buy button; nobody is sent to a checkout for an unpriced item
+  const noPrice = (id: string) => { const pp = d.pack_prices?.[id]; return !pp || pp.price_minor == null; };
   // t980u: a membership with no subscription behind it (a comped or invited workspace) is "Included", not "Free": it has the paid plan's credits
   const included = d.plan !== "free" && !d.subscription?.linked && (!d.state || d.state === "free");
   const stateKey = included ? "included" : (d.state || "");
@@ -75,7 +82,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       {err ? <ErrorBox error={err} /> : null}
       {d.state && ["past_due", "grace", "downgraded", "paused"].includes(d.state) && (
         <Card><CardHeader title={STATE[d.state]} /><p className="text-[13.5px] text-muted-foreground">Your credits and data are safe. Update your card in Manage billing and everything comes straight back.</p>
-          <div className="mt-3"><Button onClick={portal} disabled={busy === "portal"}>Manage billing</Button></div></Card>)}
+          <div className="mt-3"><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div></Card>)}
 
       <Card>
         <CardHeader title="Your balance" />
@@ -102,16 +109,16 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. {shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0
                 ? <span className="text-warn">You need {fmt(shortfall(j.need_credits ?? 0, d.balance ?? 0))} more credits for this. Top up first{j.kind === "webinar" ? ", or ask in the AI chat for the script and slides only (a much smaller build)" : ""}.</span>
                 : "Waiting for your OK; nothing used yet."}</span>
-              <span className="flex gap-2"><Button size="sm" variant="primary" disabled={shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
-                <Button size="sm" variant="ghost" onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
-          : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span><Button size="sm" onClick={() => buy("pack_1k")}>Top up & resume</Button></li>)}</ul></Card>}
+              <span className="flex gap-2"><Button size="sm" variant="primary" disabled={!!busy || shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
+                <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
+          : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span>{closed || noPrice("pack_1k") ? <span className="text-[13px] text-muted-foreground">Top-ups aren't on sale yet. It resumes when your allowance refreshes.</span> : <Button size="sm" disabled={!!busy} onClick={() => buy("pack_1k")}>Top up & resume</Button>}</li>)}</ul></Card>}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Card><Stat label="Plan" value={<>{d.plan_label}{d.founding && <Badge tone="ok" className="ml-2">Founding</Badge>}</>} /></Card>
         <Card><Stat label={included ? "Credits refresh" : d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
         <Card><Stat label="Status" value={STATE[stateKey] || "-"} /></Card>
       </div>
-      {d.subscription?.linked && <div><Button onClick={portal} disabled={busy === "portal"}>Manage billing</Button></div>}
+      {d.subscription?.linked && <div><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div>}
 
       {d.upgrade_hint && <Card><p className="text-[13.5px]">{d.upgrade_hint.label} would have saved you {cur("usd", d.upgrade_hint.saved_usd)} this month, based on your top-ups.</p></Card>}
 
@@ -129,7 +136,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
             <div className="mt-3">{d.plan === "membership" ? <Badge tone="ok">Your plan</Badge> : d.membership.checkout?.open ? <span className="flex flex-wrap items-center gap-2" data-testid="whop-join">
               {d.membership.checkout.monthly_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.membership.checkout.monthly_url}>Join monthly</a>}
               {d.membership.checkout.yearly_url ? <a className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" href={d.membership.checkout.yearly_url}>Join yearly</a> : <span className="text-[12.5px] text-muted-foreground">Yearly checkout opens shortly.</span>}
-            </span> : closed ? <Button size="sm" onClick={() => joinList("membership")} disabled={busy === "membership"}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe("membership")} disabled={busy === "membership"}>Choose {d.membership.label}</Button>}</div>
+            </span> : closed ? <Button size="sm" onClick={() => joinList("membership")} disabled={!!busy}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe("membership")} disabled={!!busy}>Choose {d.membership.label}</Button>}</div>
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -140,7 +147,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
                   <div className="flex items-center justify-between"><h3 className="font-medium">{p.label}</h3>{p.highlight && <Badge>Most chosen</Badge>}</div>
                   <p className="mt-2 text-[20px] tabular-nums">{cur(ccy, price)}<span className="text-[13px] text-muted-foreground"> / month{annual ? ", billed yearly" : ""}</span></p>
                   <p className="mt-1 text-[13px] text-muted-foreground">{fmt(p.credits)} credits a month · {outcomeSentence(p.credits, d.actions)}</p>
-                  <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList(p.id)} disabled={busy === p.id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
+                  <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : closed ? <Button size="sm" onClick={() => joinList(p.id)} disabled={!!busy}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={!!busy}>Choose {p.label}</Button>}</div>
                 </div>);
             })}
           </div>
@@ -156,15 +163,15 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
               {(() => { const pp = d.pack_prices?.[id]; return !pp || pp.price_minor == null   /* master 3 Dec item 5: packs are in dollars; no pound price */
                 ? <p className="text-[13.5px] text-muted-foreground" data-testid="pack-price-pending">Price coming soon</p>
                 : <p className="text-[13.5px] tabular-nums">{cur("usd", memberPrice(pp.price_minor / 100, d.member_discount_pct, onPaid))}{onPaid && d.member_discount_pct ? <span className="text-muted-foreground"> plan member price</span> : null}</p>; })()}
-              <div className="mt-2">{closed ? <Button size="sm" onClick={() => joinList(id)} disabled={busy === id}>Join the paid-plan list</Button> : <Button size="sm" onClick={() => buy(id)} disabled={busy === id}>Buy</Button>}</div>
+              <div className="mt-2">{closed ? <Button size="sm" onClick={() => joinList(id)} disabled={!!busy}>Join the paid-plan list</Button> : noPrice(id) ? <span className="text-[13px] text-muted-foreground" data-testid="pack-not-on-sale">Not on sale yet</span> : <Button size="sm" onClick={() => buy(id)} disabled={!!busy}>{busy === id ? "Starting…" : "Buy"}</Button>}</div>
             </div>))}
         </div>
         <div className="mt-4 grid gap-2 text-[13.5px]">
-          {ar ? (<p>Automatic top-up is on: {ar.pack_id} when you drop below {fmt(ar.threshold)} credits, at most {ar.monthly_cap} times a month ({ar.used_this_month} used). <Button size="sm" variant="ghost" onClick={disableAr} disabled={busy === "ar"}>Turn off</Button></p>) : (
+          {ar ? (<p>Automatic top-up is on: {ar.pack_id} when you drop below {fmt(ar.threshold)} credits, at most {ar.monthly_cap} times a month ({ar.used_this_month} used). <Button size="sm" variant="ghost" onClick={disableAr} disabled={!!busy}>Turn off</Button></p>) : (
             <label className="inline-flex items-start gap-2"><input type="checkbox" checked={arOn} onChange={(e) => loadConsent(arPack, e.target.checked)} />
               <span>Top up automatically when I run low (recommended, optional)</span></label>)}
           {!ar && arOn && consent && (<div className="grid gap-2 rounded-lg p-3 ring-1 ring-border"><p>{consent}</p>
-            <div className="flex gap-2"><Button size="sm" onClick={enableAr} disabled={busy === "ar"}>Turn on</Button><Button size="sm" variant="ghost" onClick={() => loadConsent(arPack, false)}>Not now</Button></div></div>)}
+            <div className="flex gap-2"><Button size="sm" onClick={enableAr} disabled={!!busy}>Turn on</Button><Button size="sm" variant="ghost" onClick={() => loadConsent(arPack, false)}>Not now</Button></div></div>)}
         </div>
       </Card>
 
@@ -173,7 +180,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <p className="text-[13.5px] text-muted-foreground">Packs and automatic top-ups stop at this amount each month. Spent this month: {cur(ccy, (d.spent_this_month_minor || 0) / 100)}{d.spend_cap_minor ? ` of ${cur(ccy, d.spend_cap_minor / 100)}` : ""}.</p>
         <div className="mt-2 flex items-center gap-2"><label className="text-[13.5px]" htmlFor="cap">Cap</label>
           <input id="cap" inputMode="decimal" className="h-8 w-28 rounded-md px-2 ring-1 ring-border" placeholder="No cap" value={cap} onChange={(e) => setCap(e.target.value)} />
-          <Button size="sm" onClick={saveCap} disabled={busy === "cap"}>Save</Button></div>
+          <Button size="sm" onClick={saveCap} disabled={!!busy}>Save</Button></div>
       </Card>
 
       {roi.length > 0 && <Card><CardHeader title="What your workspace has done" />
@@ -189,9 +196,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           <CardHeader title="Pause or cancel" />
           <p className="text-[13.5px] text-muted-foreground">Pausing keeps your data and pages for a small monthly fee. Cancelling keeps your plan until the end of the period you've paid for.</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="sm" variant="ghost" onClick={portal} disabled={busy === "portal"}>Pause plan</Button>
+            <Button size="sm" variant="ghost" onClick={portal} disabled={!!busy}>Pause plan</Button>
             {!confirmCancel ? <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(true)}>Cancel plan</Button>
-              : <><span className="text-[13.5px]">Cancel at the end of this period?</span><Button size="sm" onClick={portal} disabled={busy === "portal"}>Yes, cancel</Button><Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>Keep my plan</Button></>}
+              : <><span className="text-[13.5px]">Cancel at the end of this period?</span><Button size="sm" onClick={portal} disabled={!!busy}>Yes, cancel</Button><Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>Keep my plan</Button></>}
           </div>
         </Card>)}
     </div>

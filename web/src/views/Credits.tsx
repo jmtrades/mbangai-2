@@ -19,6 +19,10 @@ function usedLine(u?: Record<string, number>): string {
 }
 const LEDGER: Record<string, string> = { cycle: "Allowance granted", debit: "Used", topup: "Top-up", expire: "Unused allowance expired", grant: "Adjustment", adjust: "Adjustment", plan: "Plan changed", refund: "Refund (credits removed)" };
 
+// sweep t981u: the payment provider's status word in plain English (was printed raw: "Subscription past_due")
+const SUB_STATUS: Record<string, string> = { active: "Subscription active", trialing: "Trial running", past_due: "Payment overdue", unpaid: "Payment overdue",
+  canceled: "Subscription cancelled", cancelled: "Subscription cancelled", incomplete: "Payment not finished", incomplete_expired: "Payment not finished", paused: "Subscription paused" };
+
 export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   const c = useAsync(() => api<C>("/api/credits"), []);
   const live = useCredits(true);   // P1-7: once loaded, the page shows the same shared balance as the header pill
@@ -56,12 +60,14 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   const d = live.credits ?? c.data;
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Credits" /><Empty title="No credits here" hint={d.message} /></div>;
   const buy = async (pack: string) => {
+    if (busy) return;
+    let leaving = false;
     setErr(undefined); setBusy(pack);
     try {
       const r = await api<{ order: string; mode: string; checkout_url: string | null; message: string }>("/api/credits/topup", { pack });
-      if (r.checkout_url) { location.href = r.checkout_url; return; }
+      if (r.checkout_url) { leaving = true; location.href = r.checkout_url; window.setTimeout(() => setBusy(""), 8000); return; }   // sweep t981u: buttons stay off while the browser leaves for checkout
       setMsg({ text: r.message, order: r.order, tone: "warn" }); c.reload();
-    } catch (e) { setErr(e); } finally { setBusy(""); }
+    } catch (e) { setErr(e); } finally { if (!leaving) setBusy(""); }
   };
   const packs = Object.entries(d.topup?.packs ?? {});
   const joinList = async (pack: string) => {   // F-004: while paid plans are closed (recorded in the app, nothing is sent)
@@ -73,7 +79,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Credits"
-        subtitle={`Your ${d.plan_label} plan includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups. Top-ups don't expire.`}
+        subtitle={`Your ${d.plan_label ? d.plan_label + " plan" : "plan"} includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups.`}
         actions={<Demo title="Sample workspace: example data" />} />
       {d.launch_grant && <p role="status" className="border-l-2 border-ok py-1 pl-4 text-[13.5px]"><span className="font-medium">{d.launch_grant.label}</span>{d.launch_grant.covers && <> · {d.launch_grant.covers}</>}</p>}
       {Object.values(d.build_needs ?? {}).map((t) => <p key={t} className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{t}</p>)}
@@ -93,9 +99,10 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </div>
       <Card>
         <CardHeader title="Billing cycle" subtitle={sub?.linked
-          ? (sub.awaiting_renewal ? `Your subscription period ended on ${day(sub.renews)}. The new allowance arrives when the renewal payment goes through. Top-ups still work.` : `Follows your subscription. The allowance refreshes when it renews on ${day(sub.renews)}. ${d.rollover_text ?? ""}`.trim())
+          ? (sub.awaiting_renewal ? `Your subscription period ended${day(sub.renews) ? ` on ${day(sub.renews)}` : ""}. The new allowance arrives when the renewal payment goes through. Top-ups still work.` : `Follows your subscription. ${day(sub.renews) ? `The allowance refreshes when it renews on ${day(sub.renews)}.` : "The allowance refreshes each time it renews."} ${d.rollover_text ?? ""}`.trim())
           : `This cycle: ${day(d.cycle_start)} to ${day(d.cycle_end)}. ${d.rollover_text ?? ""}`.trim()}
-          actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>Subscription {sub.status}</Badge> : <Badge>No subscription linked</Badge>} />
+          actions={sub?.linked ? <Badge tone={sub.status === "active" || sub.status === "trialing" ? "ok" : "warn"}>{SUB_STATUS[sub.status] || "Subscription needs attention"}</Badge>
+            : d.plan === "membership" ? <Badge tone="ok">Membership active</Badge> : <Badge>No subscription</Badge>} />
       </Card>
       {d.membership && <Card data-testid="membership">
         <CardHeader title={d.membership.label} subtitle={`${d.membership.line}.${d.membership.credits_line ? ` ${d.membership.credits_line}.` : ""}${d.membership.checkout?.open || d.paid_open ? "" : " Card payments open shortly: you'll be able to join from here. Nothing is charged until then."}`}
@@ -129,6 +136,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
               {d.answer_cost && p.price_minor != null ? <p className="text-[12.5px] text-muted-foreground">per answer ≈ {money(Math.round(p.price_minor * d.answer_cost / p.credits), p.currency)}</p> : null}
               {p.free_ok === false && d.plan === "free" ? <p className="text-[13px] text-muted-foreground">Needs a paid plan</p>
                 : !d.paid_open ? <Button size="sm" disabled={!!busy} onClick={() => joinList(id)}>{busy === id ? "Adding you…" : "Join the paid-plan list"}</Button>
+                : p.price_minor == null ? <p className="text-[13px] text-muted-foreground" data-testid="pack-not-on-sale">Not on sale yet</p>
                 : <Button variant="primary" size="sm" disabled={!owner || !!busy} onClick={() => buy(id)}>{busy === id ? "Starting…" : `Buy ${p.label}`}</Button>}
             </div>
           ))}

@@ -12,8 +12,8 @@ const JOBS: Job[] = [
   { key: "ads", label: "Make ads", hint: "Hooks, scripts and creative briefs", icon: Megaphone, prompt: "Make me 3 Facebook ads for my main offer" },
   { key: "webinar", label: "Build a webinar funnel", hint: "The whole funnel, end to end", icon: Presentation, prompt: "Build me a full webinar funnel for my business" },
   { key: "vsl", label: "Write a VSL", hint: "A complete video sales letter script", icon: Clapperboard, prompt: "Write me a full VSL for my main offer" },
-  { key: "bottleneck", label: "Find my bottleneck", hint: "Diagnose the funnel from your numbers", icon: Stethoscope, prompt: "My show rate is 20% and close rate 10%, find my bottleneck" },
-  { key: "coach", label: "Ask the coach", hint: "Quick answers in about 10 seconds", icon: GraduationCap, screen: "coach" },
+  { key: "bottleneck", label: "Find my bottleneck", hint: "Diagnose the funnel from your numbers", icon: Stethoscope, prompt: "Help me find the bottleneck in my funnel. Ask me for my real numbers first." },
+  { key: "coach", label: "Ask the coach", hint: "A usable answer in about a minute", icon: GraduationCap, screen: "coach" },
   { key: "deliverables", label: "See everything built", hint: "Deliverables, ready to click through", icon: Library, screen: "deliverables" },
 ];
 
