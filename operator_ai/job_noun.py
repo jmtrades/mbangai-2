@@ -43,7 +43,7 @@ def _clean_role(r):
         n = _ROLE_JUNK.sub("", r)
         if n == r: break
         r = n
-    r = re.sub(r"\s+(?:please|asap|now|today|this week|this month)$", "", r, flags=re.I).strip()
+    for _ in range(3): r = re.sub(r"[\s,]+(?:please|pls|plz|asap|now|today|this week|this month|thanks|thank you|thx|cheers|mate|bro|for me)$", "", r, flags=re.I).strip(" ,.!?")   # live 300: the ad was for a "setter pls"
     if not r or len(r) < 2 or _NOT_ROLE.match(r) or JOB_AD.search(r) or len(r.split()) > 5: return "", emp
     return r, emp
 
@@ -178,6 +178,73 @@ def multi_piece(text):
     """Live 300 (b03ed11a): "make an email sequence and a dm script" wrote the emails and silently dropped the DM script; "write a vsl script
     and the follow up emails" wrote only the emails. An ask that joins the emails to another piece is not the single-sequence job."""
     return bool(_MULTI.search(str(text or "")))
+
+
+_PIECE_LIST = [("email sequence", "copy", r"e-?mail\s+(?:sequence|series|campaign|flow)|(?:(?:follow[- ]?up|nurture|welcome|launch|sales)\s+)?e-?mails?"),
+               ("DM script", "outreach", r"dm\s+scripts?|dms?|direct\s+messages?"),
+               ("VSL script", "vsl", r"vsl(?:\s+script)?|video\s+sales\s+letter"),
+               ("landing page copy", "copy", r"landing\s+page(?:\s+copy)?|sales\s+page(?:\s+copy)?|opt-?in\s+page"),
+               ("ad copy", "ads", r"ad\s+copy|(?:facebook\s+|instagram\s+|meta\s+)?ads?"),
+               ("sales call script", "sales_call", r"(?:sales|call|closing|discovery)(?:\s+call)?\s+scripts?"),
+               ("text message", "copy", r"sms(?:\s+messages?)?|text\s+messages?|texts?"),
+               ("social captions", "content", r"captions?|(?:social\s+|instagram\s+)?posts?"),
+               ("hooks", "ads", r"hooks?"), ("proposal", "copy", r"proposals?")]
+_PIECE_RX = [(label, skill, re.compile(r"\b(?:" + rx + r")\b", re.I)) for label, skill, rx in _PIECE_LIST]
+_PIECE_GAP = re.compile(r"^\s*(?:scripts?\s+|copy\s+|sequence\s+)?(?:,\s*(?:and\s+|plus\s+)?|and\s+|plus\s+|&\s*|\+\s*|as\s+well\s+as\s+|along\s+with\s+|then\s+)(?:also\s+)?(?:(?:a|an|the|my|some|\d{1,2})\s+)?(?:[\w-]+\s+){0,2}$", re.I)
+_PIECE_VERB = re.compile(r"\b(?:write|draft|make|create|build|do|give\s+me|need|want|put\s+together|knock\s+up|whip\s+up)\b[^.?!\n]{0,40}$", re.I)
+_PIECE_ASKING = re.compile(r"^\W*(?:how|what|why|when|which|should|is|are|does|do\s+i|can\s+i)\b", re.I)
+
+
+def pieces(text):
+    """Live 300 completeness check: the separate pieces one write request names, in order, as [(label, skill)]. "make an email sequence
+    and a dm script" -> [email sequence, DM script]; "write a vsl script and the follow up emails" -> [VSL script, email sequence].
+    Only a list that starts at the thing being written counts ("write an email about my vsl and ads" is one email)."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or len(t) > 300 or "\n" in str(text or "").strip() or _PIECE_ASKING.match(t) or not multi_piece(t): return []
+    found = []
+    for label, skill, rx in _PIECE_RX:
+        for m in rx.finditer(t):
+            if not any(m.start() < e and s < m.end() for s, e, _, _ in found): found.append((m.start(), m.end(), label, skill)); break
+    found.sort()
+    if len(found) < 2 or not _PIECE_VERB.search(t[:found[0][0]]): return []
+    chain = [found[0]]
+    for f in found[1:]:
+        if not _PIECE_GAP.match(t[chain[-1][1]:f[0]]): break
+        if f[2] != chain[-1][2]: chain.append(f)
+    return [(c[2], c[3]) for c in chain] if len(chain) >= 2 else []
+
+
+_WORD_N = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_EXACT = re.compile(r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:[\w-]+\s+){0,2}?(subject\s+lines?|headlines?|hooks?|captions?|taglines?|bullets?|angles?|titles?|"
+                    r"names?|ctas?|openers?|one[- ]liners?)\b", re.I)
+
+
+def exact_hint(text):
+    """Live 300: "write 3 email subject lines" got a 3-email sequence. The build is told exactly what was asked for, and how many."""
+    m = _EXACT.search(str(text or ""))
+    if not m: return ""
+    n = int(m.group(1)) if m.group(1).isdigit() else _WORD_N.get(m.group(1).lower(), 0)
+    thing = re.sub(r"\s+", " ", m.group(2).lower())
+    if not 1 <= n <= 30: return ""
+    return (f"(Deliver exactly {n} {thing}: a numbered list of {n}, one per line, and nothing else. Not full emails, not a sequence, "
+            f"no extra sections. Count them before you finish: there must be {n}.)")
+
+
+# live 300: "write a cold dm script for law firm owners" / "5 instagram captions for my barbershop" were answered with a lecture that the
+# member's saved profile is a different business. The piece is written for the audience the ask names.
+_AUD_KIND = (r"(?:owners?|founders?|clinics?|studios?|firms?|agenc(?:y|ies)|coaches|brands?|shops?|barbershops?|salons?|gyms?|dentists?|practices?|stores?|"
+             r"restaurants?|caf[eé]s?|compan(?:y|ies)|business(?:es)?|realtors?|estate\s+agents?|plumbers?|roofers?|contractors?|lawyers?|chiropractors?|"
+             r"physios?|therapists?|trainers?|consultants?|photographers?|creators?)")
+_AUDIENCE = re.compile(r"\bfor\s+((?:(?:my|our|a|an|the)\s+)?(?:[a-z][\w&'-]*\s+){0,3}" + _AUD_KIND + r")\b", re.I)
+
+
+def audience_hint(text):
+    m = _AUDIENCE.search(str(text or ""))
+    if not m: return ""
+    aud = re.sub(r"\s+", " ", m.group(1)).strip()
+    if re.match(r"^(?:my|our|the)\s+(?:business|company|brand|clients?|agency|coaches)$", aud, re.I): return ""   # their own saved business: nothing to add
+    return (f"(Write this for {aud}, exactly as asked. If that is different from the saved business profile, still write it for {aud} "
+            "and do not comment on the difference.)")
 
 
 def is_written_sequence(text):

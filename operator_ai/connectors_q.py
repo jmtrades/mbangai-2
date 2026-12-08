@@ -104,7 +104,30 @@ def answer(cards=None):
     return "\n".join(lines)
 
 
+_ONE = re.compile(r"^\W*(?:is|are|have i got)\s+(?:my\s+|the\s+|our\s+)?([\w.&-]+(?:\s+[\w.&-]+){0,2}?)\s+(?:account\s+)?(?:connected|linked|hooked\s+up|integrated)\b", re.I)
+
+
+def one(text, cards=None):
+    """Live 300: "is my stripe connected" is answered for Stripe first, read from the same Connections list. '' when no card has that name."""
+    m = _ONE.match(str(text or "").strip())
+    if not m: return ""
+    want = re.sub(r"[^a-z0-9]", "", m.group(1).lower())
+    if len(want) < 3: return ""
+    if cards is None: cards = _page_cards()
+    for c in [c for c in cards if not c.get("platform")]:
+        n = _name(c); key = re.sub(r"[^a-z0-9]", "", n.lower())
+        if want in key or (len(key) >= 4 and key in want):
+            st, txt = _badge(c)
+            if _ready(c): return f"{n}: " + ("saved but not tested yet." if st == "untested" else f"needs attention ({txt})." if st == "error" else "yes, it's connected.")
+            return f"{n}: no, it's not connected yet." + (" It isn't ready to connect yet." if _soon(c) else " You can connect it in Connections.")
+    return f"I can't see {m.group(1).strip().title()} in your Connections list, so it isn't connected."
+
+
 def route(text):
     if not asks(text): return None
-    try: return {"action": "reply", "reply": answer()}
+    try:
+        first = ""
+        try: first = one(text)
+        except Exception: first = ""
+        return {"action": "reply", "reply": (first + "\n\n" if first else "") + answer()}
     except Exception: return None

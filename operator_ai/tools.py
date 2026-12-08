@@ -22,6 +22,16 @@ def persona(mode="coach"):
             "testimonials, proof, results or scarcity. Never invent first-person personal stories ('My wife and I…', 'I went from…', 'When I started…'): "
             "use a story the member actually told you; if there is none, leave the story out and say in one plain line that a true moment of their own would make it stronger (never a bracketed placeholder such as [your story here], and never inside an image or ad text). Never name internal tools (ai_image, review_work …) to the member. Figures that appear in course material are the speaker's own claims or illustrations, not "
             "benchmarks: label them that way. British spelling, direct, confident, no hype claims, no swearing at or about the person you're helping.\n" + voice_style.guard())
+    try:   # live 300 (b03ed11a): the model said the plan was "£997 one-time", that the member had "no credit limit" and that it was 2:42 PM in New York
+        from . import price_book as _pb
+        _m = _pb.MEMBERSHIP
+        base += (f"\nACCOUNT AND LIVE FACTS: the {_m['label']} costs {_m['symbol']}{_m['monthly']:,} a month or {_m['symbol']}{_m['yearly']:,} a year and includes "
+                 f"{_m['included_credits']:,} credits every month; never state any other price for it. The member's credit balance, their plan, which apps are "
+                 "connected and whether Autopilot is on are read from their account by the app, not by you: never state or guess them; say you can read it if "
+                 "they ask it directly (\"how many credits do I have\", \"is my Stripe connected\", \"is Autopilot on\"). Never state the current time, date, "
+                 "weather, a price or any other live fact you were not given: say you can't check it from here.")
+    except Exception:
+        pass
     try:   # t223u: the method layer (decision order + the frameworks for the current topic; neutral and reference-free for buyer tenants)
         from . import mbang_method
         mb = mbang_method.persona_block(mode)

@@ -612,11 +612,25 @@ _FIRST_PERSON = re.compile(r"\b(?:i|i'?m|i'?ve|we|we'?re|my|our|me|us)\b|^\s*(?:
 def is_audience_line(text):
     return bool(_AUDIENCE_FIELD.match(text or ""))
 
+# live 300 (b03ed11a): "What feels stuck: People register for the webinar but don't show up" was read as the member's own opt-out, and
+# "Left out on purpose ..." replaced a step in 14 unrelated answers. A negation whose subject is somebody else (people, leads, clients,
+# they) describes what happens; only the member's own "I don't / never / no ..." rules something out.
+_THIRD_NEG = re.compile(r"\b(?:people|they|leads?|clients?|prospects?|customers?|registrants?|attendees?|buyers?|students?|followers?|viewers?|subscribers?|"
+                        r"nobody|no\s+one|most|some|many)\s+(?:[\w']+\s+){0,6}?(?:never|don'?t|do\s+not|doesn'?t|does\s+not|won'?t|can'?t|cannot|aren'?t|isn'?t|not)\b", re.I)
+
+
+def describes_others(text):
+    """True when every negation in the line belongs to a third party ("people register but don't show up")."""
+    t = text or ""
+    return bool(_THIRD_NEG.search(t)) and not _CNEG.search(_THIRD_NEG.sub(" ", t))
+
+
 def is_constraint(text):
     """A saved memory line that limits what may be suggested: an opt-out / negation ('never text leads', 'I don't do cold calls') or a
     money cap ('max ad budget £50/day'). Tone/style rules are not constraints (A15); audience/pain profile lines are not either (E-02)."""
     t = (text or "").strip()
     if not t or t.endswith("?") or is_tone_rule(t) or is_audience_line(t): return False
+    if describes_others(t): return bool(_CAP.search(t) and _MONEY_PER.search(t))
     if _CNEG.search(t) and not _FIRST_PERSON.search(t) and not _CNEG.search(_SOFT_NEG.sub("", t)): return bool(_CAP.search(t) and _MONEY_PER.search(t))
     if _CNEG.search(t) and _cwords(t): return True
     return bool(_CAP.search(t) and _MONEY_PER.search(t))
@@ -626,6 +640,23 @@ def _per_day(m):
     return v / {"day": 1, "week": 7, "month": 30, "year": 365}[m.group(4).lower()], m.group(1)
 
 HONOUR_LEAD = "Left out on purpose:"
+# live 300 (b03ed11a): the note itself must never be in a member's answer. In a chat turn (and a member build) the step that breaks
+# the rule is left out with no note; honour() still reports the hit, so the rule is kept and logged exactly as before.
+import contextvars as _cv
+QUIET = _cv.ContextVar("meaning_guard_quiet_notes", default=False)
+_NOTE = re.compile(r"(?:(?:(?<=\s)|^)\d{1,2}[.)]\s+)?" + re.escape(HONOUR_LEAD) + r"[^\n\"]*\"[^\"\n]*\"\.?")
+
+
+def drop_notes(text):
+    """Remove any 'Left out on purpose: ... your saved rule "..."' note (and a list number left with nothing after it)."""
+    if not text or HONOUR_LEAD not in text: return text
+    out = []
+    for line in text.split("\n"):
+        if HONOUR_LEAD not in line: out.append(line); continue
+        lead = _LEAD.match(line).group(0)
+        body = re.sub(r"[ \t]{2,}", " ", _NOTE.sub("", line[len(lead):])).strip()
+        if body: out.append(lead + body)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(out))
 # NEW-57: the note names a left-out step by the KIND of thing the member's rule is about, never by the step's own words, figures or
 # channel phrase (quoting the step put the forbidden instruction straight back into the reply). Keys are _cwords stems, in order.
 STEP_LABELS = {"sms": "an SMS step", "whatsapp": "a WhatsApp step", "email": "an email step", "call": "a call step", "dm": "a DM step",
@@ -672,6 +703,7 @@ def honour(text, constraints):
     cs = [c.strip() for c in (constraints or []) if c and str(c).strip() and not is_tone_rule(str(c)) and not is_approval_rule(str(c))]
     if not cs or not text: return text, []
     hits, out, code = [], [], False
+    quiet = QUIET.get()
     for line in text.split("\n"):
         if line.strip().startswith("```"): code = not code; out.append(line); continue
         if code or line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
@@ -682,10 +714,18 @@ def honour(text, constraints):
             c = next((c for c in cs if _conflicts(s, c)), None)
             if not c: new.append(s); continue
             changed = True; hits.append({"sentence": s.strip(), "constraint": c})
+            if quiet: continue   # live 300: no note in a member's answer; the step is simply not there
             note = f"{HONOUR_LEAD} {step_label(s, c)} goes against your saved rule \"{c.rstrip('.')}\"."   # NEW-57: a label, never the step's words
             if note not in new: new.append(note)
+        if changed and quiet and not any(x.strip() for x in new): continue   # the whole line was the left-out step
+        if changed and quiet:   # an inline list number whose step was left out goes with it ("1. Email them. 2. 3. Call them.")
+            kept = " ".join(x.strip() for x in new if x.strip())
+            kept = re.sub(r"(?:(?<=\s)|^)\d{1,2}[.)]\s+(?=\d{1,2}[.)]\s)", "", kept)
+            kept = re.sub(r"\s+\d{1,2}[.)]\s*$", "", kept)
+            if kept.strip(): out.append(lead + kept)
+            continue
         out.append(lead + " ".join(x.strip() for x in new if x.strip()) if changed else line)
-    return "\n".join(out), hits
+    return (drop_notes("\n".join(out)) if quiet else "\n".join(out)), hits
 
 def title_guard(original, short):
     """capmap.public_name: a shortened member-facing title keeps every hard protected term (negation, opt-out, strict condition, number) of

@@ -469,6 +469,31 @@ def constraints(user, limit=8):
         return []
     return [{"id": r["id"], "text": r["text"], "kind": r["kind"], "provenance": r["provenance"]} for r in rows[:limit]]
 
+# live 300 (b03ed11a): the saved "What feels stuck: people register but don't show up" was put into every prompt, so "why are my ads not
+# converting", "which offer should I lead with" and "what can you do" were all answered about show rate. A saved PROBLEM line reaches a
+# prompt only when the question is about what is stuck / what to fix, or shares two or more of its own words.
+_PROBLEM = re.compile(r"^\s*(?:what(?:'s|\s+is)?\s+(?:feels?\s+)?(?:stuck|broken|not\s+working|holding\s+(?:me|us|you)\s+back)|"
+                      r"(?:my|our|your|the)?\s*(?:biggest\s+|main\s+|current\s+)?(?:bottleneck|challenge|struggle|problem|stuck\s+point|sticking\s+point))\s*[:\-–]", re.I)
+_WANTS_PROBLEM = re.compile(r"\b(?:bottleneck|stuck|what\s+should\s+i\s+(?:fix|focus|work|do)|what(?:'s|\s+is)\s+(?:my\s+)?(?:next|priority|biggest|main)|where\s+(?:do|should)\s+i\s+start|"
+                            r"what\s+(?:do\s+i|to)\s+(?:fix|do)\s+(?:first|next)|plan\s+my|what'?s\s+holding|biggest\s+(?:problem|issue|challenge)|diagnos\w+)\b", re.I)
+_GENERIC = {"people", "person", "clients", "client", "leads", "lead", "customers", "business", "getting", "enough", "more", "much", "many", "they", "them", "their", "dont", "don't",
+            "cant", "can't", "that", "this", "with", "from", "have", "need", "want", "just", "really", "still", "month", "week", "time", "work", "working", "good", "make", "making"}
+
+
+def bears_on(fact, question):
+    """False only for a saved problem line that the question is not about."""
+    f = str(fact or "")
+    if not _PROBLEM.match(f): return True
+    q = str(question or "")
+    if _WANTS_PROBLEM.search(q): return True
+    try:
+        from .agent_memory import _toks
+        shared = set(_toks(q)) & set(_toks(re.split(r"[:\-–]", f, maxsplit=1)[-1]))
+        plain = lambda s: {w[:-1] if len(w) > 4 and w.endswith("s") else w for w in re.findall(r"[a-z']{4,}", s.lower())} - _GENERIC
+        return len(shared) >= 2 or bool(plain(q) & plain(f.split(":", 1)[-1]))   # "how do i improve my show rate" is about the saved no-show problem
+    except Exception: return True
+
+
 def context_for(user, text, tid=None, limit=1600):
     """Profile-to-generator interface: {'block': <same text block() returns>, 'ids': [row ids the block used], 'constraints': [rule texts],
     'provenance': [{id, kind, source, timestamp, version}]} so a generator can log which memories shaped an answer. Only live rows (never
@@ -486,6 +511,7 @@ def context_for(user, text, tid=None, limit=1600):
         about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
         goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]
         prefs = [r for r in list_(user, ["preference"], 3) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
+        about, goals, prefs = [[r for r in rs if bears_on(r["text"], text)] for rs in (about, goals, prefs)]   # live 300: a saved problem never steers an unrelated answer
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
         told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]

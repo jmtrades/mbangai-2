@@ -73,6 +73,7 @@ def route(turn, text, user, tid=None):
     if (R_OFF.match(t) or R_DIR_ADD.search(t)) and admin: return directory_edit_turn(turn, t, user)
     if R_TEAM.search(t) and not re.search(r"\b(?:hire|hiring|recruit|job (?:ad|description)|how (?:do|should|can) i)\b", t, re.I): return team_turn(turn, t, user)
     if R_PLAN_PRICE.match(t): return plan_price_turn(turn, user)
+    if R_PLAN_MINE.match(t): return plan_mine_turn(turn, user)
     if R_REFUND.match(t): return refund_turn(turn, user)
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
@@ -126,8 +127,10 @@ def credits_turn(turn, user):
     turn.say("\n\n".join(lines))
     turn.emit({"t": "suggest", "items": ["What's waiting for my approval?", "Plan my day", "Every Monday at 8am send me my credit usage"]}); return True
 
-R_PLAN_PRICE = re.compile(r"^\W*(?:(?:hey|ok|okay|so|and)\W+)?(?:how\s+much\s+(?:is|does|do)|what(?:'s|\s+is|s)\s+(?:the\s+)?(?:price|cost)\s+of)\s+(?:the\s+|my\s+|your\s+|this\s+)?"
-                          r"(?:plan|membership|subscription|mbang(?:\s+ai)?|app)(?:\s+(?:cost|price))?\W*$", re.I)
+R_PLAN_PRICE = re.compile(r"^\W*(?:(?:hey|ok|okay|so|and)\W+)?(?:(?:how\s+much\s+(?:is|does|do)|what(?:'s|\s+is|s)\s+(?:the\s+)?(?:price|cost)\s+of)\s+(?:the\s+|my\s+|your\s+|this\s+|a\s+)?(?:(?:monthly|yearly|annual|month(?:ly)?[- ]to[- ]month)\s+)?"
+                          r"(?:plan|membership|subscription|mbang(?:\s+ai)?|app)(?:\s+(?:cost|price))?(?:\s+(?:a|per|each)\s+(?:month|year)|\s+monthly|\s+yearly)?|"
+                          r"how\s+much\s+(?:do\s+i|am\s+i|will\s+i)\s+(?:pay|paying)(?:\s+for)?(?:\s+(?:the|my|this))?(?:\s+(?:plan|membership|subscription|mbang(?:\s+ai)?|app))?(?:\s+(?:a|per|each)\s+(?:month|year)|\s+monthly|\s+yearly)?|"
+                          r"what(?:'s|\s+is|s)\s+(?:the\s+)?(?:plan|membership|subscription)\s+(?:price|cost)|what\s+does\s+(?:the\s+|my\s+)?(?:plan|membership|subscription)\s+cost)\W*$", re.I)
 
 
 R_REFUND = re.compile(r"^\W*(?:(?:hey|ok|so|hi)\W+)?(?:(?:can|could|do|how\s+(?:do|can))\s+i\s+(?:get|have|ask\s+for|request)\s+(?:a|my)\s+refund|i\s+(?:want|need)\s+(?:a|my)\s+refund|"
@@ -139,6 +142,24 @@ def refund_turn(turn, user):
     turn.say(f"Refunds and credits for your {_brand()} membership are set out on the [Refunds and Credits](/refunds) page, including what can be refunded "
              "and how unused credits are treated. I can't issue a refund or change a payment from chat, so nothing has been changed. "
              "If you meant a refund policy for your own clients, tell me and I'll help you write one. This cost nothing.")
+    return True
+
+
+R_PLAN_MINE = re.compile(r"^\W*(?:(?:hey|ok|okay|so|and)\W+)?(?:what|which)(?:'s|\s+is|s)?\s+(?:plan|membership|subscription|package|tier)\s+(?:am\s+i|are\s+we|do\s+i|have\s+i)\s+(?:on|have|got|paying\s+for)|"
+                         r"^\W*what(?:'s|\s+is|s)\s+my\s+(?:plan|membership|subscription)|^\W*am\s+i\s+on\s+(?:the\s+)?(?:monthly|yearly|annual)(?:\s+(?:or\s+(?:the\s+)?(?:monthly|yearly|annual)\s*)?(?:plan)?)?", re.I)
+
+
+def plan_mine_turn(turn, user):
+    """Live 300: account facts are read from the account, never written by the model. The plan name and what is left come from the wallet."""
+    from . import office, price_book
+    u = office.usage_breakdown(30); m = price_book.MEMBERSHIP
+    if u.get("charged"):
+        renew = datetime.fromtimestamp(u["cycle_end"], TZ).strftime("%d %b").lstrip("0")
+        turn.say(f"You're on {u.get('plan_label') or 'the ' + m['label']}. You have {u['balance']:,.0f} credits left ({u['allowance_left']:,.0f} monthly and {u['topup_left']:,.0f} top-up) "
+                 f"and your allowance refreshes on {renew}. The {m['label']} is ${m['monthly']:,} a month or ${m['yearly']:,} a year. "
+                 "Your plan and payments are on the Credits page. This cost nothing.")
+    else:
+        turn.say("This workspace isn't on a charged plan, so there's no membership or balance to show. This cost nothing.")
     return True
 
 

@@ -41,7 +41,9 @@ def honour(t):
     rs = rules()
     if not rs or not t: return t
     from . import meaning_guard
-    return meaning_guard.honour(t, rs)[0]
+    tok = meaning_guard.QUIET.set(True)   # live 300: a built piece never carries the "Left out on purpose" note; the step is just not there
+    try: return meaning_guard.honour(t, rs)[0]
+    finally: meaning_guard.QUIET.reset(tok)
 
 BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
 

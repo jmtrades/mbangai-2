@@ -621,6 +621,11 @@ class Turn:
                 from . import reply_lang as _rl
                 self.text, _lg, _tr = _rl.apply(self.text, self.user_text)
             except Exception: traceback.print_exc()
+        if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
+            try:
+                from . import reply_tidy as _rty, meaning_guard as _mgn
+                self.text = _mgn.drop_notes(_rty.tidy(self.text, brackets=not any(isinstance(e, dict) and e.get("t") == "deliverable" for e in self.events)))
+            except Exception: traceback.print_exc()
         if self.text != start:
             self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
             self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
@@ -1183,7 +1188,38 @@ def plain_ask(t):
     n = route_norm(t)
     if "\n" in n or len(n) > 200: return n
     out = _TAIL_FILLER.sub("", n).strip()
+    out = _ACCOUNT_TYPO.sub(_account_word, out)
+    out = re.sub(r"^(is|are)\s+(my|the|our)\s+(?:tripe|strip|stipe|srtipe|stirpe|strpe|stripr)\s+(connected|linked|hooked|integrated|working|set)\b", r"\1 \2 stripe \3", out, flags=re.I)
     return out if len(out.split()) >= 2 else n
+
+
+# Account words a member mistypes in a state question ("hw many credts do i have", "is autopliot on"). One wrong, missing, extra or swapped
+# letter in a long account word is read as that word; nothing else in the message is touched.
+_ACCOUNT_WORDS = ("credits", "credit", "autopilot", "connected", "connectors", "connections", "membership", "subscription", "balance")
+_ACCOUNT_TYPO = re.compile(r"\b[a-z]{5,13}\b", re.I)
+_ACCOUNT_REAL = {"credit", "credits", "create", "created", "creates", "balanced", "balances", "connect", "connects", "connector", "connection", "corrected", "collected", "credible"}
+
+
+def _edit1(a, b):
+    """True when a and b differ by one substitution, insertion, deletion or adjacent swap."""
+    if a == b: return False
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1: return False
+    if la == lb:
+        d = [i for i in range(la) if a[i] != b[i]]
+        return len(d) == 1 or (len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]])
+    if la > lb: a, b, la, lb = b, a, lb, la
+    i = 0
+    while i < la and a[i] == b[i]: i += 1
+    return a[i:] == b[i + 1:]
+
+
+def _account_word(m):
+    w = m.group(0); lw = w.lower()
+    if lw in _ACCOUNT_WORDS or lw in _ACCOUNT_REAL: return w
+    for good in _ACCOUNT_WORDS:
+        if len(good) >= 6 and _edit1(lw, good): return good
+    return w
 
 
 _NOT_SPEAKER = {"headline", "subheadline", "sub", "subhead", "button", "cta", "section", "subject", "features", "testimonials", "body", "hook", "ps", "p.s",
@@ -2405,7 +2441,7 @@ def t_review_work(turn, sid, c, user):
     # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
     own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
-    text = turn.user_text if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))
+    text = strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))   # live 300: the ask line is not part of the copy
     m = URL.search(turn.user_text)
     from . import review_input as _ri
     link = _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
@@ -2521,7 +2557,7 @@ def t_review_work(turn, sid, c, user):
                     "Talk only about what this piece actually says: never say it offers, prices or promises anything that is not in its text (no programme length, price or figure "
                     "from earlier chats, other reviews, uploads or the saved profile presented as the piece's own). "
                     "Don't bring in webinars, VSLs or other funnel types the piece doesn't mention; judge it as the thing it is. " + ("Suggested lines use only the member's real offer, price and CTA: fit the structure to that price level (no application form, 'ability to invest' qualifying, 'high-ticket' or 'discovery call' for a low-priced offer). "
-                     "Never invent numbers, durations, patients, results or treatments they didn't mention: write [PROOF: ...] instead. No absolute health or outcome claims in suggested lines "
+                     "Never invent numbers, durations, patients, results or treatments they didn't mention: where proof is needed, say in one plain sentence that a true proof point of their own belongs there (never square brackets). No absolute health or outcome claims in suggested lines "
                      "(pain-free, painless, guaranteed, 'fixes that in one visit'): describe the process instead. " if client() else "") + "Don't paste back their copy or the whole rewrite, don't call the "
                     "fixes 'they flagged' (say 'the top fix'), and never mention internal guardrails or rules; if a word could read as a discount or income "
                     "claim, just suggest a safer wording."}
@@ -3436,6 +3472,61 @@ def _executor_routed(text, tid, user):
         return bool(calls) and all(c.get("tool") in agent_exec.TOOLS or c.get("tool") in agent_video.GATED or str(c.get("tool") or "").startswith("meta_") for c in calls)
     except Exception: return False
 
+# live 300 (b03ed11a) completeness check. Before the work: every piece the ask names has its own step ("an email sequence and a DM
+# script" is two builds; "3 subject lines" is told to be exactly 3 lines). After the work: a piece that did not get made is said so.
+_PIECE_WRITERS = {"build", "copywriter", "write_sequence", "email_sequence", "write_sms"}
+
+
+def ensure_pieces(p, text):
+    from . import job_noun as _jn
+    if (p or {}).get("action") != "tools" or p.get("launch"): return p
+    calls = p.get("calls") or []
+    if not calls or any(c.get("tool") not in _PIECE_WRITERS for c in calls): return p
+    pcs = _jn.pieces(route_norm(text))
+    if len(pcs) < 2:
+        hint = _jn.exact_hint(text)
+        if hint and len(calls) == 1 and calls[0].get("tool") == "build" and hint not in str(calls[0].get("request") or ""):
+            calls[0]["request"] = (calls[0].get("request") or text) + "\n\n" + hint
+        aud = _jn.audience_hint(text)
+        if aud and len(calls) == 1 and calls[0].get("tool") == "build" and aud not in str(calls[0].get("request") or ""):
+            calls[0]["request"] = (calls[0].get("request") or text) + "\n\n" + aud
+        return p
+    out = [{"tool": "build", "skill": sk if sk in mbang.BY else "copy", "piece": label,
+            "request": f"{text}\n\n(This step writes ONE part of that request: the {label}. Write the {label} in full and nothing else; the other part is written in its own step.)"}
+           for label, sk in pcs[:3]]
+    return {**p, "calls": out, "say": ""}
+
+
+def say_missing_pieces(turn, calls, results):
+    want = [c.get("piece") for c in calls or [] if c.get("piece")]
+    if len(want) < 2: return []
+    done = [c.get("piece") for c, r in zip(calls, results or []) if c.get("piece") and isinstance(r, dict) and not r.get("error") and not r.get("needs") and (r.get("ids") or r.get("id"))]
+    miss = [w for w in want if w not in done]
+    if miss:
+        turn.say("One thing is not done yet: I haven't written the " + " or the ".join(miss) + f". Say \"write the {miss[0]}\" and I'll do it now.", pace=False)
+    return miss
+
+
+# live 300: a review reads the copy, not the member's own "give me feedback on this ad" line
+_RV_WORD = r"(?:rate|review|score|critique|roast|grade|assess|analy[sz]e|check|audit|look\s+at|feedback|thoughts|what\s+do\s+you\s+think|any\s+good|tear\s*down)"
+_RV_HEAD = re.compile(r"\b" + _RV_WORD + r"\b", re.I)
+_RV_PREFIX = re.compile(r"^\W*(?:(?:hey|hiya|hi|yo|bro|ok|okay|so|right|mate|pls|please|quick\s+one|need\s+help|urgent)\W+){0,3}(?:(?:can|could)\s+(?:you|u)\s+)?(?:please\s+|pls\s+)?"
+                        r"(?:(?:rate|review|score|critique|roast|grade|assess|analy[sz]e|check|audit|look\s+at)|(?:give\s+me\s+)?(?:some\s+)?(?:feedback|thoughts)\s+on|what\s+do\s+you\s+think\s+(?:of|about))\s+"
+                        r"(?:my|this|the|our)\s+(?:[\w-]+\s+){0,2}?(?:ad\s+copy|ads?|vsl\s+script|video\s+script|vsl|script|e-?mail|landing\s+page\s+copy|landing\s+page|sales\s+page|page|copy|dm|message|post|caption|hook|headline|opener)\b"
+                        r"(?:[\s,]+(?:pls|please|asap|mate|bro|cheers|thanks|for\s+me|today|now|quickly))*\s*[:\-–—]?\s*", re.I)
+
+
+def strip_review_ask(text):
+    """The copy a member pasted, without their request line ("bro give me feedback on this facebook ad asap\n\n<the ad>" -> the ad;
+    "right, rate my vsl script In this video I'm going to ..." -> the script). Text that is all copy comes back unchanged."""
+    t = (text or "").strip()
+    head, sep, rest = t.partition("\n")
+    if sep and rest.strip() and len(head.split()) <= 16 and _RV_HEAD.search(route_norm(head)) and len(rest.split()) >= 8: return rest.strip()
+    m = _RV_PREFIX.match(t)
+    if m and len(t[m.end():].split()) >= 12: return t[m.end():].strip()
+    return t
+
+
 # ---------------- the turn ----------------
 def advice_route(p, text):
     """fix4: money/metric questions from members always go to the coach, which works the figures out from their numbers and keeps them
@@ -3450,6 +3541,9 @@ def advice_route(p, text):
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
+    try:   # live 300: a step left out under the member's saved rule is left out quietly; the "Left out on purpose" note never shows in an answer
+        from . import meaning_guard as _mgq; _mgq.QUIET.set(True)
+    except Exception: pass
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
@@ -3503,7 +3597,7 @@ def run_turn(tid, mid, user, text):
             except Exception: pass
             turn.emit({"t": "plan", "how": "stopped", "tools": []}); turn.say(_otp.STOPPED); return turn.finish()
         if client() and not getattr(turn, "att_kinds", None) and _otp.is_off_topic(text):
-            turn.emit({"t": "plan", "how": "off_topic", "tools": []}); turn.say(_otp.REDIRECT); return turn.finish()   # A14: free redirect
+            turn.emit({"t": "plan", "how": "off_topic", "tools": []}); turn.say(_otp.reply(text)); return turn.finish()   # A14 redirect; live 300: brief help first, then the steer back
     except Exception: traceback.print_exc()
     try:
         turn.emit({"t": "status", "text": "Reading your request"})
@@ -3740,6 +3834,8 @@ def run_turn(tid, mid, user, text):
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
         p = advice_route(p, text)
+        try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
+        except Exception: traceback.print_exc()
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
         if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
                 and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
@@ -3788,7 +3884,9 @@ def run_turn(tid, mid, user, text):
                 if p["locked"]:
                     for later in calls[i + 1:]: later["locked"] = p["locked"]
                     turn.emit({"t": "card", "kind": "lock", **p["locked"]})
-            if r.get("final") or r.get("needs"): break
+            if (r.get("final") or r.get("needs")) and not (c.get("piece") and r.get("final") and not r.get("needs") and i + 1 < len(calls)): break   # a finished piece is not the end of a two-piece ask
+        try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
+        except Exception: traceback.print_exc()
         from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
         results = agent_loop.after_round(turn, text, user, p, how, calls, results)
         results += _capmap_net(turn, text, user, calls, results)

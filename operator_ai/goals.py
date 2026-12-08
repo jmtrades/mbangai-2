@@ -1309,8 +1309,26 @@ def route(text, tid, user):
     if not t or len(t) > 600 or user.get("role") not in ("owner", "coach") or NOT_ASK.search(t): return None
     if R_GOAL_CTRL.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_status", "action": R_GOAL_CTRL.search(t).group(1).lower()}]}, "fast"
     if R_GOAL_STATUS.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_status"}]}, "fast"
-    if R_GOAL.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"
+    if R_GOAL.search(t) and not about_not_do(t): return {"action": "tools", "say": "", "calls": [{"tool": "goal_start"}]}, "fast"
     return None
+
+
+# live 300 (b03ed11a): "ok is autopilot on right now for me" and "ok wat is autopilot for me" each started a 9-step goal, because the bare
+# word "autopilot" was enough. A question ABOUT autopilot / goals is answered; starting a goal needs a clear do-it request.
+_ASKING = re.compile(r"^\W*(?:is|are|was|were|am|does|do\s+(?:i|we|you)|did|has|have|what|whats|what's|which|who|why|when|where|how|should|explain|tell\s+me\s+(?:about|what|how|if|whether)|"
+                     r"can\s+i|could\s+i|will\s+(?:it|autopilot|the)|would\s+(?:it|autopilot)|(?:can|could)\s+(?:you|u)\s+(?:explain|tell|describe))\b", re.I)
+_DO_IT = re.compile(r"\b(?:get|book|land|find|run|start|launch|build|make|create|write|draft|set\s+up|put|do|handle|grow|fill|keep|work\s+on|hire|recruit|send|follow\s+up|chase|prospect)\b", re.I)
+
+
+def about_not_do(text):
+    """True when the message is a question about autopilot / goals, or names autopilot with nothing to do ("autopilot?")."""
+    t = (text or "").strip()
+    try:
+        from . import agent as _ag
+        t = _ag.plain_ask(t) or t
+    except Exception: pass
+    if _ASKING.search(t): return True
+    return not _DO_IT.search(t)
 
 def _card(turn, r): turn.emit({"t": "card", "kind": "goal", "run_id": r["id"], "goal": r["goal"], "status": r["status"], "team": r["team"], "progress": r["progress"]})
 

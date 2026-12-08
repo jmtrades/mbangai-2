@@ -133,6 +133,10 @@ def context_for(user, text, k=4, tid=None, limit=1600):
     except Exception: mb = ""
     if mb: cb = (cb + "\n" if cb else "") + mb
     rel = [r for r in relevant(user, text, k=k) if r["fact"] not in cons]   # a rule already listed under MEMBER RULES is not repeated
+    try:   # live 300: a saved problem ("What feels stuck: ...") is context only for a question about it
+        from . import member_memory as _mmb
+        rel = [r for r in rel if _mmb.bears_on(r["fact"], text)]
+    except Exception: pass
     if not rel: return {"block": cb, "ids": ids, **({"constraints": cons, "provenance": prov} if (cons or prov) else {})}
     ids += [r["id"] for r in rel if r.get("id") is not None and r["id"] not in ids]
     prov += [{"id": r.get("id"), "kind": "fact", **{x: (r.get("provenance") or {}).get(x) for x in ("source", "timestamp", "version", "thread")}} for r in rel if r.get("id") is not None]

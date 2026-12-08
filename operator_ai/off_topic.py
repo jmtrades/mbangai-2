@@ -22,11 +22,56 @@ _BIZ = re.compile(r"\b(?:business|offer|clients?|customers?|leads?|funnel|ads?|a
                   r"my (?:team|staff|students?|members?|programme|work|job))\b", re.I)
 
 
+# live 300 (b03ed11a): off-topic asks got three different treatments (a flat refusal for a translation, a full answer for a book or a
+# birthday message, a made-up time for New York). One rule now: brief help, then steer back to the business. Anything live (the time, the
+# weather, scores, prices) is never guessed.
+_GENERAL = re.compile(
+    r"\brecommend\s+(?:me\s+)?(?:a|an|some|any)\s+(?:good\s+|great\s+|decent\s+)?(?:books?|films?|movies?|podcasts?|series|shows?|restaurants?|songs?|albums?|games?)\b|"
+    r"\b(?:birthday|anniversary|wedding|christmas|valentine'?s?|mother'?s\s+day|father'?s\s+day|get\s+well|retirement)\s+(?:message|card|wish(?:es)?|speech|toast|poem|text)\b|"
+    r"\b\d+(?:\.\d+)?\s?%\s+o\w?\s+[\d,.]+\b|\bwhat\s+time\s+is\s+it\b|\bwhat(?:'s|\s+is)\s+the\s+time\b|"
+    r"\b(?:python|javascript|typescript|java|c\+\+|php|sql|html|css|excel\s+formula|regex|keyerror|typeerror|nullpointer|traceback|stack\s+trace|segfault)\b|"
+    r"\b(?:meaning\s+of\s+life|tell\s+me\s+a\s+(?:joke|story|fun\s+fact)|who\s+is\s+the\s+(?:president|prime\s+minister|king|queen)|what\s+year\s+(?:is|was))\b", re.I)
+_LIVE = re.compile(r"\b(?:what\s+time|the\s+time|time\s+(?:is\s+it|in)|today'?s\s+date|what(?:'s|\s+is)\s+the\s+date|what\s+day\s+is\s+it|weather|temperature|forecast|"
+                   r"score|who\s+won|latest\s+news|news\s+today|stock\s+price|share\s+price|exchange\s+rate|bitcoin|price\s+of\s+(?:gold|oil|bitcoin))\b", re.I)
+STEER = "That's outside what I'm here for, so I've kept it short. Back to your business: your offer, ads, funnels, sales calls or your next client. What do you want to work on?"
+LIVE_LINE = "I can't check live things like the time, weather, news or prices from here, so I won't guess."
+BRIEF_SYS = ("The user asked something that has nothing to do with their business. Give brief, correct, friendly help: at most two short sentences, or the one "
+             "short thing they asked for (a translation, a short message, a number) in under 60 words. No coaching, no business advice, no questions back, no "
+             "sign-off, no headings, nothing about their saved details. If you are not sure of a fact, say so in a few words. Never state the current time, "
+             "date, weather, a score, a price or any other live fact: say you can't check it from here. British spelling.")
+
+
+def needs_live(text):
+    return bool(_LIVE.search(text or ""))
+
+
 def is_off_topic(text):
     t = (text or "").strip()
     if not t or len(t) > 600 or "[Attached " in t: return False
     if explicit_web_ask(t): return False   # t946u: "use my browser" / "go to/open/look up <site>" / "check BBC weather" run as web tasks
-    return bool(_TRIVIA.search(t)) and not _BIZ.search(t)
+    return bool(_TRIVIA.search(t) or _GENERAL.search(t)) and not _BIZ.search(t)
+
+
+def reply(text):
+    """The one off-topic reply: brief help (when the model is on and the ask is not a live fact), then the steer back. With no brief
+    help to give, the plain redirect."""
+    t = (text or "").strip()
+    try:   # "what time is it in new york": the clock is read (state_answers.now_answer), never guessed
+        from . import state_answers as _sa, agent as _ag
+        now = _sa.now_answer(_ag.plain_ask(t))
+        if now: return now.replace(" This cost nothing.", "") + "\n\n" + STEER.split(". ", 1)[1]
+    except Exception: pass
+    if needs_live(t): return LIVE_LINE + " " + STEER.split(". ", 1)[1]
+    brief = ""
+    try:
+        from . import llm, config
+        if llm.available():
+            got = llm.chat(BRIEF_SYS, t[:500], temperature=0.2, max_tokens=140, model=config.FAST_MODEL)
+            brief = str((got[0] if isinstance(got, tuple) else got) or "").strip()
+            if len(brief.split()) > 90: brief = ""
+    except Exception:
+        brief = ""
+    return (brief + "\n\n" + STEER) if brief else REDIRECT
 
 
 # A request to act on or open a named site (or "use my browser"). These are never the coaching-only redirect; harmful/illegal

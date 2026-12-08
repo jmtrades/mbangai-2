@@ -520,6 +520,11 @@ def t_digest(turn, sid, c, user):
     try: r = PP.digest(body, kind)
     except ValueError as e: return _ask(turn, sid, "digest", str(e) + " Export the chat (or paste the transcript) and send it with 'summarise this'.")
     md = PP.digest_markdown(r)
+    if kind == "call":   # live 300: "summarise this call" gave raw lines and a keyword list; a call gets the situation, objections, decisions and next steps
+        try:
+            from . import call_summary as _cs
+            md = _cs.markdown(body, r)
+        except Exception: traceback.print_exc()
     did = _save(turn, user, f"{'Call' if kind == 'call' else 'Group chat'} summary", md, {"digest": {"messages": r["messages"], "actions": len(r["actions"])}})
     turn.step(sid, status="done", detail=f"{len(r['actions'])} action items"); turn.say(md)
     turn.emit({"t": "suggest", "items": ["Read this summary out as a voice note", "Turn the action items into a checklist"]})
