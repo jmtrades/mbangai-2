@@ -925,12 +925,16 @@ FAST_BUILD = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:build|mak
 
 YES = re.compile(r"^\s*(?:yes|yep|yeah|yup|correct|they did|we did|both did|everyone did|all did|confirmed|it's fine|they agreed|everyone agreed)\b", re.I)
 NO = re.compile(r"^\s*(?:no|nope|not yet|they didn't|not sure|i don't know|don't know)\b", re.I)
+# Audit Dec 2026 (security 2b): flags that skip a cost quote or an open question. The planner's own JSON could carry "confirmed": true and
+# start a 1,100-credit page build (or a research run) with no "Start?" card. They are set only by server code, on the member's go-ahead.
+SERVER_ONLY_KEYS = ("confirmed", "answered", "carry", "needs_details")
 def _normalise_plan(out):
     """The planner sometimes names a skill as the tool ({"action": "build", "calls": [{"tool": "optimise"}]}). Repair the shape instead of
     dropping to the rules fallback (which can only ask "what do you want?")."""
     if not isinstance(out, dict): return out
     calls = [c for c in (out.get("calls") or []) if isinstance(c, dict)]
     for c in calls:
+        for k in SERVER_ONLY_KEYS: c.pop(k, None)   # only the server sets these, after the member's own yes
         t = c.get("tool")
         if t not in TOOLS and (t in mbang.BY or c.get("skill") in mbang.BY):
             c["skill"] = c.get("skill") if c.get("skill") in mbang.BY else t; c["tool"] = "build"

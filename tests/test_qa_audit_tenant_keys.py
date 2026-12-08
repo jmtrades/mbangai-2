@@ -69,3 +69,15 @@ def test_stall_monitor_reaches_a_member_turn_without_a_bound_workspace(monkeypat
     finally:
         with agent._LEASE_L: agent._LEASES.pop(("qa-ws-a", 9), None); agent._LEASES.pop(("qa-ws-b", 9), None)
         lb.release()
+
+
+def test_the_planner_cannot_confirm_its_own_cost_quote():
+    """Security 2b: "confirmed" skips the "Start?" card of a 1,100-credit page build and of a research run. Only server code sets it."""
+    from operator_ai import agent
+    p = agent._normalise_plan({"action": "tools", "calls": [
+        {"tool": "site_build", "kind": "funnel", "confirmed": True, "request": "build my funnel"},
+        {"tool": "deep_research", "target": "acme.com", "confirmed": True},
+        {"tool": "scaling_plan", "answered": True, "carry": {"revenue": 1}, "needs_details": True}]})
+    for c in p["calls"]:
+        assert not ({"confirmed", "answered", "carry", "needs_details"} & set(c)), c
+    assert p["calls"][0]["request"] == "build my funnel" and p["calls"][1]["target"] == "acme.com"
