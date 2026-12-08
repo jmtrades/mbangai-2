@@ -24,6 +24,8 @@ VERBS = {
     "scheduled": (r"scheduled|set up to run|set to run", r"scheduling"),
     "updated": (r"updated|changed|switched to|moved", r"updating|changing"),
     "turned_off": (r"turned off|switched off|disabled|deactivated", r"turning off|switching off|disabling"),
+    "disconnected": (r"disconnected|unlinked|logged out|signed out", r"disconnecting|unlinking"),   # QA batch 1: "Done, your Google account has been disconnected" with nothing changed
+    "refunded": (r"refunded|reimbursed", r"refunding"),
 }
 STRICT = ("sent", "published", "launched", "booked")   # outward: only a finished action of that kind backs the words
 _ALL_PP = "|".join(v[0] for v in VERBS.values()); _ALL_ING = "|".join(v[1] for v in VERBS.values())
@@ -93,7 +95,7 @@ def trust(turn):
 
 # the member asked for a change of this family: only then are the softer kinds (paused, queued, scheduled, updated...) checked
 ASKED = re.compile(r"\b(?:send|publish|post|launch|pause|skip|hold|resume|restart|unpause|cancel|delete|remove|stop|queue|book|rebook|reschedule|schedule|move|change|update|make it|set it|switch|turn|"
-                   r"disable|enable|approve|put (?:it|them|this|that))\b", re.I)
+                   r"disable|enable|approve|disconnect|unlink|refund|log (?:me )?out|sign (?:me )?out|put (?:it|them|this|that))\b", re.I)
 
 def evidence(turn, queue_before=None):
     """What this turn really did, by kind, read from its own record."""
@@ -149,6 +151,8 @@ HONEST = {
     "cancelled": "Nothing was cancelled or removed: I didn't change anything on this turn.",
     "scheduled": "Nothing was scheduled on this turn. Tell me what to run and when (for example 'every Monday at 9am send me my numbers') and I'll set it up and show you the card.",
     "updated": "Nothing was changed on this turn.",
+    "disconnected": "Nothing was disconnected: I can't change your connected accounts from chat. Open Connections, find the account and choose Disconnect there.",
+    "refunded": "Nothing was refunded: I can't issue refunds from chat. Use the \"I'm stuck\" button to send the request to support, with the payment date and amount.",
 }
 
 _ACK = re.compile(r"^(?:done|all done|sorted|all set|understood|sure|ok(?:ay)?|got it|no problem|absolutely|on it|consider it done|anything else\??|perfect|great)[.!…,:]*$", re.I)

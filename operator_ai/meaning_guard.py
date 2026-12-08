@@ -605,7 +605,8 @@ def is_tone_rule(text):
 _AUDIENCE_FIELD = re.compile(r"^\s*(?:what\s+(?:they|your\s+(?:clients?|customers?|buyers?|audience))\s+(?:want\s+to\s+avoid|fear|hate|struggle\s+with|are\s+(?:tired|sick)\s+of)|"
                              r"(?:their|the\s+(?:buyer|client|customer|audience)'?s?|audience|buyer|ideal\s+client|avatar)\s+(?:pain(?:\s+points?)?|problems?|fears?|objections?|frustrations?)|"
                              r"what(?:'s|\s+is)?\s+(?:feels?\s+)?(?:stuck|broken|not\s+working|holding\s+(?:me|us|you)\s+back)|(?:my|our|your|the)?\s*(?:biggest\s+|main\s+|current\s+)?(?:bottleneck|challenge|struggle|stuck\s+point|sticking\s+point)|"   # live 300: the saved "What feels stuck: people register but don't show up" was honoured as a rule in 14 answers
-                             r"pain(?:\s+points?)?|main\s+(?:pain|problem|objection)|problem\s+(?:they|you)\s+solve|who\s+(?:it'?s|they\s+are)\s+for)\s*[:\-–]", re.I)
+                             r"pain(?:\s+points?)?|main\s+(?:pain|problem|objection)|problem\s+(?:they|you)\s+solve|who\s+(?:it'?s|they\s+are)\s+for|"
+                             r"what\s+feels\s+stuck|bottleneck|(?:biggest|main|current)\s+(?:challenge|bottleneck|struggle)|where\s+(?:i'?m|we'?re|you'?re)\s+stuck)\s*[:\-–]", re.I)   # QA batch 1 wording kept too
 _SOFT_NEG = re.compile(r"\b(?:avoid|hate|dislike|without)\b", re.I)
 _FIRST_PERSON = re.compile(r"\b(?:i|i'?m|i'?ve|we|we'?re|my|our|me|us)\b|^\s*(?:never|don'?t|do\s+not|stop|no|avoid|without)\b", re.I)
 

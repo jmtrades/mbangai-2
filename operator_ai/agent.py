@@ -2356,7 +2356,7 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
     from . import agent_memory
-    _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = _mx["block"]
+    _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = agent_memory.scoped(_mx["block"], q)
     _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     from . import advice_math as _AM, tenancy as _tn0
     _am, _plan = _AM.block(user["username"], q, turn.tid) if _tn0.is_client() else ("", None)   # fix4: worked, repeatable money/metric figures
@@ -3544,6 +3544,10 @@ def run_turn(tid, mid, user, text):
     try:   # live 300: a step left out under the member's saved rule is left out quietly; the "Left out on purpose" note never shows in an answer
         from . import meaning_guard as _mgq; _mgq.QUIET.set(True)
     except Exception: pass
+    try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
+        from . import question_gate as _qg0
+        if not getattr(turn, "att_kinds", None): text = _qg0.strip_fill(text)
+    except Exception: traceback.print_exc()
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
     try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
@@ -3696,7 +3700,11 @@ def run_turn(tid, mid, user, text):
         _pe_ask = _page_edit_ask(text, user)   # t988u live: an edit to a built page skips every new-build intake below (site, VSL funnel, webinar)
         try: _rv_ask = bool(call_route(route_norm(text)) or work_route(route_norm(text)))   # t988u live 300: "is my landing page copy any good" is a review, never a new build
         except Exception: _rv_ask = False
-        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask or _rv_ask else _sa.kind(text)   # t988u: an edit to a built page is never a new build
+        try:   # QA batch 1: "what tools do I need to run a webinar" / "do I need a VSL" is a question for the coach, never an intake card or a build
+            from . import question_gate as _qg
+            _cq = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
+        except Exception: _cq = False
+        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask or _rv_ask or _cq else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
@@ -3725,14 +3733,14 @@ def run_turn(tid, mid, user, text):
             turn.goahead_ref = _abref   # v4 B1: saved on this reply's meta, so the next go-ahead finds the same build
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
-        if not getattr(turn, "att_kinds", None) and _wops.chat_turn(turn, tid, user, text): return turn.finish()
-        if not _pe_ask and not _rv_ask and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
+        if not getattr(turn, "att_kinds", None) and not _cq and _wops.chat_turn(turn, tid, user, text): return turn.finish()
+        if not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         try:
             from . import challenge_build as _chb_g
             _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
         except Exception: _chal_ask = False
-        if not _pe_ask and not _rv_ask and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
-        _ppa = None if (_pe_ask or _rv_ask) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if not _pe_ask and not _rv_ask and not _chal_ask and not _cq and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = None if (_pe_ask or _rv_ask or _cq) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
@@ -3798,7 +3806,7 @@ def run_turn(tid, mid, user, text):
             if _ama.chat_followup_draft(turn, text, user): return turn.finish()
         if not do_here and not DRAFT_ASK.match(text) and not SEND_ADVICE.search(text) and (SEND_NOW.search(text) or (SEND_INTENT.search(text) and not _HOWMANY_Q.search(text) and not mbang.route_rules(text)[0] and not _capmap_route(text))) and not _self_schedule(text) and not _executor_routed(text, tid, user):
             turn.say(send_from_chat_line()); return turn.finish()
-        if not do_here and not named_play and not _rv_ask and not getattr(turn, "att_kinds", None):   # t988u fresh 300: "what's wrong with my landing page copy" + pasted copy is a review, never the share-link reply. t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
+        if not do_here and not named_play and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None):   # t988u fresh 300: "what's wrong with my landing page copy" + pasted copy is a review, never the share-link reply. t215u: systems that must be BUILT, not described (follow-up + CRM, referral, portal, calendar, survey, links)
             try:
                 from . import growth_systems
                 gs = growth_systems.chat_turn(turn, text, user, tid)
@@ -3834,6 +3842,12 @@ def run_turn(tid, mid, user, text):
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
         p = advice_route(p, text)
+        try:   # QA batch 1: a plain question the planner turned into a build, lead search or follow-up system is answered instead
+            if not getattr(turn, "att_kinds", None) and how not in ("confirmed", "answered"):
+                from . import agent_plus as _apq
+                _p2 = _qg.to_coach(p, text, quick=bool(_apq.quick_question(text, tid)))
+                if _p2 is not p: p, how = _p2, "coach"
+        except Exception: traceback.print_exc()
         try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
         except Exception: traceback.print_exc()
         turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
@@ -4226,7 +4240,7 @@ def _wrap(turn, results, locked=None):
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
     from . import agent_memory
     _mx = agent_memory.context_for(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text, tid=getattr(turn, "tid", None))
-    _mem = _mx["block"]; _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
+    _mem = agent_memory.scoped(_mx["block"], turn.user_text); _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     if _mem: sysmsg += "\n" + _mem
     _uname = (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None
     _inv0 = next((r for r in results if r.get("tool") == "creative" and r.get("source") == "inhouse" and r.get("kind") == "video"), None)
