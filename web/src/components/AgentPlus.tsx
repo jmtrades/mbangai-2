@@ -226,7 +226,7 @@ export function ScheduleCard({ c }: { c: Any }) {
               </li>))}</ul>}
         </div>
       </div>
-      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Arrives in its own chat here, with a ping on the bell. Never emailed, texted or posted.</p>
+      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Arrives in its own chat here. Never emailed, texted or posted.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" disabled={!!busy} onClick={() => act("run", () => api(`${ASK_API}/agent/schedules/${s.id}/run`, {}))}
           className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background disabled:opacity-60">{busy === "run" ? <Loader2 size={13} className="animate-spin" /> : <Zap size={13} />}Run now</button>

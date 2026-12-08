@@ -75,7 +75,7 @@ export default function Queue({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Approval queue"
-        subtitle="Every draft the agents write waits here. Nothing is sent from this app: approving marks a message ready to send by hand, and ad-account changes run only on the practice account."
+        subtitle="Every draft waits here for your OK. Approve one and it goes out through the account you connected. With no account connected, or in practice mode, nothing is sent: it is marked ready for you to send by hand."
         actions={<div className="flex items-center gap-2">{items.length > 0 && items.every((i) => i.demo) && <Demo title="Every draft here is fictional demo data" />}<Button size="sm" onClick={reload}>Refresh</Button></div>} />
       {error ? <ErrorBox error={error} /> : (
         <>

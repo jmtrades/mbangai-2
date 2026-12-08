@@ -186,7 +186,7 @@ function ProductStage() {
                 </div>
               </div>
               <div className="lx-slide mt-1 hidden flex-wrap items-center sm:flex justify-between gap-3 rounded-[12px] bg-[#0b0b0a] px-3.5 py-3 ring-1 ring-[#1f1d19]" style={d(2.3)}>
-                <div className="text-[12.5px] leading-snug"><p className="font-semibold">Run the whole launch build?</p><p className="text-[#948d80]">240 credits · 140 left after · nothing used until you say go</p></div>
+                <div className="text-[12.5px] leading-snug"><p className="font-semibold">Run the whole launch build?</p><p className="text-[#948d80]">{EXAMPLE_PRICE.webinar_build.toLocaleString("en-US")} credits · {(EXAMPLE_PRICE.monthly_credits - EXAMPLE_PRICE.webinar_build).toLocaleString("en-US")} left after · nothing used until you say go</p></div>
                 <span className="flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#ebe6da] px-3 py-1.5 text-[#030303]">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#2b2820]">Cancel</span></span>
               </div>
             </div>
@@ -285,6 +285,10 @@ function Bento() {
   );
 }
 
+/* QA audit D18: the credit figures in the example screens are the real ones from the price table (operator_ai/price_book.py, DEFAULT_BOOK
+   actions and the membership allowance). tests/test_qa_audit_ui_copy2.py fails when these drift from that table. */
+export const EXAMPLE_PRICE = { followup_message: 10, webinar_build: 1650, monthly_credits: 50000 };
+
 /* ------------------------------------------------------------------ walkthrough: 4 steps, sticky screen on desktop, stacked on mobile */
 const STEPS: { t: string; d: string; screen: () => React.ReactNode }[] = [
   { t: "Tell it about your business", d: "A guided set-up covers your offer, your buyer, your price, the proof you can actually show and how you talk. Once. Edit it any time.",
@@ -293,10 +297,10 @@ const STEPS: { t: string; d: string; screen: () => React.ReactNode }[] = [
     screen: () => (<Screen title="Your plan this week"><p className="rounded-[10px] bg-[#1c1910] px-3 py-2.5 text-[13px] text-[#e3d3a8] ring-1 ring-[#3d3628]"><span className="font-semibold">Bottleneck:</span> follow-up. Leads go quiet after they register.</p>
       <ul className="mt-3 grid gap-2 text-[13px]">{["Shorten the gap to the webinar to 48 hours", "Send value before the webinar, three emails", "Call back everyone who missed it"].map((x, i) => <li key={x} className="flex items-center gap-2.5 rounded-[10px] bg-[#111110] px-3 py-2.5 ring-1 ring-[#1f1d19]"><span className="grid h-5 w-5 place-items-center rounded-full bg-[#ebe6da] text-[11px] font-semibold text-[#030303]">{i + 1}</span>{x}</li>)}</ul></Screen>) },
   { t: "Let it build", d: "Ask for a page, a VSL script, a webinar, an ad campaign or a follow-up sequence. It's written for your offer, and the credit cost is shown before it starts.",
-    screen: () => (<Screen title="Build · Show-up value emails"><div className="rounded-[10px] bg-[#111110] p-3 ring-1 ring-[#1f1d19] text-[13px]"><p className="font-semibold">Write 3 value emails?</p><p className="text-[#948d80]">60 credits · nothing used until you say go</p>
+    screen: () => (<Screen title="Build · Show-up value emails"><div className="rounded-[10px] bg-[#111110] p-3 ring-1 ring-[#1f1d19] text-[13px]"><p className="font-semibold">Write 3 value emails?</p><p className="text-[#948d80]">{3 * EXAMPLE_PRICE.followup_message} credits · nothing used until you say go</p>
       <div className="mt-2.5 flex gap-2 text-[12px] font-semibold"><span className="rounded-[8px] bg-[#ebe6da] px-3 py-1.5 text-[#030303]">Go ahead</span><span className="rounded-[8px] px-3 py-1.5 ring-1 ring-[#2b2820]">Cancel</span></div></div>
       <ul className="mt-3 grid gap-2 text-[13px]">{[["48 hours before", "Ready"], ["Morning of", "Ready"], ["10 minutes before", "Writing"]].map(([a, b]) => <li key={a} className="flex justify-between rounded-[10px] bg-[#111110] px-3 py-2.5 ring-1 ring-[#1f1d19]"><span>{a}</span><span className={b === "Ready" ? "text-[#8ccf9f]" : "text-[#d4c29a]"}>{b}</span></li>)}</ul></Screen>) },
-  { t: "Approve it, then it runs", d: "Every email, message, post, page and ad change waits for your yes. Approve it and it goes out, then it follows up and reports back every week.",
+  { t: "Approve it, then it runs", d: "Every email, message, post, page and ad change waits for your yes. Once you approve it, it goes out through the account you connected, then it follows up and reports back every week.",
     screen: () => (<Screen title="Waiting for your approval"><div className="grid place-items-center py-1"><ApprovalCard className="!shadow-none" /></div></Screen>) },
 ];
 function Row({ k, v }: { k: string; v: string }) {

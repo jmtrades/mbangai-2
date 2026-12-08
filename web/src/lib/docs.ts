@@ -10,7 +10,7 @@ export const HELP: Article[] = [
     "Everything runs in practice mode first. Nothing is posted, emailed or sent to an ad account; drafts wait in the Approval queue."] },
   { id: "knowledge", title: "Adding your knowledge", roles: ["owner", "coach"], body: [
     "Paste text, upload a file (.txt, .md, .pdf, .docx, .srt, .vtt, .csv, .html) or save a link with its text. Each document becomes searchable for your workspace only.",
-    "Links are saved as reminders: web reading is switched off, so paste the page text or transcript to use it in answers.",
+    "A saved link is a reminder only: saving it does not read the page. Paste the page text or transcript to use it in answers.",
     "Your material never leaves your workspace and is never used for other customers."] },
   { id: "team", title: "Inviting your team and students", roles: ["owner"], body: [
     "Under Team, create a one-time join code for a coach, setter, closer or student. Nothing is emailed: share the code yourself.",
@@ -30,7 +30,7 @@ export const HELP: Article[] = [
     "Submit your ad, funnel page, VSL script or a Loom link's transcript for review under Work reviewer, and send your weekly check-in every week."] },
   { id: "privacy", title: "Your data and safety", roles: ["owner", "coach", "setter", "closer", "student"], body: [
     "Each workspace has its own separate database and file store. Other customers can't see your students, leads, notes or knowledge.",
-    "Live sending, ad changes and payments are switched off. Keys you add are encrypted and never shown again.",
+    "Nothing is sent, posted or changed in a connected account until you approve it. Anything secret you type in is stored encrypted and never shown again.",
     "The assistant is an AI. Check anything important before acting on it."] },
 ];
 
