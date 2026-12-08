@@ -604,7 +604,10 @@ def is_tone_rule(text):
 # "max £50/day") are constraints.
 _AUDIENCE_FIELD = re.compile(r"^\s*(?:what\s+(?:they|your\s+(?:clients?|customers?|buyers?|audience))\s+(?:want\s+to\s+avoid|fear|hate|struggle\s+with|are\s+(?:tired|sick)\s+of)|"
                              r"(?:their|the\s+(?:buyer|client|customer|audience)'?s?|audience|buyer|ideal\s+client|avatar)\s+(?:pain(?:\s+points?)?|problems?|fears?|objections?|frustrations?)|"
-                             r"pain(?:\s+points?)?|main\s+(?:pain|problem|objection)|problem\s+(?:they|you)\s+solve|who\s+(?:it'?s|they\s+are)\s+for)\s*[:\-–]", re.I)
+                             r"pain(?:\s+points?)?|main\s+(?:pain|problem|objection)|problem\s+(?:they|you)\s+solve|who\s+(?:it'?s|they\s+are)\s+for|"
+                             # QA batch 1: the onboarding answer "What feels stuck: people register but don't show up" is the member's problem,
+                             # never a rule; read as one it replaced steps in 52 of 500 live replies with a "Left out on purpose" note.
+                             r"what\s+feels\s+stuck|bottleneck|(?:biggest|main|current)\s+(?:challenge|bottleneck|struggle)|where\s+(?:i'?m|we'?re|you'?re)\s+stuck)\s*[:\-–]", re.I)
 _SOFT_NEG = re.compile(r"\b(?:avoid|hate|dislike|without)\b", re.I)
 _FIRST_PERSON = re.compile(r"\b(?:i|i'?m|i'?ve|we|we'?re|my|our|me|us)\b|^\s*(?:never|don'?t|do\s+not|stop|no|avoid|without)\b", re.I)
 

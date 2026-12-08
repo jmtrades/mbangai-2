@@ -118,6 +118,34 @@ def direct(user, text):
             if c not in lines: lines.append(c)
     return "; ".join(lines[:3]), [r["fact"] for r in rel]
 
+# QA batch 1 (8 Dec): the saved profile bled into unrelated answers ("how do i cancel" got show-rate coaching; a LinkedIn post "about my
+# barbershop" was written about coaches and webinars). Saved info is background: it is left out when the message is about the app or
+# the account, or names a business the saved info does not mention, and otherwise carries a line saying how it may be used.
+_ACCOUNT_Q = re.compile(r"\b(?:cancel\w*|refund\w*|subscription|billing|invoice|credits?|top[\s-]?up|password|log\s*in|sign\s*in|2fa|two[\s-]factor|"
+                        r"(?:dis)?connect\w*|export\w*|delete\s+my|my\s+account|my\s+plan|this\s+app|the\s+app)\b", re.I)
+_OTHER_BIZ = re.compile(r"\b(?:my|our|a|an)\s+((?:[a-z&'-]+\s+){0,3}?)(business|agency|clinic|studio|shop|company|firm|practice|team|gym|spa|salon|store|"
+                        r"brand|school|academy|installer|barbershop|restaurant|cafe|bakery)\b", re.I)
+_BIZ_STOP = {"own", "new", "small", "little", "local", "online", "first", "main", "whole", "entire", "current", "old", "other", "next", "coaching"}
+SCOPE_NOTE = (" (HOW TO USE THIS: background only. Answer the question that was asked. Use a saved fact only where it directly helps answer it; "
+              "never steer the answer to a saved problem the question did not raise, and if the question is about a different business, offer or "
+              "price, answer for that one.)")
+
+def scoped(block, text):
+    """The memory block as it may be used for this message: '' when it does not apply, else the block plus the scope note."""
+    b = block or ""
+    if not b.strip(): return b
+    t = str(text or "")
+    try:
+        if _ACCOUNT_Q.search(t) and len(t) < 300: return ""
+        low = b.lower()
+        for m in _OTHER_BIZ.finditer(t):
+            quals = [w for w in re.findall(r"[a-z]{3,}", m.group(1).lower()) if w not in _BIZ_STOP]
+            kind = m.group(2).lower()
+            words = quals or ([] if kind in ("business", "company", "team", "brand") else [kind])   # "web design agency": the words that say which one
+            if words and not all(w in low for w in words): return ""   # "my barbershop" when the saved info is about an AI agency
+    except Exception: return b
+    return b if SCOPE_NOTE in b else b + SCOPE_NOTE
+
 def context_for(user, text, k=4, tid=None, limit=1600):
     """Profile-to-generator interface (pkg20): {'block': <exactly what block() returns>, 'ids': [member_memory row ids + 'client:...' ids used]}
     so a generator can log which memories shaped an answer. Deleted / superseded rows never appear (member_memory.list_ returns live rows only)."""
@@ -142,4 +170,4 @@ def context_for(user, text, k=4, tid=None, limit=1600):
 def block(user, text, k=4):
     """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none), plus the profile of any client
     the message mentions (client_memory: per user, per workspace)."""
-    return context_for(user, text, k=k)["block"]
+    return scoped(context_for(user, text, k=k)["block"], text)

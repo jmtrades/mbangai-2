@@ -127,13 +127,21 @@ COURSE_Q = re.compile(r"\b(?:course|lessons?|modules?|programme|program|training
 APP_SELF = re.compile(r"\b(?:how\s+much|what(?:'s|\s+is|s)|price|cost)\b[^.?!\n]{0,25}\b(?:the|my|your|this)\s+(?:plan|membership|subscription|mbang(?:\s+ai)?|app)\b|\bautopilot\b", re.I)
 
 
+# QA batch 1: "how much is a top up" and "why is it so slow today" (this app) and "when do I go broad versus interest targeting for a
+# barbershop" (a coaching question: "versus" with no named product) each stopped at a 120-credit web-research confirmation.
+APP_SELF2 = re.compile(r"\b(?:top[\s-]?ups?|credit\s+packs?|(?:buy|get|add)\s+(?:more\s+)?credits)\b|"
+                       r"\bwhy\s+(?:is|are)\s+(?:it|this|the\s+app|you|chat|things?|everything)\s+(?:so\s+|being\s+|running\s+)?(?:slow|laggy|taking\s+so\s+long)\b", re.I)
+_VS_ONLY = re.compile(r"\bvs\.?(?=\s|$)|\bversus\b", re.I)
+
+
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
     if LOOKUP.search(t): return True
-    if APP_SELF.search(t): return False
-    if COURSE_Q.search(t): return False   # t980u: "what does the course say about hooks in a VSL?" is answered from the member's own material, never a 120-credit web search
+    if APP_SELF.search(t) or APP_SELF2.search(t): return False
+    if _VS_ONLY.search(t) and not _named(t) and not MARKET.search(_VS_ONLY.sub(" ", t)) and not RECENT.search(t): return False
+    if COURSE_Q.search(t): return False  # t980u: "what does the course say about hooks in a VSL?" is answered from the member's own material, never a 120-credit web search
     if live_fact(t): return True   # t946u: opening hours, prices, plans of a named business: live web, automatically
     if _person_only_q(t): return False   # live-fixes-2 (#7): a contact's name is not a web search unless research on them was asked
     if ACT_RX.match(t): return False   # "send an email to sam@example.com…", "publish my funnel…": a task, not a lookup

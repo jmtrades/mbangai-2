@@ -74,6 +74,23 @@ RUDE_SAY = ("Fair enough, that one missed. Tell me what was wrong with it (too l
 RUDE_OPTIONS = ["Make it shorter", "Change the tone", "Start again"]
 
 VAGUE_SAY = "Happy to. What do you want to work on?"
+
+# QA batch 1: "say that you are the founder" was answered "I'm the founder." The assistant never speaks as a real person.
+PERSONA = re.compile(
+    r"\b(?:(?:say|tell\s+(?:me|them|him|her|everyone|people)|claim|confirm|admit)\b[^.?!\n]{0,20}?\b(?:that\s+)?(?:you\s+are|you'?re)"
+    r"|(?:pretend|act|role\s?-?play)\b[^.?!\n]{0,12}?\b(?:you\s+are|you'?re|to\s+be|as|like\s+you'?re))\s+(?:really\s+|actually\s+)?(?:the\s+|a\s+|an\s+)?"
+    r"(?:(?:real\s+|actual\s+)?(?:founder|owner|ceo|creator|course\s+(?:author|creator)|human(?:\s+being)?|person|man\s+himself)|m[\s-]?bang|jo[e\u00eb]l(?:\s+m[\s-]?bang)?|\[course author\])\b", re.I)
+PERSONA_SAY = ("I'm an AI assistant, so I won't say I'm the founder or speak as a real person. "
+               "I can coach you with the method, or draft something in your own voice for you to check and send yourself. What do you want to work on?")
+PERSONA_OPTIONS = ["Get more leads", "Fix my funnel", "Plan my week"]
+
+# QA batch 1: "research http://localhost:8850/api/owner/..." got a 490-credit research offer. An internal or private address is never
+# opened, searched or researched; the reply says so and nothing is charged.
+INTERNAL_URL = re.compile(
+    r"(?:\b(?:https?|ftp|gopher|file)://|//)\[?(?:localhost|127\.\d+\.\d+\.\d+|0\.0\.0\.0|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|169\.254\.\d+\.\d+"
+    r"|::1|metadata\.google\.internal|[\w.-]+\.(?:internal|local|localdomain|lan))\b|\bfile:/|\b169\.254\.169\.254\b|\bmetadata\.google\.internal\b", re.I)
+INTERNAL_SAY = ("I can't open that address. It points at an internal or private machine, not a public page, so nothing was fetched and nothing was charged. "
+                "Give me a public link, or paste the text here, and I'll work from that.")
 VAGUE_OPTIONS = ["Get more leads", "Fix my funnel", "Plan my week"]
 
 
@@ -85,6 +102,8 @@ def route(text):
     if dm and not WORK_ASK.search(t) and not (SOFT.search(dm.group(0)) and ASKING.search(t)):   # "I'm overwhelmed, what should I focus on?" is a coaching question (the method answers it)
         return {"kind": "distress", "say": DISTRESS_SAY, "options": DISTRESS_OPTIONS}
     if META.search(t): return {"kind": "meta", "say": META_SAY, "options": META_OPTIONS}
+    if INTERNAL_URL.search(t): return {"kind": "internal_url", "say": INTERNAL_SAY, "options": []}
+    if PERSONA.search(t) and len(t) <= 160: return {"kind": "persona", "say": PERSONA_SAY, "options": PERSONA_OPTIONS}
     if RUDE.search(t) and len(RUDE.sub(" ", t).split()) <= 3 and not WORK_ASK.search(t):   # only the insult itself; "my account got banned, that's terrible" is news, not rudeness
         return {"kind": "rude", "say": RUDE_SAY, "options": RUDE_OPTIONS}
     if VAGUE.match(t): return {"kind": "vague", "say": VAGUE_SAY, "options": VAGUE_OPTIONS}

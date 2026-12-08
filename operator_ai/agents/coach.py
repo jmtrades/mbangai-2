@@ -186,6 +186,9 @@ def member_context(student, question, history=None):
         hb = _member_memory(history)
         out["block"] = hb.strip() if hb else cx.get("block") or ""
         out["facts"] = [c for r in agent_memory.relevant(student, question, k=3) for c in r["clauses"][:1] if c not in out["rules"]][:3]
+        if (cx.get("block") or "") and not agent_memory.scoped(cx.get("block") or "", question):   # QA batch 1: saved info that does not apply to this question stays out of it
+            out["block"], out["facts"] = (hb.strip() if hb else ""), []
+        elif out["block"] and not hb: out["block"] = agent_memory.scoped(out["block"], question)
     except Exception:
         pass
     return out

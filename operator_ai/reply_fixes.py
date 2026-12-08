@@ -10,6 +10,7 @@ finish(turn)                  - Turn.finish, on the whole reply text, after the 
     brand_copy                        owner copy follows the J7 setting; scrub artefacts repaired                  (item 12)
 
 Each step is independent: one failing never blocks the others or the reply."""
+import re
 import traceback
 
 
@@ -24,6 +25,12 @@ def early(turn, text, user, tid=None):
     try:
         from . import made_today
         if made_today.chat_turn(turn, text, user): return True
+    except Exception: traceback.print_exc()
+    try:   # QA batch 1: cancel / refund / password / data export get the app's own answer, never business coaching (free, no model)
+        from . import account_help
+        a = account_help.answer(text)
+        if a:
+            turn.emit({"t": "plan", "how": "account", "tools": []}); turn.say(a + " This cost nothing."); return True
     except Exception: traceback.print_exc()
     return False
 
@@ -44,4 +51,30 @@ def finish(turn):
         from . import brand_copy
         text = brand_copy.repair(brand_copy.pre(text))   # owner copy: J7 decides the platform name; artefacts never survive
     except Exception: traceback.print_exc()
+    try: text = tidy(text)
+    except Exception: traceback.print_exc()
     return text
+
+
+_ITEM = re.compile(r"(?:(?<=^)|(?<=\s))(\d{1,2})\.(?=\s)", re.M)
+_FIG_OPEN = re.compile(r"[ \t]*_(The figures here \([^)\n]*\) are general rules of thumb[^_\n]*?Check them against yours\.)_?")
+
+
+def tidy(text):
+    """QA batch 1: a step removed by an earlier check left "1. 2. Map a simple process" (an empty item), and the figures note lost its
+    closing mark and ran on from the paragraph before it. The empty item goes, the items after it are renumbered, the note is closed and
+    gets its own paragraph. Code blocks are left alone."""
+    if not text or "```" in text: return text
+    out, last, shift, expect = [], 0, 0, None
+    ms = list(_ITEM.finditer(text))
+    for i, m in enumerate(ms):
+        n = int(m.group(1)); nxt = ms[i + 1] if i + 1 < len(ms) else None
+        if nxt is not None and int(nxt.group(1)) == n + 1 and not text[m.end():nxt.start()].strip() and "\n\n" not in text[m.end():nxt.start()] and text[nxt.end():nxt.end() + 2].strip()[:1].isalpha():
+            out.append(text[last:m.start()]); last = nxt.start()      # drop the empty item and the gap after it
+            shift += 1; expect = n + 1; continue
+        if shift and n == expect:
+            out.append(text[last:m.start()] + str(n - shift)); last = m.start() + len(m.group(1)); expect = n + 1
+        elif shift: shift, expect = 0, None
+    text = "".join(out) + text[last:]
+    text = _FIG_OPEN.sub(lambda m: "\n\n_" + m.group(1) + "_", text)
+    return re.sub(r"\n{3,}", "\n\n", text)
