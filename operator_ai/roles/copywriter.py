@@ -25,7 +25,36 @@ SYS = ("You are a direct-response copywriter for a coaching/agency business. Wri
        "Use the playbook excerpts for structure. Never invent testimonials, results, income figures or guarantees; mark where real proof goes as [PROOF: ...]. "
        "Do NOT state numbers of clients, members, percentages, kg/lbs, money or time-bound results unless they appear in BUSINESS or MEMBER MEMORY; "
        "do not write 'my clients' or case stories unless given. Write for the audience named in the REQUEST. Plain, specific, no hype words (amazing, insane, life-changing). "
-       "Never mention any course author by name. Reply as JSON {\"title\": str, \"markdown\": str}.")
+       "Never mention any course author by name. " + "{HONEST}" + "Reply as JSON {\"title\": str, \"markdown\": str}.")
+
+# Addendum 1 (t985u) items 1 and 4. Live (deliverable 271): a VSL script said "I charged dentists and ecommerce skincare brands for my
+# help" for a member who never said so; a 5-email sequence wrote "$3000", named the price in 4 emails, put body text above "Hi," and
+# said "predictable result" in every email (our own default promise, handed to the writer as if it were a fact).
+HONEST = ("You know NOTHING about this person's past. Never write what they did before, who they worked with or charged, which industries they "
+          "served, how long they have done this, or any result, unless it is in BUSINESS, MEMBER MEMORY or the REQUEST. Where the asset needs "
+          "their story, write this one line and nothing more: [Your story: how you came to do this work, in your own words]. Where a fact is "
+          "marked 'not given', write a short [placeholder] that names what goes there; never make a value up. Write only for the audience "
+          "given: never name any other industry or niche, even when a playbook excerpt or example does (the excerpts show structure only). "
+          "Never mention the playbook, a method, or how this was written. Write money with thousands separators ($3,000). ")
+SYS = SYS.replace("{HONEST}", HONEST)
+EMAIL_RULES = ("EMAIL LAYOUT: each email is '## Email N' then '**Subject:**', '**Preview:**', then the greeting on its own line, then the body: "
+               "nothing sits between the preview and the greeting. Name the price in at most two emails (the offer email and the last one). "
+               "Each email makes a different point in different words: never reuse a phrase or sentence from another email.")
+_DEFAULTS = {"offer": "your programme", "niche": "business owners", "promise": "a predictable result"}
+
+
+def _given(f, k):
+    """A profile fact for the prompt, or 'not given' when it is only our own default (a default is not a fact about the member)."""
+    v = str(f.get(k) or "").strip()
+    return v if v and v != _DEFAULTS.get(k) else "not given: write a [placeholder]" if k != "price" else "not given: leave the price out"
+
+
+def known(request, user, f, mem):
+    """Everything this member really told us: the request, their saved profile and facts, and the facts in play (never our defaults)."""
+    from .. import gen_guard
+    try: prof = core.profile(user["username"])
+    except Exception: prof = {}
+    return gen_guard.known_text(request, prof, mem, {k: v for k, v in f.items() if v and v != _DEFAULTS.get(k) and v != "your ideal client"})
 
 DEFAULT_N = {"hooks": 15, "ads": 3, "email": 5, "dm": 5}
 NOUN = {"hooks": "hook", "ads": "ad", "email": "email", "dm": "opener"}
@@ -82,9 +111,20 @@ def _rules(kind, f, n=None):
                  "The most common mistake is doing everything at once.", "This isn't for everyone, and that's fine.", "Try this today: write down your last 10 enquiries.",
                  "No pressure, just a quick check-in.", "I will keep this short."]
         opens = (opens[:k - 1] + ["I will keep this short."])[:k]
-        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** quick one about {pr}\n\nHi {{first_name}},\n\n"
+        # addendum 1 item 4: each email says something different (the same promise line used to sit in every one)
+        mids = [f"{o} helps {n} get {pr} with a clear process.", "What holds most people back is doing the right steps in the wrong order.",
+                "There are three steps, and they run in the same order every week.", "The questions that come up most are about time, cost and fit.",
+                "A short plan on Monday, the work midweek and a check on Friday.", "Picking one thing and finishing it beats starting five.",
+                "It suits people who will follow a plan for a few weeks before judging it.", "The pattern in that list usually shows where to start.",
+                "If the timing is wrong, say so and I will stop writing.", "If you want a hand with this, the link is below."]
+        mids = (mids[:k - 1] + [mids[-1]])[:k]
+        pres = [f"quick one about {pr}", "it usually isn't effort", "three steps, same order", "the honest answers", "Monday to Friday", "one thing at a time",
+                "who this suits", "a ten-minute job", "a quick check-in", "the last one from me"]
+        pres = (pres[:k - 1] + [pres[-1]])[:k]
+        proof = lambda i: " [PROOF: add a real, consented result if you have one]" if i in (0, k - 2) else ""
+        body = "\n\n".join(f"## Email {i + 1} (day {d})\n**Subject:** {s}\n**Preview:** {pres[i]}\n\nHi {{first_name}},\n\n"
                            f"{opens[i]} "
-                           f"{o} helps {n} get {pr} with a clear process. [PROOF: add a real, consented result if you have one]\n\n**CTA:** Book a call -> {{booking_link}}"
+                           f"{mids[i]}{proof(i)}\n\n**CTA:** Book a call -> {{booking_link}}"
                            for i, (d, s) in enumerate(zip(days, subs)))
     elif kind == "vsl":
         body = "\n".join(f"### {t} ({tm})\n{b}\n" for t, tm, b in [("Hook", "0:00-0:30", f"If you're {n} and want {pr}, the next few minutes show you exactly how."),
@@ -129,9 +169,26 @@ def write(request, user, kind=None):
     n = how_many(kind, request); spec = _spec(kind, n)
     ev = core.ground(request, qs + [f["niche"]]); mem = core.memory_lines(user["username"])
     _ns, ctx = core.method_context(request + " " + title, ev)   # members: private method notes (no names/quotes); owner: cited excerpts
-    out = core.ai_json(SYS, f"ASSET: {spec}\nBUSINESS: {f.get('business') or '-'}; offer={f['offer']}; niche={f['niche']}; promise={f['promise']}; price={f['price']}\nMEMBER MEMORY: {'; '.join(mem) or '-'}\n"
-                            f"REQUEST: {request[:800]}\n{ctx}")
-    md = (out or {}).get("markdown") if isinstance((out or {}).get("markdown"), str) and len((out or {}).get("markdown")) > 200 else None
+    from .. import gen_guard
+    f = {**f, "price": gen_guard.fmt_money(f["price"])}
+    prompt = (f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
+              f"BUSINESS: {f.get('business') or '-'}; offer={_given(f, 'offer')}; niche={_given(f, 'niche')}; promise={_given(f, 'promise')}; price={_given(f, 'price')}\n"
+              f"MEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {request[:800]}\n{ctx}")
+    out = core.ai_json(SYS, prompt)
+    _md = lambda o: (o or {}).get("markdown") if isinstance((o or {}).get("markdown"), str) and len((o or {}).get("markdown")) > 200 else None
+    md = _md(out)
+    kn = known(request, user, f, mem)
+    if md:   # the draft is checked before anyone sees it; a failing draft is written once more with its problems named, the better one is kept
+        bad = gen_guard.problems(md, kn, kind, f["price"])
+        if bad:
+            try:
+                out2 = core.ai_json(SYS, prompt + "\n\nYOUR FIRST DRAFT HAD THESE PROBLEMS. Write it again in full and fix every one:\n- " + "\n- ".join(bad)[:1500])
+                md2 = _md(out2)
+                if md2 and len(gen_guard.problems(md2, kn, kind, f["price"])) < len(bad): md, out = md2, out2
+            except Exception: pass
+        # the backstop, whatever the writer did: invented history becomes a marked placeholder, other industries and internal words go,
+        # money is written properly and a sequence has the greeting first and the price in at most two emails
+        md = gen_guard.clean(md, kn, kind, f["price"]) or None
     if md and kind == "hooks": md = norm_hooks(md)   # fix4: 'Angle:' / 'Hook:' pairs count as ONE hook
     if md and n and kind in ("hooks", "dm"):   # the model must give the number asked for; short lists are topped up from the rules set
         have = len(re.findall(r"(?m)^\s*(?:[-*]|\d+[.)])\s+\S", md))
@@ -146,6 +203,6 @@ def write(request, user, kind=None):
                     if kept > n: continue
                 out_lines.append(l)
             md = "\n".join(out_lines)
-    md = core.scrub(md) if md else core.FALLBACK_NOTE + _rules(kind, f, n)
-    full = f"# {title}: {f['offer']}\n\n" + md
+    md = gen_guard.fmt_money(core.scrub_for(user["username"], request, md)) if md else core.FALLBACK_NOTE + gen_guard.fmt_money(_rules(kind, f, n))
+    full =f"# {title}: {f['offer']}\n\n" + md
     return kind, title, full, ev, bool(md and out)

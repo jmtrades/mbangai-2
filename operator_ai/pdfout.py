@@ -10,9 +10,20 @@ INK, MUTED, LINE = (0.07, 0.07, 0.09), (0.42, 0.42, 0.46), (0.86, 0.86, 0.88)
 _HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,
        1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,
        333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584]
+# Helvetica-Bold advance widths (the bold face is NOT a fixed 5% wider: i, l, t, f, r and the quotes grow far more).
+_HB = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,
+       975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,
+       333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584]
+# the WinAnsi characters copy uses most, (regular, bold); any other non-ASCII character is counted at its widest common width
+_HX = {"\u2026": (1000, 1000), "\u2014": (1000, 1000), "\u2013": (556, 556), "\u2018": (222, 278), "\u2019": (222, 278),
+       "\u201c": (333, 500), "\u201d": (333, 500), "\u2022": (350, 350), "\u00b7": (278, 278), "\u00a3": (556, 556), "\u20ac": (556, 556),
+       "\u00a0": (278, 278), "\u00d7": (584, 584), "\u00b0": (400, 400), "\u2122": (1000, 1000), "\u00a9": (737, 737), "\u00ae": (737, 737)}
 def _w(s, size, bold=False):
-    t = sum(_HW[ord(c) - 32] if 32 <= ord(c) < 127 else 556 for c in s)
-    return t * size / 1000.0 * (1.05 if bold else 1.0)
+    tab = _HB if bold else _HW; t = 0
+    for c in s:
+        o = ord(c)
+        t += tab[o - 32] if 32 <= o < 127 else _HX.get(c, (667, 722))[1 if bold else 0]
+    return t * size / 1000.0
 
 def _esc(s):
     s = str(s).replace("\r", "")
@@ -30,10 +41,18 @@ def _wrap(text, size, width, bold=False):
             if line: out.append(line)
             while _w(word, size, bold) > width and len(word) > 1:      # very long token: hard-split
                 k = max(1, int(len(word) * width / max(1.0, _w(word, size, bold))))
+                while k > 1 and _w(word[:k], size, bold) > width: k -= 1   # the estimate is an average: wide letters can still overflow
                 out.append(word[:k]); word = word[k:]
             line = word
         out.append(line)
     return out
+
+def _fit(s, size, width, bold=False):
+    """One line that must stay inside `width`: shortened with an ellipsis when it would run past it."""
+    s = " ".join(str("" if s is None else s).split())
+    if _w(s, size, bold) <= width: return s
+    while s and _w(s + "…", size, bold) > width: s = s[:-1]
+    return s.rstrip() + "…"
 
 class Doc:
     def __init__(self, title, subtitle="", label=""):
@@ -53,13 +72,19 @@ class Doc:
         if self.ops is not None: self.pages.append(self.ops)
         self.ops = []
         if first:
-            self._rect(0, H - 118, W, 118, INK)
-            self._rect(M, H - 120, 64, 3, ACCENT)
-            self._text(M, H - 62, self.title[:80], 22, True, (1, 1, 1))
-            if self.subtitle: self._text(M, H - 88, self.subtitle[:110], 10.5, False, (0.78, 0.78, 0.8))
-            self.y = H - 150
+            # addendum-1 item 7: the title and the intro line wrap inside the margins (a long intro ran off the right edge)
+            tl = _wrap(self.title, 22, W - 2 * M, True)[:3] or [""]
+            sl = _wrap(self.subtitle, 10.5, W - 2 * M)[:6] if self.subtitle else []
+            band = 118 + 27 * (len(tl) - 1) + 14.5 * max(0, len(sl) - 1)
+            self._rect(0, H - band, W, band, INK)
+            self._rect(M, H - band - 2, 64, 3, ACCENT)
+            y = H - 62
+            for ln in tl: self._text(M, y, ln, 22, True, (1, 1, 1)); y -= 27
+            y += 1
+            for ln in sl: self._text(M, y, ln, 10.5, False, (0.78, 0.78, 0.8)); y -= 14.5
+            self.y = H - band - 32
         else:
-            self._text(M, H - 34, self.title[:90], 8.5, True, MUTED); self._rect(M, H - 42, W - 2 * M, 0.6, LINE)
+            self._text(M, H - 34, _fit(self.title, 8.5, W - 2 * M, True), 8.5, True, MUTED); self._rect(M, H - 42, W - 2 * M, 0.6, LINE)
             self.y = H - 66
 
     def _rect(self, x, y, w, h, rgb): self.ops.append(b"%.3f %.3f %.3f rg %.2f %.2f %.2f %.2f re f" % (*rgb, x, y, w, h))
@@ -70,8 +95,11 @@ class Doc:
 
     # ---- blocks
     def h(self, text, size=14):
+        lines = _wrap(text, size, W - 2 * M, True) or [""]
         self.need(size + 22); self.y -= 10
-        self._text(M, self.y - size, text, size, True); self.y -= size + 8
+        for ln in lines:
+            self.need(size + 8); self._text(M, self.y - size, ln, size, True); self.y -= size + 4
+        self.y -= 4
     def p(self, text, size=10.5, rgb=INK, bold=False, indent=0.0):
         for ln in _wrap(text, size, W - 2 * M - indent, bold):
             self.need(size + 5); self._text(M + indent, self.y - size, ln, size, bold, rgb); self.y -= size + 4.5
@@ -92,9 +120,9 @@ class Doc:
             for j, (lab, val, hint) in enumerate(row):
                 x = M + j * (tw + 10)
                 self._rect(x, self.y - 58, tw, 58, (0.965, 0.962, 0.955)); self._rect(x, self.y - 58, 2.2, 58, ACCENT)
-                self._text(x + 10, self.y - 16, str(lab)[:28].upper(), 7.2, True, MUTED)
-                self._text(x + 10, self.y - 36, str(val)[:18], 15, True)
-                if hint: self._text(x + 10, self.y - 50, str(hint)[:34], 7.5, False, MUTED)
+                self._text(x + 10, self.y - 16, _fit(str(lab)[:28].upper(), 7.2, tw - 16, True), 7.2, True, MUTED)
+                self._text(x + 10, self.y - 36, _fit(str(val)[:18], 15, tw - 16, True), 15, True)
+                if hint: self._text(x + 10, self.y - 50, _fit(str(hint)[:34], 7.5, tw - 16), 7.5, False, MUTED)
             self.y -= 68
     def table(self, head, rows, widths=None, size=8.5):
         n = len(head); avail = W - 2 * M
@@ -125,7 +153,7 @@ class Doc:
                 b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
         kids = []
         for i, ops in enumerate(pages):
-            foot = [b"BT 0.42 0.42 0.46 rg /F1 7.5 Tf %.2f %.2f Td (" % (M, 26.0) + _esc(f"{self.label + '  |  ' if self.label else ''}Generated {stamp}") + b") Tj ET",
+            foot = [b"BT 0.42 0.42 0.46 rg /F1 7.5 Tf %.2f %.2f Td (" % (M, 26.0) + _esc(_fit(f"{self.label + '  |  ' if self.label else ''}Generated {stamp}", 7.5, W - 2 * M - 56)) + b") Tj ET",
                     b"BT 0.42 0.42 0.46 rg /F1 7.5 Tf %.2f %.2f Td (" % (W - M - 40, 26.0) + _esc(f"{i + 1} / {n}") + b") Tj ET"]
             raw = zlib.compress(b"\n".join(ops + foot))
             objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream")

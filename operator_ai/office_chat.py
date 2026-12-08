@@ -136,7 +136,7 @@ R_REFUND = re.compile(r"^\W*(?:(?:hey|ok|so|hi)\W+)?(?:(?:can|could|do|how\s+(?:
 
 def refund_turn(turn, user):
     """t984u: "can i get a refund" was answered by the model with the member's OWN offer policy ("No refunds on the 12-week programme")."""
-    turn.say("Refunds and credits for your MBang AI membership are set out on the [Refunds and Credits](/refunds) page, including what can be refunded "
+    turn.say(f"Refunds and credits for your {_brand()} membership are set out on the [Refunds and Credits](/refunds) page, including what can be refunded "
              "and how unused credits are treated. I can't issue a refund or change a payment from chat, so nothing has been changed. "
              "If you meant a refund policy for your own clients, tell me and I'll help you write one. This cost nothing.")
     return True

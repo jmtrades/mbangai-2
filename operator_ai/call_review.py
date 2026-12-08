@@ -241,12 +241,16 @@ NO_SPEAKERS = ("I have the words of this call, but the recording doesn't say who
                "(for example 'Closer: ...' and 'Prospect: ...'), or share the call from a recorder that labels speakers.")
 _GENERIC = re.compile(r"(?i)^(speaker(\s*\d+)?|unknown|participant(\s*\d+)?|transcript|\?)$")
 
+def _unreadable(t):
+    """True when the text is not readable words (binary, mostly symbols)."""
+    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
+    letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
+    return printable < 0.95 or letters < 0.4 or "\x00" in t
+
 def needs_labels(transcript):
     """True when the text has enough words to be a call but fewer than two real speaker labels."""
     t = str(transcript or "").strip()
-    if len(t.split()) < 80: return False
-    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))   # merge t985u: corrupt text is refused as corrupt, not sent to labelling
-    if printable < 0.95 or sum(1 for ch in t if ch.isalpha()) / max(1, len(t)) < 0.4 or "\x00" in t: return False
+    if len(t.split()) < 80 or _unreadable(t): return False   # short or corrupt text gets its own plain reason from check_transcript
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]
     names = {x["who"] for x in turns if not _GENERIC.match(x["who"])}
@@ -303,9 +307,7 @@ def check_transcript(transcript):
     t = transcript.strip()
     if len(t.split()) < (40 if len(re.findall(r"(?m)^\s*\[?[\w:. -]{0,12}\]?\s*[A-Z][\w.'-]{0,20}\s*:\s+\S", t)) >= 6 else 80):   # t988u: a short real call (6+ labelled turns) is scored too
         raise ValueError("Paste the call transcript (80+ words)")
-    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
-    letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
-    if printable < 0.95 or letters < 0.4 or "\x00" in t: raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
+    if _unreadable(t): raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")   # merge t985u: corrupt text is refused as corrupt, not sent to labelling
     turns = split_turns(t)
     while turns and turns[0]["who"] == "?": turns = turns[1:]   # a request line before the first labelled turn ("Review my sales call") is not a turn
     if len(turns) < 4 or len({x["who"] for x in turns}) < 2 or any(x["who"] == "?" for x in turns):

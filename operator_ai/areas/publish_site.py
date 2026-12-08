@@ -208,7 +208,9 @@ R_VIDEO = re.compile(r"https?://\S*(?:youtube\.com|youtu\.be|vimeo\.com|loom\.co
 R_PAY = re.compile(r"https://(?:buy|checkout|donate)\.stripe\.com/[\w/-]+", re.I)
 R_PAYWANT = re.compile(r"\b(?:add|put|embed|attach|include|use|take|accept|collect)\b[^.?!\n]{0,40}\b(?:payment link|stripe link|order page|checkout|payments?|pay button|buy button)\b", re.I)
 R_PUB = re.compile(r"\b(?:publish|deploy|host|put|push|launch)\b[^?!\n]{0,30}\b(?:funnel|landing page|webinar page|vsl page|site|pages?)\b[^?!\n]{0,40}(?:\bnetlify\b|\blive\b|\bonline\b|\bpublic\b|\bweb\b|\binternet\b)|"
-                   r"\b(?:publish|deploy)\s+(?:my |the |this )?(?:funnel|site|landing page|webinar page|vsl page|pages?|vsl)\b", re.I)
+                   r"\b(?:publish|deploy)\s+(?:my |the |this )?(?:funnel|site|landing page|webinar page|vsl page|pages?|vsl)\b|"
+                   # PR2 review (item 10): 'publish the Five day challenge page' names a page: a publish ask, not a send
+                   r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:publish|deploy)\s+(?:my|the|our)\s+(?!(?:ads?|posts?|campaign|email|reel|video|tiktok|instagram|facebook)\b)[\w'’-]+(?:\s+[\w'’-]+){0,6}\s+(?:page|funnel|site|landing page)\b", re.I)
 R_PUB_IT = re.compile(r"^\s*(?:ok(?:ay)?|great|cool|nice|perfect|now|right|yes|yep|good|lovely|sweet)?[,.!\s]*(?:(?:now|then|so)\s+)?(?:please\s+)?(?:publish|deploy|launch)\s+(?:it|this|that|them)\b|"
                       r"\b(?:make|put|take|push)\s+(?:it|this|that|them)\s+(?:live|public|online)\b|^\s*(?:now\s+)?go live\b|\bship it\b", re.I)
 R_DOM_BUY = re.compile(r"\b(?:own|custom|my own|a proper|real|new)\s+domain\b|\b(?:buy|get|register|purchase|grab|find)\b[^?!\n]{0,20}\bdomain\b|\bdomain\b[^?!\n]{0,30}\b(?:available|free|taken|cost|price)\b|"
@@ -421,8 +423,44 @@ def chat(X):
         if wait: return f"No: '{s['title']}' is a private draft. Publishing is waiting for the workspace owner's tap on its approval card, so nobody outside the workspace can open it yet"
         return f"No: '{s['title']}' is a private draft that only your workspace can open. Say 'publish it' and I'll put it on an approval card"
 
+    def _open_card_site(user, tid):
+        """addendum-1 item 10: the page named on the publish card that is still waiting in THIS chat, else None. A typed 'publish it'
+        answers that card's page; it never picks a different page while that card is open."""
+        if not tid: return None
+        try:
+            from .. import db as _db
+            for r in _db.q("SELECT id FROM ex_actions WHERE thread_id=? AND status='awaiting' AND op='publish' AND area IN ('hosted_site','publish_site') "
+                           "ORDER BY created DESC LIMIT 3", (tid,)) or []:
+                a = hub.public(r["id"])
+                if not a or a["status"] != "awaiting": continue
+                slug = (a.get("payload") or {}).get("slug")
+                hit = next((x for x in sites.mine(user) if x["slug"] == slug), None)
+                if hit: return hit
+        except Exception: _sw.note("areas.publish_site._open_card_site")
+        return None
+
+    _GENERIC_TITLE = {"landing", "page", "pages", "funnel", "site", "website", "vsl", "webinar", "my", "the", "a", "an", "new", "untitled", "home", "draft"}
+
+    def _named_site(user, t):
+        """PR2 review (item 10): the page the member names in the message ('publish the Five day challenge page'), else None. It wins over
+        the page on an open card. A title made only of generic words ('Landing page') is never taken as a name."""
+        t = " " + re.sub(r"[^\w']+", " ", (t or "").lower().replace("’", "'")) + " "
+        best, best_len = None, 0
+        try: mine = sites.mine(user)[:60]
+        except Exception: _sw.note("areas.publish_site._named_site"); return None
+        for x in mine:
+            title = " ".join(re.sub(r"[^\w']+", " ", str(x.get("title") or "").lower().replace("’", "'")).split())
+            if not title: continue
+            words = title.split()
+            core = " ".join(w for w in words if w not in _GENERIC_TITLE)
+            for cand in (title, core):
+                if not cand or (cand == core and len(core.split()) < 2 and len(core) < 5): continue
+                if all(w in _GENERIC_TITLE for w in cand.split()): continue
+                if f" {cand} " in t and len(cand) > best_len: best, best_len = x, len(cand)
+        return best
+
     def t_pub(turn, sid, c, user):
-        s = _pick(user, turn.user_text, turn.tid)
+        s = _named_site(user, turn.user_text) or _open_card_site(user, turn.tid) or _pick(user, turn.user_text, turn.tid)
         if not s: return _none(turn, "netlify_publish")
         ut = turn.user_text or ""
         if sites.is_question(ut) or not (sites.asked_to_publish(ut) or R_PUB.search(ut) or R_PUB_IT.search(ut)):

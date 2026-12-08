@@ -52,7 +52,7 @@ class PaymentsFrozen(OutOfCredits):
                                  "Contact support to resolve it; your credits are kept safe.")
 
 LABEL = {"tokens": "AI tokens", "llm_call": "AI requests", "tool_call": "agent tool steps", "browser_page": "web pages read",
-         "media_render": "image/video renders", "send": "approved sends", "api_action": "changes"}
+         "media_render": "image/video renders", "send": "approved sends", "api_action": "changes", "app_read": "connected-app reads (free)"}
 
 def _day(ts=None): return time.strftime("%Y-%m-%d", time.gmtime(ts or time.time()))
 
