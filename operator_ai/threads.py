@@ -59,7 +59,9 @@ def list_threads(user, project=None, q=""):
     if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
     # an empty "New chat" left behind for more than 10 minutes is clutter, not history
     sql += " AND (id IN (SELECT thread_id FROM messages) OR updated > ?)"; a.append(time.time() - 600)
-    return db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
+    sql += " AND COALESCE(test,0)=0"   # QA audit D15: the same rule as the main chat list (agent.list_threads): test/sweep chats are never listed
+    from . import workers as _wk
+    return [r for r in db.q(sql + " ORDER BY updated DESC LIMIT 200", a) if not _wk.is_test_row(r["title"])]
 
 def add_message(tid, role, text, run_id=None, meta=None):
     mid = db.x("INSERT INTO messages(thread_id,role,text,run_id,meta,created) VALUES(?,?,?,?,?,?)", (tid, role, scrub(text or "")[:20000], run_id, json.dumps(meta or {}, default=str), time.time()))
