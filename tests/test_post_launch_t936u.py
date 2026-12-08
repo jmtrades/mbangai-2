@@ -67,7 +67,7 @@ def test_answer_lists_connected_and_available_from_the_cards():
     a = CQ.answer(cards)
     assert a.startswith("Connected right now: GoHighLevel.")
     assert "Saved but not tested yet: Microsoft 365 (Outlook mail)." in a and "Whop (token expired)" in a
-    assert "- Ads: Meta Ads" in a and "Platform thing" not in a and "Settings > Connections" in a
+    assert "- Ads: Meta Ads" in a and "Platform thing" not in a and "Connections" in a
     assert CQ.answer([c for c in cards if c["id"] == "meta_ads"]).startswith("None of your accounts are connected yet.")
 
 

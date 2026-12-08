@@ -1,5 +1,5 @@
 """t936u: "which connectors do I have?" / "what's connected?" is answered from this workspace's own Connections list (the cards the
-Settings > Connections page shows, with their badges), never a coaching answer about networking contacts. Free, no AI, read-only."""
+Connections page shows, with their badges), never a coaching answer about networking contacts. Free, no AI, read-only."""
 import re
 
 ASK = re.compile(r"\b(?:connectors?|integrations?|my connections|connections (?:page|list|tab|in settings)|connected (?:apps?|accounts?|tools?|services?)|"
@@ -97,7 +97,7 @@ def answer(cards=None):
             if n not in buckets[r]: buckets[r].append(n)
         for r in order:
             lines.append(f"- {', '.join(buckets[r])}: {r}")
-    lines.append("\nConnect or disconnect them in Settings > Connections. Each test is a single read, and nothing is sent, posted or bought "
+    lines.append("\nConnect or disconnect them in Connections. Each test is a single read, and nothing is sent, posted or bought "
                  "without your approval.")
     return "\n".join(lines)
 

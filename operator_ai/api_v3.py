@@ -543,7 +543,7 @@ def integrations(u=Depends(R("console"))):
             cid = REAL_MAP.get(a)
             if a == "youtube": d, e = "live (Mac caption lane)", "captions pulled on the owner's Mac and ingested here; nothing fetched from this box"
             elif a == "canva": d = "built (text brief)"
-            elif cid: d, e = ("connected (read-only test passed)" if (st[cid]["last_test"] or {}).get("ok") else "key saved: run the connection test") if st[cid]["ready"] else st[cid]["needs"], "Settings > Connections"
+            elif cid: d, e = ("connected (read-only test passed)" if (st[cid]["last_test"] or {}).get("ok") else "key saved: run the connection test") if st[cid]["ready"] else st[cid]["needs"], "Connections"
             out.append(dict(id=a, name=b, group=c, status=d, go_live=e, view="settings" if cid else f, connection=cid))
         return {"integrations": out, "note": "Each integration is read-only or approval-gated. Saved keys are encrypted and never shown again."}
     return {"integrations": [dict(id=a, name=b, group=c, status=d, go_live=e, view=f) for a, b, c, d, e, f in INTEGRATIONS],

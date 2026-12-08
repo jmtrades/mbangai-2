@@ -127,7 +127,7 @@ def status():
         st = connections.status(k)[0]
         out.append({"id": k, "label": v.label, "mode": "live" if st["ready"] else "needs_login", "connected": st["ready"], "read_only": True,
                     "needs": None if st["ready"] else st["needs"], "last_test": st["last_test"],
-                    "note": "Live, read-only." if st["ready"] else f"{st['needs']}. Add the key under Settings > Connections; nothing is read until then."})
+                    "note": "Live, read-only." if st["ready"] else f"{st['needs']}. Add the key in Connections; nothing is read until then."})
     return out
 
 def read(cid, what, **kw):

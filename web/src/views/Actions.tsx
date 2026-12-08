@@ -82,7 +82,7 @@ const target = (a: Action) => {
 };
 
 function AccountCard({ a, loading }: { a?: Account; loading: boolean }) {
-  if (a && !a.account) return <Card><CardHeader title="Ad account" subtitle={a.note} /><Empty title={a.needs ?? "Not connected"} hint="Add the key under Settings > Connections. Reads are insights-only; any change still waits for your approval." /></Card>;
+  if (a && !a.account) return <Card><CardHeader title="Ad account" subtitle={a.note} /><Empty title={a.needs ?? "Not connected"} hint="Add the key in Connections. Reads are insights-only; any change still waits for your approval." /></Card>;
   if (loading && !a) return <Card><Skeleton className="h-72" /></Card>;
   if (!a || !a.account) return null;
   const acc = a.account;

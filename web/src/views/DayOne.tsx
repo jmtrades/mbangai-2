@@ -48,7 +48,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
         <div className="flex flex-wrap gap-1.5">
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Your library: {n(d.library.lessons)} lessons and {n(d.library.sops)} SOPs ({n(d.library.passages)} passages), searchable with line citations</Badge>
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Nothing is sent without your approval</Badge>
-          <Badge className="h-auto py-0.5 whitespace-normal">{me.user.demo ? "Ads: practice account only, no real ad account connected" : "Ads: needs Meta Business Manager admin login (Settings > Connections)"}</Badge>
+          <Badge className="h-auto py-0.5 whitespace-normal">{me.user.demo ? "Ads: practice account only, no real ad account connected" : "Ads: needs Meta Business Manager admin login (Connections)"}</Badge>
         </div>
         {me.user.demo ? <p className="mt-3 text-[12px] text-muted-foreground"><Demo className="mr-1.5 align-middle" />Counts on this page come from the fictional demo workspace (made-up students and leads) so you can see the system working. They are not results. On handover your counts start from zero.</p> : <p className="mt-3 text-[12px] text-muted-foreground">Counts on this page come from your real workspace. Prospect and member details stay in Live (owner only).</p>}
       </Card>

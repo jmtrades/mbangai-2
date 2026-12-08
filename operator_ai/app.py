@@ -1465,7 +1465,7 @@ def ads_account(u=Depends(R("ads"))):
     if live_ops.real():   # real owner: no practice account in the real data; the live account needs the Meta login
         st = connections.status("meta_ads")[0]
         return {"account": None, "objects": [], "mode": "needs_login", "needs": st["needs"], "connection": st,
-                "note": "The practice ad account lives in the pitch demo only. Add the Meta key under Settings > Connections; reads are insights-only."}
+                "note": "The practice ad account lives in the pitch demo only. Add the Meta key in Connections; reads are insights-only."}
     a = ads_mod.get_adapter()
     created = {json.loads(x["result"]).get("id") for x in db.q("SELECT result FROM actions WHERE system='ads' AND op LIKE 'create_%' AND status='executed' AND result IS NOT NULL")}
     objs = [{**o, "origin": "created by agent (PAUSED on create)" if o["id"] in created else "existing DEMO campaign"} for o in a.list_objects()]

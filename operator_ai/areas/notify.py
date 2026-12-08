@@ -88,7 +88,7 @@ def run_create_channel(h, p, ctx):
     try: j = _ok_slack(h.req("POST", "https://slack.com/api/conversations.create", headers=hd, json_body={"name": name, "is_private": bool(p.get("private"))}))
     except hub.ExError as e:
         if "name_taken" in str(e): raise hub.ExError(f"Slack already has a channel called #{name}.", "Pick another name, or use the existing channel.", "conflict")
-        if "missing_scope" in str(e): raise hub.ExError("Slack hasn't given MBang AI permission to create channels.", "Open Settings > Connections, press Reconnect on Notifications and approve the new access.", "reconnect")
+        if "missing_scope" in str(e): raise hub.ExError("Slack hasn't given MBang AI permission to create channels.", "Open Connections, press Reconnect on Notifications and approve the new access.", "reconnect")
         raise
     ch = j.get("channel") or {}
     return {"id": ch.get("id"), "name": ch.get("name") or name, "private": bool(ch.get("is_private", p.get("private")))}

@@ -647,7 +647,7 @@ def propose(aid, op, payload, user, thread_id=None):
         if _miss:
             return _refuse(ExError(f"Reconnect {a['label']} to allow this: it was connected before MBang AI asked for permission to do it "
                                    f"({', '.join(x.rsplit('/', 1)[-1] for x in _miss)[:160]}).",
-                                   f"Open Settings > Connections, press Reconnect on {a['label']} and approve the new access, then ask again.", "reconnect", 409), "ex_refused_reconnect")
+                                   f"Open Connections, press Reconnect on {a['label']} and approve the new access, then ask again.", "reconnect", 409), "ex_refused_reconnect")
     if m == "setup":   # real workspace, area not connected: say so, never simulate
         xid = "ex_" + secrets.token_hex(5)
         db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",

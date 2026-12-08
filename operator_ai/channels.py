@@ -17,7 +17,7 @@ GO_LIVE = {"telegram": "needs a Telegram bot token", "voice": "needs a voice pro
            "slack": "needs a Slack app (bot token + signing secret) and approval", "email": "needs a mailbox (inbound route + sending domain) and approval",
            "sms": "needs an SMS provider and a real number", "phone": "needs a voice provider and a real number",
            "instagram": "needs a Meta/Instagram Graph API key + approval",
-           "whatsapp": "needs a WhatsApp Business number (Meta Cloud API keys in Settings > Connections), the owner's live switch and approval"}
+           "whatsapp": "needs a WhatsApp Business number (Meta Cloud API keys in Connections), the owner's live switch and approval"}
 LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "phone": "Phone", "instagram": "Instagram DM"}
 CH = contextvars.ContextVar("channel", default="telegram")   # which adapter is handling the current update
 # D7: True while the owner's in-app simulator drives a channel. A practice /checkin is then saved as DEMO, so its made-up numbers never
