@@ -125,7 +125,9 @@ def md_link(title, url):
     return f"[{t}]({u})" if u.startswith("https://") else t
 
 def source_lines(src, safe, n=40):
-    return "\n".join(f"[{s['n']}] {md_link(safe(s['title'])[:100], s['url'])}" for s in src[:n])
+    from . import provider_scrub as _ps   # a source's title is the publisher's own words: its company names stay
+    with _ps.sourced("\n".join(str(s.get("title") or "") for s in src[:n])):
+        return "\n".join(f"[{s['n']}] {md_link(safe(s['title'])[:100], s['url'])}" for s in src[:n])
 
 def say_sourced(turn, text, sourced):
     """t984u (live): a cited web answer's own figures (a competitor's price, a published result) come from its sources, so the claim
@@ -135,7 +137,11 @@ def say_sourced(turn, text, sourced):
     try: turn._sourced_text = ((getattr(turn, "_sourced_text", "") or "") + "\n" + str(sourced or ""))[:200000]   # finish() keeps it too
     except Exception: pass
     tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + str(sourced or ""))[:200000])
-    try: return turn.say(text)
+    from . import provider_scrub as _ps
+    try: turn._sourced_names = ((getattr(turn, "_sourced_names", "") or "") + "\n" + str(text or ""))[:200000]
+    except Exception: pass
+    try:
+        with _ps.sourced(str(sourced or "") + "\n" + str(text or "")): return turn.say(text)
     finally: _sg.MEMBER_TEXT.reset(tok)
 
 def t_research(turn, sid, c, user):
@@ -154,7 +160,9 @@ def t_research(turn, sid, c, user):
             lr = bs.run_in_thread(grok_web.ask, str(c.get("query") or turn.user_text or q))
             src = lr["sources"]
             if src:
-                turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(grok_web.source_title(s["title"], s["url"]))[:150], "url": s["url"], "snippet": ""} for s in src]})
+                from . import provider_scrub as _ps
+                with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
+                    turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(grok_web.source_title(s["title"], s["url"]))[:150], "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
             turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
             refs = source_lines(src, A.safe)

@@ -533,7 +533,9 @@ class Turn:
         if not src: return Turn._finish(self, status)
         from . import story_guard as _sg
         tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + src)[:200000])
-        try: return Turn._finish(self, status)
+        from . import provider_scrub as _ps
+        try:
+            with _ps.sourced(src + "\n" + str(self.__dict__.get("_sourced_names") or "")): return Turn._finish(self, status)
         finally: _sg.MEMBER_TEXT.reset(tok)
 
     def _finish(self, status="done"):
