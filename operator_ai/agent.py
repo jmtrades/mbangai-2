@@ -1269,6 +1269,11 @@ def plan(text, tid, user):
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    try:   # live b03ed11a: the reply to a connected tool's own question ("Which table in CRM?" -> "Leads", or a pasted Notion link) goes back to that tool
+        from . import agent_integrations as _aif
+        af = _aif.followup(t0, tid, user)
+        if af: return af
+    except Exception: traceback.print_exc()
     lr = link_route(t0)   # t865u / t866u: a pasted call recording or shared doc goes to the tool that can really read it
     if lr: return lr, "link"
     cr = call_route(t0)   # t985u: a call review (or a pasted transcript) is never read as a goal, a webinar or a coaching question

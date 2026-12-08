@@ -79,7 +79,7 @@ def hex32(t):
 
 class Ask(Exception):
     """The op needs something only the owner can say (a page link, a table name). Shown as a question; nothing runs."""
-    def __init__(self, q, rows=None, cols=None, title=""): super().__init__(q); self.rows, self.cols, self.title = rows, cols, title
+    def __init__(self, q, rows=None, cols=None, title="", slot=""): super().__init__(q); self.rows, self.cols, self.title, self.slot = rows, cols, title, slot
 
 # id resolution from the area's own read op: the only row, or the row named in the message
 def resolve(turn, user, aid, op, rows_key, what, idk="id", namek="name", payload=None):
@@ -97,7 +97,7 @@ def resolve(turn, user, aid, op, rows_key, what, idk="id", namek="name", payload
 # ------------------------------------------------------------------ intents: (regex, op, builder(turn, user) -> payload)
 def _title(turn, what):
     t = quoted(turn.user_text)
-    if not t: raise Ask(f"What should the {what} be called? Put the name in quotes, e.g. 'Add a {what} called \"Launch plan\"'.")
+    if not t: raise Ask(f"What should the {what} be called? Put the name in quotes, e.g. 'Add a {what} called \"Launch plan\"'.", slot="title")
     return t
 
 def _email(turn):
@@ -120,7 +120,8 @@ def b_notion_query(turn, user):
 def b_airtable_row(turn, user):
     base = resolve(turn, user, "airtable", "list_bases", "bases", "base")
     m = re.search(r"\b(?:table|sheet)\s+[\"'“‘]?([\w][\w &'-]{0,60}?)[\"'”’]?(?=\s+(?:in|on|of|at)\b|[.?!,]|$)", turn.user_text or "", re.I)
-    if not m: raise Ask(f"Which table in {base['name']}? Say 'add … to table Leads'.")
+    if not m: m = re.search(r"\b(?:the|my|our)\s+[\"'“‘]?([\w][\w &-]{0,40}?)[\"'”’]?\s+(?:table|sheet)\b", turn.user_text or "", re.I)   # "to the Leads table"
+    if not m: raise Ask(f"Which table in {base['name']}? Say 'add … to table Leads'.", slot="table")
     return {"base_id": base["id"], "table": m.group(1).strip(), "fields": {"Name": _title(turn, "row")}}
 
 def b_asana_task(turn, user):
@@ -404,7 +405,78 @@ def _cols(rows):
     ks = pref + [k for k in ks if k not in pref]
     return [[k, k.replace("_", " ").capitalize()] for k in ks[:5]]
 
+# ------------------------------------------------------------------ the reply to this tool's own question
+# Live b03ed11a: "add a row to my Airtable" asked "Which table in CRM? Say 'add … to table Leads'", and the reply was routed as a
+# brand-new message: with no tool named in it, it went to the in-app pipeline or started an outreach build. The question (and the
+# "In Airtable I can: …" menu) is now remembered for the very next message of that chat, which comes back here with the first ask.
+ASK_TTL_S = 15 * 60
+_CANCEL = re.compile(r"^\s*(?:no\b|nope\b|never\s*mind|cancel\b|stop\b|forget\s+(?:it|that)|leave\s+it|skip\b)", re.I)
+_CHAT = re.compile(r"^\s*(?:(?:ok(?:ay)?|thanks|thank\s+you|cheers|cool|great|nice|perfect|got\s+it|yes|yeah|yep|sure|hi|hello|hey)\b[\s,.!]*)+$", re.I)
+
+def _ask_key(tid): return f"area_ask:{tid}"
+
+def ask_set(tid, aid, text, slot=""):
+    if not tid: return
+    try:
+        from . import settings
+        settings.put(_ask_key(tid), json.dumps({"area": aid, "text": (text or "")[:1500], "slot": slot or "", "at": time.time()}), by="agent")
+    except Exception: pass
+
+def ask_get(tid):
+    if not tid: return None
+    try:
+        from . import settings
+        raw = settings.get(_ask_key(tid))
+        p = json.loads(raw) if isinstance(raw, str) and raw else None
+    except Exception: return None
+    if not isinstance(p, dict) or not p.get("area") or time.time() - float(p.get("at") or 0) > ASK_TTL_S: return None
+    return p
+
+def ask_clear(tid):
+    try:
+        from . import settings
+        if tid and settings.get(_ask_key(tid)): settings.put(_ask_key(tid), "", by="agent")
+    except Exception: pass
+
+def followup(t, tid, user):
+    """The message right after this tool's question (or its 'what I can do' menu) in the same chat is the answer to it. Only the very
+    next message: the kept question is dropped whatever this returns. A cancel, a new question, a writing ask, an attachment or a
+    message that names a tool itself is not an answer and is routed the usual way."""
+    p = ask_get(tid)
+    if not p: return None
+    ask_clear(tid)
+    t = (t or "").strip()
+    if not t or len(t) > 300 or "[Attached " in t or (user or {}).get("role") not in ("owner", "coach"): return None
+    hub.load_areas()
+    if p["area"] not in hub.AREAS or _CANCEL.match(t) or named_area(t): return None
+    if _CHAT.match(t) or (not p.get("text") and not (ACTION.search(t) or READ.search(t))): return None   # after the menu, only a request
+    if t.endswith("?") or (p.get("slot") != "title" and WRITING.search(t) and not _Q.search(t)): return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": p["area"], "carry": p.get("text") or "", "slot": p.get("slot") or ""}]}, "fast"
+
+def _carried(carry, slot, reply):
+    """The first ask plus the answer, as one request. A bare answer is put in the words the builders read: Leads -> table Leads."""
+    r = (reply or "").strip()
+    if slot == "table" and len(r.split()) <= 4 and not re.search(r"\b(?:table|sheet)\b", r, re.I):
+        r = "table " + re.sub(r"^(?:(?:it'?s|in|to|use|the)\s+)+", "", r, flags=re.I).strip(" \"'.“”‘’")
+    elif slot == "title" and not _Q.search(r) and not _CALLED.search(r) and len(r.split()) <= 12:
+        r = '"' + r.strip(" \"'.") + '"'
+    return (carry.rstrip(" .\n") + ". " + r).strip() if carry else r
+
 def t_area_do(turn, sid, c, user):
+    """area_do, with the answer to its own last question joined to the ask it belongs to, and its next question remembered."""
+    orig = turn.user_text
+    if "carry" in c: turn.user_text = _carried(c.get("carry") or "", c.get("slot") or "", orig)
+    try:
+        tool = _area_do(turn, sid, c, user)
+        tid = getattr(turn, "tid", None)
+        if tool.get("status") == "ask": ask_set(tid, tool.get("area"), turn.user_text, tool.pop("slot", ""))
+        elif tool.get("status") == "menu": ask_set(tid, tool.get("area"), "")
+        else: tool.pop("slot", None)
+        return tool
+    finally:
+        turn.user_text = orig
+
+def _area_do(turn, sid, c, user):
     from . import agent_exec as X
     aid = c.get("area") or named_area(turn.user_text)
     tool = {"tool": "area_do", "area": aid, "final": True}
@@ -445,7 +517,7 @@ def t_area_do(turn, sid, c, user):
         if q.rows: X.table_card(turn, aid, q.title or label, q.cols, q.rows, X.mode_line(aid))
         else: X.connect_card(turn, aid, user, note=str(q))   # the card is this area's, so the owner sees where it will go
         turn.step(sid, label=f"{label}: one thing to check", status="done"); turn.question(str(q), [])
-        tool["status"] = "ask"; return tool
+        tool["status"] = "ask"; tool["slot"] = getattr(q, "slot", ""); return tool
     except hub.ExError as e:
         turn.step(sid, label=f"{label}: stopped", status="failed"); turn.say(f"{e} {e.fix}".strip()); tool["status"] = "error"; return tool
     tool["op"] = op
@@ -640,8 +712,14 @@ def fast(t, tid, user):
         if WRITING.search(t) and not (aid == "microsoft_mail" and hit[0] == "draft"):
             if not re.search(r"\b(?:add|create|post|publish|send|subscribe|pause|charge|bill|upload|save)\b", t, re.I): return None   # "write a LinkedIn post about…"
         return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": aid}]}, "fast"
-    if WRITING.search(t) or not ACTION.search(t): return None
-    if not re.search(rf"\b(?:my|our|the|in|into|to|on|from|with|via|using)\s+(?:my\s+)?(?:{dict(NAMES)[aid]})", t, re.I): return None
+    # live b03ed11a: "list the titles of the pages in my connected Notion", "what's in my Notion workspace?", "can you see my Notion?"
+    # and "what's in my Airtable?" fell through to a model answer ("I can't access your connected Notion workspace", 20 credits).
+    # A question about the member's OWN tool ("my …") is this tool's; a bare "the/in/on <tool>" still needs an action word.
+    act = ACTION.search(t)
+    if WRITING.search(t) or not (act or READ.search(t)): return None
+    name = dict(NAMES)[aid]
+    own = re.search(rf"\b(?:my|our)\s+(?:[\w-]+\s+){{0,2}}?(?:{name})", t, re.I)
+    if not own and not (act and re.search(rf"\b(?:the|in|into|to|on|from|with|via|using)\s+(?:my\s+)?(?:{name})", t, re.I)): return None
     return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": aid}]}, "fast"
 
 def chat_areas():
