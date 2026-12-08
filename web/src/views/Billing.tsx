@@ -4,7 +4,8 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, PageLoading, Stat, useAsync } from "@/components/ui";
 import { day, fmt, type WhopCheckout } from "@/lib/credits";
-import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, priceText, shortfall, type ActionPrice } from "@/lib/billing";
+import { currencyCode } from "@/lib/currency";
+import { LOT_LABEL, mergeLots, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, priceText, shortfall, type ActionPrice } from "@/lib/billing";
 
 interface Plan { id: string; label: string; credits: number; highlight: boolean; prices: Record<string, { m?: number; y?: number; founding_m?: number }> }
 interface PackBook { credits: number; prices: Record<string, number>; free_ok?: boolean }
@@ -40,7 +41,8 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   if (!s.data) return <PageLoading eyebrow="Workspace" title="Plan and billing" />;   // G33: the title paints at once
   const d = s.data;
   // C3/B7 (248be6d9 retest): one currency per workspace (the workspace's billing currency, GBP unless the owner set USD), never the browser locale
-  const ccy: "usd" | "gbp" = d.currency === "usd" ? "usd" : d.currency === "gbp" ? "gbp" : defaultCurrency("GB");
+  const wsCcy = currencyCode().toLowerCase();   // QA audit 8 Dec: no stored billing currency yet -> the workspace's own currency, never a guessed pound sign
+  const ccy: "usd" | "gbp" = d.currency === "usd" ? "usd" : d.currency === "gbp" ? "gbp" : wsCcy === "usd" || wsCcy === "gbp" ? wsCcy : defaultCurrency("GB");
   const closed = d.paid_open === false;   // C3: while paid plans are closed, no Choose/Buy reaches checkout (same as Credits and /pricing)
   const joinList = (pack: string) => run(pack, async () => { const r = await api<{ message: string }>("/api/credits/paid-plan-list", { pack }); setMsg(r.message); });
   if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} /><Empty title="No billing here" hint={d.message} /></div>;
@@ -92,7 +94,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         {d.lots.length > 0 && (
           <div className="overflow-x-auto"><table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
             <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">From</th><th className="font-normal">Credits</th><th className="font-normal">Use by</th></tr></thead>
-            <tbody>{d.lots.map((l, i) => <tr key={i}><td className="py-1">{LOT_LABEL[l.source] ?? l.source}</td><td className="tabular-nums">{fmt(l.remaining)}</td><td>{day(l.expires_at)}</td></tr>)}</tbody>
+            <tbody>{mergeLots(d.lots).map((l, i) => <tr key={i}><td className="py-1">{LOT_LABEL[l.source] ?? l.source}</td><td className="tabular-nums">{fmt(l.remaining)}</td><td>{day(l.expires_at)}</td></tr>)}</tbody>
           </table></div>)}
       </Card>
 

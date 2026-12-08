@@ -82,3 +82,15 @@ export const LOT_LABEL: Record<string, string> = {
   allowance: "Left from this cycle's allowance", rollover: "Rolled over", topup: "Top-up", welcome: "Welcome credits", promo: "Code",
   comp: "Added by support", dispute_won: "Restored", overdraft: "Owed",
 };
+
+/** QA audit 8 Dec: two grants in one cycle (the monthly allowance and a plan change) read as a duplicated line. Lots with the same label
+    and the same use-by day are shown as one summed row. */
+export function mergeLots<T extends { source: string; remaining: number; expires_at: number }>(lots: T[]): T[] {
+  const out: T[] = []; const at = new Map<string, number>();
+  for (const l of lots) {
+    const k = `${LOT_LABEL[l.source] ?? l.source}|${l.expires_at ? new Date(l.expires_at * 1000).toISOString().slice(0, 10) : ""}`;
+    const i = at.get(k);
+    if (i === undefined) { at.set(k, out.length); out.push({ ...l }); } else out[i].remaining += l.remaining;
+  }
+  return out;
+}

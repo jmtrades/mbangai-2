@@ -18,7 +18,7 @@ export default function Team({ me }: { me: Me; go: (k: string) => void }) {
       {err !== undefined && <ErrorBox error={err} />}
       <Card><CardHeader title="Members" />{t.error ? <ErrorBox error={t.error} /> : !t.data ? <Skeleton className="h-32" /> :
         <ul className="grid gap-2">{t.data.members.map((m) => <li key={m.username} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3">
-          <span className="text-[13px]"><span className="font-medium">{m.display}</span> <span className="text-muted-foreground">@{m.username}</span></span>
+          <span className="text-[13px]"><span className="font-medium">{m.display}</span> <span className="text-muted-foreground">{String(m.username).includes("@") ? m.username : `@${m.username}`}</span></span>
           <span className="flex items-center gap-2"><Badge>{m.role}</Badge>{m.role !== "owner" && m.username !== me.user.username && !ro && <Button size="sm" variant="ghost" onClick={() => act("/api/tenant/team/remove", { username: m.username }, `Remove ${m.display}? They'll be signed out.`)}>Remove</Button>}</span></li>)}</ul>}</Card>
       <Card><CardHeader title="Open join codes" subtitle="Codes work once and expire after 14 days. Only the last four characters are kept for reference." />
         {t.data && (t.data.invites.length ? <ul className="grid gap-2">{t.data.invites.map((i) => <li key={i.hint + i.created} className="border-t border-rule flex flex-wrap items-center justify-between gap-2 py-3 text-[13px]">

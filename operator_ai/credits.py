@@ -754,6 +754,10 @@ def member_detail(det):
     """A ledger detail as a member may read it: no over-cap diagnostics, token counts or internal run numbers (fix-all P0-9),
     no hold/settle arithmetic, action codes (browser_minute) or thread/message pointers (addendum c87a9f85 P0-9)."""
     d = _INTERNAL.sub("", str(det or ""))
+    # QA audit 8 Dec: plan bookkeeping in plain words ("plan free -> membership", "free monthly allowance" were shown raw; there is no free plan to name)
+    if re.match(r"^\s*plan\s+free\s*->", d, re.I): return "Membership started"
+    if re.match(r"^\s*(?:plan|upgrade)\s+\S+\s*->\s*\S+", d, re.I): return "Membership changed"
+    d = re.sub(r"^\s*(?!unused\b)[\w-]+\s+monthly allowance(?:\s*\(annual plan\))?\s*$", "Monthly allowance", d, flags=re.I)
     if _SETTLE.search(d): d = _SETTLE.sub("Unused credits from this action given back", d)
     d = re.sub(r"^\s*released:\s*", "Not used: ", d, flags=re.I)
     d = _ACTION_CODE.sub("", d)

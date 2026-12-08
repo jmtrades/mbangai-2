@@ -97,7 +97,7 @@ function ReviewCall({ onDone }: { onDone: () => void }) {
             <Field label="Transcript" hint="One line per turn, e.g. 'Closer: ...' / 'Prospect: ...'"><TextArea rows={8} value={transcript} onChange={(e) => setTranscript(e.target.value)} disabled={!!audio} /></Field>
             <Field label="Or a file" hint="Transcript (.txt, .vtt, .srt, Word, PDF) or the recording (audio or video, up to 40 MB)"><input type="file" accept=".txt,.md,.vtt,.srt,.docx,.pdf,audio/*,video/*,.mp3,.m4a,.wav,.mp4,.mov,text/plain" onChange={(e) => void pick(e.target.files?.[0])} className="max-w-full text-[12.5px]" /></Field>
             {audio && <p className="text-[12.5px] text-muted-foreground">Using {audio.name}. <button type="button" className="underline" onClick={() => setAudio(null)}>Use the pasted transcript instead</button></p>}
-            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (isRec ? "Transcribing and reviewing…" : "Reviewing the call…") : "Review the call"}</Button>{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
+            <div><Button variant="primary" size="sm" onClick={review} disabled={!consentId || busy}>{busy ? (isRec ? "Transcribing and reviewing…" : "Reviewing the call…") : "Review the call"}</Button>{" "}{!consentId && <span className="ml-2 text-[12px] text-muted-foreground">Record consent first.</span>}</div>
             {busy && <p role="status" aria-live="polite" className="text-[12.5px] text-muted-foreground">{progressLine(isRec, secs)}</p>}
             {err !== undefined && <ErrorBox error={err} />}
           </div>
