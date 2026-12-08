@@ -22,6 +22,7 @@ import { AdResearchCard } from "@/components/AdResearchCard";
 import { StillStrip } from "@/components/sources";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
+import { takeAsk } from "@/lib/ask";
 import { BrowserPane, BrowserToggle, useBrowserSession } from "@/components/BrowserPane";
 import { TaskProgressFeed, useTaskProgress } from "@/components/TaskProgress";
 import { useDialog } from "@/lib/a11y";
@@ -260,7 +261,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       const a = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ask");
       if (!a) return;
       history.replaceState(null, "", "#/agent"); setCur(null); setShowLib(false);
-      setTimeout(() => submitRef.current(a), 0);
+      if (takeAsk(a)) setTimeout(() => submitRef.current(a), 0);   // started by a click in this app: send it
+      else setDraft(a);                                            // arrived in a link: show it, the member decides whether to send
     };
     take(); addEventListener("hashchange", take); return () => removeEventListener("hashchange", take);
   }, []);

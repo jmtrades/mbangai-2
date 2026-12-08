@@ -5,6 +5,7 @@ import { api, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { ErrorBox, useBrand } from "@/components/ui";
 import { cn } from "@/lib/utils";
+import { allowAsk } from "@/lib/ask";
 import { AiCoachCall } from "@/components/media";
 
 type Job = { key: string; label: string; hint: string; icon: typeof Megaphone; prompt?: string; screen?: string };
@@ -66,7 +67,7 @@ export default function Start({ go }: { me: Me; go: (k: string) => void }) {
       <div className="mt-10">
         <AiCoachCall
           onAsk={() => go("coach")}
-          onBook={() => { location.hash = "/agent?ask=" + encodeURIComponent("Book a real coaching call with a human (not the AI)"); }}
+          onBook={() => { const t = "Book a real coaching call with a human (not the AI)"; allowAsk(t); location.hash = "/agent?ask=" + encodeURIComponent(t); }}
         />
       </div>
       <p className="mt-6 border-t border-rule pt-5 text-[12px] text-muted-foreground">Nothing goes out without you: anything addressed to a real person waits for your approval. The coach is an AI, not a real person.</p>

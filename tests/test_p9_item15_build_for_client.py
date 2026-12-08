@@ -42,7 +42,7 @@ def test_a_removed_client_is_never_used(ws):
     with pytest.raises(LookupError): MC.get(OWNER, "ad", client_id=ws["a"])
     with pytest.raises(LookupError): OF.cb_brief(OWNER, {"client_id": ws["a"]})
     with pytest.raises(ValueError): agent.set_for(55, OWNER, ws["a"])
-    agent._FOR[56] = ws["a"]; assert agent.for_client(56, OWNER) is None and 56 not in agent._FOR   # removed since it was picked: back to "me"
+    agent._FOR[agent._bk(56)] = ws["a"]; assert agent.for_client(56, OWNER) is None and agent._bk(56) not in agent._FOR   # removed since it was picked: back to "me"
 
 
 def test_another_member_cannot_build_for_my_client(ws):

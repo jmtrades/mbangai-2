@@ -4,6 +4,7 @@
 import * as React from "react";
 import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { allowAsk } from "@/lib/ask";
 import { setSimple } from "@/lib/layout";
 import { VIDEO_CALL } from "@/lib/videoCall";
 
@@ -34,7 +35,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     return () => { removeEventListener("mousedown", down); removeEventListener("keydown", key); };
   }, [open]);
   const nav = (k: string) => { setOpen(false); location.hash = `#/${k}`; };
-  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else location.hash = `#/agent?ask=${encodeURIComponent(t)}`; };
+  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else { allowAsk(t); location.hash = `#/agent?ask=${encodeURIComponent(t)}`; } };
   const work: Item[] = [
     { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
     { key: "queue", label: "Approvals", icon: Inbox, hint: "Drafts waiting for your OK" },

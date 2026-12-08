@@ -1522,7 +1522,8 @@ def _names_client(text, said=()):
     return any(re.search(rf"\b{re.escape(n)}\b", t) for n in names) or bool(re.search(r"\bfor\s+[A-Z][a-z]{2,15}\b|\b[A-Z][a-z]{2,15}\s+(?:has\s+|just\s+)*(?:signed|joined|paid)\b", t))
 
 # P9 #14: ask, don't guess. A member build whose required fact is missing asks that ONE question; the next short reply is saved to their
-# Business profile (with provenance) and the build runs. Keyed by thread; expires after 30 minutes.
+# Business profile (with provenance) and the build runs. Keyed by workspace + thread (thread ids restart at 1 in every workspace, so a
+# bare thread id handed one member another member's open question and the request behind it); expires after 30 minutes.
 _ASK = {}
 ASK_TTL = 1800
 _NEW_ASK = re.compile(r"^\s*(?:build|make|write|create|plan|draft|design|generate|review|show|help|what|how|why|can you|could you)\b", re.I)
@@ -1584,20 +1585,20 @@ def _for_read(tid):
     except Exception: return None
 
 def set_for(tid, user, cid):
-    if not cid: _FOR.pop(tid, None); _for_store(tid, None); return None
+    if not cid: _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
     from . import client_memory as CM
     c = CM.get(user, str(cid))
     if not c: raise ValueError("That client isn't in your list (or was removed).")
-    _FOR[tid] = c["id"]; _for_store(tid, c["id"]); return {"id": c["id"], "name": c["name"]}
+    _FOR[_bk(tid)] = c["id"]; _for_store(tid, c["id"]); return {"id": c["id"], "name": c["name"]}
 
 
 def for_client(tid, user):
     """The active client this thread builds for, re-read every turn from the shared store (removed since = back to 'me')."""
-    cid = _for_read(tid) or _FOR.get(tid)
+    cid = _for_read(tid) or _FOR.get(_bk(tid))
     if not cid: return None
     from . import client_memory as CM
-    if not CM.get(user, cid): _FOR.pop(tid, None); _for_store(tid, None); return None
-    _FOR[tid] = cid
+    if not CM.get(user, cid): _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
+    _FOR[_bk(tid)] = cid
     return cid
 
 
@@ -1607,7 +1608,7 @@ def _ask_key(tid): return f"agent_ask:{tid}"
 def _ask_set(tid, rec):
     """Remember the open question for this thread. Kept in this process AND the shared store: on Render the turn that asks and the turn
     that answers can run in different processes (the answer was sometimes taken as a brand-new request)."""
-    _ASK[tid] = rec
+    _ASK[_bk(tid)] = rec
     try:
         from . import settings
         settings.put(_ask_key(tid), json.dumps(rec), by="agent")
@@ -1617,19 +1618,19 @@ def _ask_set(tid, rec):
 
 def _ask_get(tid):
     if not tid: return None
-    qa = _ASK.get(tid)
+    qa = _ASK.get(_bk(tid))
     if qa: return qa
     try:
         from . import settings
         raw = settings.get(_ask_key(tid))
         qa = json.loads(raw) if isinstance(raw, str) and raw else None
     except Exception: qa = None
-    if isinstance(qa, dict) and qa.get("field") and qa.get("skill"): _ASK[tid] = qa; return qa
+    if isinstance(qa, dict) and qa.get("field") and qa.get("skill"): _ASK[_bk(tid)] = qa; return qa
     return None
 
 
 def _ask_clear(tid):
-    had = _ASK.pop(tid, None)
+    had = _ASK.pop(_bk(tid), None)
     try:
         from . import settings
         if had or settings.get(_ask_key(tid)): settings.put(_ask_key(tid), "", by="agent")
@@ -4416,6 +4417,7 @@ class _Lease:
     or by the stall monitor when the turn has gone silent (a hung call can't hold a slot until TURN_MAX_S)."""
     def __init__(self, mid, k):
         self.mid, self.k, self._l, self.sem, self.ws, self.stalled = mid, k, threading.Lock(), False, True, False
+        self.turn = None   # the running turn, so the stall monitor (a thread with no workspace bound) can reach it
     def got_sem(self): self.sem = True
     def release(self):
         with self._l:
@@ -4431,7 +4433,13 @@ class _Lease:
 def _stall(mid, lease, now=None):
     """Stop a hung turn honestly and free its slot now. Its thread may still be stuck inside the call; when it returns, its next
     event raises Stopped and it finishes as 'stopped' with this note already in the reply."""
-    t = live(mid)
+    t = getattr(lease, "turn", None) or live(mid)
+    if _ws_id() == "owner" and lease.k not in (None, "", "owner"):   # called from the monitor thread: bind the turn's own workspace for the save and the no-charge row
+        try:
+            from . import tenancy as _tn
+            if _tn.get(lease.k):
+                with _tn.use(lease.k): return _stall(mid, lease, now)
+        except Exception: traceback.print_exc()
     lease.stalled = True
     try:
         if t:
@@ -4457,8 +4465,9 @@ def _stall(mid, lease, now=None):
 def _stall_sweep(now=None):
     now = now or time.time(); n = 0
     with _LEASE_L: items = list(_LEASES.items())
-    for mid, lease in items:
-        t = live(mid)
+    for key, lease in items:
+        mid = key[1] if isinstance(key, tuple) else key
+        t = getattr(lease, "turn", None) or live(mid)
         if not t or lease.stalled or t.done: continue
         if now < (getattr(t, "quiet_until", 0) or 0): continue   # a tool that declared a known long, silent step (still capped by TURN_MAX_S)
         if now - (getattr(t, "last_ev", None) or t.t0) > STALL_S: _stall(mid, lease, now); n += 1
@@ -4507,7 +4516,8 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
             if not queued: turn.emit({"t": "status", "text": "Lots of members are working right now. You're in the queue, starting in a moment."}, save=False)
             _RUN_SEM.acquire()
         lease.got_sem(); turn.last_ev = time.time()
-        with _LEASE_L: _LEASES[mid] = lease
+        lease.turn = turn
+        with _LEASE_L: _LEASES[(k, mid)] = lease
         with usage.one_charge("AI chat", label=chat_label(text, tid, mid), cap=usage.chat_cap()) as box:   # F-141: ONE row per chat turn
             turn.charge_box = box
             try:   # P0-02 / AG-33: the quote shown for this message is the most the WHOLE turn can start (chat, renders, browser minutes)
@@ -4523,7 +4533,7 @@ def _run_gated_inner(turn, k, queued, tid, mid, user, text, _unused):
             else: out = run_turn(tid, mid, user, text)
             return out
     finally:
-        with _LEASE_L: _LEASES.pop(mid, None)
+        with _LEASE_L: _LEASES.pop((k, mid), None)
         lease.release()
 
 NOTHING_MADE = re.compile(r"\b(?:no (?:page|deliverable|draft|file|script) was (?:made|built|written|saved)|nothing was (?:made|built|written|saved|charged)|"

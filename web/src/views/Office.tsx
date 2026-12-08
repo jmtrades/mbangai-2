@@ -6,6 +6,7 @@ import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { allowAsk } from "@/lib/ask";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
@@ -13,7 +14,7 @@ import { example, sym } from "@/lib/currency";
 
 type P = { me: Me; go: (k: string) => void };
 const O = "/api/office";
-const ask = (t: string) => { location.hash = `/agent?ask=${encodeURIComponent(t)}`; };
+const ask = (t: string) => { allowAsk(t); location.hash = `/agent?ask=${encodeURIComponent(t)}`; };
 const files = (what: string, q = "") => ["pdf", "xlsx", "csv"].map((f) => ({ fmt: f.toUpperCase(), url: `${O}/export/${what}.${f}${q}` }));
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const input = "h-9 w-full rounded-[10px] bg-card px-3 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring";
