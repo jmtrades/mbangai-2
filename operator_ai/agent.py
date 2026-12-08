@@ -2455,6 +2455,10 @@ def t_review_work(turn, sid, c, user):
                          [{"label": x["label"], "score": None, "status": x.get("shown_as") or "Not shown", "fix": ""} for x in out.get("criteria") or [] if x.get("status") == "not_assessable"])[:8],   # G17/P1-1: "Not shown" rows are listed, never scored
             "verdict": safe(str(deep.get("verdict") or ""))[:600], "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
             "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
+    from . import attribution as _atm   # QA audit 8 Dec: "[E1][E2]" after a fix means nothing to the reader (the card lists no numbered evidence): out of every line, for everyone
+    for k in ("summary", "rewrite", "verdict", "deep_rewrite"): card[k] = _atm.no_ref_marks(card[k])
+    card["top_fixes"] = [_atm.no_ref_marks(f) for f in card["top_fixes"]]
+    for x in card["criteria"]: x["fix"] = _atm.no_ref_marks(x["fix"])
     if client():   # fix4 hunt 7: the card's suggested lines carry no invented track record either
         from .agents import coach as _co
         for k in ("summary", "rewrite", "verdict", "deep_rewrite"): card[k] = _co.no_num_proof(card[k])

@@ -518,7 +518,7 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
         <span className="flex min-w-0 items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 truncate text-[11.5px]", status ? "text-signal" : "hidden text-muted-foreground sm:inline")} aria-live="polite">
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35] max-sm:line-clamp-2 sm:truncate" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
@@ -623,7 +623,7 @@ function CopyBtn({ text }: { text: string }) {
 }
 
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
-const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Lessons", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder" };
+const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Lessons", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
   const [open, setOpen] = React.useState<boolean | null>(null);
   const shown = open ?? running;
@@ -648,7 +648,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
                 <div className="flex items-center gap-2.5 text-[13.5px]">
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", st === "done" ? "bg-primary-soft text-foreground/80" : st === "running" ? "bg-signal-soft text-signal" : "bg-muted text-warn")}><I size={13} /></span>
                   <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{String(s.label ?? "")}</span>
-                  {s.tool ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TOOL_NAME[String(s.tool)] ?? String(s.tool)}</span> : null}
+                  {s.tool && TOOL_NAME[String(s.tool)] ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TOOL_NAME[String(s.tool)]}</span> : null}
                   {st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
                 </div>
                 {(sub.length > 0 || notes.length > 0 || s.detail) ? (

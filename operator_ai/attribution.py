@@ -431,6 +431,11 @@ def needs_pass(raw):
 # the live web: a web answer keeps its titles and links (card kind "web", inline links), which this module never touches.
 _PROVENANCE_LINE = re.compile(r"(?im)^[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*")
 _REF_MARK = re.compile(r"[ \t]*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\]")
+def no_ref_marks(t):
+    """QA audit 8 Dec: the evidence markers ([E1][E2], [S3]) mean nothing on a card that shows no numbered list beside them: taken out, nothing else changes."""
+    if not isinstance(t, str) or "[" not in t: return t
+    o = _REF_MARK.sub("", t)
+    return o if o == t else re.sub(r"[ \t]+([.,;:!?])", r"\1", o).strip()
 _EMPTY_SOURCES = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?sources?:?(?:\*\*|_)?:?[ \t]*$\n?")
 _LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used", re.I)
 _TITLE_RX = None

@@ -53,7 +53,7 @@ def pricing():
     join = ""
     if wv and wv["open"]:
         join = (f"<p id='join'><a class='btn' href='{e(wv['monthly_url'])}'><b>Join monthly: ${m['monthly']:,} a month</b></a>"
-                + (f" &nbsp;·&nbsp; <a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year</b></a>" if wv.get("yearly_url")
+                + (f"<br><a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year</b></a>" if wv.get("yearly_url")
                    else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
                 "</p><p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
     status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
