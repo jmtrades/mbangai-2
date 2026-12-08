@@ -149,7 +149,7 @@ export function blockedIn(r: unknown): { label: string; reasons: string[] } | nu
     if (v === undefined || v === null || v === true || v === false || v === "") continue;
     if (Array.isArray(v)) v.forEach((x) => reasons.push(asText(x))); else reasons.push(asText(v));
   }
-  return { label: st ? st.replace(/_/g, " ") : r.suppressed ? "suppressed" : "not done", reasons };
+  return { label: st ? st.replace(/_/g, " ").toLowerCase() : r.suppressed ? "suppressed" : "not done", reasons };
 }
 export function ResultBanners({ r }: { r: unknown }) {
   const gates = gatesIn(r); const bl = blockedIn(r);
@@ -167,7 +167,7 @@ export function ResultBanners({ r }: { r: unknown }) {
       })}
       {bl && (
         <div role="alert" data-testid="ops-blocked" className="mb-3 border-l-2 border-warn bg-[color-mix(in_oklab,var(--warn)_8%,transparent)] px-4 py-3 text-[13.5px]">
-          <p className="font-medium text-warn uppercase">{bl.label}</p>
+          <p className="font-medium text-warn first-letter:uppercase">{bl.label}</p>
           {bl.reasons.length ? <ul className="mt-1 grid gap-0.5">{bl.reasons.map((x, i) => <li key={i} className="[overflow-wrap:anywhere]">{x}</li>)}</ul> : <p className="mt-0.5 text-muted-foreground">The server gave no further reason.</p>}
         </div>)}
       {unknowns.length > 0 && (
@@ -183,18 +183,21 @@ export function ResultBanners({ r }: { r: unknown }) {
 const HIDE = new Set(["tenant", "tenant_key"]);
 const human = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const TIME_KEYS = /^(created|updated|at|ts|decided|finished|started)$/;
+/** QA audit D9: a stored value that is an internal word ("quick_resource", "needs_human", "BLOCKED") is shown in plain words.
+ *  Only a bare identifier is changed; a sentence, a link, an email or a name passes through untouched. */
+export const plain = (s: string) => (/^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ").toLowerCase() : /^[A-Z]{4,}$/.test(s) ? s.toLowerCase() : s);
 function Leaf({ k, v }: { k?: string; v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted-foreground">not recorded</span>;
   if (typeof v === "boolean") return <span>{v ? "yes" : "no"}</span>;
   if (typeof v === "number") return <span className="tabular-nums">{k && TIME_KEYS.test(k) && v > 1e9 ? when(v) : v.toLocaleString("en-GB")}</span>;
-  const s = String(v);
+  const s = plain(String(v));
   return <span className={cn("[overflow-wrap:anywhere]", s.length > 90 && "block whitespace-pre-wrap")}>{s}</span>;
 }
 export function Tree({ v, depth = 0 }: { v: unknown; depth?: number }) {
   if (!isObj(v) && !Array.isArray(v)) return <Leaf v={v} />;
   if (Array.isArray(v)) {
     if (!v.length) return <span className="text-muted-foreground">none</span>;
-    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : String(x))).join(", ")}</span>;
+    if (v.every((x) => !isObj(x) && !Array.isArray(x))) return <span className="[overflow-wrap:anywhere]">{v.map((x) => (x === null ? "not recorded" : plain(String(x)))).join(", ")}</span>;
     if (depth > 4) return <span className="text-muted-foreground">{v.length} items</span>;
     return (
       <ol className="grid gap-2">
@@ -324,7 +327,7 @@ function ListBox({ l, picked, setPicked, tick, reload }: { l: OpsList; picked?: 
     return () => { live = false; };
   }, [tick, vals, l]);
   const title = (x: Rec) => (l.title ? l.title(x) : String(x.ref ?? x.name ?? x.title ?? x.id ?? "item"));
-  const sub = (x: Rec) => (l.sub ? l.sub(x) : [x.status, x.updated ? `updated ${when(x.updated as number)}` : ""].filter(Boolean).join(" · "));
+  const sub = (x: Rec) => (l.sub ? l.sub(x) : [typeof x.status === "string" ? plain(x.status) : x.status, x.updated ? `updated ${when(x.updated as number)}` : ""].filter(Boolean).join(" · "));
   return (
     <section aria-label="Items" className="grid gap-3">
       {(l.query ?? []).length > 0 && (

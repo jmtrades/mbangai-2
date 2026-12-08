@@ -21,11 +21,11 @@ function Editor({ r, done }: { r: Row; done: () => void }) {
     <div className="mt-2 grid gap-2 rounded-md bg-muted/50 p-2">
       {r.fields.map((f) => (
         <label key={f.key} className="flex flex-wrap items-center gap-2 text-[12.5px]">
-          <span className="min-w-[160px] text-muted-foreground">{f.label}</span>
+          <span className="min-w-0 basis-full text-muted-foreground sm:min-w-[160px] sm:basis-auto">{f.label}</span>
           {f.kind === "bool" ? <input type="checkbox" checked={Boolean(v[f.key])} onChange={(e) => setV({ ...v, [f.key]: e.target.checked })} />
             : f.kind === "enum" ? <select className="rounded border border-border bg-background px-2 py-1" value={String(v[f.key] ?? "")} onChange={(e) => setV({ ...v, [f.key]: e.target.value })}>
                 {(f.options || []).map((o) => <option key={o} value={o}>{o}</option>)}</select>
-            : <input className="w-40 rounded border border-border bg-background px-2 py-1" type={f.kind === "time" ? "time" : f.kind === "number" ? "number" : "text"} step="any"
+            : <input className="w-40 max-w-full rounded border border-border bg-background px-2 py-1" type={f.kind === "time" ? "time" : f.kind === "number" ? "number" : "text"} step="any"
                 value={Array.isArray(v[f.key]) ? (v[f.key] as string[]).join(", ") : String(v[f.key] ?? "")}
                 onChange={(e) => setV({ ...v, [f.key]: f.kind === "number" ? Number(e.target.value) : f.kind === "list" ? e.target.value.split(",").map((x) => x.trim()).filter(Boolean) : e.target.value })} />}
         </label>))}
@@ -45,12 +45,13 @@ export function AutopilotRules() {
   if (!d.data) return <Skeleton className="h-24" />;
   return (
     <Card className="mt-6" data-testid="autopilot-rules">
-      <CardHeader title="Autopilot rules not covered by the training" subtitle={d.data.note} />
+      <CardHeader title="Autopilot rules" subtitle={d.data.note} />
       <ul className="grid gap-2">{d.data.rows.map((r) => (
         <li key={r.id} className="border-t border-border pt-2 text-[13px]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex-1">{r.wording}</span>
-            <span className="text-muted-foreground">{r.shown}</span>
+            {/* QA audit D10: on a phone the wording takes the full row and the value wraps under it (it was squeezed to one word per line) */}
+            <span className="min-w-0 basis-full [overflow-wrap:anywhere] sm:flex-1 sm:basis-0">{r.wording}</span>
+            <span className="min-w-0 text-muted-foreground [overflow-wrap:anywhere]">{r.shown}</span>
             {r.locked ? <Badge>Hard limit</Badge> : <Badge tone={r.source === "owner" ? "ok" : undefined}>{r.source === "owner" ? "Changed by you" : "Default"}</Badge>}
             {!r.locked && <Button size="sm" onClick={() => setOpen(open === r.id ? "" : r.id)}>{open === r.id ? "Close" : "Edit"}</Button>}
           </div>

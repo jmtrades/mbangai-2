@@ -79,7 +79,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
       <Card className="mb-4" data-testid="autopilot-start">
         <CardHeader title="Start Autopilot" subtitle="Your goal in your own words, with your spend cap. I set up one job per part and show it below." />
         <div className="flex flex-wrap items-center gap-2">
-          <input className="min-w-[260px] flex-1 rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
+          <input className="min-w-0 flex-1 basis-[220px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
             placeholder="Book 5 calls this month with a $20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
           <Button disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
         </div>
@@ -95,11 +95,11 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
       {list.length === 0 ? (
         <Card><p className="text-[13px] text-muted-foreground">Nothing is running yet. Start one above, or tell me the goal in chat.</p></Card>
       ) : list.map((j) => {
-        const [label, tone] = STATUS[j.status] || [j.status, undefined];
+        const [label, tone] = STATUS[j.status] || [j.status.replace(/_/g, " "), undefined];   // QA audit D10: never a raw status key
         return (
           <Card key={j.id} className="mb-4" data-testid="operator-job">
             <CardHeader title={j.name} subtitle={j.status === "running" ? `Next check ${when(j.next_check)}` : j.blocked?.reason || ""}
-              actions={<span className="flex items-center gap-2"><Badge tone={tone}>{label}</Badge>
+              actions={<span className="flex flex-wrap items-center gap-2"><Badge tone={tone}>{label}</Badge>
                 {j.status === "running" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "pause")}>Pause</Button>
                   : j.status !== "blocked" && j.status !== "stopped" ? <Button disabled={busy === j.id} onClick={() => act(j.id, "resume")}>Resume</Button> : null}
                 {j.status !== "stopped" && <Button disabled={busy === j.id} onClick={() => act(j.id, "stop")}>Stop</Button>}</span>} />
@@ -110,7 +110,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
                 {j.blocked?.connect ? <> <Button className="ml-2" onClick={() => { window.location.href = `/api/oauth/${encodeURIComponent(j.blocked.connect ?? "")}/start`; }}>Connect</Button></> : null}</p>)}
             <ol className="grid gap-2 border-l border-border pl-3">
               {j.timeline.slice().reverse().slice(0, 30).map((e, i) => (
-                <li key={i} className="text-[13px]"><span className="text-[11.5px] tabular-nums text-muted-foreground">{when(e.at)}</span>
+                <li key={i} className="min-w-0 text-[13px] [overflow-wrap:anywhere]"><span className="text-[11.5px] tabular-nums text-muted-foreground">{when(e.at)}</span>
                   <p>{e.text}</p></li>))}
             </ol>
           </Card>

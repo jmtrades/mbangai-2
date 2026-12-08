@@ -96,12 +96,18 @@ def reset_all(by):
     settings.put(KEY, {}, by)
 
 
-def _shown(v):
+def _shown(v, fields=(), locked=False):
+    """QA audit D10: the value in the owner's words, using each field's own label ("Minimum play rate (%): 50"), never the stored key
+    ("play rate min 50", "x 1.5", "on yes"). A stored key with no label is an internal detail and is left out."""
+    if locked: return "Always on"
+    labels = {f[0]: f[1] for f in fields}
+    if list(v) == ["on"]: return "On" if v["on"] else "Off"
     parts = []
     for k, x in v.items():
+        if k not in labels: continue
         if isinstance(x, bool): x = "yes" if x else "no"
         elif isinstance(x, list): x = ", ".join(x)
-        parts.append(f"{k.replace('_', ' ')} {x}")
+        parts.append(f"{labels[k].rstrip(':')}: {x}")
     return "; ".join(parts)
 
 
@@ -110,7 +116,7 @@ def rows():
     for r in RULES:
         g = get(r["id"])
         fields = [{"key": f[0], "label": f[1], "kind": f[2], **({"options": f[3]} if f[2] == "enum" else {})} for f in r["fields"]]
-        out.append({"id": r["id"], "wording": r["wording"], "value": g["value"], "shown": _shown(g["value"]), "source": g["source"],
+        out.append({"id": r["id"], "wording": r["wording"], "value": g["value"], "shown": _shown(g["value"], r["fields"], bool(r.get("locked"))), "source": g["source"],
                     "locked": bool(r.get("locked")), "changed_by": g["changed_by"], "changed_at": g["changed_at"], "fields": fields})
     return out
 

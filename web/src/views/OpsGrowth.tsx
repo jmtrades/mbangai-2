@@ -2,14 +2,14 @@
    /api/ops routes (docs/API_OPS_CONTRACT.md sections 10, 14, 15, 18). Intros, posts, deliveries and pitches are approval-queue drafts. */
 import type { Me } from "@/lib/api";
 import { Demo } from "@/components/ui";
-import { OpsScreen, type OpsPanel, type Rec } from "@/components/OpsKit";
+import { OpsScreen, plain, type OpsPanel, type Rec } from "@/components/OpsKit";
 
 const MAGNET = { k: "magnet", label: "Lead magnet key", req: true };
 
 export const PANELS: OpsPanel[] = [
   {
     key: "magnets", label: "Lead magnets", role: "ops_member",
-    intro: "Register the free resources you actually host, see the gaps in your ladder, record opt-ins with consent and deliver them. Delivery is a draft for approval, or BLOCKED with the reason when the delivery path isn't set up.",
+    intro: "Register the free resources you actually host, see the gaps in your ladder, record opt-ins with consent and deliver them. Delivery is a draft for approval. If your delivery path isn't set up yet, it is held and you see why.",
     views: [
       { path: "/api/ops/lead-magnets/ladder", label: "Your ladder" },
       { path: "/api/ops/lead-magnets/weekly-plan", label: "Weekly email plan" },
@@ -32,7 +32,7 @@ export const PANELS: OpsPanel[] = [
     key: "referrals", label: "Referrals", role: "ops_member",
     intro: "Map the people who know your buyers, agree terms in writing, and draft introductions for approval.",
     list: { path: "/api/ops/referrals", pick: "contacts", empty: "No referral contacts yet", emptyHint: "Add someone you know, or paste a list to map.",
-      title: (x: Rec) => String(x.name ?? x.id), sub: (x: Rec) => [x.stage ?? x.status, x.how_known].filter(Boolean).map(String).join(" · ") },
+      title: (x: Rec) => String(x.name ?? x.id), sub: (x: Rec) => [x.stage ?? x.status, x.how_known].filter(Boolean).map((v) => plain(String(v))).join(" · ") },
     views: [{ path: "/api/ops/referrals", label: "Summary and terms" }],
     actions: [
       { id: "ref-add", label: "Add a contact", method: "POST", path: "/api/ops/referrals/contacts", fields: [{ k: "name", label: "Name", req: true },
@@ -78,7 +78,7 @@ export const PANELS: OpsPanel[] = [
         { k: "buying_reasons", label: "Why people buy (one per line)", t: "list" }, { k: "awareness", label: "Audience awareness" }, { k: "action", label: "Action wanted" },
         { k: "competitors", label: "Competitors (one per line)", t: "list" }] },
       { id: "cp", label: "Build a cold pitch", method: "POST", path: "/api/ops/cold-pitch", fields: [{ k: "prospect.name", label: "Prospect", req: true }, { k: "prospect.url", label: "Their link" },
-        { k: "prospect.facts", label: "Checked facts (JSON list)", t: "json", hint: '[{"text": "...", "url": "...", "fetched_at": "...", "inspected": true}]' },
+        { k: "prospect.facts", label: "Checked facts (a list in JSON format)", t: "json", hint: '[{"text": "...", "url": "...", "fetched_at": "...", "inspected": true}]' },
         { k: "member.offer", label: "Your offer" }, { k: "process", label: "Your process (one step per line)", t: "list", req: true }, { k: "cta.ask", label: "The ask" }] },
       { id: "cp-q", label: "Queue the selected pitch", method: "POST", path: "/api/ops/cold-pitch/{pid}/queue", needsPick: true, outgoing: true, note: "Only a pitch marked ready can be queued." },
     ],

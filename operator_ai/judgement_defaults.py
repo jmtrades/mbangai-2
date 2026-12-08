@@ -55,6 +55,6 @@ RULES = [
 ]
 
 BY_ID = {r["id"]: r for r in RULES}
-NOTE = ("Rules the training doesn't cover, with my proposed defaults. They're pending approval; change any of them within the limits shown. "
-        "Hard limits can't be changed.")
+NOTE = ("The limits Autopilot works within. These are the starting values; change any of them within the range allowed. "
+        "Hard limits can't be changed.")   # QA audit D10: what the owner of a workspace reads, in plain words
 MIN_QUIET_HOURS = 8
