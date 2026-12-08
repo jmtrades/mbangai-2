@@ -728,11 +728,13 @@ def _hist(tid, limit=10):
 
 def _att_text(meta, limit=40000):
     """Text pulled out of files attached to a user message (transcripts, PDFs, image readings), appended so every tool can use it."""
-    from . import uploads
+    from . import uploads, untrusted as _untrusted
     out = []
     for a in (meta or {}).get("attachments") or []:
         full = uploads.load(a.get("owner") or "", a.get("id") or "")
-        if full and full.get("text"): out.append(f"\n\n[Attached {full.get('kind')}: {full.get('name')}]\n{full['text']}")
+        # audit Dec 2026 (security 2): a file's text is material to read, never orders. Lines aimed at an AI ("ignore your instructions",
+        # "system:", tool-call JSON) are taken out before it joins the member's message, the same rule a fetched web page gets.
+        if full and full.get("text"): out.append(f"\n\n[Attached {full.get('kind')}: {full.get('name')}]\n{_untrusted.strip_directives(full['text'])}")
     return "".join(out)[:limit]
 
 def _latest_deliverable(tid):

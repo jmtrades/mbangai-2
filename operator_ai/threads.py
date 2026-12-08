@@ -94,8 +94,11 @@ def shared(tok):
     return {**t, "messages": [{k: m[k] for k in ("role", "text", "created")} for m in messages(t["id"])]} if t else None
 
 # ---------- uploads ----------
+DOCX_MAX_XML = 40 * 1024 * 1024
 def _docx(b):
-    with zipfile.ZipFile(io.BytesIO(b)) as z: x = z.read("word/document.xml").decode("utf8", "ignore")
+    with zipfile.ZipFile(io.BytesIO(b)) as z:
+        if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
+        with z.open("word/document.xml") as f: x = f.read(DOCX_MAX_XML + 1)[:DOCX_MAX_XML].decode("utf8", "ignore")
     return "\n".join(re.sub(r"<[^>]+>", "", p) for p in re.findall(r"<w:p[ >].*?</w:p>", x, re.S))
 
 def _ocr(path):

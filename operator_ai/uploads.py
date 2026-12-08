@@ -37,8 +37,11 @@ def _vtt(t):
     t = re.sub(r"<[^>]+>", "", t)
     return re.sub(r"\n{2,}", "\n", t).strip()
 
+DOCX_MAX_XML = 40 * 1024 * 1024
 def _docx(b):
-    with zipfile.ZipFile(io.BytesIO(b)) as z: x = z.read("word/document.xml").decode("utf-8", "replace")
+    with zipfile.ZipFile(io.BytesIO(b)) as z:
+        if z.getinfo("word/document.xml").file_size > DOCX_MAX_XML: raise ValueError("That document is too large to read.")   # a zip bomb unpacks to gigabytes
+        with z.open("word/document.xml") as f: x = f.read(DOCX_MAX_XML + 1)[:DOCX_MAX_XML].decode("utf-8", "replace")
     x = re.sub(r"</w:p>", "\n", x); return re.sub(r"<[^>]+>", "", x)
 
 _NICE = ["nice", "-n", "10"] if __import__("shutil").which("nice") else []   # Windows without Git tools has no `nice`: run plain rather than fail
