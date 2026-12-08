@@ -47,6 +47,18 @@ def _pct(a, b):
     except (TypeError, ValueError): return None
 
 # ======================================================================== what's waiting + Latest feed
+def _own_workspace_name(console):
+    """QA audit 8 Dec: a member is never greeted by the product or programme name ("Hello, MBang." for a member called TEST TEST). In a member
+    workspace the fallback is used only when the member saved a name of their own there; the platform owner's workspace is unchanged."""
+    nm = str(console.owner_name() or "").strip()
+    try:
+        from . import tenancy, brand_rule
+        if not tenancy.is_client(): return nm
+        if nm == str(console._defaults().get("owner_display_name") or "").strip(): return ""
+        if not brand_rule.ok(nm) or nm.lower().startswith(brand_rule.BRAND.split()[0].lower()): return ""
+    except Exception: return ""
+    return nm
+
 def greeting(user, now=None):
     h = datetime.fromtimestamp(now or time.time(), TZ).hour
     part = "Hello" if h < 5 else "Good morning" if h < 12 else "Good afternoon" if h < 18 else "Good evening"   # next-da246 F-30: before 05:00 it's "Hello"
@@ -54,7 +66,7 @@ def greeting(user, now=None):
     if name == "there" and (user or {}).get("role") == "owner":   # JI-11: then the workspace owner display name (owner only)
         try:
             from . import console
-            name = given_name({"display": console.owner_name() or ""})
+            name = given_name({"display": _own_workspace_name(console) or ""})
         except Exception: name = "there"
     return f"{part}, {name}" if name != "there" else f"{part}."   # JI-11: no name -> "Good morning." (never "there", "Live", "Owner")
 
@@ -299,7 +311,9 @@ def usage_breakdown(days=30):
         cyc = db.q("SELECT COALESCE(SUM(-amount),0) s FROM credit_ledger WHERE kind='debit' AND ts>=?", (b["cycle_start"],), one=True)["s"]
         # C8 (248be6d9 retest): the window and the divisor are the same span (last 7 days, or since the cycle began if that's shorter);
         # dividing a full 7-day total by a shorter span gave "302 a day" next to "426 in 30 days"
-        span = max(1.0, min(7.0, (time.time() - b["cycle_start"]) / DAY))
+        # QA audit 8 Dec: the tile says "7-day average", so it is exactly that: credits used in the last 7 days, divided by 7. Cutting the span to a cycle that
+        # began today (a plan change) showed the whole 30-day total as the daily figure ("71 per day" beside "71 used, last 30 days").
+        span = 7.0
         wk = db.q("SELECT COALESCE(SUM(-amount),0) s FROM credit_ledger WHERE kind='debit' AND ts>=?", (time.time() - span * DAY,), one=True)["s"]
         rate = float(wk) / span
         to_renew = max(0.0, (b["cycle_end"] - time.time()) / DAY)
@@ -310,7 +324,7 @@ def usage_breakdown(days=30):
         fc = {"daily_rate": round(rate, 1), "spent_this_cycle": round(float(cyc), 1), "projected_cycle": round(float(cyc) + rate * to_renew, 0),
               "days_to_renewal": round(to_renew, 1), "days_left": round(days_left, 1) if days_left is not None else None, "too_early": too_early,
               "runs_out_before_renewal": bool(days_left is not None and days_left < to_renew),
-              "basis": "Too early to estimate: needs 3 days of use" if too_early else "average of the last 7 days (or since the cycle began)"}
+              "basis": "Too early to estimate: needs 3 days of use" if too_early else "average of the last 7 days"}
         rollover = int(credits.config().get("rollover_months") or 0)
         extra = {"balance": b["balance"], "allowance": b["allowance"], "allowance_left": b["allowance_left"], "topup_left": b["topup_left"], "low": b["low"],
                  "cycle_start": b["cycle_start"], "cycle_end": b["cycle_end"], "plan_label": b["plan_label"],
