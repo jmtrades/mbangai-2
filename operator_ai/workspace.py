@@ -13,11 +13,11 @@ from . import demo_ai as demo_ai_mod
 FIX = Path(__file__).parent / "fixtures" / "workspace"
 DEMO_HOST = "demo.operator.local"   # resolves to a fixture, never the network
 MAX_FILE = 2_000_000; MAX_ROWS = 5000; MAX_STEPS = 8; MAX_WEB = 1_000_000
-TOOLS = {"kb_search": "Search the course knowledge base (cited passages)",
+TOOLS = {"kb_search": "Search the course knowledge base",
          "read_doc": "Read a document and pull out its structure and checklist items",
          "analyse_table": "Analyse a CSV / sheet: columns, totals, filters, top rows",
          "web_read": "Read one public web page (safety-checked; live reads must be switched on)",
-         "write_sheet": "Write a CSV sheet into the workspace (stays on the box)",
+         "write_sheet": "Write a CSV sheet into the workspace (stays in your workspace)",
          "draft_message": "Draft an email / Slack / SMS / WhatsApp / Telegram message into the approval queue"}
 
 def init():
@@ -60,7 +60,7 @@ def t_kb_search(query, **_):
     picks = tools.extractive(query, ev, n=3)
     return {"query": query, "passages": [{"ref": e["ref"], "title": e["title"], "lines": e["lines"], "quote": e["quote"][:400],
                                           "method": e.get("method")} for e in ev],
-            "key_points": [re.sub(r"[*_`]+", "", p.lstrip("- ")) for p in picks], "summary": f"{len(ev)} cited passages" if ev else "nothing in the course covers this"}
+            "key_points": [re.sub(r"[*_`]+", "", p.lstrip("- ")) for p in picks], "summary": f"{len(ev)} matching passages" if ev else "nothing in the course covers this"}
 
 def _num(v):
     try: return float(str(v).replace(",", "").replace("£", "").replace("$", "").strip())

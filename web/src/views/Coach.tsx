@@ -157,10 +157,10 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace, linked to the passages behind them where one applies. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs, linked to the passages behind them where one applies. Where the lessons are thin, you still get a straight answer in the same method."} />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs. Where the lessons are thin, you still get a straight answer in the same method."} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
-          <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked by your students" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
+          <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked in this workspace" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
           {recent.error !== undefined ? <ErrorBox error={recent.error} /> : recent.loading && !recent.data ? <Skeleton className="h-40" /> : answered.length ? (
             <ul className="-mx-1 grid max-h-[60vh] gap-0.5 overflow-y-auto">{listed(answered, run).map((r) => (
               <li key={r.id}><button onClick={() => setSel(r.id)} aria-current={r.id === sel ? "true" : undefined}

@@ -26,7 +26,7 @@ export default function Deck({ me }: { me: Me; go: (k: string) => void }) {
   const toChain = async () => { setErr(undefined); setBusy("Running the webinar chain…"); try { setChain(await runAgent("/api/deck/to-webinar-chain", { outline: o }, setChain)); } catch (e) { setErr(e); } finally { setBusy(""); } };
   return (
     <>
-      <PageHeader title="Voice note to deck" subtitle={<>Record or paste a voice note. It becomes a slide outline on the seven webinar segments: every bullet cites the line of your note it came from, and each segment shows the course passage behind it. Then send it to the webinar chain and a Canva brief. <Demo className="ml-1 align-middle" /></>} />
+      <PageHeader title="Voice note to deck" subtitle={<>Record or paste a voice note. It becomes a slide outline on the seven webinar segments: every bullet is drawn from your own note, and each segment follows the programme's training. Then send it to the webinar chain and a Canva brief. <Demo className="ml-1 align-middle" /></>} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <Card className="xl:sticky xl:top-6">
           <div className="grid gap-3">

@@ -28,7 +28,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Chat" subtitle={<>Ask the coach anything about the programme, attach files or screenshots, and keep each client in its own project. Answers cite the course. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Chat" subtitle={<>Ask the coach anything about the programme, attach files or screenshots, and keep each client in its own project. Answers are based on the programme's training. <Demo className="ml-1 align-middle" /></>}
         actions={<div className="flex gap-2"><Button size="sm" onClick={() => setVoice(true)}><Phone size={14} />Voice call</Button><Button size="sm" variant="primary" onClick={newChat}><Plus size={14} />New chat</Button></div>} />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_240px]">
         <Card className="p-3">

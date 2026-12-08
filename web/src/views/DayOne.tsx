@@ -66,7 +66,7 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
           stats={[[n(d.sales.leads), `${dm}leads scored`], [n(d.sales.closer), "to closers"], [n(d.sales.setter), "to setters"], [n(d.sales.nurture), "to nurture"]]}
           control={<>{n(d.sales.replies_waiting)} replies waiting for approval; {n(d.sales.held_by_rules)} held by your copy rules.</>} />
         <Lane who="Onboarding" title="New students start with a plan on day one" go={go} open={can("onboarding") ? "onboarding" : undefined}
-          what="Builds each new student's 30/60/90-day plan from your lessons, with the lesson for each step, plus a welcome message."
+          what="Builds each new student's 30/60/90-day plan from your training, plus a welcome message."
           stats={[[n(d.onboarding.plans), `${dm}plans built`], [n(d.onboarding.waiting), "welcome messages waiting"]]}
           control="coaches review the plan before the student sees it." />
         <Lane who="Accountability + weekly check-in" title="Slipping students spotted before they cancel" go={go} open={can("accountability") ? "accountability" : undefined}

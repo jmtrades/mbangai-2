@@ -146,7 +146,7 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
         </Card>
         <Card>
           <CardHeader title="Answer quality" subtitle="Latest fresh test run against the gold question set" />
-          {ws ? <Empty title="No test runs in this workspace" hint="Every coach answer shows the documents it used, on the Coach screen." /> : ev.error !== undefined ? <Unavailable what="Answer quality" /> : ev.data ? <QualityList ev={ev.data} /> : <Skeleton className="h-48" />}
+          {ws ? <Empty title="No test runs in this workspace" hint="Coach answers are based on the documents in this workspace. Ask one on the Coach screen." /> : ev.error !== undefined ? <Unavailable what="Answer quality" /> : ev.data ? <QualityList ev={ev.data} /> : <Skeleton className="h-48" />}
         </Card>
       </div>
 
