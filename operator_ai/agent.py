@@ -130,6 +130,16 @@ def safe(text):
         pass
     return _member_fill(t)
 
+_LEAD_END = "Each has a fix under What to change."
+def _review_lead_safe(s):
+    """Live b03ed11a: the compliance lead quotes the member's own flagged lines, and the claim scrub cut it off inside the first quote
+    ('... mislead a buyer ("this month!') and took the status line with it. The lead is kept as written; the rest is scrubbed as before."""
+    s = str(s or "")
+    if s.startswith("Fix compliance first:") and _LEAD_END in s[:900]:
+        i = s.index(_LEAD_END) + len(_LEAD_END)
+        return (s[:i] + " " + safe(s[i:].strip())).strip()
+    return safe(s)
+
 def _member_fill(t):
     """P9 addendum L1/L3: in a member workspace no chat line carries a bracketed placeholder ([your client], [your story here: ...]):
     it becomes a plain 'add ...' note (links, [ ] boxes and [S1]-style refs untouched)."""
@@ -2535,11 +2545,12 @@ def t_review_work(turn, sid, c, user):
     if out.get("not_reviewed"):   # G17/G18: nothing in it could be checked: one honest line, no card, no charge (the run voided it)
         turn.step(sid, label="Not reviewed", status="blocked"); turn.say(out.get("answer") or ""); return {"tool": "review_work", "not_reviewed": True, "credits": 0, "final": True}
     deep = out.get("deep") or {}
-    card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": safe(out.get("summary", "")),
+    from . import reply_fixes as _rfx   # live b03ed11a: the verdict stopped mid-word at a fixed length; it now ends on a whole sentence
+    card = {"t": "card", "kind": "review", "score": out.get("score"), "type_label": out.get("type_label"), "summary": _review_lead_safe(out.get("summary", "")),
             "top_fixes": [safe(str(f)) for f in (out.get("top_fixes") or [])][:4], "rewrite": safe(out.get("rewrite") or ""),
-            "criteria": ([{"label": x["label"], "score": x["score"], "fix": safe(x.get("fix", ""))[:400]} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"] +
+            "criteria": ([{"label": x["label"], "score": x["score"], "fix": _rfx.whole(safe(x.get("fix", "")), 400)} for x in out.get("criteria") or [] if x.get("status") != "not_assessable"] +
                          [{"label": x["label"], "score": None, "status": x.get("shown_as") or "Not shown", "fix": ""} for x in out.get("criteria") or [] if x.get("status") == "not_assessable"])[:8],   # G17/P1-1: "Not shown" rows are listed, never scored
-            "verdict": safe(str(deep.get("verdict") or ""))[:600], "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
+            "verdict": _rfx.whole(_review_lead_safe(str(deep.get("verdict") or "")), 900), "deep_rewrite": safe(str(deep.get("rewrite") or ""))[:6000],
             "evidence": [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote")} for e in (out.get("evidence") or [])][:6]}
     from . import attribution as _atm   # QA audit 8 Dec: "[E1][E2]" after a fix means nothing to the reader (the card lists no numbered evidence): out of every line, for everyone
     for k in ("summary", "rewrite", "verdict", "deep_rewrite"): card[k] = _atm.no_ref_marks(card[k])

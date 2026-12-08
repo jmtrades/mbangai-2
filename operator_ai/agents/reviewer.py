@@ -194,14 +194,14 @@ def verdict_lines(crit, h, kind=None):
     n = counts(crit); noun = KIND_NOUN.get(kind, "work")
     out = [f"Passes {n['pass']} of {n['assessed']} rules checked from the {noun}" + (f"; {n['fail']} to fix." if n["fail"] else ".")]
     fails = [c["label"] for c in crit if c.get("status") == "fail"]
-    if fails: out.append("To fix: " + "; ".join(fails[:4]) + ".")
+    if fails: out.append(("To fix: " if len(fails) <= 4 else "To fix first: ") + "; ".join(fails[:4]) + (f" (and {len(fails) - 4} more below)." if len(fails) > 4 else "."))
     ns = [c["label"] for c in crit if c.get("status") == "not_assessable" and c.get("shown_as") != "Not applicable"]
     na = [c["label"] for c in crit if c.get("shown_as") == "Not applicable"]
     if ns: out.append(f"Not shown in this {noun} (left out of the score): " + "; ".join(ns[:4]) + ".")
     if na: out.append(f"Not applicable to this {noun}: " + "; ".join(na[:3]) + ".")
     if any(c["key"] in ("cta", "ask") for c in crit):
         k = int(h.get("cta_asks", 0) or 0)
-        out.append("No call to action found." if k == 0 else "One call to action." if k == 1 else f"{k} different calls to action.")
+        out.append("It has no call to action." if k == 0 else "It has one call to action." if k == 1 else f"It has {k} different calls to action.")
     return " ".join(out)
 
 
@@ -509,12 +509,15 @@ def review_answer(label, score, summary, top_fixes, deep=None, cn=None):
     fixes = [f for f in (deep.get("fixes") or []) if isinstance(f, dict) and f.get("after")]
     if fixes:
         out.append("**What to change**")
+        from .. import attribution as _atm   # live b03ed11a: a reason that was only evidence refs showed as "(E1, E2)" after the fix
         for f in fixes[:6]:
-            line = f"- **{f.get('title') or 'Fix'}**: {f['after']}"
-            if f.get("why"): line += f" _({f['why']})_"
+            line = f"- **{f.get('title') or 'Fix'}**: {_atm.no_ref_marks(str(f['after']))}"
+            why = _atm.no_ref_marks(str(f.get("why") or "")).strip(" .;,")
+            if why and not _atm._REF_ONLY.match(why): line += f" _({why})_"
             out.append(line)
     elif top_fixes:
-        out.append("**What to change**"); out += [f"- {x}" for x in top_fixes[:6] if str(x).strip()]
+        from .. import attribution as _atm
+        out.append("**What to change**"); out += [f"- {_atm.no_ref_marks(str(x))}" for x in top_fixes[:6] if str(x).strip()]
     nm = [x for x in (deep.get("next_moves") or []) if str(x).strip()]
     if nm: out.append("**Next moves**"); out += [f"- {x}" for x in nm[:4]]
     if deep.get("rewrite"): out.append("A full rewrite is below the review.")

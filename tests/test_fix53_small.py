@@ -67,7 +67,10 @@ def test_patient_followups_pass_guardrails_default_profile(monkeypatch):
     from operator_ai import guardrails as G
     with db.use(db.DB): assert G.ruleset() == "agency"                       # the default profile: the house (agency) rule set
     jane = _lead(o)
-    r = o.post(f"/api/leads/{jane['id']}/propose-time", json={"slots": ["2026-12-08T10:00:00+00:00", "2026-12-09T14:00:00+00:00"], "minutes": 45})
+    import datetime as _dt   # slots are always a week ahead of the run (a fixed 8 Dec 2026 slot turned into a past time on that day)
+    d0 = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0, second=0, minute=0) + _dt.timedelta(days=7)
+    slots = [d0.replace(hour=10).isoformat(), (d0 + _dt.timedelta(days=1)).replace(hour=14).isoformat()]
+    r = o.post(f"/api/leads/{jane['id']}/propose-time", json={"slots": slots, "minutes": 45})
     assert r.status_code == 200, r.text
     j = r.json()
     assert [f["day"] for f in j["followups"]] == [3, 7, 14], j

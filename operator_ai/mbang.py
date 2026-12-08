@@ -276,6 +276,13 @@ def _profile_guarantee(subject):
         return bool(AD_GUAR.search(json.dumps(workers.get_profile(subject)["data"], default=str)))
     except Exception: return False
 
+def _profile_text(subject):
+    """The business profile as one string (what the member has told us), for 'did they say this themselves' checks."""
+    try:
+        from . import workers
+        return json.dumps(workers.get_profile(subject)["data"], default=str)
+    except Exception: return ""
+
 def _context(subject):
     from . import member_context as _mc   # P9 #13: the one member-context contract (profile + standing rules)
     if _mc.FOR_CLIENT.get():   # P9 #15: building for one of the member's clients: the CLIENT's facts, the member only as the provider
@@ -445,6 +452,31 @@ def _name_quoted_urge(t, keep=None):
         if keep and keep(m.string[:m.start()] + (m.group(1) or "") + " "): return m.group(0)
         return f"{m.group(1) or 'the'} scarcity" + ("" if _URGE_NOUN.match(m.string, m.end()) else " line")
     return _URGE_QUOTED.sub(_name, t)
+CAPACITY = re.compile(
+    r"\b(?:calls?|slots?|sessions?|consult(?:ation)?s?|appointments?|bookings?|openings?|clients?|spaces?|spots?|places?|seats?|availability|capacity)\b[^.!?\n]{0,40}?\b(?:are|is|stays?|remains?)\s+(?:strictly\s+|very\s+|extremely\s+|always\s+)?limited\b"
+    r"|\blimited\s+(?:number|amount|supply)\s+of\s+(?:these\s+|free\s+|strategy\s+|new\s+)*(?:calls?|slots?|clients?|spots?|sessions?|places?|seats?|people|businesses|coaches|openings?)\b"
+    r"|\b(?:we|i)\s+(?:can\s+)?only\s+(?:take|take\s+on|accept|open|offer|run|do|work\s+with|onboard|have\s+(?:room|space|time)\s+for)\b[^.!?\n]{0,60}?\b(?:each|every|per|a|this)\s+(?:week|month|quarter)\b"
+    r"|\bonly\s+(?:a\s+)?(?:few|handful\s+of|small\s+number\s+of|\d+)\s+(?:of\s+these\s+)?(?:calls?|slots?|clients?|sessions?|openings?|appointments?)\b"
+    r"|\b(?:calendar|diary|schedule)\s+(?:fills|is\s+filling|books|gets\s+booked)\s+(?:up\s+)?(?:fast|quickly)\b", re.I)
+_CAP_TAIL = re.compile(r"^(?P<a>.*?)(?:,\s*|\s+[–—-]\s+|\s+)(?:so|which\s+means)\s+(?P<b>[^.!?]+[.!?]?)\s*$", re.I | re.S)
+def no_capacity_claims(text, supplied=""):
+    """Live b03ed11a: a generated VSL said "These calls are limited each week". A sentence that claims limited capacity (calls, slots,
+    clients per week or month) is taken out of built copy unless the member said so themselves (their request or profile). What follows
+    "so ..." in the same sentence is kept ("..., so book yours now" -> "Book yours now"). Quoted (>) and placeholder lines are left alone."""
+    if not text or not CAPACITY.search(text) or CAPACITY.search(supplied or "") or URGE.search(supplied or ""): return text
+    out = []
+    for line in text.split("\n"):
+        if not CAPACITY.search(line) or line.lstrip().startswith(">"): out.append(line); continue
+        lead = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+|#{1,6}\s+)?", line).group(0)
+        keep = []
+        for s in _SENT.split(line[len(lead):]):
+            if not CAPACITY.search(s) or re.search(r"\[[^\]\n]*(?:limited|only)[^\]\n]*\]", s, re.I): keep.append(s); continue
+            m = _CAP_TAIL.match(s)
+            if m and CAPACITY.search(m.group("a")) and not CAPACITY.search(m.group("b")) and len(m.group("b").split()) >= 2:
+                b = m.group("b").strip(); keep.append(b[:1].upper() + b[1:])
+        if keep: out.append(lead + " ".join(keep))
+        elif out and not out[-1].strip(): continue   # the whole line went: no doubled blank line
+    return "\n".join(out)
 def _deurge(t):
     """guardrails "scarcity pressure": reworded, never shipped. Drops only the '[ ]' a removed phrase leaves behind;
     brackets that were already empty in the text (code output 'hits []', a list opening 'x = [') stay."""
@@ -1234,6 +1266,8 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
+        try: md = no_capacity_claims(md, f"{text} {ctx_line or ''} {_profile_text(user.get('username', ''))}")
+        except Exception: pass
         if ai:   # fix-all P0-4: exactly N parts for an explicit count (continuation calls fill the gaps)
             md = r.tool("complete_parts", {"skill": k}, lambda sk=sk, md=md, ev=ev, wctx=wctx: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
                         summarize=lambda o: {"chars": len(o or "")}) or md

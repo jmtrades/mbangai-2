@@ -430,12 +430,13 @@ def needs_pass(raw):
 # workspace's attribution_log (record()) and the owner's saved runs, read owner-only at /api/owner/attribution. The one exception is
 # the live web: a web answer keeps its titles and links (card kind "web", inline links), which this module never touches.
 _PROVENANCE_LINE = re.compile(r"(?im)^[ \t]*[_*]{0,2}(?:from your (?:playbook|programme|program)|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*")
-_REF_MARK = re.compile(r"[ \t]*\[(?:[SE]\d+)(?:\s*[,;]\s*[SE]\d+)*\]")
+_REF_MARK = re.compile(r"[ \t]*(?:\[(?:[SE]\d+)(?:\s*(?:[,;]|and|&)\s*[SE]\d+)*\]|_?\((?:see\s+|refs?:?\s+|evidence:?\s+)?(?:[SE]\d+)(?:\s*(?:[,;]|and|&)\s*[SE]\d+)*\)_?)", re.I)
 def no_ref_marks(t):
     """QA audit 8 Dec: the evidence markers ([E1][E2], [S3]) mean nothing on a card that shows no numbered list beside them: taken out, nothing else changes."""
-    if not isinstance(t, str) or "[" not in t: return t
+    if not isinstance(t, str) or ("[" not in t and "(" not in t): return t
     o = _REF_MARK.sub("", t)
     return o if o == t else re.sub(r"[ \t]+([.,;:!?])", r"\1", o).strip()
+_REF_ONLY = re.compile(r"^\W*(?:(?:see|refs?|evidence|with|from|per)\W+)?(?:[SE]\d+\W*(?:and\W+)?)+$", re.I)   # a "why" that is nothing but refs: "E1, E2", "with E1 and E2"
 _EMPTY_SOURCES = re.compile(r"(?im)^[ \t]*(?:\*\*|_)?sources?:?(?:\*\*|_)?:?[ \t]*$\n?")
 _LESSON_HINT = re.compile(r"\[(?:[SE]\d+)|from your (?:playbook|programme|program)\b|related lessons|where this comes from|sources? used|training used|lessons? used|SOPs? used", re.I)
 _TITLE_RX = None

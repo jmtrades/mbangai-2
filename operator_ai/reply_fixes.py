@@ -56,6 +56,20 @@ def finish(turn):
     return text
 
 
+def whole(text, n):
+    """text[:n], but ending on the last whole sentence (or, failing that, the last whole word): a review verdict used to stop mid-word
+    ("The headline and sub speak to the") where a fixed length cut it."""
+    t = str(text or "")
+    if len(t) <= n: return t
+    cut = t[:n]
+    ends = [m.end() for m in re.finditer(r"[.!?][\"'”’)]?(?=\s)|\n", cut)]
+    ends = [e for e in ends if e >= n * 0.4]
+    if ends: return cut[:ends[-1]].rstrip()
+    sp = cut.rfind(" ")
+    return (cut[:sp] if sp > n * 0.4 else cut).rstrip(" ,;:-")
+
+
+_CUT_OPEN = re.compile(r"[ \t]*_(This was cut short:[^_\n]*?I'll finish it\.)_?")
 _ITEM = re.compile(r"(?:(?<=^)|(?<=\s))(\d{1,2})\.(?=\s)", re.M)
 _FIG_OPEN = re.compile(r"[ \t]*_(The figures here \([^)\n]*\) are general rules of thumb[^_\n]*?Check them against yours\.)_?")
 
@@ -77,4 +91,5 @@ def tidy(text):
         elif shift: shift, expect = 0, None
     text = "".join(out) + text[last:]
     text = _FIG_OPEN.sub(lambda m: "\n\n_" + m.group(1) + "_", text)
+    text = _CUT_OPEN.sub(lambda m: "\n\n_" + m.group(1) + "_", text)   # the cut-short note: same lost closing mark, same repair
     return re.sub(r"\n{3,}", "\n\n", text)

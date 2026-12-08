@@ -97,6 +97,14 @@ def _allowed_nums(c):
     src += " " + " ".join(f"{p.get('outcome','')} {p.get('timeframe','')}" for p in c.get("proof") or [])
     return {x.replace(",", "") for x in NUM.findall(src)}
 
+def _capacity(sent, c):
+    """A capacity claim ("These calls are limited each week") the member never gave us (live b03ed11a)."""
+    try:
+        from . import mbang as _mb
+        return bool(_mb.CAPACITY.search(sent)) and not _mb.CAPACITY.search(json.dumps(c, default=str))
+    except Exception: return False
+
+
 def clean_line(s, c, n=400, allow_price=True):
     """One AI-written line, made safe for a member's public page: drops any sentence with fake scarcity, a guarantee, a credit push,
     hype, invented proof, an anchor price, a money figure other than the member's own price, or a number the member never gave us."""
@@ -108,7 +116,7 @@ def clean_line(s, c, n=400, allow_price=True):
     out = []
     for sent in re.split(r"(?<=[.!?])\s+", s):
         if not sent.strip(): continue
-        if SCARCITY.search(sent) or GUARANTEE.search(sent) or CREDIT.search(sent) or FAKE_PROOF.search(sent) or ANCHOR.search(sent) or REAL_PERSON.search(sent): continue
+        if SCARCITY.search(sent) or _capacity(sent, c) or GUARANTEE.search(sent) or CREDIT.search(sent) or FAKE_PROOF.search(sent) or ANCHOR.search(sent) or REAL_PERSON.search(sent): continue
         if HYPE.search(sent): sent = HYPE.sub("", sent); sent = re.sub(r"\s{2,}", " ", sent)
         probe = sent.replace(price, "") if (allow_price and price) else sent
         if MONEY.search(probe): continue
