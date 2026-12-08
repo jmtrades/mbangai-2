@@ -8,9 +8,10 @@ import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { allowAsk } from "@/lib/ask";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
-import { DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
+import { DATA_COPY, DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
 import { example, sym } from "@/lib/currency";
+import { localGreeting, todayLabel } from "@/lib/format";
 
 type P = { me: Me; go: (k: string) => void };
 const O = "/api/office";
@@ -40,7 +41,7 @@ export function Today(_: P) {
   return (
     <>
       {d?.demo ? <p className="mb-4"><Badge tone="warn">Demo data</Badge></p> : null}
-      <PageHeader eyebrow={d?.date ?? "Today"} title={d ? `${d.greeting}.` : "Today"} subtitle={d ? d.headline : undefined}
+      <PageHeader eyebrow={todayLabel()} title={d ? `${localGreeting(d.greeting)}.` : "Today"} subtitle={d ? d.headline : undefined}
         actions={<Button variant="primary" onClick={doPlan} disabled={planning}><Sparkles size={15} /> {planning ? "Planning…" : "Plan my day"}</Button>} />
       {planErr !== undefined && <div className="mb-4"><ErrorBox error={planErr} onRetry={doPlan} /></div>}
       {!d ? <Skeleton className="h-40" /> : (
@@ -380,30 +381,33 @@ export function WorkspaceData({ me }: P) {
   if (d.error !== undefined) return <ErrorBox error={d.error} />;
   const s = d.data;
   const wipe = async () => { setBusy(true); setErr(""); try { const r = await api<{ message: string }>(`${O}/workspace-data/wipe`, { confirm: w }); setMsg(r.message); setW(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
-  const del = async () => { setBusy(true); setErr(""); try { const r = await api<{ code: string; message?: string }>(`${O}/workspace-data/delete-account`, { confirm: x }); setMsg(r.message ?? `Deletion request filed (reference ${r.code}).`); setX(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  const del = async () => { setBusy(true); setErr(""); try { const r = await api<{ code: string; message?: string }>(`${O}/workspace-data/delete-account`, { confirm: x }); setMsg(r.message ?? DATA_COPY.deleteDone(r.code)); setX(""); d.reload(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   return (
     <>
-      <PageHeader title="Workspace data" subtitle="Start fresh, or close your account. Both ask you to type a phrase so nothing happens by accident." />
+      <PageHeader title="Workspace data" subtitle="Download your data, wipe the workspace to start fresh, or request deletion of the account. Wiping and deleting ask you to type a phrase so nothing happens by accident." />
       {!s ? <Skeleton className="h-48" /> : <div className="grid gap-10">
         {msg && <div role="status" className="flex items-center gap-2 border-l-2 border-ok py-1 pl-4 text-[13.5px] text-ok"><Check size={15} /> {msg}</div>}
         {err && <ErrorBox error={err} />}
-        {s.note && <p className="text-[13.5px] text-muted-foreground">{s.note}</p>}
+        {s.note && !s.client && <p className="text-[13.5px] text-muted-foreground">{s.note}</p>}
         {!s.client && me?.user.role === "owner" && !me?.user.demo && <DeletionQueue />}
         {s.client && <>
           <Card>
-            <CardHeader title="Download my data" subtitle="A ZIP of your profile, leads, chats, builds, approval-queue history, credit history, uploads and consents. Passwords and connected-app keys are never included. The workspace owner can download it once an hour." />
+            <CardHeader title={DATA_COPY.exportTitle} subtitle={`${DATA_COPY.exportBody} The workspace owner can download it once an hour.`} />
             {me?.user.role === "owner"
-              ? <a data-testid="download-my-data" href="/api/office/workspace-data/export" download className="inline-flex h-9 w-fit items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">Download my data</a>
+              ? <a data-testid="download-my-data" href="/api/office/workspace-data/export" download className="inline-flex h-9 w-fit items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">{DATA_COPY.exportTitle}</a>
               : <p className="text-[13.5px] text-muted-foreground">Ask the workspace owner to download it.</p>}
           </Card>
           <Card>
-            <CardHeader title="Clean workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows ? `${s.rows.toLocaleString()} item${s.rows === 1 ? "" : "s"} now` : "no items to clear yet"}). ${s.keeps}`} />
-            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Confirm wipe" value={w} onChange={(e) => setW(e.target.value)} disabled={!s.enabled} /><Button variant="danger" onClick={wipe} disabled={!s.enabled || busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
+            <CardHeader title="Wipe workspace" subtitle={`Clears your chats, builds, pages, leads, deals, memory and playbooks (${s.rows ? `${s.rows.toLocaleString()} item${s.rows === 1 ? "" : "s"} now` : "no items to clear yet"}). ${s.keeps}`} />
+            {/* QA audit D34: when wiping is not switched on there is no box and no button, only the sentence that says how to ask for one */}
+            {s.enabled
+              ? <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.wipe_phrase}`} aria-label="Type the phrase to confirm the wipe" value={w} onChange={(e) => setW(e.target.value)} /><Button variant="danger" onClick={wipe} disabled={busy || w.trim().toUpperCase() !== s.wipe_phrase}>Wipe workspace</Button></div>
+              : <p className="text-[13.5px] text-muted-foreground">{s.note || "You can't wipe the workspace yourself yet. Ask support for a wipe and it's done for you within 30 days."}</p>}
           </Card>
           <Card>
-            <CardHeader title="Delete account" subtitle="Files a deletion request for this whole workspace. You get a reference and can cancel for 7 days; after that it's completed within 30 days. Billing stops with it." />
+            <CardHeader title="Delete account" subtitle={`${DATA_COPY.deleteBody} Billing stops with it.`} />
             {s.pending_delete ? <PendingDelete p={s.pending_delete} onDone={(m) => { setMsg(m); d.reload(); }} /> :
-            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.delete_phrase}`} aria-label="Confirm delete" value={x} onChange={(e) => setX(e.target.value)} /><Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== s.delete_phrase}>Request deletion</Button></div>}
+            <div className="flex flex-wrap items-center gap-2"><input className={cn(input, "max-w-xs")} placeholder={`Type ${s.delete_phrase}`} aria-label={DATA_COPY.deleteAria} value={x} onChange={(e) => setX(e.target.value)} /><Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== s.delete_phrase}>{DATA_COPY.deleteButton}</Button></div>}
           </Card>
         </>}
       </div>}

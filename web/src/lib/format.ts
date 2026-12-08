@@ -2,6 +2,14 @@ export const n = (x: number | undefined | null) => (Number(x) || 0).toLocaleStri
 export const pct = (x: number, dp = 0) => `${(x * 100).toFixed(dp)}%`;
 /** Unix seconds -> "21 Oct, 11:20" in the viewer's zone (box and team are on UK time). */
 export const when = (ts: number) => new Date(ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** QA audit D16: ONE "today" for every screen, in the viewer's own zone: "Monday 7 December". Today and Command both use it (Today used
+ *  the server's UK date, so a member in another zone saw two different days on two screens). */
+export const todayLabel = (d: Date = new Date()) => d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+/** The server's greeting is worded for UK time; the part of the day is re-worded for the viewer's own clock. The name is kept. */
+export const localGreeting = (g: string, d: Date = new Date()) => {
+  const h = d.getHours(); const part = h < 5 ? "Hello" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return g.replace(/^(?:Hello|Good (?:morning|afternoon|evening))\b/, part);
+};
 export const ago = (ts: number) => {
   const s = Math.max(0, Date.now() / 1000 - ts);
   if (s < 90) return "just now"; if (s < 3600) return `${Math.round(s / 60)} min ago`;

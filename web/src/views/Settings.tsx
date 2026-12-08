@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo } from "@/components/ui";
 import { canOpenSetupWizard, openSetupWizard } from "@/components/Welcome";
-import { PendingDelete, type Pending } from "@/components/DeletionRequests";
+import { DATA_COPY, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { PersonaliseCard } from "@/components/Personalise";
 import { AutonomySection } from "@/views/Office";
 import { SendingSection } from "@/components/SendingCard";
@@ -141,22 +141,23 @@ function PrivacyCard() {
   const phrase = d.data.delete_phrase;
   const del = async () => {
     setBusy(true); setErr(undefined);
-    try { const r = await api<{ code: string; message?: string }>("/api/office/workspace-data/delete-account", { confirm: x }); setMsg(r.message ?? `Deletion requested (reference ${r.code}).`); setX(""); d.reload(); }
+    try { const r = await api<{ code: string; message?: string }>("/api/office/workspace-data/delete-account", { confirm: x }); setMsg(r.message ?? DATA_COPY.deleteDone(r.code)); setX(""); d.reload(); }
     catch (e) { setErr(e); } finally { setBusy(false); }
   };
   return (
     <Card>
-      <CardHeader title="Privacy & data" subtitle="Download a copy of everything this workspace holds, or ask for it to be deleted. You can cancel a deletion for 7 days; after that it's completed within 30 days." />
+      <CardHeader title="Privacy & data" subtitle="Download a copy of everything this workspace holds, or request its deletion." />
       <div className="grid gap-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[13.5px] text-muted-foreground">A ZIP of your chats, builds, pages, leads, memory and credit history. Passwords and connected-app keys are never included.</p>
-          <a href="/api/office/workspace-data/export" download className="inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">Download my data</a>
+          <p className="text-[13.5px] text-muted-foreground">{DATA_COPY.exportBody}</p>
+          <a href="/api/office/workspace-data/export" download className="inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] px-3 text-[14px] font-medium ring-1 ring-border hover:bg-muted">{DATA_COPY.exportTitle}</a>
         </div>
+        <p className="text-[13.5px] text-muted-foreground">{DATA_COPY.deleteBody}</p>
         {d.data.pending_delete ? <PendingDelete p={d.data.pending_delete} onDone={(m) => { setMsg(m); d.reload(); }} /> :
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <input className="h-9 w-full max-w-xs rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]"
-            placeholder={`Type ${phrase}`} aria-label="Type the phrase to confirm deletion" value={x} onChange={(e) => setX(e.target.value)} />
-          <Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== phrase}>Request deletion</Button>
+            placeholder={`Type ${phrase}`} aria-label={DATA_COPY.deleteAria} value={x} onChange={(e) => setX(e.target.value)} />
+          <Button variant="danger" onClick={del} disabled={busy || x.trim().toUpperCase() !== phrase}>{DATA_COPY.deleteButton}</Button>
         </div>}
         {msg && <p role="status" className="text-[13px] text-ok">{msg}</p>}
         {err !== undefined && <ErrorBox error={err} />}

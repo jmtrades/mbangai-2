@@ -5,6 +5,17 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, Skeleton, useAsync } from "@/components/ui";
 
+/** QA audit D35: ONE wording for "download my data" and "request deletion", used by Settings > Privacy & data and by the Workspace data
+ *  screen (the public /data-deletion page names the same two buttons). */
+export const DATA_COPY = {
+  exportTitle: "Download my data",
+  exportBody: "A ZIP of your profile, leads, chats, builds, pages, approval-queue history, credit history, uploads and consents. Passwords and connected-app keys are never included.",
+  deleteBody: "Request deletion of this whole workspace. You get a reference and can cancel for 7 days; after that it's completed within 30 days.",
+  deleteButton: "Request deletion",
+  deleteAria: "Type the phrase to confirm deletion",
+  deleteDone: (code: string) => `Deletion requested (reference ${code}).`,
+};
+
 export type Pending = { code: string; requested: string; cancel_until: string; can_cancel: boolean; erase_by: string };
 
 export function PendingDelete({ p, onDone }: { p: Pending; onDone: (msg: string) => void }) {

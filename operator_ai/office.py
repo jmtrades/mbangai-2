@@ -723,7 +723,7 @@ def workspace_data_state():
     return {"enabled": wipe_enabled() and client, "client": client, "pending_delete": pend, "wipe_phrase": WIPE_PHRASE, "delete_phrase": DELETE_PHRASE,
             "rows": sum(items.values()), "items": items, "tables": counts, "keeps": "Your login, team, connected apps, credits, plan and the audit log are kept.",
             "note": ("" if client else "This is the owner workspace. It can't be wiped or deleted from here.") or
-                    ("" if wipe_enabled() else "Self-serve wipe isn't switched on yet. Ask for a wipe or deletion and it's handled for you within 30 days.")}
+                    ("" if wipe_enabled() else "You can't wipe the workspace yourself yet. Ask support for a wipe and it's done for you within 30 days.")}
 
 def wipe(user, phrase):
     t = _guard_client()
@@ -755,7 +755,7 @@ def wipe(user, phrase):
             if m.get("tenant") == t["id"]: shutil.rmtree(f.parent, ignore_errors=True); gone["sites"] = gone.get("sites", 0) + 1
     except Exception: pass
     db.audit(user["username"], "workspace_wiped", t["id"], f"{sum(gone.values())} rows; snapshot kept 7 days")
-    return {"wiped": True, "removed": gone, "backup_days": 7, "message": "Workspace cleaned. A private snapshot is kept for 7 days in case you change your mind, then it's deleted."}
+    return {"wiped": True, "removed": gone, "backup_days": 7, "message": "Workspace wiped. A private snapshot is kept for 7 days in case you change your mind, then it's deleted."}
 
 CANCEL_DAYS = 7     # F-100: a member can take a deletion request back for 7 days; nothing is erased before that
 ERASE_DAYS = 30

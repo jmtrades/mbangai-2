@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { n, ago, agentName, when } from "@/lib/format";
+import { n, ago, agentName, todayLabel, when } from "@/lib/format";
 import { Badge, Button, Card, CardHeader, Demo, Empty, Skeleton, useAsync } from "@/components/ui";
 import { BarCompare, ChartCard, DonutBreakdown, KpiCard } from "@/components/ui/revenue-charts-kpi";
 
@@ -76,7 +76,7 @@ function WorkspaceCommand({ me, go }: { me: Me; go: (k: string) => void }) {
     <>
       <header className="mb-14 grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
-          <p className="eyebrow mb-5 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />Command centre · {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</p>
+          <p className="eyebrow mb-5 flex items-center gap-2"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-signal" />Command centre · {todayLabel()}</p>
           <h1 className="font-display max-w-[18ch] text-[46px] leading-[1] text-balance sm:text-[64px]">{greeting()}.<br /><span className="text-muted-foreground">{waitingLine(waiting)}</span></h1>
           <p className="mt-5 max-w-[56ch] text-[16px] leading-[1.55] text-muted-foreground text-pretty">Students, leads, ads and approvals in one place. Nothing reaches anyone without your approval.</p>
         </div>
