@@ -151,7 +151,7 @@ def test_logged_out_visitor_sees_no_tokens_and_nothing_invented_and_the_draft_ba
         assert "davidmbangelemva" not in t, p
     for p in ("/terms", "/privacy"):   # Junior 5 Dec 2026 (Meta verification): the operator line replaces "Business details: Details on request"
         t = c.get(p).text
-        assert "MBang AI is operated by Ramsey Elkhatib." in t and "Business details: Details on request" not in t, p
+        assert "MBang AI is operated by Junior Martin and Ramsey Elkhatib." in t and "Business details: Details on request" not in t, p
     assert not legal.readiness()["ready"] and "{COMPANY_LEGAL_NAME}" in legal.readiness()["placeholders"]   # the owner's checklist is unchanged
 
 
@@ -162,9 +162,9 @@ def test_robots_never_says_not_production():
 
 
 def test_operator_line_on_every_public_page_footer(c):
-    """Junior 5 Dec 2026 (Meta business verification): "MBang AI is operated by Ramsey Elkhatib." in the footer of every public
+    """Junior 5 Dec 2026 (Meta business verification): "MBang AI is operated by Junior Martin and Ramsey Elkhatib." in the footer of every public
     server page, and in the landing footer (web/src/door/Door.tsx). No address is published by it."""
-    line = "MBang AI is operated by Ramsey Elkhatib."
+    line = "MBang AI is operated by Junior Martin and Ramsey Elkhatib."
     assert legal.OPERATED_BY == line
     for p in list(PAGES) + ["/pricing", "/about", "/contact", "/checkout/whop", "/checkout/whop?plan=yearly"]:
         t = c.get(p).text

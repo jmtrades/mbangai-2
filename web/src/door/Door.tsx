@@ -231,7 +231,7 @@ function Footer({ brand, dark }: { brand: string; dark?: boolean }) {
       <div className={cx("mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-8 text-[13px] sm:flex-row sm:items-center sm:justify-between sm:px-8", dark ? "text-[#9a9ca3]" : "text-[var(--muted-foreground)]")}>
         <div className="min-w-0 break-words"><p>{brand} is an AI assistant, not a person. It can be wrong, and it never sends anything without your approval.</p>
           {line && <p data-testid="business-details" className="mt-1">{line}</p>}
-          <p data-testid="operated-by" className="mt-1">MBang AI is operated by Ramsey Elkhatib.</p></div>
+          <p data-testid="operated-by" className="mt-1">MBang AI is operated by Junior Martin and Ramsey Elkhatib.</p></div>
         <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1 [&>a]:inline-flex [&>a]:min-h-[28px] [&>a]:items-center">
           <a href="/about" className="hover:text-[var(--foreground)]">About</a>
           <a href="/pricing" className="hover:text-[var(--foreground)]">Pricing</a>
