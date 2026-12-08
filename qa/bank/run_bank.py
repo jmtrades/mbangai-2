@@ -18,7 +18,14 @@ ACCOUNT, WORKSPACE = "recalltouchai@gmail.com", "test-s-business-e296"
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAX_CONC = 5
 
-class Stop(Exception): pass
+import socket
+_GAI, _DNS = socket.getaddrinfo, {}
+def _cached_gai(host, port, *a, **kw):
+    """Resolve each host once per run: a slow or flaky local resolver must not look like a slow or failing site."""
+    k = (host, port, a, tuple(sorted(kw.items())))
+    if k not in _DNS: _DNS[k] = _GAI(host, port, *a, **kw)
+    return _DNS[k]
+socket.getaddrinfo = _cached_gai
 
 class Client:
     def __init__(self, session_path):
@@ -50,12 +57,15 @@ def slim_meta(meta):
 class Run:
     def __init__(self, cl, a):
         self.cl, self.a = cl, a; self.lock = threading.Lock(); self.stop = None
-        self.n = self.n5xx = self.nreq = 0; self.out = open(os.path.join(a.out, "results.jsonl"), "a", encoding="utf-8")
+        self.n = self.n5xx = self.nreq = self.nnet = 0; self.out = open(os.path.join(a.out, "results.jsonl"), "a", encoding="utf-8")
     def req(self, *args, **kw):
         code, js, hdr, ms = self.cl.call(*args, **kw)
+        if code == 0 and args[0] == "GET":   # a network error on our side of a read: one retry, and never counted as a server 5xx
+            time.sleep(2); code, js, hdr, ms = self.cl.call(*args, **kw)
         with self.lock:
             self.nreq += 1
-            if code >= 500 or code == 0: self.n5xx += 1
+            if code >= 500: self.n5xx += 1
+            if code == 0: self.nnet += 1
         return code, js, hdr, ms
     def turn(self, tid, text):
         """Post one member message and wait for the reply. Returns a dict; never approves or confirms anything."""
@@ -105,7 +115,7 @@ class Run:
         if code == 200 and h.get("sha") and h["sha"] != self.sha0: self.stop = f"live sha changed mid-run ({self.sha0[:8]} -> {h['sha'][:8]})"; return
         bal = balance(self.cl)
         if bal is not None and self.bal0 - bal >= self.a.max_credits: self.stop = f"credit cap reached ({self.bal0 - bal:.1f} >= {self.a.max_credits})"
-        print(f"  {self.n} done | credits used {None if bal is None else round(self.bal0 - bal, 2)} | 5xx {self.n5xx}/{self.nreq}", flush=True)
+        print(f"  {self.n} done | credits used {None if bal is None else round(self.bal0 - bal, 2)} | 5xx {self.n5xx}/{self.nreq} | net {self.nnet}", flush=True)
 
 def balance(cl):
     code, c, _, _ = cl.call("GET", "/api/credits")
@@ -143,7 +153,7 @@ def main():
     with ThreadPoolExecutor(a.conc) as ex: list(ex.map(run.item, items))
     run.out.close(); time.sleep(5); bal1 = balance(cl); code, h, _, _ = cl.call("GET", "/health")
     info = {"sha_start": sha0, "sha_end": h.get("sha"), "balance_start": bal0, "balance_end": bal1, "credits_used": None if bal1 is None else round(bal0 - bal1, 4),
-            "items_run": run.n, "requests": run.nreq, "http_5xx_or_network": run.n5xx, "stopped": run.stop, "seconds": int(time.time() - t0),
+            "items_run": run.n, "requests": run.nreq, "http_5xx": run.n5xx, "network_errors_our_side": run.nnet, "stopped": run.stop, "seconds": int(time.time() - t0),
             "batch": a.batch, "conc": a.conc, "started": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))}
     runs = os.path.join(a.out, "run.json"); prev = json.load(open(runs, encoding="utf-8")) if os.path.exists(runs) else []
     json.dump(prev + [info], open(runs, "w", encoding="utf-8"), indent=1)
