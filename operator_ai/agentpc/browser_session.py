@@ -463,7 +463,7 @@ class PlaywrightDriver:
         from .. import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
         args = ["--disable-extensions", "--no-first-run", "--disable-sync", "--mute-audio", "--disable-background-networking",
                 "--disable-dev-shm-usage", "--renderer-process-limit=2",   # launch-push: small /dev/shm on the host; fewer renderers on 2 GB
-                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args(), "--" + self.tag]
+                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args(), *(["--" + self.tag] if getattr(self, "tag", "") else [])]
         for ch in _channels():
             try:
                 kw = dict(headless=True, viewport={"width": self.viewport[0], "height": self.viewport[1]}, accept_downloads=False,
