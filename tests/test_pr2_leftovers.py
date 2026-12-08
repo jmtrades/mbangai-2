@@ -123,3 +123,14 @@ def test_publish_it_straight_after_a_named_page_publish(monkeypatch):
     with db.use(db.DB):
         for s in (other, here):
             assert not (sites._meta(s["slug"]).get("published") or {}).get("url")
+
+
+def test_pointer_only_sentence_goes_and_cited_web_text_keeps_company_names_and_links():
+    from operator_ai import provider_scrub as ps
+    assert ps.scrub("Open with the pain. If you want the detail see lesson 12 on objections. Then close.") == "Open with the pain. Then close."
+    t = "OpenAI announced a deal [1](https://www.reuters.com/technology/openai-expects-cash-burn/)."
+    assert "the AI" in ps.scrub("This runs on OpenAI.", ())
+    assert "openai-expects-cash-burn" in ps.scrub(t, ())            # a link is never rewritten
+    with ps.sourced(t):
+        assert ps.scrub(t, ()) == t                                  # a cited answer keeps the source's company names
+    assert ps.SOURCED.get() == ""
