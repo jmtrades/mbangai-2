@@ -13,6 +13,7 @@ operator_ai/outbound_filter.py:lorem|TODO  # the filter that stops filler text b
 operator_ai/guardrails.py:pretend  # guardrail rules that block deception (a recording passed off as live, invented experience, faked reply threads)
 operator_ai/agent_assistants.py:pretend  # persona rule: strips "pretend to be <person>" from a member's assistant
 operator_ai/thinking_time.py:pretend to be  # impersonation detector
+operator_ai/intent_guard.py:pretend  # persona rule: refuses "pretend you are the founder" (QA batch 1)
 operator_ai/sop_ledger.py:pret  # SOP rules that forbid pretending (fake live, fake personal recording, fake scarcity)
 operator_ai/vslfunnel.py:pretend automation is a human  # writing rule given to the copy step: never pretend automation is a person
 operator_ai/story_guard.py:placeholder\|stub\|dummy|stub\|dumm|stub\|dummy  # removes build notes ("replaced the stub") from member-facing copy

@@ -1,3 +1,4 @@
+import re
 """Package 20 x 03: generation paths (coach answers, agent runs, MBang generation, ad generation) get the CURRENT member's own memory:
 facts, preferences and their standing opt-outs / limits, bounded, with provenance ids, never another member's or another workspace's,
 and those opt-outs are protected clauses the output must honour. Offline: llm.chat / llm.stream are labelled FAKES."""
@@ -136,7 +137,7 @@ def test_chat_coach_turn_uses_memory_end_to_end():
     try: tid, m = chat_turn(o, Q)
     finally: o.delete("/api/mbang/agent/memory")   # leave the shared demo owner's memory as it was
     assert m["meta"]["status"] == "done"
-    assert "Never send SMS to my leads" in m["text"], m["text"]   # rules-only coach answer (AI off) names the member's own rule
+    assert "Left out on purpose" not in m["text"] and not re.search(r"\bsms\b|\btext them\b", m["text"], re.I), m["text"]   # live 300: the ruled-out step is simply absent, no note
     assert (m["meta"].get("memory") or {}).get("rules"), m["meta"].get("memory")
 
 def test_constraint_detection():

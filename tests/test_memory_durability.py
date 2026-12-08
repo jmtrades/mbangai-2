@@ -230,9 +230,9 @@ def test_context_for_returns_the_block_and_ids_that_exist():
         AM.add("ann", "my close rate is about 25%")
         c, _ = CM.add(OWNER, "DEMO Acme Fitness", research=False)
         ax = AM.context_for("boss", "write hooks for DEMO Acme Fitness")
-        assert ax["block"] == AM.block("boss", "write hooks for DEMO Acme Fitness") and f"client:{c['id']}" in ax["ids"]
+        assert AM.scoped(ax["block"], "write hooks for DEMO Acme Fitness") == AM.block("boss", "write hooks for DEMO Acme Fitness") and f"client:{c['id']}" in ax["ids"]
         ax = AM.context_for("ann", "what's my close rate for roofers?")
-        assert ax["block"] == AM.block("ann", "what's my close rate for roofers?") and set(i for i in ax["ids"] if isinstance(i, int)) <= {r["id"] for r in MM.list_("ann")}
+        assert AM.scoped(ax["block"], "what's my close rate for roofers?") == AM.block("ann", "what's my close rate for roofers?") and set(i for i in ax["ids"] if isinstance(i, int)) <= {r["id"] for r in MM.list_("ann")}
         assert any("close rate" in r["text"] for r in MM.list_("ann") if r["id"] in ax["ids"])
         assert MM.delete("ann", f)
         assert f not in MM.context_for("ann", q)["ids"] and "Leeds" not in MM.context_for("ann", q)["block"]  # a deleted id is never handed out

@@ -41,7 +41,7 @@ def honour(t):
     rs = rules()
     if not rs or not t: return t
     from . import meaning_guard
-    tok = meaning_guard.QUIET.set(True)   # live 300: a built piece never carries the "Left out on purpose" note; the step is just not there
+    tok = meaning_guard.QUIET.set(False)   # a built document keeps the note where a step was left out (the chat answer does not: live 300)
     try: return meaning_guard.honour(t, rs)[0]
     finally: meaning_guard.QUIET.reset(tok)
 
