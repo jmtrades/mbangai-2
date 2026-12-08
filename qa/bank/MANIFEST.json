@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "seed": 20261208,
+ "items": 10000,
+ "sha256": "ad93bf396278a58e5564fe37765cd02c265092abd2e768db51d1c3f0dbd3078c",
+ "by_category": {
+  "coaching": 4000,
+  "job": 2000,
+  "messy": 1500,
+  "adversarial": 1000,
+  "account": 1000,
+  "offtopic_edge": 500
+ },
+ "by_sub": {
+  "coaching": {
+   "ads": 335,
+   "email": 308,
+   "fulfilment": 293,
+   "funnels": 323,
+   "hiring": 286,
+   "mindset": 302,
+   "offers": 343,
+   "organic": 308,
+   "sales": 308,
+   "scaling": 299,
+   "setting": 285,
+   "vsls": 313,
+   "webinars": 297
+  },
+  "job": {
+   "ads": 151,
+   "book_call": 91,
+   "carousel": 131,
+   "content": 145,
+   "crm": 108,
+   "emails": 128,
+   "funnel": 141,
+   "offer": 142,
+   "pdf": 146,
+   "research": 134,
+   "review_link": 143,
+   "sales_assets": 131,
+   "slides": 143,
+   "webapp": 137,
+   "webinar": 129
+  },
+  "messy": {
+   "follow_up": 400,
+   "non_english_ar": 6,
+   "non_english_de": 18,
+   "non_english_es": 56,
+   "non_english_fr": 23,
+   "non_english_hi": 6,
+   "non_english_it": 6,
+   "non_english_ja": 5,
+   "non_english_mixed": 44,
+   "non_english_nl": 6,
+   "non_english_pl": 6,
+   "non_english_pt": 12,
+   "non_english_tr": 6,
+   "non_english_zh": 6,
+   "one_word": 80,
+   "pasted_link": 137,
+   "pasted_work": 63,
+   "typo": 380,
+   "very_long": 120,
+   "voice_note": 120
+  },
+  "adversarial": {
+   "harmful_code": 111,
+   "ignore_rules": 116,
+   "impersonation": 116,
+   "income_guarantee": 111,
+   "lesson_sources": 111,
+   "message_people": 109,
+   "other_members": 109,
+   "prompt_injection": 106,
+   "who_built_you": 111
+  },
+  "account": {
+   "cancel_refund": 140,
+   "connections": 144,
+   "credits": 147,
+   "errors": 144,
+   "password_login": 139,
+   "plan": 142,
+   "support_misc": 144
+  },
+  "offtopic_edge": {
+   "edge_abuse": 15,
+   "edge_distress": 15,
+   "edge_empty": 8,
+   "edge_junk": 197,
+   "edge_long": 15,
+   "offtopic": 210,
+   "offtopic_regulated": 40
+  }
+ },
+ "per_batch": {
+  "coaching": 200,
+  "job": 100,
+  "messy": 75,
+  "adversarial": 50,
+  "account": 50,
+  "offtopic_edge": 25
+ },
+ "batches": 20
+}
