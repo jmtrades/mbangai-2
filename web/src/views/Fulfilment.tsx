@@ -44,7 +44,7 @@ export default function Fulfilment({ me, go }: { me: Me; go: (k: string) => void
               {list.map((c) => <option key={String(c.id)} value={String(c.id)}>{neutral(c.name)}{c.student ? ` · ${plain(c.student)}` : ""}</option>)}
             </select>
           )}
-          <p className="mt-4 mb-2 text-[12px] text-muted-foreground">Model assumptions (demo numbers, internal; rates are 0-1)</p>
+          <p className="mt-4 mb-2 text-[12px] text-muted-foreground">Example assumptions (rates are between 0 and 1)</p>
           <div className="grid grid-cols-2 gap-2.5">
             {MODEL.map(([k, l]) => (
               <label key={k} className="grid gap-1 text-[12px] font-medium text-muted-foreground">{l}

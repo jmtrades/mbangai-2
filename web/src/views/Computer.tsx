@@ -72,7 +72,7 @@ export default function Computer({ me, go }: { me: Me; go: (k: string) => void }
       </section>
       {st && <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[[<Cpu size={13} key="c" />, "Tasks today", `${st.today.tasks} / ${L.daily_tasks}`], [<Cpu size={13} key="m" />, "Compute today", `${st.today.compute_min} / ${L.daily_compute_min} min`],
-          [<HardDrive size={13} key="d" />, "Disk", `${st.disk_used_mb} / ${L.disk_mb} MB`], [<RefreshCw size={13} key="r" />, "Jobs running on the box", `${st.running_now} / ${L.max_concurrent}`]].map(([i, l, v]) => (
+          [<HardDrive size={13} key="d" />, "Disk", `${st.disk_used_mb} / ${L.disk_mb} MB`], [<RefreshCw size={13} key="r" />, "Jobs running now", `${st.running_now} / ${L.max_concurrent}`]].map(([i, l, v]) => (
           <div key={String(l)} className="rounded-xl border border-border bg-card p-3"><div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">{i}{l}</div><div className="mt-1 text-[15px] font-semibold">{v}</div></div>))}
       </section>}
       <section className="rounded-xl border border-border bg-card p-4">

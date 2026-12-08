@@ -72,7 +72,7 @@ export default function Builder({ go }: { me: Me; go: (k: string) => void }) {
           <div className="grid content-start gap-4">
             <Card>
               <CardHeader title="How it works" />
-              <ol className="grid gap-3">{[["Departments", "Five departments, two agents each, with their job, rules, trigger and KPI written for this business."], ["Run an agent", "It drafts from the department playbook, then a live AI pass tailors it (25 s limit, falls back to the rules draft)."], ["Review and approve", "Each output is scored and checked by the guardrails, then waits in the approval queue. Nothing is sent."]].map(([t, d], i) => (
+              <ol className="grid gap-3">{[["Departments", "Five departments, two agents each, with their job, rules, trigger and KPI written for this business."], ["Run an agent", "It drafts from the department playbook, then AI tailors it to this business. If AI is not available you get the playbook draft, labelled as such."], ["Review and approve", "Each output is scored and checked by the guardrails, then waits in the approval queue. Nothing is sent."]].map(([t, d], i) => (
                 <li key={t} className="flex gap-2.5"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[var(--color-bg-secondary)] text-[12px] font-medium ring-1 ring-border tabular-nums">{i + 1}</span><div><p className="text-[13px] font-medium">{t}</p><p className="text-[12px] leading-[1.45] text-muted-foreground">{d}</p></div></li>))}</ol>
               <p className="mt-3 text-[11.5px] text-muted-foreground">AI: {cat.data.ai.on ? "on" : "off"} ({cat.data.ai.why}).</p>
             </Card>

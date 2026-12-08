@@ -78,7 +78,7 @@ def ladder(member):
         if r: steps.append({"tier": t, "magnet": r["magnet"], "title": r["title"], "status": "available" if r["status"] == "available" else "BLOCKED",
                             "keyword": r["keyword"], "leads_to": nxt, "note": TIER_NOTE[t]})
         else: steps.append({"tier": t, "magnet": None, "title": None, "status": "gap", "leads_to": nxt,
-                            "note": f"create a {TIER_NOTE[t]} about {topic}", "keyword": None})
+                            "note": f"create a {TIER_NOTE[t].removeprefix('the ')} about {topic}", "keyword": None})
     return {"member": mid, "topic": topic, "offer": m.get("offer"), "steps": steps,
             "guidance": "give value in exchange for attention; start the sales process only after someone asks for more"}
 

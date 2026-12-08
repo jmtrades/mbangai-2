@@ -350,7 +350,7 @@ export function LeadsEmpty({ me, go, sales }: { me: Me; go: (k: string) => void;
       hint={ov("Forms, DMs, your CRM: the second someone enquires they show up here, get a score on your criteria and a reply drafted in your voice. You approve it. Nothing goes out on its own.", "Forms, DMs or your CRM: each enquiry appears here, is scored on your criteria and gets a reply drafted for approval. Nothing is sent on its own.")}
       actions={[...(has("settings") ? [{ label: "Connect a lead source", onClick: () => go("settings"), primary: true }] : []), ...(has("queue") ? [{ label: "Open approval queue", onClick: () => go("queue") }] : [])]}
       steps={[
-        { title: "Connect a source", body: "Your form, DM inbox or CRM in Settings → Connections. Read-only until you say otherwise." },
+        { title: "Connect a source", body: "Your form, DM inbox or CRM in Connections. Read-only until you say otherwise." },
         { title: "Scored and routed", body: "Hot goes to a closer, warm to a setter, the rest to nurture, on the criteria you set." },
         { title: sales ? "Reply, script and brief drafted" : "Reply drafted for approval", body: sales ? "A short reply, a setter script and a pre-call brief, all waiting in the approval queue." : "A short reply in your voice waits in the approval queue. You send it, or it never goes." },
       ]}

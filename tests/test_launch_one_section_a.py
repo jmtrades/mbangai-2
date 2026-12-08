@@ -32,7 +32,7 @@ def test_member_channel_wording():
     out = V3._member_channels({"whatsapp": {"transport": "not_connected", "go_live": "needs a WhatsApp Cloud API number + token, the live_whatsapp_enabled switch", "reasons": ["x"]},
                                "sms": {"transport": "not_connected", "go_live": "needs an SMS provider"}, "voice": {"provider": "not_connected", "go_live": "needs a voice provider"},
                                "telegram": {"transport": "live", "go_live": "needs a Telegram bot token"}})
-    assert out["whatsapp"]["go_live"] == "Not connected yet. Connect WhatsApp in Settings → Connections." and out["whatsapp"]["reasons"] == [out["whatsapp"]["go_live"]]
+    assert out["whatsapp"]["go_live"] == "Not connected yet. Connect WhatsApp in Connections." and out["whatsapp"]["reasons"] == [out["whatsapp"]["go_live"]]
     assert out["sms"]["go_live"] == "Coming soon." and out["voice"]["coming_soon"] and out["telegram"]["go_live"] == ""
     blob = " ".join(str(v) for r in out.values() for v in r.values())   # values only (keys like "provider" are fine)
     for bad in ("live_", "switch", "Cloud API", "token", "provider"): assert bad not in blob, bad

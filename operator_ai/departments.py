@@ -221,7 +221,7 @@ def ai_status():
     day = time.strftime("%Y-%m-%d")
     used = _calls["n"] if _calls["day"] == day else 0
     if used >= BUILDER_DAILY_CALLS: return {"on": False, "why": f"builder's daily cap of {BUILDER_DAILY_CALLS} AI calls reached"}
-    return {"on": True, "why": f"live model pass on the owner's existing approved budget ({used}/{BUILDER_DAILY_CALLS} builder calls today)"}
+    return {"on": True, "why": f"{used} of {BUILDER_DAILY_CALLS} AI runs used today"}
 
 def _ai_pass(system, user, deadline=None):
     """One model call with a hard wall-clock deadline (stage-safe). Returns (json|None, info)."""

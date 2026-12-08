@@ -262,7 +262,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
         ))}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" size="sm" disabled={busy}>Diagnose</Button>
-          <Button type="button" size="sm" onClick={onDemo} disabled={busy}>Reload DEMO numbers</Button>
+          <Button type="button" size="sm" onClick={onDemo} disabled={busy}>Reload example numbers</Button>
           <span className="self-center text-[12px] text-muted-foreground">Leave a funnel blank to skip it.</span>
         </div>
       </form>

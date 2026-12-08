@@ -292,4 +292,4 @@ def test_pipeline_empty_state_and_channels_simulator_label():
     app = (ROOT / "web/src/App.tsx").read_text(encoding="utf-8")
     assert 'label: "Channels"' in app and 'label: "Channels (simulator)"' not in app
     ow = (ROOT / "web/src/views/OwnerWorkspace.tsx").read_text(encoding="utf-8")
-    assert 'action: "Settings → Connections", go: () => go("settings")' in ow
+    assert 'action: "Connections", go: () => go("connections")' in ow

@@ -284,7 +284,8 @@ COACH_KIND = {"dm_script": "dm", "loom_transcript": "cold_video_pitch"}
 
 @_mm.applies(kind='review', text=0, kind_arg='kind')
 def run(text, kind="auto", student=None, _started=None, source=None):
-    r = Run("reviewer", f"Review ({kind}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
+    _kw = {"funnel_page": "funnel page", "vsl": "VSL", "dm_script": "DM script", "loom_transcript": "Loom transcript", "auto": "copy"}   # QA audit 8 Dec: the run title is read on member screens, so no raw key
+    r = Run("reviewer", f"Review ({_kw.get(kind) or str(kind or 'copy').replace('_', ' ')}): {text[:60]}", {"kind": kind, "chars": len(text), "student": student}, subject=student or "")
     if _started: _started(r.id)
     from .. import review_input as _ri
     if _ri.URL.search(text or "") and _ri.words(_ri.URL.sub(" ", text)) < _ri.MIN_WORDS:

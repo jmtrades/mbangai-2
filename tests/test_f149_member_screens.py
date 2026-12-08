@@ -28,8 +28,8 @@ def test_member_words_not_developer_words():
     for gate in ("no GHL Private Integration token + location id in this tenant's vault", "no Twilio account SID + auth token in this tenant's vault",
                  "no Meta system-user token in this tenant's vault"):
         out = whitelabel.text(gate)
-        assert out == "Not connected yet: connect it in Settings → Connections." and "vault" not in out
-    assert whitelabel.text("no telegram keys in this tenant's vault").endswith("connect Telegram in Settings → Connections.")
+        assert out == "Not connected yet: connect it in Connections." and "vault" not in out
+    assert whitelabel.text("no telegram keys in this tenant's vault").endswith("connect Telegram in Connections.")
     web = Path(__file__).resolve().parent.parent / "web" / "src"
     inbox = (web / "views" / "Inbox.tsx").read_text(encoding="utf-8"); crm = (web / "views" / "Crm.tsx").read_text(encoding="utf-8")
     assert '"mock"' not in inbox and "simulated delivery" not in inbox and "Mock adapter" not in crm

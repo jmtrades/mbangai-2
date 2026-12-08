@@ -222,7 +222,7 @@ function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; tools
   const confirmOk = !needsConfirm || (pw.length > 0 && word.trim().toUpperCase().startsWith(cw));
   return (
     <Card className="mb-4">
-      <CardHeader title="Autonomy setup" subtitle="Set your limits once. Inside them I plan and act without asking each time. Sandbox / TEST mode: automatic actions run in practice only, so nothing is sent or spent." />
+      <CardHeader title="Autonomy setup" subtitle="Set your limits once. Inside them I plan and act without asking each time. Practice mode: automatic actions run in practice only, so nothing is sent or spent." />
       {err && <ErrorBox error={err} />}
       {f.paused && <p className="mb-3 rounded-md border border-border p-3 text-[13px]"><Badge tone="warn">Paused</Badge> Everything automatic is stopped. Resume when you're ready.</p>}
       <div className="grid gap-3 sm:grid-cols-2">

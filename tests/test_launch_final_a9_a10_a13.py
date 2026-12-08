@@ -30,7 +30,7 @@ def test_member_channel_reasons_are_plain():
     raw = json.dumps({"reasons": ["owner switch live_telegram_enabled is OFF", "no telegram keys in this tenant's vault",
                                   "stored-only path: drafts are kept, nothing can be delivered until a provider is wired"]})
     out = WL.json_text(raw); j = json.loads(out)
-    assert j["reasons"][0] == "Not connected yet: connect Telegram in Settings → Connections." == j["reasons"][1]
+    assert j["reasons"][0] == "Not connected yet: connect Telegram in Connections." == j["reasons"][1]
     for bad in ("owner switch", "vault", "live_telegram_enabled", "provider is wired"): assert bad not in out
 
 

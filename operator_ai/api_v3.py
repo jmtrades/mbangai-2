@@ -265,7 +265,7 @@ def _member_channels(out):
         name = _CH_NAME.get(c, c.title())
         if row.get("transport") == "live" or row.get("provider") == "live": row["go_live"] = ""; continue
         soon = c in _CH_SOON
-        row["go_live"] = "Coming soon." if soon else f"Not connected yet. Connect {name} in Settings → Connections."
+        row["go_live"] = "Coming soon." if soon else f"Not connected yet. Connect {name} in Connections."
         row["reasons"] = [row["go_live"]]; row["coming_soon"] = soon
     return out
 
@@ -284,7 +284,7 @@ def _ch_status(u):
             cap = CX.capability(c)
             rs = cap["reasons"]
             if __import__("operator_ai.tenancy", fromlist=["x"]).is_client() and not cap["available"]:   # Launch FINAL A-13: one plain line for members, never gate names
-                rs = [f"Not connected yet: connect {({'sms': 'SMS', 'whatsapp': 'WhatsApp'}).get(c, c.title())} in Settings → Connections."]
+                rs = [f"Not connected yet: connect {({'sms': 'SMS', 'whatsapp': 'WhatsApp'}).get(c, c.title())} in Connections."]
             return {"transport": "live" if cap["available"] else "not_connected", "go_live": channels.GO_LIVE[c], "linked": n, "reasons": rs}
         return {**{c: row(c, linked.get(c, 0)) for c in ("telegram", "slack", "email", "sms", "whatsapp")},   # master II-8: WhatsApp listed too
                 "phone": {"transport": "not_connected", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
