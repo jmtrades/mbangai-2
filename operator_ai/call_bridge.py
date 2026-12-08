@@ -31,6 +31,7 @@ NUMBER_CACHE = "autodial_crm_number_check"
 AGENT_CACHE = "autodial_crm_agent_check"
 AI_WORDS = ("an ai", "a.i.", "ai assistant", "virtual assistant", "automated assistant", "artificial intelligence", "ai agent")
 NUMBER_TTL = 6 * 3600
+VOICE_AI_VERSION = "2021-04-15"   # the Version header HighLevel documents for /voice-ai/* (contacts and phone-system use 2021-07-28)
 
 OUTCOME_MAP = {"booked": "booked", "appointment_booked": "booked", "completed": "connected", "answered": "connected", "no_answer": "no_answer",
                "no-answer": "no_answer", "busy": "busy", "voicemail": "voicemail", "failed": "failed", "canceled": "failed"}
@@ -73,9 +74,10 @@ class HighLevelProvider:
         return str(call.get("status") or "").lower() == "active"
 
     def agent_discloses(self, agent_id):
-        j = self.a._req("GET", f"/voice-ai/agents/{agent_id}")
+        # documented: locationId is required; the agent comes back at the top level; welcomeMessage is the line spoken first
+        j = self.a._req("GET", f"/voice-ai/agents/{agent_id}", params={"locationId": self.a.loc}, version=VOICE_AI_VERSION)
         ag = j.get("agent") if isinstance(j.get("agent"), dict) else j
-        first = " ".join(str(ag.get(k) or "") for k in ("welcomeMessage", "greeting", "firstMessage", "initialMessage")).lower()
+        first = str(ag.get("welcomeMessage") or "").lower()
         return any(w in first for w in AI_WORDS)
 
     def place_call(self, contact_id, workflow_id):
@@ -84,7 +86,8 @@ class HighLevelProvider:
         return f"{contact_id}:{workflow_id}"
 
     def call_result(self, contact_id, since):
-        j = self.a._req("GET", "/voice-ai/dashboard/call-logs", params={"locationId": self.a.loc, "contactId": contact_id, "pageSize": 10})
+        j = self.a._req("GET", "/voice-ai/dashboard/call-logs", version=VOICE_AI_VERSION,
+                        params={"locationId": self.a.loc, "contactId": contact_id, "pageSize": 10, "sortBy": "createdAt", "sort": "descend"})
         logs = j.get("callLogs") or j.get("data") or []
         for lg in logs if isinstance(logs, list) else []:
             from .adapters.ghl import _ts
@@ -92,6 +95,8 @@ class HighLevelProvider:
             except Exception: at = 0
             if at < since: continue
             acts = " ".join(str(x) for x in (lg.get("actionsTriggered") or lg.get("executedCallActions") or [])).lower()
+            # a Voice AI call log has no status field: a log means the call was answered; a booking shows as an APPOINTMENT_BOOKING action.
+            # A call nobody answered leaves no log, and auto_dial marks it failed (retryable) after a day.
             st = "booked" if "appointment" in acts or "book" in acts else OUTCOME_MAP.get(str(lg.get("status") or lg.get("callStatus") or "").lower(), "connected")
             return {"outcome": st, "summary": str(lg.get("summary") or "")[:1500], "transcript": str(lg.get("transcript") or "")[:4000], "id": lg.get("id")}
         return None
@@ -190,6 +195,10 @@ def place(lead: dict, consent: str, p: Optional[Provider] = None):
         return {"placed": False, "outcome": "not_connected", "missing": missing, "ref": None, "contact_id": None}
     p = p or provider()
     try:
+        # every call starts with an AI disclosure: the agent's first line is read again right before THIS call (never the 6 h cache)
+        if not p.agent_discloses(settings.get(AGENT_KEY, "")):
+            settings.put(AGENT_CACHE, {"agent": settings.get(AGENT_KEY, ""), "ok": False, "at": time.time()}, "autodial")
+            return {"placed": False, "outcome": "not_connected", "missing": ["your CRM voice agent's first line must say it's an AI"], "ref": None, "contact_id": None}
         c = p.find_or_create_contact(lead["phone"], lead.get("name") or "", consent)
         if p.contact_dnd(c): return {"placed": False, "outcome": "blocked", "missing": ["do-not-disturb is set on this contact in the CRM"], "ref": None,
                                      "contact_id": c.get("id"), "crm_dnd": True}

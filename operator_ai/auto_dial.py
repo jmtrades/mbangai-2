@@ -11,6 +11,7 @@ Pieces: capture() records opt-ins from forms, bookings and inbound messages; tic
 Guardrails, all enforced here in code, fail closed (plan_call):
   1. only leads with a RECORDED opt-in to calls, with its source kept (form, booking or inbound message)
   1b. UK numbers: screened against the TPS / CTPS within the last 28 days and not registered
+  1c. US / Canada numbers (+1): only the ticked written consent statement counts (it names the AI caller); a bare "call me" does not
   2. local calling hours in the lead's own time zone (08:00-21:00); no recorded time zone = no call
   3. do-not-call list and opt-outs: a lead who says "stop" or "don't call" is added to the DNC list at once
   4. the AI discloses it is an AI at the start of every call (opening_line)
@@ -176,6 +177,12 @@ def record_optin(phone, consent_source, name="", tz=None, detail=""):
     return lead(p)
 
 
+def written_consent(L):
+    """True when the lead ticked the written call-consent statement (which says the caller may be an AI) on a form or booking page.
+    US AI-voice sales calls need prior express written consent, so for +1 numbers nothing else counts."""
+    return bool(L) and L.get("consent_source") in ("form", "booking") and str(L.get("consent_detail") or "").startswith("ticked: " + CALL_CONSENT_TEXT)
+
+
 def lead(phone):
     _init()
     return db.q("SELECT * FROM autodial_leads WHERE phone=?", (norm_phone(phone),), one=True)
@@ -320,6 +327,8 @@ def plan_call(phone, now=None, kind="call"):
     L = lead(p)
     if not L or L.get("consent_source") not in CONSENT_SOURCES or not L.get("consent_at"):
         reasons.append("no recorded opt-in to calls for this lead")
+    elif p.startswith("+1") and not written_consent(L):
+        reasons.append("US and Canada numbers need the ticked written consent statement (a \"call me\" message isn't enough for an AI call)")
     if on_dnc(p): reasons.append("the lead is on the do-not-call list")
     if not E164.match(p): reasons.append("no valid phone number")
     if not L or not _tz_ok(L.get("tz")):
@@ -380,10 +389,12 @@ def tick(now=None, p=None, max_calls=5):
     from . import call_bridge
     _init(); now = now or time.time()
     if db.is_demo_db(): return {"ran": False, "why": "sample workspace"}
+    # calls already placed still get their result read and written to the CRM after Auto-dial is turned off or the kill switch goes on
+    try: results = collect_results(now, p) if db.q("SELECT 1 FROM autodial_log WHERE outcome='dialling' LIMIT 1", one=True) else 0
+    except Exception: results = 0
     if kill_switch(): return {"ran": False, "why": "kill switch on"}
     if not standing()["on"]: return {"ran": False, "why": "Auto-dial is off"}
-    out = {"ran": True, "checked": 0, "queued": 0, "skipped": 0, "not_connected": 0, "results": 0}
-    out["results"] = collect_results(now, p)
+    out = {"ran": True, "checked": 0, "queued": 0, "skipped": 0, "not_connected": 0, "results": results}
     ready = call_bridge.readiness(p=p)
     leads = db.q("SELECT * FROM autodial_leads WHERE next_check IS NULL OR next_check<=? ORDER BY COALESCE(next_check,0), id LIMIT 200", (now,))
     for L in leads:

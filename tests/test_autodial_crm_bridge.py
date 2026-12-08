@@ -5,7 +5,7 @@ import pytest
 from operator_ai import auto_dial as AD, call_bridge as B, db, settings
 from operator_ai.live import ghl_http, net
 from tests.test_api_exec import app, owner  # noqa: F401
-from tests.test_voice_video_autodial_t990u import NOON, LATE, P1, P2, FakeCRM, _on, ad, ready  # noqa: F401
+from tests.test_voice_video_autodial_t990u import AFTERNOON, NOON, LATE, P1, P2, FakeCRM, _on, ad, ready  # noqa: F401
 
 
 @pytest.fixture
@@ -173,3 +173,87 @@ def test_crm_setup_route(ad, nonet):
     c = ad
     r = c.post("/api/autodial/crm", json={"workflow_id": "bad id!"})
     assert r.status_code in (400, 403)
+
+
+# ---------------------------------------------------------------- 8 Dec review (Claude): docs-checked HighLevel calls and three tightenings
+class _Adapter:
+    """Records the requests the HighLevel provider would make (path, params, version). Nothing leaves the test."""
+    loc = "loc_test"
+
+    def __init__(self, replies): self.replies, self.calls = replies, []
+
+    def _req(self, method, path, **kw):
+        self.calls.append((method, path, kw)); return self.replies.get(path, {})
+
+
+def test_highlevel_agent_lookup_follows_the_documented_call():
+    a = _Adapter({"/voice-ai/agents/ag1": {"id": "ag1", "welcomeMessage": "Hi, this is an AI assistant calling for Calm Physio."}})
+    assert B.HighLevelProvider(a).agent_discloses("ag1") is True
+    m, path, kw = a.calls[0]
+    assert (m, path) == ("GET", "/voice-ai/agents/ag1") and kw["params"] == {"locationId": "loc_test"} and kw["version"] == B.VOICE_AI_VERSION
+    b = _Adapter({"/voice-ai/agents/ag2": {"id": "ag2", "welcomeMessage": "Hi, it's Sam from Calm Physio.", "agentPrompt": "You are an AI assistant"}})
+    assert B.HighLevelProvider(b).agent_discloses("ag2") is False   # only the line the lead HEARS first counts, never the hidden prompt
+
+
+def test_highlevel_call_log_without_a_status_field_reads_as_connected_or_booked():
+    log = {"id": "l1", "contactId": "c1", "createdAt": "2026-12-04T12:05:00Z", "summary": "Asked about pricing", "transcript": "...", "executedCallActions": []}
+    a = _Adapter({"/voice-ai/dashboard/call-logs": {"callLogs": [log], "total": 1}})
+    r = B.HighLevelProvider(a).call_result("c1", NOON - 60)
+    assert r["outcome"] == "connected" and r["summary"] == "Asked about pricing"
+    assert a.calls[0][2]["params"]["locationId"] == "loc_test" and a.calls[0][2]["params"]["contactId"] == "c1"
+    log2 = dict(log, executedCallActions=[{"actionType": "APPOINTMENT_BOOKING"}])
+    a2 = _Adapter({"/voice-ai/dashboard/call-logs": {"callLogs": [log2]}})
+    assert B.HighLevelProvider(a2).call_result("c1", NOON - 60)["outcome"] == "booked"
+    assert B.HighLevelProvider(_Adapter({"/voice-ai/dashboard/call-logs": {"callLogs": []}})).call_result("c1", NOON - 60) is None
+
+
+def test_highlevel_numbers_and_enrolment_shapes():
+    a = _Adapter({"/phone-system/numbers/location/loc_test": {"numbers": [{"phoneNumber": "+447700900999", "capabilities": {"voice": True, "sms": True}},
+                                                                            {"phoneNumber": "+447700900998", "capabilities": {"voice": False}}]},
+                  "/contacts/c1/workflow/wf1": {"succeded": True}})
+    p = B.HighLevelProvider(a)
+    assert p.voice_numbers() == ["+447700900999"]
+    assert p.place_call("c1", "wf1") == "c1:wf1" and a.calls[-1][0] == "POST"
+    with pytest.raises(RuntimeError): B.HighLevelProvider(_Adapter({})).place_call("c1", "wf1")
+    assert p.contact_dnd({"dndSettings": {"Call": {"status": "active"}}}) and not p.contact_dnd({"dndSettings": {"Call": {"status": "inactive"}}})
+
+
+def test_voice_ai_version_header_reaches_the_guarded_request():
+    assert ghl_http.headers("t")["Version"] == ghl_http.VERSION and ghl_http.headers("t", "2021-04-15")["Version"] == "2021-04-15"
+
+
+def test_disclosure_is_checked_again_right_before_each_call(ready):
+    crm = ready
+    _on(); AD.record_optin(P1, "form", tz="Europe/London")
+    assert B.readiness(p=crm)["ready"]            # cached as disclosing
+    crm.discloses = False                          # the member edits the agent's greeting afterwards
+    a = AD.attempt(P1, NOON, p=crm)
+    assert a["outcome"] == "not_connected" and not crm.enrolled and any("say it's an AI" in r for r in a["reasons"])
+    assert not B.readiness(p=crm)["ready"]        # and the card shows it straight away
+
+
+US = "+12125550123"
+
+
+def test_us_numbers_need_the_ticked_written_statement(ready):
+    crm = ready; _on()
+    AD.on_inbound_message(US, "please call me", "sms")
+    db.x("UPDATE autodial_leads SET tz='America/New_York' WHERE phone=?", (US,))
+    g = AD.plan_call(US, AFTERNOON)
+    assert not g["allowed"] and any("ticked written consent" in r for r in g["reasons"])
+    assert AD.attempt(US, AFTERNOON, p=crm)["outcome"] == "blocked" and not crm.enrolled
+    L = AD.capture({"phone": US, "call_consent": "1", "tz": "America/New_York"}, "form", "funnel:x")
+    assert AD.written_consent(L) and "AI assistant" in L["consent_detail"]
+    assert AD.plan_call(US, AFTERNOON)["allowed"]
+    uk = AD.on_inbound_message(P1, "yes call me", "sms")
+    assert not AD.written_consent(uk) and AD.plan_call(P1, NOON)["allowed"]   # the +1 rule doesn't change other countries
+
+
+def test_results_are_still_collected_after_auto_dial_is_turned_off(ready):
+    crm = ready
+    _on(); AD.record_optin(P1, "form", tz="Europe/London")
+    AD.tick(NOON, p=crm)
+    AD.set_standing({"username": "owner", "role": "owner"}, False)
+    crm.result = {"outcome": "booked", "summary": "Booked Fri 10am", "transcript": "", "id": "log9"}
+    assert AD.tick(NOON + 600, p=crm) == {"ran": False, "why": "Auto-dial is off"}
+    assert AD.owner_view()["calls"][0]["outcome"] == "booked" and crm.notes and len(crm.enrolled) == 1
