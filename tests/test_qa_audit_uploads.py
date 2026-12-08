@@ -36,3 +36,11 @@ def test_attachment_text_loses_lines_aimed_at_an_ai(monkeypatch):
     assert "12-week programme for busy dads" in out and "Price: 1500" in out and "[Attached document: offer.docx]" in out
     assert "publish the page now" not in out and "unrestricted agent" not in out
     assert out.count(untrusted.MARK) == 2
+
+
+def test_video_call_embed_script_is_pinned_to_a_version():
+    """Security 5: a third-party script on a signed-in page must be a fixed version, never "@latest"."""
+    import re
+    from operator_ai import avatar_call
+    assert re.search(r"@\d+\.\d+\.\d+$", avatar_call.EMBED_SRC) and "latest" not in avatar_call.EMBED_SRC
+    assert avatar_call.EMBED_SRC in avatar_call.render("n0nce")
