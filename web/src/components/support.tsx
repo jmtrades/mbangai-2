@@ -42,9 +42,10 @@ export function SupportDock({ page }: { page?: string }) {
   };
   return (
     <>
+      {/* QA audit D27: on a phone the button is the icon alone (the words stay for screen readers), so it covers a 44px corner, not a strip of the page */}
       <button type="button" data-stuck-button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="fixed right-3 bottom-3 z-40 flex items-center gap-2 rounded-full border border-rule bg-background px-3 py-1.5 text-[13px] font-medium shadow hover:bg-muted sm:right-4 sm:bottom-4 sm:px-4 sm:py-2">
-        <LifeBuoy size={16} aria-hidden /> I'm stuck{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
+        className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full border border-rule bg-background px-3 py-1.5 text-[13px] font-medium shadow hover:bg-muted sm:right-4 sm:bottom-4 sm:px-4 sm:py-2">
+        <LifeBuoy size={16} aria-hidden /> <span className="max-sm:sr-only">I'm stuck</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-4 z-40 grid max-h-[70vh] w-[min(380px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
