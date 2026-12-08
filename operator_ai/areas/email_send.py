@@ -62,7 +62,11 @@ def _gmail_headers(h, c):
 def _smtp(c):
     port = int(c.get("smtp_port") or 587)
     try:
-        s = SMTP_SSL(c["smtp_host"], port, timeout=30) if port == 465 else SMTP(c["smtp_host"], port, timeout=30)
+        from .. import connections as _conn
+        host = _conn.guard_host(c.get("smtp_host"), port, _conn.SMTP_PORTS)
+    except ValueError as e: raise hub.ExError(str(e), "Check the SMTP host and port on the Email card (587 STARTTLS or 465 SSL).", "validation")
+    try:
+        s = SMTP_SSL(host, port, timeout=30) if port == 465 else SMTP(host, port, timeout=30)
         if port != 465: s.starttls()
         s.login(c.get("smtp_user") or c.get("from_email"), c.get("smtp_password") or "")
         return s

@@ -173,9 +173,35 @@ def has(cid):
     return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
 # ---------------------------------------------------------------- read-only connection tests
-def _http(method, url, headers=None, data=None, auth=None, timeout=15):
+def guard_host(host, port, ports):
+    """Audit Dec 2026 (security 4): a connection test dials a server the member typed. Without this a member could aim it at this
+    server's own network (a database, the cloud metadata address, another service's port) and read the answer from the error text.
+    -> the cleaned host, or ValueError in the member's words. A name that doesn't resolve is left to fail at the connect."""
+    import ipaddress, socket
+    from . import browser_service as B
+    h = str(host or "").strip().rstrip(".").lower()
+    if not h or any(ch in h for ch in "/\\@ \r\n\t\x00"): raise ValueError("That isn't a valid server name.")
+    try: p = int(port)
+    except (TypeError, ValueError): raise ValueError("That isn't a valid port.")
+    if p not in ports: raise ValueError("That port isn't one a mail server uses (" + ", ".join(str(x) for x in sorted(ports)) + ").")
+    try: ipaddress.ip_address(h.strip("[]")); literal = True
+    except ValueError: literal = False
+    if literal or "." not in h or B.BLOCKED_HOSTS.search(h): raise ValueError("Use your provider's public server name (for example smtp.yourprovider.com).")
+    try: ips = {i[4][0].split("%")[0] for i in socket.getaddrinfo(h, None)}
+    except Exception: return h
+    tunnel = False
+    try: tunnel = bool(B._tunnel())
+    except Exception: pass
+    for i in ips:
+        if tunnel and ipaddress.ip_address(i) in B.FAKE_IP: continue   # the egress tunnel answers every name with a placeholder address
+        if B.ip_blocked(i): raise ValueError("That server name points at a private address, so it's refused.")
+    return h
+
+SMTP_PORTS, IMAP_PORTS = frozenset({25, 465, 587, 2525}), frozenset({143, 993})
+
+def _http(method, url, headers=None, data=None, auth=None, timeout=15, redirects=True):
     import requests
-    r = requests.request(method, url, headers=headers or {}, data=data, auth=auth, timeout=timeout)
+    r = requests.request(method, url, headers=headers or {}, data=data, auth=auth, timeout=timeout, allow_redirects=redirects)
     return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else {})
 
 def _t_meta(c):
@@ -220,7 +246,9 @@ def _t_drive(c):
     return code == 200, "folder readable" if code == 200 else f"HTTP {code}"
 def _t_mailbox(c):
     import imaplib
-    m = imaplib.IMAP4_SSL(c["imap_host"], int(c.get("imap_port") or 993), timeout=15)
+    try: host = guard_host(c["imap_host"], c.get("imap_port") or 993, IMAP_PORTS)
+    except ValueError as e: return False, str(e)
+    m = imaplib.IMAP4_SSL(host, int(c.get("imap_port") or 993), timeout=15)
     try:
         m.login(c["username"], c["password"]); typ, _ = m.select("INBOX", readonly=True); return typ == "OK", "inbox readable (read-only; sending stays under a full stop)"
     finally:
@@ -229,7 +257,11 @@ def _t_mailbox(c):
 def _t_hosting(c):
     url = c["public_base_url"].rstrip("/")
     if not url.startswith("https://"): return False, "the public URL must be https://"
-    code, _ = _http("GET", url + "/api/health")
+    try:
+        from . import browser_service as _B
+        _B.guard_url(url + "/api/health")                # public https name on the normal port only
+    except Exception as e: return False, str(e) or "that address is refused"
+    code, _ = _http("GET", url + "/api/health", redirects=False)   # a redirect could point anywhere, so it is not followed
     return code == 200, "public URL reaches this app" if code == 200 else f"HTTP {code} (is the app deployed there?)"
 
 F = lambda i, label, secret=True, required=True: {"id": i, "label": label, "secret": secret, "required": required}
