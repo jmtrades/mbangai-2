@@ -39,5 +39,5 @@ def test_AG10_a_held_plan_or_open_question_owns_the_go_ahead(built, monkeypatch)
     monkeypatch.setattr(automation, "peek", lambda tid: {"plan": {}} if tid == 7 else None)
     assert agent._already_built(U, 7, "yes go ahead") is None
     monkeypatch.setattr(automation, "peek", lambda tid: None)
-    monkeypatch.setitem(agent._ASK, 7, {"q": "Who is it for?"})
+    monkeypatch.setitem(agent._ASK, agent._bk(7), {"q": "Who is it for?"})
     assert agent._already_built(U, 7, "yes go ahead") is None

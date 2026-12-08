@@ -4443,12 +4443,12 @@ class _Lease:
 def _stall(mid, lease, now=None):
     """Stop a hung turn honestly and free its slot now. Its thread may still be stuck inside the call; when it returns, its next
     event raises Stopped and it finishes as 'stopped' with this note already in the reply."""
-    t = getattr(lease, "turn", None) or live(mid)
-    if _ws_id() == "owner" and lease.k not in (None, "", "owner"):   # called from the monitor thread: bind the turn's own workspace for the save and the no-charge row
+    t = getattr(lease, "turn", None) or live(mid); lk = getattr(lease, "k", None)
+    if _ws_id() == "owner" and lk not in (None, "", "owner"):   # called from the monitor thread: bind the turn's own workspace for the save and the no-charge row
         try:
             from . import tenancy as _tn
-            if _tn.get(lease.k):
-                with _tn.use(lease.k): return _stall(mid, lease, now)
+            if _tn.get(lk):
+                with _tn.use(lk): return _stall(mid, lease, now)
         except Exception: traceback.print_exc()
     lease.stalled = True
     try:
