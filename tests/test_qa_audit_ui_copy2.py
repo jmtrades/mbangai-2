@@ -15,7 +15,7 @@ def _src(rel):
 def test_ops_screens_show_internal_values_in_plain_words():
     k = _src("components/OpsKit.tsx")
     assert "export const plain = " in k
-    assert "const s = plain(String(v));" in k                      # a single value
+    assert "const s = k && AS_STORED.test(k) ? String(v) : plain(String(v));" in k   # a single value; a key, id, name or link stays as stored
     assert 'plain(String(x)))).join(", ")' in k                    # a list of values
     assert 'typeof x.status === "string" ? plain(x.status)' in k   # a list row's status
     assert 'text-warn uppercase">{bl.label}' not in k              # no shouted "BLOCKED" / "NEEDS HUMAN"
@@ -27,7 +27,7 @@ def test_plain_only_touches_bare_identifiers():
     m = re.search(r"export const plain = \(s: string\) => \((/.+?/)\.test\(s\)", _src("components/OpsKit.tsx"))
     rx = re.compile(m.group(1).strip("/"))
     assert rx.match("quick_resource") and rx.match("needs_human") and rx.match("opt_in_form")
-    for keep in ("Jo Smith", "https://example.com/a_b", "jo_smith@example.com", "A sentence with_one underscore.", "plain"):
+    for keep in ("Jo Smith", "Jo_Smith", "ACME", "https://example.com/a_b", "jo_smith@example.com", "A sentence with_one underscore.", "plain"):
         assert not rx.match(keep), keep
 
 

@@ -185,12 +185,14 @@ const human = (k: string) => k.replace(/_/g, " ").replace(/^./, (c) => c.toUpper
 const TIME_KEYS = /^(created|updated|at|ts|decided|finished|started)$/;
 /** QA audit D9: a stored value that is an internal word ("quick_resource", "needs_human", "BLOCKED") is shown in plain words.
  *  Only a bare identifier is changed; a sentence, a link, an email or a name passes through untouched. */
-export const plain = (s: string) => (/^[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ").toLowerCase() : /^[A-Z]{4,}$/.test(s) ? s.toLowerCase() : s);
+export const plain = (s: string) => (/^[a-z][a-z0-9]*(?:_[a-z0-9]+)+$/.test(s) ? s.replace(/_/g, " ") : /^(?:BLOCKED|REFUSED|PENDING|READY|DONE|DRAFT|FAILED|QUEUED|APPROVED|REJECTED)$/.test(s) ? s.toLowerCase() : s);
+/** A value the member chose or has to type back (a key, an id, a name, a link) is always shown exactly as stored. */
+const AS_STORED = /^(?:id|key|magnet|slug|ref|code|token|workflow|wf|name|title|url|link|email|recipient|keyword|location)$|_(?:id|key|ref|code|url)$/;
 function Leaf({ k, v }: { k?: string; v: unknown }) {
   if (v === null || v === undefined) return <span className="text-muted-foreground">not recorded</span>;
   if (typeof v === "boolean") return <span>{v ? "yes" : "no"}</span>;
   if (typeof v === "number") return <span className="tabular-nums">{k && TIME_KEYS.test(k) && v > 1e9 ? when(v) : v.toLocaleString("en-GB")}</span>;
-  const s = plain(String(v));
+  const s = k && AS_STORED.test(k) ? String(v) : plain(String(v));
   return <span className={cn("[overflow-wrap:anywhere]", s.length > 90 && "block whitespace-pre-wrap")}>{s}</span>;
 }
 export function Tree({ v, depth = 0 }: { v: unknown; depth?: number }) {
