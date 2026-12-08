@@ -30,7 +30,10 @@ for (const f of src) {
   rule(!/@font-face|fonts\.googleapis|fonts\.gstatic/.test(t), `${rel}: web font from a CDN or inline @font-face (self-hosted @fontsource packages only)`);
   rule(!/\.method_internal|\["method_internal"\]/.test(t), `${rel}: renders meta.method_internal (internal source names)`);
   rule(!/AI budget at 0|\(no AI budget\)/i.test(t), `${rel}: hard-coded AI-off copy (A1: show the per-answer AI state from the response instead)`);
-  if (!rel.endsWith("lib/scrub.ts") && !rel.endsWith("lib/brand.ts") && !rel.endsWith("lib/videoCall.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")), `${rel}: banned name in UI code`);
+  // t996u (Junior 8 Dec 2026): the landing footer operator credit "MBang AI is operated by Junior Martin and Ramsey Elkhatib." is an approved
+  // exception; only that exact line is removed before the name check.
+  const OPERATOR_CREDIT = /MBang AI is operated by (?:Junior Martin and )?Ramsey Elkhatib\./g;
+  if (!rel.endsWith("lib/scrub.ts") && !rel.endsWith("lib/brand.ts") && !rel.endsWith("lib/videoCall.ts")) rule(!NAMES.test(t.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "").replace(OPERATOR_CREDIT, "")), `${rel}: banned name in UI code`);
 }
 // Every screen that shows workspace data carries a DEMO label.
 for (const v of readdirSync(join(root, "src/views")).filter((f) => f.endsWith(".tsx")).map((f) => f.replace(/\.tsx$/, ""))) {

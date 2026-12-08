@@ -7,8 +7,8 @@ def test_terms_and_dpa_read_cleanly_without_a_legal_entity():
     # no entity / address configured: no fragment like "details on request (contact ...)" in the middle of the agreement sentence
     sent = f"between you and {legal._party()}{legal._addr_clause()} for use of MBang AI."
     assert "details on request" not in sent and "address:" not in sent
-    assert "the operator of MBang AI, Ramsey Elkhatib" in sent
-    assert "Ramsey Elkhatib" in legal.OPERATED_BY
+    assert "the operator of MBang AI, Junior Martin and Ramsey Elkhatib" in sent
+    assert "Junior Martin and Ramsey Elkhatib" in legal.OPERATED_BY
 
 
 def test_404_page_matches_the_dark_site():

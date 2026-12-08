@@ -13,12 +13,18 @@ OWNER_EXEMPT = set(_RULE["owner_exempt_kinds"])
 RULES = [(r["kind"], re.compile(r["pattern"], re.I if "i" in r["flags"] else 0)) for r in _RULE["rules"]]
 PERSON = re.compile(_RULE["person"], re.I)
 MISSPELT_BRAND = re.compile(r"\bM-?Bank(\s+AI\b)", re.I)
+# t996u (Junior, 8 Dec 2026): the owner/legal operator credit on the public pages and landing footer names both operators. Only this
+# exact credit is ignored by the name check; "Junior" anywhere else still fails.
+OPERATOR_CREDIT = re.compile(r"(?:MBang AI is operated by|\bthe operator of MBang AI,) Junior Martin and Ramsey Elkhatib\b")
+def _mask_operator_credit(t):
+    return OPERATOR_CREDIT.sub(lambda m: " " * len(m.group(0)), t)
 
 
 def violations(text, owner=False):
     """Every forbidden name in `text`, in order: [{kind, match, start}]. owner=True skips the vendor kinds only."""
     t = text if isinstance(text, str) else ""
     if not t: return []
+    t = _mask_operator_credit(t)
     out, seen = [], []
     for kind, rx in RULES:
         if owner and kind in OWNER_EXEMPT: continue

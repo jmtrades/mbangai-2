@@ -43,7 +43,7 @@ ON_REQUEST_EMAIL = "hello@mbangai.com"
 ON_REQUEST = f"Details on request, contact {ON_REQUEST_EMAIL}"
 # Junior, 5 Dec 2026 (Meta business verification): who operates the site, on every public page footer and in place of
 # "Business details: Details on request" on the legal pages. No address is published. Also in web/src/door/Door.tsx (Footer).
-OPERATOR_NAME = "Ramsey Elkhatib"
+OPERATOR_NAME = "Junior Martin and Ramsey Elkhatib"
 OPERATED_BY = f"MBang AI is operated by {OPERATOR_NAME}."
 def _show_draft(): return _env("OPERATOR_LEGAL_SHOW_DRAFT") in ("1", "true", "yes")   # raw {TOKEN} placeholders (owner preview only)
 # Launch FINAL A-10 (NR-05): until the business details land, every legal page carries the "Draft: pending legal review" banner. It goes
