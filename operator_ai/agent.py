@@ -767,7 +767,7 @@ def _latest_deliverable(tid):
 _PARTS = re.compile(r"\b(?:headlines?|sub-?head(?:line)?s?|buttons?|cta|forms?|fields?|testimonials?|hooks?|bullets?|guarantee|video|vsl|offer|price|opt-?in|hero|above the fold|scarcity|bonus(?:es)?|faq)\b", re.I)
 def given_details(text):
     """The page/ad details a member described in the message itself (quoted lines, 'headline X, button Y, a 12-field form'), or ''."""
-    t = (text or "").strip()
+    t = _LEAD_FILLER.sub("", (text or "").strip(), count=1)   # live 300: "need help: is my landing page copy any good today" scored the question itself 14/100 (the colon made the ask look like pasted details)
     if len(t.split()) < 10: return ""
     quoted = re.findall(r"[\"“‘']([^\"”’']{2,200})[\"”’']", t)
     parts = {p.lower() for p in _PARTS.findall(t)}
@@ -1173,6 +1173,19 @@ def route_norm(t):
     return (head + sep + rest).strip()
 
 
+_TAIL_FILLER = re.compile(r"(?:[\s,.!?]*\b(?:pls|plz|please|thanks|thank\s+you|thx|ty|asap|for\s+me|mate|bro|man|cheers|lol)\b)+[\s,.!?]*$", re.I)
+
+
+def plain_ask(t):
+    """Live 300 (b03ed11a): "yo hw much is the plan thanks", "wat can you do mate" and "ok is autopilot on right now for me" missed the fixed free
+    answers (the matchers read the raw words) and the model made a price and a credit balance up. A short one-line ask is read without the
+    casual lead-in, the common typos and the sign-off; the fixed-answer matchers try this after the member's own words."""
+    n = route_norm(t)
+    if "\n" in n or len(n) > 200: return n
+    out = _TAIL_FILLER.sub("", n).strip()
+    return out if len(out.split()) >= 2 else n
+
+
 _NOT_SPEAKER = {"headline", "subheadline", "sub", "subhead", "button", "cta", "section", "subject", "features", "testimonials", "body", "hook", "ps", "p.s",
                 "title", "intro", "offer", "price", "bonus", "guarantee", "faq", "q", "a", "step", "note", "from", "to", "date", "re"}
 
@@ -1315,10 +1328,16 @@ def plan(text, tid, user):
         po = _pending_offer(tid)
         if po and po.get("calls"): return {"action": "tools", "say": po.get("say") or "On it.", "calls": po["calls"]}, "offer"
     if GREET.match(t0): return {"action": "reply", "reply": _greet(owner)}, "fast"
-    if CAN_DO.match(t0): return {"action": "reply", "reply": _can_do(owner)}, "fast"
+    _tp = plain_ask(t0)   # live 300: "wat can you do mate" / "so what can you do cheers" got show-rate coaching
+    if CAN_DO.match(t0) or CAN_DO.match(_tp): return {"action": "reply", "reply": _can_do(owner)}, "fast"
+    try:   # live 300: "what time is it in new york" got a made-up time from the model; the clock is read instead
+        from . import state_answers as _san
+        _now = _san.now_answer(_tp)
+        if _now: return {"action": "reply", "reply": _now}, "fast"
+    except Exception: traceback.print_exc()
     try:   # t936u: "which connectors do I have?" is answered from this workspace's Connections list, free, never a coaching answer
         from . import connectors_q as _cq
-        cq = _cq.route(t0)
+        cq = _cq.route(t0) or _cq.route(_tp)
         if cq: return cq, "fast"
     except Exception: traceback.print_exc()
     try:   # F-144: product how-to questions (upload my own footage? which formats?) are answered, never a paid job
@@ -1463,8 +1482,12 @@ def plan(text, tid, user):
         return {"action": "reply", "reply": VAGUE_REPLY}, "fast"
     _tw = route_norm(t0)   # t988u live: "write a follow up text for no shows" got a one-line model reply; a clear write ask is built, first time
     if WRITE_DO.search(_tw) and len(t0) < 600 and not URL.search(t0) and "[Attached " not in t0 and not (tid and _latest_deliverable(tid) and EDIT_INTENT.search(t0)):
-        _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:1] or ["copy"]
-        return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": _sk[0], "request": text}]}, "rules"
+        _two = False   # live 300: "right, make an email sequence and a dm script asap" built one piece and dropped the other
+        try:
+            from . import job_noun as _jnm; _two = _jnm.multi_piece(_tw)
+        except Exception: traceback.print_exc()
+        _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:2 if _two else 1] or ["copy"]
+        return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": k, "request": text} for k in _sk]}, "rules"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
@@ -3447,7 +3470,7 @@ def run_turn(tid, mid, user, text):
         except Exception: _sched_it = False
         if not getattr(turn, "att_kinds", None):
             from . import operator_brain as _obx
-            if _obx.explain_turn(turn, text, user): return turn.finish()   # t984u: 'what is autopilot' is a fixed free answer
+            if _obx.explain_turn(turn, text, user) or _obx.explain_turn(turn, plain_ask(text), user): return turn.finish()   # t984u: 'what is autopilot' is a fixed free answer (live 300: "ok wat is autopilot for me" too)
             if _LESSON_QUOTE.match(text or ""):   # t984u: "quote lesson 3 for me" streamed nothing and still charged 20 credits
                 turn.emit({"t": "plan", "how": "rules", "tools": []})
                 turn.say("I don't quote or point to specific lessons. Tell me what you want to know (for example how to price your offer, write a VSL hook or "
@@ -3460,6 +3483,12 @@ def run_turn(tid, mid, user, text):
             from . import operator_brain as _obc
             turn.emit({"t": "plan", "how": "control", "tools": []})
             if _obc.control_turn(turn, text, user): return turn.finish()
+        elif not getattr(turn, "att_kinds", None) and not _sched_it and (_ci.parse(plain_ask(text)) or {}).get("op") == "status":
+            # live 300: "ok is autopilot on right now for me" started a 9-step goal. The free status READ also takes the casual wording
+            # (only the read: pause / stop / resume still need the member's plain command).
+            from . import operator_brain as _obc
+            turn.emit({"t": "plan", "how": "control", "tools": []})
+            if _obc.control_turn(turn, plain_ask(text), user): return turn.finish()
     except Exception: traceback.print_exc()
     try:
         from . import optout as _oot, off_topic as _otp

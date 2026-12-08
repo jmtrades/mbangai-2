@@ -942,6 +942,12 @@ def chat_turn(turn, text, user, tid=None, _depth=0):
             from . import office_chat
             r = office_chat.route(turn, t, user, tid)
             if r: return r
+            if "\n" not in t and len(t) <= 120:   # live 300: "yo hw much is the plan thanks" / "pls hw many credits do i have asap" got a made-up price and balance
+                from . import agent as _agp
+                tp = _agp.plain_ask(t)
+                if tp and tp != t and not office_chat.R_BIZ.search(tp):
+                    r = office_chat.route(turn, tp, user, tid)
+                    if r: return r
         except Exception:
             import logging; logging.getLogger(__name__).exception("office_chat route failed")
     if len(t) > 600: return None

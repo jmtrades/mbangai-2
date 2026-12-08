@@ -135,6 +135,10 @@ APPROVE = re.compile(r"^\s*(?:yes[, ]*)?(?:approve(?: it| and go live)?|go live|
 
 def wants_funnel(text):
     t = text or ""
+    try:   # live 300: "need help: wat makes a good vsl!!" opened the build intake card (the "need" in the lead-in read as a build verb)
+        from . import agent as _ag
+        t = _ag.route_norm(t) or t
+    except Exception: pass
     if len(t) > 1500 or not INTENT.search(t) or NOT_FUNNEL.search(t): return False
     from .webinarrun import coaching_question
     if coaching_question(t): return False   # 'how do I get more people to watch my VSL?' is coached, not a funnel build

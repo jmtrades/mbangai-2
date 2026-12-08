@@ -503,7 +503,8 @@ def context_for(user, text, tid=None, limit=1600):
         if rules: parts.append("MEMBER RULES (this member's own standing opt-outs and limits, from their saved memory; always honour them: never suggest, "
                                "draft or plan anything they rule out, and never exceed a cap they set):\n" + "\n".join(l for _, l in rules))
         if t_out: parts.append("MEMBER MEMORY (what this member told you in earlier chats; true for them; use their exact figures; when you rely on one of "
-                               "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(l for _, l in t_out))
+                               "these say 'from what you told me before' at most once; never invent memories. Answer the question that was asked: use a memory only "
+                               "where it bears directly on that question, and never turn the answer towards a saved problem or goal the member didn't ask about):\n" + "\n".join(l for _, l in t_out))
         if e_out: parts.append("EARLIER CHATS (context only: advice YOU gave or things you built before. Never present these as something the member told you, "
                                "don't repeat that advice unless asked; mention a past build only if it helps. The niche or audience named in a past build or chat "
                                "was for that one request only: it is NOT the member's own business, which comes from their profile and MEMBER MEMORY):\n" + "\n".join(l for _, l in e_out))

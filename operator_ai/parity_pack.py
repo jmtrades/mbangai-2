@@ -240,7 +240,8 @@ def digest(text, kind="group"):
             if re.match(r"^(?:agreed|yes|yeah|yep|sounds good|perfect|great|cool)[,!. ]+", low) and re.search(r"\b(?:let's|we (?:should|will|'ll)|we(?:'ll| will) go)\b", low):
                 decisions.append({"who": sp, "what": c[:240]}); used.add(j); continue
             ideas.append({"who": sp, "idea": c[:240]})
-    themes = [w for w, _ in freq.most_common(30) if len(w) > 3][:8]; top = set(themes[:10])
+    _names = {str(s).lower() for s in speakers}   # live 300: a call summary listed 'Themes: stuck, send, mike, jumping, ...' (speaker names and filler)
+    themes = [w for w, _ in freq.most_common(30) if len(w) > 3 and w.lower() not in _names][:8]; top = set(themes[:10])
     plain = [(_clean(u), sp) for k, (i, sp, u) in enumerate(U) if not _clean(u).endswith("?") and not SOCIAL.search(u) and not ACK.match(_clean(u) + " ") or (len(_clean(u).split()) > 6 and not SOCIAL.search(u) and not _clean(u).endswith("?"))]
     ranked = sorted(range(len(plain)), key=lambda k: -score(plain[k][0]))
     keep = [k for k in ranked if score(plain[k][0]) > 0 and top & set(_kw(plain[k][0]))]
@@ -259,7 +260,7 @@ def digest(text, kind="group"):
 
 def digest_markdown(r):
     L = [f"## {'Call' if r['kind'] == 'call' else 'Group chat'} summary ({r['messages']} messages)", "", "**In short**"] + [f"- {s}" for s in r["short"]]
-    if r["themes"]: L += ["", "**Themes:** " + ", ".join(r["themes"])]
+    if r["themes"] and r["kind"] != "call": L += ["", "**Themes:** " + ", ".join(r["themes"])]   # live 300: a keyword list adds nothing to a two-person call
     L += ["", "**Decisions**"] + ([f"- {d['what']}" + (f" ({d['who']})" if d["who"] else "") for d in r["decisions"]] or ["- none recorded"])
     L += ["", "**Action items**", "| Owner | Task | Due |", "|---|---|---|"] + ([f"| {a['owner']} | {a['task']} | {a['due'] or '-'} |" for a in r["actions"]] or ["| - | none recorded | - |"])
     if r.get("ideas"): L += ["", "**Ideas raised (not yet agreed)**"] + [f"- {x['idea']}" + (f" ({x['who']})" if x["who"] else "") for x in r["ideas"]]

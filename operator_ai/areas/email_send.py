@@ -519,7 +519,8 @@ def chat(X):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if R_UNSUB.search(t): return go("email_unsubscribe")
         if R_SEQ.search(t) and _to(t): return go("email_sequence")
-        if R_SEQW.search(t) and not re.search(r"^\s*(?:how|what|why|should|is|are|do|does)\b", t, re.I): return go("email_sequence")
+        from .. import job_noun as _jn   # live 300: "an email sequence and a dm script" is two pieces, not this one job
+        if R_SEQW.search(t) and not _jn.multi_piece(t) and not re.search(r"^\s*(?:how|what|why|should|is|are|do|does)\b", t, re.I): return go("email_sequence")
         if R_SEND.search(t) and not re.search(r"\b(?:draft|write me|outreach queue)\b", t, re.I): return go("email_send")
     X.add_area_chat({"email_send": t_send, "email_sequence": t_seq, "email_unsubscribe": t_unsub}, "Email", fast,
                     "- email_send: write and send an email to named addresses (one-tap approval). email_sequence: a 3-email follow-up sequence to named addresses (one approval). email_unsubscribe: never email these addresses again. args: none")

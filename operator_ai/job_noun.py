@@ -168,8 +168,21 @@ _SYSTEMY = re.compile(r"\b(?:systems?|automations?|automate[ds]?|automatic(?:all
 _ADDR = re.compile(r"[^@\s,;<>()]+@[^@\s,;<>()]+\.[a-z]{2,}", re.I)
 
 
+_PIECE = r"(?:vsl|video\s+sales\s+letter|dms?|dm\s+scripts?|scripts?|ads?|ad\s+copy|landing\s+page|sales\s+page|hooks?|captions?|posts?|proposal|sms|texts?)"
+_JOIN = r"(?:and|plus|&|\+|as\s+well\s+as|along\s+with)"
+_MULTI = re.compile(r"(?:\band|\bplus|&|\+|\bas\s+well\s+as|\balong\s+with)\s+(?:(?:a|an|the|my|some|\d{1,2})\s+)?(?:[\w-]+\s+){0,2}?" + _PIECE + r"\b|\b" + _PIECE + r"\s+" + _JOIN + r"(?=\s)", re.I)
+_SUBJECTS = re.compile(r"\bsubject\s+lines?\b", re.I)
+
+
+def multi_piece(text):
+    """Live 300 (b03ed11a): "make an email sequence and a dm script" wrote the emails and silently dropped the DM script; "write a vsl script
+    and the follow up emails" wrote only the emails. An ask that joins the emails to another piece is not the single-sequence job."""
+    return bool(_MULTI.search(str(text or "")))
+
+
 def is_written_sequence(text):
     t = str(text or "")
+    if _SUBJECTS.search(t) or multi_piece(t): return False   # live 300: "write 3 email subject lines" wrote a whole 3-email sequence
     return bool(len(t) < 400 and (_SEQ.search(t) or _SEQ_N.search(t)) and not _SYSTEMY.search(t) and not _ADDR.search(t) and not _Q.search(t))
 
 

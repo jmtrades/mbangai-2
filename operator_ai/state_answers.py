@@ -216,6 +216,22 @@ def _event_time(tid, before, user):
             return datetime.now(UK).replace(hour=hh, minute=int(mm.group(2) or 0), second=0, microsecond=0), "it"
     return None
 
+NOW_IN = re.compile(r"^\W*(?:what(?:'s|\s+is|s)?\s+(?:the\s+)?(?:current\s+)?time(?:\s+is\s+it)?|what\s+time\s+is\s+it)(?:\s+(?:right\s+)?now)?\s+in\s+([a-z][a-z .'-]{1,40}?)(?:\s+(?:right\s+)?now)?\W*$", re.I)
+
+
+def now_answer(text):
+    """Live 300 (b03ed11a): "what time is it in new york" was answered by the model with a made-up time. The clock is read, never guessed."""
+    m = NOW_IN.match(text or "")
+    if not m: return None
+    place = m.group(1).strip()
+    key = re.sub(r"[^a-z ]", "", place.lower()).strip()
+    zone = CITIES.get(key) or CITIES.get(key.replace("city", "").strip())
+    if not zone and len(key.split()) > 3: return None   # "what time is it in the UK for my webinar" is not a bare clock question
+    if not zone: return f"I don't have a time zone for {place.title()}, so I won't guess the time. Give me a major city nearby (for example New York, Dubai or Sydney)."
+    there = datetime.now(ZoneInfo(zone))
+    return f"It's {there.strftime('%I:%M %p').lstrip('0')} in {place.title()} right now ({there.strftime('%A %d %B')}, {there.tzname()}). This cost nothing."
+
+
 def tz_answer(tid, before, user, place):
     key = re.sub(r"[^a-z ]", "", place.lower()).strip()
     zone = CITIES.get(key) or CITIES.get(key.replace("city", "").strip())
