@@ -117,10 +117,22 @@ def _page_build(t):
         return None
 
 
+def _redirected(t):
+    """True when the chat answers this message with the free off-topic redirect (agent's A14 check, made before any route): it never
+    reaches the web search, so it is never quoted or confirmed as one (live b03ed11a: a Mars weather question got the 120-credit
+    dialog and then the free 'outside what I can help with' line)."""
+    try:
+        from . import agent, off_topic
+        return bool(agent.client() and off_topic.is_off_topic(t))
+    except Exception:
+        return False
+
+
 def _web_cap(t):
     """The web turn cap when this message will go to the model's live web search (same test the router uses), else 0."""
     try:
         from . import agent_deep_research as adr, grok_web, usage
+        if _redirected(t): return 0.0
         if grok_web.enabled() and adr.needs_web(t): return float(usage.web_cap())
     except Exception: pass
     return 0.0

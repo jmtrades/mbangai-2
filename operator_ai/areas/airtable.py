@@ -1,5 +1,7 @@
 """Airtable through OAuth (oauth_connect PROV["airtable"], PKCE). Access tokens last about an hour and refresh before use.
   list_bases      the bases this grant can see (read)
+  list_tables     the tables of one base (read; schema.bases:read)
+  list_records    up to 50 rows of one table, optionally only those holding some words (read; data.records:read)
   create_records  add up to 10 rows to a table (write gate)
   update_records  change fields on existing rows (write gate)
   upsert_records  update rows matched on merge fields, create the rest (write gate)
@@ -47,6 +49,31 @@ def run_bases(h, p, ctx):
     j = h.req("GET", f"{API}/meta/bases", headers=_H(ctx)) or {}
     return {"bases": [{"id": b.get("id"), "name": b.get("name"), "permission": b.get("permissionLevel")} for b in j.get("bases") or []]}
 
+def run_tables(h, p, ctx):
+    """The tables of one base (read only; schema.bases:read, already granted at Connect)."""
+    j = h.req("GET", f"{API}/meta/bases/{_base(p)}/tables", headers=_H(ctx)) or {}
+    return {"tables": [{"name": t.get("name"), "fields": len(t.get("fields") or []), "id": t.get("id")} for t in j.get("tables") or []]}
+
+def _cell(v):
+    if isinstance(v, list): v = ", ".join(str(x.get("name") or x.get("email") or x.get("url") or x.get("id") or "") if isinstance(x, dict) else str(x) for x in v[:5])
+    elif isinstance(v, dict): v = str(v.get("name") or v.get("email") or v.get("url") or v.get("text") or "")
+    return v if isinstance(v, (int, float, bool)) else str(v)[:160]
+
+def run_records(h, p, ctx):
+    """Rows of one table (read only; data.records:read, already granted at Connect). 'search' keeps the rows where any field holds the
+    words; it is matched here, over the first 100 rows, so no formula is built from the member's text."""
+    lim = min(max(int(p.get("limit") or 25), 1), 50); q = str(p.get("search") or "").strip().lower()[:120]
+    j = h.req("GET", f"{API}/{_base(p)}/{_table(p)}?" + urllib.parse.urlencode({"pageSize": 100 if q else lim}), headers=_H(ctx)) or {}
+    recs = [r for r in j.get("records") or [] if isinstance(r, dict)]
+    if q: recs = [r for r in recs if q in " ".join(str(_cell(v)) for v in (r.get("fields") or {}).values()).lower()]
+    rows = [{**{str(k): _cell(v) for k, v in list((r.get("fields") or {}).items())[:6]}, "id": r.get("id")} for r in recs[:lim]]
+    t = str(p.get("table") or "")
+    what = f" matching \"{q}\"" if q else ""
+    more = bool(j.get("offset")) or len(recs) > lim
+    if rows: say = f"{len(rows)}{'+' if more else ''} row(s) in Airtable table {t}{what}."
+    else: say = f"No rows in Airtable table {t}{what}" + (" in the first 100 rows." if q and j.get("offset") else ".")
+    return {"rows": rows, "more": more, "say": say}
+
 def run_create(h, p, ctx):
     j = h.req("POST", f"{API}/{_base(p)}/{_table(p)}", headers=_H(ctx), json_body={"records": _rows(p), "typecast": True}) or {}
     return {"created": [r.get("id") for r in j.get("records") or []]}
@@ -85,6 +112,8 @@ def run_field(h, p, ctx):
 def practice(method, url, body):
     if url.endswith("/meta/whoami"): return {"id": "usrPRACTICE", "email": "practice@example.invalid"}
     if url.endswith("/meta/bases"): return {"bases": [{"id": "appPRACTICE00001", "name": "Practice base", "permissionLevel": "create"}]}
+    if url.endswith("/tables") and method == "GET": return {"tables": [{"id": "tblPRACTICE", "name": "Practice table", "fields": [{"id": "fldPRACTICE", "name": "Name"}]}]}
+    if method == "GET": return {"records": [{"id": "recPRACTICE0", "fields": {"Name": "Practice row"}}]}
     if url.endswith("/tables"): return {"id": "tblPRACTICE"}
     if url.endswith("/fields"): return {"id": "fldPRACTICE"}
     if (body or {}).get("performUpsert"): return {"createdRecords": ["recPRACTICE0"], "updatedRecords": [], "records": []}
@@ -93,6 +122,8 @@ def practice(method, url, body):
 
 hub.area("airtable", "Airtable", "airtable", {
     "list_bases": {"gate": None, "run": run_bases, "describe": lambda p: "List the Airtable bases MBang AI can use (read only)"},
+    "list_tables": {"gate": None, "run": run_tables, "describe": lambda p: "List the tables in an Airtable base (read only)"},
+    "list_records": {"gate": None, "run": run_records, "describe": lambda p: f"Read rows from Airtable table {p.get('table') or ''}".rstrip() + " (read only)"},
     "create_records": {"gate": "write", "run": run_create, "describe": lambda p: f"Add {len(p.get('records') or [1])} row(s) to Airtable table {p.get('table')}"},
     "update_records": {"gate": "write", "run": run_update, "describe": lambda p: f"Update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')}"},
     "upsert_records": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Add or update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')} (matched on {', '.join(p.get('merge_on') or [])})"},

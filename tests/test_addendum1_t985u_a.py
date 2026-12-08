@@ -167,13 +167,13 @@ def test_calendar_reason_is_plain_member_copy(calls_db):
 # ------------------------------------------------------------------------------------------------ item 9: reads are free, never a send
 REVIEWED_READS = {   # every op that runs with no approval card and only reads. A new ungated op must be added here (a read) or to
     # exec_hub.UNGATED_WRITES (it changes something), so it is never billed or labelled by accident.
-    "activecampaign": {"find_contact"}, "airtable": {"list_bases"}, "asana": {"list_workspaces"}, "booking": {"events", "slots"},
+    "activecampaign": {"find_contact"}, "airtable": {"list_bases", "list_tables", "list_records"}, "asana": {"list_workspaces"}, "booking": {"events", "slots"},
     "calendly": {"event_types", "link", "find_booking"}, "canva": {"list_brand_templates", "job_status"}, "clickfunnels": {"list_contacts"},
     "clickup": {"list_workspaces"}, "close": {"find_leads"}, "community_discord": {"list_channels"}, "community_live": {"probe"},
     "dropbox": {"list_folder"}, "figma": {"get_file", "export_nodes"}, "google_ads": {"perf"}, "keap": {"find_contacts"},
     "kit": {"list_tags", "list_sequences"}, "klaviyo": {"list_lists", "list_flows"}, "linkedin_ads": {"list_campaigns"},
     "mailchimp": {"list_audiences", "list_tags", "list_automations"}, "microsoft_calendar": {"events"}, "monday": {"list_boards"},
-    "notify": {"list_channels"}, "notion": {"query_database"}, "pinterest": {"list_boards"}, "pinterest_ads": {"list_campaigns"},
+    "notify": {"list_channels"}, "notion": {"query_database", "search"}, "pinterest": {"list_boards"}, "pinterest_ads": {"list_campaigns"},
     "pipedrive": {"find", "deals", "pipelines"}, "salesforce": {"query"}, "sheets": {"list_files"}, "social_meta": {"inbox"},
     "social_schedule": {"queue"}, "square_pay": {"payments"}, "stripe_pay": {"payments"}, "tiktok_ads": {"perf"},
     "tiktok_content": {"list_videos", "post_status"}, "typeform": {"list_forms", "read_responses"}, "vimeo": {"list_videos"},

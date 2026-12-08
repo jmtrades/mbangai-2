@@ -132,12 +132,28 @@ APP_SELF = re.compile(r"\b(?:how\s+much|what(?:'s|\s+is|s)|price|cost)\b[^.?!\n]
 APP_SELF2 = re.compile(r"\b(?:top[\s-]?ups?|credit\s+packs?|(?:buy|get|add)\s+(?:more\s+)?credits)\b|"
                        r"\bwhy\s+(?:is|are)\s+(?:it|this|the\s+app|you|chat|things?|everything)\s+(?:so\s+|being\s+|running\s+)?(?:slow|laggy|taking\s+so\s+long)\b", re.I)
 _VS_ONLY = re.compile(r"\bvs\.?(?=\s|$)|\bversus\b", re.I)
+_ON_WEB = re.compile(r"\b(?:web|internet|online|google|news|reviews?|pricing|prices?|alternatives?|competitors?)\b", re.I)
+
+
+def own_tool(t):
+    """True when the message is about the member's OWN connected tool ("search my Notion for…", "find the launch plan in Airtable"):
+    that is the tool's own read, never a live-web search (live b03ed11a: "search my Notion for pages about webinar" was quoted 120
+    credits as web research). A question ABOUT the product ("Notion pricing", "search the web for Airtable alternatives") stays a web ask."""
+    try:
+        from . import agent_integrations as _ai
+        aid = _ai.named_area(t)
+        if not aid or _ON_WEB.search(t or ""): return False
+        name = dict(_ai.NAMES)[aid]
+        return bool(re.search(rf"\b(?:my|our)\s+(?:[\w-]+\s+){{0,2}}?(?:{name})|\b(?:in|inside|into|from)\s+(?:the\s+)?(?:{name})", t or "", re.I))
+    except Exception:
+        return False
 
 
 def needs_web(text):
     """True when the answer depends on facts outside the training: the model's built-in web runs on its own."""
     t = EMAIL_RX.sub(" ", (text or "")).strip()
     if not t or len(t) > 1200 or "[Attached " in t or URLISH.search(t): return False
+    if own_tool(t): return False
     if LOOKUP.search(t): return True
     if APP_SELF.search(t) or APP_SELF2.search(t): return False
     if _VS_ONLY.search(t) and not _named(t) and not MARKET.search(_VS_ONLY.sub(" ", t)) and not RECENT.search(t): return False

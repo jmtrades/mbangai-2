@@ -22,6 +22,9 @@ INTERNAL_OK = {
     ("sheets", "report"), ("social_schedule", "queue"), ("social_schedule", "cancel"), ("social_schedule", "list"), ("ads_fix", "audit"),
     # Connector read-backs (reviewed P8): list/find/query/status only. Notion databases/query, Dropbox files/list_folder and TikTok
     # video/list + publish/status/fetch are provider read APIs that happen to use POST; none creates, sends or spends anything.
+    # Chat reads of the member's own Notion / Airtable (8 Dec 2026): Notion /v1/search is a read API that uses POST; Airtable
+    # meta/bases/{id}/tables and the records list are GETs. Titles, links and row values only; nothing is created, sent or spent.
+    ("notion", "search"), ("airtable", "list_tables"), ("airtable", "list_records"),
     ("notion", "query_database"), ("airtable", "list_bases"), ("clickup", "list_workspaces"), ("asana", "list_workspaces"), ("dropbox", "list_folder"),
     ("monday", "list_boards"), ("mailchimp", "list_audiences"), ("klaviyo", "list_lists"), ("typeform", "list_forms"), ("typeform", "read_responses"),
     ("kit", "list_tags"), ("close", "find_leads"), ("salesforce", "query"), ("pipedrive", "find"), ("keap", "find_contacts"), ("activecampaign", "find_contact"),
