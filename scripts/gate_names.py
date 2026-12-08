@@ -161,7 +161,7 @@ def bundle_hits(dist=None):
     if not dist.is_dir(): return out
     for p in sorted(dist.rglob("*")):
         if not p.is_file() or p.suffix not in (".js", ".css", ".html", ".json", ".webmanifest", ".txt"): continue
-        text = p.read_text(encoding="utf-8", errors="replace")
+        text = brand_rule._mask_operator_credit(p.read_text(encoding="utf-8", errors="replace"))   # t996u: approved operator credit
         owner = bool(OWNER_CHUNK.match(p.name))
         for kind, rx in brand_rule.RULES:
             if owner and kind in brand_rule.OWNER_EXEMPT: continue
