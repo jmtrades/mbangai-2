@@ -21,6 +21,8 @@ ALLOWED |= {"operator_ai/inhouse_basic.py"}
 # image/video endpoints and the files that call them, so it may mention them, but it must never be able to call anything itself:
 # its only imports may be these non-network modules (checked below), so a generation call added there still fails this test.
 INVENTORY = {"operator_ai/grok_parity.py": {"re", "pathlib", "json"}}
+# PR #2: provider_scrub.py lists provider names only to REMOVE them from member copy. Same rule as the inventory: no network-capable import.
+INVENTORY["operator_ai/provider_scrub.py"] = {"re", "contextlib", "contextvars", "__future__", "runtime", "."}
 
 def test_no_other_generation_path_in_source():
     import ast

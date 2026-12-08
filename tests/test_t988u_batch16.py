@@ -14,7 +14,7 @@ def _tools(m): return [e.get("tool") for e in m["meta"].get("events") or [] if e
 def test_pasted_landing_copy_is_reviewed_not_a_share_link(q, monkeypatch):
     from operator_ai import sites
     K.model_off(monkeypatch)
-    c = K.client("owner"); me = K.me(c)
+    c = K.client("owner"); K.me(c)
     monkeypatch.setattr(sites, "mine", lambda u: [{"slug": "pg1", "kind": "webinar", "title": "Webinar X", "url": "/s/pg1/register", "created": 1,
                                                    "pages": [{"key": "register", "label": "Registration", "url": "/s/pg1/register"}]}])
     tid, m = K.turn(c, q)

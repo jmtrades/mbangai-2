@@ -35,7 +35,7 @@ DEFAULT_CONFIG = {
     # ESTIMATED provider costs (USD per `per` units). Replace them with real invoice figures before launch.
     "rates": {"tokens": {"cost_usd": 0.002, "per": 1000}, "browser_page": {"cost_usd": 0.002, "per": 1},
               "media_render": {"cost_usd": 0.04, "per": 1}, "send": {"cost_usd": 0.001, "per": 1},
-              "llm_call": {"credits": 0}, "tool_call": {"credits": 0}, "api_action": {"credits": 0}},
+              "llm_call": {"credits": 0}, "tool_call": {"credits": 0}, "api_action": {"credits": 0}, "app_read": {"credits": 0}},
     "plans": {"starter": {"label": "Starter", "monthly_credits": 5000}, "growth": {"label": "Growth", "monthly_credits": 20000},
               "scale": {"label": "Scale", "monthly_credits": 60000},
               "membership": {"label": _brand() + " membership", "monthly_credits": 50000}},
@@ -702,7 +702,7 @@ ROW_LABEL = {"coach": "Coach answer", "coach_answer": "Coach answer", "chat": "C
              "reviewer": "Work review", "critique": "Draft check", "webinar": "Webinar build", "webinar_build": "Webinar build",
              "funnel": "Funnel build", "funnel_build": "Funnel build", "vsl": "VSL build", "image": "Image", "video": "Video",
              "voice_minute": "Voice minutes", "tokens": "AI answer", "llm_call": "AI request", "tool_call": "Agent step",
-             "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action",
+             "browser_page": "Web research", "media_render": "Video or image render", "send": "Approved send", "api_action": "Connected-app action", "app_read": "Connected-app read (free)",
              "grant": "Monthly allowance", "topup": "Credit top-up", "refund": "Credits given back", "no_charge": "No charge",
              # fix-all P0-9: a plain name for every priced action and ledger kind
              "ad_review": "Ad review", "funnel_review": "Funnel page review", "vsl_script": "VSL script", "video_review": "Video review",

@@ -295,7 +295,7 @@ def dismiss(user, sid):
 
 # ======================================================================== usage: where credits went + forecast
 FEATURE = {"tokens": "AI thinking (chat, builds, analysis)", "llm_call": "AI requests", "tool_call": "Agent steps", "browser_page": "Web research (pages read)",
-           "media_render": "Video and image renders", "send": "Sends (approved email/SMS)", "api_action": "Connected-app actions"}
+           "media_render": "Video and image renders", "send": "Sends (approved email/SMS)", "api_action": "Connected-app actions", "app_read": "Connected-app reads (free)"}
 
 def usage_breakdown(days=30):
     from . import credits, usage

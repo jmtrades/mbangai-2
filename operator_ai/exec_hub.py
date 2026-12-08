@@ -539,6 +539,26 @@ def _spent_today(aid):
     rows = db.q("SELECT summary FROM ex_actions WHERE area=? AND status='done' AND auto=1 AND created>?", (aid, t0))
     return sum(float(json.loads(r["summary"] or "{}").get("money") or 0) for r in rows)
 
+# addendum-1 item 9: reads are free and are never labelled or charged as a send. An op is a read when it has no gate of its own
+# and is not one of the few ungated ops that change something (listed here; tests/test_addendum1_reads.py fails on a new ungated op
+# that nobody classified).
+READ_KIND = "app_read"
+# PR2 review: email_send.replies adds new bounces / unsubscribes to the suppression list (ex_email_suppress) and marks their queued
+# sequence emails 'skipped'; calendly.link with single_use creates a one-time scheduling link on the member's Calendly. Both change
+# something, so they are ungated writes (billed as before), not free reads.
+UNGATED_WRITES = frozenset({("email_send", "suppress"), ("email_send", "replies"), ("social_schedule", "cancel")})
+def _payload_write(aid, op, payload):
+    return aid == "calendly" and op == "link" and bool((payload or {}).get("single_use"))
+def is_read(aid, op, payload=None):
+    """True when this connected-app op only reads (nothing sent, changed or spent). A gated op (send / spend / post / publish / change)
+    is never a read, whatever a "read" key says."""
+    o = ((AREAS.get(aid) or {}).get("ops") or {}).get(op)
+    if o is None: return False
+    if aid == "ghl_full": return ghl_class(op, payload) == "read" and o.get("gate") in (None, "read")
+    if o.get("gate") is not None: return False
+    if "read" in o: return bool(o["read"])
+    return (aid, op) not in UNGATED_WRITES and not o.get("money_object") and not _payload_write(aid, op, payload)
+
 def propose(aid, op, payload, user, thread_id=None):
     """Plan an op. Ungated ops (reads, pauses, internal writes) run now. Gated ones wait for the owner's tap unless standing permission covers them."""
     load_areas(); _init()
@@ -559,9 +579,10 @@ def propose(aid, op, payload, user, thread_id=None):
                (idem, time.time() - IDEM_WINDOW), one=True)   # 'unknown': the same op asked again returns the held action, never a second send
     if dup: return {**public(dup["id"]), "duplicate": True}
     from . import usage as _um
-    try: _um.check("send")
-    except _um.OutOfCredits as e: raise ExError(str(e), e.fix, "credits", 402) from None
-    except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
+    if not is_read(aid, op, payload):   # addendum-1 item 9: a read is free, so it is never refused for credits or the daily send limit
+        try: _um.check("send")
+        except _um.OutOfCredits as e: raise ExError(str(e), e.fix, "credits", 402) from None
+        except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     if aid == "ghl_full":   # S9 (after prepare: a booking's notify choice is on the payload by now)
         o["gate"] = ghl_gate(op, payload, m); o["always_ask"] = bool(o.get("always_ask")) or ghl_class(op, payload) == "person"
         if o["gate"] == "write" and SETUP_RUNS_NOW: o["gate"] = None; o["setup"] = True   # t941u: internal CRM change in the member's own HighLevel
@@ -811,15 +832,22 @@ def _run(xid):
             raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
         ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid, "conn_stamp": stamp or conn_stamp(AREAS[aid]["conn"])}
         from . import usage as _um
-        try:
-            with _um.hold("send", 1, f"{aid}.{op} {r['mode']}"):   # credits reserved before the send, spent only if it succeeds
-                if _guarded(aid, op):
-                    with SG.execute("ex", xid, _fp(r)):   # the choke point: single-use claim, fingerprint, expiry, caps, kill switch
-                        res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
-                else:
-                    res = AREAS[aid]["ops"][op]["run"](h, json.loads(r["payload"] or "{}"), ctx)
-        except _um.OutOfCredits as e:
-            raise ExError(str(e), e.fix, "credits", 402)
+        _payload = json.loads(r["payload"] or "{}")
+        if is_read(aid, op, _payload):
+            # addendum-1 item 9: a read-only op (whop.list_memberships) was billed 2 credits as an "Approved send" nobody approved.
+            # Reads are free: no hold, no credits, not counted as a send. They are counted on their own as "Connected-app read".
+            res = AREAS[aid]["ops"][op]["run"](h, _payload, ctx)
+            _um.record(READ_KIND, 1, f"{aid}.{op} {r['mode']}", charge=False)
+        else:
+            try:
+                with _um.hold("send", 1, f"{aid}.{op} {r['mode']}"):   # credits reserved before the send, spent only if it succeeds
+                    if _guarded(aid, op):
+                        with SG.execute("ex", xid, _fp(r)):   # the choke point: single-use claim, fingerprint, expiry, caps, kill switch
+                            res = AREAS[aid]["ops"][op]["run"](h, _payload, ctx)
+                    else:
+                        res = AREAS[aid]["ops"][op]["run"](h, _payload, ctx)
+            except _um.OutOfCredits as e:
+                raise ExError(str(e), e.fix, "credits", 402)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
     except ExError as e:

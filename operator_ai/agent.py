@@ -123,6 +123,11 @@ def safe(text):
         t = meaning_guard.preserve_final(text or "", t, hold="soften", rescrub=_safe_all)   # chat: a banned fragment is removed cleanly, never a [rewrite ...] fill-in
     except Exception:
         pass
+    try:   # Junior's standing rule: the meaning guard can put back a dropped citation ('3 (step 27) ...'), so scrub providers / citations last
+        from . import provider_scrub as _ps
+        t = _ps.scrub(t)
+    except Exception:
+        pass
     return _member_fill(t)
 
 def _member_fill(t):
@@ -147,6 +152,8 @@ def _safe_all_raw(text):
     t = _safe(OWN_HOST.sub(_keep, text or ""))
     from . import story_guard as _sg   # gp7: no invented first-person stories, no internal tool names
     t = _sg.scrub_internal_notes(_sg.scrub_build_notes(_sg.scrub_tool_names(_sg.scrub_stories(t))))   # polish2: no [course author] / (step 27) in its own line
+    from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
+    t = _ps.scrub(t)
     try:   # A2 (20 Nov): the same claim/story/hygiene pass as the coach and builders, on every member-visible agent reply
         from . import tenancy as _tg, output_guard as _og
         if _tg.is_client(): t = _og.guard(t)[0]
@@ -176,7 +183,17 @@ PLAIN_TERMS = [(re.compile(r"\bnames the amplifier\b", re.I), "names what makes 
                (re.compile(r"\bthe in-house (?:visual|image|design)\b", re.I), "the image"), (re.compile(r"\bin-house (?:visual|image)s?\b", re.I), "image"),
                (re.compile(r"\b(?:see )?if the structure is right for you\b", re.I), "see if it's right for you"),
                (re.compile(r"\b(?:who )?followed? the (?:structure|framework|method|system)\b", re.I), "who took the course")]
-_REMOVING = re.compile(r"\b(?:drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+_REMOVING = re.compile(r"\b(?:take out|takes out|drop|remove|cut|delete|kill|lose|ditch|scrap|get rid of|replace|swap|avoid|instead of|without|no more|never|don't|do not|stop|fake|false|creates?|uses?|says?)\b[^.!?\n]{0,40}$", re.I)
+def _claim_discussed(line):
+    """True when every guarantee / income / testimonial match on the line is quoted and introduced as something to take out / remove
+    ('Compliance (guarantee): take out "GUARANTEED".'). Such a line coaches the member; it does not promise anything."""
+    hits = [m for rx in (mbang.PROMISE, mbang.INCOME, TESTI) for m in rx.finditer(line)]
+    if not hits: return False
+    for m in hits:
+        before, after = line[:m.start()], line[m.end():]
+        quoted = re.search(r"[\"\u201c\u2018'][^\"\u201d\u2019']*$", before) and re.match(r"^[^\"\u201c\u2018']*[\"\u201d\u2019']", after)
+        if not (quoted and _REMOVING.search(re.sub(r"[\"\u201c\u2018'][^\"\u201d\u2019']*$", "", before)[-60:])): return False
+    return True
 def _deurge_chat(t):
     """fix6: coaching ABOUT scarcity ('drop the "Limited spots!" line') isn't scarcity: the scrub used to cut it to 'and drop the'.
     Only lines that would make the member's own copy pushy are reworded."""
@@ -225,6 +242,9 @@ def _safe(text):
     t, _ = guardrails.redact_deceptive(t)
     t = _no_testi_style(_no_payback(t))   # fix5o
     kept = [l for l in t.split("\n") if not (mbang.PROMISE.search(l) or mbang.INCOME.search(l) or TESTI.search(l))]   # P6 item 3: no income-range exception
+    if len(kept) != t.count("\n") + 1:   # PR2 review: a compliance finding that tells the member to TAKE OUT a guarantee ('take out "GUARANTEED"') is coaching, not a promise: keep it
+        src = t.split("\n")
+        kept = [l for l in src if l in kept or _claim_discussed(l)]
     t = "\n".join(_renumber(kept)) if len(kept) != t.count("\n") + 1 else t   # a dropped claim line must not leave a list starting at "2."
     t = mbang._deoutcome(mbang._deproof(mbang._scrub_claims(_deurge_chat(t))), fill=False)   # chat: soften/drop, never a '[rewrite ...]' fill-in
     t = mbang.chat_clean(t)
@@ -513,7 +533,9 @@ class Turn:
         if not src: return Turn._finish(self, status)
         from . import story_guard as _sg
         tok = _sg.MEMBER_TEXT.set(((_sg.MEMBER_TEXT.get() or "") + "\n" + src)[:200000])
-        try: return Turn._finish(self, status)
+        from . import provider_scrub as _ps
+        try:
+            with _ps.sourced(src + "\n" + str(self.__dict__.get("_sourced_names") or "")): return Turn._finish(self, status)
         finally: _sg.MEMBER_TEXT.reset(tok)
 
     def _finish(self, status="done"):

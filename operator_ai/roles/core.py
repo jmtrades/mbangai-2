@@ -135,8 +135,7 @@ def ground(request, queries, k=6):
 
 def evidence_md(ev, n=4):
     if not ev: return ""
-    if member():   # members get the method, not the names or file paths
-        return "\n\n**Built on the growth method** (" + ", ".join(sorted({scrub(e.get('title') or 'lesson') for e in ev[:n]})) + ")"
+    if member(): return ""   # members get no source footer: the old "Built on the growth method (...)" line listed lesson titles
     return "\n\n**Sources (owner view)**\n" + "\n".join(f"- [{e.get('ref')}] {e.get('title')} - \"{str(e.get('quote') or '')[:140]}\"" for e in ev[:n])
 
 import contextvars
@@ -232,6 +231,12 @@ def ai_artifact(title, spec, f, request, ev=None, data_md="", max_tokens=1800):
             from .. import member_method as MM
             if ns and MM.copied(md, ns): return None   # ideas yes, wording no (licence)
         except Exception: pass
+    try:   # addendum 1 (t985u) item 1: the same backstop as the copywriter: no invented history, no other industry, no internal words
+        from .. import gen_guard
+        kn = gen_guard.known_text(request, {k: v for k, v in f.items() if not str(k).startswith("_")}, mem, data_md,
+                                  profile(f["_username"]) if f.get("_username") else {})
+        md = gen_guard.clean(md, kn, campaign=bool(data_md)) or md
+    except Exception: pass
     return md.strip()
 
 def save(user, skill, title, request, md, ev=None, meta=None, demo=False):
