@@ -462,7 +462,7 @@ def _call_box():
     """Auto-dial: the optional call-consent tick box, only while the page's workspace has consent capture on."""
     try:
         from . import auto_dial; return auto_dial.consent_field_html()
-    except Exception: return ""
+    except Exception: _sw.note("sites.call_box"); return ""
 def _render_as_site(m, page, act):
     """Render in the page's own workspace (its settings decide e.g. whether the call-consent box shows)."""
     from . import tenancy

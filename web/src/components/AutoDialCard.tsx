@@ -45,8 +45,8 @@ export function AutoDialCard({ platformOwner }: { platformOwner: boolean }) {
           <p role="status" data-testid="autodial-connection" className="text-[12.5px] text-muted-foreground">{d.connection.status_text}</p>
         </section>
         <section aria-label="Your CRM calling setup" className="grid gap-2 text-[12.5px]">
-          <h3 className="text-[13px] font-medium">Your CRM calling setup (HighLevel)</h3>
-          <p className="text-muted-foreground">Calls go out from your own number on your HighLevel sub-account, through a workflow with the Voice AI Outbound Call action. Its first line must say it's an AI.</p>
+          <h3 className="text-[13px] font-medium">Your CRM calling setup</h3>
+          <p className="text-muted-foreground">Calls go out from your own number on your CRM sub-account, through a workflow with the Voice AI Outbound Call action. Its first line must say it's an AI.</p>
           <label className="grid gap-0.5">Workflow id<input className="rounded border border-rule px-2 py-1" value={wf ?? d.crm.workflow_id} onChange={(e) => setWf(e.target.value)} /></label>
           <label className="grid gap-0.5">Voice AI agent id<input className="rounded border border-rule px-2 py-1" value={ag ?? d.crm.agent_id} onChange={(e) => setAg(e.target.value)} /></label>
           <div><Button size="sm" disabled={busy} onClick={() => run(() => api("/api/autodial/crm", { workflow_id: wf ?? d.crm.workflow_id, agent_id: ag ?? d.crm.agent_id }))}>Save and check my CRM</Button></div>
