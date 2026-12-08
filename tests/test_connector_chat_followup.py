@@ -129,13 +129,15 @@ def test_a_cancel_or_a_different_ask_is_not_the_answer(net, reply):
 
 
 def test_after_the_menu_only_a_request_comes_back(net):
-    """'What's in my Airtable?' shows what it can do there; 'thanks' after it is not a request, 'list my bases' is."""
-    with _ws(net):
-        for reply, back in (("lovely weather today", False), ("list the bases", True)):
-            ts, r = _do("what's in my Airtable?", {"tool": "area_do", "area": "airtable"})
+    """'What's in my Asana?' shows what it can do there; small talk after it is not a request, 'list the workspaces' is.
+    (Airtable and Notion now answer that question with a real read, so the menu is checked on a tool that has no such read.)"""
+    with tenancy.use(_live("asana")):
+        threads.init()
+        for reply, back in (("lovely weather today", False), ("list the workspaces", True)):
+            ts, r = _do("what's in my Asana?", {"tool": "area_do", "area": "asana"})
             assert r["status"] == "menu", r
             c = _call(reply, TID)
-            assert (c.get("tool") == "area_do" and c.get("area") == "airtable") is back, (reply, c)
+            assert (c.get("tool") == "area_do" and c.get("area") == "asana") is back, (reply, c)
 
 
 def test_another_chat_does_not_get_the_question(net):
