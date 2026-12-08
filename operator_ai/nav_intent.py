@@ -45,7 +45,7 @@ TARGETS = [
     ("audit", "audit", "Audit log", r"audit(?: log)?"),
     ("today", "office", "Today", r"today(?:'s)?(?: screen| view| plan)?"),
     ("help", "help", "Help", r"help(?: page| centre| center)?"),
-    ("start", "mbang", "Home (all tools)", r"(?:home|homepage|dashboard|all tools|main menu|tools)"),
+    ("start", "mbang", "Quick start", r"(?:home|homepage|dashboard|all tools|main menu|tools)"),
     ("agent", "mbang", "AI chat", r"(?:chat|ai chat|new chat)"),
 ]
 _VERB = r"(?:take me(?: back)?(?: to)?|bring me to|go (?:back )?to|navigate to|jump to|switch to|head to|open(?: up)?|show me|bring up|pull up|load|where (?:is|are|do i find|can i (?:find|see))|how do i (?:get to|find)|i want to see|let me see|can i see)"
@@ -57,7 +57,7 @@ _RX = [(h, f, l, re.compile(_LEAD + _VERB + r"\s+(?:(?:my|the|our|your|a|an)\s+)
 # Screens some roles don't have -> the clear equivalent they do have.
 ALT = {"crm": [("leads", "leads", "Leads")], "pipeline": [("leads", "leads", "Leads")], "sales": [("leads", "leads", "Leads")],
        "usage": [("credits", "usage", "Credits")],
-       "coaching": [("coach", "coach", "Coach")], "today": [("start", "mbang", "Home (all tools)")], "reviewer": [("calls", "calls", "Call review")]}
+       "coaching": [("coach", "coach", "Coach")], "today": [("start", "mbang", "Quick start")], "reviewer": [("calls", "calls", "Call review")]}
 
 _BARE_CC = re.compile(r"^\s*(?:the\s+)?" + CLIENT_CREDITS + r"(?:\s+(?:screen|page|tab))?[\s?.!]*$", re.I)   # D11: just "client credits"
 def match(text):

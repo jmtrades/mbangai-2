@@ -124,7 +124,7 @@ import { ArrowLeft } from "lucide-react";
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
 export const SCREENS: Screen[] = [
   { key: "agent", label: "AI chat", feature: ASK_FEATURE, group: "Start", el: AgentScreen },   // the chat-first main screen (full-bleed, outside the Shell)
-  { key: "start", label: "All tools", feature: ASK_FEATURE, group: "Start", el: Start },   // ui-search-fixes: the old job-picker; the chat is home now
+  { key: "start", label: "Quick start", feature: ASK_FEATURE, group: "Start", el: Start },   // QA audit D24: it is six common jobs, not every tool   // ui-search-fixes: the old job-picker; the chat is home now
   { key: "today", label: "Today", feature: "office", group: "Start", el: TodayView },
   { key: "watch", label: "Watch it work", feature: ASK_FEATURE, group: "Start", el: Watch },
   { key: "coach", label: "Coach", feature: "coach", group: "Start", el: Coach },
@@ -341,15 +341,16 @@ export default function App() {
   const allowed = me.tenant ? base : [...base, ...OWNER_WS.filter((o) => me.features.includes(o.feature) && !base.some((b) => b.key === o.key) && !(o.key === "members" && me.user.demo))];
   // t858u: everyone lands on the one chat; setup and the rest open from its menu.
   // ui-search-fixes (2 Dec live check): the classic layout and a stale "classic" choice in the browser landed signed-in members on the old
-  // job-picker (#/start). The one chat (#/agent) is now the landing page in both layouts; #/start stays one tap away as "All tools".
+  // job-picker (#/start). The one chat (#/agent) is now the landing page in both layouts; #/start stays one tap away as "Quick start".
   const first = allowed.some((s) => s.key === "agent") ? allowed.find((s) => s.key === "agent")
     : me.tenant && me.features.includes("setup") ? allowed.find((s) => s.key === "setup") : me.tenant && me.user.role === "student" ? allowed.find((s) => s.key === "home") : undefined;
   // fix3 #2: an unknown or role-hidden hash used to land silently on Get started (members) or the first screen, with the address bar
   // still showing the asked-for screen. Now: known aliases forward to the real screen; anything else goes to the AI chat, which does the job.
   const has = (k: string) => allowed.some((s) => s.key === k.split("?")[0]);
   // t210u: no dead end. An unknown hash with no clear alias opens the AI chat with the request filled in and run ("do it for me here").
-  const alias = hash && !has(hash) ? aliasFor(hash, has) : undefined;   // launch v2 CP-10: an unknown link never starts a chat thread ("I tried to open X")
-  const missing = !!hash && !has(hash) && !alias;
+  const legal = hash && !has(hash) ? LEGAL_PAGES[hash.toLowerCase()] : undefined;   // QA audit D39: "#/terms" opens the Terms page, not Help
+  const alias = hash && !has(hash) && !legal ? aliasFor(hash, has) : undefined;   // launch v2 CP-10: an unknown link never starts a chat thread ("I tried to open X")
+  const missing = !!hash && !has(hash) && !alias && !legal;
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => {
@@ -364,6 +365,7 @@ export default function App() {
     <OAuthReturn />
     <OfflineBanner />
     {alias && <Forward to={alias} />}
+    {legal && <ForwardPage to={legal} />}
     <OnboardGate me={me}>
     {cur?.key === "agent"
       ? <ScreenBoundary name="AI chat" full><React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} can={has} /></React.Suspense></ScreenBoundary>
@@ -391,7 +393,7 @@ const ALIASES: Record<string, string[]> = {
   "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["agent", "start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   "2fa": ["security"], operator: ["autopilot"], "weekly-report": ["autopilot"], mfa: ["security"], "two-factor": ["security"], password: ["security"],
   domains: ["settings"], domain: ["settings"], integrations: ["connections", "settings"], integration: ["connections", "settings"], account: ["settings"],
-  terms: ["help"], privacy: ["help"], signup: ["agent", "start"], login: ["agent", "start"], signin: ["agent", "start"], "sign-in": ["agent", "start"], "sign-up": ["agent", "start"],
+  signup: ["agent", "start"], login: ["agent", "start"], signin: ["agent", "start"], "sign-in": ["agent", "start"], "sign-up": ["agent", "start"],
   join: ["agent", "start"], register: ["agent", "start"], reset: ["agent", "start"], request: ["agent", "start"], sample: ["agent", "start"], welcome: ["agent", "start"],   // ui-search-fixes: a door link while signed in opens the chat chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
   memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
@@ -422,14 +424,18 @@ export function askFor(h: string) {
   return `agent?ask=${encodeURIComponent(ask)}`;
 }
 function Forward({ to }: { to: string }) { React.useEffect(() => { location.replace(`#/${to}`); }, [to]); return null; }
+/** QA audit D39: the legal pages are real pages outside the app. A signed-in "#/terms" or "#/privacy" opens that page (it used to land on Help). */
+export const LEGAL_PAGES: Record<string, string> = { terms: "/terms", privacy: "/privacy", cookies: "/cookies", dpa: "/dpa", "acceptable-use": "/acceptable-use",
+  "ai-disclaimer": "/ai-disclaimer", subprocessors: "/subprocessors", "data-deletion": "/data-deletion" };
+function ForwardPage({ to }: { to: string }) { React.useEffect(() => { location.replace(to); }, [to]); return null; }
 function notHere(h: string): Screen {
   // C13 (248be6d9 retest): a hash that is no screen at all says so plainly; a real screen this role can't open keeps the "another place" copy
-  const real = SCREENS.some((s) => s.key === h.split("?")[0]);
+  const scr = SCREENS.find((s) => s.key === h.split("?")[0]); const real = !!scr;   // QA audit D25: name the screen by its label, never by its raw key
   return { key: "__missing", label: real ? "Choose where to go" : "Page not found", feature: "", group: "", el: ({ go }) => (
     <div role="alert" className="max-w-[56ch]">
       <h1 className="font-display text-[34px] leading-tight">{real ? "Let's get you there another way" : "That page doesn't exist"}</h1>
-      <p className="mt-3 text-[14px] text-muted-foreground">{real ? <>“{h.slice(0, 40)}” opens from another place in your workspace. Pick where you want to go and I'll take it from there.</> : "The link may be old or mistyped. Home has every tool you can use."}</p>
-      <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => go("start")}>Home (all tools)</Button><Button onClick={() => go("agent")}>AI chat</Button><Button onClick={() => history.back()}>Go back</Button></div>
+      <p className="mt-3 text-[14px] text-muted-foreground">{scr ? <>{scr.label} isn't part of this workspace. Pick where you want to go and I'll take it from there.</> : "The link may be old or mistyped. Quick start has the most common jobs, and the menu lists every screen you can open."}</p>
+      <div className="mt-6 flex flex-wrap gap-2"><Button variant="primary" onClick={() => go("start")}>Quick start</Button><Button onClick={() => go("agent")}>AI chat</Button><Button onClick={() => history.back()}>Go back</Button></div>
     </div>) };
 }
 

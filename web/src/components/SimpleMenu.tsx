@@ -4,7 +4,6 @@
 import * as React from "react";
 import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { allowAsk } from "@/lib/ask";
 import { setSimple } from "@/lib/layout";
 import { VIDEO_CALL } from "@/lib/videoCall";
 
@@ -35,7 +34,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     return () => { removeEventListener("mousedown", down); removeEventListener("keydown", key); };
   }, [open]);
   const nav = (k: string) => { setOpen(false); location.hash = `#/${k}`; };
-  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else { allowAsk(t); location.hash = `#/agent?ask=${encodeURIComponent(t)}`; } };
+  // QA audit D13: these rows put the words in the message box (no allowAsk, so the chat does not send on arrival); the member sends.
+  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else location.hash = `#/agent?ask=${encodeURIComponent(t)}`; };
   const work: Item[] = [
     { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
     { key: "queue", label: "Approvals", icon: Inbox, hint: "Drafts waiting for your OK" },
@@ -51,7 +51,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     { key: "setup", label: "Finish setup", icon: Rocket },
     { key: "credits", label: "Credits and plan", icon: CreditCard },
     { key: "help", label: "Help and guides", icon: LifeBuoy },
-    { key: "start", label: "All tools", icon: LayoutGrid, hint: "Every screen, the long list" },
+    { key: "start", label: "Quick start", icon: LayoutGrid, hint: "Six common jobs, one tap each" },
   ];
   const row = (i: Item) => (
     <button key={i.key} type="button" role="menuitem" onClick={i.onClick ?? (() => nav(i.key))}

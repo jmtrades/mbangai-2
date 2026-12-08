@@ -1,9 +1,9 @@
 /* Watch it work: polls /api/runs/{id} every second and streams the run's real trace (plan + tool steps) as a live feed. */
 import * as React from "react";
 import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert } from "lucide-react";
-import { api, type Me } from "@/lib/api";
+import { api, ApiError, type Me } from "@/lib/api";
 import { hashParams } from "@/lib/ask";
-import { ErrorBox } from "@/components/ui";
+import { Button, Empty, ErrorBox } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { SiteCard, type Site } from "@/components/SiteCard";
 
@@ -39,7 +39,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
   const [run, setRun] = React.useState<RunD | null>(null); const [err, setErr] = React.useState<unknown>();
   const seen = React.useRef<Record<string, number>>({}); const [now, setNow] = React.useState(Date.now());
   React.useEffect(() => {
-    if (!id) return; let live = true; seen.current = {}; setRun(null);
+    if (!id) return; let live = true; seen.current = {}; setRun(null); setErr(undefined);
     const tick = async () => {
       try { const r = await api<RunD>(`/api/runs/${id}`); if (!live) return; setRun(r); if (r.status === "running") setTimeout(tick, 1000); }
       catch (e) { if (live) setErr(e); }
@@ -48,6 +48,13 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
     return () => { live = false; clearInterval(t); };
   }, [id]);
   if (!id) return <RecentRuns go={go} />;
+  // QA audit D12: a run that does not exist (or is not yours) gets a plain not-found state, not a "Starting the run" screen with a timer
+  if (!run && err instanceof ApiError && (err.status === 404 || err.status === 403)) return (
+    <div className="mx-auto max-w-[880px]">
+      <Empty title="We can't find that run" hint="It may have been removed, or the link is wrong. Your recent runs are listed on the next screen."
+        action={<Button variant="primary" onClick={() => { location.hash = "/watch"; }}>See recent runs</Button>} />
+    </div>
+  );
   const tr = run?.trace; const running = run?.status === "running";
   const stamp = (k: string) => (seen.current[k] ??= Date.now());
   const elapsed = run ? Math.max(0, ((running ? now / 1000 : run.finished ?? now / 1000) - run.started)) : 0;

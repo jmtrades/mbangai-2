@@ -51,7 +51,7 @@ def answer(turn, text, user, nv):
     else:
         lines = [f"There's no '{thing}' screen in the app, so I haven't opened or made anything." if thing else "There's no screen for that in the app, so I haven't opened or made anything."]
         if sug: lines.append("The closest places to look: " + "; ".join(f"{label}" + (f" ({why})" if why else "") for _, label, why in sug) + ".")
-        else: lines.append("Home (all tools) lists every screen you can open.")
+        else: lines.append("Quick start has the most common jobs, and the menu lists every screen you can open.")
         lines.append("If you'd rather I made it for you, say what to make, for example 'write me a ...' or 'plan a ...', and I'll draft it here.")
     for h, label, _ in sug:
         turn.emit({"t": "card", "kind": "nav", "href": "#/" + h, "label": label, "auto": False, "issued": time.time()})   # a link to tap, never a jump
