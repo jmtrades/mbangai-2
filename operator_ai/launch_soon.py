@@ -32,7 +32,7 @@ ANSWERS = {
     # here, before any planner, and nothing is dialled.
     "voice.calls": ("You can have a video call or a voice-only call with my AI avatar now: open **Voice and video calls** in the menu "
                     "(mbangai.com/video-call). It's an AI avatar, clearly labelled as an AI, not a real person, and it's one short call a day. "
-                    "Calling your leads by phone isn't connected yet: that needs a phone number and calling registration, so nothing was dialled. "
+                    "Calling your leads by phone isn't connected yet: the AI setter calls through your own CRM (HighLevel) from your number there, once Auto-dial is set up in Settings, so nothing was dialled. "
                     "I can write the call script, the voicemail and the follow-up message right now, ready for you to use. Want those?"),
     "send.sms_whatsapp": ("Sending texts or WhatsApp messages for you is **Coming soon**, so nothing was sent. I can write the messages now, "
                           "short and ready to paste, or draft them as emails that wait for your approval. Which would you like?"),
@@ -77,7 +77,7 @@ AVATAR_ANSWER = ("Yes. Open **Voice and video calls** in the menu (mbangai.com/v
                  "up to a few minutes. Calling your leads by phone isn't connected yet.")
 
 
-NO_AVATAR_CALLS = ("Calling your leads by phone isn't connected yet: it needs a phone number and calling registration, so nothing was dialled. "
+NO_AVATAR_CALLS = ("Calling your leads by phone isn't connected yet: the AI setter calls through your own CRM (HighLevel) from your number there, once Auto-dial is set up in Settings, so nothing was dialled. "
                     "I can write the call script, the voicemail and the follow-up message right now, ready for you to use. Want those?")
 
 

@@ -543,10 +543,19 @@ def _start(user, tenant, goal, url, decide=None, root=None, vision=True, search_
             if run is not None: run.void("browser didn't start")
             raise
         s.meter = run; s.on_end = _settle
-        s.search_hits = list(search_hits or []); s.search_query = search_query or ""
-        s.planner = make_planner(decide, run); s.shoot_every = True
-        if vision: s.on_shot = vision_reader(goal)
-        BS.MANAGER.run_async(s)
+        try:
+            s.search_hits = list(search_hits or []); s.search_query = search_query or ""
+            s.planner = make_planner(decide, run); s.shoot_every = True
+            if vision: s.on_shot = vision_reader(goal)
+            BS.MANAGER.run_async(s)
+        except BaseException:
+            # t997u slot leak: the browser is open but nothing will ever drive it. End the session now (closes the browser and
+            # settles the meter at 0) instead of leaving it "running" and holding a slot for its whole 30 minutes.
+            try:
+                with s.lock:
+                    if s.state not in BS.TERMINAL: BS.MANAGER._to(s, "failed", "system", "runtime_unavailable")
+            except Exception: pass
+            raise
         return s
     return contextvars.copy_context().run(go)
 
@@ -564,11 +573,30 @@ def submit(user, tenant, goal, url, decide=None, root=None, vision=True, search_
         with _QL:
             if len(_Q) >= QUEUE_MAX: raise BS.BrowserError("queue_full", "Lots of web tasks are running right now. Try again in a few minutes.", 429)
             _Q.append({"user": dict(user), "tenant": tenant, "goal": goal, "url": url, "decide": decide, "root": root, "vision": vision,
-                       "search_hits": list(search_hits or []), "search_query": search_query,
+                       "search_hits": list(search_hits or []), "search_query": search_query, "why": e.code,
                        "at": time.time(), "ctx": contextvars.copy_context()})
             pos = len(_Q)
         _ensure_pump()
         return "queued", pos
+
+
+def queue_reason(tenant, username):
+    """Why the member's task is waiting: 'at_capacity' (every browser is in use) or 'low_memory' (the server is short of memory)."""
+    with _QL:
+        for e in _Q:
+            if e["tenant"] == tenant and e["user"].get("username") == username: return e.get("why") or "at_capacity"
+    return None
+
+
+def slots():
+    """Owner view of the browser slots (t997u): how many are in use, who holds each and for how long, and who is waiting."""
+    now = time.time(); cap = BS.capacity()
+    held = [{"session": x.id, "member": x.username, "workspace": x.tenant, "state": x.state, "age_s": int(now - x.created), "site": x.start_host}
+            for x in BS.MANAGER.all() if x.runtime == "browser" and x.driver is not None and x.state not in BS.TERMINAL]
+    with _QL:
+        waiting = [{"member": e["user"].get("username") or "", "workspace": e["tenant"], "waited_s": int(now - e["at"]), "why": e.get("why") or "at_capacity"} for e in _Q]
+    return {"max": cap["max"], "in_use": cap["live"], "in_use_here": len(held), "free_mb": cap["free_mb"], "can_start": cap["ok"], "why": cap["why"],
+            "holders": held, "waiting": waiting}
 
 
 def queue_position(tenant, username):
@@ -654,8 +682,10 @@ def t_web_task(turn, sid, c, user):
         return {"tool": "web_task", "final": True, "status": "refused", "code": e.code}
     if kind == "queued":
         turn.step(sid, status="done", detail=f"queued, position {val}")
-        turn.say(f"**Queued.** Every browser on the server is busy right now, so your task is number {val} in line and starts by itself as soon as "
-                 "one frees up. You'll get a notification when it starts. Nothing has been opened or typed yet.")
+        why = ("The server is short of memory right now" if queue_reason(tenant, (user or {}).get("username") or "") == "low_memory"
+               else "Every browser on the server is busy right now")   # t997u: say the real reason; a memory wait is not "busy"
+        turn.say(f"**Queued.** {why}, so your task is number {val} in line and starts by itself as soon as "
+                 "there's room. You'll get a notification when it starts. Nothing has been opened or typed yet.")
         return {"tool": "web_task", "final": True, "status": "queued", "position": val}
     s = val
     turn.step(sid, status="done", detail=f"started on {s.start_host}")

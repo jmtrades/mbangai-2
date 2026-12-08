@@ -105,7 +105,7 @@ def ad(app):  # noqa: F811
     c, tid = owner(app)
     def clean():
         AD._init()
-        for t in ("autodial_leads", "autodial_dnc", "autodial_log"): db.x(f"DELETE FROM {t}")
+        for t in ("autodial_leads", "autodial_dnc", "autodial_log", "autodial_tps"): db.x(f"DELETE FROM {t}")
         db.x("DELETE FROM settings WHERE k IN (?, 'autodial_daily_cap', 'autodial_per_lead_daily_cap', 'autodial_retry_limit')", (AD.STANDING_KEY,))
     clean()
     with db.use(db.DB): db.x("DELETE FROM settings WHERE k=?", (AD.KILL_KEY,))
@@ -166,27 +166,76 @@ def test_owner_kill_switch_stops_all_dialling(ad):
         AD.set_kill_switch({"username": "owner", "role": "owner"}, False)
 
 
-def test_caps_and_retry_limits(ad):
+class FakeCRM:
+    """A stand-in HighLevel: records what would have been sent. Nothing leaves the test."""
+    name, label, can_dial = "highlevel", "HighLevel", True
+
+    def __init__(self, discloses=True, numbers=("+447700900999",), dnd=False, result=None):
+        self.discloses, self.numbers, self.dnd, self.result = discloses, list(numbers), dnd, result
+        self.enrolled, self.notes = [], []
+
+    def voice_numbers(self): return self.numbers
+    def find_or_create_contact(self, phone, name, consent): return {"id": "c_" + phone[-4:], "phone": phone, "dnd": self.dnd}
+    def contact_dnd(self, c): return bool(c.get("dnd"))
+    def agent_discloses(self, agent_id): return self.discloses
+    def place_call(self, cid, wf): self.enrolled.append((cid, wf)); return f"{cid}:{wf}"
+    def call_result(self, cid, since): return self.result
+    def write_back(self, cid, outcome, note): self.notes.append((cid, outcome, note))
+
+
+@pytest.fixture
+def ready(ad, monkeypatch):
+    """Everything on the readiness checklist done, against the stand-in CRM; real network refused."""
+    from operator_ai import call_bridge as B
+    from operator_ai.live import ghl_http, net
+    def boom(*a, **k): raise AssertionError("no real network in tests")
+    monkeypatch.setattr(ghl_http, "request", boom); monkeypatch.setattr(net, "request", boom)
+    for k, v in ((B.WORKFLOW_KEY, "wf_test123"), (B.AGENT_KEY, "agent_test123"), (B.CAPTURE_KEY, True)): settings.put(k, v)
+    with db.use(db.DB): settings.put(B.PLATFORM_KEY, True)
+    for k in (B.NUMBER_CACHE, B.AGENT_CACHE): db.x("DELETE FROM settings WHERE k=?", (k,))
+    crm = FakeCRM()
+    monkeypatch.setattr(B, "provider", lambda: crm)
+    for ph in (P1, P2): AD.record_tps(ph, False, "test screening")
+    yield crm
+    for k in (B.WORKFLOW_KEY, B.AGENT_KEY, B.CAPTURE_KEY, B.SMS_KEY, B.NUMBER_CACHE, B.AGENT_CACHE): db.x("DELETE FROM settings WHERE k=?", (k,))
+    with db.use(db.DB): db.x("DELETE FROM settings WHERE k=?", (B.PLATFORM_KEY,))
+    db.x("DELETE FROM autodial_tps")
+
+
+def test_caps_and_retry_limits(ready):
+    crm = ready
     _on()
     AD.record_optin(P1, "form", tz="Europe/London")
     settings.put("autodial_per_lead_daily_cap", 1)
     a = AD.attempt(P1, NOON)
-    assert a["outcome"] == "not_connected" and a["dialled"] is False
+    assert a["outcome"] == "dialling" and a["dialled"] is True and crm.enrolled == [("c_0123", "wf_test123")]
+    db.x("UPDATE autodial_log SET outcome='no_answer' WHERE id=?", (a["log_id"],))
     b = AD.attempt(P1, NOON + 60)
     assert b["outcome"] == "blocked" and any("today's calls" in r for r in b["reasons"])
     settings.put("autodial_retry_limit", 1)
     day = 86400
-    assert AD.attempt(P1, NOON + day)["outcome"] == "not_connected"        # 2nd unanswered attempt = 1 retry: allowed
-    c3 = AD.attempt(P1, NOON + 2 * day)                                     # would be the 2nd retry: blocked
+    a2 = AD.attempt(P1, NOON + day)                                          # 2nd unanswered attempt = 1 retry: allowed
+    assert a2["outcome"] == "dialling"
+    db.x("UPDATE autodial_log SET outcome='busy' WHERE id=?", (a2["log_id"],))
+    c3 = AD.attempt(P1, NOON + 2 * day)                                      # would be the 2nd retry: blocked
     assert c3["outcome"] == "blocked" and any("retry limit" in r for r in c3["reasons"])
     settings.put("autodial_daily_cap", 0)
     AD.record_optin(P2, "form", tz="Europe/London")
     assert any("call cap" in r for r in AD.plan_call(P2, NOON + 5 * day)["reasons"])
 
 
+def test_not_connected_never_uses_up_caps_or_retries(ad):
+    _on()
+    AD.record_optin(P1, "form", tz="Europe/London"); AD.record_tps(P1, False)
+    for k in range(4):
+        a = AD.attempt(P1, NOON + k * 60)
+        assert a["outcome"] == "not_connected" and a["dialled"] is False
+    assert AD.plan_call(P1, NOON + 600)["allowed"] is True
+
+
 def test_every_attempt_is_logged_with_outcome_and_disclosure_and_nothing_dials(ad):
     _on()
-    AD.record_optin(P1, "form", tz="Europe/London")
+    AD.record_optin(P1, "form", tz="Europe/London"); AD.record_tps(P1, False)
     AD.attempt(P1, NOON)
     AD.attempt(P2, NOON)   # no opt-in: blocked
     v = AD.owner_view()
@@ -194,6 +243,7 @@ def test_every_attempt_is_logged_with_outcome_and_disclosure_and_nothing_dials(a
     assert "not_connected" in outs and "blocked" in outs and all(c["dialled"] == 0 for c in v["calls"])
     assert all("AI assistant" in (c["disclosure"] or "") for c in v["calls"])
     assert v["connection"]["connected"] is False and v["connection"]["status_text"].startswith("Calling isn't connected yet")
+    assert [i["label"] for i in v["connection"]["checklist"]] == ["CRM connected", "A phone number on it", "Consent capture on", "Auto-dial on"]
     assert AD.opening_line("Acme").startswith("Hi, this is an AI assistant calling on behalf of Acme.")
 
 
@@ -207,7 +257,7 @@ def test_api_signed_out_and_member_demo(app):  # noqa: F811
 def test_outcome_route_logs_and_opt_out_goes_to_dnc(ad):
     c = ad
     _on()
-    AD.record_optin(P1, "form", tz="Europe/London")
+    AD.record_optin(P1, "form", tz="Europe/London"); AD.record_tps(P1, False)
     AD.attempt(P1, NOON)
     lid = AD.owner_view()["calls"][0]["id"]
     # the test client is a member workspace with its own database; call the handler's logic directly in this database

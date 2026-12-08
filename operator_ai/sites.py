@@ -458,6 +458,20 @@ def _form(action, fields, cta, page, hint=""):
             f'<p class="fine">{e(hint or "We only use this to send you the details. No spam.")}</p></form>')
 def _in(name, label, typ="text", req=True, ph=""):
     return f'<label for="{e(name)}">{e(label)}</label><input id="{e(name)}" name="{e(name)}" type="{typ}" {"required" if req else ""} placeholder="{e(ph)}" maxlength="200">'
+def _call_box():
+    """Auto-dial: the optional call-consent tick box, only while the page's workspace has consent capture on."""
+    try:
+        from . import auto_dial; return auto_dial.consent_field_html()
+    except Exception: _sw.note("sites.call_box"); return ""
+def _render_as_site(m, page, act):
+    """Render in the page's own workspace (its settings decide e.g. whether the call-consent box shows)."""
+    from . import tenancy
+    tid = m.get("tenant") or "main"; cur = tenancy.current()
+    if tid == "main" or (cur and cur.get("id") == tid): return render(m["kind"], page, m["copy"], act)
+    try: cm = tenancy.use(tid); cm.__enter__()
+    except Exception: return render(m["kind"], page, m["copy"], act)
+    try: return render(m["kind"], page, m["copy"], act)
+    finally: cm.__exit__(None, None, None)
 def _ta(name, label): return f'<label for="{e(name)}">{e(label)}</label><textarea id="{e(name)}" name="{e(name)}" maxlength="2000" required></textarea>'
 
 def _faq(c): return "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [])
@@ -475,7 +489,7 @@ def render(kind, page, c, act):
     if page in ("register", "watch"):
         if page == "register":
             side = _form(act("submit"), [_in("name", "First name", ph="Your first name"), _in("email", "Email", "email", ph="you@business.com"),
-                                         _in("phone", "Mobile (optional)", "tel", req=False, ph="For a text reminder")], c["cta"], page,
+                                         _in("phone", "Mobile (optional)", "tel", req=False, ph="For a text reminder"), _call_box()], c["cta"], page,
                          "Free to attend. We only use this to send your joining details.")
             side = f'<div><div class="card" style="margin-bottom:14px;padding:18px 22px"><div class="n">LIVE TRAINING</div><b>{e(c.get("when_label") or "Date and time to be announced")}</b><small style="display:block;margin-top:4px;color:var(--muted)">Online. Joining link sent after you register.</small></div>{side}</div>'
         else:
@@ -513,7 +527,7 @@ def render(kind, page, c, act):
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>')
         return _shell(c, LABEL[page], body, ("Apply", act("apply")))
     if page == "apply":
-        qs = [_in("name", "Full name", ph="Your name"), _in("email", "Email", "email", ph="you@business.com"), _in("phone", "Mobile", "tel", req=False, ph="Optional")]
+        qs = [_in("name", "Full name", ph="Your name"), _in("email", "Email", "email", ph="you@business.com"), _in("phone", "Mobile", "tel", req=False, ph="Optional"), _call_box()]
         bk = bool(c.get("booking"))
         if bk: qs.append(_in("when", "Best day and time for your call", req=True, ph="e.g. Thursday after 3pm"))
         qs += [_ta(f"q{i}", q) for i, q in enumerate(c["questions"][:(3 if bk else 5)], 1)]
@@ -1311,7 +1325,7 @@ def _site_page(slug, page, request, e=""):
         if f.is_file():
             return HTMLResponse(f.read_text(encoding="utf-8"), headers={**_HDR, "Content-Security-Policy": ENGINE_CSP + f"; frame-src {FRAME_SRC}"})
     def act(p): return f"/s/{slug}/{p}"
-    h = finish(m, render(m["kind"], page, m["copy"], act))
+    h = finish(m, _render_as_site(m, page, act))
     if page == "confirm" and m.get("webinar"):   # webinar_system: calendar file + the registrant's own room link
         from . import webinar_system as _W
         h = h.replace('<div class="steps">', _W.confirm_block(m["webinar"], request.query_params.get("r", "")) + '<div class="steps">', 1)

@@ -35,6 +35,13 @@ def status(u=Depends(R("mbang"))):
     if u["role"] == "owner" and not tenancy.is_client(): out["box"] = sb.box_stats()
     return out
 
+@router.get("/api/owner/browser/slots")
+def browser_slots(u=Depends(R("mbang"))):
+    """t997u: the platform owner's view of the web-task browsers: slots in use, who holds each and for how long, and who is waiting."""
+    _owner(u)
+    from .agentpc import web_agent
+    return web_agent.slots()
+
 @router.get(P + "/capabilities")
 def capabilities(u=Depends(R("mbang"))):
     """Package 39: honest per-host flags (available / unsupported / access_blocked / unverified) for the caller's own computer.

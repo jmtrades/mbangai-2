@@ -932,7 +932,7 @@ def _apply_page(m, ctx):
     if step == 1:
         fields = (sites._in("name", "First name", ph="Your first name") + sites._in("email", "Email", "email", ph="you@example.com") +
                   '<label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="Your mobile">'
-                  '<label class="chk"><input type="checkbox" name="consent" value="1"> <span>Yes, you can text me about my application. (Optional. Reply STOP any time.)</span></label>')
+                  '<label class="chk"><input type="checkbox" name="consent" value="1"> <span>Yes, you can text me about my application. (Optional. Reply STOP any time.)</span></label>' + _call_box())
     elif q.get("opts"):
         fields = f'<div class="opts" role="radiogroup" aria-labelledby="qlabel">' + "".join(f'<label><input type="radio" name="a" value="{e(o)}" {"required" if not q.get("optional") else ""}> {e(o)}</label>' for o in q["opts"]) + "</div>"
     else:
@@ -1267,6 +1267,11 @@ def _queue_nurture(m, lead):
                          f"Hi {nm},\n\n" + (nu.get("body") or "").replace("{first_name}", nm) + f"\n\n{_sig(c)}", "nurture", send_at=time.time() + 3600 * 24)
     _upd(lead["token"], drafts=done)
 
+def _call_box():
+    try:
+        from . import auto_dial; return auto_dial.consent_field_html()
+    except Exception: return ""
+
 def _parse_at(s):
     if not s: return None
     try:
@@ -1314,10 +1319,13 @@ async def submit(m, request):
     with _T(m):
         _ensure()
         if page == "apply" and not tok:
-            f = {"name": _plain(form.get("name"), 80), "email": _plain(form.get("email"), 200), "phone": re.sub(r"[^\d+ ()-]", "", form.get("phone") or "")[:30], "consent": form.get("consent") == "1"}
+            f = {"name": _plain(form.get("name"), 80), "email": _plain(form.get("email"), 200), "phone": re.sub(r"[^\d+ ()-]", "", form.get("phone") or "")[:30], "consent": form.get("consent") == "1", "call_consent": form.get("call_consent") == "1"}
             if not f["name"] or not EMAIL_RX.match(f["email"]): return _go(m, "apply", utm, e="contact")
             if (db.q("SELECT COUNT(*) n FROM vsl_leads WHERE slug=?", (m["slug"],), one=True) or {}).get("n", 0) >= 5000: raise HTTPException(429, "This funnel has reached its entry limit")
             tok = _new_lead(m, f, utm)
+            try:
+                from . import auto_dial; auto_dial.capture(f, "form", f"vsl funnel:{m['slug']}")
+            except Exception: pass
             _notify(m, f"New applicant on your VSL funnel: {f['name']}", "They've started the application. Speed matters: text first, then call." if f["phone"] else "They've started the application.")
             return _go(m, "apply", utm, t=tok)
         lead = _lead(m, tok)

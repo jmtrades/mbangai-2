@@ -28,7 +28,7 @@ class Refused(Exception):
 
 def url(path): return BASE + (path if str(path).startswith("/") else "/" + str(path))
 def is_ghl(u): return (urlsplit(str(u)).hostname or "").lower().endswith("leadconnectorhq.com")
-def headers(token): return {"Authorization": f"Bearer {token}", "Version": VERSION, "Accept": "application/json"}
+def headers(token, version=None): return {"Authorization": f"Bearer {token}", "Version": version or VERSION, "Accept": "application/json"}
 def digest(location_id): return hashlib.sha256(str(location_id or "").encode()).hexdigest()[:12]
 
 
@@ -82,13 +82,13 @@ def check(u, params=None, body=None, location_id=None, where=""):
     raise Refused(why)
 
 
-def request(method, path, *, token, location_id, tenant="-", params=None, json=None, where="ghl", **kw):
+def request(method, path, *, token, location_id, tenant="-", params=None, json=None, where="ghl", version=None, **kw):
     """One guarded LeadConnector call through live/net.py (timeouts, retries, redaction). Returns the httpx response; raises
     Refused before the network when the location isn't allowed, net.LiveError on an HTTP error."""
     u = url(path)
     check(u, params, json, location_id, where)
     from . import net
-    return net.request(method, u, tenant=tenant, params=params, json=json, headers=headers(token), **kw)
+    return net.request(method, u, tenant=tenant, params=params, json=json, headers=headers(token, version), **kw)   # version: the Voice AI endpoints document their own
 
 
 def call(method, path, *, token, location_id, params=None, json=None, where="ghl", tenant="-"):

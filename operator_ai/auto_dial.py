@@ -3,11 +3,15 @@
 A member or the owner turns on "Auto-dial" ONCE in Settings. It is a standing approval: it records a clear consent statement and the time it
 was turned on. Default OFF. While it is on, the setter would call opted-in leads, qualify them, follow up and book on its own.
 
-Nothing here can place a call. The phone bridge (voice_outbound.dial) is not built, and no provider number or A2P registration is connected,
-so every attempt that passes the guardrails is logged as "not_connected" and never dialled. The UI says "Calling isn't connected yet".
+Calls go out through the member's OWN connected CRM telephony (call_bridge.py: HighLevel first). Until the readiness checklist is
+complete (CRM connected, a phone number on it, consent capture on, Auto-dial on; A2P only if the setter also texts) and MBang AI's box-only
+platform calling switch is on, every eligible lead is logged as "not_connected" and nothing is dialled.
+Pieces: capture() records opt-ins from forms, bookings and inbound messages; tick() is the scheduler; call_bridge.place() the only dialler.
 
 Guardrails, all enforced here in code, fail closed (plan_call):
   1. only leads with a RECORDED opt-in to calls, with its source kept (form, booking or inbound message)
+  1b. UK numbers: screened against the TPS / CTPS within the last 28 days and not registered
+  1c. US / Canada numbers (+1): only the ticked written consent statement counts (it names the AI caller); a bare "call me" does not
   2. local calling hours in the lead's own time zone (08:00-21:00); no recorded time zone = no call
   3. do-not-call list and opt-outs: a lead who says "stop" or "don't call" is added to the DNC list at once
   4. the AI discloses it is an AI at the start of every call (opening_line)
@@ -34,7 +38,12 @@ CONSENT_SOURCES = ("form", "booking", "inbound_message")
 STANDING_KEY = "autodial_standing"
 KILL_KEY = "autodial_kill_switch"
 LIMIT_KEYS = {"autodial_daily_cap": (0, 500, 20), "autodial_per_lead_daily_cap": (1, 5, 1), "autodial_retry_limit": (0, 5, 2)}
-OUTCOMES = ("connected", "no_answer", "busy", "voicemail", "qualified", "booked", "not_interested", "opted_out", "failed", "not_connected", "blocked")
+OUTCOMES = ("connected", "no_answer", "busy", "voicemail", "qualified", "booked", "not_interested", "opted_out", "failed", "not_connected", "blocked",
+            "dialling", "skipped")
+NOT_ATTEMPTS = ("blocked", "not_connected", "skipped")   # decisions, not calls: they never use up a cap or a retry
+TPS_DAYS = 28
+CALL_CONSENT_TEXT = ("Yes, you can call me about this. The call may be from an AI assistant, which will say so. "
+                     "(Optional. Say stop any time.)")
 RETRYABLE = ("no_answer", "busy", "voicemail", "failed")
 
 STATEMENT = ("I turn on Auto-dial for the AI appointment setter. From now on it may call, qualify, follow up with and book my leads on its own, "
@@ -54,6 +63,11 @@ def _init():
     db.x("""CREATE TABLE IF NOT EXISTS autodial_dnc(phone TEXT PRIMARY KEY, reason TEXT, source TEXT, created REAL)""")
     db.x("""CREATE TABLE IF NOT EXISTS autodial_log(id INTEGER PRIMARY KEY, lead_id INTEGER, phone TEXT, name TEXT, kind TEXT, outcome TEXT,
             reasons TEXT, dialled INTEGER DEFAULT 0, disclosure TEXT, created REAL)""")
+    db.x("CREATE TABLE IF NOT EXISTS autodial_tps(phone TEXT PRIMARY KEY, registered INTEGER, source TEXT, checked REAL)")
+    for t, c in (("autodial_leads", "next_check REAL"), ("autodial_leads", "last_decision TEXT"), ("autodial_log", "crm_contact TEXT"),
+                 ("autodial_log", "ref TEXT"), ("autodial_log", "summary TEXT")):
+        try: db.x(f"ALTER TABLE {t} ADD COLUMN {c}")
+        except Exception: pass
     _seen.add(str(db.path()))
 
 
@@ -133,32 +147,15 @@ def _platform_owner(u):
 
 
 # ---- connection status (honest) ----
-def connection():
-    """What is missing before any lead can be called. Never flips anything."""
-    missing = []
-    try:
-        from .live import twilio
-        g = twilio.gates("phone")
-        if not g.get("ok"):
-            for r in g.get("reasons") or []:
-                if "owner switch" in r: missing.append("the owner phone switch is off")
-                elif "SID" in r: missing.append("no phone provider account is connected")
-                elif "number" in r: missing.append("no phone number is connected")
-                else: missing.append("the phone provider can't be checked")
-    except Exception:
-        missing.append("the phone provider can't be checked")
-    try:
-        from . import connections
-        if "no phone number is connected" not in missing and not (connections.has("twilio") and connections.get("twilio", "phone_number")):
-            missing.append("no phone number is connected")
-    except Exception:
-        if "no phone number is connected" not in missing: missing.append("no phone number is connected")
-    a2p = settings.get("sms_a2p_registration") or {}
-    if not (isinstance(a2p, dict) and str(a2p.get("status") or "").lower() == "approved"):
-        missing.append("A2P / caller registration isn't recorded as approved")
-    missing.append("the call bridge (live two-way audio between the AI setter and the phone line) isn't built yet")
-    return {"connected": False, "missing": missing,
-            "status_text": "Calling isn't connected yet: " + "; ".join(missing) + "."}
+def connection(refresh=False):
+    """The readiness checklist from the call bridge (reads only, never flips anything)."""
+    from . import call_bridge
+    try: r = call_bridge.readiness(refresh)
+    except Exception as ex:
+        r = {"ready": False, "items": [], "blockers": [f"the CRM can't be checked ({type(ex).__name__})"], "provider": None}
+    missing = [i["label"].lower() + " (" + i["detail"] + ")" for i in r["items"] if not i["ok"]] + r["blockers"]
+    text = "Calling is connected through your CRM." if r["ready"] else "Calling isn't connected yet: " + "; ".join(missing or ["not ready"]) + "."
+    return {"connected": bool(r["ready"]), "missing": missing, "status_text": text, "checklist": r["items"], "blockers": r["blockers"], "provider": r["provider"]}
 
 
 # ---- leads, opt-in, DNC ----
@@ -178,6 +175,12 @@ def record_optin(phone, consent_source, name="", tz=None, detail=""):
          (p, str(name or "")[:120], tz, src, str(detail or "")[:300], now, now, now))
     db.audit("autodial", "autodial_optin", p[-4:], json.dumps({"source": src}))
     return lead(p)
+
+
+def written_consent(L):
+    """True when the lead ticked the written call-consent statement (which says the caller may be an AI) on a form or booking page.
+    US AI-voice sales calls need prior express written consent, so for +1 numbers nothing else counts."""
+    return bool(L) and L.get("consent_source") in ("form", "booking") and str(L.get("consent_detail") or "").startswith("ticked: " + CALL_CONSENT_TEXT)
 
 
 def lead(phone):
@@ -208,6 +211,100 @@ def lead_said(phone, text, channel="call"):
     return {"dnc": on_dnc(phone)}
 
 
+def record_tps(phone, registered, source="screening file"):
+    """A UK number's TPS / CTPS screening result (from the member's screening service or licensed TPS file). Valid for 28 days."""
+    _init(); p = norm_phone(phone)
+    if not E164.match(p): raise HTTPException(400, "Use the full phone number with its country code, e.g. +44...")
+    db.x("INSERT OR REPLACE INTO autodial_tps(phone,registered,source,checked) VALUES(?,?,?,?)", (p, int(bool(registered)), str(source)[:80], time.time()))
+    return {"phone": p, "registered": bool(registered)}
+
+
+def tps_reason(phone, now=None):
+    """None when the number may be called as far as the TPS goes. Non-UK numbers aren't on the TPS."""
+    p = norm_phone(phone)
+    if not p.startswith("+44"): return None
+    _init(); now = now or time.time()
+    r = db.q("SELECT * FROM autodial_tps WHERE phone=?", (p,), one=True)
+    if not r or now - float(r["checked"] or 0) > TPS_DAYS * 86400:
+        return "UK number not screened against the TPS in the last 28 days"
+    if r["registered"]: return "UK number is on the TPS / CTPS register"
+    return None
+
+
+# ---- automatic opt-in capture (forms, bookings, inbound messages) ----
+_TZ_BY_CODE = (("+44", "Europe/London"), ("+353", "Europe/Dublin"), ("+33", "Europe/Paris"), ("+49", "Europe/Berlin"), ("+34", "Europe/Madrid"),
+               ("+31", "Europe/Amsterdam"), ("+32", "Europe/Brussels"), ("+39", "Europe/Rome"), ("+27", "Africa/Johannesburg"),
+               ("+234", "Africa/Lagos"), ("+971", "Asia/Dubai"), ("+65", "Asia/Singapore"), ("+64", "Pacific/Auckland"))
+_YES = ("1", "on", "true", "yes")
+CALL_ME = re.compile(r"\b(?:(?:please|pls|plz|can you|could you|you can|ok(?:ay)? to|happy (?:for you )?to|feel free to)\s+)?(?:call|ring|phone)\s+me\b"
+                     r"|\bhappy to (?:take|have|get) a call\b|\b(?:yes|ok(?:ay)?)[,!. ]+(?:to )?(?:a )?call\b", re.I)
+NO_CALL = re.compile(r"\b(?:don'?t|do not|never|no|stop|not)\b[^.?!]{0,20}\b(?:call|ring|phone)", re.I)
+
+
+def guess_tz(phone):
+    """Only countries with ONE time zone. +1 (US / Canada) and other multi-zone countries need the zone from the form."""
+    p = norm_phone(phone)
+    for code, tz in _TZ_BY_CODE:
+        if p.startswith(code): return tz
+    return None
+
+
+def _uk_local(phone):
+    p = norm_phone(phone)
+    if re.fullmatch(r"0[1-37]\d{8,9}", p): return "+44" + p[1:]
+    return p
+
+
+def capture(fields, source="form", where=""):
+    """Record an opt-in to calls from a form / booking submission. Only an explicit call-consent tick or statement counts.
+    Never raises (a lead form must never fail because of this). Returns the lead or None."""
+    try:
+        if db.is_demo_db(): return None
+        f = {str(k).lower(): v for k, v in (fields or {}).items()}
+        phone = _uk_local(norm_phone(f.get("phone") or f.get("mobile") or f.get("phone_number") or ""))
+        if not E164.match(phone): return None
+        ticked = str(f.get("call_consent") or f.get("consent_calls") or f.get("phone_consent") or "").strip().lower() in _YES
+        said = " ".join(str(f.get(k) or "") for k in ("message", "notes", "comments", "anything_else"))
+        if not ticked and not (CALL_ME.search(said) and not NO_CALL.search(said)): return None
+        if on_dnc(phone): return None
+        tz = str(f.get("tz") or f.get("timezone") or "").strip() or guess_tz(phone)
+        if tz and not _tz_ok(tz): tz = guess_tz(phone)
+        src = source if source in CONSENT_SOURCES else "form"
+        detail = ("ticked: " + CALL_CONSENT_TEXT if ticked else "wrote: " + said.strip()[:160]) + (f" ({where})" if where else "")
+        return record_optin(phone, src, str(f.get("name") or f.get("first_name") or "")[:120], tz, detail)
+    except Exception:
+        return None
+
+
+def on_inbound_message(phone, text, channel="sms"):
+    """An inbound text / message: 'stop' / "don't call" -> do-not-call at once; "call me" -> an opt-in with the message as its source."""
+    try:
+        if db.is_demo_db(): return None
+        p = _uk_local(norm_phone(phone))
+        if not E164.match(p): return None
+        if lead_said(p, text, channel)["dnc"] or NO_CALL.search(str(text or "")):
+            if NO_CALL.search(str(text or "")): add_dnc(p, "the lead said: " + str(text or "").strip()[:120], f"lead_{channel}")
+            return {"dnc": True}
+        if CALL_ME.search(str(text or "")):
+            return record_optin(p, "inbound_message", "", guess_tz(p), f"{channel}: " + str(text or "").strip()[:160])
+    except Exception:
+        return None
+    return None
+
+
+def capture_on():
+    from . import call_bridge
+    try: return settings.get(call_bridge.CAPTURE_KEY, False) is True and not db.is_demo_db()
+    except Exception: return False
+
+
+def consent_field_html():
+    """The optional call-consent tick box for lead forms, shown only while the workspace has consent capture on."""
+    if not capture_on(): return ""
+    import html
+    return ('<label class="chk"><input type="checkbox" name="call_consent" value="1"> <span>' + html.escape(CALL_CONSENT_TEXT) + '</span></label>')
+
+
 def opening_line(business="the business"):
     """Guardrail 4: said at the START of every call."""
     return f"Hi, this is an AI assistant calling on behalf of {business or 'the business'}. This call may be recorded so the team can follow up."
@@ -230,6 +327,8 @@ def plan_call(phone, now=None, kind="call"):
     L = lead(p)
     if not L or L.get("consent_source") not in CONSENT_SOURCES or not L.get("consent_at"):
         reasons.append("no recorded opt-in to calls for this lead")
+    elif p.startswith("+1") and not written_consent(L):
+        reasons.append("US and Canada numbers need the ticked written consent statement (a \"call me\" message isn't enough for an AI call)")
     if on_dnc(p): reasons.append("the lead is on the do-not-call list")
     if not E164.match(p): reasons.append("no valid phone number")
     if not L or not _tz_ok(L.get("tz")):
@@ -237,31 +336,104 @@ def plan_call(phone, now=None, kind="call"):
     else:
         ok_h, local, nx = webinar_ops.calling_hours_ok(L["tz"], now)
         if not ok_h: reasons.append(f"outside calling hours (their local time {local}; calls 08:00-21:00)"); nxt = nx
+    tr = tps_reason(p, now)
+    if tr: reasons.append(tr)
     lim = limits(); day0 = _day_start(now)
-    today = db.q("SELECT COUNT(*) n FROM autodial_log WHERE created>=? AND outcome<>'blocked'", (day0,), one=True)["n"]
+    NA = "outcome NOT IN ('blocked','not_connected','skipped')"
+    today = db.q(f"SELECT COUNT(*) n FROM autodial_log WHERE created>=? AND {NA}", (day0,), one=True)["n"]
     if today >= lim["daily_cap"]: reasons.append(f"today's call cap is reached ({lim['daily_cap']})")
-    mine = db.q("SELECT outcome FROM autodial_log WHERE phone=? AND outcome<>'blocked' ORDER BY created", (p,))
-    today_mine = db.q("SELECT COUNT(*) n FROM autodial_log WHERE phone=? AND created>=? AND outcome<>'blocked'", (p, day0), one=True)["n"]
+    mine = db.q(f"SELECT outcome FROM autodial_log WHERE phone=? AND {NA} ORDER BY created", (p,))
+    today_mine = db.q(f"SELECT COUNT(*) n FROM autodial_log WHERE phone=? AND created>=? AND {NA}", (p, day0), one=True)["n"]
     if today_mine >= lim["per_lead_daily_cap"]: reasons.append("this lead has had today's calls")
-    # retries = attempts after the first one that did not connect (no answer, busy, voicemail, failed) or could not be placed
-    unanswered = sum(1 for r in mine if r["outcome"] in RETRYABLE or r["outcome"] == "not_connected")
+    # retries = calls after the first one that did not connect (no answer, busy, voicemail, failed)
+    unanswered = sum(1 for r in mine if r["outcome"] in RETRYABLE)
+    if any(r["outcome"] == "dialling" for r in mine): reasons.append("a call to this lead is still in progress")
     if unanswered >= 1 + lim["retry_limit"]: reasons.append(f"retry limit reached for this lead ({lim['retry_limit']} retries)")
     if any(r["outcome"] in ("booked", "not_interested", "opted_out") for r in mine): reasons.append("this lead's calls are finished (booked, not interested or opted out)")
-    conn = connection()
+    conn = connection() if not reasons else {"connected": False, "status_text": ""}
     return {"allowed": not reasons, "reasons": reasons, "next_allowed": nxt, "connected": conn["connected"], "connection": conn["status_text"]}
 
 
-def attempt(phone, now=None, kind="call"):
-    """One autonomous attempt. Logs it with its outcome. Never dials: there is no bridge, and dial() is never called from here."""
+def attempt(phone, now=None, kind="call", p=None):
+    """One autonomous attempt: every guardrail, then the call bridge (a no-op that returns not_connected until the CRM is ready).
+    Logged with its outcome either way."""
+    from . import call_bridge
     now = now or time.time()
     with _LOCK:
         g = plan_call(phone, now, kind)
         L = lead(phone) or {}
-        if not g["allowed"]: outcome = "blocked"
-        else: outcome = "not_connected"   # guardrails pass, but no provider number / A2P / bridge: nothing is dialled
-        db.x("INSERT INTO autodial_log(lead_id,phone,name,kind,outcome,reasons,dialled,disclosure,created) VALUES(?,?,?,?,?,?,0,?,?)",
-             (L.get("id"), norm_phone(phone), L.get("name"), kind, outcome, json.dumps(g["reasons"]), opening_line(), now))
-    return {**g, "outcome": outcome, "dialled": False}
+        res = {"placed": False, "outcome": "blocked", "missing": [], "ref": None, "contact_id": None}
+        if g["allowed"]:
+            res = call_bridge.place({"phone": norm_phone(phone), "name": L.get("name")}, f"{L.get('consent_source')}: {L.get('consent_detail') or ''}"[:200], p=p)
+            if res.get("crm_dnd"): add_dnc(phone, "do-not-disturb set in the CRM", "crm")
+        reasons = g["reasons"] + list(res.get("missing") or [])
+        lid = db.x("INSERT INTO autodial_log(lead_id,phone,name,kind,outcome,reasons,dialled,disclosure,created,crm_contact,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                   (L.get("id"), norm_phone(phone), L.get("name"), kind, res["outcome"], json.dumps(reasons), int(bool(res["placed"])), opening_line(), now,
+                    res.get("contact_id"), res.get("ref")))
+    return {**g, "reasons": reasons, "outcome": res["outcome"], "dialled": bool(res["placed"]), "log_id": lid}
+
+
+def _decide(L, outcome, reasons, now):
+    """Log a scheduler decision for this lead, once per lead per day per distinct decision (no log spam every tick)."""
+    key = json.dumps([outcome, reasons, dt.datetime.fromtimestamp(now, ZoneInfo("Europe/London")).strftime("%Y-%m-%d")])
+    if L.get("last_decision") == key: return False
+    db.x("UPDATE autodial_leads SET last_decision=? WHERE id=?", (key, L["id"]))
+    db.x("INSERT INTO autodial_log(lead_id,phone,name,kind,outcome,reasons,dialled,disclosure,created) VALUES(?,?,?,?,?,?,0,?,?)",
+         (L["id"], L["phone"], L.get("name"), "scheduler", outcome, json.dumps(reasons), opening_line(), now))
+    return True
+
+
+def tick(now=None, p=None, max_calls=5):
+    """The scheduler, one pass over this workspace. Off (no logs at all) while Auto-dial is off or the kill switch is on.
+    Picks opted-in leads that are due, checks every guardrail, queues the call through the bridge and logs each decision."""
+    from . import call_bridge
+    _init(); now = now or time.time()
+    if db.is_demo_db(): return {"ran": False, "why": "sample workspace"}
+    # calls already placed still get their result read and written to the CRM after Auto-dial is turned off or the kill switch goes on
+    try: results = collect_results(now, p) if db.q("SELECT 1 FROM autodial_log WHERE outcome='dialling' LIMIT 1", one=True) else 0
+    except Exception: results = 0
+    if kill_switch(): return {"ran": False, "why": "kill switch on"}
+    if not standing()["on"]: return {"ran": False, "why": "Auto-dial is off"}
+    out = {"ran": True, "checked": 0, "queued": 0, "skipped": 0, "not_connected": 0, "results": results}
+    ready = call_bridge.readiness(p=p)
+    leads = db.q("SELECT * FROM autodial_leads WHERE next_check IS NULL OR next_check<=? ORDER BY COALESCE(next_check,0), id LIMIT 200", (now,))
+    for L in leads:
+        out["checked"] += 1
+        g = plan_call(L["phone"], now)
+        if not g["allowed"]:
+            out["skipped"] += 1
+            nxt = g.get("next_allowed") if g.get("next_allowed") and g["next_allowed"] > now else now + 1800
+            if any("do-not-call" in r or "finished" in r for r in g["reasons"]): nxt = now + 7 * 86400
+            db.x("UPDATE autodial_leads SET next_check=? WHERE id=?", (nxt, L["id"]))
+            _decide(L, "skipped", g["reasons"], now)
+            continue
+        if not ready["ready"]:
+            out["not_connected"] += 1
+            missing = [i["label"] for i in ready["items"] if not i["ok"]] + ready["blockers"]
+            db.x("UPDATE autodial_leads SET next_check=? WHERE id=?", (now + 3600, L["id"]))
+            _decide(L, "not_connected", ["queued, not connected: " + "; ".join(missing)], now)
+            continue
+        if out["queued"] >= max_calls: break
+        a = attempt(L["phone"], now, "call", p=p)
+        db.x("UPDATE autodial_leads SET next_check=? WHERE id=?", (now + 3 * 3600, L["id"]))
+        out["queued"] += int(a["dialled"])
+    return out
+
+
+def collect_results(now=None, p=None):
+    """Calls placed through the CRM: read each result back, log it and write it onto the CRM contact."""
+    from . import call_bridge
+    now = now or time.time(); n = 0
+    for r in db.q("SELECT * FROM autodial_log WHERE outcome='dialling' AND created<=? ORDER BY created LIMIT 50", (now - 180,)):
+        res = call_bridge.collect(r, p=p)
+        if res is None:
+            if now - float(r["created"]) > 86400: db.x("UPDATE autodial_log SET outcome='failed', summary=? WHERE id=?", ("no result from the CRM within a day", r["id"]))
+            continue
+        outcome = res["outcome"] if res["outcome"] in OUTCOMES else "connected"
+        db.x("UPDATE autodial_log SET outcome=?, summary=? WHERE id=?", (outcome, res.get("summary") or "", r["id"]))
+        if res.get("transcript"): lead_said(r["phone"], res["transcript"], "call")
+        call_bridge.write_back(r, outcome, res.get("summary") or "", p=p); n += 1
+    return n
 
 
 def record_outcome(log_id, outcome, said=None):
@@ -274,10 +446,12 @@ def record_outcome(log_id, outcome, said=None):
     dnc = False
     if said: dnc = lead_said(r["phone"], said)["dnc"]
     if outcome == "opted_out": add_dnc(r["phone"], "opted out on a call", "call_outcome"); dnc = True
-    return {"ok": True, "dnc": dnc}
+    from . import call_bridge
+    crm = call_bridge.write_back(r, outcome) if outcome not in NOT_ATTEMPTS else False
+    return {"ok": True, "dnc": dnc, "crm_updated": crm}
 
 
-def owner_view(limit=100):
+def owner_view(limit=100, refresh=False):
     _init()
     rows = db.q("SELECT * FROM autodial_log ORDER BY created DESC LIMIT ?", (max(1, min(500, int(limit))),))
     for r in rows:
@@ -285,9 +459,10 @@ def owner_view(limit=100):
         except Exception: r["reasons"] = []
     leads = db.q("SELECT phone,name,tz,consent_source,consent_at FROM autodial_leads ORDER BY updated DESC LIMIT 200")
     dnc = db.q("SELECT phone,reason,source,created FROM autodial_dnc ORDER BY created DESC LIMIT 200")
-    return {"standing": standing(), "kill_switch": kill_switch(), "limits": limits(), "connection": connection(),
+    from . import call_bridge
+    return {"standing": standing(), "kill_switch": kill_switch(), "limits": limits(), "connection": connection(refresh), "crm": call_bridge.settings_view(),
             "calls": rows, "leads": leads, "dnc": dnc,
-            "today": {"attempts": db.q("SELECT COUNT(*) n FROM autodial_log WHERE created>=? AND outcome<>'blocked'", (_day_start(time.time()),), one=True)["n"]}}
+            "today": {"attempts": db.q("SELECT COUNT(*) n FROM autodial_log WHERE created>=? AND outcome NOT IN ('blocked','not_connected','skipped')", (_day_start(time.time()),), one=True)["n"]}}
 
 
 # ---- routes ----
@@ -335,3 +510,58 @@ def api_outcome(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))
 def api_check(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
     """Dry run of the guardrails for one lead. Logs nothing and dials nothing."""
     _guard(u); return {**plan_call(p.get("phone")), "dialled": False}
+
+
+@router.post("/api/autodial/crm")
+def api_crm(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
+    """The member's CRM calling setup: the HighLevel workflow (Voice AI Outbound Call action) and its agent, consent capture, texting."""
+    from . import call_bridge as B
+    _guard(u); who = str(u.get("username") or "")
+    for k, key in (("workflow_id", B.WORKFLOW_KEY), ("agent_id", B.AGENT_KEY)):
+        if k in p:
+            v = str(p.get(k) or "").strip()
+            if v and not re.fullmatch(r"[A-Za-z0-9_-]{4,80}", v): raise HTTPException(400, f"{k} doesn't look like a HighLevel id")
+            settings.put(key, v, who)
+    for k, key in (("consent_capture", B.CAPTURE_KEY), ("uses_sms", B.SMS_KEY)):
+        if k in p:
+            if not isinstance(p[k], bool): raise HTTPException(400, f"{k} must be true or false")
+            settings.put(key, p[k], who)
+    db.audit(who, "autodial_crm_setup", "autodial", json.dumps({k: p.get(k) for k in ("consent_capture", "uses_sms") if k in p}))
+    return owner_view(refresh=True)
+
+
+@router.post("/api/autodial/tps")
+def api_tps(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
+    """TPS / CTPS screening results for UK numbers (from the member's screening service or licensed file): [{phone, registered}]."""
+    _guard(u)
+    rows = p.get("results")
+    if not isinstance(rows, list) or not rows or len(rows) > 5000: raise HTTPException(400, "results: a list of {phone, registered}")
+    out = [record_tps(r.get("phone"), bool(r.get("registered")), str(p.get("source") or "screening file")) for r in rows if isinstance(r, dict)]
+    return {"recorded": len(out), "registered": sum(1 for r in out if r["registered"])}
+
+
+# ---- scheduler thread: every workspace, every 5 minutes (leader process only) ----
+_sched = {"started": False}
+
+
+def start_scheduler(interval=300):
+    if _sched["started"]: return
+    _sched["started"] = True
+    import traceback
+    from . import shutdown, tenancy
+
+    def loop():
+        try:
+            while not shutdown.wait(interval):
+                try:
+                    with db.use(db.DB): tick()
+                except Exception: traceback.print_exc()
+                try: ts = [t for t in tenancy.all_tenants() if t.get("status", "active") == "active" and not t.get("legacy")]
+                except Exception: ts = []
+                for t in ts:
+                    if shutdown.requested(): break
+                    try:
+                        with tenancy.use(t["id"]): tick()
+                    except Exception: traceback.print_exc()
+        finally: _sched["started"] = False
+    threading.Thread(target=loop, daemon=True, name="autodial-scheduler").start()

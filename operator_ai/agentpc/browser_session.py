@@ -34,7 +34,7 @@ session; an owner that can't be reached gets an honest 503, never a false 404 or
 an orphaned session is moved to `failed` (reason runtime_lost_restart) and an action that was in flight is reported as outcome
 unknown; it is never claimed to be running and nothing is replayed. Progress for chat goes to operator_ai/task_events.py."""
 from __future__ import annotations
-import concurrent.futures, contextvars, hashlib, hmac, json, os, queue, re, secrets, threading, time, urllib.parse
+import concurrent.futures, contextvars, hashlib, hmac, json, os, queue, re, secrets, subprocess, threading, time, urllib.parse
 from pathlib import Path
 
 STATES = ("created", "starting", "running", "permission_required", "login_required", "paused", "student_control", "handback_pending", "resumed",
@@ -70,6 +70,8 @@ ARTIFACT_TTL_S = float(os.environ.get("OPERATOR_BROWSER_ARTIFACT_TTL_S", "86400"
 RETAIN_MAX_DAYS = 30
 ORPHAN_S = float(os.environ.get("OPERATOR_BROWSER_ORPHAN_S", "30"))   # a non-terminal record with no heartbeat for this long, from another boot
 HB_EVERY_S = 10.0
+START_MAX_S = float(os.environ.get("OPERATOR_BROWSER_START_MAX_S", "150"))   # t997u: a session still 'starting' after this never got its browser
+AGENT_IDLE_S = float(os.environ.get("OPERATOR_BROWSER_AGENT_IDLE_S", "90"))   # t997u: 'running' with nobody driving it for this long is ended, not left holding a browser
 BOOT = secrets.token_hex(8)   # this process; a durable record from another boot can't have a live runtime here
 WORKER_URL = os.environ.get("OPERATOR_WORKER_URL", "").strip().rstrip("/")   # this process's own internal address, when several web processes run
 VIEWPORT = (1280, 800)
@@ -441,16 +443,27 @@ class PlaywrightDriver:
         self.profile, self.viewport = Path(profile), viewport
         self._q: queue.Queue = queue.Queue(); self._ready = threading.Event(); self._err = None; self.page = None; self.ctx = None
         self.channel = None; self.blocked: list[str] = []; self.errors: list[str] = []; self.closed = False; self.dead = False
+        self.tag = "opai-member=" + secrets.token_hex(8)   # on Chrome's command line, so THIS browser can be killed if it won't close
         self._th = threading.Thread(target=self._loop, name="member-browser", daemon=True); self._th.start()
-        if not self._ready.wait(start_timeout): raise DriverUnavailable("The browser didn't start in time.")
+        if not self._ready.wait(start_timeout):
+            # Slot leak (t997u): the launch thread used to carry on after this timeout, so a late Chrome stayed open with no session
+            # holding it (uncounted, ~300 MB each) until the next deploy, and the memory guard then queued every later task as "busy".
+            self.closed = True; self._q.put(None); self._kill()
+            raise DriverUnavailable("The browser didn't start in time.")
         if self._err: raise DriverUnavailable(self._err)
+
+    def _kill(self):
+        """Last resort for a browser that didn't start in time or won't close: kill this driver's own Chrome (matched by its tag)."""
+        if os.name == "nt": return   # no pkill; no member browser runs on a Windows dev box
+        try: subprocess.run(["pkill", "-9", "-f", self.tag], timeout=10, capture_output=True)
+        except Exception: pass
 
     def _launch(self, pw):
         errs = []
         from .. import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
         args = ["--disable-extensions", "--no-first-run", "--disable-sync", "--mute-audio", "--disable-background-networking",
                 "--disable-dev-shm-usage", "--renderer-process-limit=2",   # launch-push: small /dev/shm on the host; fewer renderers on 2 GB
-                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args()]
+                "--disable-features=PasswordManagerOnboarding,AutofillServerCommunication,Translate", "--password-store=basic", *pin_proxy.hardening_args(), *(["--" + self.tag] if getattr(self, "tag", "") else [])]
         for ch in _channels():
             try:
                 kw = dict(headless=True, viewport={"width": self.viewport[0], "height": self.viewport[1]}, accept_downloads=False,
@@ -553,6 +566,7 @@ class PlaywrightDriver:
     def close(self):
         if self.closed: return
         self.closed = True; self._q.put(None); self._th.join(15)
+        if self._th.is_alive(): self._kill()   # stuck inside a page call: the session has ended, so its Chrome must not outlive it
 
     runtime = "browser"
     def alive(self): return not self.closed and not self.dead and self._th.is_alive()
@@ -757,6 +771,8 @@ STATE_TEXT = {
     "runtime_terminated": "The browser/desktop process stopped unexpectedly. Nothing more is being done in it.",
     "runtime_lost_restart": "The server restarted, and a live browser/desktop can't survive that. The task is not running any more.",
     "runtime_unavailable": "The browser/desktop couldn't start on this server.",
+    "start_timeout": "The browser didn't start in time, so the task was stopped. Nothing was opened.",
+    "agent_stalled": "The task stopped moving, so it was ended and its browser closed. Ask again to restart it.",
     "member_cancelled": "You cancelled this task.",
     "wrong_account": "The site is signed in to a different account than the task expected, so nothing more was done.",
 }
@@ -949,6 +965,15 @@ class Manager:
             self._to(s, "failed", "system", "runtime_unavailable")
             self._emit(s, "failed", f"Couldn't start your {runtime}: {e.msg}", key="start_failed", final=True)
             raise
+        except Exception as e:
+            # t997u: any other launch error left the session 'starting' for its whole 30 minutes, and the member was told their
+            # browser was "still working" on a task that never began.
+            self._to(s, "failed", "system", "runtime_unavailable")
+            self._emit(s, "failed", f"Couldn't start your {runtime}. Nothing was opened.", key="start_failed", final=True)
+            raise DriverUnavailable(f"The {runtime} couldn't start ({type(e).__name__}).") from e
+        if s.state in TERMINAL:   # ended while the browser was still launching (start_timeout): the late browser is closed, not kept
+            self._close(s)
+            raise DriverUnavailable(f"The {runtime} didn't start in time.")
         ch = getattr(s.driver, "channel", None)
         if ch and isinstance(s.driver, PlaywrightDriver):   # a real launch just succeeded: the capability flag says so from now on
             _PROBE.update({"t": time.time(), "v": {"state": "available", "why": f"headless {ch} via Playwright, per-member persistent profile", "channel": ch}})
@@ -1052,6 +1077,12 @@ class Manager:
             if s.state in TERMINAL: return
             if now >= s.expires_at:
                 self._to(s, "expired", "system", "session_expired"); self._audit(s, "browser_session_expired", "ttl"); return
+            if s.state in ("created", "starting") and now - s.created > START_MAX_S:
+                self._to(s, "failed", "system", "start_timeout"); self._audit(s, "browser_start_timeout", s.runtime); return
+            idle = getattr(s, "agent_idle_at", 0.0)
+            if s.state in AGENT_STATES and idle and now - max(idle, s.since) > AGENT_IDLE_S and not s.run_lock.locked():
+                # the agent thread left without ending or pausing the task: nothing will ever move it on, so free its browser now
+                self._to(s, "failed", "system", "agent_stalled"); self._audit(s, "browser_agent_stalled", s.runtime); return
             d = s.driver
             if d is not None and s.state not in ("created", "starting") and hasattr(d, "alive") and not d.alive():
                 self._to(s, "failed", "system", "runtime_terminated"); self._audit(s, "browser_runtime_terminated", s.runtime); return
@@ -1403,6 +1434,7 @@ class Manager:
     def run_agent(self, s: Session):
         """Execute the authorised plan from s.cursor until it finishes or a human is needed. Never restarts from step 0 on resume."""
         if not s.run_lock.acquire(blocking=False): return s.state
+        s.agent_idle_at = 0.0
         try:
             n = 0
             while n < MAX_STEPS:
@@ -1478,6 +1510,7 @@ class Manager:
                 if s.state in AGENT_STATES: self._to(s, "failed", "agent", "step_budget")
             return s.state
         finally:
+            s.agent_idle_at = time.time()   # _tick ends a session left in a working state with nobody driving it
             s.run_lock.release()
 
     def _plan_next(self, s, d) -> bool:
