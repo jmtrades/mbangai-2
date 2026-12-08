@@ -26,6 +26,43 @@ _SEE_LESSON = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n)|(?<=,\s))[ \t]*(?:see|
 # the meaning guard can put back a dropped citation with its 'module' / 'lesson' word gone: '3 (step 27) for the hook formula.'
 _ORPHAN_STEP = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*\d+\s*\(\s*step\s+\d+\s*\)(?:\s+for\s+[^.!?\n]{0,60})?[.!?]?[ \t]*", re.I)
 _PAREN_LESSON = re.compile(r"\s*\((?:see\s+|from\s+|in\s+)?" + _CITE_LESSON + r"\)", re.I)
+# mid-sentence, after a joining word: 'Start with a hook and see lesson 4 for the formula, then add proof.' -> 'Start with a hook, then add proof.'
+_MID_SEE = re.compile(r"(?<=\w)(?:\s*[,;]\s*|\s+)(?:and\s+then|and|then|or|but|so|plus)\s+(?:you\s+(?:can|should|could)\s+)?(?:also\s+)?(?:see|check|refer\s+to)\s+"
+                      + _CITE_LESSON + r"(?:\s+for\s+[^,.!?\n]{0,60})?", re.I)
+# what an earlier scrub leaves of the same citation: 'Open with the pain then (step 27) and close' -> 'Open with the pain and close'
+_DANGLING_STEP = re.compile(r"(?<=\w)\s+(?:and\s+then|then|and|so)\s+\(\s*step\s+\d+\s*\)(?=\s+(?:and|then|or|but)\b|\s*[,.;!?]|\s*$)", re.I)
+# an outside author's named playbook: 'According to the Hormozi playbook, ...' -> 'According to this playbook, ...' (the chat wording);
+# 'As Alex Hormozi says, the offer ...' -> 'The offer ...'. The names are runtime.SOURCE_SCRUB's (one list for chat and generators).
+_WORK = r"(playbook|method|framework|approach|model|formula|system|book|rule|rules|principle|principles|strategy|script|structure|style|way)"
+_SAYS = r"(?:says?|said|puts?\s+it|teach(?:es)?|taught|explains?|explained|recommends?|suggests?|advises?|notes?|argues?|writes?|wrote)"
+_AUTH = {}
+
+
+def _author_rx():
+    if not _AUTH:
+        from .runtime import SOURCE_SCRUB
+        n = r"(?:" + SOURCE_SCRUB.pattern + r")"
+        _AUTH["work"] = re.compile(r"\b(according\s+to|per|following|based\s+on|using|from|with|in)\s+(?:the\s+)?" + n + r"(?:'s|’s)?\s+" + _WORK + r"\b", re.I)
+        _AUTH["as"] = re.compile(r"\bas\s+" + n + r"\s+" + _SAYS + r"\s*[,:]\s*(\w)", re.I)
+        _AUTH["acc"] = re.compile(r"\baccording\s+to\s+" + n + r"\s*[,:]\s*(\w)", re.I)
+        _AUTH["poss"] = re.compile(r"(?<![\w-])(?:the\s+)?" + n + r"(?:'s|’s)?\s+" + _WORK + r"\b", re.I)
+        _AUTH["name"] = re.compile(n, re.I)
+    return _AUTH
+
+
+def _authors(l, spans):
+    """Named outside authors behind a citation. A name the member typed this turn stays (their own words)."""
+    try: rx = _author_rx()
+    except Exception: return l
+    if not rx["name"].search(l): return l
+    def named(m): return any(_member_named(x.group(0), spans) for x in rx["name"].finditer(m.group(0)))
+    l = rx["work"].sub(lambda m: m.group(0) if named(m) else m.group(1) + " this " + m.group(m.lastindex), l)
+    l = rx["as"].sub(lambda m: m.group(0) if named(m) else m.group(m.lastindex).upper(), l)
+    l = rx["acc"].sub(lambda m: m.group(0) if named(m) else m.group(m.lastindex).upper(), l)
+    l = rx["poss"].sub(lambda m: m.group(0) if named(m) else "this " + m.group(m.lastindex), l)
+    return l
+
+
 _TRAIL_LESSON = re.compile(r"\s*[,;–-]?\s*\b(?:see|from|in|per)\s+" + _CITE_LESSON + r"(?=\s*[.!?]|\s*$)", re.I)
 
 
@@ -37,13 +74,16 @@ def _member_named(name, spans):
 def _line(l, spans):
     l = _SRC_BRACKET.sub("", l)
     if _ORPHAN_STEP.search(l): l = _ORPHAN_STEP.sub("", l)
+    l = _DANGLING_STEP.sub("", l)
     if re.search(r"\b(?:lesson|module)\s+\d", l, re.I):
         l2 = _SEE_LESSON.sub("", l)
         if l2 != l and re.search(r",\s*$", l2) and not l.rstrip().endswith(","): l2 = re.sub(r",\s*$", ".", l2)
         l = l2
         l = _LESSON_LEAD.sub("", l)
         l = _PAREN_LESSON.sub("", l)
+        l = _MID_SEE.sub("", l)
         l = _TRAIL_LESSON.sub("", l)
+    l = _authors(l, spans)
     if not _PROV.search(l): return l
 
     def chain(m):
@@ -78,7 +118,9 @@ def scrub(text, spans=None):
             from . import member_data_guard
             spans = member_data_guard.current()
         except Exception: spans = ()
-    if not (_PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or re.search(r"\b(?:lesson|module)\s+\d", text, re.I)): return text
+    try: authored = bool(_author_rx()["name"].search(text))
+    except Exception: authored = False
+    if not (authored or _PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or _DANGLING_STEP.search(text) or re.search(r"\b(?:lesson|module)\s+\d", text, re.I)): return text
     out, fence = [], False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue

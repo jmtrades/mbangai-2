@@ -135,8 +135,7 @@ def ground(request, queries, k=6):
 
 def evidence_md(ev, n=4):
     if not ev: return ""
-    if member():   # members get the method, not the names or file paths
-        return "\n\n**Built on the growth method** (" + ", ".join(sorted({scrub(e.get('title') or 'lesson') for e in ev[:n]})) + ")"
+    if member(): return ""   # members get no source footer: the old "Built on the growth method (...)" line listed lesson titles
     return "\n\n**Sources (owner view)**\n" + "\n".join(f"- [{e.get('ref')}] {e.get('title')} - \"{str(e.get('quote') or '')[:140]}\"" for e in ev[:n])
 
 import contextvars

@@ -517,7 +517,11 @@ def clean(text, known="", kind="", price="", campaign=False):
         t = "\n\n".join(p for p in out if p is not None)
     t = fmt_money(t)
     from . import provider_scrub as _ps   # Junior's standing rule: no model / provider names, no lesson citations in member copy
-    t = _ps.scrub(t)
+    try:   # the member's own brief counts as their own words: a provider or author they named themselves stays
+        from . import member_data_guard as _mdg
+        spans = tuple(_mdg.current() or ()) + ((known,) if known else ())
+    except Exception: spans = (known,) if known else None
+    t = _ps.scrub(t, spans)
     if kind == "email": t = email_drop_repeats(email_cap_price(email_fix_structure(t), price), known)
     return re.sub(r"\n{3,}", "\n\n", t).strip()
 
