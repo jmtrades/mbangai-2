@@ -97,7 +97,7 @@ def test_refund_page_numbers_come_from_the_billing_code(c):
     assert f"<span id='topup-months'>{round(price_book.current()['topup_expiry_days'] / 30.4)}</span>" in t and "<span id='topup-months'>12</span>" in t
     assert "<span id='rollover-pct'>50</span>" in t
     for n in (BS.PAST_DUE_DAYS, BS.GRACE_DAYS, BS.DATA_KEEP_DAYS, BS.FUNNELS_LIVE_DAYS): assert f"{n} days" in t or f"{n} more days" in t
-    assert "Top up automatically: when my balance drops below {threshold} credits" in t
+    assert "Top up automatically: when my balance drops below the level I set" in t and "{threshold}" not in t and "{pack}" not in t   # QA audit 8 Dec: described, no unfilled placeholders
     assert auto_refill.CONSENT.startswith("Top up automatically")
 
 

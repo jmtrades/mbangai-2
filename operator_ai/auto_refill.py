@@ -9,6 +9,9 @@ from . import db, credits
 
 CONSENT = ("Top up automatically: when my balance drops below {threshold} credits, buy {pack} for {price} using my saved card, "
            "at most {cap} times a month. I can turn this off any time in Billing.")
+# QA audit 8 Dec: the legal pages quote the consent without a member's own figures, so they describe it (no unfilled {threshold}/{pack}/{price}/{cap}).
+CONSENT_DESCRIBED = ("Top up automatically: when my balance drops below the level I set, buy the pack I chose at its listed price using my saved card, "
+                     "up to the monthly limit I set. I can turn this off any time in Billing.")
 _locks = {}
 _glock = threading.Lock()
 
