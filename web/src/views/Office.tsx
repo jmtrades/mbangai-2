@@ -41,7 +41,7 @@ export function Today(_: P) {
   return (
     <>
       {d?.demo ? <p className="mb-4"><Badge tone="warn">Demo data</Badge></p> : null}
-      <PageHeader eyebrow={todayLabel()} title={d ? `${localGreeting(d.greeting)}.` : "Today"} subtitle={d ? d.headline : undefined}
+      <PageHeader eyebrow={todayLabel()} title={d ? `${localGreeting(d.greeting).replace(/[.\s]+$/, "")}.` : "Today"} subtitle={d ? d.headline : undefined}
         actions={<Button variant="primary" onClick={doPlan} disabled={planning}><Sparkles size={15} /> {planning ? "Planning…" : "Plan my day"}</Button>} />
       {planErr !== undefined && <div className="mb-4"><ErrorBox error={planErr} onRetry={doPlan} /></div>}
       {!d ? <Skeleton className="h-40" /> : (
