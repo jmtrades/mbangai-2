@@ -310,6 +310,15 @@ def current():
     for k, v in DEFAULT_BOOK["free_tools"].items(): b.setdefault("free_tools", {}).setdefault(k, dict(v))   # older published books
     _cache.update(m=m, v=b); return copy.deepcopy(b)
 
+def view():
+    """The published price book WITHOUT the copy, for callers that only read it (a price, a cap, the version). Never change what this
+    returns. 8 Dec: one chat charge read the book nine times and each read deep-copied all of it, about 40% of the time a charge took
+    (test_L04_charge_le_shown: 4,000 charges, over the gate's 300 s on a busy machine)."""
+    try: m = _path().stat().st_mtime_ns
+    except OSError: m = 0
+    if _cache["m"] == m and _cache["v"] is not None: return _cache["v"]
+    current(); return _cache["v"]
+
 def _hist_init():
     with db.use(db.DB):
         db.x("CREATE TABLE IF NOT EXISTS price_book_history(version TEXT PRIMARY KEY, published REAL, by TEXT, book TEXT, note TEXT)")

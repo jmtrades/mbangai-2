@@ -62,7 +62,7 @@ def txn():
 
 def _version():
     from . import price_book
-    return price_book.current()["version"]
+    return price_book.view()["version"]
 
 
 def _tenant():

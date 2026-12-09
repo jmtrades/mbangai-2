@@ -329,6 +329,24 @@ def _background_stops_with_each_test_file():
     while _tm.time() < end and any(t.name in _BG_LOOPS and t.is_alive() for t in _th.enumerate()): _tm.sleep(0.02)
 
 
+@_pytest.fixture(autouse=True, scope="session")
+def _offline_search_engines():
+    # 8 Dec 2026 (test hygiene 6b): a goal started by a test (goals.start: tests/test_intent_t988u_live.py
+    # test_pause_autopilot_pauses_a_goal_just_started, and others) runs its research step on a background thread: goals._search ->
+    # browse.search -> the keyless engines (html.duckduckgo.com, lite.duckduckgo.com, bing.com). That thread outlives the test that
+    # started it, so a per-test stand-in is already undone when it fires: the hook blocked the call and failed whichever test was running
+    # by then (the test_intent_t988u_live flake, two "errors" on tests that never search). The three engines are stood in for the WHOLE
+    # run: the same error the blocked call gave ("Web search didn't answer just now."), with no socket opened. A test that puts its own
+    # engines in (tests/test_agentic_fixes.py, tests/test_b06_agentic_fixes.py) replaces these, and gets these back afterwards.
+    # The hook is unchanged: any other real connection is still blocked and still fails the test.
+    from operator_ai import browse as _br
+    def _no_engine(q, n, hx): raise RuntimeError("web search engines are not called in tests (offline stand-in in tests/conftest.py)")
+    real = {k: getattr(_br, k) for k in ("_ddg_html", "_ddg_lite", "_bing")}
+    for k in real: setattr(_br, k, _no_engine)
+    yield
+    for k, v in real.items(): setattr(_br, k, v)
+
+
 @_pytest.fixture(autouse=True)
 def _offline_name_checks(monkeypatch):
     # Linux review of b789e869, item 8. On a box whose resolver is a fake-IP egress tunnel (the review box), every check of a public URL

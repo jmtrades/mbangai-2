@@ -24,7 +24,7 @@ _NOT_PLAIN = re.compile(r"screenshot|screen\s?shot|design|review|audit|critique|
 
 
 def is_plain_read(t):
-    t = EMAIL_ADDR.sub(" ", t or "")
+    t = no_emails(t)
     urls = _URL.findall(t)
     if not 1 <= len(urls) <= 2 or re.search(r"(?:^|\s)(?:www\.|[\w-]+\.(?:com|co\.uk|uk|io|net|org|ai|app)\b)", _URL.sub(" ", t)): return False
     hosts = " ".join(re.sub(r"^https?://([^/\s]+).*$", r"\1", u, flags=re.I) for u in urls)   # only the host: a /wiki/Sales_funnel path is not a funnel review
@@ -81,9 +81,26 @@ def _browse_part():
 
 
 EMAIL_ADDR = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)
+# 8 Dec 2026: EMAIL_ADDR.sub is quadratic on a long run with no "@" in it (it retries from every character of the run): a
+# 120,000-character unbroken string took about 45 s a call, and a chat send asks four times (POST /api/mbang/agent/threads: 90 s;
+# tests/test_addendum_g_reviews_credits.py went over the gate's 300 s a file, on b03ed11a too). no_emails gives the same text in one
+# pass: an address is looked for only where one can start (after a character that cannot be part of it, or right where the
+# last one ended), and a message with no "@" is not scanned at all.
+_EMAIL_START = re.compile(r"(?<![\w.+-])" + EMAIL_ADDR.pattern, re.I)
+def no_emails(t):
+    """EMAIL_ADDR.sub(" ", t), in linear time."""
+    t = t or ""
+    if "@" not in t: return t
+    out, i, adjacent = [], 0, False
+    while True:
+        m = (EMAIL_ADDR.match(t, i) if adjacent else None) or _EMAIL_START.search(t, i)
+        if not m: break
+        out.append(t[i:m.start()]); out.append(" "); i = m.end(); adjacent = True
+    out.append(t[i:])
+    return "".join(out)
 def asks_browse(t):
     # v4 N-5: "email test-lead@example.com" names an address, not a site to open: no browser minutes in the quote
-    return bool(BROWSE_ASK.search(EMAIL_ADDR.sub(" ", t or "")))
+    return bool(BROWSE_ASK.search(no_emails(t)))
 
 
 # NEW-58: "script" in a message means two different asks. Script work (write / draft / tighten ... script): the script is the thing to

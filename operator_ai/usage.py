@@ -159,7 +159,7 @@ ANSWER_MAX_CREDITS = 16.0
 def answer_cap():
     try:
         from . import price_book
-        return float(price_book.current().get("coach_answer_max_credits") or ANSWER_MAX_CREDITS)
+        return float(price_book.view().get("coach_answer_max_credits") or ANSWER_MAX_CREDITS)
     except Exception: return ANSWER_MAX_CREDITS
 
 def one_charge_active(): return _ONE.get() is not None
@@ -241,7 +241,7 @@ def chat_cap():
     """F-141: the most one AI-chat turn (every model call, tool call and retry in it) can cost. Price book chat_turn_max_credits."""
     try:
         from . import price_book
-        return float(price_book.current().get("chat_turn_max_credits") or CHAT_TURN_MAX_CREDITS)
+        return float(price_book.view().get("chat_turn_max_credits") or CHAT_TURN_MAX_CREDITS)
     except Exception: return CHAT_TURN_MAX_CREDITS
 
 # Live web research (the model's own web search): a measured $0.21 turn would price at about 315 credits uncapped but was held to the
@@ -252,7 +252,7 @@ WEB_TURN_MAX_CREDITS = 120.0   # t937u: was 160 (Junior: research 160 -> 120)
 def web_cap():
     try:
         from . import price_book
-        return float(price_book.current().get("web_turn_max_credits") or WEB_TURN_MAX_CREDITS)
+        return float(price_book.view().get("web_turn_max_credits") or WEB_TURN_MAX_CREDITS)
     except Exception: return WEB_TURN_MAX_CREDITS
 
 # t937u: a plain page read (a link the member pasted, no screenshot or design review asked for) is one flat-capped chat turn: up to this many
@@ -263,7 +263,7 @@ PAGE_READ_MAX_CREDITS = 25.0
 def page_read_cap():
     try:
         from . import price_book
-        return float(price_book.current().get("page_read_max_credits") or PAGE_READ_MAX_CREDITS)
+        return float(price_book.view().get("page_read_max_credits") or PAGE_READ_MAX_CREDITS)
     except Exception: return PAGE_READ_MAX_CREDITS
 
 def mark_plain_read():

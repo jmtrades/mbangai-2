@@ -71,7 +71,7 @@ def _v2():
 def _v2_overlay(c):
     """Billing v2: plans and packs come from the versioned price book; the legacy config keeps low_pct and plan_prices."""
     from . import price_book
-    b = price_book.current(); cur = currency(b)
+    b = price_book.view(); cur = currency(b)
     c["plans"] = {k: {"label": p["label"], "monthly_credits": p["monthly_credits"]} for k, p in b["plans"].items()}
     c["packs"] = {k: {"label": f"{int(p['credits']):,} credits", "credits": int(p["credits"]), "currency": cur,
                       "price_minor": int(round(float(p["prices"][cur]) * 100)), "free_ok": bool(p.get("free_ok", True))}
@@ -218,7 +218,7 @@ def rate(kind, c=None):
     c = c or config()
     if _v2():
         from . import price_book, usage
-        b = price_book.current()
+        b = price_book.view()
         if kind in b["actions"]: return float(price_book.action_credits(kind, 1, b))
         if usage.action_active(): return 0.0
         r = c["rates"].get(kind)
@@ -234,7 +234,7 @@ def _q(qty): return f"{qty:,.0f}" if float(qty) >= 1000 else f"{qty:g}"
 def cost(kind, qty=1):
     if _v2():
         from . import price_book, usage
-        b = price_book.current()
+        b = price_book.view()
         if kind in b["actions"]: return float(price_book.action_credits(kind, qty, b))
         if kind in price_book.DEFAULT_BOOK["actions"]: return float(price_book.action_credits(kind, qty))   # added after the published book: default price
         r = config()["rates"].get(kind) or {}

@@ -268,8 +268,11 @@ def _member_writes():
                   if m in ("post", "put", "patch") and "requestBody" in d and client_path_ok(p) and not NEVER.search(p))
 
 
-@pytest.mark.parametrize("junk", list(JUNK))
-def test_member_post_routes_never_500_on_wrong_shaped_json(member, junk):
+# 8 Dec 2026: the ten junk cases (each posts to every member write route, about 220 of them) are run from their own file,
+# tests/test_addendum_g_junk_routes.py, so this file and that one each finish well inside the gate's 300 s a file. This file timed
+# out there (on b03ed11a too): the huge_strings case took 132 s alone because one route was slow on a 120,000-character string
+# (fixed: chat_quote.no_emails, tests/test_chat_quote_long_input.py). Same ten cases, same routes, nothing skipped.
+def member_post_routes_never_500_on_wrong_shaped_json(member, junk):
     c = member["c"]; bad = []
     writes = _member_writes()
     assert len(writes) > 20

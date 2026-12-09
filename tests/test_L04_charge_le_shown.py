@@ -27,23 +27,29 @@ def _shown(action):
     return r["credits"]
 
 
-def test_L04_charge_le_shown(app, boss):
-    """2,000 generated token counts per metered box (fast profile): the ledger row is never above the published 'up to N'."""
+def charges_never_above_shown(app, what, action, seed):
+    """N_FAST generated token counts for one metered box (fast profile): the ledger row is never above the published 'up to N'.
+    8 Dec 2026: the chat box and the coach box ran in one test (4,000 real charges, each a wallet transaction: ~180 s alone, over the
+    gate's 300 s a file on a busy machine, on b03ed11a too). Same 2,000 cases each, now one box a FILE: chat here, coach in
+    tests/test_L04_charge_le_shown_coach.py. Nothing is skipped or reduced."""
     c, ten = owner(app)
-    rnd = random.Random(404)
+    rnd = random.Random(seed)
     with tenancy.use(ten):
         credits.grant(9_000_000, by="test", why="TEST DELETE ME float")
-        cases = 0
-        for what, action in (("AI chat", "chat_quick"), ("coach", "coach_answer")):
-            shown = _shown(action)
-            for _ in range(N_FAST):
-                tok = rnd.choice([rnd.randint(1, 2000), rnd.randint(2000, 200_000), rnd.randint(200_000, 5_000_000)])
-                cap = usage.chat_cap() if what == "AI chat" else None
-                with usage.one_charge(what, label="TEST DELETE ME", cap=cap) as box:
-                    box["tokens"] = tok
-                assert box["credits"] <= shown + 1e-9, (what, tok, box["credits"], shown)
-                cases += 1
-        assert cases == 2 * N_FAST
+        shown = _shown(action); cases = 0
+        for _ in range(N_FAST):
+            tok = rnd.choice([rnd.randint(1, 2000), rnd.randint(2000, 200_000), rnd.randint(200_000, 5_000_000)])
+            cap = usage.chat_cap() if what == "AI chat" else None
+            with usage.one_charge(what, label="TEST DELETE ME", cap=cap) as box:
+                box["tokens"] = tok
+            assert box["credits"] <= shown + 1e-9, (what, tok, box["credits"], shown)
+            cases += 1
+        assert cases == N_FAST == 2000
+        assert db.q("SELECT COUNT(*) n FROM credit_ledger WHERE amount<0", one=True)["n"] >= 1      # real charges were written
+
+
+def test_L04_charge_le_shown(app, boss):
+    charges_never_above_shown(app, "AI chat", "chat_quick", 404)
 
 
 def test_L04_credits_page_shows_the_enforced_caps(app, boss):
