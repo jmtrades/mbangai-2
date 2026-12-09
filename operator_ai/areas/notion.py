@@ -4,6 +4,7 @@ MBang AI integration in Notion (Share -> Connections); without that Notion answe
   append          add paragraph blocks to a page (write gate)
   query_database  read rows of a shared database (no gate: read only)
   search          titles and links of the shared pages and databases, optionally by title words (no gate: read only)
+  read_page       the text of one shared page, found by its title words (no gate: read only)
 Every call sends Notion-Version (OPERATOR_NOTION_VERSION, default in oauth_connect.NOTION_VERSION_DEFAULT). Practice never calls Notion."""
 from .. import connections, exec_hub as hub
 
@@ -81,6 +82,69 @@ def run_search(h, p, ctx):
     else: say = f"Nothing in Notion{what}. I only see pages you shared with MBang AI (in Notion: open the page, Share, Connections, MBang AI)."
     return {"pages": rows, "more": bool(j.get("has_more")), "say": say}
 
+_PREFIX = {"heading_1": "# ", "heading_2": "## ", "heading_3": "### ", "bulleted_list_item": "- ", "numbered_list_item": "- ", "quote": "> ", "callout": "> "}
+
+def _block_line(b):
+    t = str(b.get("type") or ""); d = b.get(t) if isinstance(b.get(t), dict) else {}
+    txt = "".join(str(x.get("plain_text") or (x.get("text") or {}).get("content") or "") for x in d.get("rich_text") or [] if isinstance(x, dict)).strip()
+    if t in ("child_page", "child_database"): txt = f"[{'Sub-page' if t == 'child_page' else 'Database'}: {str(d.get('title') or 'Untitled').strip()}]"
+    if not txt: return ""
+    if t == "to_do": return ("[x] " if d.get("checked") else "[ ] ") + txt
+    return _PREFIX.get(t, "") + txt
+
+def _best(pages, q):
+    """The page the words point at: the exact title, then a title holding every word, then Notion's own first match."""
+    ql = q.lower().strip(); ws = [w for w in ql.split() if len(w) > 1]
+    for test in (lambda t: t == ql, lambda t: ql and ql in t, lambda t: ws and all(w in t for w in ws)):
+        for r in pages:
+            if test(r["title"].lower()): return r
+    return pages[0]
+
+def _short(lines, limit=900):
+    """The page in brief, from its own words only: every heading, and the first line under each (or the opening lines when it has none)."""
+    out, take = [], True
+    for ln in lines:
+        if ln.startswith("#"): out.append(ln.lstrip("# ").strip() + ":"); take = True
+        elif take: out.append("  " + ln[:220] + ("…" if len(ln) > 220 else "")); take = False
+    if not any(x.endswith(":") for x in out): out = [ln[:220] + ("…" if len(ln) > 220 else "") for ln in lines[:6]]
+    txt = "\n".join(out)
+    return txt[:limit].rstrip() + ("…" if len(txt) > limit else "")
+
+def run_read(h, p, ctx):
+    """8 Dec: "pull the launch plan from my Notion" / "summarise my Notion page about X" read the page itself (read only).
+    Finds the page by its title words (or takes page_id), reads its top-level blocks, and words the answer. No words: the list, as search."""
+    q = str(p.get("query") or "").strip()[:200]
+    if not q and not p.get("page_id"): return run_search(h, p, ctx)
+    also = []
+    if p.get("page_id"): page = {"id": _id(p, "page_id"), "title": str(p.get("title") or "that page"), "url": p.get("url") or ""}
+    else:
+        j = h.req("POST", f"{API}/search", headers=_H(ctx), json_body={"page_size": 25, "query": q}) or {}
+        found = [{"title": _title_of(r), "type": "database" if r.get("object") == "database" else "page", "url": r.get("url"), "id": r.get("id")}
+                 for r in j.get("results") or [] if isinstance(r, dict) and r.get("id") and not r.get("archived") and not r.get("in_trash")]
+        pages = [r for r in found if r["type"] == "page"]
+        if not pages:
+            if found: return {"found": len(found), "say": f"\"{q}\" in your Notion is a database, not a page: " + ", ".join(r["title"] for r in found[:5]) + ". Ask me to read its rows and paste its link."}
+            return {"found": 0, "say": f"Nothing in Notion matching \"{q}\". I only see pages you shared with MBang AI (in Notion: open the page, Share, Connections, MBang AI)."}
+        page = _best(pages, q); also = [r["title"] for r in pages if r["id"] != page["id"]][:5]
+    lines, cur, more = [], None, False
+    for _ in range(3):   # up to 300 top-level blocks
+        j = h.req("GET", f"{API}/blocks/{str(page['id']).replace('-', '')}/children", headers=_H(ctx), params={"page_size": 100, **({"start_cursor": cur} if cur else {})}) or {}
+        lines += [x for x in (_block_line(b) for b in j.get("results") or [] if isinstance(b, dict)) if x]
+        cur = j.get("next_cursor"); more = bool(j.get("has_more") and cur)
+        if not more: break
+    from .. import untrusted
+    lines = [x for x in (untrusted.strip_directives(ln).strip() for ln in lines) if x]
+    text = "\n".join(lines); words = len(text.split())
+    name = f"**{page['title']}**"; link = f" [Open it in Notion]({page['url']})" if page.get("url") else ""
+    tail = (f"\n\nI read the closest match. Also matching \"{q}\": " + ", ".join(also) + ".") if also else ""
+    if not text: say = f"I opened {name} in your Notion but it has no text I can read (it may hold only sub-pages, files or embeds).{link}{tail}"
+    elif str(p.get("mode") or "") == "summary":
+        say = f"{name} in your Notion, in short ({words} words on the page{', first part' if more else ''}):\n\n{_short(lines)}\n\n{link.strip()}{tail}"
+    else:
+        cut = text[:2400].rstrip()
+        say = f"{name} from your Notion ({words} words{', first part' if more or len(text) > 2400 else ''}):\n\n{cut}{'…' if len(text) > 2400 else ''}\n\n{link.strip()}{tail}"
+    return {"title": page["title"], "url": page.get("url"), "page_id": page["id"], "words": words, "text": text[:6000], "say": say}
+
 def practice(method, url, body):
     if url.endswith("/users/me"): return {"object": "user", "id": "PRACTICE", "type": "bot"}
     if url.endswith("/search"): return {"results": [{"object": "page", "id": "PRACTICE-PAGE", "url": "https://www.notion.so/practice-only",
@@ -95,4 +159,5 @@ hub.area("notion", "Notion", "notion", {
     "append": {"gate": "write", "run": run_append, "describe": lambda p: "Add text to a Notion page"},
     "query_database": {"gate": None, "run": run_query, "describe": lambda p: "Read rows from a Notion database (read only)"},
     "search": {"gate": None, "run": run_search, "describe": lambda p: "Find pages you shared in Notion (read only)"},
+    "read_page": {"gate": None, "run": run_read, "describe": lambda p: "Read a page you shared in Notion (read only)"},
 }, practice, live_note="Writes only to pages and databases you shared with MBang AI in Notion. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

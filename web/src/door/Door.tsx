@@ -181,7 +181,7 @@ export function Door() {
       </div>
       <main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
-          <AuthShell view={view} brand={brand}>
+          <AuthShell view={view} brand={brand} cookieOpen={cookieOpen}>
             {view === "signin" && <SignIn />}
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
             {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
@@ -191,23 +191,30 @@ export function Door() {
           </AuthShell>
         )}
       </main>
+      {cookieOpen && view !== "home" && <CookieNotice flow onOk={() => setCookieOpen(false)} />}
       <Footer brand={brand} dark={view === "home"} />
-      {cookieOpen && <CookieNotice onOk={() => setCookieOpen(false)} />}
+      {cookieOpen && view === "home" && <CookieNotice onOk={() => setCookieOpen(false)} />}
     </div>
   );
 }
 
 /* Stress test 12 Nov (C4): UK cookie notice. The public site sets only the strictly necessary sign-in cookie (no analytics, no ads),
    so PECR needs information, not consent; the notice says so plainly and links the cookie policy. Dismissal is remembered on this device. */
-function CookieNotice({ onOk }: { onOk: () => void }) {
+/* Mobile sign-in fix (8 Dec): on phones the fixed notice sat on top of Sign in, "Create your account" and "Email me a link" until OK
+   was tapped. Now (a) on the sign-in, sign-up and join screens it sits IN THE PAGE FLOW under the form below sm, so it cannot overlap
+   anything; (b) everywhere it is a thin one-row bar; (c) the bar itself lets taps through (pointer-events-none): only the OK button
+   and the policy link take taps, so even where it is fixed it can never swallow a tap meant for the button underneath. */
+function CookieNotice({ onOk, flow }: { onOk: () => void; flow?: boolean }) {
   const ok = () => { try { localStorage.setItem("cookie_notice_ok", "1"); } catch { /* private mode: just hide */ } onOk(); };
   return (
     <>
     {/* Launch FINAL A-9: a spacer the height of the notice so it never covers the last of the page; the notice is capped at 25% of the screen. */}
-    <div aria-hidden="true" className="h-[min(25vh,9rem)]" />
-    <div role="region" aria-label="Cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-h-[25vh] max-w-[640px] overflow-y-auto rounded-xl border border-[var(--rule)] bg-[var(--background)] px-4 py-3 text-[14px] shadow-lg sm:inset-x-6">
-      <p>We only use one essential cookie, to keep you signed in. No analytics or advertising cookies. <a href="/cookies" target="_blank" rel="noopener" className="underline">Cookie policy</a></p>
-      <div className="mt-2 flex justify-end"><Btn className="h-9 px-3.5 text-[14px]" onClick={ok}>OK</Btn></div>
+    {!flow && <div aria-hidden="true" className="h-[min(25vh,9rem)]" />}
+    <div role="region" aria-label="Cookies" data-testid="cookie-notice" className={cx(
+      "pointer-events-none z-50 flex max-h-[25vh] max-w-[640px] items-center gap-3 overflow-hidden rounded-xl border border-[var(--rule)] bg-[var(--background)] px-3 py-2 text-[12.5px] leading-snug shadow-lg sm:px-4 sm:py-3 sm:text-[14px]",
+      flow ? "mx-3 mb-4 sm:fixed sm:inset-x-6 sm:bottom-3 sm:mx-auto sm:mb-0" : "fixed inset-x-3 bottom-3 mx-auto sm:inset-x-6")}>
+      <p className="min-w-0 flex-1">We only use one essential cookie, to keep you signed in. No analytics or advertising cookies. <a href="/cookies" target="_blank" rel="noopener" className="pointer-events-auto underline">Cookie policy</a></p>
+      <Btn className="pointer-events-auto h-9 shrink-0 px-3.5 text-[14px]" onClick={ok}>OK</Btn>
     </div>
     </>
   );
@@ -263,7 +270,7 @@ const HEAD: Record<string, [string, string]> = {
   verify: ["Finish with your link", "One step left: choose a password."],
   request: ["Join the waitlist", "We're letting people in a group at a time. Leave your details and the team will be in touch."],
 };
-function AuthShell({ view, children }: { view: View; brand: string; children: React.ReactNode }) {
+function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; children: React.ReactNode; cookieOpen?: boolean }) {
   const [t, s] = HEAD[view] ?? ["", ""];
   const [mailOff, setMailOff] = React.useState<string | null>(null);
   React.useEffect(() => {   // say up front when no email can be sent, instead of "we'll send you a link"
@@ -271,7 +278,7 @@ function AuthShell({ view, children }: { view: View; brand: string; children: Re
     fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setMailOff(j && j.ready === false ? String(j.message || "Email isn't set up yet.") : null)).catch(() => null);
   }, [view]);
   return (
-    <section className="mx-auto max-w-[440px] px-5 pb-16 pt-8 sm:pt-14">
+    <section data-testid="auth-shell" className={cx("mx-auto max-w-[440px] px-5 pt-8 sm:pt-14", cookieOpen ? "pb-10 sm:pb-44" : "pb-16")}>
       <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{t}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "Create your account first, then choose membership, $297 a month or $2,497 a year, on a secure payment page." : "Choose a new password for your account.") : s}</p>
       {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#d4c29a]/40 bg-[#d4c29a]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
@@ -299,8 +306,15 @@ const GOOGLE_MSG: Record<string, string> = {
   off: "Google sign-in isn't available right now. Use your email instead.",
   mfa: "This account has two-factor sign-in on. Sign in with your email, password and code.",
 };
+/** Instagram, Facebook, TikTok and similar open links in their own in-app browser; Google refuses sign-in there (disallowed_useragent). */
+export function inAppBrowser(ua: string): boolean {
+  return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|\bLine\/|; wv\)/i.test(ua || "");
+}
+const STICKY_CTA = "max-sm:sticky max-sm:bottom-3 max-sm:z-30 max-sm:shadow-[0_0_0_8px_var(--background)]";   // phones: the main button stays in reach (390x664 without scrolling)
 function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
   const [on, setOn] = React.useState(false);
+  const [inApp, setInApp] = React.useState(false);
+  React.useEffect(() => { try { setInApp(inAppBrowser(navigator.userAgent)); } catch { /* leave the plain button */ } }, []);
   const code = typeof window === "undefined" ? "" : new URLSearchParams(location.hash.split("?")[1] ?? "").get("google") ?? "";
   React.useEffect(() => { fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setOn(!!(j && j.google))).catch(() => null); }, []);
   // sweep t981u: a session that ended while the app was open lands here; say so once instead of a bare sign-in form
@@ -316,6 +330,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
             <svg aria-hidden width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
             Continue with Google
           </a>
+          {inApp && <p role="note" data-testid="google-inapp" className="rounded-[10px] bg-[var(--primary-soft)] px-3 py-2 text-[13px] leading-snug">Open in Safari/Chrome to use Google sign-in. Google blocks sign-in inside app browsers like this one; tap the menu (··· or the share icon) and choose "Open in browser". Signing in with your email works here.</p>}
           {intent === "signup" && <p className="text-center text-[12.5px] leading-snug text-[var(--muted-foreground)]">By continuing with Google you agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and confirm you've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</p>}
           <p className="flex items-center gap-3 text-[12.5px] text-[var(--muted-foreground)]"><span className="h-px flex-1 bg-black/10" />or with your email<span className="h-px flex-1 bg-black/10" /></p>
         </div>
@@ -504,7 +519,7 @@ function SignUp({ invite }: { invite: string }) {
   if (!useInvite) return (
     <>
     <StepBar n={1} />
-    <form className="grid gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
+    <form className="flex flex-col gap-4" aria-label="Create your account" aria-busy={s.busy} noValidate data-testid="signup-email" onSubmit={(e) => { e.preventDefault();
       /* F-3: read what is in the fields at submit time (a keystroke or autofill in the same tick as the click must not be lost) */
       const fd = new FormData(e.currentTarget); const val = (k: string) => String(fd.get(k) ?? "").trim();
       const fName = val("display"), fEmail = val("email"), fBiz = val("business");
@@ -524,7 +539,7 @@ function SignUp({ invite }: { invite: string }) {
           <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p id="su-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
-      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Sending…" : "Email me a link"}</Btn>
+      <Btn type="submit" disabled={s.busy} className={cx("w-full shrink-0", STICKY_CTA)}>{s.busy ? "Sending…" : "Email me a link"}</Btn>
       <p className="text-center text-[13.5px] text-[var(--muted-foreground)]" data-testid="signup-next">Next: we'll email you a link, then you'll choose a password.</p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseInvite(true)}>Have an invite code?</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
@@ -533,7 +548,7 @@ function SignUp({ invite }: { invite: string }) {
     </>
   );
   return (
-    <form className="grid gap-4" aria-label="Create your account with an invite code" aria-busy={s.busy} noValidate data-testid="signup-invite" onSubmit={(e) => { e.preventDefault();
+    <form className="flex flex-col gap-4" aria-label="Create your account with an invite code" aria-busy={s.busy} noValidate data-testid="signup-invite" onSubmit={(e) => { e.preventDefault();
       const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter your invite or community code."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
       s.run(async () => { const r = await post<RC>("/api/signup", { invite: code.trim(), display: name.trim(), email: email.trim(), password: pw, accept_terms: true }); if (r.recovery_code) setRc(r); else enter(); }); }}>
@@ -551,7 +566,7 @@ function SignUp({ invite }: { invite: string }) {
           <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
-      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Creating your account…" : "Create account"}</Btn>
+      <Btn type="submit" disabled={s.busy} className={cx("w-full shrink-0", STICKY_CTA)}>{s.busy ? "Creating your account…" : "Create account"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]"><Btn type="button" kind="link" onClick={() => setUseInvite(false)}>No code? Sign up with your email</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Joining someone's team? <Btn type="button" kind="link" onClick={() => go("join")}>Use a join code</Btn> · Not ready? <Btn type="button" kind="link" onClick={() => go("request")}>Join the waitlist</Btn></p>
@@ -567,7 +582,7 @@ function Join({ code: initial }: { code: string }) {
   const s = useSubmit();
   if (rc) return <Recovery rc={rc} />;
   return (
-    <form className="grid gap-4" aria-label="Join your team" noValidate onSubmit={(e) => { e.preventDefault();
+    <form className="flex flex-col gap-4" aria-label="Join your team" noValidate onSubmit={(e) => { e.preventDefault();
       const v = validateNew(name, email, pw); if (!code.trim()) v.code = "Enter the join code from your workspace owner."; if (!terms) v.terms = "Please accept the terms to continue.";
       setErrs(v); if (Object.keys(v).length) return;
       s.run(async () => { const r = await post<RC>("/api/join", { code: code.trim(), display: name.trim(), email: email.trim(), password: pw, accept_terms: true }); if (r.recovery_code) setRc(r); else enter(); }); }}>
@@ -579,7 +594,7 @@ function Join({ code: initial }: { code: string }) {
           <span>I agree to the <LegalLink to="terms">terms</LegalLink> and <LegalLink to="privacy">privacy policy</LegalLink>, and I've read the <LegalLink to="ai-disclaimer">AI disclaimer</LegalLink>.</span></label>
         {errs.terms && <p id="jn-terms-err" role="alert" className="text-[13px] text-[var(--bad)]">{errs.terms}</p>}
       </div>
-      <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Joining…" : "Join team"}</Btn>
+      <Btn type="submit" disabled={s.busy} className={cx("w-full shrink-0", STICKY_CTA)}>{s.busy ? "Joining…" : "Join team"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Already have an account? <Btn type="button" kind="link" onClick={() => go("signin")}>Sign in</Btn></p>
     </form>
   );

@@ -25,6 +25,7 @@ INTERNAL_OK = {
     # Chat reads of the member's own Notion / Airtable (8 Dec 2026): Notion /v1/search is a read API that uses POST; Airtable
     # meta/bases/{id}/tables and the records list are GETs. Titles, links and row values only; nothing is created, sent or spent.
     ("notion", "search"), ("airtable", "list_tables"), ("airtable", "list_records"),
+    ("notion", "read_page"),   # 8 Dec: /v1/search (a read that uses POST) then GET blocks/{id}/children: the text of one shared page, nothing written
     ("notion", "query_database"), ("airtable", "list_bases"), ("clickup", "list_workspaces"), ("asana", "list_workspaces"), ("dropbox", "list_folder"),
     ("monday", "list_boards"), ("mailchimp", "list_audiences"), ("klaviyo", "list_lists"), ("typeform", "list_forms"), ("typeform", "read_responses"),
     ("kit", "list_tags"), ("close", "find_leads"), ("salesforce", "query"), ("pipedrive", "find"), ("keap", "find_contacts"), ("activecampaign", "find_contact"),

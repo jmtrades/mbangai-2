@@ -50,9 +50,9 @@ def test_no_new_permission_is_needed():
 
 def test_the_new_actions_are_reads_and_nothing_else_was_added():
     hub.load_areas()
-    for aid, ops in (("notion", ("search",)), ("airtable", ("list_tables", "list_records"))):
+    for aid, ops in (("notion", ("search", "read_page")), ("airtable", ("list_tables", "list_records"))):
         for op in ops: assert hub.AREAS[aid]["ops"][op].get("gate") is None, (aid, op)
-    assert set(hub.AREAS["notion"]["ops"]) == {"create_page", "append", "query_database", "search"}
+    assert set(hub.AREAS["notion"]["ops"]) == {"create_page", "append", "query_database", "search", "read_page"}
     assert set(hub.AREAS["airtable"]["ops"]) == {"list_bases", "list_tables", "list_records", "create_records", "update_records", "upsert_records", "create_table", "create_field"}
 
 
@@ -81,7 +81,7 @@ def test_the_words_looked_for(text, name, want):
     ("list the titles of the pages in my connected Notion", None),
     ("search my Notion for pages about webinar and list their titles", "webinar"),
     ("find the onboarding checklist in Notion", "onboarding checklist"),
-    ("pull the launch plan from my Notion", "launch plan"),
+    ("find the launch plan in my Notion", "launch plan"),   # 8 Dec: "pull the launch plan" now reads the page (test_notion_page_reads.py)
 ])
 def test_notion_pages_are_listed(net, text, query):
     net.on("POST", "/v1/search", {"results": [_page("Webinar launch plan"), {"object": "database", "id": "d" * 32, "url": "https://www.notion.so/db", "title": [{"plain_text": "Content calendar"}]}], "has_more": False})

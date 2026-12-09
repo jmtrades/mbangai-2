@@ -299,9 +299,14 @@ def _provision_member(username, password, display, business, via, hint="", after
     _check_daily_cap()   # P1-SEC-3: every path (invite, community, email, Google) counts against the global daily cap
     if not tenancy.claim_login(username):   # t972u: two racing sign-ups for one name -> one account, one 409 (was an IntegrityError 500)
         raise HTTPException(409, "There's already an account with that email. Sign in instead, or reset your password.")
-    try: return _provision_claimed(username, password, display, business, via, hint, after)
+    try: out = _provision_claimed(username, password, display, business, via, hint, after)
     except BaseException:
         tenancy.release_login_claim(username); raise
+    try:   # 8 Dec: one alert email per new member, to the owner account only (owner_signup_alert). Never delays or fails the sign-up.
+        from . import owner_signup_alert
+        owner_signup_alert.notify(username, display, via, out[2], tenant=out[0])
+    except Exception: pass
+    return out
 
 def _provision_claimed(username, password, display, business, via, hint="", after=None):
     tid = _slug(business)

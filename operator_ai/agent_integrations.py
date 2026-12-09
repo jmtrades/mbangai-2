@@ -130,11 +130,30 @@ def _find_words(t, name):
     t = re.split(r"(?<=[.?!])\s+", (t or "").strip())[0]   # the ask itself, not an answer joined on after it
     tail = r"(?:\s+(?:and|then)\s+(?:list|show|give|tell|read|send|summari[sz]e)\b.*)?[\s.?!]*$"
     m = re.search(r"\b(?:for|about|called|named|titled|mentioning)\s+(?:(?:any|the|all|my)\s+)?(?:(?:pages?|docs?|notes?|rows?|records?|entries)\s+(?:about|on|called|named|for|mentioning|with)\s+)?(.+?)" + tail, t, re.I) \
-        or re.search(rf"\b(?:find|search|look ?up|pull|get|show(?:\s+me)?|see)\s+(?:me\s+)?(.+?)\s+(?:in|from|inside)\s+(?:(?:my|our|the)\s+)?(?:connected\s+)?(?:{name})\b", t, re.I)
+        or re.search(rf"\b(?:find|search|look ?up|pull|get|fetch|grab|read|open|summari[sz]e|recap|show(?:\s+me)?|see)\s+(?:me\s+)?(.+?)\s+(?:in|from|inside)\s+(?:(?:my|our|the)\s+)?(?:connected\s+)?(?:{name})\b", t, re.I)
     q = (m.group(1) if m else "").strip(" \"'.?!")
     q = re.sub(rf"\s+(?:in|from|inside)\s+(?:(?:my|our|the)\s+)?(?:connected\s+)?(?:{name})\b.*$", "", q, flags=re.I)
     q = re.sub(r"^(?:the|a|an|my|our|any|all)\s+", "", q, flags=re.I).strip()
     return "" if _GENERIC.match(q) or re.search(rf"\b(?:{name})\b", q, re.I) else q[:120]
+
+# 8 Dec: "pull the launch plan from my Notion" and "summarise my Notion page about X" read the page itself. They used to list titles
+# (pull) or fall to a clarifying question (summarise: "plan" and "summarise" read as a writing request).
+SUMMARISE = re.compile(r"\b(?:summari[sz]e|summary|sum up|recap|key points|main points|tl;?dr|run me through|walk me through)\b", re.I)
+_OPEN = re.compile(r"\b(?:pull|read|open|fetch|grab|get|bring up|what does|what do)\b", re.I)
+_LISTING = re.compile(r"\b(?:titles?|list|how many|which pages|what pages|pages about|search)\b", re.I)
+
+_CHANGES = re.compile(r"\b(?:add|create|write|draft|rewrite|append|update|edit|rename|delete|remove|move|archive)\b", re.I)
+
+def b_notion_read(turn, user):
+    t = turn.user_text
+    return {"query": _find_words(t, "notion"), "mode": "summary" if SUMMARISE.search(t or "") else "full", "limit": 25}
+
+def _notion_reads_a_page(t):
+    """The ask is for what one named page SAYS (not for a list of titles), in the member's own Notion."""
+    t = t or ""
+    if not re.search(_OWN % ("notion", "notion"), t, re.I | re.S) or _CHANGES.search(t): return False
+    if not (SUMMARISE.search(t) or (_OPEN.search(t) and not _LISTING.search(t))): return False
+    return bool(_find_words(t, "notion"))
 
 def b_notion_search(turn, user):
     return {"query": _find_words(turn.user_text, "notion"), "limit": 25}
@@ -357,7 +376,8 @@ def b_whop_cancel(turn, user):
 
 ADD = r"\b(?:add|create|make|new|put|start|set up|log|save|open)\b"
 INTENTS = {
-    "notion": [(ADD + r".{0,60}\b(?:page|note|doc|row|entry)\b", "create_page", b_notion_page),
+    "notion": [(_notion_reads_a_page, "read_page", b_notion_read),   # first: "pull the new pricing doc from my Notion" is a read, not "new ... doc"
+               (ADD + r".{0,60}\b(?:page|note|doc|row|entry)\b", "create_page", b_notion_page),
                (READ.pattern + r".{0,40}\b(?:database|rows|table)\b", "query_database", b_notion_query),
                (READ.pattern + _OWN % ("notion", "notion"), "search", b_notion_search)],
     "airtable": [(ADD + r".{0,60}\b(?:row|record|entry|line)\b", "create_records", b_airtable_row),
@@ -414,7 +434,12 @@ INTENTS = {
     "microsoft_teams": [(r"\b(?:post|send|share|announce)\b", "post_channel", b_teams_post)],
     "microsoft_files": [(r"\b(?:save|upload|put|store)\b", "upload", b_onedrive_upload)],
 }
-_INTENTS = {k: [(re.compile(r, re.I | re.S), op, b) for r, op, b in v] for k, v in INTENTS.items()}
+class _Fn:
+    """An intent decided by a function, with the one method the regex rows are used through."""
+    def __init__(self, f): self.f = f
+    def search(self, t): return self.f(t)
+
+_INTENTS = {k: [(_Fn(r) if callable(r) else re.compile(r, re.I | re.S), op, b) for r, op, b in v] for k, v in INTENTS.items()}
 
 def intent(aid, t):
     for rx, op, b in _INTENTS.get(aid, []):
@@ -755,6 +780,7 @@ def fast(t, tid, user):
         if WRITING.search(t) and not (aid == "microsoft_mail" and hit[0] == "draft"):
             fetch = aid in ("notion", "airtable") and re.search(   # "pull the launch plan from my Notion": the plan is what to find, not what to write
                 rf"\b(?:find|search|look ?up|pull|get|fetch|show(?:\s+me)?)\b.{{0,80}}\b(?:in|from|inside)\s+(?:my|our)\s+(?:connected\s+)?(?:{dict(NAMES)[aid]})\b", t, re.I)
+            fetch = fetch or (aid == "notion" and hit[0] == "read_page")   # 8 Dec: "summarise my Notion page about the launch plan" names the member's own tool: a read
             if not fetch and not re.search(r"\b(?:add|create|post|publish|send|subscribe|pause|charge|bill|upload|save)\b", t, re.I): return None   # "write a LinkedIn post about…"
         return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": aid}]}, "fast"
     # live b03ed11a: "list the titles of the pages in my connected Notion", "what's in my Notion workspace?", "can you see my Notion?"

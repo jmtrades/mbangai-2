@@ -2148,6 +2148,9 @@ async def _threads():
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
     except Exception: pass
     _boot_warm()
+    try:   # 8 Dec (test_A02): the one-time imports, regex compiles and price/credit reads happen here, not in a member's first request
+        from . import first_request_warm as _frw; _frw.warm_process(); _frw.start_background()
+    except Exception: pass
     try:
         from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass

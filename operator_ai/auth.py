@@ -33,8 +33,13 @@ def init():
     db.x("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE, role TEXT, display TEXT, pw TEXT, student_id INTEGER, demo INTEGER DEFAULT 1)")
     db.x("CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id INTEGER, created REAL)")
     try:   # master P1-10: last sign-in on the user row (every database: owner and each workspace)
-        if "last_login" not in [r["name"] for r in db.q("PRAGMA table_info(users)")]: db.x("ALTER TABLE users ADD COLUMN last_login REAL")
-    except Exception as e: print("last_login column:", type(e).__name__)
+        cols = [r["name"] for r in db.q("PRAGMA table_info(users)")]
+        if "last_login" not in cols: db.x("ALTER TABLE users ADD COLUMN last_login REAL")
+        # 8 Dec (test_A02): last_seen used to be added by the member's FIRST signed-in request (_touch_seen below). A schema change
+        # inside a request also makes every open connection re-read the ~100-table schema. It is set up here now: when the workspace
+        # is created and at start for existing ones. The fallback in _touch_seen stays for a database this has not reached yet.
+        if "last_seen" not in cols: db.x("ALTER TABLE users ADD COLUMN last_seen REAL")
+    except Exception as e: print("last_login / last_seen column:", type(e).__name__)
     db.hash_stored_sessions()   # F-013: no raw session token at rest
 
 th = db.tok_hash   # stored form of a session token

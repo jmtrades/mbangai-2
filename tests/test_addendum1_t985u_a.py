@@ -173,7 +173,7 @@ REVIEWED_READS = {   # every op that runs with no approval card and only reads. 
     "dropbox": {"list_folder"}, "figma": {"get_file", "export_nodes"}, "google_ads": {"perf"}, "keap": {"find_contacts"},
     "kit": {"list_tags", "list_sequences"}, "klaviyo": {"list_lists", "list_flows"}, "linkedin_ads": {"list_campaigns"},
     "mailchimp": {"list_audiences", "list_tags", "list_automations"}, "microsoft_calendar": {"events"}, "monday": {"list_boards"},
-    "notify": {"list_channels"}, "notion": {"query_database", "search"}, "pinterest": {"list_boards"}, "pinterest_ads": {"list_campaigns"},
+    "notify": {"list_channels"}, "notion": {"query_database", "search", "read_page"}, "pinterest": {"list_boards"}, "pinterest_ads": {"list_campaigns"},
     "pipedrive": {"find", "deals", "pipelines"}, "salesforce": {"query"}, "sheets": {"list_files"}, "social_meta": {"inbox"},
     "social_schedule": {"queue"}, "square_pay": {"payments"}, "stripe_pay": {"payments"}, "tiktok_ads": {"perf"},
     "tiktok_content": {"list_videos", "post_status"}, "typeform": {"list_forms", "read_responses"}, "vimeo": {"list_videos"},
