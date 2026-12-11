@@ -2181,6 +2181,28 @@ def api_deck(slug: str, u=Depends(R("mbang"))):
     return Response(deck_txt(own(slug, u)), media_type="text/plain; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="webinar-slides.txt"', "Cache-Control": "no-store"})
 @router.post(P + "/{slug}/publish")
 def api_publish(slug: str, u=Depends(R("mbang"))): return request_publish(slug, u)
+def connected_html(m):
+    """t1052u: the registration page as ONE downloadable HTML file whose form (and links) point at the hosted webinar, so a sign-up made on
+    a page the member hosts elsewhere still lands in their Leads here. /s/ posts are public by design (no session, no CSRF token)."""
+    base = (V._base() or "").rstrip("/"); s = m["slug"]
+    try:
+        with _T(m):
+            _ensure()
+            h = render(m, "register", {"utm": {}, "reg": None, "base": base, "tracking_consent": False, "here": f"/s/{s}/register", "record_tracking": False})
+        if isinstance(h, Response): h = h.body.decode("utf-8", "ignore")
+    except Exception:
+        import traceback; traceback.print_exc()
+        w = (m.get("copy") or {}).get("web") or {}
+        h = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(w.get("title") or "Free training")}</title></head>'
+             f'<body style="font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 16px"><h1>{e(w.get("title") or "Free training")}</h1>'
+             f'<p>{e(_tz_line(m))}</p>' + _reg_form(m, {}) + "</body></html>")
+    return re.sub(r'(\b(?:href|src|action)=["\'])/(?!/)', lambda x: x.group(1) + base + "/", h) if base.startswith("http") else h
+
+@router.get(P + "/{slug}/page.html")
+def api_page_html(slug: str, u=Depends(R("mbang"))):
+    m = own(slug, u)
+    if not m.get("published"): raise HTTPException(400, "Publish it live first (tap Publish live, or say 'publish the webinar'), then download the connected page.")
+    return Response(connected_html(m), media_type="text/html; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="webinar-registration.html"', "Cache-Control": "no-store"})
 @router.post(P + "/{slug}/host")
 def api_host(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
     m = own(slug, u)

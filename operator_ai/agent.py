@@ -851,7 +851,12 @@ REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\
                       r"(?!\s*(?:what|when|where|who|why|how|which|if|whether|anything|everything|me)\b)(.{3,300}?)[\s?.!]*(?:,?\s*please)?[\s?.!]*$", re.I | re.S)
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
 RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
-LAUNCH_SKILLS = ["offer", "webinar", "ads", "outreach"]
+LAUNCH_SKILLS = ["offer", "funnel", "webinar", "ads", "outreach", "sales_call"]   # t1057u: the whole launch, not only the webinar (launch_route.LAUNCH_SKILLS)
+
+def _full_launch(t):
+    try:
+        from . import launch_route as _lr0; return _lr0.is_full_launch(t)
+    except Exception: return False
 
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
@@ -873,7 +878,8 @@ def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
     if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
-    if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
+    if LAUNCH_INTENT.search(t) or _full_launch(t):
+        from . import launch_route as _lrr; return _lrr.launch_plan(t)
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
@@ -1503,9 +1509,8 @@ def plan(text, tid, user):
         gp = _gen.fast(text, tid, user)
         if gp: return gp
     except ImportError: pass
-    if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
-        return {"action": "tools", "say": "Running your whole launch. Offer first, so every piece uses the same names, then the webinar, ads and outreach build together. Each one lands below as it finishes.",
-                "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
+    if (LAUNCH_INTENT.search(text or "") or _full_launch(text)) and len((text or "").split()) <= 30:
+        from . import launch_route as _lrf; return _lrf.launch_plan(text), "fast"
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "say": f"On it. Writing the brief and making the ad {ck} now.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
@@ -3555,6 +3560,81 @@ def advice_route(p, text):
     return p
 
 @_mm.applies(kind='coaching', text='text')
+def _execute(turn, tid, user, text, p, how):
+    """Runs a decided plan (the planner's, or the whole launch decided at the top of run_turn, t1057u). Exceptions go to run_turn's handlers."""
+    p = advice_route(p, text)
+    try:   # QA batch 1: a plain question the planner turned into a build, lead search or follow-up system is answered instead
+        if not getattr(turn, "att_kinds", None) and how not in ("confirmed", "answered", "launch") and not p.get("launch"):
+            from . import question_gate as _qg
+            from . import agent_plus as _apq
+            _p2 = _qg.to_coach(p, text, quick=bool(_apq.quick_question(text, tid)))
+            if _p2 is not p: p, how = _p2, "coach"
+    except Exception: traceback.print_exc()
+    try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
+    except Exception: traceback.print_exc()
+    turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
+    if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
+            and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
+            and not any(c.get("tool") == "edit" and not _edit_has_target(c, tid, user) for c in p.get("calls") or []):   # C-3: no "Editing X" unless X exists
+        turn.say(_no_jargon(safe(str(p["say"])))[:400])
+    if p["action"] == "reply":
+        turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), [], (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
+        return turn.finish()
+    if p["action"] == "clarify":
+        turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
+        return turn.finish()
+    results = []; calls = p.get("calls") or []
+    def _one(i, c):
+        sid = f"s{i + 1}"
+        lab = _lab(c["tool"])
+        if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+        turn.step(sid, label=lab, tool=c["tool"], status="running")
+        try: return _call_tool(turn, sid, c, user)
+        except Stopped: raise
+        except Exception as e:
+            traceback.print_exc()
+            turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+            return {"tool": c["tool"], "error": True}
+    for i, c in enumerate(calls):
+        if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") == "build" for x in calls[i:]):
+            # Speed (agent6): once the offer has locked the names, the remaining launch pieces don't depend on each other, so build them together.
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=3) as ex:
+                futs = [ex.submit(contextvars.copy_context().run, _one, j, calls[j]) for j in range(i, len(calls))]   # each worker keeps the tenant/user context
+                results.extend(f.result() for f in futs)
+            break
+        sid = f"s{i + 1}"
+        lab = _lab(c["tool"])
+        if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+        turn.step(sid, label=lab, tool=c["tool"], status="running")
+        try:
+            r = _call_tool(turn, sid, c, user)
+        except Exception as e:
+            traceback.print_exc()
+            turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
+            r = {"tool": c["tool"], "error": True}
+        results.append(r)
+        if p.get("launch") and c.get("skill") == "offer" and r.get("ids") and not p.get("locked"):
+            try: p["locked"] = _names_from(mbang.deliverable(r["ids"][0]).get("markdown") or "")
+            except Exception: p["locked"] = {}
+            if p["locked"]:
+                for later in calls[i + 1:]: later["locked"] = p["locked"]
+                turn.emit({"t": "card", "kind": "lock", **p["locked"]})
+        if (r.get("final") or r.get("needs")) and not (c.get("piece") and r.get("final") and not r.get("needs") and i + 1 < len(calls)): break   # a finished piece is not the end of a two-piece ask
+    try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
+    except Exception: traceback.print_exc()
+    from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
+    results = agent_loop.after_round(turn, text, user, p, how, calls, results)
+    results += _capmap_net(turn, text, user, calls, results)
+    if results and not any(r.get("final") for r in results):
+        _wrap(turn, results, p.get("locked"))
+    if p.get("launch") and any(r.get("deliverables") for r in results):   # t1057u: the launch ends with the day-by-day rollout and the next step
+        try:
+            from . import launch_route as _lro; turn.say("\n\n" + _lro.rollout_plan())
+        except Exception: traceback.print_exc()
+    _suggest(turn, results, p)
+    return turn.finish()
+
 def run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
     try:   # live 300: a step left out under the member's saved rule is left out quietly; the "Left out on purpose" note never shows in an answer
@@ -3624,6 +3704,18 @@ def run_turn(tid, mid, user, text):
         if getattr(turn, "assistant_test", None) and not getattr(turn, "att_kinds", None):   # C-4: "Test it: ..." is answered by that assistant, from its own rules
             from . import assistant_test as _astt
             _astt.answer(turn, turn.assistant_test, getattr(turn, "raw_text", None) or text); return turn.finish()
+        if not getattr(turn, "att_kinds", None):   # t1057u / t1052u live: decided before every webinar / funnel / send shortcut below
+            from . import launch_route as _lrt
+            if _lrt.publish_kind(text):   # "deploy the webinar" / "publish the webinar" / "deploy my funnel": the real QA-gated publish, live link back
+                turn.emit({"t": "plan", "how": "publish", "tools": ["Publish live"]})
+                if _lrt.publish_turn(turn, tid, user, text): return turn.finish()
+            elif _lrt.is_full_launch(text):   # "run my whole launch": every launch piece, never the webinar intake on its own
+                try:
+                    from . import webinarrun as _wrl, vslfunnel as _vfl
+                    if tid: _wrl._clear_pending(tid)
+                    if tid and hasattr(_vfl, "_clear_pending"): _vfl._clear_pending(tid)
+                except Exception: traceback.print_exc()
+                return _execute(turn, tid, user, text, _lrt.launch_plan(text), "launch")
         from . import nav_intent as _nvp
         if not getattr(turn, "att_kinds", None) and _nvp.is_prefilled(text):
             # round on 53d72055, C-8: the pre-filled ask from an unknown screen ("#/agent?ask=I tried to open ...", or the same text
@@ -3857,73 +3949,7 @@ def run_turn(tid, mid, user, text):
                 turn.emit({"t": "plan", "how": "ask_first", "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
                 turn.question(automation.ask_text(ask, p.get("calls")), ["Go ahead", "Not now"])
                 return turn.finish()
-        p = advice_route(p, text)
-        try:   # QA batch 1: a plain question the planner turned into a build, lead search or follow-up system is answered instead
-            if not getattr(turn, "att_kinds", None) and how not in ("confirmed", "answered"):
-                from . import agent_plus as _apq
-                _p2 = _qg.to_coach(p, text, quick=bool(_apq.quick_question(text, tid)))
-                if _p2 is not p: p, how = _p2, "coach"
-        except Exception: traceback.print_exc()
-        try: p = ensure_pieces(p, text)   # live 300: every piece the ask names gets its own step
-        except Exception: traceback.print_exc()
-        turn.emit({"t": "plan", "how": how, "tools": [_lab(c["tool"]) for c in p.get("calls") or []]})
-        if p.get("say") and p["action"] == "tools" and not _will_ask(p.get("calls"), text, user) and not all(c.get("tool") == "coach" for c in p.get("calls") or []) \
-                and not any(c.get("tool") == "review_call" for c in p.get("calls") or []) \
-                and not any(c.get("tool") == "edit" and not _edit_has_target(c, tid, user) for c in p.get("calls") or []):   # C-3: no "Editing X" unless X exists
-            turn.say(_no_jargon(safe(str(p["say"])))[:400])
-        if p["action"] == "reply":
-            turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), [], (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
-            return turn.finish()
-        if p["action"] == "clarify":
-            turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
-            return turn.finish()
-        results = []; calls = p.get("calls") or []
-        def _one(i, c):
-            sid = f"s{i + 1}"
-            lab = _lab(c["tool"])
-            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
-            turn.step(sid, label=lab, tool=c["tool"], status="running")
-            try: return _call_tool(turn, sid, c, user)
-            except Stopped: raise
-            except Exception as e:
-                traceback.print_exc()
-                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
-                return {"tool": c["tool"], "error": True}
-        for i, c in enumerate(calls):
-            if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") == "build" for x in calls[i:]):
-                # Speed (agent6): once the offer has locked the names, the remaining launch pieces don't depend on each other, so build them together.
-                from concurrent.futures import ThreadPoolExecutor
-                with ThreadPoolExecutor(max_workers=3) as ex:
-                    futs = [ex.submit(contextvars.copy_context().run, _one, j, calls[j]) for j in range(i, len(calls))]   # each worker keeps the tenant/user context
-                    results.extend(f.result() for f in futs)
-                break
-            sid = f"s{i + 1}"
-            lab = _lab(c["tool"])
-            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
-            turn.step(sid, label=lab, tool=c["tool"], status="running")
-            try:
-                r = _call_tool(turn, sid, c, user)
-            except Exception as e:
-                traceback.print_exc()
-                turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
-                r = {"tool": c["tool"], "error": True}
-            results.append(r)
-            if p.get("launch") and c.get("skill") == "offer" and r.get("ids") and not p.get("locked"):
-                try: p["locked"] = _names_from(mbang.deliverable(r["ids"][0]).get("markdown") or "")
-                except Exception: p["locked"] = {}
-                if p["locked"]:
-                    for later in calls[i + 1:]: later["locked"] = p["locked"]
-                    turn.emit({"t": "card", "kind": "lock", **p["locked"]})
-            if (r.get("final") or r.get("needs")) and not (c.get("piece") and r.get("final") and not r.get("needs") and i + 1 < len(calls)): break   # a finished piece is not the end of a two-piece ask
-        try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
-        except Exception: traceback.print_exc()
-        from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
-        results = agent_loop.after_round(turn, text, user, p, how, calls, results)
-        results += _capmap_net(turn, text, user, calls, results)
-        if results and not any(r.get("final") for r in results):
-            _wrap(turn, results, p.get("locked"))
-        _suggest(turn, results, p)
-        return turn.finish()
+        return _execute(turn, tid, user, text, p, how)
     except Stopped:
         turn.halt = False
         Turn.flush_held(turn)   # keep what was already written: the held partial segment, guarded, never dropped
