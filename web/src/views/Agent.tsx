@@ -624,7 +624,7 @@ function CopyBtn({ text }: { text: string }) {
 }
 
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
-const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Lessons", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
+const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
   const [open, setOpen] = React.useState<boolean | null>(null);
   const shown = open ?? running;

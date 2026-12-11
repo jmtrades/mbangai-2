@@ -16,6 +16,14 @@ interface AreaT { id: string; label: string; mode: "live" | "practice" | "setup"
 interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string; provider_label?: string; area?: string | null; available?: boolean;
   button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string;
   reason?: string; rolling_out?: boolean; alternative?: string }
+/* t1042u / live OAuth audit 11 Dec: these providers still reject the sign-in on their side (invalid client / unregistered redirect),
+   so a not-yet-connected card shows Coming soon instead of a Connect button that ends on a provider error. */
+const SOON_IDS = /^(?:clickfunnels|figma|close|closecrm|close_crm|close-crm|square|typeform)$/i;
+const SOON_LABEL = /\b(?:ClickFunnels|Figma|Typeform|Square)\b|^Close(?:\s+CRM)?$/i;
+function soonBroken(c: { id: string; label: string; title?: string; ready: boolean }, k: { provider?: string; provider_label?: string }) {
+  if (c.ready) return false;
+  return SOON_IDS.test(c.id) || SOON_IDS.test(k.provider ?? "") || SOON_LABEL.test(c.label) || SOON_LABEL.test(c.title ?? "") || SOON_LABEL.test(k.provider_label ?? "");
+}
 interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; fields: CField[]; ready: boolean;
   last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
 /* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
@@ -108,7 +116,8 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
       </div>
     </div>);
   let action: React.ReactNode;
-  if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  if (soonBroken(c, k)) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
+  else if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button>{k.provider === "leadconnector" && <span className="max-w-[260px] text-right text-[11.5px] text-muted-foreground" data-testid="conn-ghl-popup-hint">{GHL_POPUP_HINT}</span>}</span>;
   else if (oauth) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">{k.status_text ?? "Not available yet"}</Badge></span>;

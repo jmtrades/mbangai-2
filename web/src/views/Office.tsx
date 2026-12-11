@@ -119,6 +119,18 @@ export function Usage({ go }: P) {
 
 /* ------------------------------------------------------------------ Playbooks + what I remember */
 interface PB { id: string; name: string; prompt: string; steps?: string[]; uses?: number; created?: number; source?: string }
+/* t1042u: ready-made playbooks, so the page is never an empty list. Each one says what it builds and runs in the AI chat with one tap. */
+const STARTER_PB: { name: string; what: string; prompt: string }[] = [
+  { name: "Offer builder", what: "Builds your offer: who it's for, the result, the mechanism, the price point and the guarantee.", prompt: "Build my offer: who it's for, the result, the unique mechanism, the price point and the guarantee, using my business profile." },
+  { name: "Ad pack", what: "Writes 5 hooks, 3 primary texts, headlines and creative briefs ready for review.", prompt: "Write a full ad pack for my offer: 5 hooks, 3 primary texts, 5 headlines and creative briefs." },
+  { name: "VSL funnel", what: "Builds an opt-in page, VSL script and booking page, hosted live with lead capture.", prompt: "Build me a VSL funnel for my offer: opt-in page, VSL script and booking page, hosted with lead capture." },
+  { name: "Webinar build", what: "Plans the webinar and builds the registration and confirmation pages plus the reminder sequence.", prompt: "Build my webinar: title, registration page, confirmation page, slide outline and reminder sequence." },
+  { name: "Bottleneck audit", what: "Finds where growth is stuck (traffic, conversion, sales or delivery) and gives the next 3 moves.", prompt: "Audit my business and tell me the single biggest bottleneck (traffic, conversion, sales or delivery) and the next 3 moves." },
+  { name: "Cold outreach", what: "Writes a cold call script and a DM sequence; anything that sends waits in the Approval queue.", prompt: "Write a cold call script and a 4-message DM sequence for my ideal buyer." },
+  { name: "Sales call script", what: "Discovery questions, the pitch and objection handling for your sales calls.", prompt: "Write my sales call script: discovery questions, the pitch and objection handling for my offer." },
+  { name: "Weekly plan", what: "Turns your goals into this week's prioritised action plan.", prompt: "Turn my goals into this week's prioritised action plan with daily tasks." },
+];
+
 export function Playbooks(_: P) {
   const d = useAsync(() => api<{ playbooks: PB[]; facts: { fact: string; at?: number }[]; profile?: { data: Record<string, unknown>; updated?: number | null } }>(`${O}/playbooks`));
   const [name, setName] = React.useState(""); const [prompt, setPrompt] = React.useState(""); const [err, setErr] = React.useState("");
@@ -128,7 +140,16 @@ export function Playbooks(_: P) {
   const forget = async (fact: string) => { await api(`${O}/memory/forget`, { fact }); d.reload(); };
   return (
     <>
-      <PageHeader title="Playbooks" subtitle="Repeatable work I've learned from you. Run one with a tap or by saying “run my … playbook”. Delete anything, any time." />
+      <PageHeader title="Playbooks" subtitle="One-tap jobs. Press Run playbook and it starts in the AI chat, builds the work, and shows you each step. Save your own from any chat." />
+      <Card className="mb-8" data-testid="starter-playbooks">
+        <CardHeader title="Ready-made playbooks" subtitle="What each one builds, in one line. Run it and review the result in the chat." />
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{STARTER_PB.map((p) => (
+          <li key={p.name} className="flex min-w-0 flex-col gap-2 rounded-[14px] bg-card px-4 py-3 ring-1 ring-border">
+            <p className="flex items-center gap-2 text-[14px] font-medium"><BookMarked size={15} className="shrink-0 text-signal" />{p.name}</p>
+            <p className="flex-1 text-[12.5px] leading-[1.5] text-muted-foreground">{p.what}</p>
+            <div><Button size="sm" variant="primary" onClick={() => ask(p.prompt)}><Sparkles size={13} /> Run playbook</Button></div>
+          </li>))}</ul>
+      </Card>
       {!d.data ? <Skeleton className="h-48" /> : <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader title="Saved playbooks" subtitle="In any chat, after a task you like, say “save this as a playbook”." />
@@ -136,7 +157,7 @@ export function Playbooks(_: P) {
             <li key={p.id} className="rounded-[14px] bg-card px-4 py-3 ring-1 ring-border">
               <div className="flex items-start gap-3"><BookMarked size={15} className="mt-0.5 shrink-0 text-signal" /><div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{p.name}</p><p className="mt-0.5 line-clamp-2 text-[12.5px] text-muted-foreground">{p.prompt}</p>
                 {p.steps?.length ? <p className="mt-1 text-[11.5px] text-muted-foreground">{p.steps.length} step{p.steps.length === 1 ? "" : "s"} · used {p.uses ?? 0}×</p> : null}</div>
-                <Button size="sm" onClick={() => ask(p.prompt)}>Run</Button><button aria-label={`Delete ${p.name}`} onClick={() => del(p.id)} className="mt-1.5 text-muted-foreground hover:text-bad"><Trash2 size={15} /></button></div>
+                <Button size="sm" onClick={() => ask(p.prompt)}>Run playbook</Button><button aria-label={`Delete ${p.name}`} onClick={() => del(p.id)} className="mt-1.5 text-muted-foreground hover:text-bad"><Trash2 size={15} /></button></div>
             </li>))}</ul>}
           <div className="mt-6 grid gap-2 sm:grid-cols-[1fr_2fr_auto]"><input className={input} placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} aria-label="Playbook name" /><input className={input} placeholder="What should I do? e.g. Audit my ads and list what to cut" value={prompt} onChange={(e) => setPrompt(e.target.value)} aria-label="Playbook instructions" /><Button onClick={add} disabled={!name.trim() || !prompt.trim()}><Plus size={14} /> Add</Button></div>
           {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
@@ -457,13 +478,13 @@ export function Tools(_: P) {
   const tools = (d.data?.sites ?? []).filter((s) => s.kind === "tool");
   return (
     <>
-      <PageHeader title="Tools" subtitle="Ask for a calculator, quiz, checklist, intake form or tracker and get a working mini-app on its own link, ready to share." />
+      <PageHeader title="Tools" subtitle="Ask for a calculator, quiz, checklist, intake form or tracker and get a working mini-app on its own live link, with every entry saved here. Download HTML gives you your own copy; its form keeps saving entries to this workspace." />
       <Card><CardHeader title="Build one" subtitle="Tap an idea or describe your own in the AI chat." />
         <div className="flex flex-wrap gap-2">{IDEAS.map((t) => <button key={t} onClick={() => ask(t)} className="rounded-full bg-card px-3.5 py-1.5 text-[13px] ring-1 ring-border hover:ring-foreground/30">{t}</button>)}</div></Card>
       <Card className="mt-10"><CardHeader title="Your tools" />
         {!d.data ? <Skeleton className="h-32" /> : !tools.length ? <Empty title="No tools yet" hint="Built tools appear here with their link and any entries." /> : <ul className="divide-y divide-border">{tools.map((t) => (
           <li key={t.slug} className="flex flex-wrap items-center gap-3 py-3 text-[13.5px]"><span className="min-w-0 flex-1 truncate font-medium">{t.title}</span>{t.submissions ? <Badge tone="ok">{t.submissions} {t.submissions === 1 ? "entry" : "entries"}</Badge> : null}
-            <a href={t.pages[0]?.url ?? t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ExternalLink size={13} /> Open</a><a href={t.zip} className="text-muted-foreground underline underline-offset-2">HTML</a>
+            <a href={t.pages[0]?.url ?? t.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline underline-offset-2"><ExternalLink size={13} /> Open</a><a href={t.zip} download className="text-muted-foreground underline underline-offset-2" title="Your own copy: the form keeps saving entries to this workspace">Download HTML</a>
             <ToolAccess slug={t.slug} initial={t.login} /></li>))}</ul>}
       </Card>
     </>
