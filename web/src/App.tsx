@@ -119,6 +119,7 @@ import { setCurrency } from "@/lib/currency";
 import { ConnectionsView } from "@/views/ConnectionsView";
 import { SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
 import { useSimpleLayout } from "@/lib/layout";
+import { setSearchScreens, SCREEN_KEYWORDS } from "@/lib/screens";
 import { ArrowLeft } from "lucide-react";
 
 export interface Screen { key: string; label: string; feature: string; group: string; el: React.ComponentType<{ me: Me; go: (k: string) => void }> }
@@ -277,7 +278,7 @@ function SignIn({ onDone, ended }: { onDone: () => void; ended?: boolean }) {
             ))}
           </ul>
           {err !== undefined && <div className="mt-4"><ErrorBox error={err} /></div>}
-          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{door === "local" ? <a className="underline-offset-2 hover:text-foreground hover:underline" href="/classic/">Use the classic interface</a> : <span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/privacy">Privacy</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/ai-disclaimer">AI disclaimer</a></span>}<ThemeSwitch /></div>
+          <div className="mt-6 flex items-center justify-between text-[12px] text-muted-foreground">{<span className="flex gap-3"><a className="underline-offset-2 hover:text-foreground hover:underline" href="#/help">Help</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/terms">Terms</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/privacy">Privacy</a><a className="underline-offset-2 hover:text-foreground hover:underline" href="/ai-disclaimer">AI disclaimer</a></span>}<ThemeSwitch /></div>
           {door === "public" && <p className="mt-4 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE}</p>}
         </div>
       </div>
@@ -358,6 +359,7 @@ export default function App() {
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }
     location.replace("/");   // the public door bundle (the proxy serves it to anyone signed out); the local door shows SignIn
   };
+  setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: s.group, kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
   setOwnerVoice(!neutral);
   return (
@@ -456,7 +458,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
           {showsSupport(me) && <StatusBanner />}
           {metered && cur?.key !== "credits" && <CreditsBanner credits={cr.credits} signal={cr.signal} onTopUp={() => go("credits")} />}
-          {cur ? <React.Suspense fallback={<div role="status" aria-busy className="grid gap-4"><p className="text-[14px] font-medium">Loading your dashboard…</p><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Use the classic interface." />}
+          {cur ? <React.Suspense fallback={<div role="status" aria-busy className="grid gap-4"><p className="text-[14px] font-medium">Loading your dashboard…</p><div className="h-10 w-1/3 animate-pulse rounded-[10px] bg-muted" /><div className="h-52 animate-pulse rounded-[16px] bg-muted" /></div>}><div key={cur.key} className="page-enter"><ScreenBoundary key={cur.key} name={cur.label}><cur.el me={me} go={go} /></ScreenBoundary></div></React.Suspense> : <ErrorBox error="No screens for this role yet. Open Help AI or the menu for what you can do here." />}
           {me.tenant && <p className="mt-16 border-t border-rule pt-5 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_DISCLOSURE} <a className="tap-pad underline" href="#/help">Help</a></p>}
         </main>
   );
@@ -469,20 +471,20 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
         <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
       </header>
       <div className="relative isolate min-w-0">{page}</div>
-      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, kw: SCREEN_KEYWORDS[s.key] }))} go={go} />
     </div>
   );
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
-      <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key}
+      <Sidebar items={allowed.filter((s) => s.key !== "ask")} cur={cur?.key} onFind={() => setFind(true)}
         brand={<div className="flex items-center gap-3"><BrandMark size={30} /><div><p className="text-[15px] font-semibold tracking-[-0.02em] text-sidebar-foreground">{brand}</p><p className="text-[12px] text-sidebar-muted">{me.tenant ? me.tenant.name : "Coaching operations"}</p></div></div>}
-        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} classic={!me.tenant && me.user.role === "owner" && !me.user.demo} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
+        footer={<UserBlock name={me.user.display} demo={!!me.user.demo} onLogout={logout} />} mobile={<MobileUser demo={!!me.user.demo} onLogout={logout} />} />
       <div className="relative isolate min-w-0 bg-background">
         <TopBar group={cur?.group} label={cur?.label} onFind={() => setFind(true)} ask={me.features.includes(ASK_FEATURE) && cur?.key !== "ask"}
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         {page}
       </div>
-      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask")} go={go} />
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, kw: SCREEN_KEYWORDS[s.key] }))} go={go} />
     </div>
   );
 }

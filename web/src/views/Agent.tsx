@@ -29,7 +29,7 @@ import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
 import { CostConfirmCard } from "@/components/CostConfirmCard";
-import { SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
+import { ScreenSearch, SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
 import { setSimple, useSimpleLayout } from "@/lib/layout";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
 import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
@@ -344,6 +344,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         <button className="rounded-md p-1.5 text-muted-foreground hover:bg-muted lg:hidden" onClick={() => setDrawer(false)} aria-label="Close menu"><X size={18} /></button>
       </div>
       <div className="grid gap-1 px-3">
+        <ScreenSearch can={can ?? (() => true)} wide />{/* launch 11 Dec: Settings, Connections and every screen, one search away */}
         <button onClick={() => open(null)} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13.5px] font-medium hover:bg-muted">
           <MessageSquarePlus size={16} className="text-signal" /> New chat
         </button>
