@@ -10,6 +10,24 @@ const LABEL: Record<string, string> = { google_ads: "Google Ads", booking: "Goog
 
 type Note = { ok: boolean; text: string; retry?: string };
 
+/** t1039u (11 Dec): after a provider sends the owner back, land on the exact screen Connect was pressed on (the Connections page or the
+ *  chat thread), not the first screen. Connect saves the screen just before the same-tab redirect; the return reads it once. */
+const RETURN_KEY = "mbang_oauth_return";
+export function rememberOAuthReturn() {
+  try {
+    if (location.hash && location.hash !== "#" && location.hash !== "#/") sessionStorage.setItem(RETURN_KEY, location.hash);
+    else sessionStorage.removeItem(RETURN_KEY);
+  } catch { /* storage off: the return lands on the home screen */ }
+}
+/** Pure: the hash to open after a return ("" = stay). Only an in-app hash is ever used. */
+export function returnHash(saved: string | null, current: string): string {
+  const s = (saved || "").trim();
+  if (!/^#\/[\w\-\/?=&%.]{0,200}$/.test(s) || s === current) return "";
+  return s;
+}
+/** t1038u: HighLevel's own sign-in page can open its login in a pop-up window; Safari and Chrome block that unless allowed. */
+export const GHL_POPUP_HINT = "Sign in to HighLevel in this browser first. If HighLevel says pop-ups are blocked, allow pop-ups for marketplace.gohighlevel.com (Safari: Settings, Websites, Pop-up Windows) and press Connect again.";
+
 /** Pure so it can be checked without a browser: the toast for one return address. */
 export function noteFor(search: string): Note | null {
   const q = new URLSearchParams(search);
@@ -36,7 +54,13 @@ export function OAuthReturn() {
   const [note, setNote] = React.useState<Note | null>(null);
   React.useEffect(() => {
     const n = noteFor(location.search);
-    if (n) { setNote(n); history.replaceState(null, "", location.pathname + location.hash); }
+    if (n) {
+      setNote(n); history.replaceState(null, "", location.pathname + location.hash);
+      let saved: string | null = null;
+      try { saved = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); } catch { saved = null; }
+      const back = returnHash(saved, location.hash);
+      if (back) location.hash = back;   // fires hashchange: the app opens that screen (Connections or the same chat thread)
+    }
   }, []);
   if (!note) return null;
   return (

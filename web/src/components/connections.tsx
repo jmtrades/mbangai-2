@@ -2,6 +2,7 @@
    Each card: one status badge from the server (K-2), grouped (K-7), the live/practice switch for the areas that act through it (K-6),
    write-only fields (saved values are never shown again) and a read-only connection test that always answers (K-4). */
 import * as React from "react";
+import { rememberOAuthReturn, GHL_POPUP_HINT } from "@/components/OAuthReturn";
 import { api, send, ApiError } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 import { Field, Input } from "@/components/form";
@@ -78,7 +79,7 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
   const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; try { await send("DELETE", `/api/owner/connections/${c.id}`); setMsg(null); onDone(); } catch (e) { setErr(e); } };
   const connect = async () => { setErr(undefined); setBusy("connect");   // the provider's own login page, then back here, connected
     try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "" });
-      window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
+      rememberOAuthReturn(); window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
   const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");
     try { if (k.start === "meta" || !k.area) await send("DELETE", `/api/owner/connections/${c.id}`); else await api(`/api/oauth/${k.provider}/disconnect`, { area: k.area });
       setMsg({ ok: true, text: "Disconnected." }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };
@@ -109,7 +110,7 @@ function Row({ c, onDone, sub, hideReason }: { c: Conn; onDone: () => void; sub?
   let action: React.ReactNode;
   if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
-  else if (oauth && k.available) action = <Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button>;
+  else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button>{k.provider === "leadconnector" && <span className="max-w-[260px] text-right text-[11.5px] text-muted-foreground" data-testid="conn-ghl-popup-hint">{GHL_POPUP_HINT}</span>}</span>;
   else if (oauth) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">{k.status_text ?? "Not available yet"}</Badge></span>;
   else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (

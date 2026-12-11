@@ -2,6 +2,7 @@
  *  ex_connect: setup (exact login + fields, stored encrypted, never shown again), the "Run for real" switch and the optional standing permission.
  *  ex_action: one-tap approval for a send / spend / post, then the result. ex_table: results. */
 import * as React from "react";
+import { rememberOAuthReturn, GHL_POPUP_HINT } from "@/components/OAuthReturn";
 import { AlertTriangle, Check, KeyRound, Loader2, ShieldCheck, X } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
@@ -48,7 +49,7 @@ export function ExConnectCard({ c }: { c: Any }) {
   const fieldRow = (f: Field) => (
     <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required && !f.hidden ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
       <input className={input} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.set ? "Saved (leave blank to keep)" : ""} value={vals[f.id] ?? ""} onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} /></label>);
-  const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); window.location.assign(r.url); });
+  const startOAuth = () => run("oauth", async () => { const r = await api<{ url: string }>(`/api/oauth/${o!.provider}/start`, { area: a.id }); rememberOAuthReturn(); window.location.assign(r.url); });
   const disconnect = () => run("disc", async () => { const r = await api<Area & { revoke?: string }>(`/api/oauth/${o!.provider}/disconnect`, { area: a.id }); setA(r); setMsg(`Disconnected. ${r.revoke ?? ""}`.trim()); });
   return (
     <div className={shell} data-testid="ex-connect">
@@ -82,7 +83,7 @@ export function ExConnectCard({ c }: { c: Any }) {
           ) : o.ready ? (
             <div className="grid gap-1.5 rounded-[12px] border border-border px-4 py-3 text-[13px]" data-testid="ex-oauth">
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>
+                <button type="button" className={primary} disabled={!!busy} onClick={startOAuth}>{busy === "oauth" ? <Loader2 size={13} className="animate-spin" /> : <ShieldCheck size={13} />} {a.connected ? `Reconnect with ${o.label}` : `Connect with ${o.label}`}</button>{o.provider === "leadconnector" && <span className="text-[11.5px] text-muted-foreground" data-testid="ex-ghl-popup-hint">{GHL_POPUP_HINT}</span>}
                 {a.connected && <button type="button" className={btn} disabled={!!busy} onClick={disconnect}>Disconnect</button>}
               </div>
               <span className="text-[12px] text-muted-foreground">You sign in on {o.label}'s own page and approve access; I never see your password. {o.account ? `Connected as ${o.account}.` : ""}</span>
