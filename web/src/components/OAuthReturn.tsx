@@ -25,8 +25,12 @@ export function returnHash(saved: string | null, current: string): string {
   if (!/^#\/[\w\-\/?=&%.]{0,200}$/.test(s) || s === current) return "";
   return s;
 }
-/** t1038u: HighLevel's own sign-in page can open its login in a pop-up window; Safari and Chrome block that unless allowed. */
-export const GHL_POPUP_HINT = "Sign in to HighLevel in this browser first. If HighLevel says pop-ups are blocked, allow pop-ups for marketplace.gohighlevel.com (Safari: Settings, Websites, Pop-up Windows) and press Connect again.";
+/** Launch 11 Dec (Junior, t1051u): only sign-ins proven to go straight to the provider and straight back here keep a Connect button.
+ *  Every other one-click connection (Meta, HighLevel and the rest) shows "Coming soon" until it is proven. */
+export const LIVE_OAUTH = new Set(["google", "whop", "calendly", "kit", "keap", "pipedrive", "salesforce", "clickup", "discord"]);
+/** Kept for older imports; HighLevel one-click connect is Coming soon for launch. */
+export const GHL_POPUP_HINT = "";
+export function oauthLive(provider?: string | null): boolean { return !!provider && LIVE_OAUTH.has(provider.toLowerCase()); }
 
 /** Pure so it can be checked without a browser: the toast for one return address. */
 export function noteFor(search: string): Note | null {
@@ -58,7 +62,8 @@ export function OAuthReturn() {
       setNote(n); history.replaceState(null, "", location.pathname + location.hash);
       let saved: string | null = null;
       try { saved = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); } catch { saved = null; }
-      const back = returnHash(saved, location.hash);
+      // Launch 11 Dec: always land back on a real screen: the one Connect was pressed on, else Connections.
+      const back = returnHash(saved, location.hash) || (location.hash && location.hash !== "#" && location.hash !== "#/" ? "" : "#/connections");
       if (back) location.hash = back;   // fires hashchange: the app opens that screen (Connections or the same chat thread)
     }
   }, []);
@@ -71,3 +76,4 @@ export function OAuthReturn() {
     </div>
   );
 }
+
