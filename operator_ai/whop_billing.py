@@ -684,6 +684,38 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
 
 
+# The "Confirming your payment" page polls /api/credits so a buyer sees the webhook land (the page itself never applies anything).
+# Membership: plan becomes "membership". Pack: topup_left rises above the first reading, or a Whop pack ledger row is newer than the page.
+_POLL_JS = r"""(function(){
+var PACK=__PACK__,STARTED=__STARTED__,el=document.getElementById('pay-state'),t0=Date.now(),base=null,done=false;
+function view(h,p,href,label){el.innerHTML='<h1>'+h+'</h1><p>'+p+'</p><p><a style="display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none" href="'+href+'">'+label+'</a></p>';}
+function ok(){done=true;view("Thanks, you're in",PACK?'Your credits have been added to your workspace.':'Your MBang AI membership is active.','/#/agent','Open MBang AI');}
+function signin(){done=true;view('Sign in with the email you paid with','Your payment is confirmed against that email.','/#/login','Sign in');}
+function late(){if(done)return;done=true;el.innerHTML="<h1>Still confirming</h1><p>Still confirming. Check your email for the Whop receipt, then open Credits. If it's not there in 5 minutes, email hello@mbangai.com.</p>";}
+function confirmed(j){
+if(!PACK)return j.charged===true&&j.plan==='membership';
+var t=Number(j.topup_left)||0;if(base===null)base=t;if(t>base+0.0001)return true;
+var h=j.history||[];for(var i=0;i<h.length;i++){var r=h[i]||{};if(Number(r.ts)>=STARTED-300&&Number(r.amount)>0&&/whop credit pack/i.test(String(r.detail||'')))return true;}
+return false;}
+function tick(){if(done)return;
+fetch('/api/credits',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}}).then(function(r){
+if(r.status===401){if(!done)signin();return null;}return r.ok?r.json():null;}).then(function(j){
+if(!done&&j&&confirmed(j))ok();}).catch(function(){}).then(function(){if(!done)setTimeout(tick,3000);});}
+setTimeout(late,60000);tick();})();"""
+
+
+def _confirming_page(msg, pack, ps):
+    """Confirming state only: same text as before, plus a nonce-guarded poller. default-src stays 'none'; only this script (by nonce) and
+    same-origin fetches (connect-src 'self') are allowed. No 'unsafe-inline' for scripts."""
+    nonce = secrets.token_urlsafe(16)
+    js = _POLL_JS.replace("__PACK__", "true" if pack else "false").replace("__STARTED__", str(int(time.time())))
+    body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + ps.REFUSAL_CSS + "</style></head><body>"
+            "<div id='pay-state'>" + msg + "</div><script nonce='" + nonce + "'>" + js + "</script></body></html>")
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
+                                       "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
+
+
 @router.get("/checkout/whop/return", include_in_schema=False)
 def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack: str = ""):
     """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page."""
@@ -693,6 +725,7 @@ def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack:
         msg = ("<h1>Thanks</h1><p>Your payment went through. The credits are added to your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (
               "<h1>Your payment did not go through</h1><p>No money was taken. <a href='/#/credits'>Back to Credits</a>.</p>" if status in ("failed", "canceled") else
               "<h1>Confirming your payment</h1><p>This usually takes a few seconds. The credits appear under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
+        if not ok and status not in ("failed", "canceled"): return _confirming_page(msg, True, _ps)
         body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                 "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
         return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
@@ -703,6 +736,7 @@ def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack:
           "<h1>Your payment did not go through</h1><p>No money was taken. <a href='/checkout/whop?plan=" + ("yearly" if plan == "yearly" else "monthly") +
           "'>Try again</a>.</p>" if status in ("failed", "canceled") else
           "<h1>Confirming your payment</h1><p>This usually takes a few seconds. Your membership appears under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
+    if not ok and status not in ("failed", "canceled"): return _confirming_page(msg, False, _ps)
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
