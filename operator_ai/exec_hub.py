@@ -92,12 +92,19 @@ def _real():
     from . import live_ops
     return live_ops.no_fakes()
 def live_on(aid):
-    """Demo/legacy: OFF until the owner switches it on. Real workspaces: a connected area is live unless the owner switched it
-    off (sends/spends/posts still wait for the owner's approval tap)."""
+    """t1043u (11 Dec): a CONNECTED area is live for everyone (owner and member workspaces, demo flag or not) unless the owner switched
+    it off, or its last connection test failed. Sends/spends/posts still wait for the approval tap. Never practice by default."""
     v = settings.get(f"ex_live_{aid}", None)
-    if v is None and _real() and AREAS[aid].get("live_needs_test"):   # N-5: never live by default on an untested (or failing) connection
-        return _test_passed(aid)
-    return (v is not False) if _real() else bool(v)
+    if v is False: return False
+    if v is True: return True
+    c = AREAS[aid].get("conn")
+    if c is not None:
+        try:
+            t = connections.last_test(c)
+            if t and not t.get("ok"): return False   # a FAILING test still blocks live (untested is fine: connected = live)
+        except Exception:
+            pass
+    return True
 def _test_passed(aid):
     c = AREAS[aid].get("conn")
     if c is None: return True
@@ -109,8 +116,9 @@ def mode(aid):
     fn = AREAS[aid].get("mode_fn")   # an area that decides its own mode (w2 ads analysis)
     if fn: return fn()
     if connected(aid) and live_on(aid): return "live"
-    if _real() and not practice_on(aid): return "setup"
-    return "practice"
+    if practice_on(aid): return "practice"   # only when the owner explicitly chose labelled practice for this area
+    if connected(aid): return "setup"        # connected but switched off / failing test: explains, never fakes
+    return "setup" if _real() else "practice"   # the sample (demo) workspace with nothing connected keeps its labelled simulator
 MODE_LABEL = {"practice": "PRACTICE (simulated, nothing sent or spent)"}
 def mode_label(aid, m=None):
     m = m or mode(aid)
