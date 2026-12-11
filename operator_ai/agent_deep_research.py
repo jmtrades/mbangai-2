@@ -181,6 +181,87 @@ def fast(text, tid, user):
     return None
 
 
+# ---------------------------------------------------------------- research -> workspace memory (t1032u)
+# A finished brief is saved as a few short 'deliverable' rows (member_memory caps one row at 300 chars and the prompt memory budget at
+# 1,600), keyed research:<slug> (+ :<section>), so later chats, funnels, ads and VSL scripts pull the relevant part back by relevance.
+# Kind 'deliverable' on purpose: it reaches prompts as EARLIER CHATS context (research the member asked for), never as a fact about the
+# member's own business. Inline citations, lesson markers, links and markdown are stripped; the total stays under MEMORY_TOTAL chars.
+MEMORY_LINE = "Saved to your workspace memory \u2014 I'll use this research automatically in your chats, funnels, ads, and VSLs."
+MEMORY_TOTAL = 1900
+MEMORY_ROW = 295
+MEMORY_SOURCE = "deep_research"
+MEMORY_SECTIONS = (("", r"snapshot"), ("icp", r"ideal\s+customer|icp|audience"), ("offer", r"what\s+they\s+sell|pricing$|offer"),
+                   ("funnel", r"link-in-bio|funnel"), ("hooks", r"hooks|content"), ("gaps", r"monetis|monetiz|gaps"),
+                   ("plan", r"scaling|action\s+plan|next\s+steps"))
+
+
+def research_slug(tgt, lab=""):
+    """research:<slug> key part from the researched domain, @handle or name: lower-case a-z0-9 and dashes, max 60."""
+    tgt = tgt or {}
+    raw = tgt.get("domain") or (tgt["handles"][0][1] if tgt.get("handles") else "") or tgt.get("name") or lab or "brand"
+    slug = re.sub(r"[^a-z0-9]+", "-", str(raw).lower()).strip("-")[:60].strip("-")
+    return slug or "brand"
+
+
+def _mem_plain(t):
+    t = re.sub(r"https?://\S+", "", str(t or ""))
+    t = re.sub(r"\[(?:S?\d+|[A-Z]{1,2}\d+)\]", "", t)              # web [n] and lesson [S#] markers
+    t = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", t)                 # markdown links -> text
+    t = re.sub(r"[*_`>#|]+", "", t)
+    t = re.sub(r"^\s*[-\u2022]\s*", "", t, flags=re.M)
+    t = re.sub(r"\s*\n\s*", "; ", t.strip())
+    t = re.sub(r"(?:;\s*){2,}", "; ", t)
+    return re.sub(r"\s+", " ", t).strip(" ;")
+
+
+def _mem_trim(t, n):
+    if len(t) <= n: return t
+    cut = t[:n - 1].rsplit(" ", 1)[0].rstrip(" ;,.:-")
+    return cut + "\u2026"
+
+
+def research_memory_rows(brief, lab, slug, today=None):
+    """[(key, text)] to save: one row per key section of the brief, each <= MEMORY_ROW chars, all together <= MEMORY_TOTAL."""
+    import time as _t
+    d = today or _t.strftime("%d %b %Y")
+    name = re.sub(r"\s+", " ", str(lab or slug))[:60]
+    secs = {}
+    for m in re.finditer(r"^##\s+(.+?)\s*\n(.*?)(?=^##\s|\Z)", str(brief or ""), re.M | re.S):
+        secs[m.group(1).strip()] = m.group(2)
+    rows, total, used = [], 0, set()
+    for suffix, rx in MEMORY_SECTIONS:
+        head = next((h for h in secs if h not in used and re.search(rx, h, re.I)), None)
+        if not head: continue
+        body = _mem_plain(secs[head])
+        if len(body) < 12 or re.match(r"^not public\.?$", body, re.I): continue
+        used.add(head)
+        label = re.sub(r"\s*\(.*?\)\s*", " ", head).replace("&", "and").strip()
+        prefix = f"Research on {name} ({d}) \u2014 {label}: "
+        text = _mem_trim(prefix + body, MEMORY_ROW)
+        if total + len(text) > MEMORY_TOTAL: break
+        rows.append((f"research:{slug}" + (f":{suffix}" if suffix else ""), text)); total += len(text)
+    if not rows:   # facts-only brief (AI write-up off) or an unexpected shape: one short summary row
+        body = _mem_plain(brief)
+        if len(body) >= 12:
+            rows.append((f"research:{slug}", _mem_trim(f"Research on {name} ({d}): {body}", MEMORY_ROW)))
+    if rows and not rows[0][0].endswith(slug):   # the plain research:<slug> key always exists (the snapshot or the first section)
+        rows[0] = (f"research:{slug}", rows[0][1])
+    return rows
+
+
+def save_research_memory(username, tgt, lab, brief, tid=None):
+    """Save the brief's summary rows into member_memory (kind 'deliverable', source 'deep_research'). -> rows saved. Never raises."""
+    if not username or not brief: return 0
+    from . import member_memory as MM
+    n = 0
+    for key, text in research_memory_rows(brief, lab, research_slug(tgt, lab)):
+        try:
+            if MM.save(username, "deliverable", text, source=MEMORY_SOURCE, tid=tid, key=key): n += 1
+        except Exception:
+            continue
+    return n
+
+
 # ---------------------------------------------------------------- the deep research tool
 def _agent():
     from . import agent
@@ -233,7 +314,15 @@ def t_deep_research(turn, sid, c, user):
     les = "\n".join(f"[{e['ref']}] {A.safe(e.get('title') or '')[:100]}" for e in r["lessons"][:8])
     extra = f"\n\nMeta Ad Library (open to see their live ads): {AW.md_link('Meta Ad Library', r['facts'].get('ad_library_link'))}" if r["facts"].get("ad_library_link") else ""
     used = f"\n\nTraining used:\n{les}" if les and not AT.hide_lessons(user) else ""   # t963u: members never see which lessons the brief drew on
-    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + used)
+    saved = 0
+    try:   # t1032u: the brief goes into the member's workspace memory; a memory fault never costs the member the brief they paid for
+        uname = (user or {}).get("username") if isinstance(user, dict) else None
+        if not uname and isinstance(getattr(turn, "user", None), dict): uname = turn.user.get("username")
+        saved = save_research_memory(uname, tgt, lab, WL.cited(A.safe(r["brief"])), getattr(turn, "tid", None))
+    except Exception:
+        saved = 0
+    mem = f"\n\n{MEMORY_LINE}" if saved else ""
+    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + used + mem)
     return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "final": True}
 
 
