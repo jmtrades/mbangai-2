@@ -75,6 +75,10 @@ def tenant_paid(ten):
     """True / False for a member workspace; None when it couldn't be checked (the caller refuses with 503, never lets it through)."""
     if not enforced(): return True
     if not ten or ten.get("kind") != "client": return True   # not a member workspace: the owner's own workspace is never billed
+    try:   # Junior 11 Dec 2026: complimentary full access for the VIP addresses (vip_access.py); an error here never unlocks anyone
+        from . import vip_access
+        if vip_access.is_vip_tenant(ten): return True
+    except Exception: pass
     tid = ten.get("id"); now = time.time()
     with _LOCK:
         hit = _CACHE.get(tid)

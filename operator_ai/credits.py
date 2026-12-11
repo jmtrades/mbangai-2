@@ -247,7 +247,38 @@ def _charged():
     """Only client workspaces pay. The owner's own workspace (and legacy single-tenant mode) is never charged."""
     from . import tenancy
     t = tenancy.current()
-    return bool(t) and t.get("kind") == "client"
+    ok = bool(t) and t.get("kind") == "client"
+    if ok: _vip_keep_full(t)
+    return ok
+
+# Junior 11 Dec 2026: complimentary unlimited credits for the VIP addresses (vip_access.py). The workspace stays an ordinary charged member
+# workspace (every action is still metered and shown on its receipt and in the ledger), but its wallet is put on the membership plan and kept
+# topped up with a labelled complimentary grant, so it never runs short, never sees an out-of-credits block and never needs to buy.
+VIP_FLOOR, VIP_GRANT = 1_000_000.0, 9_000_000.0
+VIP_WHY = "complimentary unlimited access (owner)"
+_VIP_NEXT: dict = {}
+
+def is_vip():
+    try:
+        from . import tenancy, vip_access
+        return vip_access.is_vip_tenant(tenancy.current())
+    except Exception: return False
+
+def _vip_keep_full(t):
+    try:
+        from . import vip_access
+        if not vip_access.is_vip_tenant(t): return
+        k = str(db.path()); now = time.time()
+        if _VIP_NEXT.get(k, 0) > now: return
+        _VIP_NEXT[k] = now + 30   # first, so the balance() these calls return can't come back here
+        with _lock:
+            w = _wallet()
+            if str(w.get("plan") or "free") == "free" and "membership" in config().get("plans", {}):
+                set_plan("membership", by="vip_access"); w = _wallet()
+            if float(w.get("allowance_left") or 0) + float(w.get("topup_left") or 0) < VIP_FLOOR:
+                grant(VIP_GRANT, by="vip_access", why=VIP_WHY)
+    except Exception as e:
+        print("vip credits:", type(e).__name__, flush=True)
 
 def _init():
     p = str(db.path())
@@ -364,7 +395,7 @@ def balance():
     low = tot < float(c["low_pct"]) * max(1.0, w["allowance"]); out = tot <= 0
     per = answer_cost(); left = max(0, int(tot // per))
     msg = (f"{OUT_MSG} Your allowance refreshes on {time.strftime('%d %b %Y', time.gmtime(w['cycle_end']))}.") if out else           (f"You've used most of this month's credits: about {left:,} answer{'' if left == 1 else 's'} left." if low else "")
-    return {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
+    out_ = {"charged": True, "plan": w["plan"], "plan_label": plan_label(w["plan"], c),
             "allowance": w["allowance"], "allowance_left": round(w["allowance_left"] + h_a, 2), "topup_left": round(w["topup_left"] + h_t, 2),
             "balance": round(tot + h_a + h_t, 2), "available": tot, "low": low, "out": out, "message": msg, "answer_cost": per, "answers_left": left,
             "out_message": OUT_MSG, "button": out_button(), "cycle_start": w["cycle_start"], "cycle_end": w["cycle_end"],
@@ -379,6 +410,9 @@ def balance():
             "used_for": _safe_used_for(w["cycle_start"]), "used_for_all_time": _safe_used_for(None),
             **_rules(w["plan"]),
             **(_v2_balance_extra() if _v2() else {})}
+    if is_vip():   # Junior 11 Dec 2026: complimentary unlimited credits (never low, never out, nothing to buy)
+        out_.update(unlimited=True, low=False, out=False, message="Unlimited credits are included with your account.")
+    return out_
 
 def billing_label():
     """next-da246 F-04: {billing_currency, offer_currency, currency_note}. The product bills in one currency; the member's business figures use

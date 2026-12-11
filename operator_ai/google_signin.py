@@ -197,6 +197,39 @@ def _audit(action, detail):
     except Exception: pass
 
 
+def _owner_user():
+    """The platform owner's own sign-in row in the owner database: the row named with the owner's Google address if there is one, else
+    the most recently used real (non-demo) owner-role row that isn't a reserved public login."""
+    from . import vip_access
+    rows = db.q("SELECT * FROM users WHERE role='owner' AND demo=0") or []
+    reserved = {x.strip().lower() for x in os.environ.get("OPERATOR_PUBLIC_LOGIN_USERS", "owner-live").split(",") if x.strip()}
+    for r in rows:
+        if str(r.get("username") or "").strip().lower() == vip_access.OWNER_GOOGLE_EMAIL: return r
+    rows = [r for r in rows if str(r.get("username") or "").strip().lower() not in reserved]
+    rows.sort(key=lambda r: (-float(r.get("last_login") or 0), int(r.get("id") or 0)))
+    return rows[0] if rows else None
+
+
+def _owner_signin(email, sub, view):
+    """Junior, 11 Dec 2026: "Let me join with google sign up". The owner's own Google address (vip_access.OWNER_GOOGLE_EMAIL, exact match,
+    verified by Google above) signs in to the platform owner account, in the owner database, exactly like the password sign-in does
+    (auth._session, no workspace prefix). Never creates a member workspace for it. The first Google account (sub) is pinned; a different
+    one is refused. An owner account with two-factor on is refused here (two-factor is never skipped) and signs in with its password and code."""
+    if not _sub_ok(email, sub): _audit("google_refused_sub", "different Google account for the owner address"); return _door("not_here", view)
+    with db.use(db.DB):
+        u = _owner_user()
+        if not u: _audit("google_owner_missing", "no owner sign-in row"); return _door("not_here", view)
+        from . import mfa
+        if mfa.enabled(u):
+            db.audit(u["username"], "google_refused_mfa", f"user:{u['id']}", "owner"); return _door("mfa", "signin")
+        t = auth._session(u, "")
+        db.audit(u["username"], "signed_in_google_owner", f"user:{u['id']}", "owner")
+    _link(email, sub, "owner")
+    r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
+    r.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))   # as app._set_session_cookie
+    return r
+
+
 @router.get(PATH + "/callback")
 def callback(request: Request, code: str = "", state: str = "", error: str = ""):
     from . import buyer
@@ -217,6 +250,8 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if c.get("email_verified") not in (True, "true"): return _door("unverified", view)
     email = str(c.get("email") or "").strip().lower()
     if not buyer.EMAIL_RX.match(email): return _door("unverified", view)
+    from . import vip_access
+    if vip_access.is_owner_google_email(email): return _owner_signin(email, str(c["sub"]), view)   # Junior 11 Dec 2026: the owner's own Google
     if _owner_address(email): _audit("google_refused_reserved", "reserved/never-contact address"); return _door("not_here", view)
     if not _sub_ok(email, str(c["sub"])): _audit("google_refused_sub", "different Google account for this address"); return _door("not_here", view)
     t = tenancy.login_tenant(email)
