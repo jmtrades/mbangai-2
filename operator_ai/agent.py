@@ -853,9 +853,14 @@ REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
 RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
 LAUNCH_SKILLS = ["offer", "funnel", "vsl", "webinar", "ads", "copy", "outreach", "sales_call"]   # t1057u (Junior, live): the WHOLE launch, never webinar-only
+# t1062u (Junior, live: "it only makes slides and mds"): the VSL and the webinar are now the REAL hosted funnels (their own cards, Leads
+# backend, Publish live), the ad pack renders real ad images, and the written pieces are only the ones with no hosted card.
+LAUNCH_PLAN = [("build", "offer"), ("launch_vsl", "vsl"), ("launch_webinar", "webinar"), ("build", "ads"), ("build", "funnel"),
+               ("build", "copy"), ("build", "outreach"), ("build", "sales_call")]
+LAUNCH_PAR_TOOLS = ("build", "launch_vsl", "launch_webinar")
 LAUNCH_ASKS = {   # each piece gets its own clear brief, so every build makes its own asset (not eight versions of "run my launch")
     "offer": "Build my offer and positioning for this launch: the promise, unique mechanism, stack, price framing and guarantee.",
-    "funnel": "Build my launch funnel map and the day-by-day rollout plan: landing/VSL page, registration, follow-up and booking steps, with dates and owners.",
+    "funnel": "Build my launch funnel map and the day-by-day rollout plan: how the hosted VSL funnel, the hosted webinar, the ads and the follow-up fit together, with dates and owners.",
     "vsl": "Write my VSL script and the sales page copy for this launch, using the offer above.",
     "webinar": "Write my launch webinar plan, run of show, script and slide outline, ending on the offer above.",
     "ads": "Build my launch ad pack: hooks, primary text, headlines and creative briefs for cold and retargeting audiences.",
@@ -867,7 +872,7 @@ LAUNCH_ASKS = {   # each piece gets its own clear brief, so every build makes it
 def launch_calls(text):
     """t1057u: the full-launch calls. The offer goes first (it locks the names), the rest build together."""
     t = (text or "").strip()
-    return [{"tool": "build", "skill": k, "request": f"{LAUNCH_ASKS[k]} (Asked for: {t[:300]})"} for k in LAUNCH_SKILLS]
+    return [{"tool": tool, "skill": k, "launch": True, "request": f"{LAUNCH_ASKS[k]} (Asked for: {t[:300]})"} for tool, k in LAUNCH_PLAN]
 
 def launch_ask(text):
     return bool(LAUNCH_INTENT.search(text or "")) and len((text or "").split()) <= 30
@@ -1359,7 +1364,7 @@ def plan(text, tid, user):
     wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
     if wr: return wr, "review"
     if launch_ask(t0):   # t1057u (Junior, live): "run my whole launch" is the full launch; no goal, follow-up or webinar route may take it first
-        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names, then the funnel and rollout plan, VSL, webinar, ad pack, email and SMS follow-up, outreach scripts and sales call script build together. Each one lands below as it finishes.", "calls": launch_calls(t0), "launch": True}, "fast"
+        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names. Then I build and host your VSL funnel and your webinar funnel (both connected to Leads, with Publish live on the card), render your ad images, and write the rollout plan, email and SMS follow-up, outreach scripts and sales call script. Each one lands below as it finishes.", "calls": launch_calls(t0), "launch": True}, "fast"
     if _page_edit_ask(t0, user):   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
         return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
     try:   # t988u live: "build me a 5-day challenge" got the goal engine's deadline question and "...challenge funnel" opened the VSL funnel intake
@@ -1525,7 +1530,7 @@ def plan(text, tid, user):
         if gp: return gp
     except ImportError: pass
     if launch_ask(text):
-        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names, then the funnel and rollout plan, VSL, webinar, ad pack, email and SMS follow-up, outreach scripts and sales call script build together. Each one lands below as it finishes.", "calls": launch_calls(text), "launch": True}, "fast"
+        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names. Then I build and host your VSL funnel and your webinar funnel (both connected to Leads, with Publish live on the card), render your ad images, and write the rollout plan, email and SMS follow-up, outreach scripts and sales call script. Each one lands below as it finishes.", "calls": launch_calls(text), "launch": True}, "fast"
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "say": f"On it. Writing the brief and making the ad {ck} now.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
@@ -1824,7 +1829,7 @@ NO_RECIPIENT_NOTE = ("The message is saved as a draft but it is NOT in your appr
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
-    q = _needs_fact(turn, sk, req, user, c)
+    q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
         if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()})
         turn.step(sid, label="Need one detail first", status="done")
@@ -1868,7 +1873,7 @@ def t_build(turn, sid, c, user):
     turn.step(sid, label=f"Built: {title}" + (" (needs your input)" if need else ""), status="done", run_id=rid, secs=round(time.time() - turn.t0, 1),
               **({"detail": f"Kept the names from your offer ({fixed} renamed mention{'s' if fixed != 1 else ''} fixed)"} if fixed else {}))
     extra = {}
-    try: extra = _make_real(turn, sid, sk, dls, user, lock, req)
+    try: extra = _make_real(turn, sid, sk, dls, user, lock, req, launch=bool(c.get("launch")))
     except Stopped: raise
     except Exception: traceback.print_exc()
     show = build_inline(dls, extra, out.get("ai"), ask=turn.user_text)
@@ -2070,11 +2075,11 @@ def _priced_page_action(text):
     kind = _site_kind(None, text or "")
     return PAGE_ACTION.get(kind) if kind else None
 
-def _make_real(turn, sid, sk, dls, user, lock, req):
+def _make_real(turn, sid, sk, dls, user, lock, req, launch=False):
     """Builds don't stop at the document: funnel/webinar/VSL builds become real hosted pages, ad packages become rendered ads."""
     if not dls: return {}
     out = {}
-    kind = _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])
+    kind = None if launch else _site_kind(sk, (turn.user_text or "") + " \u0001 " + (req or "")[:600])   # t1062u: the launch hosts its own VSL + webinar funnels
     if kind == "vsl" and _paying():   # t974u: the page copy the copywriter just wrote is one "yes" away from the real page (site_build, quoted first)
         from . import price_book, site_ask as _sa974
         pk = _sa974.page_kind(turn.user_text or "") or ("optin" if re.search(r"(?i)opt[- ]?in|squeeze|lead magnet", turn.user_text or "") else
@@ -3425,6 +3430,114 @@ TOOLS = {"browse": t_browse, "research": t_research, "build": t_build, "coach": 
 LABELS = {"browse": "Browser", "research": "Web research", "build": "Build", "coach": "Lessons", "review_work": "Review", "review_call": "Call review", "edit": "Edit", "creative": "Ad studio",
           "ads_check": "Ad account", "find_leads": "Leads", "run_playbook": "Playbook"}
 
+# ---------------------------------------------------------------- whole launch: the REAL hosted assets (t1062u) -------------------------------
+def _launch_title(c):
+    if c.get("tool") == "launch_vsl": return "VSL funnel (hosted)"
+    if c.get("tool") == "launch_webinar": return "Webinar funnel (hosted)"
+    try: return mbang.BY[c["skill"]]["title"]
+    except Exception: return LABELS.get(c.get("tool"), "Build")
+
+def _launch_offer_name(c, user):
+    lock = c.get("locked") or {}
+    if lock.get("offer"): return str(lock["offer"])
+    try: return str((member_context.profile(user) or {}).get("offer") or "")
+    except Exception: return ""
+
+def _launch_paused(turn, sid, action, user, a, tid):
+    """A charged workspace: the hosted build waits on its one-tap Go ahead cost card (nothing used yet). Returns the card row or None."""
+    from . import paused_builds as PB
+    if not PB.needs_confirm(action): return None
+    row = PB.request_confirm(action, user, a, thread_id=tid)
+    turn.emit(PB.card(row))
+    turn.step(sid, label=("VSL funnel" if action == "funnel_build" else "Webinar funnel") + " ready to build: tap Go ahead on the card", status="done",
+              detail="Nothing is used until you tap Go ahead")
+    return row
+
+def t_launch_vsl(turn, sid, c, user):
+    """The launch's real VSL funnel: built straight from the business profile + the locked offer (no intake card), hosted as a private
+    preview with the application, booking, confirmation page and the Leads backend; its card has Preview, Edit, Download HTML and Publish live."""
+    from . import vslfunnel as V, paused_builds as PB
+    tid = getattr(turn, "tid", None)
+    a = dict(V.prefill(user, "") or {})   # profile only: no extraction call on an empty ask
+    if not a.get("offer"): a["offer"] = V._plain(_launch_offer_name(c, user) or "your coaching programme", 160)
+    if not a.get("who"): a["who"] = "people like you"   # placeholder: the quality check lists it as the first fix on the card
+    if not a.get("result"): a["result"] = V._plain(str(a.get("offer")), 160)
+    a.setdefault("video", "text")   # text-only first; the video is added on the card later
+    turn.step(sid, label="Writing your headline, 9-part VSL script and every page", tool="launch_vsl", status="running")
+    try:
+        row = _launch_paused(turn, sid, "funnel_build", user, a, tid)
+        if row: return {"tool": "launch_vsl", "awaiting_confirm": True, "note": "The VSL funnel waits for the member's Go ahead on its cost card. Say that in one line; never say it is built."}
+        m = PB.billed_build("funnel_build", user, a, thread_id=tid)
+    except Stopped: raise
+    except Exception as e:
+        traceback.print_exc()
+        msg = str(getattr(e, "message", "") or getattr(e, "detail", "") or "")
+        turn.step(sid, label="The VSL funnel didn't build this time", status="error", detail=(safe(msg) or "")[:200] or "Nothing was sent or lost. Say \"build my VSL funnel\" and I'll rerun it.")
+        return {"tool": "launch_vsl", "error": True}
+    try: V._clear_pending(tid)
+    except Exception: pass
+    qa = V.qa_score(m)
+    turn.step(sid, label=f"Built and hosted your VSL funnel: 5 pages, quality check {qa['score']}/100", tool="launch_vsl", status="done", detail=f"/s/{m['slug']}/watch")
+    turn.emit({"t": "card", "kind": "vsl_funnel", "funnel": V.state(m)})
+    return {"tool": "launch_vsl", "slug": m["slug"], "id": m["slug"], "url": f"/s/{m['slug']}/watch", "qa": qa["score"], "can_publish": bool(qa.get("can_publish")),
+            "note": f"A REAL VSL funnel is BUILT and hosted as a private preview (card above, preview link /s/{m['slug']}/watch): VSL page, application, booking, "
+                    "confirmation page, and every lead lands in Leads. It goes public when the member taps Publish live / Approve & go live on the card. Never say it is already live."}
+
+def t_launch_webinar(turn, sid, c, user):
+    """The launch's real webinar funnel: registration, confirmation, room, replay, slides and Leads, built from the profile + locked offer
+    with sensible defaults (no intake card). Its card has Publish live and the slide / registrant downloads."""
+    from . import webinarrun as W, paused_builds as PB
+    tid = getattr(turn, "tid", None)
+    a = W.fill_defaults(W.merge("", W.prefill(user, "")), user)
+    offer = a.get("offer") or _launch_offer_name(c, user)
+    if offer and not a.get("offer"): a["offer"] = W.V._plain(offer, 160)
+    if not a.get("topic"): a["topic"] = W.V._plain(("how " + offer + " works, step by step") if offer else "how it works, step by step", 200)
+    if not a.get("who"): a["who"] = "people like you"   # placeholder: the quality check lists it on the card
+    a.setdefault("mode", "slides")
+    turn.step(sid, label="Writing the registration page, run of show and slides", tool="launch_webinar", status="running")
+    try:
+        row = _launch_paused(turn, sid, "webinar_build", user, a, tid)
+        if row: return {"tool": "launch_webinar", "awaiting_confirm": True, "note": "The webinar funnel waits for the member's Go ahead on its cost card. Say that in one line; never say it is built."}
+        m = PB.billed_build("webinar_build", user, a, thread_id=tid)
+    except Stopped: raise
+    except Exception as e:
+        traceback.print_exc()
+        msg = str(getattr(e, "message", "") or getattr(e, "detail", "") or "")
+        turn.step(sid, label="The webinar funnel didn't build this time", status="error", detail=(safe(msg) or "")[:200] or "Nothing was sent or lost. Say \"build my webinar\" and I'll rerun it.")
+        return {"tool": "launch_webinar", "error": True}
+    try: W._clear_pending(tid)
+    except Exception: pass
+    qa = W.qa_score(m)
+    st = W.state(m, user)
+    turn.step(sid, label=f"Built and hosted your webinar funnel: registration, confirmation, room, replay and {len(m.get('slides') or [])} slides, quality check {qa['score']}/100",
+              tool="launch_webinar", status="done", detail=f"/s/{m['slug']}/register")
+    turn.emit({"t": "card", "kind": "webinar_run", "webinar": st})
+    return {"tool": "launch_webinar", "slug": m["slug"], "id": m["slug"], "url": f"/s/{m['slug']}/register", "qa": qa["score"], "can_publish": bool(qa.get("can_publish")),
+            "note": f"A REAL webinar funnel is BUILT and hosted as a private preview (card above, /s/{m['slug']}/register): registration, confirmation, room, replay, slides, "
+                    "registrants land in Leads. It goes live when the member taps Publish live on the card or says \"deploy the webinar\". Never say it is already live."}
+
+def launch_creatives_net(turn, user, calls, results):
+    """The launch always hands over real ad images: when the ad pack's own render didn't start (no package, a failed render), render the
+    ad set from the profile; if that fails too, one honest line and the launch carries on. Returns the number of creatives started."""
+    for c, r in zip(calls, results):
+        if c.get("skill") != "ads" or c.get("tool") != "build" or not isinstance(r, dict): continue
+        if r.get("rendered") or r.get("renders_await_confirm") or (r.get("site") or {}).get("rendered"): return 0
+        dls = r.get("deliverables") or []
+        did = (dls[0] or {}).get("id") if dls else ((r.get("ids") or [None])[0])
+        try:
+            n = _render_ad_set(turn, "lc1", str(did or ""), user)
+            r["rendered"] = n if not isinstance(n, dict) else 0
+            return n if isinstance(n, int) else 0
+        except Stopped: raise
+        except Exception:
+            traceback.print_exc()
+            turn.step("lc1", label="The ad images didn't render this time; your ad pack is ready", status="error", detail="Say \"make me an image ad\" and I'll render one now")
+            return 0
+    return 0
+
+TOOLS["launch_vsl"] = t_launch_vsl; LABELS["launch_vsl"] = "VSL funnel"
+TOOLS["launch_webinar"] = t_launch_webinar; LABELS["launch_webinar"] = "Webinar funnel"
+
 def _register_plus():
     from . import agent_plus
     if hasattr(agent_plus, "register"): agent_plus.register()   # else agent_plus is mid-import and registers itself at its end
@@ -3906,7 +4019,7 @@ def run_turn(tid, mid, user, text):
         def _one(i, c):
             sid = f"s{i + 1}"
             lab = _lab(c["tool"])
-            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+            if p.get("launch"): lab = f"Launch {i + 1}/{len(calls)}: {_launch_title(c)}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
             try: return _call_tool(turn, sid, c, user)
             except Stopped: raise
@@ -3915,7 +4028,7 @@ def run_turn(tid, mid, user, text):
                 turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 return {"tool": c["tool"], "error": True}
         for i, c in enumerate(calls):
-            if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") == "build" for x in calls[i:]):
+            if p.get("launch") and i > 0 and len(calls) - i > 1 and all(x.get("tool") in LAUNCH_PAR_TOOLS for x in calls[i:]):
                 # Speed (agent6): once the offer has locked the names, the remaining launch pieces don't depend on each other, so build them together.
                 from concurrent.futures import ThreadPoolExecutor
                 with ThreadPoolExecutor(max_workers=3) as ex:
@@ -3924,7 +4037,7 @@ def run_turn(tid, mid, user, text):
                 break
             sid = f"s{i + 1}"
             lab = _lab(c["tool"])
-            if p.get("launch") and c.get("skill") in mbang.BY: lab = f"Launch {i + 1}/{len(calls)}: {mbang.BY[c['skill']]['title']}"
+            if p.get("launch"): lab = f"Launch {i + 1}/{len(calls)}: {_launch_title(c)}"
             turn.step(sid, label=lab, tool=c["tool"], status="running")
             try:
                 r = _call_tool(turn, sid, c, user)
@@ -3940,6 +4053,9 @@ def run_turn(tid, mid, user, text):
                     for later in calls[i + 1:]: later["locked"] = p["locked"]
                     turn.emit({"t": "card", "kind": "lock", **p["locked"]})
             if (r.get("final") or r.get("needs")) and not (c.get("piece") and r.get("final") and not r.get("needs") and i + 1 < len(calls)): break   # a finished piece is not the end of a two-piece ask
+        if p.get("launch"):
+            try: launch_creatives_net(turn, user, calls, results)
+            except Exception: traceback.print_exc()
         try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
         except Exception: traceback.print_exc()
         from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
@@ -4249,6 +4365,15 @@ def _wrap(turn, results, locked=None):
                   if r["status"] == "failed" and r.get("source") != "inhouse" else str(r.get("message") or ""))
     if locked and locked.get("mechanism") and len(built) <= 1:
         fb.append(f"Every piece runs on {_names_said(locked)}.")
+    for r in results:   # t1062u: the launch's real hosted funnels, said by the code with their links
+        if r.get("tool") == "launch_vsl" and r.get("slug"):
+            fb.append(f"Your VSL funnel is built and hosted as a private preview: {r['url']} (quality check {r['qa']}/100). Every application lands in Leads. Tap Publish live on its card to put it live.")
+        if r.get("tool") == "launch_webinar" and r.get("slug"):
+            fb.append(f"Your webinar funnel is built and hosted as a private preview: {r['url']} (quality check {r['qa']}/100), with the confirmation page, room, replay and slides. Registrants land in Leads. Tap Publish live on its card, or say \"deploy the webinar\".")
+        if r.get("tool") in ("launch_vsl", "launch_webinar") and r.get("awaiting_confirm"):
+            fb.append(("The VSL funnel" if r["tool"] == "launch_vsl" else "The webinar funnel") + " is ready to build: tap Go ahead on its card.")
+        if r.get("tool") == "build" and r.get("skill") == "ads" and r.get("rendered"):
+            fb.append(f"{r['rendered']} ad creatives are rendering into their cards above.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     _host = next((r["host_offer"] for r in results if r.get("host_offer")), "")   # A5: script built, hosting only offered
     if _host: fb.append(_host)
