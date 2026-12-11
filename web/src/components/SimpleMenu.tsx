@@ -2,10 +2,10 @@
    Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
    be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
 import * as React from "react";
-import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, PanelLeft, Phone, PhoneCall, PlugZap, Rocket, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, Phone, PhoneCall, PlugZap, Rocket, Search, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { setSimple } from "@/lib/layout";
-import { VIDEO_CALL } from "@/lib/videoCall";
+import { Finder } from "@/components/shell";
+import { searchScreens } from "@/lib/screens";
 
 type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onClick?: () => void };
 /** Agentic features not yet proven end to end on live (all-agentic run: goals don't finish their cycles, pause/resume 409, no speech engine on the server). */
@@ -13,6 +13,7 @@ export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = 
   { label: "Autopilot goals", icon: Workflow, hint: "Runs a goal on its own, start to finish" },
   { label: "Your computer", icon: MonitorSmartphone, hint: "The assistant works in a browser for you" },
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
+  { label: "Voice and video calls", icon: PhoneCall, hint: "Talk to your AI coach on a call" },   // launch 11 Dec (t1048u): not live yet
 ];
 
 /** The video call page speaks as MBang: programme members and the owner workspace only, never the sample or a demo (the server checks again). */
@@ -25,6 +26,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
   onLibrary?: () => void; onAsk?: (t: string) => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [find, setFind] = React.useState(false);
+  void videoCall;   // calls are listed under Coming soon until they are live
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
@@ -44,7 +47,6 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
   ];
   const account: Item[] = [
     // t990u: the working "Voice and video calls" row (was greyed "Coming soon"): opens /video-call, which has a video and a voice-only mode
-    ...(videoCall ? [{ key: "_vcall", label: VIDEO_CALL.menu, icon: PhoneCall, hint: VIDEO_CALL.menuHint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } } as Item] : []),
     { key: "insights", label: "Members and usage", icon: BarChart3, hint: "Sign-ups, activity, costs, revenue" },   // owner only (can() is false for members)
     { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
     { key: "settings", label: "Settings", icon: Settings2 },
@@ -62,7 +64,9 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
   );
   const ok = (i: Item) => i.key.startsWith("_") || can(i.key);
   return (
-    <div ref={box} className={cn("relative", className)}>
+    <div ref={box} className={cn("relative", place === "down" && "flex items-center gap-1.5", className)}>
+      {place === "down" && <SearchButton onClick={() => setFind(true)} />}
+      <Finder open={find} onClose={() => setFind(false)} items={searchScreens().filter((x) => can(x.key))} go={(k) => { location.hash = `#/${k}`; }} />
       <button type="button" data-testid="simple-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", open && "bg-muted")}>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", "bg-foreground/[0.08]")}>{(name || "?").slice(0, 1).toUpperCase()}</span>
@@ -72,6 +76,10 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
       {open && (
         <div role="menu" aria-label="Menu" className={cn("absolute z-50 max-h-[min(78vh,640px)] w-[300px] overflow-y-auto rounded-[14px] border border-border bg-card p-1.5 text-foreground shadow-[0_18px_48px_rgba(23,22,15,0.18)]",
           place === "up" ? "bottom-full left-0 mb-2" : "top-full right-0 mt-2")}>
+          <button type="button" role="menuitem" onClick={() => { setOpen(false); setFind(true); }} data-testid="menu-search"
+            className="mb-1 flex w-full items-center gap-3 rounded-[8px] border border-border px-3 py-2 text-left text-[13.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
+            <Search size={15} aria-hidden /> Search screens, settings, connectors…
+          </button>
           {work.filter(ok).map(row)}
           <div className="my-1.5 h-px bg-border" />
           {account.filter(ok).map(row)}
@@ -92,9 +100,6 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
             </div>
           ))}
           <div className="my-1.5 h-px bg-border" />
-          <button type="button" role="menuitem" onClick={() => { setOpen(false); setSimple(false); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-            <PanelLeft size={15} aria-hidden /> Classic layout (more menus)
-          </button>
           {onLogout && <button type="button" role="menuitem" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
             <LogOut size={15} aria-hidden /> Sign out
           </button>}
@@ -102,4 +107,28 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
       )}
     </div>
   );
+}
+
+/** Launch 11 Dec: a visible Search (no shortcut to remember) that finds every screen, Settings and Connections included. */
+export function SearchButton({ onClick, wide = false }: { onClick: () => void; wide?: boolean }) {
+  return wide ? (
+    <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors"
+      className="mb-1 flex w-full items-center gap-2.5 rounded-[10px] border border-border bg-background px-3 py-2 text-left text-[13.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Search size={15} aria-hidden /><span className="min-w-0 flex-1 truncate">Search settings, connectors…</span>
+    </button>
+  ) : (
+    <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors" title="Search screens, settings and connectors"
+      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Search size={14} aria-hidden /><span className="hidden sm:inline">Search</span>
+    </button>
+  );
+}
+
+/** The Search button with its own finder, for places outside the menu (top of the chat rail). */
+export function ScreenSearch({ can, wide = false }: { can: (k: string) => boolean; wide?: boolean }) {
+  const [find, setFind] = React.useState(false);
+  return (<>
+    <SearchButton onClick={() => setFind(true)} wide={wide} />
+    <Finder open={find} onClose={() => setFind(false)} items={searchScreens().filter((x) => can(x.key))} go={(k) => { location.hash = `#/${k}`; }} />
+  </>);
 }

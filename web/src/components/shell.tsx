@@ -73,22 +73,24 @@ export function ThemeSwitch({ onDark }: { onDark?: boolean }) {
   );
 }
 
-export interface NavItem { key: string; label: string; group: string }
+export interface NavItem { key: string; label: string; group: string; kw?: string }
 
 const PRIMARY = ["Start", "Ask"];
-const PINNED = ["connections"];   // K-1: Connections is always in the sidebar (owner and member), not behind "More tools"
+const PINNED = ["connections", "settings", "billing", "credits", "help"];   // launch 11 Dec: Settings is always visible too   // K-1: Connections is always in the sidebar (owner and member), not behind "More tools"
 export function Sidebar({
   items,
   cur,
   brand,
   footer,
   mobile,
+  onFind,
 }: {
   items: NavItem[];
   cur?: string;
   brand: React.ReactNode;
   footer: React.ReactNode;
   mobile?: React.ReactNode;
+  onFind?: () => void;
 }) {
   const [more, setMore] = React.useState(() => localStorage.getItem("nav-more") === "1");
   React.useEffect(() => { localStorage.setItem("nav-more", more ? "1" : "0"); }, [more]);
@@ -108,6 +110,9 @@ export function Sidebar({
             </button>
           </div>
         </div>
+        {onFind && <div className="px-3 pb-2"><button type="button" onClick={onFind} data-testid="sidebar-search" aria-label="Search screens, settings and connectors"
+          className="flex w-full items-center gap-2.5 rounded-[8px] border border-sidebar-border px-3 py-2 text-left text-[13px] text-sidebar-muted hover:bg-[var(--sidebar-hover)] hover:text-sidebar-foreground">
+          <Search size={14} aria-hidden /><span className="min-w-0 flex-1 truncate">Search settings, connectors…</span></button></div>}
         <nav id="app-screens" aria-label="Screens" className={cn("gap-px px-3 pb-3 lg:grid lg:flex-1 lg:content-start lg:overflow-y-auto lg:px-3 lg:pb-6", menu ? "grid max-h-[70vh] overflow-y-auto" : "hidden")}>
           {items.filter((s) => more || PRIMARY.includes(s.group) || PINNED.includes(s.key) || s.key === cur).map((s, i, items) => {
             const I = ICONS[s.key] ?? LayoutDashboard;
@@ -151,10 +156,7 @@ export function Sidebar({
   );
 }
 
-export function UserBlock({ name, demo, onLogout, classic = false }: { name: string; demo: boolean; onLogout: () => void; classic?: boolean }) {
-  // The public front door (public_proxy answers /api/door) doesn't serve the classic UI, so its link is hidden there.
-  const [local, setLocal] = React.useState(false);
-  React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setLocal(!(j && j.public)), () => setLocal(true)); }, []);
+export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolean; onLogout: () => void }) {
   const initials =
     name
       .replace(/\(.*?\)/g, "")
@@ -192,12 +194,6 @@ export function UserBlock({ name, demo, onLogout, classic = false }: { name: str
         </button>
       </div>
       {!demo && <SignOutOthers />}
-      {local && classic && <a
-        className="text-[12px] text-sidebar-muted underline-offset-2 hover:text-sidebar-foreground hover:underline"
-        href="/classic/"
-      >
-        Classic interface
-      </a>}
     </div>
   );
 }
@@ -281,7 +277,7 @@ export function Finder({
   useDialog(box, onClose, open, { autoFocus: false });   // Escape closes; Tab stays inside; focus returns to the opener
   const hits = React.useMemo(() => {
     const t = q.trim().toLowerCase();
-    return t ? items.filter((s) => (s.label + " " + s.group + " " + s.key).toLowerCase().includes(t)) : items;
+    return t ? items.filter((s) => (s.label + " " + s.group + " " + s.key + " " + (s.kw ?? "")).toLowerCase().includes(t)) : items;
   }, [q, items]);
   if (!open) return null;
   const pick = (k: string) => {
@@ -311,7 +307,7 @@ export function Finder({
               setQ(e.target.value);
               setI(0);
             }}
-            placeholder="Find a screen…"
+            placeholder="Search screens, settings, connectors…"
             aria-label="Find a screen"
             className="h-12 w-full bg-transparent text-[16px] tracking-[-0.01em] outline-none placeholder:text-muted-foreground"
             onKeyDown={(e) => {
@@ -384,3 +380,4 @@ function SignOutOthers() {
     </button>
   );
 }
+
