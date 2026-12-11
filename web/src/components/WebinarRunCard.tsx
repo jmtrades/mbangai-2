@@ -108,6 +108,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
           {live && <a className="text-[12.5px] font-medium underline underline-offset-2 break-all" href={w.live_url} target="_blank" rel="noreferrer">{w.live_url}</a>}
           <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download slides</a>
           <a className={pill} href={`${API}/${w.slug}/regs.csv`} download><FileDown size={13} /> Download registrants</a>
+          {live && <a data-testid="webinar-download-html" className={pill} href={`${API}/${w.slug}/page.html`} download><FileDown size={13} /> Download connected HTML</a>}
           <p className="w-full text-[12px] text-muted-foreground">{live ? "Your registration page is live on this link. Registrations save straight to your Leads automatically." : qa.can_publish ? "Press Publish live and your registration page goes live on your own MBang AI link. Registrations save straight to your Leads automatically." : "Publish live unlocks when the quality check passes (it runs when the full webinar is built). Registrations then save straight to your Leads automatically."}</p>
         </div>
       </div>
