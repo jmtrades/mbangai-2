@@ -3,7 +3,7 @@
    the chat with replies, registrants with attendance and show rate, and setup (time, how you present, links, uploads). Nothing is sent
    without approval: reminders and follow-ups wait in the approval queue as drafts. */
 import * as React from "react";
-import { CalendarClock, ExternalLink, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users } from "lucide-react";
+import { CalendarClock, ExternalLink, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users, Video } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button, ErrorBox, Skeleton } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
@@ -51,6 +51,8 @@ export function WebinarIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string
         <button data-testid="webinar-intake-submit" type="submit" disabled={!ok || !onReply || sent} className="rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40">Build my webinar</button>
         <span className="text-[11.5px] text-muted-foreground">I build it, host it on your link and run it on the day. Nothing goes live or gets sent until you approve.</span>
       </div>
+      <p data-testid="webinar-intake-media-note" className="mt-3 rounded-[10px] border border-border/70 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
+        <b className="text-foreground">Your own videos and client testimonials:</b> once it's built, press <b className="text-foreground">“Your videos &amp; testimonials”</b> on the webinar card. Paste a YouTube, Vimeo, Loom or Wistia link (or upload a file) and add real client testimonials; they go straight onto your page.</p>
     </form>
   );
 }
@@ -61,7 +63,9 @@ export interface Webinar { slug: string; title: string; brand: string; demo: boo
   qa: Qa; todo: { key: string; label: string }[]; phase: string; log: { what: string; when: string }[]; host_url: string; sms: boolean; modes: Record<string, string>;
   event: { starts: number; starts_label: string; picked?: boolean; ends_label: string; replay_until: string; duration_min: number; replay_hours: number; mode: string; mode_label: string;
     stream_url?: string; recording_file?: string; why_video?: string; show_video?: string; group_url?: string };
-  copy: Record<string, string | undefined>; headline: string; slides: { title: string; at: number; seg: string; tip: string; say: string }[]; stats: Stats }
+  copy: Record<string, string | undefined>; headline: string; slides: { title: string; at: number; seg: string; tip: string; say: string }[]; stats: Stats;
+  testimonials?: Testi[]; media?: { why_video: string; why_file: boolean; show_video: string; show_file: boolean } }
+export interface Testi { name: string; result: string; quote: string; video: string; video_url?: string }
 interface Reg { token: string; name: string; email: string; status: string; live_min: number; replay_min: number; offer_click: boolean; applied: boolean; application: string; booked: boolean; call_requested?: boolean; watched_replay?: boolean; when: string; survey: string[] }
 interface Chat { id: number; name: string; text: string; host: boolean; hidden?: boolean }
 
@@ -82,10 +86,11 @@ function safeWebinar(x: unknown): Webinar {
 export function WebinarRunCard({ c }: { c: Any }) {
   const [w, setW0] = React.useState<Webinar>(() => safeWebinar(c.webinar));
   const setW = (v: Webinar | ((o: Webinar) => Webinar)) => setW0((o) => safeWebinar(typeof v === "function" ? (v as (o: Webinar) => Webinar)(o) : v));
-  const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "host" | "people" | "setup" | "slides">("");
+  const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"" | "media" | "host" | "people" | "setup" | "slides">("");
+  const [rev, setRev] = React.useState(0);
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("register");
   React.useEffect(() => { api<Webinar>(`${API}/${w.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setW(r); }).catch(() => null); }, [w.slug]);
-  const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); } };
+  const run = async (k: string, p: () => Promise<Webinar>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setW(r); else setW((o) => ({ ...o, ...(r as Partial<Webinar>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
   const live = !!w.live_url; const qa = w.qa; const src = (w.pages ?? []).find((p) => p.key === page)?.url ?? w.preview;
   return (
     <div data-testid="webinar-run" className={card}>
@@ -101,7 +106,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
             {(w.pages ?? []).map((p) => <button key={p.key} type="button" onClick={() => setPage(p.key)} className={cn("rounded-full px-2.5 py-1", page === p.key ? "bg-foreground text-background" : "border border-border")}>{p.label}</button>)}
           </div>
           <div className={cn("mx-auto overflow-hidden rounded-[22px] border-[6px] border-foreground/85 bg-background", view === "phone" ? "h-[520px] w-[270px]" : "h-[360px] w-full")}>
-            <iframe key={src + view} title="Webinar preview" src={src} className={cn("origin-top-left border-0", view === "phone" ? "h-[520px] w-[270px]" : "h-[720px] w-[200%] scale-50")} />
+            <iframe key={src + view + rev} title="Webinar preview" src={src} className={cn("origin-top-left border-0", view === "phone" ? "h-[520px] w-[270px]" : "h-[720px] w-[200%] scale-50")} />
           </div>
           <div className="mt-2 flex justify-center gap-1.5">
             <button type="button" className={pill} onClick={() => setView("phone")}><Smartphone size={13} /> Mobile</button>
@@ -126,6 +131,12 @@ export function WebinarRunCard({ c }: { c: Any }) {
           {live && <p data-testid="webinar-stats" className="mt-2 text-[12px] text-muted-foreground">{w.stats.registered} registered · {w.stats.attended} attended ({w.stats.show_rate}% show rate) · {w.stats.offer_clicks} offer clicks · {w.stats.applied} applied · {w.stats.booked} booked{w.stats.call_requests ? ` · ${w.stats.call_requests} call requests` : ""}{w.stats.watched_replay ? ` · ${w.stats.watched_replay} watched the replay` : ""}</p>}
           {!!w.todo.length && <div className="mt-3 rounded-[10px] border border-border/70 px-3 py-2"><p className="text-[12px] font-medium">To do</p>
             <ul className="mt-1 grid gap-0.5 text-[12px] text-muted-foreground">{w.todo.map((t) => <li key={t.key}>• {t.label}</li>)}</ul></div>}
+          <button data-testid="webinar-media-open" type="button" onClick={() => setTab(tab === "media" ? "" : "media")}
+            className={cn("mt-3 flex w-full items-center gap-3 rounded-[12px] border-2 border-dashed border-signal/60 px-3 py-2.5 text-left hover:bg-muted", tab === "media" && "bg-muted")}>
+            <Video size={18} className="shrink-0" />
+            <span className="min-w-0"><span className="block text-[13.5px] font-semibold">Your videos &amp; testimonials</span>
+              <span className="block text-[11.5px] text-muted-foreground">{mediaLine(w)}</span></span>
+            <span className="ml-auto shrink-0 text-[12px] font-medium underline underline-offset-2">{tab === "media" ? "Close" : "Add / edit"}</span></button>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {(["host", "people", "setup", "slides"] as const).map((k) => <button key={k} type="button" onClick={() => setTab(tab === k ? "" : k)} className={cn(pill, tab === k && "bg-muted")}>
               {k === "host" ? <><Radio size={13} /> Host controls</> : k === "people" ? <><Users size={13} /> Registrants</> : k === "setup" ? "Set up" : "Slides & run of show"}</button>)}
@@ -133,6 +144,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
           {err && <p className="mt-2 text-[12px] text-red-700">{err}</p>}
         </div>
       </div>
+      {tab === "media" && <Media w={w} busy={busy} run={run} />}
       {tab === "host" && <Host w={w} busy={busy} run={run} />}
       {tab === "people" && <People slug={w.slug} />}
       {tab === "setup" && <Setup w={w} busy={busy} run={run} />}
@@ -220,14 +232,90 @@ function Setup({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p:
       {row("stream_url", "YouTube live or Zoom link", "https://youtube.com/live/... or https://zoom.us/j/...", "The room shows it at the start time.")}
       <div className="grid gap-1"><span className="font-medium">Your recorded presentation</span>{up("recording", w.event.recording_file ? "Replace recording" : "Upload recording")}
         <span className="text-[11px] text-muted-foreground">Needed if you present with a recording. It also becomes the replay.</span></div>
-      <div className="grid gap-1"><span className="font-medium">Why attend video (registration page)</span>{up("why", "Upload")}{row("why_video_url", "", "or a YouTube, Vimeo or Loom link", "")}</div>
-      <div className="grid gap-1"><span className="font-medium">Show-up video (confirmation page)</span>{up("show", "Upload")}{row("show_video_url", "", "or a link", "")}</div>
+      <p className="text-[11.5px] text-muted-foreground sm:col-span-2">Page videos and client testimonials: use <b>“Your videos &amp; testimonials”</b> above.</p>
       {row("offer", "What you sell at the end", "e.g. 12-week 1:1 coaching", "Shown at the offer segment, with an apply button.")}
       {row("price", "Price", `e.g. ${example("3,000")}`, "")}
       {row("booking_url", "Booking link", "https://calendly.com/you/call", "Blank: applicants pick 3 times and you confirm.")}
       {row("group_url", "Community link (optional)", "WhatsApp, Telegram, Discord, Skool...", "Shown on the confirmation page.")}
       {!w.sms && <p className="text-[11.5px] text-muted-foreground sm:col-span-2">Text reminders are off until an SMS sender is connected. Email reminders are drafted for your approval.</p>}
       {!!errs.length && <ul className="text-red-700 sm:col-span-2">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
+    </div>
+  );
+}
+
+function mediaLine(w: Webinar): string {
+  const m = w.media; const n = (w.testimonials ?? []).length;
+  const v = [m && (m.why_video || m.why_file) ? "registration video added" : "", m && (m.show_video || m.show_file) ? "thank-you video added" : ""].filter(Boolean);
+  return `${v.length ? v.join(" · ") : "No videos yet"} · ${n ? `${n} testimonial${n === 1 ? "" : "s"} added` : "no testimonials yet"}. They go straight onto your page.`;
+}
+
+/* Junior 11 Dec 2026 (t1037u): one clear place to add the member's own page videos and real client testimonials. Links are turned into a
+   player server-side (YouTube, youtu.be, Vimeo, Loom, Wistia); testimonials are only what the member typed, shown on the registration page. */
+function Media({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: () => Promise<Webinar>) => Promise<void> }) {
+  const [errs, setErrs] = React.useState<string[]>([]); const [saved, setSaved] = React.useState("");
+  const [why, setWhy] = React.useState(""); const [show, setShow] = React.useState("");
+  const blank = (): Testi => ({ name: "", result: "", quote: "", video: "", video_url: "" });
+  const [ts, setTs] = React.useState<Testi[]>(() => (w.testimonials ?? []).map((x) => ({ ...x, video_url: x.video || "" })));
+  const [real, setReal] = React.useState((w.testimonials ?? []).length > 0);
+  const m = w.media ?? { why_video: w.event.why_video ?? "", why_file: false, show_video: w.event.show_video ?? "", show_file: false };
+  const save = (k: string, p: Record<string, unknown>, ok: string) => run(k, async () => {
+    const r = await api<Webinar & { errors?: string[] }>(`${API}/${w.slug}/settings`, p); const e = r.errors ?? []; setErrs(e); setSaved(e.length ? "" : ok);
+    if (!e.length && "testimonials" in p) setTs((r.testimonials ?? []).map((x) => ({ ...x, video_url: x.video || "" })));
+    return r; });
+  const upload = (which: string, file?: File | null) => file && run("up", async () => {
+    const r = await fetch(`${API}/${w.slug}/video?which=${which}&name=${encodeURIComponent(file.name)}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": file.type || "application/octet-stream" }, body: file });
+    const j = await r.json(); if (!r.ok) throw new Error(String(j.detail ?? "Upload failed")); setSaved("Video uploaded. It's on your page now."); return j as Webinar; });
+  const vid = (key: "why" | "show", title: string, where: string, val: string, setVal: (s: string) => void) => {
+    const cur = key === "why" ? m.why_video : m.show_video; const file = key === "why" ? m.why_file : m.show_file; const field = key === "why" ? "why_video_url" : "show_video_url";
+    return (
+      <div className="grid gap-1.5 rounded-[12px] border border-border/70 p-3">
+        <span className="text-[13px] font-semibold">{title}</span>
+        <span className="text-[11.5px] text-muted-foreground">{where}</span>
+        {(cur || file) ? <span className="text-[12px] text-ok">Added: {file && !cur ? "your uploaded video is on the page." : "your video is on the page."}{" "}
+          <button type="button" className="underline underline-offset-2 text-muted-foreground" disabled={!!busy} onClick={() => save("vid", { [field]: "", clear_upload: true }, "Video removed.")}>Remove</button></span>
+          : <span className="text-[12px] text-muted-foreground">No video yet.</span>}
+        <span className="flex gap-2"><input className={input} value={val} aria-label={title} placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setVal(e.target.value)} />
+          <button type="button" className={pill} disabled={!!busy || !val.trim()} onClick={() => save("vid", { [field]: val.trim() }, "Video saved. It's on your page now.")}>{busy === "vid" ? "Saving…" : "Save video"}</button></span>
+        <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "or upload a video file"}
+          <input type="file" accept="video/*" className="hidden" onChange={(e) => upload(key, e.target.files?.[0])} /></label>
+        <span className="text-[11px] text-muted-foreground">Any normal link works, e.g. youtube.com/watch?v=…, youtu.be/…, vimeo.com/…, loom.com/share/…</span>
+      </div>);
+  };
+  const setT = (i: number, k: keyof Testi, val: string) => setTs(ts.map((x, j) => (j === i ? { ...x, [k]: val } : x)));
+  const rows = ts.map((x) => ({ name: x.name, result: x.result, quote: x.quote, video_url: x.video_url ?? "" }));
+  return (
+    <div data-testid="webinar-media" className="grid gap-4 border-t border-border/70 px-5 py-4 text-[12.5px]">
+      <div><p className="text-[14px] font-semibold">Your videos</p>
+        <p className="text-muted-foreground">Add your own videos and they replace the empty video boxes on your pages. The preview on the left updates as soon as you save.</p></div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {vid("why", "Registration page video (main webinar page)", "A 2-4 minute “why you should attend” video at the top of your registration page.", why, setWhy)}
+        {vid("show", "Confirmation / thank-you page video", "A 1-3 minute “how to get the most from the training” video people see right after they register.", show, setShow)}
+      </div>
+      <p className="text-[11.5px] text-muted-foreground">Your full presentation recording (what plays in the webinar room and the replay) is under “Set up”.</p>
+      <div className="grid gap-2">
+        <div><p className="text-[14px] font-semibold">Your client testimonials</p>
+          <p className="text-muted-foreground">Add real clients only, with their permission. Each one goes straight onto your registration page under “What our clients say”. Nothing is ever made up for you: with none added, that section stays hidden.</p></div>
+        {!ts.length && <p className="rounded-[10px] border border-dashed border-border px-3 py-3 text-muted-foreground">No testimonials yet. Press “+ Add testimonial” to add your first one.</p>}
+        {ts.map((x, i) => (
+          <div key={i} data-testid="webinar-testimonial" className="grid gap-2 rounded-[12px] border border-border/70 p-3 sm:grid-cols-2">
+            <label className="grid gap-1"><span className="font-medium">Client name</span><input className={input} value={x.name} placeholder="e.g. Sam R." aria-label={`Testimonial ${i + 1} client name`} onChange={(e) => setT(i, "name", e.target.value)} /></label>
+            <label className="grid gap-1"><span className="font-medium">Result or role (optional)</span><input className={input} value={x.result} placeholder="e.g. Fitness coach, first 3 clients in a month" aria-label={`Testimonial ${i + 1} result or role`} onChange={(e) => setT(i, "result", e.target.value)} /></label>
+            <label className="grid gap-1 sm:col-span-2"><span className="font-medium">What they said</span>
+              <textarea className={cn(input, "h-20 py-2")} value={x.quote} placeholder="Their words, as they said them" aria-label={`Testimonial ${i + 1} quote`} onChange={(e) => setT(i, "quote", e.target.value)} /></label>
+            <label className="grid gap-1"><span className="font-medium">Video testimonial link (optional)</span><input className={input} value={x.video_url ?? ""} placeholder="YouTube, Vimeo, Loom or Wistia link" aria-label={`Testimonial ${i + 1} video link`} onChange={(e) => setT(i, "video_url", e.target.value)} /></label>
+            <span className="flex items-end"><button type="button" className={pill} onClick={() => setTs(ts.filter((_, j) => j !== i))}>Remove</button></span>
+          </div>))}
+        <div className="flex flex-wrap items-center gap-2">
+          <button data-testid="webinar-testimonial-add" type="button" className={pill} disabled={ts.length >= 12} onClick={() => setTs([...ts, blank()])}>+ Add testimonial</button>
+        </div>
+        <label className="flex items-start gap-2 text-[12px]"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} className="mt-0.5" />
+          These are real clients who agreed to be shown on my page.</label>
+        <button data-testid="webinar-testimonials-save" type="button" className="w-fit rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background disabled:opacity-40"
+          disabled={!!busy || (ts.length > 0 && !real)} onClick={() => save("testi", { testimonials: rows, testimonials_confirmed: real }, ts.length ? "Testimonials saved. They're on your page now." : "Testimonials cleared.")}>
+          {busy === "testi" ? "Saving…" : "Save testimonials to my page"}</button>
+      </div>
+      {saved && <p className="text-[12px] text-ok">{saved}</p>}
+      {!!errs.length && <ul className="text-red-700">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
     </div>
   );
 }

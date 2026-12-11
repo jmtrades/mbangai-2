@@ -1011,6 +1011,8 @@ XCSS = """
 .chat form{display:flex;gap:8px;margin-top:10px}.chat input{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit}
 .chat button{height:42px;border:0;border-radius:10px;padding:0 14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 .offer{margin-top:16px}.offer[hidden]{display:none}.ph2{border:1px dashed #c7cbd3;border-radius:12px;padding:14px;color:var(--muted);font-size:14px}
+.wr-tg{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.wr-t{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+.wr-t q{font-size:16px;line-height:1.5;quotes:"\201C" "\201D"}.wr-t .who b{display:block}.wr-t .who small{color:var(--muted)}.wr-t .player{margin:0}
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ctrl button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
 """
 
@@ -1019,6 +1021,42 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     h = h.replace("</style>", XCSS + "</style>", 1)
     if not m.get("published"): h = h.replace("entries stay in your workspace", "registrations stay in your workspace", 1)
     return h
+
+TESTI_MAX = 12
+def clean_testimonials(v):
+    """Member-entered client testimonials (Junior 11 Dec 2026): name, result / role, quote, optional video link. Nothing is ever made up:
+    only what the member typed is kept, plain text, capped. Returns (rows, errors)."""
+    rows, errs = [], []
+    for i, t in enumerate(v if isinstance(v, list) else []):
+        if not isinstance(t, dict): continue
+        name = re.sub(r"\s+", " ", str(t.get("name") or "")).strip()[:80]
+        result = re.sub(r"\s+", " ", str(t.get("result") or t.get("role") or "")).strip()[:140]
+        quote = re.sub(r"[ \t]+", " ", str(t.get("quote") or "")).strip()[:700]
+        vu = str(t.get("video_url") or t.get("video") or "").strip()[:400]
+        if not (name or quote or vu): continue
+        if not name: errs.append(f"Testimonial {i + 1}: add the client's name."); continue
+        if not (quote or vu): errs.append(f"Testimonial {i + 1} ({name}): add their words or a video link."); continue
+        emb = sites.video_embed(vu) if vu else ""
+        if vu and not emb: errs.append(f"Testimonial {i + 1} ({name}): that video link isn't one I can play. Paste a YouTube, Vimeo, Loom or Wistia link."); emb = ""
+        rows.append({"name": name, "result": result, "quote": quote, "video": emb or ""})
+        if len(rows) >= TESTI_MAX: break
+    return rows, errs
+
+def _testi_block(m):
+    """The testimonials section on the registration page: only the member's own real testimonials. Empty on a live page = no section."""
+    rows = [t for t in (m.get("testimonials") or []) if isinstance(t, dict)]
+    if not rows:
+        if m.get("published"): return ""
+        return ('<section><div class="wrap"><div class="ph2"><b>[Testimonials slot]</b> Add your real client testimonials in the card under '
+                '&ldquo;Your videos &amp; testimonials&rdquo;. This box is hidden on your live page until you do.</div></div></section>')
+    cards = []
+    for t in rows:
+        vid = (f'<div class="player"><iframe src="{e(t["video"])}" title="Testimonial from {e(t["name"])}" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy" '
+               f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>') if t.get("video") else ""
+        q = f'<q>{e(t["quote"])}</q>' if t.get("quote") else ""
+        res = f'<small>{e(t["result"])}</small>' if t.get("result") else ""
+        cards.append(f'<figure class="wr-t" style="margin:0">{vid}{q}<figcaption class="who"><b>{e(t["name"])}</b>{res}</figcaption></figure>')
+    return f'<section id="testimonials"><div class="wrap"><h2>What our clients say</h2><div class="wr-tg">{"".join(cards)}</div></div></section>'
 
 def _vid_block(m, which, ctx):
     """which: why (registration page) / show (show-up video on the registered page) / recording (the room) / replay."""
@@ -1063,6 +1101,7 @@ def render(m, page, ctx):
                 f'<h1>{e(w["headline"])}</h1><p class="sub">{e(w["sub"])}</p><div class="wr-when">{e(_tz_line(m))}</div><p class="fine">{mode_line}</p>'
                 f'{_vid_block(m, "why", ctx)}<h3 style="margin-top:20px">{e(w.get("learn_head") or "In this training you'll learn")}</h3><ul class="ticks">{learn}</ul></div>{form}</div></div></header>'
                 f'<section><div class="wrap"><div class="cols"><div><h2>This is for you if</h2><ul class="ticks">{fy}</ul></div><div><h2>It\'s not for you if</h2><ul class="crosses">{nf}</ul></div></div></div></section>'
+                f'{_testi_block(m)}'
                 f'<section><div class="wrap"><h2>Who\'s running it</h2><p>{e(w.get("host_line") or ("The training is run by " + c["brand"] + ", working with " + (c.get("who") or "people like you") + " on exactly this."))}</p></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2><div class="faq">{faq}</div></div></section>')
         return _shell(m, ctx, w["title"], body, reg_cta)
@@ -1242,7 +1281,7 @@ setInterval(cd,1000);cd();poll();setInterval(poll,C.host?4000:8000);setTimeout(p
 
 def _csp(m, room=False):
     c = m["copy"]; ev = m["event"]; fr = []
-    if ev.get("why_video") or ev.get("show_video") or ev.get("replay_url") or (ev["mode"] == "youtube" and ev.get("stream_url")): fr.append(sites.FRAME_SRC)
+    if ev.get("why_video") or ev.get("show_video") or ev.get("replay_url") or (ev["mode"] == "youtube" and ev.get("stream_url")) or any(isinstance(t, dict) and t.get("video") for t in (m.get("testimonials") or [])): fr.append(sites.FRAME_SRC)
     if c.get("booking_url"): fr.append(f"https://{urlparse(c['booking_url']).netloc}")
     img = "'self' data:" + (" https://www.facebook.com" if c.get("pixel") else "")
     return (f"default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src {img}; media-src 'self'; form-action 'self'; frame-ancestors 'self'; base-uri 'none'"
@@ -1585,10 +1624,12 @@ def state(m, u=None):
             "promises": promises(ev), "sms_variant": ev.get("sms_variant") or "ladder", "sms_variants": {k: v[0] for k, v in SMS_VARIANTS.items()},
             "schedule_kind": ev.get("schedule_kind") or "single", "schedule_kinds": SCHEDULE_KINDS, "automation": automation_gate(m), "showings": ev.get("showings"),
             "next_showing": (lambda t: short_label(t) if t else None)(next_showing(m)) if ev.get("schedule_kind") == "automated" else None,
-            "offer_expiry": ev.get("offer_expiry") or {}, "popup": m.get("popup"), "cancelled": m.get("cancelled"), "unpublished": m.get("unpublished")}
+            "offer_expiry": ev.get("offer_expiry") or {}, "popup": m.get("popup"), "cancelled": m.get("cancelled"), "unpublished": m.get("unpublished"),
+            "testimonials": [t for t in (m.get("testimonials") or []) if isinstance(t, dict)],
+            "media": {"why_video": ev.get("why_video") or "", "why_file": bool(ev.get("why_file")), "show_video": ev.get("show_video") or "", "show_file": bool(ev.get("show_file"))}}
 
 SETTABLE = {"brand", "starts", "duration_min", "replay_hours", "mode", "stream_url", "offer", "price", "booking_url", "group_url", "pixel", "accent", "headline", "why_video_url",
-            "show_video_url", "replay_url", "routing", "rep", "qa_staffed", "sms_variant", "schedule_kind", "proven_live", "showings", "offer_expiry", "objections"}
+            "show_video_url", "replay_url", "testimonials", "routing", "rep", "qa_staffed", "sms_variant", "schedule_kind", "proven_live", "showings", "offer_expiry", "objections"}
 def settings_(slug, u, p):
     m = own(slug, u); c = m["copy"]; ev = m["event"]; errs = []; vs = {}
     live_running = bool(m.get("published")) and phase(m) not in ("scheduled",)
@@ -1658,8 +1699,14 @@ def settings_(slug, u, p):
             if ZOOM_RX.match(sv): ev["stream_url"] = sv; ev["mode"] = "zoom"
             elif sites.video_embed(sv) and "youtu" in sv: ev["stream_url"] = sv; ev["mode"] = "youtube"
             else: errs.append("Paste a YouTube live link (youtube.com/live/...) or a Zoom join link (zoom.us/j/...).")
+        elif k == "testimonials":
+            if not isinstance(v, list): errs.append("Testimonials must be a list."); continue
+            rows, terr = clean_testimonials(v); errs += terr
+            if rows and not p.get("testimonials_confirmed"): errs.append("Tick the box to confirm these are real clients who agreed to be shown."); continue
+            m["testimonials"] = rows
         elif k in ("why_video_url", "show_video_url", "replay_url"):
             sv = str(v or "").strip(); emb = sites.video_embed(sv) if sv else ""
+            if not sv and k != "replay_url" and p.get("clear_upload"): ev[{"why_video_url": "why_file", "show_video_url": "show_file"}[k]] = ""
             if sv and not emb: errs.append("Paste a YouTube, Vimeo, Loom or Wistia link, or upload the video."); continue
             key = {"why_video_url": "why_video", "show_video_url": "show_video", "replay_url": "replay_url"}[k]; ev[key] = emb or ""
             if emb and key != "replay_url": ev[{"why_video": "why_file", "show_video": "show_file"}[key]] = ""

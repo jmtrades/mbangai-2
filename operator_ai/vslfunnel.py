@@ -1729,11 +1729,13 @@ def on_queue_decision(item, decision, by="owner"):
     _notify(m, "Your funnel is live", live_url(m), kind="info")
 
 SETTABLE = {"brand", "booking_url", "gap_hours", "routing", "pixel", "rep", "accent", "headline", "sub", "cta", "price", "hours", "ad_promise", "reschedule", "allow_iframe", "proof", "proof_confirmed", "research",
-            "video_url", "confirm_video_url", "breakout_video", "flow"}
+            "video_url", "confirm_video_url", "breakout_video", "flow", "video", "confirm_video"}
+VIDEO_ALIAS = {"video": "video_url", "confirm_video": "confirm_video_url"}   # the funnel card posts these names (t1037u: they were silently ignored)
 def settings_(slug, u, p):
     m = own(slug, u); c = m["copy"]; errs = []
     for k, v in (p or {}).items():
         if k not in SETTABLE: continue
+        k = VIDEO_ALIAS.get(k, k)
         if k == "booking_url":
             v = str(v or "").strip()[:400]
             if v and not is_cal(v): errs.append("That calendar link isn't one I can embed (Calendly, Cal.com, Google, GoHighLevel, TidyCal, SavvyCal...). Paste the https:// booking link."); continue

@@ -83,9 +83,10 @@ export function LiveBar({ url }: { url: string }) {
 export function VslFunnelCard({ c }: { c: Any }) {
   const [f, setF] = React.useState<Funnel>(c.funnel as Funnel);
   const [busy, setBusy] = React.useState(""); const [err, setErr] = React.useState(""); const [tab, setTab] = React.useState<"setup" | "leads" | "script" | "share" | "">("");
+  const [rev, setRev] = React.useState(0);
   const [view, setView] = React.useState<"phone" | "desktop">("phone"); const [page, setPage] = React.useState("watch");
   React.useEffect(() => { api<Funnel>(`${API}/${f.slug}`).then((r) => { if (r && Array.isArray(r.pages)) setF(r); }).catch(() => null); }, [f.slug]);
-  const run = async (k: string, p: () => Promise<Funnel>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setF(r); else setF((o) => ({ ...o, ...(r as Partial<Funnel>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); } };
+  const run = async (k: string, p: () => Promise<Funnel>) => { setBusy(k); setErr(""); try { const r = await p(); if (r && Array.isArray(r.pages)) setF(r); else setF((o) => ({ ...o, ...(r as Partial<Funnel>), pages: o.pages })); } catch (e) { setErr((e as Error).message); } finally { setBusy(""); setRev((x) => x + 1); } };
   const live = !!f.live_url; const qa = f.qa;
   const src = ((f.pages ?? []).find((p) => p.key === page)?.url ?? f.preview);
   return (
@@ -101,7 +102,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
             {(f.pages ?? []).map((p) => <button key={p.key} type="button" onClick={() => setPage(p.key)} className={cn("rounded-full px-2.5 py-1", page === p.key ? "bg-foreground text-background" : "border border-border")}>{p.label}</button>)}
           </div>
           <div className={cn("mx-auto overflow-hidden rounded-[22px] border-[6px] border-foreground/85 bg-background", view === "phone" ? "h-[520px] w-[270px]" : "h-[360px] w-full")}>
-            <iframe key={src + view} title="Funnel preview" src={src} className={cn("origin-top-left border-0", view === "phone" ? "h-[520px] w-[270px]" : "h-[720px] w-[200%] scale-50")} />
+            <iframe key={src + view + rev} title="Funnel preview" src={src} className={cn("origin-top-left border-0", view === "phone" ? "h-[520px] w-[270px]" : "h-[720px] w-[200%] scale-50")} />
           </div>
           <div className="mt-2 flex justify-center gap-1.5">
             <button type="button" className={pill} onClick={() => setView("phone")}><Smartphone size={13} /> Mobile</button>
@@ -125,6 +126,12 @@ export function VslFunnelCard({ c }: { c: Any }) {
           {live && <p className="mt-2 text-[12px] text-muted-foreground">{f.stats.applications} applications · {f.stats.qualified} qualified · {f.stats.booked} confirmed by your calendar{f.stats.owner_reported ? ` · ${f.stats.owner_reported} time set by you` : ""}</p>}
           {!!f.todo.length && <div className="mt-3 rounded-[10px] border border-border/70 px-3 py-2"><p className="text-[12px] font-medium">To make it even better (optional)</p>
             <ul className="mt-1 grid gap-0.5 text-[12px] text-muted-foreground">{f.todo.map((t) => <li key={t.key}>• {t.label}</li>)}</ul></div>}
+          <button data-testid="vsl-media-open" type="button" onClick={() => setTab(tab === "setup" ? "" : "setup")}
+            className={cn("mt-3 flex w-full items-center gap-3 rounded-[12px] border-2 border-dashed border-signal/60 px-3 py-2.5 text-left hover:bg-muted", tab === "setup" && "bg-muted")}>
+            <Video size={18} className="shrink-0" />
+            <span className="min-w-0"><span className="block text-[13.5px] font-semibold">Your videos &amp; client results</span>
+              <span className="block text-[11.5px] text-muted-foreground">{vslMediaLine(f)}</span></span>
+            <span className="ml-auto shrink-0 text-[12px] font-medium underline underline-offset-2">{tab === "setup" ? "Close" : "Add / edit"}</span></button>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {(["setup", "leads", "script", "share"] as const).map((k) => <button key={k} type="button" onClick={() => setTab(tab === k ? "" : k)} className={cn(pill, tab === k && "bg-muted")}>
               {k === "setup" ? "Set up" : k === "leads" ? <><Inbox size={13} /> Leads</> : k === "script" ? <><Video size={13} /> Video script</> : <><Share2 size={13} /> Put it on your site</>}</button>)}
@@ -141,6 +148,12 @@ export function VslFunnelCard({ c }: { c: Any }) {
       </div>
     </div>
   );
+}
+
+function vslMediaLine(f: Funnel): string {
+  const cp = (f.copy ?? {}) as Record<string, unknown>; const n = Array.isArray(cp.proof) ? cp.proof.length : 0;
+  const v = [cp.video || cp.video_file ? "main video added" : "", cp.confirm_video || cp.confirm_video_file ? "confirmation video added" : ""].filter(Boolean);
+  return `${v.length ? v.join(" · ") : "No videos yet"} · ${n ? `${n} client result${n === 1 ? "" : "s"} added` : "no client results yet"}. They go straight onto your pages.`;
 }
 
 function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: () => Promise<Funnel>) => Promise<void> }) {
@@ -160,21 +173,22 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
     <div data-testid="vsl-setup" className="grid gap-4 border-t border-border/70 px-5 py-4 text-[12.5px] sm:grid-cols-2">
       {row("brand", "Business name", "e.g. Dad Strong Coaching", "Shown at the top of every page.")}
       {row("booking_url", "Booking link", "https://calendly.com/you/call", "Your booking page or calendar. Blank: people pick 3 times and you confirm.")}
-      <div className="grid gap-1"><span className="font-medium">Your video (main page)</span>
-        <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
-          <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video: v.video })}>Save</button></span>
+      <div className="grid gap-1"><span className="font-medium">Main VSL video (watch page)</span>{(cp.video || cp.video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
+        <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setV({ ...v, video: e.target.value })} />
+          <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video_url: v.video.trim() })}>Save video</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "Upload or record on your phone"}
           <input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
         <span className="text-[11px] text-muted-foreground">Until you add one, the page runs as a text page. The script is under “Video script”.</span></div>
-      <div className="grid gap-1"><span className="font-medium">Welcome video (confirmation page)</span>
-        <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Link (optional)" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
-          <button type="button" className={pill} disabled={!!busy} onClick={() => save({ confirm_video: v.confirm_video })}>Save</button></span>
+      <div className="grid gap-1"><span className="font-medium">Confirmation / thank-you page video (optional)</span>{(cp.confirm_video || cp.confirm_video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
+        <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
+          <button type="button" className={pill} disabled={!!busy} onClick={() => save({ confirm_video_url: v.confirm_video.trim() })}>Save video</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> Upload or record<input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("confirm", e.target.files?.[0])} /></label></div>
       {row("pixel", "Meta pixel ID (optional)", "15-16 digits", "Fires a booking event only when a qualified lead books, so ads find more people like them.")}
-      <div className="grid gap-1"><span className="font-medium">Real client results (optional)</span>
-        <textarea className={cn(input, "h-20 py-2")} value={proof} aria-label="Real client results, one per line" placeholder={"Sam R., lost 9 kg in 14 weeks\nOne per line, with their permission"} onChange={(e) => setProof(e.target.value)} />
+      <div className="grid gap-1"><span className="font-medium">Your client testimonials / results (optional)</span>
+        <span className="text-[11px] text-muted-foreground">Real clients only, with permission. Saving replaces the list on your page.{Array.isArray(cp.proof) && cp.proof.length ? ` On your page now: ${(cp.proof as { name?: string }[]).map((x) => x.name ?? "").filter(Boolean).join(", ")}.` : " None on your page yet; nothing is made up for you."}</span>
+        <textarea className={cn(input, "h-20 py-2")} value={proof} aria-label="Real client results, one per line" placeholder={"Sam R., lost 9 kg in 14 weeks\nOne client per line: name, then their result"} onChange={(e) => setProof(e.target.value)} />
         <label className="flex items-center gap-2"><input type="checkbox" checked={real} onChange={(e) => setReal(e.target.checked)} /> These are real results, shared with permission</label>
-        <button type="button" className={cn(pill, "w-fit")} disabled={!proof.trim() || !real || !!busy} onClick={() => save({ proof: proof, proof_confirmed: true })}>Add results</button></div>
+        <button type="button" className={cn(pill, "w-fit")} disabled={!proof.trim() || !real || !!busy} onClick={() => save({ proof: proof, proof_confirmed: true })}>Save to my page</button></div>
       {!!errs.length && <ul className="text-red-700 sm:col-span-2">{errs.map((x) => <li key={x}>{x}</li>)}</ul>}
     </div>
   );
