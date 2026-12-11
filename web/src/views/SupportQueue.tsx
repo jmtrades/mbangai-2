@@ -5,6 +5,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
+import { SupportAssistant } from "@/components/support";
 
 type Item = { key: string; kind: string; label: string; tid: string; workspace: string; member: string; summary: string; demo: boolean;
   sla: "ok" | "due_soon" | "breached"; sla_due: number; age_h: number; suggested_reply: string; known_issue: string | null;
@@ -30,6 +31,8 @@ export default function SupportQueue(_: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Control" title="Support queue"
         subtitle="Everything that needs a person, in one list, the most overdue first. Replies appear inside the member's workspace when you press Send; nothing is emailed."
         actions={<><Demo title="Sample-workspace rows are fictional and carry a Demo badge" /><Badge tone={d.breached ? "bad" : "ok"}>{d.breached} past SLA</Badge><Badge>{d.total} open</Badge>{d.test_workspaces_excluded ? <Badge>{d.test_workspaces_excluded} test workspaces not counted</Badge> : null}<Button size="sm" onClick={q.reload}>Refresh</Button></>} />
+      <Card><CardHeader title="AI Support Assistant" subtitle="Members get instant answers from this assistant in Help and the I'm stuck panel, before anything reaches this queue. Try it here." />
+        <SupportAssistant endpoint="/api/owner/support/chat" /></Card>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by type">
         <Button size="sm" variant={kind ? "ghost" : "primary"} onClick={() => setKind("")}>All {d.total}</Button>
         {Object.entries(d.counts).filter(([, n]) => n).map(([k, n]) => (

@@ -5,7 +5,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, ErrorBox } from "@/components/ui";
 import { TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
-import { LifeBuoy, X } from "lucide-react";
+import { Bot, LifeBuoy, Send, X } from "lucide-react";
 
 type Mine = { items: { id: number; at: number; kind: string; label: string; text: string; status: string; reply: string | null }[]; unseen: number };
 type Issue = { id: number; title: string; body: string };
@@ -21,6 +21,39 @@ export function StatusBanner({ floating }: { floating?: boolean }) {
     <div role="status" data-status-banner className={floating ? "fixed inset-x-3 top-3 z-40 mx-auto max-w-[640px] rounded-[12px] border border-warn bg-background px-4 py-2 text-[13px] shadow"
       : "mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"}>
       {issues.map((i) => <p key={i.id}><span className="font-medium text-warn">Known issue: {i.title}.</span> <span className="text-muted-foreground">{i.body}</span></p>)}
+    </div>
+  );
+}
+
+type Turn = { role: "user" | "assistant"; text: string };
+/** t1042u: the in-app support assistant: answers how-to, connection, billing, funnel and credit questions straight away; a person is
+ *  one tap away in the form under it. Free, sends nothing. */
+export function SupportAssistant({ endpoint = "/api/support/chat" }: { endpoint?: string }) {
+  const [turns, setTurns] = React.useState<Turn[]>([{ role: "assistant", text: "Hi! I'm the MBang AI Support Assistant. Ask me anything about connecting your tools, billing and payment methods, building and publishing funnels or webinars, adding your videos and testimonials, credits or sign-in." }]);
+  const [q, setQ] = React.useState(""); const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<unknown>();
+  const end = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [turns.length, busy]);
+  const ask = async (e?: React.FormEvent) => {
+    e?.preventDefault(); const message = q.trim(); if (message.length < 2 || busy) return;
+    const history = turns.slice(1).slice(-8);
+    setTurns((t) => [...t, { role: "user", text: message }]); setQ(""); setBusy(true); setErr(undefined);
+    try { const r = await api<{ reply: string }>(endpoint, { message, history }); setTurns((t) => [...t, { role: "assistant", text: r.reply }]); }
+    catch (x) { setErr(x); } finally { setBusy(false); }
+  };
+  return (
+    <div data-testid="support-assistant" className="grid gap-2 rounded-[12px] border border-rule p-3">
+      <p className="flex items-center gap-1.5 text-[13px] font-semibold"><Bot size={14} aria-hidden /> MBang AI Support Assistant</p>
+      <div className="grid max-h-[38vh] gap-2 overflow-y-auto" aria-live="polite">
+        {turns.map((m, i) => <p key={i} className={m.role === "user" ? "ml-6 whitespace-pre-wrap break-words rounded-[10px] bg-foreground px-3 py-2 text-[13px] text-background" : "mr-6 whitespace-pre-wrap break-words rounded-[10px] bg-muted px-3 py-2 text-[13px]"}>{m.text}</p>)}
+        {busy && <p className="mr-6 rounded-[10px] bg-muted px-3 py-2 text-[13px] text-muted-foreground">Thinking…</p>}
+        <div ref={end} />
+      </div>
+      {err !== undefined && <ErrorBox error={err} />}
+      <form onSubmit={ask} className="flex gap-2">
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ask the support assistant" placeholder="e.g. How do I connect GoHighLevel?"
+          className="h-9 min-w-0 flex-1 rounded-[10px] bg-card px-3 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <Button type="submit" size="sm" variant="primary" disabled={busy || q.trim().length < 2}><Send size={13} aria-hidden /> Ask</Button>
+      </form>
     </div>
   );
 }
@@ -48,9 +81,11 @@ export function SupportDock({ page }: { page?: string }) {
         <LifeBuoy size={16} aria-hidden /> <span className="max-sm:sr-only">I'm stuck</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (
-        <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-4 z-40 grid max-h-[70vh] w-[min(380px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
-          <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Get help from the team</p>
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
+          <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Help and support</p>
             <button type="button" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
+          <SupportAssistant />
+          <p className="text-[12px] font-medium text-muted-foreground">Still need a person? Send it to the team</p>
           <div className="flex flex-wrap gap-1.5">{KINDS.map(([k, l]) => <Button key={k} size="sm" variant={kind === k ? "primary" : "ghost"} onClick={() => setKind(k)}>{l}</Button>)}</div>
           <TextArea rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-label="What's happening"
             placeholder={kind === "bug" ? "What did you click, and what happened?" : "What are you trying to do, and where are you stuck?"} />

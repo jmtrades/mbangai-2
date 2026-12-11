@@ -439,3 +439,88 @@ def issues_set(p: dict, u=Depends(R("usage_admin"))):
     db.audit(u["username"], "known_issue", f"issue:{iid}", p.get("status") or "active")
     _MEMO["at"] = 0.0
     return {"ok": True, "id": iid}
+
+
+# ---------------------------------------------------------------- t1042u: in-app support assistant
+# A product-support chat at the top of the help panel: how MBang AI works, connecting accounts, billing in Whop, building webinars and
+# funnels, adding videos and testimonials, credits, and troubleshooting. Free to the member, never sends anything, and a person is one
+# tap away (the ticket form under it). Never names lessons, sources, models or providers.
+SUPPORT_SYS = """You are the MBang AI Support Assistant inside the MBang AI app. Help the member use the product: be warm, direct and practical.
+Give short numbered steps that name the exact screen and button. Keep answers under 180 words unless they ask for more.
+What you know about MBang AI:
+- AI chat (the home screen): ask for anything (offers, ads, VSLs, funnels, webinars, outreach scripts, sales scripts, plans) and it builds it. Outreach and anything that would send or post lands in the Approval queue as a draft; nothing goes out without the member's tap.
+- Connections (sidebar > Connections): press Connect on a tool card (GoHighLevel, Airtable, Discord, Slack, Google, Calendly, ClickUp, Notion and more). A sign-in window opens; approve every permission it asks for, then you come straight back to MBang AI. If a card says a permission is missing, press Reconnect and approve all permissions. If the browser blocks the window, allow pop-ups for mbangai.com (Safari: Settings > Websites > Pop-up Windows). Once connected, ask in the AI chat, e.g. "add this lead to my GHL".
+- VSL funnels and Webinars (sidebar > Marketing): describe the offer, it builds the pages. Add your own videos by pasting a YouTube, Vimeo, Loom or Wistia link in the "Your videos & testimonials" panel on the card, and add real client testimonials there too (only real ones). Publish to get a live link on mbangai.com/s/... with lead capture: every form entry is saved to Leads in the workspace and follows any connected CRM. "Download a copy" gives the HTML files to host anywhere; their forms still post back so leads keep landing in the workspace.
+- Tools: ask for a calculator, quiz, checklist or form; it becomes a mini-app on its own link with entries saved.
+- Playbooks: ready-made jobs you run with one tap, plus your own saved ones ("save this as a playbook" in chat).
+- Plan and billing: membership is billed through Whop. To update a card, add a payment method, get invoices or cancel, use Manage billing & payment method on Plan and billing (it opens Whop; sign in with the email you paid with). Cancelling keeps access until the end of the paid period.
+- Credits: AI work uses credits; the Credits and Plan and billing pages show the balance and what each job costs. Anything with a cost asks first.
+- Call review: paste or upload a sales call transcript (after recording consent) to get scored feedback. Live phone calling shows Coming soon where it is not switched on yet.
+- Password or sign-in trouble: use Forgot password on the sign-in page, or Continue with Google.
+Rules: never invent features, prices or results; if something is not available say so plainly and suggest the closest working option. Never promise income or results. Never mention course lessons, sources, citations, AI model names or AI providers. You cannot change billing, refund, or touch the member's accounts yourself; for anything that needs a person (refunds, account changes, a bug you cannot fix), tell them to use "Send to the team" below this chat."""
+
+_SUPPORT_GUIDE = [
+    (re.compile(r"\b(card|payment|pay|billing|invoice|subscription|cancel|refund|charge)", re.I),
+     "To update your card, add a new payment method, download invoices or manage your subscription: open Plan and billing in the sidebar and press "
+     "Manage billing & payment method. It opens Whop in a new tab; sign in with the email you paid with. For a refund or anything else, use "
+     "Send to the team below and a person will reply here."),
+    (re.compile(r"\b(connect|connector|ghl|gohighlevel|highlevel|airtable|discord|slack|calendly|clickup|notion|zapier|oauth|pop-?up|permission|reconnect)", re.I),
+     "1. Open Connections in the sidebar. 2. Press Connect (or Reconnect) on the tool's card. 3. In the sign-in window, approve every permission it asks for; "
+     "you come straight back to MBang AI. If your browser blocks the window, allow pop-ups for mbangai.com (Safari: Settings > Websites > Pop-up Windows). "
+     "4. Then ask in the AI chat, for example \"add this lead to my CRM\". Still stuck? Use Send to the team below."),
+    (re.compile(r"\b(video|testimonial|loom|youtube|vimeo|wistia)", re.I),
+     "On your Webinar or VSL funnel card, open the \"Your videos & testimonials\" panel. Paste a YouTube, Vimeo, Loom or Wistia link for each video and add "
+     "your real client testimonials, then save. The preview reloads with them in place, and the live page updates when you publish."),
+    (re.compile(r"\b(funnel|webinar|page|publish|host|domain|download|export|html|lead)", re.I),
+     "Build it from the AI chat or the VSL funnels / Webinars screens. Press Publish to get a live link on mbangai.com/s/... with lead capture: entries land in "
+     "Leads and follow any connected CRM. Download a copy gives you the HTML files to host anywhere; their forms still post back, so leads keep landing in your workspace."),
+    (re.compile(r"\b(credit|credits|cost|price|usage)", re.I),
+     "Your balance and what each job costs are on Credits and Plan and billing. Anything that costs credits asks first, and nothing is charged without your OK."),
+    (re.compile(r"\b(password|log ?in|sign ?in|locked|2fa)", re.I),
+     "Use Forgot password on the sign-in page, or Continue with Google with the same email. Two-factor settings are under Security."),
+]
+
+def _support_fallback(msg):
+    for rx, ans in _SUPPORT_GUIDE:
+        if rx.search(msg or ""): return ans
+    return ("I can walk you through connecting your tools, billing and payment methods, building and publishing funnels and webinars, adding your videos "
+            "and testimonials, credits and sign-in. Tell me what you're trying to do and where you're stuck. For anything that needs a person, "
+            "use Send to the team below.")
+
+_NAMES_RX = re.compile(r"\b(?:Chat ?GPT|GPT-?\d[\w.-]*|OpenAI|Anthropic|Claude|Gemini|Grok|xAI|Llama|Mistral|Haynes|Jeremy)\b", re.I)
+
+def _support_scrub(s):
+    s = _NAMES_RX.sub("MBang AI", str(s or ""))
+    s = re.sub(r"(?i)\b(?:according to|from) (?:the |your )?(?:course|lesson|lessons|programme|program|SOPs?)\b[^.\n]*", "", s)
+    return s.strip()
+
+@router.post("/api/support/chat")
+def support_chat(p: dict, u=Depends(R("support"))):
+    return _support_answer(p)
+
+@router.post("/api/owner/support/chat")
+def support_chat_owner(p: dict, u=Depends(R("usage_admin"))):   # the owner tries the same assistant from the Support queue
+    return _support_answer(p)
+
+def _support_answer(p):
+    if not isinstance(p, dict): raise HTTPException(400, "Send a JSON body")
+    msg = _clip(p.get("message"), 1500)
+    if len(msg) < 2: raise HTTPException(400, "Type your question")
+    hist = p.get("history") if isinstance(p.get("history"), list) else []
+    convo = "\n".join(f"{'Member' if (h.get('role') == 'user') else 'Assistant'}: {_clip(h.get('text'), 600)}"
+                      for h in hist[-8:] if isinstance(h, dict) and h.get("text"))
+    try:
+        from . import account_help
+        fixed = account_help.answer(msg)
+        if fixed: return {"reply": _support_scrub(fixed), "mode": "fixed"}
+    except Exception:
+        pass
+    try:
+        from . import llm
+        if llm.available() or llm._proxied():
+            out, _ = llm.chat(SUPPORT_SYS, f"CONVERSATION SO FAR:\n{convo or '(new conversation)'}\n\nMEMBER ASKS: {msg}", max_tokens=600, temperature=0.3)
+            out = _support_scrub(out if isinstance(out, str) else "")
+            if len(out) > 10: return {"reply": out, "mode": "ai"}
+    except Exception as ex:
+        print("support chat fell back:", type(ex).__name__)
+    return {"reply": _support_fallback(msg), "mode": "guide"}
