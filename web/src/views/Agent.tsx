@@ -302,7 +302,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
   const rail = (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 px-5 pt-6 pb-5">
         <BrandMark size={30} />
         <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold tracking-[-0.02em]">{brand}</p><p className="text-[11.5px] text-sidebar-muted">AI assistant · drafts only</p></div>
@@ -337,7 +337,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   // QA audit D13: a menu row never sends a message for the member. It opens a new chat with the words in the box; they press send.
   const askFromMenu = (t: string) => { open(null); setQ(""); setFolder(""); setDraft(t); };
   const simpleRail = (
-    <div className="flex h-full flex-col" data-testid="simple-rail">
+    <div className="flex h-full min-h-0 flex-col" data-testid="simple-rail">
       <div className="flex items-center gap-2.5 px-4 pt-5 pb-4">
         <BrandMark size={26} />
         <p className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.02em]">{brand}</p>
@@ -354,7 +354,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <ChatList threads={threads} heading={q ? "Results" : "Recent"} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
-      <div className="border-t border-border px-2 py-2">
+      <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
         <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
           onLibrary={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={(t) => { setDrawer(false); askFromMenu(t); }} />
       </div>
@@ -364,14 +364,14 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const asideCls = simple ? "rail-light border-r border-border bg-sidebar text-sidebar-foreground" : "dark-surface bg-sidebar text-sidebar-foreground";
 
   return (
-    <div className={cn("h-dvh overflow-hidden bg-background lg:grid", browserOpen ? "lg:grid-cols-[272px_minmax(0,1fr)_minmax(380px,42%)]" : "lg:grid-cols-[272px_minmax(0,1fr)]")}>
-      <aside className={cn(asideCls, "hidden lg:block")}>{side}</aside>
+    <div className={cn("h-dvh overflow-hidden overscroll-none bg-background lg:grid lg:grid-rows-[minmax(0,1fr)]", browserOpen ? "lg:grid-cols-[272px_minmax(0,1fr)_minmax(380px,42%)]" : "lg:grid-cols-[272px_minmax(0,1fr)]")}>
+      <aside className={cn(asideCls, "hidden min-h-0 overflow-hidden lg:block lg:h-dvh")}>{side}</aside>
       {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal aria-label="Chats" ref={drawerRef} tabIndex={-1}>
         <button type="button" aria-label="Close chats" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
         <aside className={cn(asideCls, "relative h-full w-[86%] max-w-[320px] shadow-2xl")}>{side}</aside></div>}
 
-      <main id="main" className="flex h-dvh min-w-0 flex-col">
-        <header className={cn("flex h-14 shrink-0 items-center gap-3 bg-background/85 px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
+      <main id="main" className="flex h-dvh min-h-0 min-w-0 flex-col">
+        <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-3 bg-background/85 px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
 {!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
@@ -379,6 +379,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
           {(!simple || browserOpen || !!browser.session) && <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />}
           {metered && <CreditsChip credits={credits.credits} onOpen={() => { location.hash = "#/credits"; }} />}{/* P1-7 (A20): the same pill as every other page */}
+          {simple && <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto"
+            onLibrary={() => { setShowLib(true); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={askFromMenu} />}{/* hotfix: the same menu from the top bar, next to Browser and credits */}
           {!simple && <><NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" aria-label="Quick start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">Quick start</span></a></>}
