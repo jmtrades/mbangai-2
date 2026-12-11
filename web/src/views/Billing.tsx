@@ -98,6 +98,16 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           </table></div>)}
       </Card>
 
+      <Card data-testid="manage-payment-method">
+        <CardHeader title="Manage billing & payment method" subtitle="Update your card, add a new payment method, download invoices, or manage your subscription directly in Whop." />
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener noreferrer"
+            className="inline-flex h-9 items-center justify-center rounded-full bg-foreground px-4 text-[13.5px] font-medium text-background hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Manage billing & payment method</a>
+          {d.subscription?.linked ? <Button variant="ghost" size="sm" onClick={portal} disabled={!!busy}>Open billing portal</Button> : null}
+        </div>
+        <p className="mt-2 text-[12.5px] text-muted-foreground">Opens Whop in a new tab. Sign in with the email you paid with.</p>
+      </Card>
+
       <Card>
         <CardHeader title="What things cost" subtitle="What each one is charged. “Up to” means it's charged for the AI work it uses, never more than that." />
         <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, d.balance ?? 0) : 0; return (
@@ -129,7 +139,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
           <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div> : undefined} />
         {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
-        {closed && !d.membership?.checkout?.open && <p className="mb-3 text-[13px] text-muted-foreground">Paid plans open soon. Card checkout is not open yet — you'll be able to join from here. Your free credits keep working, and nothing is charged until then.</p>}
+        {closed && !d.membership?.checkout?.open && <p className="mb-3 text-[13px] text-muted-foreground">Membership checkout runs through Whop. Use Manage billing & payment method above to update your card, add a new one, or download invoices.</p>}
         {d.membership ? (
           <div className="rounded-lg p-5 ring-1 ring-border" data-testid="membership">
             <h3 className="font-medium">{d.membership.label}</h3>

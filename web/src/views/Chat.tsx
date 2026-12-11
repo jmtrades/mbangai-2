@@ -28,7 +28,7 @@ export default function Chat({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Chat" subtitle={<>Ask the coach anything about the programme, attach files or screenshots, and keep each client in its own project. Answers are based on the programme's training. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="Chat" subtitle={<>Ask MBang AI anything — strategy, funnels, ads, sales, or daily execution. Attach files or screenshots, and keep each client in its own project. <Demo className="ml-1 align-middle" /></>}
         actions={<div className="flex gap-2"><Button size="sm" onClick={() => setVoice(true)}><Phone size={14} />Voice call</Button><Button size="sm" variant="primary" onClick={newChat}><Plus size={14} />New chat</Button></div>} />
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_240px]">
         <Card className="p-3">
@@ -100,7 +100,7 @@ function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () 
       <ol className="grid min-w-0 flex-1 grid-cols-1 content-start gap-4">
         {t.data.messages.map((m) => (
           <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
-            {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Checking the course material…</p> :
+            {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Thinking…</p> :
               m.role === "assistant" ? <><Md text={m.text} />{!!m.meta.files?.length && <div className="mt-2.5"><FileButtons files={m.meta.files} /></div>}<div className="mt-2 flex flex-wrap gap-1.5">{staff && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div><SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
           </li>
@@ -140,7 +140,7 @@ function VoiceCall({ onEnded }: { onEnded: (thread: number) => void }) {
   const [quota, setQuota] = React.useState<{ used_min: number; quota_min: number; left_min: number } | null>(null);
   const [recap, setRecap] = React.useState<{ recap: string; thread_id: number; actions: string[] } | null>(null);
   const start = async () => { setErr(undefined); try { const r = await api<{ session_id: number; quota: typeof quota }>("/api/voice/start", { consent }); setSid(r.session_id); setQuota(r.quota); } catch (e) { setErr(e); } };
-  const talk = async (e: React.FormEvent) => { e.preventDefault(); if (!say.trim() || !sid) return; const text = say; setSay(""); setTurns((x) => [...x, { who: "caller", text }]); setBusy("One moment, checking the course material…");
+  const talk = async (e: React.FormEvent) => { e.preventDefault(); if (!say.trim() || !sid) return; const text = say; setSay(""); setTurns((x) => [...x, { who: "caller", text }]); setBusy("One moment…");
     try { const r = await api<{ answer: string; label: string; citations: Source[]; quota: typeof quota }>(`/api/voice/${sid}/say`, { text }); setTurns((x) => [...x, { who: "coach", text: r.answer, label: r.label, citations: r.citations }]); setQuota(r.quota); } catch (e2) { setErr(e2); } finally { setBusy(""); } };
   const end = async () => { try { setRecap(await api(`/api/voice/${sid}/end`, {})); } catch (e) { setErr(e); } };
   return (

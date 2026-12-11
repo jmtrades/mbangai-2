@@ -225,7 +225,7 @@ function useHash() {
 }
 
 const VALUE = [
-  ["Answers from your own material", "Coaching answers are built from your programme's lessons and SOPs, in your own business's terms, and fill the thin spots in the same method."],
+  ["Straight answers, in your terms", "Ask MBang AI anything about strategy, offers, ads, funnels, sales or daily execution and get a practical answer built around your business."],
   ["Drafts, never sends", "Outreach, ads, funnels, webinars and client work arrive as drafts with a review. Nothing leaves without your approval."],
   ["One place to run the programme", "Students, leads, calls and delivery on one screen, with the bottleneck called out each week."],
 ] as const;

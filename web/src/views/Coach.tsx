@@ -86,7 +86,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
-        <span>{sources.length ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
+        <span>{sources.length && staff ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
         {a.fallback ? <><span aria-hidden>·</span><span>Built-in version (no AI used, no credits)</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
@@ -110,7 +110,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         </>
       )}
       <StillStrip urls={[...(a.stills ?? []), ...(a.citations ?? []).map((c) => (c as { still?: string | null }).still)]} className="mt-4" />
-      {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so these are the closest lines from the lessons, picked by search.</p> : null}
+      {a.mode === "rules" ? <p className="mt-4 text-[12px] text-muted-foreground">The AI is switched off for this workspace, so this is a quick search-based answer.</p> : null}
       {a.excluded?.length ? <details className="mt-4 text-[12px] text-muted-foreground"><summary className="cursor-pointer select-none">{a.excluded.length} passage{a.excluded.length > 1 ? "s" : ""} set aside</summary><p className="mt-1">{a.excluded[0].note.replace(/^Not used:\s*/i, "")}</p></details> : null}
     </Card>
   );
@@ -157,7 +157,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle={ws ? "Answers come from the material in this workspace. Where it's thin, you still get a straight answer in the same method." : "Answers come from the programme's lessons and SOPs. Where the lessons are thin, you still get a straight answer in the same method."} />
+      <PageHeader title={ws ? "Ask the coach" : "Ask the course"} subtitle="Ask MBang AI anything — strategy, offers, ads, funnels, sales or daily execution. You get a straight, practical answer." />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card className="order-2 h-fit p-4 xl:order-none xl:sticky xl:top-6">
           <CardHeader title={staff ? "Recent questions" : "Your questions"} subtitle={staff ? "Asked in this workspace" : "Only you and your coach see these"} actions={me.user.demo ? <Demo /> : undefined} />
