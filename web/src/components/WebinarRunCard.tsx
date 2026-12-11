@@ -3,7 +3,7 @@
    the chat with replies, registrants with attendance and show rate, and setup (time, how you present, links, uploads). Nothing is sent
    without approval: reminders and follow-ups wait in the approval queue as drafts. */
 import * as React from "react";
-import { CalendarClock, ExternalLink, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users, Video } from "lucide-react";
+import { CalendarClock, ExternalLink, FileDown, Loader2, Monitor, Radio, Rocket, Smartphone, Upload, Users, Video } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button, ErrorBox, Skeleton } from "@/components/ui";
 import { ASK_API } from "@/lib/brand";
@@ -99,6 +99,17 @@ export function WebinarRunCard({ c }: { c: Any }) {
         <p className="mt-1 text-[15px] font-semibold">{w.title}</p>
         <p className="mt-0.5 flex items-center gap-1.5 text-[12.5px] text-muted-foreground"><CalendarClock size={13} /> {[w.event.starts_label === "Not scheduled yet" ? "No date set yet" : w.event.starts_label, w.event.duration_min ? `${w.event.duration_min} min` : "", w.event.mode_label].filter(Boolean).join(" · ")}</p>
         {live && <div className="mt-3"><LiveBar url={w.live_url} /></div>}
+        {/* launch 11 Dec (Junior, t1054u): how to go live is impossible to miss: the status, one Publish live button, and the downloads */}
+        <div data-testid="webinar-publish-bar" className="mt-3 flex flex-wrap items-center gap-2 rounded-[12px] border border-border bg-muted/40 px-3 py-2.5">
+          <span className={cn("rounded-full px-2.5 py-0.5 text-[12px] font-semibold", live ? "bg-ok/15 text-ok" : "bg-amber-100 text-amber-900")}>{live ? "Live" : "Preview, not live yet"}</span>
+          {!live && <button data-testid="webinar-publish-live" type="button" disabled={!qa.can_publish || !!busy} onClick={() => run("pub", () => api<Webinar>(`${API}/${w.slug}/publish`, {}))}
+            className="inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-1.5 text-[13.5px] font-semibold text-background disabled:opacity-40">
+            {busy === "pub" ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} Publish live</button>}
+          {live && <a className="text-[12.5px] font-medium underline underline-offset-2 break-all" href={w.live_url} target="_blank" rel="noreferrer">{w.live_url}</a>}
+          <a className={pill} href={`${API}/${w.slug}/slides.txt`} download><FileDown size={13} /> Download slides</a>
+          <a className={pill} href={`${API}/${w.slug}/regs.csv`} download><FileDown size={13} /> Download registrants</a>
+          <p className="w-full text-[12px] text-muted-foreground">{live ? "Your registration page is live on this link. Registrations save straight to your Leads automatically." : qa.can_publish ? "Press Publish live and your registration page goes live on your own MBang AI link. Registrations save straight to your Leads automatically." : "Publish live unlocks when the quality check passes (it runs when the full webinar is built). Registrations then save straight to your Leads automatically."}</p>
+        </div>
       </div>
       <div className="grid gap-4 px-5 py-4 md:grid-cols-[minmax(0,300px)_1fr]">
         <div>

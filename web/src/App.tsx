@@ -6,7 +6,7 @@ import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, W
 import { OnboardGate } from "@/components/Welcome";
 import { OfflineBanner, ScreenBoundary } from "@/components/Resilience";
 import { CheckCircle2 } from "lucide-react";
-import { StatusBanner, SupportDock, showsSupport } from "@/components/support";
+import { OwnerHelpDock, StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 // After a new build is deployed, an open tab still points at the old chunk names: reload once (instead of a blank screen) to pick up the new build.
 function lazyR<T extends React.ComponentType<any>>(f: () => Promise<{ default: T }>) {   // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -373,7 +373,7 @@ export default function App() {
     {cur?.key === "agent"
       ? <ScreenBoundary name="AI chat" full><React.Suspense fallback={<div className="h-dvh bg-background" />}><AgentScreen me={me} go={go} logout={logout} can={has} /></React.Suspense></ScreenBoundary>
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
-    {showsSupport(me) && <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></>}
+    {showsSupport(me) ? <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></> : !me.user.demo && <OwnerHelpDock />}
     </OnboardGate>
     </NeutralContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
   );

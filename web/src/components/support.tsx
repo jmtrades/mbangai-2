@@ -5,7 +5,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, ErrorBox } from "@/components/ui";
 import { TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
-import { Bot, LifeBuoy, Send, X } from "lucide-react";
+import { Bot, Send, X } from "lucide-react";
 
 type Mine = { items: { id: number; at: number; kind: string; label: string; text: string; status: string; reply: string | null }[]; unseen: number };
 type Issue = { id: number; title: string; body: string };
@@ -50,7 +50,7 @@ export function SupportAssistant({ endpoint = "/api/support/chat" }: { endpoint?
       </div>
       {err !== undefined && <ErrorBox error={err} />}
       <form onSubmit={ask} className="flex gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ask the support assistant" placeholder="e.g. How do I connect GoHighLevel?"
+        <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Ask the support assistant" placeholder="e.g. How do I publish my webinar?"
           className="h-9 min-w-0 flex-1 rounded-[10px] bg-card px-3 text-[13px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         <Button type="submit" size="sm" variant="primary" disabled={busy || q.trim().length < 2}><Send size={13} aria-hidden /> Ask</Button>
       </form>
@@ -77,8 +77,8 @@ export function SupportDock({ page }: { page?: string }) {
     <>
       {/* QA audit D27: on a phone the button is the icon alone (the words stay for screen readers), so it covers a 44px corner, not a strip of the page */}
       <button type="button" data-stuck-button onClick={() => setOpen((o) => !o)} aria-expanded={open}
-        className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full border border-rule bg-background px-3 py-1.5 text-[13px] font-medium shadow hover:bg-muted sm:right-4 sm:bottom-4 sm:px-4 sm:py-2">
-        <LifeBuoy size={16} aria-hidden /> <span className="max-sm:sr-only">I'm stuck</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
+        aria-label="Help AI: ask the support assistant" className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
+        <Bot size={16} aria-hidden /> <span>Help AI</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
@@ -100,6 +100,28 @@ export function SupportDock({ page }: { page?: string }) {
                 {i.reply ? <p className="mt-1 rounded-[10px] bg-muted px-3 py-2">{i.reply}</p> : <p className="mt-1 text-[12px] text-muted-foreground">Waiting for a reply</p>}
               </div>))}
           </div>}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Launch 11 Dec (Junior, t1054u): the owner workspace gets the same always-visible Help AI button (owner support chat endpoint). */
+export function OwnerHelpDock() {
+  const [open, setOpen] = React.useState(false);
+  const panel = React.useRef<HTMLDivElement>(null);
+  useDialog(panel, () => setOpen(false), open);
+  return (
+    <>
+      <button type="button" data-help-ai onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Help AI: ask the support assistant"
+        className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
+        <Bot size={16} aria-hidden /> <span>Help AI</span>
+      </button>
+      {open && (
+        <div ref={panel} role="dialog" aria-modal="true" aria-label="Help AI" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
+          <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Help AI</p>
+            <button type="button" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
+          <SupportAssistant endpoint="/api/owner/support/chat" />
         </div>
       )}
     </>
