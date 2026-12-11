@@ -36,7 +36,7 @@ export function LiveBar({ url, live, kind }: { url: string; live: boolean; kind?
 export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
   return (
     <details data-testid="kit-panel" className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground">
-      <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download a copy (optional)</span>
+      <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download your own copy (forms stay connected)</span>
         {kit.fallback && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template copy: AI writing was off</span>}</summary>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <a data-testid="kit-zip" href={kit.zip} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">Everything (.zip)</a>
@@ -274,7 +274,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         <OfflineToggle slug={site.slug} offline={!site.published && !!site.unpublished_at} />
         <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
       </div>
-      {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download a copy (optional)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
+      {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download your own copy (forms stay connected)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
       {subs !== null && (
         <div className="border-t border-border/70 px-5 py-3 text-[12.5px]">
           {subs.length === 0 ? <p className="text-muted-foreground">No entries yet. Open the page and fill the form to test it.</p> :

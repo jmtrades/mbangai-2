@@ -1224,27 +1224,39 @@ def _own(slug, u):
     if not sample_scope.visible("site", slug): raise HTTPException(404, "not found")
     return m
 
+def _live_base():
+    """t1042u: exported pages keep their backend. Forms in a downloaded copy post to the hosted /s/<slug>/submit route, so every entry
+    still lands in the workspace (Leads, follow-ups, any connected CRM) wherever the files are hosted."""
+    b = (os.environ.get("OPERATOR_PUBLIC_URL") or "https://mbangai.com").strip().rstrip("/")
+    return b if b.startswith("https://") or b.startswith("http://") else "https://mbangai.com"
+
 def zip_bytes(m):
+    slug = m.get("slug") or ""
+    submit_url = f"{_live_base()}/s/{slug}/submit"
     if m.get("kind") == "tool":
         from . import tools_builder
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-            z.writestr("index.html", tools_builder.render(m, "app").replace("/s/{slug}/submit", "#"))
-            z.writestr("README.txt", "A single-page tool built in your workspace. Upload index.html to any host. Any form on it points nowhere until you\n"
-                       "connect it to your email tool or CRM. Nothing has been published or sent anywhere.\n")
+            h = tools_builder.render(m, "app")
+            if slug: h = h.replace(f'action="/s/{slug}/submit"', f'action="{submit_url}"')
+            z.writestr("index.html", h)
+            z.writestr("README.txt", "A single-page tool built in your MBang AI workspace. Upload index.html to any host.\n"
+                       f"Its form still posts to {submit_url}, so entries keep landing in your workspace once the tool is published.\n")
         return buf.getvalue()
     names = {p: ("index.html" if i == 0 else f"{p}.html") for i, p in enumerate(m["pages"])}
     def act(p):
-        if p == "submit": return "#"   # wire the form to your email tool / CRM when you go live
+        if p == "submit": return submit_url if slug else "#"   # t1042u: the exported form stays wired to the live backend
         return names.get(p, "index.html")
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for p in m["pages"]:
             h = finish(m, render(m["kind"], p, m["copy"], act))
-            if p in ("register", "apply", "optin"): h = h.replace('action="#"', f'action="{names["watch" if p == "optin" else "confirm"]}"').replace('method="post"', 'method="get"')
+            if not slug and p in ("register", "apply", "optin"): h = h.replace('action="#"', f'action="{names["watch" if p == "optin" else "confirm"]}"').replace('method="post"', 'method="get"')
             z.writestr(names[p], h)
-        z.writestr("README.txt", "Built in your workspace. Upload these files to any host. The forms point at the thank-you page: connect them to your\n"
-                   "email tool or CRM before you go live. Nothing here has been published or sent anywhere.\n")
+        z.writestr("README.txt", "Built in your MBang AI workspace. Upload these files to any host (your own domain, Netlify, WordPress, anywhere).\n"
+                   + (f"Every form still posts to {submit_url}, so each lead is saved in your workspace and follows your connected CRM and\n"
+                      "follow-ups, exactly like the hosted page. Publish the page in MBang AI first so the form accepts entries.\n" if slug else
+                      "Connect the forms to your email tool or CRM before you go live.\n"))
     return buf.getvalue()
 
 # ---------------- routes ----------------
