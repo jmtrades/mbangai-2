@@ -2032,6 +2032,46 @@ def intake_card(pre):
             "intro": "I'll write it, build the pages, the room and the slides, host it on your link and run it on the day. Only the first two answers are needed.",
             "fields": [{**f, "value": str(vals.get(f["key"]) or "")} for f in FIELDS], "missing": missing(pre), "submit_header": "Webinar answers"}
 
+# t1052u (Junior, live): "deploy the webinar" / "publish my webinar" / "make the webinar live" in chat publishes the member's latest webinar
+# for real (the same quality check and approval record as the card's Publish live button) and answers with the live link.
+DEPLOY_ASK = re.compile(
+    r"\b(?:deploy|publish|ship)\s+(?:it\s+|that\s+)?(?:(?:my|the|this|that|our)\s+)?(?:\w+\s+){0,2}?(?:webinars?|masterclass|workshop)(?:\s+(?:funnel|pages?|site|room))?\b"
+    r"|\b(?:make|put|take|set|push|get)\s+(?:my|the|this|that|our)\s+(?:\w+\s+){0,2}?(?:webinars?|masterclass|workshop)(?:\s+\w+){0,2}?\s+live\b"
+    r"|\bgo live with\s+(?:my|the|this|that|our)\s+(?:\w+\s+){0,2}?(?:webinars?|masterclass|workshop)\b", re.I)
+DEPLOY_IT = re.compile(r"^\s*(?:ok(?:ay)?[,.! ]*|yes[,.! ]*)?(?:please\s+)?(?:deploy|publish)\s+(?:it|this|that)(?:\s+(?:live|now))*\s*(?:please)?\s*[.!]*\s*$", re.I)
+LEADS_LINE = "Every registration saves straight to your Leads automatically (name, email and phone), so your backend is already connected."
+
+def wants_deploy(text, tid=None, user=None):
+    t = (text or "").strip()
+    if not t or len(t) > 300 or HOW_TO.search(t) or re.search(r"\?\s*$", t): return False
+    if DEPLOY_ASK.search(t): return True
+    return bool(DEPLOY_IT.match(t) and tid and user and (_latest(user, tid) or {}).get("thread_id") == tid)
+
+def publish_turn(turn, tid, user, text):
+    """-> True when the message asked to deploy/publish the webinar and this turn handled it."""
+    try:
+        if not wants_deploy(text, tid, user): return False
+        m = _latest(user, tid)
+        if not m:   # nothing hosted yet: open the webinar set-up (one card), which builds the hosted pages that then go live
+            return chat_turn(turn, tid, user, "host my webinar", force=True)
+        if m.get("published"):
+            st = state(m, user); turn.emit({"t": "card", "kind": "webinar_run", "webinar": st})
+            turn.say(f"Your webinar is already live:\n{live_url(m) or st.get('live_url')}\n\n{LEADS_LINE}"); return True
+        turn.step("w1", label="Quality check and go live", tool="webinar_run", status="running")
+        try: st = request_publish(m["slug"], user)
+        except HTTPException as ex:
+            turn.step("w1", status="error", label="Can't go live yet")
+            turn.emit({"t": "card", "kind": "webinar_run", "webinar": state(load(m["slug"]), user)})
+            turn.say(str(ex.detail)); return True
+        url = st.get("live_url") or live_url(load(m["slug"]))
+        turn.step("w1", label="Your webinar is live", status="done", detail=url)
+        turn.emit({"t": "card", "kind": "webinar_run", "webinar": st})
+        turn.say(f"Done. Your webinar is live:\n{url}\n\n{LEADS_LINE} You can download the slides and the registrant list from the card, "
+                 f"and every email or text waits in your approval queue as a draft.")
+        return True
+    except Exception:
+        import traceback; traceback.print_exc(); return False
+
 def chat_turn(turn, tid, user, text, force=False):
     try:
         t = (text or "").strip()

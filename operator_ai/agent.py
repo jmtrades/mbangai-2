@@ -844,14 +844,33 @@ MEDIA_AD = re.compile(r"\b(?:video|image|picture|photo|visual|graphic|static|cre
 BROWSE_INTENT = re.compile(r"\b(?:open|read|look at|visit|check out|go to|pull up|screenshot|view|see|browse|summari[sz]e|summarise)\b", re.I)   # t919u: "Browse <url>"
 _FIND_EXAMPLES = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:find|show|give)\s+(?:me\s+)?(?:\d+|some|a few|the best|top)\b[^.?!\n]{0,40}\b(?:examples?|landing pages?|funnels?|competitors?|websites?)\b", re.I)   # t919u: "Find 5 public examples of good roofing landing pages"
 RESEARCH_INTENT = re.compile(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out|what are (?:people|competitors) (?:saying|doing|running))\b|\b(?:on the web|online research|competitor research|market research)\b", re.I)
-LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,25}\b(?:my |the )?(?:whole|entire|full|complete)\s+(?:launch|funnel|business|thing|system|offer)\b|\blaunch (?:everything|it all)\b|\b(?:do|build) (?:it all|everything)\b", re.I)
+LAUNCH_INTENT = re.compile(r"\b(?:run|build|do|launch|set up|plan)\b[^.?!\n]{0,25}\b(?:my |the )?(?:whole|entire|full|complete)\s+(?:launch|funnel|business|thing|system|offer)\b|\blaunch (?:everything|it all)\b|\b(?:do|build) (?:it all|everything)\b"
+                           r"|\b(?:run|build|do|start|set up|plan|create|make)\s+(?:me\s+)?(?:my|the|our)\s+(?:\w+\s+)?launch\b(?!\s+(?:webinars?|ads?|emails?|pages?|videos?|posts?|date|call)\b)", re.I)   # t1057u: "run my launch" / "run my whole launch" is the full launch
 # F-025: 'Can you remember my webinar is on 3 December at 7pm?' is a save request too (it used to get a model "Yes, I've noted…" with
 # nothing saved). 'Can you remember what/when …?' is a question, not a save.
 REMEMBER = re.compile(r"^\s*(?:(?:can|could|will|would)\s+(?:you|u)\s+(?:please\s+)?)?(?:please\s+)?(?:remember|note|keep in mind|don'?t forget|fyi)\b[:,]?\s*(?:that\s+)?"
                       r"(?!\s*(?:what|when|where|who|why|how|which|if|whether|anything|everything|me)\b)(.{3,300}?)[\s?.!]*(?:,?\s*please)?[\s?.!]*$", re.I | re.S)
 FORGET = re.compile(r"^\s*(?:forget|stop remembering|delete (?:the )?memory|clear (?:your |my )?memory)\b[:,]?\s*(?:that\s+|about\s+)?(.*)$", re.I | re.S)
 RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us)\b|\bwhat(?:'s| is) in your memory\b|\bshow (?:me )?(?:your|my) memory\b", re.I)
-LAUNCH_SKILLS = ["offer", "webinar", "ads", "outreach"]
+LAUNCH_SKILLS = ["offer", "funnel", "vsl", "webinar", "ads", "copy", "outreach", "sales_call"]   # t1057u (Junior, live): the WHOLE launch, never webinar-only
+LAUNCH_ASKS = {   # each piece gets its own clear brief, so every build makes its own asset (not eight versions of "run my launch")
+    "offer": "Build my offer and positioning for this launch: the promise, unique mechanism, stack, price framing and guarantee.",
+    "funnel": "Build my launch funnel map and the day-by-day rollout plan: landing/VSL page, registration, follow-up and booking steps, with dates and owners.",
+    "vsl": "Write my VSL script and the sales page copy for this launch, using the offer above.",
+    "webinar": "Write my launch webinar plan, run of show, script and slide outline, ending on the offer above.",
+    "ads": "Build my launch ad pack: hooks, primary text, headlines and creative briefs for cold and retargeting audiences.",
+    "copy": "Write my launch email and SMS follow-up sequence: registration reminders, show-up, offer, deadline and no-show follow-ups.",
+    "outreach": "Write my launch outreach scripts: cold DM and cold call openers, follow-ups and the booking message.",
+    "sales_call": "Write my sales call script for this launch: qualifying questions, the pitch and objection handling.",
+}
+
+def launch_calls(text):
+    """t1057u: the full-launch calls. The offer goes first (it locks the names), the rest build together."""
+    t = (text or "").strip()
+    return [{"tool": "build", "skill": k, "request": f"{LAUNCH_ASKS[k]} (Asked for: {t[:300]})"} for k in LAUNCH_SKILLS]
+
+def launch_ask(text):
+    return bool(LAUNCH_INTENT.search(text or "")) and len((text or "").split()) <= 30
 
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
@@ -873,7 +892,7 @@ def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
     if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
-    if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in LAUNCH_SKILLS], "launch": True}
+    if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
@@ -1339,6 +1358,8 @@ def plan(text, tid, user):
     if cr: return cr, "call"
     wr = work_route(t0)   # t985u: a review of the member's ad / email / DM / page / VSL / Loom, first time
     if wr: return wr, "review"
+    if launch_ask(t0):   # t1057u (Junior, live): "run my whole launch" is the full launch; no goal, follow-up or webinar route may take it first
+        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names, then the funnel and rollout plan, VSL, webinar, ad pack, email and SMS follow-up, outreach scripts and sales call script build together. Each one lands below as it finishes.", "calls": launch_calls(t0), "launch": True}, "fast"
     if _page_edit_ask(t0, user):   # t988u live: "make the headline on my landing page punchier" (a page already built) quoted a NEW 1,100-credit build; it edits the page
         return {"action": "tools", "say": "", "calls": [{"tool": "funnel_edit"}]}, "fast"
     try:   # t988u live: "build me a 5-day challenge" got the goal engine's deadline question and "...challenge funnel" opened the VSL funnel intake
@@ -1503,9 +1524,8 @@ def plan(text, tid, user):
         gp = _gen.fast(text, tid, user)
         if gp: return gp
     except ImportError: pass
-    if LAUNCH_INTENT.search(text or "") and len((text or "").split()) <= 30:
-        return {"action": "tools", "say": "Running your whole launch. Offer first, so every piece uses the same names, then the webinar, ads and outreach build together. Each one lands below as it finishes.",
-                "calls": [{"tool": "build", "skill": k, "request": text} for k in LAUNCH_SKILLS], "launch": True}, "fast"
+    if launch_ask(text):
+        return {"action": "tools", "say": "Running your whole launch: offer and positioning first, so every piece uses the same names, then the funnel and rollout plan, VSL, webinar, ad pack, email and SMS follow-up, outreach scripts and sales call script build together. Each one lands below as it finishes.", "calls": launch_calls(text), "launch": True}, "fast"
     ck = creative_intent(text)
     if ck and len(text.split()) <= 40 and not URL.search(text) and "[Attached " not in text:
         return {"action": "tools", "say": f"On it. Writing the brief and making the ad {ck} now.", "calls": [{"tool": "creative", "kind": ck, "prompt": text}]}, "fast"
@@ -3720,7 +3740,11 @@ def run_turn(tid, mid, user, text):
             from . import question_gate as _qg
             _cq = (not getattr(turn, "att_kinds", None)) and _qg.coach_question(text)
         except Exception: _cq = False
-        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask or _rv_ask or _cq else _sa.kind(text)   # t988u: an edit to a built page is never a new build
+        _launch = launch_ask(text) and not (_pe_ask or _rv_ask or _cq)   # t1057u: the whole launch never opens the webinar / VSL / site intake
+        if _launch:
+            try: webinarrun._clear_pending(tid); vslfunnel._clear_pending(tid)   # an open webinar card must not swallow "run my whole launch"
+            except Exception: traceback.print_exc()
+        _sk = None if getattr(turn, "att_kinds", None) or _pe_ask or _rv_ask or _cq or _launch else _sa.kind(text)   # t988u: an edit to a built page is never a new build
         _sc = {"tool": "site_build", "kind": _sk}
         try:   # t974u: "put it on a html" / "turn this into a landing page" after the copy: the page is built from that copy
             if tid and not getattr(turn, "att_kinds", None) and (_sk in _sa.PAGE_LABEL or (not _sk and _sa.follow_kind(text))) and (not _sk or _sa.REFERS.search(text) or _sa.FOLLOW.search(text)):
@@ -3750,13 +3774,14 @@ def run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
         if not getattr(turn, "att_kinds", None) and not _cq and _wops.chat_turn(turn, tid, user, text): return turn.finish()
-        if not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
+        if not _launch and not _pe_ask and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None) and webinarrun.publish_turn(turn, tid, user, text): return turn.finish()   # t1052u: "deploy the webinar" really publishes
+        if not _launch and not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         try:
             from . import challenge_build as _chb_g
             _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
         except Exception: _chal_ask = False
-        if not _pe_ask and not _rv_ask and not _chal_ask and not _cq and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
-        _ppa = None if (_pe_ask or _rv_ask or _cq) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if not _launch and not _pe_ask and not _rv_ask and not _chal_ask and not _cq and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = None if (_pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
