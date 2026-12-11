@@ -28,7 +28,8 @@ def _script(html_text):
 def _run(js, steps, started=1000, pack=False):
     """steps: list of ('status', code, json) responses served in order (the last one repeats); returns (final innerHTML, fetch count, elapsed ms)."""
     harness = textwrap.dedent("""
-        const steps=%s; let vt=0, n=0, q=[], html='INITIAL';
+        const steps=%s; let vt=0, n=0, q=[], html='INITIAL', loc=null;
+        globalThis.location={replace:(h)=>{loc=h;}};
         globalThis.Date={now:()=>vt};
         globalThis.setTimeout=(f,ms)=>{q.push({f,at:vt+ms});return q.length;};
         globalThis.document={getElementById:(id)=>id==='pay-state'?{set innerHTML(v){html=v;},get innerHTML(){return html;}}:null};
@@ -38,7 +39,7 @@ def _run(js, steps, started=1000, pack=False):
         (async()=>{ eval(%s);
           for(let i=0;i<200;i++){ for(let k=0;k<20;k++) await new Promise(r=>setImmediate(r));
             if(!q.length) break; q.sort((a,b)=>a.at-b.at); const t=q.shift(); vt=Math.max(vt,t.at); if(vt>70000) break; t.f(); }
-          console.log(JSON.stringify({html,n,vt})); })();
+          console.log(JSON.stringify({html,n,vt,loc})); })();
     """) % (json.dumps(steps), json.dumps(js))
     out = subprocess.run([NODE, "-e", harness], capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stderr
@@ -69,9 +70,9 @@ def test_confirming_pack_page_flags_pack(client):
 
 
 @pytest.mark.parametrize("q,body,csp_exact", [
-    ("status=succeeded", "Thanks, you're in", True), ("status=failed", "No money was taken", True), ("status=canceled", "No money was taken", True),
-    ("pack=1&status=succeeded", "The credits are added", True), ("pack=1&status=failed", "No money was taken", True), ("pack=1&status=canceled", "No money was taken", True)])
-def test_succeeded_failed_canceled_unchanged(client, q, body, csp_exact):
+    ("status=failed", "No money was taken", True), ("status=canceled", "No money was taken", True),
+    ("pack=1&status=failed", "No money was taken", True), ("pack=1&status=canceled", "No money was taken", True)])
+def test_failed_canceled_unchanged(client, q, body, csp_exact):
     r = client.get("/checkout/whop/return?" + q)
     assert body in r.text and "<script" not in r.text and "pay-state" not in r.text and "/api/credits" not in r.text
     assert r.headers["content-security-policy"] == OLD_CSP
@@ -79,15 +80,39 @@ def test_succeeded_failed_canceled_unchanged(client, q, body, csp_exact):
 
 def test_failed_retry_link_and_exact_texts(client):
     assert "<a href='/checkout/whop?plan=yearly'>Try again</a>" in client.get("/checkout/whop/return?status=failed&plan=yearly").text
-    assert ("<h1>Thanks, you're in</h1><p>Your payment went through. Your MBang AI membership and 50,000 credits a month are added to "
-            "your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") in client.get("/checkout/whop/return?status=succeeded").text
+
+
+# 11 Dec 2026 (Junior t1135u): status=succeeded no longer stops on a static "Open Credits" page; it polls, then auto-continues.
+@pytest.mark.parametrize("q,first,pack", [("status=succeeded&plan=monthly", "Unlocking your workspace", False),
+                                          ("pack=1&status=succeeded", "Adding your credits", True)])
+def test_succeeded_polls_with_nonce_csp(client, q, first, pack):
+    r = client.get("/checkout/whop/return?" + q)
+    nonce, js = _script(r.text)
+    assert "Payment received" in r.text and first in r.text and "Open Credits" not in r.text
+    assert ("PACK=true" if pack else "PACK=false") in js and "/api/credits" in js
+    csp = r.headers["content-security-policy"]
+    assert csp.startswith("default-src 'none';") and f"script-src 'nonce-{nonce}'" in csp and "connect-src 'self'" in csp
+
+
+@needs_node
+def test_succeeded_membership_auto_redirects_to_agent(client):
+    _, js = _script(client.get("/checkout/whop/return?status=succeeded&plan=monthly").text)
+    out = _run(js, [(200, {"charged": True, "plan": "free"}), (200, {"charged": True, "plan": "membership"})])
+    assert "Thanks, you're in" in out["html"] and out["loc"] == "/#/agent" and out["n"] == 2   # /#/agent opens onboarding
+
+
+@needs_node
+def test_succeeded_pack_auto_redirects_to_credits(client):
+    _, js = _script(client.get("/checkout/whop/return?pack=1&status=succeeded").text)
+    out = _run(js, [(200, {"charged": True, "topup_left": 0, "history": []}), (200, {"charged": True, "topup_left": 1000, "history": []})])
+    assert "credits have been added" in out["html"] and out["loc"] == "/#/credits"
 
 
 @needs_node
 def test_membership_confirming_to_active(client):
     _, js = _script(client.get("/checkout/whop/return").text)
     out = _run(js, [(200, {"charged": True, "plan": "free"}), (200, {"charged": True, "plan": "free"}), (200, {"charged": True, "plan": "membership"})])
-    assert "Thanks, you're in" in out["html"] and "href=\"/#/agent\"" in out["html"] and out["n"] == 3
+    assert "Thanks, you're in" in out["html"] and "href=\"/#/agent\"" in out["html"] and out["n"] == 3 and out["loc"] == "/#/agent"
 
 
 @needs_node
@@ -95,7 +120,7 @@ def test_pack_confirming_to_active_on_balance_increase(client):
     _, js = _script(client.get("/checkout/whop/return?pack=1").text)
     out = _run(js, [(200, {"charged": True, "topup_left": 100, "history": []}), (200, {"charged": True, "topup_left": 100, "history": []}),
                     (200, {"charged": True, "topup_left": 1100, "history": []})])
-    assert "Thanks, you're in" in out["html"] and "credits have been added" in out["html"] and "/#/agent" in out["html"]
+    assert "Thanks, you're in" in out["html"] and "credits have been added" in out["html"] and "/#/credits" in out["html"] and out["loc"] == "/#/credits"
 
 
 @needs_node
@@ -114,7 +139,8 @@ def test_pack_confirming_when_webhook_landed_before_first_poll(client):
 def test_confirming_to_401_signin(client, pack):
     _, js = _script(client.get("/checkout/whop/return" + pack).text)
     out = _run(js, [(401, {"detail": "no"})])
-    assert "Sign in with the email you paid with" in out["html"] and 'href="/#/login"' in out["html"] and out["n"] == 1   # stops polling
+    assert "Payment received. Create your account" in out["html"] and 'href="/#/signup"' in out["html"] and 'href="/#/signin"' in out["html"]
+    assert out["n"] == 1 and out["loc"] is None   # stops polling, no redirect
 
 
 @needs_node

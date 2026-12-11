@@ -689,8 +689,9 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
 _POLL_JS = r"""(function(){
 var PACK=__PACK__,STARTED=__STARTED__,el=document.getElementById('pay-state'),t0=Date.now(),base=null,done=false;
 function view(h,p,href,label){el.innerHTML='<h1>'+h+'</h1><p>'+p+'</p><p><a style="display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none" href="'+href+'">'+label+'</a></p>';}
-function ok(){done=true;view("Thanks, you're in",PACK?'Your credits have been added to your workspace.':'Your MBang AI membership is active.','/#/agent','Open MBang AI');}
-function signin(){done=true;view('Sign in with the email you paid with','Your payment is confirmed against that email.','/#/login','Sign in');}
+function go(h){try{location.replace(h);}catch(e){}}
+function ok(){done=true;var h=PACK?'/#/credits':'/#/agent';view("Thanks, you're in",PACK?'Your credits have been added. Taking you back to MBang AI...':'Your membership is active. Taking you to your setup...',h,'Continue');setTimeout(function(){go(h);},1200);}
+function signin(){done=true;el.innerHTML="<h1>Payment received. Create your account</h1><p>Use the email you paid with and your membership unlocks the moment you are in, then setup starts.</p><p><a style=\"display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none\" href=\"/#/signup\">Create my account</a> &nbsp; <a href=\"/#/signin\">I already have one: sign in</a></p>";}
 function late(){if(done)return;done=true;el.innerHTML="<h1>Still confirming</h1><p>Still confirming. Check your email for the Whop receipt, then open Credits. If it's not there in 5 minutes, email hello@mbangai.com.</p>";}
 function confirmed(j){
 if(!PACK)return j.charged===true&&j.plan==='membership';
@@ -725,7 +726,7 @@ def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack:
         msg = ("<h1>Thanks</h1><p>Your payment went through. The credits are added to your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (
               "<h1>Your payment did not go through</h1><p>No money was taken. <a href='/#/credits'>Back to Credits</a>.</p>" if status in ("failed", "canceled") else
               "<h1>Confirming your payment</h1><p>This usually takes a few seconds. The credits appear under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
-        if not ok and status not in ("failed", "canceled"): return _confirming_page(msg, True, _ps)
+        if status not in ("failed", "canceled"): return _confirming_page("<h1>Payment received</h1><p>Adding your credits...</p>" if ok else msg, True, _ps)   # succeeded polls too, then auto-continues
         body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
                 "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
         return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
@@ -736,7 +737,7 @@ def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack:
           "<h1>Your payment did not go through</h1><p>No money was taken. <a href='/checkout/whop?plan=" + ("yearly" if plan == "yearly" else "monthly") +
           "'>Try again</a>.</p>" if status in ("failed", "canceled") else
           "<h1>Confirming your payment</h1><p>This usually takes a few seconds. Your membership appears under <a href='/#/credits'>Credits</a> as soon as Whop confirms it.</p>")
-    if not ok and status not in ("failed", "canceled"): return _confirming_page(msg, False, _ps)
+    if status not in ("failed", "canceled"): return _confirming_page("<h1>Payment received</h1><p>Unlocking your workspace...</p>" if ok else msg, False, _ps)   # succeeded polls too, then auto-continues to /#/agent (onboarding)
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + _ps.REFUSAL_CSS + "</style></head><body>" + msg + "</body></html>")
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",

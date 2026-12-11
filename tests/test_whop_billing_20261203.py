@@ -164,7 +164,7 @@ def test_checkout_page_hidden_until_ready_preview_and_csp(app, monkeypatch):  # 
     monkeypatch.setenv("WHOP_PLAN_YEARLY", "plan_yearlyoverride")
     assert "plan_yearlyoverride" in c.get("/checkout/whop?plan=yearly").text
     ok = c.get("/checkout/whop/return?status=succeeded").text
-    assert "you're in" in ok
+    assert "Payment received" in ok and "/api/credits" in ok and "/#/agent" in ok   # polls, then auto-continues to onboarding
     assert "No money was taken" in c.get("/checkout/whop/return?status=failed").text
 
 
