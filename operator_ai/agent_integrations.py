@@ -190,8 +190,9 @@ def b_asana_task(turn, user):
 
 def b_clickup_task(turn, user):
     m = re.search(r"/li/(\d+)|/l/(?:li/)?(\d+)|\blist(?: id)?\s+(\d{4,})", turn.user_text or "", re.I)
-    if not m: raise Ask("Which ClickUp list? Paste the list's link (open the list in ClickUp, copy the address).")
-    return {"list_id": next(g for g in m.groups() if g), "name": _title(turn, "task")}
+    if m: return {"list_id": next(g for g in m.groups() if g), "name": _title(turn, "task")}
+    lst = resolve(turn, user, "clickup", "list_lists", "lists", "list")   # t1035u: the list by name (or the only one), never a pasted link
+    return {"list_id": lst["id"], "name": _title(turn, "task")}
 
 def b_monday_item(turn, user):
     b = resolve(turn, user, "monday", "list_boards", "boards", "board")
@@ -384,7 +385,8 @@ INTENTS = {
                  (READ.pattern + _OWN % ("air ?table", "air ?table"), None, b_airtable_read),
                  (READ.pattern + r".{0,40}\b(?:bases?|tables?)\b", "list_bases", b_none)],
     "asana": [(ADD + r".{0,60}\btasks?\b", "create_task", b_asana_task), (READ.pattern + r".{0,40}\bworkspaces?\b", "list_workspaces", b_none)],
-    "clickup": [(ADD + r".{0,60}\btasks?\b", "create_task", b_clickup_task), (READ.pattern + r".{0,40}\b(?:workspaces?|spaces?)\b", "list_workspaces", b_none)],
+    "clickup": [(ADD + r".{0,60}\btasks?\b", "create_task", b_clickup_task), (READ.pattern + r".{0,40}\blists\b", "list_lists", b_none),
+                (READ.pattern + r".{0,40}\b(?:workspaces?|spaces?)\b", "list_workspaces", b_none)],
     "monday": [(ADD + r".{0,60}\b(?:item|task|row|pulse)\b", "create_item", b_monday_item), (READ.pattern + r".{0,40}\bboards?\b", "list_boards", b_none)],
     "dropbox": [(r"\b(?:share|link)\b", "share_link", b_dropbox_share), (READ.pattern + r".{0,40}\b(?:files?|folders?)\b", "list_folder", b_none)],
     "mailchimp": [(r"\b(?:add|subscribe|put|sign up|import)\b[^?]{0,80}@", "upsert_member", b_mailchimp_member),

@@ -1,5 +1,6 @@
 """ClickUp through OAuth (oauth_connect PROV["clickup"]). ClickUp OAuth tokens don't expire; sent as a Bearer token.
   list_workspaces  the workspaces (teams) this grant can see (read)
+  list_lists       every list in those workspaces, with its space/folder (read)
   create_task      add a task to a list (write gate)
   comment          comment on a task (write gate)
   update_task      change a task's name, status, priority or assignees (write gate)
@@ -65,7 +66,25 @@ def run_list(h, p, ctx):
     j = h.req("POST", f"{API}/{parent}/list", headers=_H(ctx), json_body={"name": name}) or {}
     return {"list_id": j.get("id")}
 
+def run_lists(h, p, ctx):
+    """t1035u (11 Dec): every list this grant can see (workspace -> space -> folderless lists and folder lists), so "add a task in
+    ClickUp" can find the list by name instead of asking for a pasted link. Read only; at most 3 workspaces, 10 spaces, 50 lists."""
+    out = []
+    for t in ((h.req("GET", f"{API}/team", headers=_H(ctx)) or {}).get("teams") or [])[:3]:
+        for s in ((h.req("GET", f"{API}/team/{_id(t, 'id', 'workspace')}/space", headers=_H(ctx), params={"archived": "false"}) or {}).get("spaces") or [])[:10]:
+            sid = _id(s, "id", "space")
+            for l in (h.req("GET", f"{API}/space/{sid}/list", headers=_H(ctx), params={"archived": "false"}) or {}).get("lists") or []:
+                out.append({"id": l.get("id"), "name": l.get("name"), "where": s.get("name")})
+            for f in (h.req("GET", f"{API}/space/{sid}/folder", headers=_H(ctx), params={"archived": "false"}) or {}).get("folders") or []:
+                for l in f.get("lists") or []: out.append({"id": l.get("id"), "name": l.get("name"), "where": f"{s.get('name')} / {f.get('name')}"})
+            if len(out) >= 50: break
+        if len(out) >= 50: break
+    return {"lists": [x for x in out if x.get("id")][:50]}
+
 def practice(method, url, body):
+    if method == "GET" and url.endswith("/space"): return {"spaces": [{"id": "9100", "name": "Practice space"}]}
+    if method == "GET" and url.endswith("/list"): return {"lists": [{"id": "9200", "name": "Practice list"}]}
+    if method == "GET" and url.endswith("/folder"): return {"folders": []}
     if url.endswith("/user"): return {"user": {"id": 1, "username": "practice", "email": "practice@example.invalid"}}
     if url.endswith("/team"): return {"teams": [{"id": "9000", "name": "Practice workspace"}]}
     if url.endswith("/comment"): return {"id": "practice-comment"}
@@ -75,6 +94,7 @@ def practice(method, url, body):
 
 hub.area("clickup", "ClickUp", "clickup", {
     "list_workspaces": {"gate": None, "run": run_teams, "describe": lambda p: "List the ClickUp workspaces MBang AI can use (read only)"},
+    "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List the ClickUp lists MBang AI can use (read only)"},
     "create_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Create ClickUp task '{p.get('name')}' in list {p.get('list_id')}"},
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on ClickUp task {p.get('task_id')}"},
     "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update ClickUp task {p.get('task_id')}"},

@@ -508,6 +508,7 @@ def op_scopes(aid, op):
     o = (AREAS.get(aid) or {}).get("ops", {}).get(op) or {}
     return list(o["scopes"]) if o.get("scopes") else None
 
+PARTIAL_GRANT_PROVIDERS = frozenset({"google", "microsoft", "slack"})   # the member can approve only part of the request there
 def missing_scopes(aid, op=None):
     """t941u: permissions this area now asks for that the member's stored grant lacks (connected before the scope was added).
     [] when unknown (no identity record, a key-form connector, a provider that names no scopes) so nothing is blocked on a guess.
@@ -527,8 +528,14 @@ def missing_scopes(aid, op=None):
                 req = [x for x in req if x not in claimed]
         if not req: return []
         ident = connections.identity(AREAS[aid]["conn"]) or {}
-        have = ident.get("scopes_granted") or ident.get("scopes_requested") or []
+        granted, asked = list(ident.get("scopes_granted") or []), list(ident.get("scopes_requested") or [])
+        have = granted or asked
         if not have: return []
+        # t1040u (11 Dec): most providers grant all or nothing, and several don't echo every scope in the token answer (Discord leaves out
+        # `bot` / `applications.commands`; others answer with a subset or none). A finished sign-in on those providers granted exactly what
+        # it asked for, so what was asked at connect time counts as held. Only providers that let the member untick a permission (Google's
+        # granular consent, Microsoft, Slack) are judged on the echoed grant alone. This was "one permission is missing" after every Reconnect.
+        if p not in PARTIAL_GRANT_PROVIDERS: have = have + asked
         hv = {oc._norm(p, x) for x in have}
         return [x for x in req if oc._norm(p, x) not in hv]
     except Exception:
