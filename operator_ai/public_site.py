@@ -125,8 +125,18 @@ def _file(p, media):
 def favicon(): return _file(BRAND / "favicon.ico", "image/x-icon")
 
 
+def _apple_touch_path():
+    """The iOS touch icon: the generated 180px brand mark, or the source mark if that file is missing."""
+    p = BRAND / "apple-touch-icon.png"
+    if p.is_file(): return p
+    for alt in (WEB_PUBLIC / "brand-mark.png", WEB_PUBLIC.parent / "dist" / "brand-mark.png"):
+        if alt.is_file(): return alt
+    return p
+
+
 @router.get("/apple-touch-icon.png", include_in_schema=False)
-def apple_touch(): return _file(BRAND / "apple-touch-icon.png", "image/png")
+@router.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+def apple_touch(): return _file(_apple_touch_path(), "image/png")
 
 
 @router.get("/icon-192.png", include_in_schema=False)

@@ -100,6 +100,11 @@ def test_unpaid_member_is_refused_everywhere_but_basics(app, gate):  # noqa: F81
     assert c.get("/api/credits").status_code == 200 and c.post("/api/credits/topup", json={"pack": "x"}).status_code == 402
     page = c.get("/membership")
     assert page.status_code == 200 and "Join monthly: $297 a month" in page.text and "Join yearly: $2,497 a year" in page.text
+    nonce = re.search(r"script nonce='([^']+)'", page.text).group(1)
+    assert f"script-src 'nonce-{nonce}'" in page.headers["content-security-policy"]
+    assert "fetch('/api/membership'" in page.text and "location.replace('/#/agent')" in page.text
+    csp = page.headers["content-security-policy"]
+    assert "unsafe-inline" not in csp.split("script-src")[1].split(";")[0] and "connect-src 'self'" in csp
     assert f"ws={tid}" in page.text and "Sign out" in page.text
     assert c.get("/pricing").status_code == 200 and c.get("/checkout/whop?plan=monthly").status_code == 200
 
@@ -128,7 +133,7 @@ def test_payment_unlocks_and_cancel_relocks_at_once(app, gate):  # noqa: F811
     assert _post(TestClient(app), ev).json()["plan"] == "membership"
     assert c.get("/api/threads").status_code == 200
     assert c.get("/", headers={"accept": "text/html"}, follow_redirects=False).status_code == 200
-    assert c.get("/membership", follow_redirects=False).headers["location"] == "/"
+    assert c.get("/membership", follow_redirects=False).headers["location"] == "/#/agent"
     assert c.get("/api/me").json()["membership"]["active"] is True
     off, _ = _pay(mem=mem, typ="membership.deactivated")
     assert _post(TestClient(app), off).json()["plan"] == "free"
@@ -191,6 +196,51 @@ def test_membership_page_signed_out(app, gate):  # noqa: F811
     r = TestClient(app).get("/membership", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/#/signin"
     assert TestClient(app).get("/api/membership").status_code == 401
+
+
+def test_unpaid_member_loads_membership_and_public_preview_shell(app, gate):  # noqa: F811
+    """Live 11 Dec: a signed-in non-member on /membership then got 402 for the logo, manifest and door script."""
+    c, _tid = owner(app)
+    page = c.get("/membership", follow_redirects=False)
+    assert page.status_code == 200 and "Unlock MBang AI" in page.text
+    shell = {
+        "/preview/brand-mark.png": b"\x89PNG",
+        "/preview/door-route.js": b"Public door",
+        "/preview/manifest.webmanifest": b"MBang AI",
+        "/preview/icon.svg": b"<svg",
+        "/apple-touch-icon.png": b"\x89PNG",
+        "/apple-touch-icon-precomposed.png": b"\x89PNG",
+    }
+    for path, needle in shell.items():
+        r = c.get(path, follow_redirects=False)
+        assert r.status_code == 200 and needle in r.content, (path, r.status_code, r.content[:60])
+    home = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
+    assert home.status_code == 303 and home.headers["location"] == "/membership"
+    app_js = c.get("/preview/assets/app-member-bundle.js", follow_redirects=False)
+    assert app_js.status_code == 402 and app_js.json()["code"] == "membership_required"
+    threads = c.get("/api/threads")
+    assert threads.status_code == 402 and threads.json()["code"] == "membership_required"
+    assert c.post("/api/mbang/ask", json={"q": "hi"}).status_code == 402
+
+
+def test_payment_reaches_onboarding_despite_a_stale_unpaid_cache(app, gate):  # noqa: F811
+    """Return page sends a payer to /#/agent. Another worker's cached 'unpaid' must not bounce that load back to /membership,
+    and Get started (/api/tenant/onboard needed) is open once they're in."""
+    c, tid = owner(app)
+    assert c.get("/", headers={"accept": "text/html"}, follow_redirects=False).headers["location"] == "/membership"
+    login = tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (tid,), one=True)["username"]
+    ev, _mem = _pay(email=login)   # public checkout: no workspace id, matched by the login email
+    assert _post(TestClient(app), ev).json().get("tenant") == tid
+    paywall._CACHE[tid] = (False, time.time() + 3600)   # this worker still remembers the refusal from before the webhook
+    home = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
+    assert home.status_code == 200 and home.headers.get("location") in (None, ""), home.headers.get("location")
+    assert c.get("/api/threads").status_code == 200
+    ob = c.get("/api/tenant/onboard")
+    assert ob.status_code == 200 and ob.json().get("needed") is True
+    back = c.get("/membership", follow_redirects=False)
+    assert back.status_code == 303 and back.headers["location"] == "/#/agent"
+    door = ( __import__("pathlib").Path(__file__).resolve().parents[1] / "web" / "src" / "components" / "Welcome.tsx").read_text(encoding="utf-8")
+    assert "#/agent" in door and "needed" in door and "HOME_HASH" in door
 
 
 def test_gate_off_switch_is_respected(app, monkeypatch):  # noqa: F811

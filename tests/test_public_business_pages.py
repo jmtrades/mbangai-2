@@ -16,6 +16,15 @@ def test_public_pages_answer_logged_out_with_real_content(c, path, needle):
     for bad in ("Higgsfield", "SendGrid", "OpenAI", "MBank"): assert bad not in r.text
 
 
+def test_pricing_does_not_name_sops_lessons_or_sources(c):
+    """3 Dec 2026: public copy never says which lesson or SOP an answer comes from, and never names a model."""
+    t = c.get("/pricing").text
+    low = t.lower()
+    for bad in ("sop", "lesson", "citation", "source chip", "openai", "claude", "chatgpt", "grok", "higgsfield"):
+        assert bad not in low, bad
+    assert "Answers walk you through what to do next, one step at a time." in t
+
+
 def test_pricing_uses_the_price_book_and_is_honest_before_bootstrap(c):
     b = price_book.current(); m = price_book.MEMBERSHIP
     t = c.get("/pricing").text
