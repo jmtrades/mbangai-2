@@ -72,7 +72,7 @@ spreadsheets, documents and slide decks, funnels and pages, and drafts that wait
 {e(inc)}Larger actions use credits. {_pb_sentence()}</p>
 <p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
 <p>{_free_tools_line(b)}</p>
-<p>Answers follow our SOPs step by step. There is no free plan: the app opens once your membership is active.
+<p>Answers walk you through what to do next, one step at a time. There is no free plan: the app opens once your membership is active.
 <a href='/#/signup'>Create your account</a>, then <a href='#membership'>join the membership</a>.</p>
 <p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. Subscriptions renew automatically each month or year until
 you cancel; you can cancel any time in Billing and keep access to the end of the period you paid for.

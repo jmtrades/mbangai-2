@@ -20,7 +20,8 @@ from urllib.parse import urlsplit
 
 MEMBER_PREFIXES = ("/s/", "/d/", "/w/", "/p/", "/a/")   # sites, domain funnels, webinar rooms, member computers (/p/ is already sandboxed)
 PAGES_HOST_ALLOWED = MEMBER_PREFIXES + ("/fx/", "/static/", "/assets/", "/media/")
-PAGES_HOST_EXACT = ("/favicon.ico", "/robots.txt", "/health", "/healthz", "/icon.svg", "/apple-touch-icon.png")
+PAGES_HOST_EXACT = ("/favicon.ico", "/robots.txt", "/health", "/healthz", "/icon.svg", "/apple-touch-icon.png",
+                    "/apple-touch-icon-precomposed.png")
 SANDBOX = "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
 _SAFE_SCRIPT = {"'none'", "'self'", "'strict-dynamic'", "'report-sample'"}
 SESSION_COOKIES = ("opai_session",)
@@ -92,7 +93,8 @@ def harden(csp):
 def head_paths():
     from . import public_site
     return set(public_site.PUBLIC_PATHS) | {"/security", "/.well-known/security.txt", "/security.txt", "/robots.txt", "/sitemap.xml",
-                                            "/favicon.ico", "/manifest.webmanifest", "/icon.svg", "/og-image.png"}
+                                            "/favicon.ico", "/manifest.webmanifest", "/icon.svg", "/og-image.png",
+                                            "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/checkout/whop/return"}
 
 
 def _header(scope, name):

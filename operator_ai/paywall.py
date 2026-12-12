@@ -8,7 +8,7 @@ Who gets the app:
     admin action) or a legacy paid subscription counts as paid too. Credits on their own (codes, grants, top-ups) never unlock access.
 
 A signed-in member without a paid plan reaches only the paths in UNPAID_OK: the account basics (who am I, sign out, password and
-two-factor), the public pages and the way to pay. Everything else is refused at the door, before any route runs: API calls get 402
+two-factor), the public pages, the public /preview shell files (logo, manifest, door script) and the way to pay. Everything else is refused at the door, before any route runs: API calls get 402
 {"code": "membership_required"} and a browser page load is sent to /membership (plain page with the Join buttons). Deny by default:
 a new route is covered without being listed anywhere.
 
@@ -20,7 +20,8 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 router = APIRouter()
 
-TTL_S = 15.0   # how long one worker trusts a paid/unpaid answer; a cancel lands within this, and invalidate() clears it at once
+TTL_S = 15.0   # how long one worker trusts a PAID answer; a cancel lands within this, and invalidate() clears it at once.
+# An unpaid answer is never cached: a payment (this worker or another) must open the app on the next request, not up to 15 s later.
 _CACHE: dict = {}
 _LOCK = threading.Lock()
 
@@ -31,7 +32,8 @@ UNPAID_EXACT = {
     "/membership", "/api/membership", "/pricing", "/checkout/whop", "/checkout/whop/return", "/api/billing/whop/config",
     "/api/me", "/api/config", "/api/health", "/api/door", "/api/auth/logout", "/api/auth/sessions/revoke-others",
     "/health", "/healthz", "/ready", "/readyz", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/icon-192.png",
-    "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest", "/og-image.png", "/security.txt", "/embed.js", "/mini-widget.js",
+    "/icon-512.png", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/manifest.webmanifest", "/og-image.png",
+    "/security.txt", "/embed.js", "/mini-widget.js",
     "/about", "/contact", "/privacy", "/terms", "/refunds", "/refund", "/cookies", "/dpa", "/acceptable-use", "/ai-disclaimer", "/security",
     "/subprocessors", "/support", "/data-deletion", "/data-deletion/status", "/meta/data-deletion",
     "/api/signup", "/api/join", "/api/owner/view-as/end",   # account creation / joining / ending the owner's read-only view
@@ -48,12 +50,23 @@ def enforced():
     return (os.environ.get("OPERATOR_PAYWALL") or "1").strip() != "0"
 
 
+def _public_preview_shell(path):
+    """A static /preview file the landing and the paywall already show to signed-out visitors (logo, manifest, door script,
+    door bundle). The signed-in app shell is not in this list, so it stays behind the paywall."""
+    if not isinstance(path, str) or not path.startswith("/preview/"): return False
+    rel = path[len("/preview/"):]
+    if not rel or rel.endswith("/"): return False
+    from . import door_gate
+    return bool(door_gate.anon_may_load(rel))
+
+
 def member_may(path, method="GET"):
     """True when a member WITHOUT a paid plan may open this path."""
     p = path if path == "/" else path.rstrip("/")
     if p in UNPAID_EXACT or path in UNPAID_EXACT: return True
     if p in UNPAID_GET_ONLY and method in ("GET", "HEAD"): return True
     if p in ("/api/security",): return True
+    if method in ("GET", "HEAD") and (_public_preview_shell(path) or _public_preview_shell(p)): return True
     return path.startswith(UNPAID_PREFIX)
 
 
@@ -82,7 +95,7 @@ def tenant_paid(ten):
     tid = ten.get("id"); now = time.time()
     with _LOCK:
         hit = _CACHE.get(tid)
-        if hit and hit[1] > now: return hit[0]
+        if hit and hit[0] and hit[1] > now: return True   # paid is trusted briefly; unpaid is always re-read (claim + plan)
     try: paid = _plan_now(ten) != "free"
     except Exception as e:
         try:
@@ -91,7 +104,8 @@ def tenant_paid(ten):
         return None
     with _LOCK:
         if len(_CACHE) > 20000: _CACHE.clear()
-        _CACHE[tid] = (paid, now + TTL_S)
+        if paid: _CACHE[tid] = (True, now + TTL_S)
+        else: _CACHE.pop(tid, None)
     return paid
 
 
@@ -141,7 +155,7 @@ def membership_page(request: Request):
     u = auth.current(request)
     if not u: return RedirectResponse("/#/signin", status_code=303)
     ten = tenancy.current() if tenancy.is_client() else None
-    if not ten or tenant_paid(ten): return RedirectResponse("/", status_code=303)
+    if not ten or tenant_paid(ten): return RedirectResponse("/#/agent", status_code=303)   # paid: straight into the chat, where Get started opens
     from . import public_style as _ps   # v5 design system
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
     if j["open"] and j["monthly_url"]:
@@ -161,6 +175,10 @@ def membership_page(request: Request):
             f"<p class='muted' data-operated-by>{html.escape(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"
             "fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':m?decodeURIComponent(m[1]):''}})"
-            ".finally(function(){location.href='/'})});</script></body></html>")
+            ".finally(function(){location.href='/'})});"
+            "(function(){var n=0;function tick(){fetch('/api/membership',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})"
+            ".then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.active){location.replace('/#/agent');return;}"
+            "if(++n<40)setTimeout(tick,3000);}).catch(function(){if(++n<40)setTimeout(tick,3000);});}setTimeout(tick,1500);})();"
+            "</script></body></html>")
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})

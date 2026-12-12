@@ -29,7 +29,8 @@ def test_sitemap_lists_only_public_pages(c):
     assert not any(x in r.text for x in ("/api/", "/preview/", "/d/", "/app/")) and f"<lastmod>{PS.DEPLOYED}</lastmod>" in r.text   # v3 L-W13: the deploy date
 
 
-@pytest.mark.parametrize("path,ctype", [("/favicon.ico", "image/"), ("/apple-touch-icon.png", "image/png"), ("/icon.svg", "image/svg"),
+@pytest.mark.parametrize("path,ctype", [("/favicon.ico", "image/"), ("/apple-touch-icon.png", "image/png"),
+                                        ("/apple-touch-icon-precomposed.png", "image/png"), ("/icon.svg", "image/svg"),
                                         ("/icon-192.png", "image/png"), ("/og-image.png", "image/png"), ("/manifest.webmanifest", "application/manifest+json")])
 def test_icons_and_manifest_answer_logged_out(c, path, ctype):
     r = c.get(path, follow_redirects=False); assert r.status_code == 200 and r.headers["content-type"].startswith(ctype), path

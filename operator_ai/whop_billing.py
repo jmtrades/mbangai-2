@@ -717,10 +717,18 @@ def _confirming_page(msg, pack, ps):
                                        "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
 
 
-@router.get("/checkout/whop/return", include_in_schema=False)
+def _return_status(status):
+    """Whop's return URL uses both spellings. Everything after this point says canceled (one L)."""
+    s = (status or "").strip().lower()
+    return "canceled" if s == "cancelled" else s
+
+
+@router.api_route("/checkout/whop/return", methods=["GET", "HEAD"], include_in_schema=False)
 def checkout_return(status: str = "", plan: str = "monthly", ws: str = "", pack: str = ""):
-    """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page."""
+    """Where Whop sends the buyer back. The membership itself is applied by the webhook, never by this page.
+    HEAD is the same page with an empty body (link checkers). canceled and cancelled are the same outcome."""
     from . import public_style as _ps
+    status = _return_status(status)
     if pack:
         ok = status == "succeeded"
         msg = ("<h1>Thanks</h1><p>Your payment went through. The credits are added to your workspace within a minute. <a href='/#/credits'>Open Credits</a>.</p>") if ok else (

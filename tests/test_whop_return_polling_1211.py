@@ -71,7 +71,9 @@ def test_confirming_pack_page_flags_pack(client):
 
 @pytest.mark.parametrize("q,body,csp_exact", [
     ("status=failed", "No money was taken", True), ("status=canceled", "No money was taken", True),
-    ("pack=1&status=failed", "No money was taken", True), ("pack=1&status=canceled", "No money was taken", True)])
+    ("status=cancelled", "No money was taken", True), ("status=Cancelled", "No money was taken", True),
+    ("pack=1&status=failed", "No money was taken", True), ("pack=1&status=canceled", "No money was taken", True),
+    ("pack=1&status=cancelled", "No money was taken", True)])
 def test_failed_canceled_unchanged(client, q, body, csp_exact):
     r = client.get("/checkout/whop/return?" + q)
     assert body in r.text and "<script" not in r.text and "pay-state" not in r.text and "/api/credits" not in r.text
@@ -80,6 +82,25 @@ def test_failed_canceled_unchanged(client, q, body, csp_exact):
 
 def test_failed_retry_link_and_exact_texts(client):
     assert "<a href='/checkout/whop?plan=yearly'>Try again</a>" in client.get("/checkout/whop/return?status=failed&plan=yearly").text
+    assert "<a href='/checkout/whop?plan=yearly'>Try again</a>" in client.get("/checkout/whop/return?status=cancelled&plan=yearly").text
+    assert "Confirming your payment" not in client.get("/checkout/whop/return?status=cancelled").text
+
+
+def test_head_matches_get_status_with_empty_body_and_keeps_csp(client):
+    """Link checkers use HEAD. The body is empty; a confirming page still sends a nonce CSP, and the following GET's nonce still matches its script."""
+    for q in ("", "?status=succeeded", "?status=failed", "?status=canceled", "?status=cancelled", "?pack=1", "?pack=1&status=cancelled"):
+        g = client.get("/checkout/whop/return" + q)
+        h = client.head("/checkout/whop/return" + q)
+        assert h.status_code == g.status_code == 200, (q, h.status_code, g.status_code)
+        assert h.content == b"", q
+        gcsp, hcsp = g.headers["content-security-policy"], h.headers["content-security-policy"]
+        assert hcsp.startswith("default-src 'none';") and "unsafe-eval" not in hcsp, q
+        if "<script" in g.text:
+            nonce, _ = _script(g.text)
+            assert f"script-src 'nonce-{nonce}'" in gcsp and "unsafe-inline" not in gcsp.split("script-src")[1].split(";")[0]
+            assert hcsp.startswith("default-src 'none';") and "script-src 'nonce-" in hcsp and "connect-src 'self'" in hcsp
+        else:
+            assert hcsp == gcsp == OLD_CSP, q
 
 
 # 11 Dec 2026 (Junior t1135u): status=succeeded no longer stops on a static "Open Credits" page; it polls, then auto-continues.

@@ -2065,8 +2065,23 @@ def search(q: str, u=Depends(R("coach"))):
 # ---- M6: new React interface (web/): the default at / since 21 Oct 12:53 BST, also at /preview/ (its assets live under /preview/assets).
 # The classic UI is the fallback at /classic/. ----
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
+WEB_PUBLIC = Path(__file__).resolve().parent.parent / "web" / "public"
 _PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
                     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}
+
+def _preview_public_file(rel):
+    """Logo, manifest and door script. The built copy wins; web/public is the source, so the paywall still has them before a build."""
+    from . import door_gate as _dg
+    if not rel or not _dg.DOOR_STATIC.match(rel): return None
+    for root in (WEB_DIST, WEB_PUBLIC):
+        try:
+            f = (root / rel).resolve()
+            f.relative_to(root.resolve())
+        except (OSError, ValueError):
+            continue
+        if f.is_file(): return f
+    return None
+
 @app.get("/preview", include_in_schema=False)
 def preview_redirect():
     from fastapi.responses import RedirectResponse
@@ -2075,6 +2090,10 @@ def preview_redirect():
 def preview(path: str = "", request: Request = None):
     from fastapi.responses import FileResponse
     from . import door_gate as _dg
+    pub = _preview_public_file(path or "")
+    if path and _dg.DOOR_STATIC.match(path):
+        if not pub: raise HTTPException(404, "Not Found")
+        return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
     if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
     f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
     if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal

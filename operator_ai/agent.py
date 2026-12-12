@@ -877,6 +877,8 @@ def launch_calls(text):
 def launch_ask(text):
     return bool(LAUNCH_INTENT.search(text or "")) and len((text or "").split()) <= 30
 
+CREATIVES_FOLLOWUP = re.compile(r"\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
+
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
     t = t or ""
@@ -886,6 +888,7 @@ def creative_intent(t):
     if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t):
         from . import chat_quote as _cq
         if not _cq.renders_from_script(t): return None
+    if CREATIVES_FOLLOWUP.search(t) and len(t.split()) <= 14: return "image"   # t1089u: "wheres the creatives" after ad copy is the ask to render them
     if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
@@ -2215,9 +2218,37 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
     return {"slug": None, "rendered": n}
 
+def _motion_hf(user):
+    """The ad set's motion ad uses Higgsfield when keys are on and this workspace is allowed: the platform owner/coach, or a member
+    workspace inside the approved daily cap (media_approval). Everyone else stays on the in-house 12 s ad."""
+    try:
+        from . import creative_jobs
+        if not creative_jobs.M.configured(): return False
+    except Exception:
+        return False
+    if user.get("role") not in ("owner", "coach"): return False
+    if not client(): return True
+    try:
+        from . import media_approval as _ma
+        return bool(_ma.active())
+    except Exception:
+        return False
+
+def _start_motion(user, cp):
+    """Higgsfield (member: the approved professional tier) with an in-house fallback when it is off, busy, capped or out of credits."""
+    from . import creative_jobs
+    if not _motion_hf(user):
+        return creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True)
+    j = creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, fallback=True, inhouse=False, defer=True, pro=bool(client()))
+    if j.get("status") == "busy" or (j.get("source") != "inhouse" and j.get("status") not in ("queued", "generating", "checking", "done")):
+        j = creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True)
+    return j
+
 def _render_ad_set(turn, sid, did, user, confirmed=False):
     """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
-    in-house) plus an in-house 12 s motion ad. Renders run one at a time in the background; each card fills in as its file lands."""
+    in-house) plus a motion ad. The motion ad goes through Higgsfield when keys are configured and the workspace is inside its cap
+    (owner, or a member on the approved professional tier), and falls back to the in-house 12 s ad otherwise.
+    Renders run one at a time in the background; each card fills in as its file lands."""
     from . import creative_jobs, full_build
     d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
     pkg = full_build.ad_package(key) if key else []
@@ -2244,10 +2275,17 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
             turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
                       detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a 12 s motion ad' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
             return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
+    _ncred = len(picks) + (1 if vid else 0)
+    _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
+             if _render_credits() else "Designed in-house (no credits spent)")
+    if can_hf:
+        _detail = "Hero image and the motion ad on Higgsfield, falling back to in-house"
+    elif vid and _motion_hf(user):
+        _detail = _cost + " The motion ad uses the professional renderer when it's available, otherwise in-house."
+    else:
+        _detail = _cost
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
-              detail="Hero image on Higgsfield, falling back to in-house" if can_hf else (
-                  f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * (len(picks) + (1 if vid else 0)):g} in all. A render that fails costs nothing"
-                  if _render_credits() else "Designed in-house (no credits spent)"))
+              detail=_detail)
     jobs = []
     for i, it in enumerate(picks):
         cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
@@ -2259,11 +2297,18 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         jobs.append((j, cp, it))
     if vid:
         cp = _ad_copy(vid, prof)
-        jobs.append((creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True), cp, vid))
+        jobs.append((_start_motion(user, cp), cp, vid))
     cards = []
     for j, cp, it in jobs:
+        _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
+        if j.get("source") in ("inhouse", "pro") or client():
+            _cred = _render_credits()
+            _spec = "Designed in-house" if j.get("source") == "inhouse" else "Professional render"
+        else:
+            _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
+            _spec = "Professional render" if j.get("kind") == "video" else "GPT Image · max quality · 4K"
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
-                "spec": "Designed in-house" if j.get("source") == "inhouse" else "GPT Image · max quality · 4K", "credits": _render_credits() if j.get("source") == "inhouse" else creative_jobs.C.HIGGSFIELD_QUALITY["image"]["credits"]}
+                "spec": _spec, "credits": _cred}
         ev = turn.emit(card); cards.append((card, ev["at"]))
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
     if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
@@ -3305,6 +3350,27 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="It spends Higgsfield credits")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation spends Higgsfield credits, so it's switched on for the workspace owner and coaches only. "
                 "I can write the creative brief instead: ask for 'the ads package'."}
+    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
+    # t1089u: a render the turn's quote did not name is booked on the turn when the balance covers it; one plain message when it can't (never 3 blocked rows)
+    ok, why = usage.turn_reserve_or_extend(need, "render") if need else (True, "")
+    if not ok:
+        bal = None
+        try:
+            from . import credits as _cb
+            _b = _cb.balance() or {}; bal = float(_b.get("available", _b.get("balance")))
+        except Exception: pass
+        if why == "insufficient" and bal is not None:
+            msg = (f"Making the {kind} costs up to {need:g} credits and you have {max(0.0, bal):g} available, so nothing was rendered or charged. "
+                   "Top up in Credits, then say \"make the " + kind + "\" and I'll render it.")
+            note = f"Relay this plainly: the {kind} render needs up to {need:g} credits and they have {max(0.0, bal):g}; nothing was rendered or charged; they can top up and ask again. Never say anything was rendered."
+        else:
+            msg = (f"Making the {kind} is a render: up to {need:g} credits. Say \"make the {kind}\" and I'll render it. Nothing was rendered or charged yet.")
+            note = f"Relay this plainly: the {kind} render costs up to {need:g} credits; nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits."
+        if not getattr(turn, "_render_blocked", False):   # the first refused render says it once; the rest of the same turn stay quiet
+            try: turn._render_blocked = True
+            except Exception: pass
+            turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
+        return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
@@ -3323,16 +3389,6 @@ def t_creative(turn, sid, c, user):
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
-    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
-    if need and not usage.turn_reserve(need, "render"):   # P0-02 / AG-33: past this message's quote -> ask first, nothing rendered or charged
-        turn.step(sid, label="Render not started: it needs its own price first", status="blocked")
-        return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
-                "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
-                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it.",
-                # t976u live: the writer turned this into "the creative tool hit a credit wall" for a member with 35k credits
-                "note": (f"Relay this plainly: the {kind} render needs its own yes because it costs up to {need:g} credits, more than this message's price; "
-                         f"nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits, hit a credit wall or limit, "
-                         "or that anything was rendered.")}
     pro = False
     if member:   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json): a professional render, capped per workspace per day
         try:
