@@ -535,10 +535,10 @@ def claim_for(t):
     from . import tenancy
     try:
         _init()
-        logins = [r["username"] for r in tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (t["id"],))]
+        logins = [r["username"].lower() for r in tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (t["id"],)) if r["username"]]
         if not logins: return None
         with db.use(db.DB):
-            rows = db.q(f"SELECT * FROM whop_memberships WHERE (tenant IS NULL OR tenant='') AND email IN ({','.join('?' * len(logins))})", tuple(logins))
+            rows = db.q(f"SELECT * FROM whop_memberships WHERE (tenant IS NULL OR tenant='') AND lower(email) IN ({','.join('?' * len(logins))})", tuple(logins))
         out = None
         for r in rows:
             with db.use(db.DB): db.x("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (t["id"], r["membership_id"]))

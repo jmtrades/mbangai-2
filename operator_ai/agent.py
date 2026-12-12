@@ -2218,37 +2218,45 @@ def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
     return {"slug": None, "rendered": n}
 
-def _motion_hf(user):
-    """The ad set's motion ad uses Higgsfield when keys are on and this workspace is allowed: the platform owner/coach, or a member
-    workspace inside the approved daily cap (media_approval). Everyone else stays on the in-house 12 s ad."""
+def _hf_route(user):
+    """(on, pro, why) for every creative in an ad set. on: Higgsfield is configured and this workspace may use it.
+    pro: the member professional tier (media_approval caps, 2K / 1080p). why: why not, when on is False.
+    Platform owner/coach, and every user of an approved member workspace, take Higgsfield. Caps are enforced when the job starts."""
+    user = user or {}
     try:
         from . import creative_jobs
-        if not creative_jobs.M.configured(): return False
+        if not creative_jobs.M.configured(): return False, False, "needs_key"
     except Exception:
-        return False
-    if user.get("role") not in ("owner", "coach"): return False
-    if not client(): return True
+        return False, False, "needs_key"
+    if not client():
+        if user.get("role") in ("owner", "coach"): return True, False, None
+        return False, False, "role"
     try:
         from . import media_approval as _ma
-        return bool(_ma.active())
+        if _ma.active(): return True, True, None
     except Exception:
-        return False
+        pass
+    return False, False, "approval_off"
 
-def _start_motion(user, cp):
-    """Higgsfield (member: the approved professional tier) with an in-house fallback when it is off, busy, capped or out of credits."""
+def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
+    """One ad-set creative. Higgsfield when _hf_route says so (every still and the motion ad); in-house only when it doesn't,
+    or when the renderer answers busy / capped / down. batch=True queues the whole set instead of dropping later stills."""
     from . import creative_jobs
-    if not _motion_hf(user):
-        return creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True)
-    j = creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, fallback=True, inhouse=False, defer=True, pro=bool(client()))
+    on, pro, why = _hf_route(user)
+    if not on:
+        return creative_jobs.start(kind, aspect, prompt, user=user["username"], copy=cp, fallback=True, ask=ask,
+                                   inhouse=True, defer=True, because=why)
+    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], copy=cp, fallback=True, ask=ask,
+                            inhouse=False, defer=False, pro=pro, batch=True)
     if j.get("status") == "busy" or (j.get("source") != "inhouse" and j.get("status") not in ("queued", "generating", "checking", "done")):
-        j = creative_jobs.start("video", "9:16", None, user=user["username"], copy=cp, inhouse=True, defer=True)
+        j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
 def _render_ad_set(turn, sid, did, user, confirmed=False):
-    """Every ad set gets real creatives: one image per angle (the first on Higgsfield for the owner, falling back to in-house; the rest designed
-    in-house) plus a motion ad. The motion ad goes through Higgsfield when keys are configured and the workspace is inside its cap
-    (owner, or a member on the approved professional tier), and falls back to the in-house 12 s ad otherwise.
-    Renders run one at a time in the background; each card fills in as its file lands."""
+    """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
+    configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
+    that tier's caps. In-house is only the fallback (no key, approval off, cap exhausted, renderer down or busy).
+    Renders run in the background; each card fills in as its file lands."""
     from . import creative_jobs, full_build
     d = mbang.deliverable(did); key = ((d.get("meta") or {}).get("ad_package") or {}).get("dir")
     pkg = full_build.ad_package(key) if key else []
@@ -2265,8 +2273,8 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         seen.add(it.get("angle")); picks.append(it)
     picks = picks[:3]
     vid = next((x for x in pkg if x.get("kind") == "video"), None) or (picks[0] if picks else None)
-    can_hf = not client() and user.get("role") in ("owner", "coach")
-    total = 0.0 if can_hf else _render_credits() * (len(picks) + (1 if vid else 0))
+    on_hf, pro_hf, _why = _hf_route(user)
+    total = 0.0 if (on_hf and not pro_hf) else _render_credits() * (len(picks) + (1 if vid else 0))
     if not confirmed and total:
         from . import cost_confirm, paused_builds
         if total >= cost_confirm.THRESHOLD:   # F-145 (b): 100+ credits -> a cost card first; nothing renders or is held until Go ahead
@@ -2278,26 +2286,22 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     _ncred = len(picks) + (1 if vid else 0)
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
              if _render_credits() else "Designed in-house (no credits spent)")
-    if can_hf:
-        _detail = "Hero image and the motion ad on Higgsfield, falling back to in-house"
-    elif vid and _motion_hf(user):
-        _detail = _cost + " The motion ad uses the professional renderer when it's available, otherwise in-house."
+    if on_hf and not pro_hf:
+        _detail = "All ad images and the motion ad on Higgsfield, falling back to in-house only if the renderer is down or the daily limit is used"
+    elif on_hf:
+        _detail = _cost + " Each creative uses the professional renderer when it's available, otherwise in-house."
     else:
         _detail = _cost
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
               detail=_detail)
     jobs = []
-    for i, it in enumerate(picks):
+    for it in picks:
         cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
-        hero = i == 0 and can_hf
-        j = creative_jobs.start("image", asp, mbang._de_before_after(scrub(str(it.get("image_prompt") or it.get("hook") or "")))[:850] or None, user=user["username"],
-                                copy=cp, fallback=True, ask=str(it.get("hook") or "")[:300], inhouse=not hero, defer=not hero)
-        if hero and j.get("status") == "busy":   # Higgsfield is mid-render on something else: don't wait, design it in-house
-            j = creative_jobs.start("image", asp, None, user=user["username"], copy=cp, inhouse=True, defer=True)
-        jobs.append((j, cp, it))
+        prompt = mbang._de_before_after(scrub(str(it.get("image_prompt") or it.get("hook") or "")))[:850] or None
+        jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
     if vid:
         cp = _ad_copy(vid, prof)
-        jobs.append((_start_motion(user, cp), cp, vid))
+        jobs.append((_start_ad_creative(user, "video", "9:16", None, cp, str(vid.get("hook") or "")[:300]), cp, vid))
     cards = []
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"

@@ -1,5 +1,6 @@
-"""t1147u: an ad set's motion ad uses Higgsfield when keys are on (owner workspace, or a member inside the approved daily cap).
-No key, a full cap, or a busy renderer falls back to the in-house 12 s ad. Member-facing labels never name Higgsfield, Kling, xAI or GPT."""
+"""Ad-set stills and the motion ad all use Higgsfield when keys are on: the platform owner/coach, and an approved member
+workspace (including a student in that workspace) on the professional tier. No key, approval off, a platform student, or a
+busy renderer falls back to in-house. Member-facing labels never name Higgsfield, Kling, xAI or GPT."""
 import json
 import re
 
@@ -50,9 +51,9 @@ def test_member_motion_ad_uses_the_professional_renderer(monkeypatch):
     n = agent._render_ad_set(t, "s", "d1", {"username": "mia@shop.example", "role": "owner"})
     assert n == 3
     vid = _video(calls)
-    assert len(vid) == 1 and vid[0]["inhouse"] is False and vid[0]["pro"] is True and vid[0]["fallback"] is True
+    assert len(vid) == 1 and vid[0]["inhouse"] is False and vid[0]["pro"] is True and vid[0]["fallback"] is True and vid[0]["batch"] is True
     stills = [k for kind, k in calls if kind == "image"]
-    assert stills and all(k.get("inhouse") for k in stills)   # stills stay in-house; only the motion ad moves
+    assert len(stills) == 2 and all(k.get("inhouse") is False and k.get("pro") is True and k.get("batch") is True and k.get("fallback") is True for k in stills)
     card = [c for c in t.cards if (c.get("job") or {}).get("kind") == "video"][0]
     assert card["spec"] == "Professional render" and card["job"]["source"] == "pro"
     blob = json.dumps({"steps": t.steps, "cards": t.cards})
@@ -63,22 +64,35 @@ def test_owner_motion_ad_uses_higgsfield_not_the_member_tier(monkeypatch):
     calls, _ = _wire(monkeypatch, client=False, configured=True, active=True)
     agent._render_ad_set(Turn(), "s", "d2", {"username": "owner", "role": "owner"})
     vid = _video(calls)
-    assert len(vid) == 1 and vid[0]["inhouse"] is False and vid[0].get("pro") is False and vid[0]["fallback"] is True
+    assert len(vid) == 1 and vid[0]["inhouse"] is False and vid[0].get("pro") is False and vid[0]["fallback"] is True and vid[0]["batch"] is True
+    stills = [k for kind, k in calls if kind == "image"]
+    assert len(stills) == 2 and all(k.get("inhouse") is False and k.get("pro") is not True and k.get("batch") is True for k in stills)
 
 
-def test_no_key_or_approval_or_student_stays_in_house(monkeypatch):
+def _all_inhouse(calls, because):
+    assert calls and all(k.get("inhouse") is True and k.get("because") == because for _kind, k in calls)
+
+
+def test_no_key_or_approval_or_platform_student_stays_in_house(monkeypatch):
     calls, _ = _wire(monkeypatch, client=True, configured=False, active=True)
     agent._render_ad_set(Turn(), "s", "d3", {"username": "mia@shop.example", "role": "owner"})
-    assert _video(calls)[0]["inhouse"] is True
+    _all_inhouse(calls, "needs_key")
     calls.clear()
     monkeypatch.setattr(creative_jobs.M, "configured", lambda: True)
     monkeypatch.setattr(media_approval, "active", lambda: False)
     agent._render_ad_set(Turn(), "s", "d4", {"username": "mia@shop.example", "role": "owner"})
-    assert _video(calls)[0]["inhouse"] is True
+    _all_inhouse(calls, "approval_off")
     calls.clear()
+    monkeypatch.setattr(agent, "client", lambda: False)
     monkeypatch.setattr(media_approval, "active", lambda: True)
     agent._render_ad_set(Turn(), "s", "d5", {"username": "sam@shop.example", "role": "student"})
-    assert _video(calls)[0]["inhouse"] is True
+    _all_inhouse(calls, "role")
+
+
+def test_approved_member_student_uses_higgsfield_for_every_creative(monkeypatch):
+    calls, _ = _wire(monkeypatch, client=True, configured=True, active=True)
+    agent._render_ad_set(Turn(), "s", "d5b", {"username": "sam@shop.example", "role": "student"})
+    assert calls and all(k.get("inhouse") is False and k.get("pro") is True and k.get("batch") is True and k.get("fallback") is True for _k, k in calls)
 
 
 def test_busy_renderer_falls_back_in_house(monkeypatch):

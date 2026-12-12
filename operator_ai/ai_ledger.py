@@ -13,6 +13,8 @@ xAI images/video/speech, Higgsfield jobs, ElevenLabs voice creation, the evaluat
      provider, pricing table version AND sha256, rubric id, cap and THIS ledger's id, and carries at least one approval;
   3. the pricing entry for the exact model and unit is VERIFIED (verified_by / verified_at / source filled in by a human);
      placeholder or unverified pricing => deny with reason "pricing not verified";
+     Higgsfield is the exception: member workspaces use media_approval, and the owner workspace uses `_owner_higgsfield`
+     when the API key is configured (listed per-unit ceiling + daily caps). That path does not mark the price verified;
   4. an approval in that record binds the call: tenant, member, purpose, provider, model, per-call max cost, approval total;
   5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the $40 TOTAL cap and, for
      smoke purposes, the $15 smoke cap. Reserved + committed + UNKNOWN all count;
@@ -1008,6 +1010,66 @@ def _find_approval(approvals, tenant, member, purpose, provider, model):
     return None
 
 
+# Owner-workspace Higgsfield renders. Member workspaces stay on media_approval (it returns before this). The shipped
+# price rows for these endpoints are still unverified list prices (ai_pricing.json `verified: false`); this allowance does
+# NOT mark them verified. It uses each row's per_unit figure as a hard ceiling, and only when the API key is configured.
+# Caps: HIGGSFIELD_DAILY_MAX jobs/UTC day (default 12) and OPERATOR_HIGGSFIELD_PLATFORM_CAP_USD (default $40). Quality
+# retries of the same ad id share one slot. A missing key, a member tenant, or an unpriced model falls through to the
+# normal gate (which still denies unverified pricing).
+OWNER_HF_APPROVAL = "hf-owner-configured"
+OWNER_HF_ATTEMPTS = 4   # the image ladder is 1 + max_retries (2) = 3 submits; one spare
+
+
+def _owner_hf_daily_jobs():
+    try: n = int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12") or 12)
+    except (TypeError, ValueError): n = 12
+    return n if n > 0 else 12
+
+
+def _owner_hf_daily_usd():
+    try: n = float(os.environ.get("OPERATOR_HIGGSFIELD_PLATFORM_CAP_USD", "") or 40)
+    except (TypeError, ValueError): n = 40.0
+    return n if n > 0 else 40.0
+
+
+def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
+    """An approval dict for an owner-workspace Higgsfield job, None when this allowance doesn't cover the call, or a raise
+    when it does and the call is over a cap. Caller holds the ledger lock."""
+    from . import media_approval as _ma
+    from . import media_providers as _mp
+    if _ma.is_member_tenant(tenant) or not _mp.configured(): return None
+    if str(purpose or "") not in ("image", "video"): return None
+    path = str(model or "")
+    if not path.startswith("higgsfield:/") or "#" in path: return None
+    if purpose == "image" and "/image/" not in path: return None
+    if purpose == "video" and "text-to-video" not in path: return None
+    row = _row(path)
+    if not row or row.get("provider") != "higgsfield" or row.get("unit") != "job": return None
+    if not isinstance(row.get("per_unit"), (int, float)) or row["per_unit"] <= 0: return None
+    if est_usd is None: raise LedgerHeld(f"cannot estimate the cost of this {path!r} job", "no_estimate")
+    try: est = _dx(est_usd)
+    except Exception: raise LedgerHeld(f"estimate {est_usd!r} is not an amount", "no_estimate") from None
+    if not est.is_finite() or est <= 0: raise LedgerHeld("negative, zero or non-finite estimate", "no_estimate")
+    ceiling = _dx(row["per_unit"])
+    if est > ceiling: raise LedgerOverCap(f"estimate ${est:.4f} exceeds the listed per-job ceiling ${ceiling:.4f} for {path}", "over_call_max")
+    day = _today()
+    mine = [r for r in res.values() if r.get("approval_id") == OWNER_HF_APPROVAL and str(r.get("ts") or "")[:10] == day and r.get("state") != "released"]
+    ads, attempts, usd = set(), {}, Decimal(0)
+    for r in mine:
+        key = str(r.get("ad") or r.get("rid"))
+        ads.add(key); attempts[key] = attempts.get(key, 0) + 1; usd += _counted_d(r)
+    ad = str(ad or "")
+    if ad and attempts.get(ad, 0) >= OWNER_HF_ATTEMPTS:
+        raise LedgerOverCap(f"this ad already used its {OWNER_HF_ATTEMPTS} render attempts", "over_attempts")
+    if (not ad or ad not in ads) and len(ads) >= _owner_hf_daily_jobs():
+        raise LedgerOverCap(f"today's {_owner_hf_daily_jobs()} owner renders are used (resets 00:00 UTC)", "over_global_daily")
+    cap = _dx(_owner_hf_daily_usd())
+    if usd + est > cap:
+        raise LedgerOverCap(f"today's ${float(cap):.2f} owner render budget is used (resets 00:00 UTC)", "over_daily_usd")
+    return {"id": OWNER_HF_APPROVAL, "tenant": str(tenant or "owner"), "member": str(member or "owner"), "purpose": str(purpose),
+            "provider": "higgsfield", "model": path, "max_cost_usd": float(ceiling), "max_total_usd": float(cap), "standing": True, "owner_hf": True}
+
+
 # ---------------------------------------------------------------- the gate
 def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None, run=None, ad=None, hold_usd=None) -> dict:
     """Raise LedgerHeld (with .code / .reason) unless every condition in the module docstring holds for this call. Returns
@@ -1022,8 +1084,11 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         if hs["active"]: raise LedgerHeld(f"spend ledger on hold: {hs['reason']}", "on_hold")
         if provider == "higgsfield":   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json); None = not covered
             from . import media_approval as _ma
-            mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, _state())
+            res = _state()
+            mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, res)
             if mp: return mp
+            op = _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res)   # owner workspace, key configured; None = not covered
+            if op: return op
         act = activation()
         st = standing() if str(purpose) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
         if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":

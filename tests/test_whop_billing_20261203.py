@@ -137,6 +137,21 @@ def test_public_page_purchase_matched_by_email(app, secret):  # noqa: F811
     assert r.json()["tenant"] == tid and _plan(tid)[0] == "membership"
 
 
+def test_claim_for_unlocks_mixed_case_pricing_email_on_a_lowercase_signup(app, secret):  # noqa: F811
+    """A /pricing payment stored with mixed-case email still claims when the signup login is the lowercase form."""
+    _, tid = owner(app)
+    login = tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (tid,), one=True)["username"]
+    assert login == login.lower()
+    ev, mem = _pay(email="not-yet-" + uuid.uuid4().hex[:8] + "@example.com")
+    assert _post(TestClient(app), ev).json().get("unclaimed") is True
+    mixed = login.upper()
+    assert mixed != login
+    with db.use(db.DB): db.x("UPDATE whop_memberships SET email=? WHERE membership_id=?", (mixed, mem))
+    out = W.claim_for(tenancy.get(tid))
+    assert out and out.get("changed") is True and out.get("plan") == "membership"
+    assert _plan(tid)[0] == "membership"
+
+
 def test_unclaimed_purchase_applies_at_next_credits_read(app, secret):  # noqa: F811
     c0, tid = owner(app)
     login = tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (tid,), one=True)["username"]
