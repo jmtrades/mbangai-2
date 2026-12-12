@@ -174,7 +174,7 @@ def membership_page(request: Request):
             "<p class='muted'>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</p>"
             "<p><button id='paid-again' type='button'>Already paid? Check again</button></p>"
             "<div id='claim-box'><h2>Paid with a different email?</h2><p>Enter the email you paid with. We'll link that unclaimed membership to this account.</p>"
-            "<p><input id='claim-email' type='email' autocomplete='email'> <button id='claim-go' type='button'>Link it</button></p><p id='claim-note'></p></div>"
+            "<p><input id='claim-email' type='email' autocomplete='email' inputmode='email' placeholder='Email you paid with' aria-label='Email you paid with' style='background:#0b0b0b;color:#f5f5f5;border:1px solid #c9a24a;border-radius:8px;padding:10px 12px;min-width:min(260px,100%);font-size:16px'> <button id='claim-go' type='button'>Link it</button></p><p id='claim-note'></p></div>"
             "<p class='muted'><button id='signout' type='button'>Sign out</button></p>"
             f"<p class='muted' data-operated-by>{html.escape(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"

@@ -19,7 +19,7 @@ def parse(text):
         p = urlparse(u)
         host = (p.hostname or "").lower()
         q = parse_qs(p.query)
-        if host.endswith("facebook.com") and p.path.startswith("/ads/library"):
+        if (host.endswith("facebook.com") or host in ("fb.com", "www.fb.com", "meta.com", "www.meta.com")) and p.path.startswith("/ads/library"):
             if (q.get("id") or [""])[0].isdigit(): out["ad_ids"].append(q["id"][0])
             elif (q.get("view_all_page_id") or [""])[0].isdigit(): out["page_ids"].append(q["view_all_page_id"][0])
             else: out["ignored"].append(u)

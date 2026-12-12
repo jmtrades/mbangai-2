@@ -881,7 +881,7 @@ def _pack_checkout(pack, ws, preview):
     meta = {"app": "mbangai", **({"mbang_video": pack} if is_video else {"mbang_pack": pack}), **({"mbang_tenant": ws} if ws else {})}
     opts = {"plan": pack, "returnUrl": ret, "metadata": meta}
     js = _mount_js(opts)
-    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}' onerror='window.__whopErr=1'></script></head><body>" + intro +
+    body = (head + f"<script nonce='{nonce}'>window.addEventListener('error',function(ev){{var t=ev&&ev.target;if(t&&t.id==='whop-js')window.__whopErr=1;}},true);</script><script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(pack)}'></div></div></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
     csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
@@ -933,7 +933,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
     opts = {"plan": plan_id, "returnUrl": ret, "metadata": {"app": "mbangai", "mbang_plan": plan_id, "mbang_interval": interval,
                                                            **({"mbang_tenant": ws} if ws else {})}}
     js = _mount_js(opts)
-    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}' onerror='window.__whopErr=1'></script></head><body>" + intro +
+    body = (head + f"<script nonce='{nonce}'>window.addEventListener('error',function(ev){{var t=ev&&ev.target;if(t&&t.id==='whop-js')window.__whopErr=1;}},true);</script><script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(plan_id)}'></div></div><p class='muted' data-operated-by>{e(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
     csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
