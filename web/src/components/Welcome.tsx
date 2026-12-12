@@ -7,8 +7,9 @@ import { Field, Input, TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
 
 interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice" | "multi"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
-interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[] }
-export interface OnboardState { steps: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
+interface OSave { step: string; fields: string[] }
+interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[]; saves?: OSave[] }
+export interface OnboardState { steps: OStep[]; gate?: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
 
 /* master I-5: the wizard covers the screen only until the business name and offer are saved. After that, "Finish Get started" is a small
    banner bottom-left, clear of the help button (launch L-D5); the full wizard auto-opens only on the home screen; Billing and Credits never show it. "Later" is remembered in localStorage. */
@@ -33,6 +34,7 @@ const writeLater = (LATER_KEY: string, v: boolean) => {
 
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
   const [s, setS] = React.useState<OnboardState | null>(null);
+  const [hold, setHold] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [reopen, setReopen] = React.useState(() => WIZARD_HASH.test(location.hash));   // read at first render: the router then forwards the hash to #/setup
   const [hash, setHash] = React.useState(() => location.hash || "#/");
@@ -57,37 +59,49 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   }, [eligible]);
   const left = s ? s.steps.filter((x) => !x.done).length : 0;
   const auto = !!(s?.needed && !hide && home && !money);
-  const showWelcome = !!(s && !money && (auto || open || WIZARD_HASH.test(hash)));
+  React.useEffect(() => { if (auto) setHold(true); }, [auto]);
+  const showWelcome = !!(s && !money && (auto || (hold && !hide) || open || WIZARD_HASH.test(hash)));
   const showBanner = !!(s && (s.banner || s.needed) && !showWelcome && !open && !hide && !money && left > 0);
   return <>{showBanner && (
       <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(440px,calc(100%-170px))] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg lg:left-[272px]" data-testid="onboard-banner">
-        <span className="flex-1">Finish Get started: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
+        <span className="flex-1">Complete your business profile: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false }); }} />}</>;
+    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false }); }} />}</>;
 }
 
 export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {
   const [st, setSt] = React.useState(initial);
+  const view = !reopen && initial.gate && initial.gate.length ? initial.gate : st.steps;
   // reopened by an existing member: start at step 1 so every step can be checked; saved answers are already filled in
-  const [i, setI] = React.useState(reopen ? 0 : Math.max(0, initial.steps.findIndex((x) => x.id === (initial.next ?? initial.steps[0].id))));
+  const [i, setI] = React.useState(reopen ? 0 : 0);
   const [f, setF] = React.useState<Record<string, string>>(() => Object.fromEntries(Object.entries(initial.answers).map(([k, v]) => [k, v == null ? "" : String(v)])));
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
-  const step = st.steps[i]; const last = i === st.steps.length - 1;
+  const step = view[Math.min(i, view.length - 1)]; const last = i >= view.length - 1;
   const first = React.useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   React.useEffect(() => { first.current?.focus(); }, [i]);
   const post = (body: unknown) => api<OnboardState>("/api/tenant/onboard", body);
   const next = async () => {
     setErr(undefined); setBusy(true);
     try {
-      const r = await post({ step: step.id, data: Object.fromEntries(step.fields.map((x) => [x.id, f[x.id] || (x.kind === "choice" ? x.options?.[0]?.value ?? "" : "")])) });
+      const saves = step.saves?.length ? step.saves : [{ step: step.id, fields: step.fields.map((x) => x.id) }];
+      let r = st;
+      for (const sv of saves) {
+        const data = Object.fromEntries(sv.fields.map((id) => [id, f[id] || ""]));
+        r = await post({ step: sv.step, data });
+      }
       setSt(r); window.dispatchEvent(new Event("profile-saved"));
+      if (!reopen && initial.gate?.length) {
+        if (last) { await post({ step: "done" }); window.dispatchEvent(new Event("profile-saved")); onClose(); }
+        else setI(i + 1);
+      } else {
       // A22: move by step id, not by position: the saved state's step list can differ (e.g. the owner-only limits step), which used to
       // skip steps and close the wizard early
       const nextId = st.steps[i + 1]?.id; const j = nextId ? r.steps.findIndex((x) => x.id === nextId) : -1;
       if (last || j < 0) { await post({ step: "done" }); window.dispatchEvent(new Event("profile-saved")); onClose(); } else setI(j);
+      }
     } catch (e) { setErr(e); } finally { setBusy(false); }
   };
   // reopened: closing keeps everything as it was (no "skip" is recorded over a finished setup); each saved step is already kept
@@ -99,8 +113,8 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
     <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background p-4 sm:items-center">
       <form className="w-full max-w-[560px] rounded-2xl border border-border bg-card p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (!busy) next(); }}>
         <div className="mb-5 flex items-center justify-between gap-3">
-          <span className="text-[12px] font-medium text-muted-foreground">Step {i + 1} of {st.steps.length}</span>
-          <div className="flex gap-1" aria-hidden>{st.steps.map((x, n) => <span key={x.id} className={`h-1 w-8 rounded-full ${n <= i ? "bg-primary" : "bg-border"}`} />)}</div>
+          <span className="text-[12px] font-medium text-muted-foreground">Step {i + 1} of {view.length}</span>
+          <div className="flex gap-1" aria-hidden>{view.map((x, n) => <span key={x.id} className={`h-1 w-8 rounded-full ${n <= i ? "bg-primary" : "bg-border"}`} />)}</div>
         </div>
         <h2 id="onb-title" className="text-[22px] font-semibold tracking-[-0.01em]">{step.title}</h2>
         <p className="mt-1 text-[14px] text-muted-foreground">{step.why}</p>
@@ -134,7 +148,7 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
         {err ? <div className="mt-4"><ErrorBox error={err} /></div> : null}
         <p className="mt-4 text-[12px] text-muted-foreground">{st.note}</p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={skip} disabled={busy}>{reopen ? "Close" : "Finish later on Profile"}</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={skip} disabled={busy}>{reopen ? "Close" : "Skip for now"}</Button>
           <div className="flex gap-2">
             {i > 0 && <Button type="button" onClick={() => setI(i - 1)} disabled={busy}>Back</Button>}
             <Button type="submit" variant="primary" disabled={busy}>{busy ? "Saving…" : last ? "Finish" : "Save and continue"}</Button>

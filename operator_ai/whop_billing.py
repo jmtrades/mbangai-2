@@ -27,6 +27,12 @@ PLAN_MONTHLY = "plan_acmrKEv2tK69N"    # $297 / 30 days (USD), set 3 Dec 2026
 # WHOP_PLAN_YEARLY can override this id without a code change.
 PLAN_YEARLY_DEFAULT = "plan_3CWDtivV2PUYB"
 ELEMENTS_JS = "https://cdn.whop.com/elements/amber/elements.js"
+# Flip this in code to pause checkout without an environment change. Default off.
+CHECKOUT_PAUSED = False
+FALLBACK_COPY = ("Checkout didn't load in this browser — try opening in Safari/Chrome, or leave your email and we'll notify you "
+                 "as soon as access opens.")
+# Same in-app browsers as web/src/door/Door.tsx inAppBrowser, plus Discord.
+INAPP_RX = r"Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\bLine\/|; wv\)"
 TOLERANCE_S = 300
 ACTIVE = ("active", "trialing", "completed", "past_due")   # past_due is Whop's grace period: access stays until it is canceled
 ENDED = ("canceled", "cancelled", "expired")
@@ -59,6 +65,13 @@ def _secret():
 def plans():
     y = (os.environ.get("WHOP_PLAN_YEARLY") or PLAN_YEARLY_DEFAULT).strip()
     return {"monthly": PLAN_MONTHLY, "yearly": y if ID_RX.match(y or "") and y.startswith("plan_") else ""}
+
+
+def checkout_paused():
+    """True when checkout should show the graceful fallback. The code flag wins; CHECKOUT_PAUSED=1 is the env override."""
+    if CHECKOUT_PAUSED:
+        return True
+    return (os.environ.get("CHECKOUT_PAUSED") or "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def fulfilment_ready():
@@ -451,8 +464,84 @@ def handle_pack(ev, event_id, f, plan, packs):
     return {"pack": True, "ignored": typ}
 
 
+def video_plans():
+    """Studio Video Ad plans. WHOP_VIDEO_AD_PLAN_ID credits 1 (or WHOP_VIDEO_AD_COUNT). WHOP_VIDEO_AD_PACKS is JSON
+    {plan_id: {videos: N}} or {plan_id: N}. A credit-pack entry that sets "videos" is the same purchase, credited as
+    Studio Video Ads instead of chat credits."""
+    out = {}
+
+    def add(pid, n):
+        pid = str(pid or "").strip()
+        if not (pid.startswith("plan_") and ID_RX.match(pid)): return
+        if pid in {i for i in (PLAN_MONTHLY, plans().get("yearly"), "plan_3CWDtivV2PUYB") if i}: return
+        try: n = int(float(n))
+        except (TypeError, ValueError): return
+        if 1 <= n <= 100: out[pid] = n
+
+    one = (os.environ.get("WHOP_VIDEO_AD_PLAN_ID") or "").strip()
+    if one: add(one, os.environ.get("WHOP_VIDEO_AD_COUNT") or 1)
+
+    def walk(raw, only_videos):
+        raw = (raw or "").strip()
+        if not raw: return
+        try: data = json.loads(raw)
+        except ValueError: return
+        items = []
+        if isinstance(data, dict):
+            items = list(data.items())
+        elif isinstance(data, list):
+            items = [(v.get("plan_id") or v.get("plan"), v) for v in data if isinstance(v, dict)]
+        for pid, v in items:
+            if isinstance(v, dict):
+                if v.get("videos"): add(pid, v.get("videos"))
+                elif not only_videos and str(v.get("kind") or "") == "video": add(pid, v.get("count") or v.get("credits") or 1)
+            elif not only_videos:
+                add(pid, v)
+    walk(os.environ.get("WHOP_VIDEO_AD_PACKS"), False)
+    walk(os.environ.get("WHOP_CREDIT_PACKS"), True)
+    return out
+
+
+def _video_plan(ev, f):
+    vids = video_plans()
+    if not vids: return None, 0, vids
+    if f.get("plan") in vids: return f["plan"], vids[f["plan"]], vids
+    d = ev.get("data") if isinstance(ev, dict) and isinstance(ev.get("data"), dict) else {}
+    md = d.get("metadata") if isinstance(d.get("metadata"), dict) else {}
+    marked = _first(md.get("mbang_video"))
+    if marked in vids: return marked, vids[marked], vids
+    return None, 0, vids
+
+
+def handle_video_ad(ev, event_id, f, plan, n):
+    """A paid Studio Video Ad purchase credits +N on the workspace. Unclaimed rows wait for the email claim."""
+    from . import studio_video as SV
+    _init()
+    with db.use(db.DB):
+        db.x("""CREATE TABLE IF NOT EXISTS whop_video_ad_orders(purchase_key TEXT PRIMARY KEY, event_id TEXT, plan TEXT,
+                tenant TEXT, email TEXT, videos INTEGER, credited INTEGER DEFAULT 0, status TEXT, created REAL)""")
+    payment, membership, email, tenant_hint = _ids(ev, f)
+    if f["type"] not in PACK_BUY:
+        return {"video_ad": True, "ignored": f["type"]}
+    key = payment or membership or event_id
+    tid = _tenant_for_pack(membership, tenant_hint, email)
+    with db.use(db.DB):
+        if not db.xn("""INSERT OR IGNORE INTO whop_video_ad_orders(purchase_key,event_id,plan,tenant,email,videos,credited,status,created)
+                        VALUES(?,?,?,?,?,?,0,'unclaimed',?)""",
+                     (key, event_id, plan, tid or "", email or "", int(n), time.time())):
+            return {"video_ad": True, "duplicate": True, "plan": plan}
+    if tid and SV.grant(tid, n, "whop:" + key):
+        with db.use(db.DB):
+            db.x("UPDATE whop_video_ad_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=?", (tid, int(n), key))
+        return {"video_ad": True, "tenant": tid, "credited": int(n), "plan": plan}
+    return {"video_ad": True, "unclaimed": True, "plan": plan, "videos": int(n)}
+
+
 def handle(ev, event_id):
     f = parse(ev)
+    vplan, vn, _vids = _video_plan(ev, f)
+    if vplan:
+        return handle_video_ad(ev, event_id, f, vplan, vn)
     plan, packs = _pack_plan(ev, f)
     if plan:
         return handle_pack(ev, event_id, f, plan, packs)
@@ -549,6 +638,84 @@ def claim_for(t):
         from . import ops_alerts; ops_alerts.report("whop.claim", e); return None
 
 
+_RL = {}
+
+
+def _limited(key, n=8, window=3600):
+    now = time.time()
+    q = [t for t in _RL.get(key, []) if now - t < window]
+    if len(q) >= n:
+        _RL[key] = q
+        return True
+    q.append(now)
+    _RL[key] = q[-40:]
+    return False
+
+
+def claim_by_email(tid, email):
+    """Link an unclaimed paid membership or Studio Video Ad purchase to this workspace. Case-insensitive. Never steals a row another workspace already holds."""
+    email = (email or "").strip().lower()
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) or len(email) > 200:
+        raise ValueError("Enter the email you paid with.")
+    _init()
+    linked = packs = videos = 0
+    with db.use(db.DB):
+        rows = db.q("SELECT * FROM whop_memberships WHERE lower(email)=? AND (tenant IS NULL OR tenant='' OR tenant=?)", (email, tid))
+    for r in rows:
+        if r["tenant"] and r["tenant"] != tid:
+            continue
+        if not r["tenant"]:
+            with db.use(db.DB):
+                if db.xn("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (tid, r["membership_id"])) != 1:
+                    continue
+        if r["status"] == "active":
+            _set(tid, True, f"email claim {r['membership_id']}", mid=r["membership_id"])
+            with db.use(db.DB):
+                db.x("UPDATE whop_memberships SET applied='active' WHERE membership_id=?", (r["membership_id"],))
+            linked += 1
+    with db.use(db.DB):
+        prows = db.q("SELECT * FROM whop_credit_pack_orders WHERE lower(email)=? AND credited=0 AND (tenant IS NULL OR tenant='')", (email,))
+    for r in prows:
+        give = round(float(r["credits"]) - float(r["clawed"] or 0), 4)
+        with db.use(db.DB):
+            if db.xn("UPDATE whop_credit_pack_orders SET credited=-1 WHERE purchase_key=? AND credited=0 AND (tenant IS NULL OR tenant='')", (r["purchase_key"],)) != 1:
+                continue
+        ok = False
+        try:
+            ok = bool(give > 0 and _add_topup(tid, give, r["purchase_key"], f"Whop credit pack {r['plan']} (email claim)"))
+        finally:
+            with db.use(db.DB):
+                if ok:
+                    db.x("UPDATE whop_credit_pack_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=?", (tid, give, r["purchase_key"]))
+                else:
+                    db.x("UPDATE whop_credit_pack_orders SET credited=0, status='unclaimed' WHERE purchase_key=? AND credited<0", (r["purchase_key"],))
+        if ok: packs += 1
+    from . import studio_video as SV
+    with db.use(db.DB):
+        try:
+            vrows = db.q("SELECT * FROM whop_video_ad_orders WHERE lower(email)=? AND credited=0 AND (tenant IS NULL OR tenant='')", (email,))
+        except Exception:
+            vrows = []
+    for r in vrows:
+        if SV.grant(tid, int(r["videos"] or 0), "whop:" + r["purchase_key"]):
+            with db.use(db.DB):
+                db.x("UPDATE whop_video_ad_orders SET tenant=?, credited=?, status='credited' WHERE purchase_key=? AND credited=0",
+                     (tid, int(r["videos"] or 0), r["purchase_key"]))
+            videos += 1
+    return {"linked": linked, "packs": packs, "videos": videos}
+
+
+def video_offer(tid=None):
+    from urllib.parse import urlencode
+    vids = video_plans()
+    if not vids or not fulfilment_ready() or checkout_paused():
+        return {"open": False, "checkout_url": None, "videos": 0}
+    pid, n = next(iter(vids.items()))
+    q = {"video": pid}
+    if tid: q["ws"] = tid
+    return {"open": True, "plan_id": pid, "videos": n, "checkout_url": "/checkout/whop?" + urlencode(q)}
+
+
 @router.post("/api/webhooks/whop", include_in_schema=False)
 async def whop_webhook(request: Request):
     body = await request.body()
@@ -573,6 +740,45 @@ async def whop_webhook(request: Request):
     return {"received": True, **res}
 
 
+@router.post("/api/checkout/notify", include_in_schema=False)
+async def checkout_notify(request: Request):
+    ip = request.client.host if request.client else ""
+    if _limited("notify:" + ip, 8, 3600):
+        raise HTTPException(429, "Too many tries. Wait a little and try again.")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    from . import studio_video as SV
+    if not SV.notify_save(str((body or {}).get("email") or ""), ip):
+        raise HTTPException(400, "Enter a valid email.")
+    return {"ok": True, "message": "Saved. We'll email you when access opens."}
+
+
+@router.post("/api/billing/whop/claim-email", include_in_schema=False)
+async def claim_email_route(request: Request):
+    from . import auth, tenancy
+    u = auth.current(request)
+    if not u:
+        raise HTTPException(401, "Sign in first.")
+    if not tenancy.is_client():
+        raise HTTPException(400, "Open your workspace first.")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    email = str((body or {}).get("email") or "")
+    if _limited("claim:" + str(u.get("username") or "") + ":" + email.strip().lower(), 6, 3600):
+        raise HTTPException(429, "Too many tries. Wait a little and try again.")
+    try:
+        res = claim_by_email(tenancy.current()["id"], email)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    if not (res["linked"] or res["packs"] or res["videos"]):
+        raise HTTPException(404, "No unclaimed payment found for that email.")
+    return {"ok": True, "message": "Linked to this workspace.", **res}
+
+
 @router.get("/api/billing/whop/config")
 def whop_config():
     from . import price_book
@@ -591,7 +797,9 @@ def pack_view(tid=None):
     packs = credit_packs()
     if not packs or not fulfilment_ready(): return []
     out = []
+    vids = set(video_plans())
     for pid, p in packs.items():
+        if pid in vids: continue
         q = {"pack": pid}
         if tid: q["ws"] = tid
         price = p["price"]
@@ -600,17 +808,62 @@ def pack_view(tid=None):
     return out
 
 
+_FALLBACK_HTML = (
+    "<p>" + FALLBACK_COPY + "</p>"
+    "<p>Open in Safari for the smoothest checkout. Tap the menu (··· or the share icon) and choose Open in Safari or Open in browser.</p>"
+    "<p><label>Email <input id='notify-email' type='email' autocomplete='email'></label> "
+    "<button type='button' id='notify-go'>Email me when access opens</button></p><p id='notify-note'></p>")
+
+
+def _mount_js(opts):
+    """Mount Whop checkout, with onerror plus a 10s check so a blocked iframe is replaced by the email fallback."""
+    return (
+        f"const o={json.dumps(opts)};var mounted=false;"
+        "function fallback(){var box=document.getElementById('checkout');if(!box||box.getAttribute('data-fallback'))return;"
+        "box.setAttribute('data-fallback','1');box.innerHTML=" + json.dumps(_FALLBACK_HTML) + ";}"
+        "document.addEventListener('click',function(ev){var t=ev.target;if(!t||t.id!=='notify-go')return;"
+        "var em=(document.getElementById('notify-email')||{}).value||'';"
+        "fetch('/api/checkout/notify',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})})"
+        ".then(function(r){var n=document.getElementById('notify-note');if(n)n.textContent=r.ok?'Saved. We will email you when access opens.':'Enter a valid email.';}).catch(function(){});});"
+        "function arm(){setTimeout(function(){var n=document.getElementById('checkout');if(n&&n.querySelector('iframe'))mounted=true;if(!mounted)fallback();},10000);}"
+        "function go(){try{var c=window.WhopElements().checkout.create(o);c.create('checkout').mount('#checkout');arm();}catch(e){fallback();}}"
+        "var s=document.getElementById('whop-js');if(s)s.onerror=function(){fallback();};"
+        "if(window.__whopErr)fallback();else if(window.WhopElements)go();else if(s)s.addEventListener('load',go);else fallback();"
+        "setTimeout(function(){if(!mounted&&!window.WhopElements)fallback();},10000);"
+        f"try{{if(/{INAPP_RX}/.test(navigator.userAgent||'')){{var b=document.getElementById('inapp');if(b)b.hidden=false;}}}}catch(e){{}}")
+
+
+def _paused_page(title, intro):
+    """Checkout is paused in code: no Whop script, a clear fallback and the email capture."""
+    e = html.escape
+    body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
+            f"<meta name='robots' content='noindex'><title>{e(title)}</title>"
+            "<meta name='theme-color' content='#030303'><style>" + __import__('operator_ai.public_style', fromlist=['x']).CHECKOUT_CSS + "</style></head><body>"
+            + intro + "<div class='card' id='checkout-paused'>" + _FALLBACK_HTML + "</div></main>"
+            "<script>document.addEventListener('click',function(ev){var t=ev.target;if(!t||t.id!=='notify-go')return;"
+            "var em=(document.getElementById('notify-email')||{}).value||'';"
+            "fetch('/api/checkout/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em})})"
+            ".then(function(r){var n=document.getElementById('notify-note');if(n)n.textContent=r.ok?'Saved. We will email you when access opens.':'Enter a valid email.';});});</script>"
+            "</body></html>")
+    nonce_free = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'"
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": nonce_free})
+
+
 def _pack_checkout(pack, ws, preview):
     from . import tenancy, public_style
     e = html.escape
-    packs = credit_packs()
+    packs = {**credit_packs(), **{k: {"label": f"{n} Studio Video Ad" + ("" if n == 1 else "s"), "price": None, "currency": "usd", "credits": n, "videos": n} for k, n in video_plans().items()}}
     p = packs.get(pack)
+    is_video = pack in video_plans()
     ws = ws if (ws and tenancy.get(ws) and (tenancy.get(ws) or {}).get("kind") == "client") else ""
     nonce = secrets.token_urlsafe(16)
     can = bool(p) and (fulfilment_ready() or preview == "1")
     head = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<meta name='robots' content='noindex'><title>Buy more credits</title>"
             "<meta name='theme-color' content='#030303'><style>" + public_style.CHECKOUT_CSS + "</style>")
+    if can and checkout_paused():
+        return _paused_page("Buy more credits", "<main><h1>Buy more credits</h1>")
     if not can:
         body = head + "</head><body><main><p class='muted'><a href='/#/credits'>Credits</a></p><h1>Credit packs aren't on sale yet</h1>" \
                "<p>Nothing is charged.</p></main></body></html>"
@@ -620,16 +873,15 @@ def _pack_checkout(pack, ws, preview):
     if p["price"] is not None:
         sym = "$" if p["currency"] == "usd" else p["currency"].upper() + " "
         price = f"{sym}{p['price']:,.2f}".replace(".00", "")
-    intro = (f"<main><p class='muted'><a href='/#/credits'>Credits</a></p><h1>Buy more credits</h1>"
+    intro = (f"<main><p class='muted'><a href='/#/credits'>Credits</a></p><h1>{'Buy a Studio Video Ad' if is_video else 'Buy more credits'}</h1>"
              f"<p id='price'><b>{e(p['label'])}</b>{(' · ' + e(price)) if price else ''}</p>"
-             "<p class='muted'>Secure checkout by Whop. Use the same email as your MBang AI account so the credits land in the right workspace.</p>")
-    ret = _base() + "/checkout/whop/return?pack=1" + ("&ws=" + ws if ws else "")
-    opts = {"plan": pack, "returnUrl": ret, "metadata": {"app": "mbangai", "mbang_pack": pack, **({"mbang_tenant": ws} if ws else {})}}
-    js = (f"const o={json.dumps(opts)};"
-          "function go(){try{const c=window.WhopElements().checkout.create(o);c.create('checkout').mount('#checkout');}"
-          "catch(err){document.getElementById('checkout').textContent='The checkout could not load. Refresh the page, or email hello@mbangai.com.';}}"
-          "if(window.WhopElements)go();else document.getElementById('whop-js').addEventListener('load',go);")
-    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
+             "<p id='inapp' hidden>Open in Safari for the smoothest checkout.</p>"
+             "<p class='muted'>Secure checkout by Whop. Use the same email you'll sign in with on MBang AI so this lands in the right workspace.</p>")
+    ret = _base() + "/checkout/whop/return?" + ("video=1" if is_video else "pack=1") + ("&ws=" + ws if ws else "")
+    meta = {"app": "mbangai", **({"mbang_video": pack} if is_video else {"mbang_pack": pack}), **({"mbang_tenant": ws} if ws else {})}
+    opts = {"plan": pack, "returnUrl": ret, "metadata": meta}
+    js = _mount_js(opts)
+    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}' onerror='window.__whopErr=1'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(pack)}'></div></div></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
     csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
@@ -639,11 +891,17 @@ def _pack_checkout(pack, ws, preview):
 
 
 @router.get("/checkout/whop", include_in_schema=False)
-def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: str = ""):
+def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: str = "", video: str = ""):
     """Our page with Whop's Checkout element mounted on it. Shown to buyers only when fulfilment is ready (webhook secret set);
     ?preview=1 renders the element anyway so the owner can check it before then (a payment there would still be recorded by Whop)."""
     from . import legal as _legal   # the operator line on every public page (legal.OPERATED_BY)
     from . import price_book, tenancy, public_style
+    if video:
+        vids = video_plans()
+        pid = video if video in vids else (next(iter(vids), "") if video in ("1", "true", "yes") else "")
+        if pid:
+            return _pack_checkout(pid, ws, preview)
+        return _paused_page("Studio Video Ad", "<main><h1>Studio Video Ad</h1><p>Extra Studio Video Ads aren't on sale yet. Nothing is charged.</p>")
     if pack:
         return _pack_checkout(pack, ws, preview)
     e = html.escape; m = price_book.MEMBERSHIP; p = plans()
@@ -659,8 +917,11 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
             "<meta name='theme-color' content='#030303'><style>" + public_style.CHECKOUT_CSS + "</style>")   # v5 design system
     intro = (f"<main><p class='muted'><a href='/'>MBang AI</a> · <a href='/pricing'>Pricing</a></p><h1>MBang AI membership</h1>"
              f"<p id='price'><b>{e(price)}</b>{(' · ' + e(credits_line)) if credits_line else ''}.</p>"
-             "<p class='muted'>Secure checkout by Whop. Use the same email as your MBang AI account so your membership lands in the right "
+             "<p id='inapp' hidden>Open in Safari for the smoothest checkout.</p>"
+             "<p class='muted'>Secure checkout by Whop. Use the same email you'll sign in with on MBang AI so your membership lands in the right "
              "workspace. You can cancel any time and keep access to the end of the period you paid for.</p>")
+    if can and checkout_paused():
+        return _paused_page(f"Join MBang AI ({interval})", intro)
     if not can:
         msg = ("Yearly checkout opens shortly. You can join monthly today." if interval == "yearly" and not plan_id else
                "Card payments open shortly. Nothing is charged until then.")
@@ -671,11 +932,8 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
     ret = _base() + "/checkout/whop/return?" + ("ws=" + ws + "&" if ws else "") + "plan=" + interval
     opts = {"plan": plan_id, "returnUrl": ret, "metadata": {"app": "mbangai", "mbang_plan": plan_id, "mbang_interval": interval,
                                                            **({"mbang_tenant": ws} if ws else {})}}
-    js = (f"const o={json.dumps(opts)};"
-          "function go(){try{const c=window.WhopElements().checkout.create(o);c.create('checkout').mount('#checkout');}"
-          "catch(err){document.getElementById('checkout').textContent='The checkout could not load. Refresh the page, or email hello@mbangai.com.';}}"
-          "if(window.WhopElements)go();else document.getElementById('whop-js').addEventListener('load',go);")
-    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
+    js = _mount_js(opts)
+    body = (head + f"<script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}' onerror='window.__whopErr=1'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(plan_id)}'></div></div><p class='muted' data-operated-by>{e(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
     csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
@@ -702,7 +960,14 @@ function tick(){if(done)return;
 fetch('/api/credits',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}}).then(function(r){
 if(r.status===401){if(!done)signin();return null;}return r.ok?r.json():null;}).then(function(j){
 if(!done&&j&&confirmed(j))ok();}).catch(function(){}).then(function(){if(!done)setTimeout(tick,3000);});}
-setTimeout(late,60000);tick();})();"""
+setTimeout(late,60000);tick();
+var cb=document.getElementById('claim-go');
+if(cb)cb.addEventListener('click',function(){var em=(document.getElementById('claim-email')||{}).value||'';
+var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);
+fetch('/api/billing/whop/claim-email',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':m?decodeURIComponent(m[1]):''},body:JSON.stringify({email:em})})
+.then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});}).then(function(x){var n=document.getElementById('claim-note');
+if(n)n.textContent=(x.j&& (x.j.message||x.j.detail))||(x.ok?'Linked.':'Check that email and try again.');if(x.ok)setTimeout(function(){location.reload();},700);}).catch(function(){});});
+})();"""
 
 
 def _confirming_page(msg, pack, ps):
@@ -712,7 +977,10 @@ def _confirming_page(msg, pack, ps):
     js = _POLL_JS.replace("__PACK__", "true" if pack else "false").replace("__STARTED__", str(int(time.time())))
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             "<meta name='robots' content='noindex'><title>MBang AI checkout</title><style>" + ps.REFUSAL_CSS + "</style></head><body>"
-            "<div id='pay-state'>" + msg + "</div><script nonce='" + nonce + "'>" + js + "</script></body></html>")
+            "<div id='pay-state'>" + msg + "</div>"
+            "<div id='claim-box'><h2>Paid with a different email?</h2><p>Enter the email you paid with. We'll link that unclaimed membership or Studio Video Ad to this account.</p>"
+            "<p><input id='claim-email' type='email' autocomplete='email'> <button type='button' id='claim-go'>Link it</button></p><p id='claim-note'></p></div>"
+            "<script nonce='" + nonce + "'>" + js + "</script></body></html>")
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex",
                                        "Content-Security-Policy": "default-src 'none'; script-src 'nonce-" + nonce + "'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'"})
 

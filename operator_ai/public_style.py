@@ -43,11 +43,13 @@ LEGAL_CSS = (
     + "a.btn+a.btn,#join a.btn:nth-of-type(2){background:transparent;color:var(--sig);box-shadow:inset 0 0 0 1px #5d5236}"
     + "#join{margin:18px 0 6px}#price-monthly,#price-yearly{font-variant-numeric:tabular-nums;font-weight:600;color:var(--fg)}"
     + "@media (max-width:640px){body{padding:20px 16px 48px}h1{font-size:28px}a.btn{width:100%;justify-content:center;margin-right:0}}"
+    + "@media (max-width:520px){body{padding-top:max(64px,calc(env(safe-area-inset-top,0px) + 56px))}}"
 )
 
 CHECKOUT_CSS = (
     _BASE
     + "body{margin:0}main{max-width:600px;margin:0 auto;padding:28px 18px 56px}"
+    + "@media (max-width:520px){main{padding-top:max(64px,calc(env(safe-area-inset-top,0px) + 56px))}}"
     + "main>p.muted:first-child{padding-bottom:16px;border-bottom:1px solid var(--bd);margin:0 0 26px}main>p.muted:first-child a{color:var(--mut);text-decoration:none}"
     + "h1{font-size:28px;margin:0 0 8px}#price{font-size:16px;color:#d6d0c4}#price b{color:var(--fg);font-variant-numeric:tabular-nums}"
     # Whop's checkout iframe draws a light form; it sits on its own light card so it reads as one deliberate surface
@@ -75,5 +77,5 @@ PAYWALL_CSS = (
     + ".btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:0 18px;border-radius:8px;" + _METAL_BTN + "}.btn:hover{filter:brightness(1.06)}"
     + ".btn.alt{background:transparent;color:var(--sig);box-shadow:inset 0 0 0 1px #5d5236}.btn.alt:hover{background:rgba(212,194,154,.06)}"
     + "button{background:none;border:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;padding:0}button:hover{color:var(--fg)}"
-    + "@media (max-width:560px){main{margin:48px 12px 24px;padding:36px 18px 22px}h1{font-size:25px}}"
+    + "@media (max-width:520px){main{margin:max(64px,calc(env(safe-area-inset-top,0px) + 56px)) 12px 24px;padding:36px 18px 22px}h1{font-size:25px}}"
 )

@@ -740,7 +740,8 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
 type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
-  source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy };
+  source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
+  choice?: { buy_url?: string | null; preview?: boolean } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
@@ -806,6 +807,7 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
 }
 function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
   const [j] = useJob(j0);
+  const [note, setNote] = React.useState("");
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
   return (
@@ -847,12 +849,21 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           <div>
             <Loader2 size={22} className="mx-auto animate-spin text-signal" />
             <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" ? (j.source === "pro" ? "Rendering your professional video" : "Rendering your 4K video") : "Generating your image"} · <Elapsed from={j.created} /></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">{j.stage || "Queued"}{j.kind === "video" ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{j.queue_position ? `Position ${j.queue_position} in queue${j.wait_label ? ` (${j.wait_label})` : ""}` : (j.stage || "Queued")}{j.kind === "video" && !j.queue_position ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
             <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
           </div>
         </div>
       ) : (
-        <p className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">{j.message || "Not generated."}</p>
+        <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
+          <p>{j.message || "Not generated."}</p>
+          {j.status === "needs_choice" && (
+            <p className="mt-2 flex flex-wrap gap-2">
+              {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Buy extra Studio Video Ad</a>}
+              <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, copy: j.copy }).then(() => setNote("Free preview started. It will show here when it's ready.")).catch(() => setNote("The free preview didn't start. Try again in a moment."))}>Use free quick preview</button>
+              {note && <span className="basis-full text-[12.5px]">{note}</span>}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );

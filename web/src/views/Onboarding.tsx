@@ -87,10 +87,12 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
                   <Section title=""><Pre text={o.plan.welcome_message} /></Section>
                 </Card>
               </div>
+              {!me.tenant && (me.user.role === "owner" || me.user.role === "admin") && (
               <Card>
                 <CardHeader title="Lessons the plan cites" />
                 <EvidenceList items={o.evidence} max={6} />
               </Card>
+              )}
             </>
           )}
         </div>

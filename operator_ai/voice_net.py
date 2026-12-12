@@ -16,14 +16,29 @@ _Q = r"(?:“[^”\n]*”|\"[^\"\n]*\")"
 _SPLIT_Q = re.compile(r"(" + _Q + r")")
 _URL = re.compile(r"https?://[^\s<>()\[\]\"']+", re.I)
 
-_PERSON = r"(?:Jo[eë]l(?:\s+(?:Daniel\s+)?M[\s-]?Bang)?|Jeremy(?:\s+Haynes)?|Haynes)"
+_PERSON = r"(?:Jo[eë]l(?:\s+(?:Daniel\s+)?M[\s-]?Bang)?|MBang(?!\s+AI\b)|Jeremy(?:\s+Haynes)?|Haynes)"
 _PERSON_OR_METHOD = r"(?:" + _PERSON + r"|the method)"   # voice_style.no_source_persona upstream turns "Haynes" into "the method"
+
+def _self_intro(m):
+    """Keep 'and I'll' in the same sentence. A full stop there was chopping the line into 'I'm MBang AI. And I'll'."""
+    tail = m.string[m.end():]
+    if re.match(r"and I(?:'ll| will)\b", tail, re.I):
+        return "I'm MBang AI, "
+    return "I'm MBang AI. "
+
 _SELF = [
-    (re.compile(r"\b(?:I'?m|I am|my name is)\s+" + _PERSON + r"\b(?!\s+AI\b)[,.!]?\s*", re.I), "I'm MBang AI. "),
+    (re.compile(r"\b(?:I'?m|I am|my name is)\s+" + _PERSON + r"\b(?!\s+AI\b)[,.!]?\s*", re.I), _self_intro),
     (re.compile(r"\b(?:this is|it'?s)\s+" + _PERSON + r"\s+(?:speaking|here)\b[,.!]?\s*", re.I), "I'm MBang AI. "),
     (re.compile(r"\b(?:hey,?\s+)?" + _PERSON_OR_METHOD + r"\s+here\b[,.!]?\s*", re.I), ""),
 ]
 _ATTR = [
+    # "As MBang teaches in Module 3: Ad Scaling, kill..." drops the whole lesson lead, including the optional title
+    (re.compile(r"(?:^|(?<=[.!?]\s))\s*(?:as\s+)?(?:" + _PERSON + r"\s+)?(?:teaches|taught|says|said)\s+in\s+(?:the\s+)?"
+                r"(?:lesson|module|episode)\s*#?\d+(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*[,:]?\s*", re.I), ""),
+    # "Haynes' offer structure..." / "Jeremy Haynes' offer structure..." keeps a real sentence, not a bare fragment
+    (re.compile(r"\b(?:Jeremy\s+)?Haynes['’]s?\s+", re.I), "This "),
+    # "Haynes recommends a VSL" stays a sentence ("Use a VSL"), not a verb-less fragment
+    (re.compile(r"\b" + _PERSON + r"\s+recommends?\s+(a|an|the)\b", re.I), r"Use \1"),
     # "According to Joel, fix the offer" / "As Haynes teaches, scale slowly" / "Per Jeremy, ..."
     (re.compile(r"(^|(?<=[.!?\n])\s*|\b)(?:according to|as taught by|as|per)\s+" + _PERSON_OR_METHOD + r"(?:\s+(?:says?|said|teaches|taught|puts it|recommends?))?\s*[,:]\s*(\w)", re.I),
      lambda m: m.group(1) + m.group(2).upper()),
@@ -38,17 +53,21 @@ _ATTR = [
 ]
 _LESSON = [
     (re.compile(r"(^|(?<=[.!?\n])\s*)(?:this|that|it)?\s*(?:comes|is)\s+from\s+(?:the\s+|your\s+)?(?:lesson|module|video|course|episode)\b[^.\n]*[.!?]?\s*", re.I), r"\1"),
-    (re.compile(r"\b(?:from|in|see|per)\s+(?:the\s+|your\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:,]?\s*", re.I), ""),
-    (re.compile(r"\b(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:]\s*", re.I), ""),
+    (re.compile(r"\b(?:according to|as per)\s+(?:the\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:,]\s*", re.I), ""),
+    (re.compile(r"(?:^|(?<=[.!?]\s))(?:Lesson|Module)\s+\d+\s+is\s+about\s+", re.I), "This is about "),
+    (re.compile(r"\btrained on\s+(?:the\s+)?(?:lesson|module)\s+\d+\s+content\b", re.I), "trained on the method"),
+    (re.compile(r"(?:^|(?<=[.!?]\s))\s*(?:from|see|per)\s+(?:the\s+|your\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:,]\s*", re.I), ""),
+    (re.compile(r"\bin\s+(?:the\s+|your\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*", re.I), ""),
+    (re.compile(r"\b(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*:\s*", re.I), ""),
     (re.compile(r"\b(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s+(?:in|into|of)\s+(?:the|that|this)\s+(?:video|lesson|recording|call|module)\b[,:]?\s*", re.I), ""),
 ]
-_MODELS = r"(?:gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
+_MODELS = r"(?:gpt-image-\d+|sora\s*\d*|veo\s*\d*|seedance|nano\s*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e\s*\d*|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
 _MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|backed by|under the hood[:,]?|"
                          r"my (?:underlying )?model is|the (?:model|llm) (?:behind|powering) (?:me|this|us) is|(?:I|we)(?:'m| am| are)? (?:actually )?(?:use|using))\s+(?:the\s+)?"
                          + _MODELS + r"(?:\s+(?:model|llm|api))?\b", re.I)
 _MODEL_Q = re.compile(r"\b(?:which|what)\s+(?:ai\s+)?(?:model|llm|provider)\b[^?\n]*\?", re.I)
 
-_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|lesson|module|episode|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen", re.I)
+_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|sora|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
 
 
 def _fix(seg):

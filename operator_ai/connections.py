@@ -354,6 +354,7 @@ def status(cid=None, *, for_member=False):
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
         out.append({"id": k, "label": c["label"], "title": TITLES.get(k, c["label"]), "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
+                    "preview": will_do(k, TITLES.get(k, c["label"])),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
                     **_pending(k),
@@ -434,6 +435,41 @@ def soon_reason(p, miss, rolling, label):
 # Pinterest and LinkedIn showed under both Ads and Social, Microsoft 365 five times, Google four times. The cards stay separate
 # connections (each OAuth area keeps its own scopes and its own Connect: the OAuth logic is unchanged); the page lists each
 # provider once with what it unlocks.
+WILL_DO = {
+    "meta_ads": "Launch, monitor, and optimize your ad campaigns automatically.",
+    "google_ads": "Launch, monitor, and optimize your Google ad campaigns.",
+    "tiktok_ads": "Launch and read your TikTok ad campaigns from one place.",
+    "ghl": "Auto-sync leads, book calls, and track pipeline revenue.",
+    "close": "Sync leads and track every call and deal in your pipeline.",
+    "hubspot": "Sync contacts and deals so follow-up stays current.",
+    "salesforce": "Keep pipeline and opportunities in step with your CRM.",
+    "pipedrive": "Sync deals and activities into your follow-up.",
+    "keap": "Sync contacts and tags into your follow-up.",
+    "clickfunnels": "Pull funnel leads into your pipeline as they opt in.",
+    "typeform": "Send new form answers straight into your pipeline.",
+    "calendly": "Book calls straight onto your calendar.",
+    "google_calendar": "Book calls straight onto your calendar.",
+    "square_pay": "Take payments and reconcile sales in one place.",
+    "stripe_pay": "Create payment links and see paid invoices.",
+    "paypal_pay": "Create payment links your buyers can pay.",
+    "figma": "Pull design frames into your ad and page drafts.",
+    "canva": "Pull designs into your ad and page drafts.",
+    "slack": "Post updates into the channel you choose, after you approve.",
+    "discord": "Post updates into the channel you choose, after you approve.",
+    "email_send": "Send the emails you approve from your own address.",
+    "sheets": "Read and update the spreadsheets you point at.",
+    "notion": "Read the pages you connect and draft from them.",
+    "whop": "See memberships and payments from your Whop account.",
+}
+
+
+def will_do(cid, label):
+    if cid in WILL_DO:
+        return WILL_DO[cid]
+    name = str(label or "this tool").split("(")[0].strip() or "this tool"
+    return f"Once this is connected, MBang AI can use {name} for the work you approve."
+
+
 UNLOCKS = {
     "meta_ads": "Ads (launch, monitor, pause)", "social_meta": "Instagram and Facebook Page posts and DMs",
     "pinterest_ads": "Pinterest ads", "pinterest": "Pins and boards", "linkedin_ads": "LinkedIn ads", "linkedin": "Posts",

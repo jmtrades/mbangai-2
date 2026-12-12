@@ -164,7 +164,7 @@ def test_pages_render_build_button_and_estimate_headless():
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.on("console", lambda m: m.type == "error" and errs.append("console: " + m.text))
             pg.on("response", lambda r: (r.status >= 500 or (r.status == 404 and "/webinarrun/" in r.url)) and errs.append(f"HTTP {r.status} {r.url}"))
-            pg.goto(s.base + "/#/webinars"); later = pg.get_by_text("Finish later on Profile")   # a new member's first-run setup sits on top
+            pg.goto(s.base + "/#/webinars"); later = pg.get_by_text("Skip for now")   # a new member's first-run setup sits on top
             try: later.wait_for(timeout=15000); later.click(); later.wait_for(state="hidden", timeout=15000)
             except Exception: pass
             for route, form, btn, cost in (("webinars", "webinar-build", "webinar-build-submit", "cost-webinar_script"),

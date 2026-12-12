@@ -258,6 +258,27 @@ def _weekly_report_default(u):
         from . import weekly_report; return weekly_report.ensure_default(u)
     except Exception: return None
 
+def _gate(steps, a):
+    """The first-run modal: two steps, four fields. The full step list stays on `steps` for Profile."""
+    by = {s["id"]: s for s in steps}
+
+    def fields(sid, ids):
+        src = by.get(sid) or {}
+        return [f for f in src.get("fields") or [] if f["id"] in ids]
+    business = fields("business", ("business_name", "offer"))
+    who = fields("audience", ("avatar",)) + fields("goals", ("goal_90d",))
+    out = []
+    if business:
+        out.append({"id": "business", "title": "Your business", "why": "Your name and what you sell. About twenty seconds.",
+                    "done": all(str(a.get(f["id"]) or "").strip() for f in business), "fields": business,
+                    "saves": [{"step": "business", "fields": ["business_name", "offer"]}]})
+    if who:
+        out.append({"id": "gate_who", "title": "Who you help", "why": "Who it's for, and the result you want in 90 days.",
+                    "done": all(str(a.get(f["id"]) or "").strip() for f in who if f.get("required")), "fields": who,
+                    "saves": [{"step": "audience", "fields": ["avatar"]}, {"step": "goals", "fields": ["goal_90d"]}]})
+    return out
+
+
 def state(u):
     user = u["username"]; mine = _mine(user); a = answers(user)
     caps, capa = _caps() if _caps_owner(u) else ({}, {})
@@ -275,7 +296,7 @@ def state(u):
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
     if finished and in_tenant and not _sample(): _weekly_report_default(u)   # G30: members who finished before the schedule existed get it too (once)
-    return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
+    return {"steps": steps, "gate": _gate(steps, a), "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
             # launch v2 CP-05 / master I-5: no global overlay once the core facts (business name + offer) are saved; the rest is a banner
             "needed": in_tenant and not finished and not _sample() and (bool(mine.get("reopened")) or not all(s["done"] for s in steps if s["id"] == "business")),
             "banner": in_tenant and not finished and not _sample() and not mine.get("reopened") and all(s["done"] for s in steps if s["id"] == "business")

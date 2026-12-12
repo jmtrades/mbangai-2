@@ -115,6 +115,11 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           <span className="text-[12px] text-muted-foreground">Secure checkout by Whop.</span>
         </div>}
       </Card>}
+      {d.studio_video && <Card data-testid="studio-video-ads">
+        <CardHeader title="Studio Video Ads" subtitle={d.studio_video.line} />
+        <p className="text-[13.5px] text-muted-foreground">Every paid month includes 3 Studio Video Ads. Extras are pay per video. A free quick preview is there if you would rather not buy one.</p>
+        {d.studio_video.buy_url ? <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.studio_video.buy_url}>Buy extra Studio Video Ad</a> : null}
+      </Card>}
       <Card>
         <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once Whop confirms the payment." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
