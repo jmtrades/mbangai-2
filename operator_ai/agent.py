@@ -877,6 +877,8 @@ def launch_calls(text):
 def launch_ask(text):
     return bool(LAUNCH_INTENT.search(text or "")) and len((text or "").split()) <= 30
 
+CREATIVES_FOLLOWUP = re.compile(r"\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
+
 def creative_intent(t):
     """A request for an actual generated image/video (not the written ads package)."""
     t = t or ""
@@ -886,6 +888,7 @@ def creative_intent(t):
     if re.search(r"\bscripts?\b", t, re.I) and not RENDER_TOO.search(t):
         from . import chat_quote as _cq
         if not _cq.renders_from_script(t): return None
+    if CREATIVES_FOLLOWUP.search(t) and len(t.split()) <= 14: return "image"   # t1089u: "wheres the creatives" after ad copy is the ask to render them
     if MEDIA_AD.search(t) or (CREATIVE_INTENT.search(t) and not re.search(r"\bads\b", t, re.I)):
         return "video" if re.search(r"\b(?:video|clip|reel|motion|animated)\b", t, re.I) else "image"
     return None
@@ -3305,6 +3308,27 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="It spends Higgsfield credits")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation spends Higgsfield credits, so it's switched on for the workspace owner and coaches only. "
                 "I can write the creative brief instead: ask for 'the ads package'."}
+    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
+    # t1089u: a render the turn's quote did not name is booked on the turn when the balance covers it; one plain message when it can't (never 3 blocked rows)
+    ok, why = usage.turn_reserve_or_extend(need, "render") if need else (True, "")
+    if not ok:
+        bal = None
+        try:
+            from . import credits as _cb
+            _b = _cb.balance() or {}; bal = float(_b.get("available", _b.get("balance")))
+        except Exception: pass
+        if why == "insufficient" and bal is not None:
+            msg = (f"Making the {kind} costs up to {need:g} credits and you have {max(0.0, bal):g} available, so nothing was rendered or charged. "
+                   "Top up in Credits, then say \"make the " + kind + "\" and I'll render it.")
+            note = f"Relay this plainly: the {kind} render needs up to {need:g} credits and they have {max(0.0, bal):g}; nothing was rendered or charged; they can top up and ask again. Never say anything was rendered."
+        else:
+            msg = (f"Making the {kind} is a render: up to {need:g} credits. Say \"make the {kind}\" and I'll render it. Nothing was rendered or charged yet.")
+            note = f"Relay this plainly: the {kind} render costs up to {need:g} credits; nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits."
+        if not getattr(turn, "_render_blocked", False):   # the first refused render says it once; the rest of the same turn stay quiet
+            try: turn._render_blocked = True
+            except Exception: pass
+            turn.step(sid, label=f"The {kind} render needs {need:g} credits" + (f", you have {max(0.0, bal):g}" if why == "insufficient" and bal is not None else ""), status="blocked")
+        return {"tool": "creative", "kind": kind, "status": "no_credits" if why == "insufficient" else "needs_quote", "credits": 0, "message": msg, "note": note}
     aspect = _aspect(turn.user_text + " " + str(c.get("prompt") or ""), kind)
     turn.step(sid, label="Writing the creative brief from your profile", status="running")
     req = scrub(str(c.get("prompt") or turn.user_text))
@@ -3323,16 +3347,6 @@ def t_creative(turn, sid, c, user):
             cut = creative_cut.new_cut(cp, user["username"])
             turn.emit({"t": "card", "kind": "cut_plan", "cut": creative_cut.public(cut), "credits_per_shot": creative_jobs.C.HIGGSFIELD_QUALITY["video"]["credits"]})
         except Exception: traceback.print_exc()
-    rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
-    if need and not usage.turn_reserve(need, "render"):   # P0-02 / AG-33: past this message's quote -> ask first, nothing rendered or charged
-        turn.step(sid, label="Render not started: it needs its own price first", status="blocked")
-        return {"tool": "creative", "kind": kind, "status": "needs_quote", "credits": 0,
-                "message": f"Making the {kind} is a render: up to {need:g} credits ({rc:g} for the render, up to {need - rc:g} to write its copy). "
-                           f"That's more than this message's price, so nothing was rendered or charged. Say \"make the {kind}\" and I'll render it.",
-                # t976u live: the writer turned this into "the creative tool hit a credit wall" for a member with 35k credits
-                "note": (f"Relay this plainly: the {kind} render needs its own yes because it costs up to {need:g} credits, more than this message's price; "
-                         f"nothing was rendered or charged; they say \"make the {kind}\" to render it. Never say they ran out of credits, hit a credit wall or limit, "
-                         "or that anything was rendered.")}
     pro = False
     if member:   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json): a professional render, capped per workspace per day
         try:

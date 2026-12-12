@@ -119,8 +119,17 @@ def renders_from_script(t):
     return bool(m) and not SCRIPT_WORK.search(t[:m.end()])
 
 
+# t1089u (live 11 Dec): "generate ad creatives for my offer", "make the creatives" and the follow-up "wheres the creatives" start a render too,
+# so the quote names the render price up front (they used to be quoted at the plain chat cap and every render was refused mid-turn).
+CREATIVES_ASK = re.compile(r"\b(?:make|create|generate|render|design|produce|build|do|give\s+me|i\s+want|i\s+need|need|want)\b[^.?!\n]{0,40}?"
+                           r"\b(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b"
+                           r"|\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?"
+                           r"(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
+
+
 def asks_render(t):
     t = t or ""
+    if CREATIVES_ASK.search(t) and not NOT_RENDER.search(t): return True
     if not RENDER_ASK.search(t): return False
     return not NOT_RENDER.search(t) or bool(re.search(r"\brender\b", t, re.I)) or renders_from_script(t)
 

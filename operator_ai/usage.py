@@ -223,6 +223,28 @@ def turn_reserve(n, what=""):
         box.setdefault("side_items", []).append((str(what)[:40], n))
     return True
 
+def turn_reserve_or_extend(n, what="", available=None):
+    """t1089u (live 11 Dec: "wheres the creatives" -> 3 blocked render rows). A render the turn's quote did not name (a follow-up like
+    "where are the creatives", a launch's ad pack) is booked on the open turn when the workspace really has the credits: the turn budget grows by the render
+    price, never past the balance. Returns (ok, why): why is "" / "insufficient" (balance can't cover it: nothing is charged) / "cap" (no balance
+    figure to check against, so ask first). No open turn budget: always ok (the render's own hold still checks the balance)."""
+    if turn_reserve(n, what): return True, ""
+    box = _ONE.get()
+    try: n = float(n or 0)
+    except (TypeError, ValueError): return False, "cap"
+    if box is None or box.get("budget") is None or n <= 0: return True, ""
+    if available is None:
+        try:
+            from . import credits
+            b = credits.balance() or {}
+            available = float(b.get("available", b.get("balance")))
+        except Exception: _sw.note("usage.turn_reserve_or_extend"); return False, "cap"
+    with _ONE_LOCK:
+        new_budget = round(float(box["budget"]) + n, 4)   # the whole render is added on top of the quote, so the reply keeps its own share
+        if float(available) + 1e-9 < new_budget: return False, "insufficient"
+        box["budget"] = new_budget
+    return (True, "") if turn_reserve(n, what) else (False, "cap")
+
 def turn_side_spent(n):
     """A side spend already settled inside this turn (counted once, not reserved first)."""
     box = _ONE.get()
