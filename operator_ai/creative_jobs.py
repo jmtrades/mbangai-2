@@ -5,7 +5,7 @@ Flow (background thread, one job per press, fresh Idempotency-Key per attempt, n
   -> checking (download + creative_gate) -> done | failed.  A failed gate retries up to max_retries with the retry ladder,
   then fails honestly; nothing below the gate is ever shown.  No key -> status "needs_key" with a friendly message.
 Safety: one running job per kind, a daily cap (HIGGSFIELD_DAILY_MAX, default 12), scrubbed prompts with the SAFE suffix."""
-import contextvars, json, re
+import contextvars, json, logging, re
 from . import member_context   # P9 #13: the one member-context contract
 import os
 import random
@@ -158,8 +158,17 @@ INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional
                "member_cap": "you've used today's professional renders for this workspace (they reset at 00:00 UTC)",
                "global_cap": "today's professional renders across the platform are all used (they reset at 00:00 UTC)",
                "approval_off": "professional renders aren't switched on", "spend_blocked": "today's professional render budget is used",
-               "attempts": "the professional render didn't pass the quality check"}
+               "attempts": "the professional render didn't pass the quality check", "busy": "one is already being made",
+               "over_daily_usd": "today's professional render budget is used"}
 INHOUSE_SETTINGS = {"renderer": "in-house designer", "quality": "designed layout"}   # never a 'pro'/'4K' label on in-house output
+_LOG = logging.getLogger("operator_ai.creative_jobs")
+_LOG_SECRET = re.compile(
+    r"(?i)\b(?:authorization|api[_ -]?key|api[_ -]?secret|bearer|token)\b\s*[:=]?\s*\S+"
+    r"|\bKey\s+\S+"
+    r"|\b[A-Za-z0-9_\-]{6,}:[A-Za-z0-9_\-]{6,}\b")
+# One Higgsfield submit at a time per kind. An ad set queues every image (and the motion ad) and waits here, instead of
+# marking the 2nd and 3rd still "busy" and dropping them to the in-house renderer.
+_SLOT = {"image": threading.Lock(), "video": threading.Lock()}
 
 def _inhouse_settings(aspect=None):
     return {**INHOUSE_SETTINGS, **({"aspect_ratio": aspect} if aspect else {})}
@@ -168,7 +177,23 @@ def _cap1(t): return t[:1].upper() + t[1:]
 
 def _ledger_reason(code):
     """ai_ledger / media_approval denial code -> the in-house reason shown to the member."""
-    return {"over_member_daily": "member_cap", "over_global_daily": "global_cap", "over_attempts": "attempts"}.get(str(code or ""), "spend_blocked")
+    return {"over_member_daily": "member_cap", "over_global_daily": "global_cap", "over_attempts": "attempts",
+            "over_daily_usd": "global_cap"}.get(str(code or ""), "spend_blocked")
+
+def _scrub_log_text(err):
+    """One short line for the app log. Never an API key, secret, bearer token, or `key:secret` pair."""
+    s = re.sub(r"\s+", " ", str(err or "")).strip()[:300]
+    s = _LOG_SECRET.sub("(redacted)", s)
+    return s or "-"
+
+def _fallback_log(jid, kind, reason, err=None):
+    """One line on the app logger (Render captures WARNING) whenever a creative job falls back to in-house or skips Higgsfield."""
+    _LOG.warning("creative fallback job_id=%s kind=%s reason=%s error=%s",
+                 str(jid or "-")[:80], str(kind or "-")[:40], _scrub_log_text(reason), _scrub_log_text(err))
+
+def _give_up(jid, kind, reason, err=None):
+    _fallback_log(jid, kind, reason, err)
+    return run_inhouse(jid, reason)
 
 # ---------------------------------------------------------------- 26 Nov: AI UGC presenter ads (member workspaces)
 # A short vertical clip of a clearly AI-generated, fictional presenter saying one line of the member's script, rendered with native
@@ -270,7 +295,7 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
 
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None, turn=None, pro=False):
+          quality=None, turn=None, pro=False, batch=False, because=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -307,7 +332,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         same_ws = (lambda x: x.get("tenant") == base["tenant"]) if member_pro else (lambda x: x.get("route") != "member_pro")   # 26 Nov: members don't block each other
         if not M.configured():
             j = {**base, "status": "needs_key", "stage": "Ad generation not switched on", "message": FRIENDLY["needs_key"]}
-        elif any(same_ws(x) and x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
+        elif not batch and any(same_ws(x) and x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
         elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
             j = {**base, "status": "no_credits", "stage": "Renderer unavailable", "message": FRIENDLY["no_credits"], "updated": time.time()}
@@ -324,12 +349,17 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         elif inhouse and pro_code:   # 26 Nov: a member asked for a professional render but a cap / the approval says no: honest in-house label
             j = {**base, "status": "queued", "source": "inhouse", "reason": pro_code, "stage": f"{INHOUSE_WHY[pro_code][:1].upper() + INHOUSE_WHY[pro_code][1:]}, so I'm making it in-house",
                  "message": "Making it in-house…", "progress": 5, "updated": time.time()}
-        elif inhouse:   # built in-house by design (ad-set renders beyond the hero image, and every buyer render): free, no Higgsfield credits
+        elif inhouse and because in INHOUSE_WHY and because not in ("inhouse", "role"):
+            j = {**base, "status": "queued", "source": "inhouse", "reason": because, "stage": f"{_cap1(INHOUSE_WHY[because])}, so I'm making it in-house",
+                 "message": "Making it in-house…", "progress": 5, "updated": time.time()}
+        elif inhouse:   # caller asked for the in-house design (carousel, or Higgsfield isn't available for this workspace)
             j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
             j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
                  "settings": _inhouse_settings(want), "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         d[jid] = j; _save(d)
+    if j.get("source") == "inhouse" or j.get("status") in ("needs_key", "no_credits", "cap"):
+        _fallback_log(jid, j.get("kind"), because or j.get("reason") or j.get("status") or "inhouse", None)
     if j["status"] == "queued" and j.get("source") == "xai":
         if sync: run_xai(jid)
         else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai, jid), daemon=True, name=f"xai-{jid}").start()
@@ -406,6 +436,14 @@ def _pro_settings(kind):
                                        else {"profile": "1080p", "mode": p.get("mode", "std"), "duration": int(p.get("duration") or 5)})}
 
 def run(jid):
+    """Submit one queued job. Image jobs share one slot and video/presenter jobs share another, so an ad set of three stills
+    waits its turn on Higgsfield instead of the later stills being told the renderer is busy."""
+    j0 = _load()[jid]
+    slot = "video" if j0.get("kind") in ("video", "presenter") else "image"
+    with _SLOT[slot]:
+        return _run_hf(jid)
+
+def _run_hf(jid):
     j = _load()[jid]
     presenter = j["kind"] == "presenter"
     kind, aspect, n = ("video" if presenter else j["kind"]), j["aspect"], {"i": 0}
@@ -421,7 +459,7 @@ def run(jid):
         _set(jid, status="generating", stage=f"Submitting (attempt {n['i']})", attempts_made=n["i"], progress=5)
         try:
             from . import ai_ledger as _L
-            with _L.binding(ad=jid, **({"tenant": j["tenant"]} if j.get("tenant") else {})):
+            with _L.binding(ad=jid, tenant=j.get("tenant") or "owner"):
                 if pro or presenter:
                     purpose = "ugc" if presenter else kind
                     lm = ("higgsfield:" + M.ENDPOINTS[("video", params.get("mode", "std"))] + "#presenter") if presenter else None
@@ -475,37 +513,47 @@ def run(jid):
             from . import db as _db; _db.audit("credits", "job_paused_for_credits", f"creative:{jid}", f"{e.need:g} credits")
         except Exception: pass
         return
-    except NoCredits:
+    except NoCredits as e:
         _owner_alert("render_no_credits", "Ad renderer (HIGGSFIELD_API_KEY account) is out of credits: top it up. Members see a neutral message.")
-        if j.get("fallback"): return run_inhouse(jid, "no_credits")
+        if j.get("fallback"): return _give_up(jid, kind, "no_credits", e)
+        _fallback_log(jid, kind, "no_credits", e)
         _set(jid, status="no_credits", stage="Renderer unavailable", progress=100, message=FRIENDLY["no_credits"]); return
-    except M.NoKey:
+    except M.NoKey as e:
         _owner_alert("render_no_key", "Ad renderer key (HIGGSFIELD_API_KEY) is missing. Members see a neutral message.")
-        if j.get("fallback"): return run_inhouse(jid, "needs_key")
+        if j.get("fallback"): return _give_up(jid, kind, "needs_key", type(e).__name__)
+        _fallback_log(jid, kind, "needs_key", type(e).__name__)
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     except M.SpendBlocked as e:              # Package 42: say plainly that paid generation is blocked and why
+        code = getattr(e, "code", "") or ""
+        why = _ledger_reason(code) if pro else "spend_blocked"
         _set(jid, spend_blocked=str(e)[:300])
         if presenter:   # no in-house stand-in for a presenter: a plain final state, the credit hold was already given back
-            _set(jid, status="cap" if _ledger_reason(getattr(e, "code", "")) in ("member_cap", "global_cap") else "spend_blocked", stage="Not made", progress=100,
-                 message=f"{_cap1(INHOUSE_WHY[_ledger_reason(getattr(e, 'code', ''))])}. Nothing was charged."); return
-        if j.get("fallback"): return run_inhouse(jid, _ledger_reason(getattr(e, "code", "")) if pro else "spend_blocked")
+            _fallback_log(jid, kind, why, f"{code}: {e}")
+            _set(jid, status="cap" if why in ("member_cap", "global_cap") else "spend_blocked", stage="Not made", progress=100,
+                 message=f"{_cap1(INHOUSE_WHY[_ledger_reason(code)])}. Nothing was charged."); return
+        if j.get("fallback"): return _give_up(jid, kind, why, f"{code}: {e}")
+        _fallback_log(jid, kind, why, f"{code}: {e}")
         _set(jid, status="spend_blocked", stage="AI spend blocked", progress=100, message=str(e)[:300]); return
     except Exception as e:                       # never a blank page: always a final, friendly state
-        if j.get("fallback"): return run_inhouse(jid, "failed")
+        if j.get("fallback"): return _give_up(jid, kind, "failed", f"{type(e).__name__}: {e}")
+        _fallback_log(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
     finally:
         _finish(r["job_id"] if r and r.get("ok") else None)
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
-        if j.get("fallback"): return run_inhouse(jid, "needs_key")
+        if j.get("fallback"): return _give_up(jid, kind, "needs_key", "quality gate reported NoKey")
+        _fallback_log(jid, kind, "needs_key", "quality gate reported NoKey")
         _set(jid, status="needs_key", stage="Ad generation not switched on", message=FRIENDLY["needs_key"]); return
     gate_log = [{"job_id": a.get("job_id"), "ok": a.get("ok"), "reasons": a.get("reasons", [])[:4]} for a in r["attempts"]]
+    gate_why = "; ".join(str(x) for a in r.get("attempts") or [] for x in (a.get("reasons") or []))[:300]
     if r["ok"]:
         _set(jid, status="done", stage="Ready", progress=100, file=Path(r["path"]).name, gate=gate_log, charged=1 if pro else j.get("charged"),
              message=("Ready: your AI presenter clip passed the quality check. It shows an AI-generated person, so label it as AI in your ad." if presenter
                       else "Ready. Passed the quality gate."))
     elif j.get("fallback"):
-        _set(jid, gate=gate_log); return run_inhouse(jid, "failed")
+        _set(jid, gate=gate_log); return _give_up(jid, kind, "failed", gate_why or "quality gate")
     else:
+        _fallback_log(jid, kind, "failed", gate_why or "quality gate")
         _set(jid, status="failed", stage="Didn't pass the quality gate", progress=100, message=FRIENDLY["failed"], gate=gate_log)
 
 
@@ -517,12 +565,12 @@ def run_xai(jid):
     aspect = j.get("want_aspect") or j.get("aspect") or "1:1"
     try:
         out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1", member=j.get("tenant"))
-    except M.XaiCap:
-        return run_inhouse(jid, "xai_cap")
+    except M.XaiCap as e:
+        return _give_up(jid, "image", "xai_cap", e)
     except M.SpendBlocked as e:              # Package 42: the in-house fallback is labelled with the plain reason
-        _set(jid, spend_blocked=str(e)[:300]); return run_inhouse(jid, "spend_blocked")
+        _set(jid, spend_blocked=str(e)[:300]); return _give_up(jid, "image", "spend_blocked", f"{getattr(e, 'code', '')}: {e}")
     except Exception as e:
-        _set(jid, error=f"xai:{type(e).__name__}"[:80]); return run_inhouse(jid, "xai_failed")
+        _set(jid, error=f"xai:{type(e).__name__}"[:80]); return _give_up(jid, "image", "xai_failed", f"{type(e).__name__}: {e}")
     _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai",
          message=f"Made as a real AI image ({out['model']}, about ${out['usd']:.3f}).", spec={"model": out["model"], "usd": out["usd"]})
 
@@ -547,9 +595,9 @@ def run_xai_video(jid):
         out = V.generate(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect if aspect in V.ASPECTS else "9:16",
                          wait_s=420, member=j.get("tenant") or "owner")
     except V.VideoCap as e:
-        _set(jid, cap_note=str(e)[:200]); return run_inhouse(jid, "xai_video_cap")
+        _set(jid, cap_note=str(e)[:200]); return _give_up(jid, "video", "xai_video_cap", e)
     except Exception as e:
-        _set(jid, error=f"xai_video:{type(e).__name__}"[:80]); return run_inhouse(jid, "xai_video_failed")
+        _set(jid, error=f"xai_video:{type(e).__name__}"[:80]); return _give_up(jid, "video", "xai_video_failed", f"{type(e).__name__}: {e}")
     _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai_video", aspect=aspect, secs=out["seconds"],
          message=f"Made as a real AI video ({out['model']}, {out['seconds']} s at {out['resolution']}, about ${out['usd']:.2f}).",
          spec={"model": out["model"], "usd": out["usd"], "seconds": out["seconds"], "resolution": out["resolution"]})

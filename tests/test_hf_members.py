@@ -118,11 +118,60 @@ def test_per_job_ceiling_and_daily_usd_guard(ledger, tmp_path, monkeypatch):
     assert e.value.code == "over_daily_usd"
 
 
-def test_owner_workspace_and_unlisted_models_are_not_covered(ledger):
+def test_owner_workspace_and_unlisted_models_are_not_covered(ledger, monkeypatch):
+    monkeypatch.setattr(M, "configured", lambda: False)   # no key: the owner allowance does not open
     with pytest.raises(L.LedgerHeld) as e: _res("owner", "ad-o1")
     assert e.value.code == "not_activated"
     with pytest.raises(L.LedgerHeld): _res("tO", "ad-o2", model="higgsfield:/kling-video/v3.0/4k/text-to-video", purpose="video", est=0.3)
     with pytest.raises(L.LedgerHeld): _res("tO", "ad-o3", model=FLARE, purpose="video")      # the model is approved for images only
+
+
+def test_owner_higgsfield_is_allowed_when_the_key_is_configured(ledger, monkeypatch):
+    """Unverified list prices must not SpendBlocked an owner render once the key is configured. The price row stays unverified."""
+    monkeypatch.setattr(M, "configured", lambda: True)
+    p = L._pricing_path()
+    tab = json.loads(p.read_text(encoding="utf-8"))
+    tab["models"][FLARE]["verification"] = {"verified": False, "verified_by": None, "verified_at": None, "source": "https://example.invalid/prices"}
+    p.write_text(json.dumps(tab), encoding="utf-8")
+    assert L.price_problem(FLARE)[0] == "pricing_unverified"
+    rid = _res("owner", "ad-own1")
+    row = L._state()[rid]
+    assert row["approval_id"] == L.OWNER_HF_APPROVAL and row["state"] == "open" and row["model"] == FLARE
+    with pytest.raises(L.LedgerOverCap) as e:
+        _res("owner", "ad-own-hi", est=5)
+    assert e.value.code == "over_call_max"
+
+
+def test_owner_higgsfield_daily_job_cap_and_retries_of_the_same_ad(ledger, monkeypatch):
+    monkeypatch.setattr(M, "configured", lambda: True)
+    monkeypatch.setenv("HIGGSFIELD_DAILY_MAX", "1")
+    _res("owner", "ad-cap1")
+    with pytest.raises(L.LedgerOverCap) as e:
+        _res("owner", "ad-cap2")
+    assert e.value.code == "over_global_daily"
+    _res("owner", "ad-cap1")   # a retry of the same ad does not take a second daily slot
+    for _i in range(2):
+        _res("owner", "ad-cap1")
+    with pytest.raises(L.LedgerOverCap) as e:
+        _res("owner", "ad-cap1")
+    assert e.value.code == "over_attempts"
+
+
+def test_owner_higgsfield_usd_ceiling_blocks_before_any_reserve(ledger, monkeypatch):
+    monkeypatch.setattr(M, "configured", lambda: True)
+    monkeypatch.setenv("OPERATOR_HIGGSFIELD_PLATFORM_CAP_USD", "0.05")
+    with pytest.raises(L.LedgerOverCap) as e:
+        _res("owner", "ad-usd1")
+    assert e.value.code == "over_daily_usd"
+    assert L._state() == {} or all(r.get("approval_id") != L.OWNER_HF_APPROVAL for r in L._state().values())
+
+
+def test_released_owner_render_does_not_keep_the_daily_slot(ledger, monkeypatch):
+    monkeypatch.setattr(M, "configured", lambda: True)
+    monkeypatch.setenv("HIGGSFIELD_DAILY_MAX", "1")
+    rid = _res("owner", "ad-rel")
+    L.release(rid, "rejected before render")
+    _res("owner", "ad-rel2")
 
 
 def test_switched_off_approval_blocks_member_renders(ledger, tmp_path, monkeypatch):
@@ -362,3 +411,48 @@ def test_run_presenter_is_ugc_purpose_with_speech_and_never_falls_back(jobs, mon
     assert k[0] == "video" and k[1]["sound"] == "on" and k[2]["purpose"] == "ugc" and k[2]["ledger_model"] == PRES and k[2]["credit"] == ("media_render", 1)
     assert seen["profile"] == "1080p" and fell == []
     assert jobs["ad-run2"]["status"] == "cap" and "Nothing was charged" in jobs["ad-run2"]["message"]
+
+
+def test_spend_blocked_fallback_logs_job_kind_reason_and_no_secret(jobs, monkeypatch, caplog):
+    import logging
+    j = {"id": "ad-run3", "kind": "image", "aspect": "1:1", "brief": "x", "route": "member_pro", "source": "pro", "tenant": "tZ", "fallback": True}
+    _run_setup(monkeypatch, jobs, "tZ", j, code="over_member_daily")
+    caplog.set_level(logging.WARNING, logger="operator_ai.creative_jobs")
+    _REAL_RUN("ad-run3")
+    lines = [r.getMessage() for r in caplog.records if r.getMessage().startswith("creative fallback")]
+    assert len(lines) == 1
+    assert "job_id=ad-run3" in lines[0] and "kind=image" in lines[0] and "reason=member_cap" in lines[0]
+    assert "over_member_daily" in lines[0]
+    assert "ksecret" not in lines[0] and "kid123" not in lines[0]
+
+
+def test_fallback_log_scrubs_keys_and_tokens(caplog):
+    import logging
+    caplog.set_level(logging.WARNING, logger="operator_ai.creative_jobs")
+    cj._fallback_log("ad-9", "video", "failed", "Authorization: Key kid123:ksecret999 boom Bearer abcdefghijklmnop")
+    text = caplog.records[-1].getMessage()
+    assert text.startswith("creative fallback ") and "job_id=ad-9" in text and "kind=video" in text and "reason=failed" in text
+    assert "ksecret" not in text and "kid123" not in text and "abcdefghijklmnop" not in text
+    assert "(redacted)" in text
+
+
+def test_batch_queues_later_stills_instead_of_marking_them_busy(jobs, monkeypatch):
+    monkeypatch.setattr(cj, "_tenant_id", lambda: None)
+    a = cj.start("image", "1:1", "one offer", user="boss", batch=True)
+    b = cj.start("image", "1:1", "two offer", user="boss", batch=True)
+    jobs[a["id"]]["status"] = "generating"
+    c = cj.start("image", "1:1", "three offer", user="boss", batch=True)
+    d = cj.start("image", "1:1", "four offer", user="boss")
+    assert a["status"] == "queued" and b["status"] == "queued" and c["status"] == "queued"
+    assert a.get("source") != "inhouse" and b.get("source") != "inhouse" and c.get("source") != "inhouse"
+    assert d["status"] == "busy"
+
+
+def test_inhouse_skip_logs_the_reason_members_can_see(jobs, caplog):
+    import logging
+    caplog.set_level(logging.WARNING, logger="operator_ai.creative_jobs")
+    j = cj.start("image", "1:1", "my offer", user="boss", inhouse=True, because="needs_key")
+    lines = [r.getMessage() for r in caplog.records if "creative fallback" in r.getMessage()]
+    assert len(lines) == 1 and f"job_id={j['id']}" in lines[0] and "kind=image" in lines[0] and "reason=needs_key" in lines[0]
+    assert not VENDOR.search(j.get("stage") or "") and not VENDOR.search(j.get("message") or "")
+    assert not VENDOR.search(" ".join(cj.INHOUSE_WHY.values()))
