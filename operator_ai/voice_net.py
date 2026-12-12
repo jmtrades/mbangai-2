@@ -34,7 +34,7 @@ _SELF = [
 _ATTR = [
     # "As MBang teaches in Module 3: Ad Scaling, kill..." drops the whole lesson lead, including the optional title
     (re.compile(r"(?:^|(?<=[.!?]\s))\s*(?:as\s+)?(?:" + _PERSON + r"\s+)?(?:teaches|taught|says|said)\s+in\s+(?:the\s+)?"
-                r"(?:lesson|module|episode)\s*#?\d+(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*[,:]?\s*", re.I), ""),
+                r"(?:lesson|module|episode|sop)\s*#?\d+(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*[,:]?\s*", re.I), ""),
     # "Haynes' offer structure..." / "Jeremy Haynes' offer structure..." keeps a real sentence, not a bare fragment
     (re.compile(r"\b(?:Jeremy\s+)?Haynes['’]s?\s+", re.I), "This "),
     # "Haynes recommends a VSL" stays a sentence ("Use a VSL"), not a verb-less fragment
@@ -50,32 +50,38 @@ _ATTR = [
     (re.compile(r"\bthe method\s+(?:says?|said|teaches|taught|recommends?|suggests?|explains?|advises?)\s*(?:that\s+)?(?:you\s+(?:should\s+|need\s+to\s+|have\s+to\s+)?(?:to\s+)?)?", re.I), ""),
     # "Jeremy's framework says ..." / "Joel's method:"
     (re.compile(r"\b" + _PERSON + r"(?:'s|’s)\s+(?:framework|method|playbook|rule|approach|advice)\s*(?:says?|is|:)?\s*[,:]?\s*", re.I), ""),
+    # a leftover name ("I'm Joel Haynes and I'll") after the credit patterns have kept their own sentences
+    (re.compile(r"\b(?:Jeremy\s+)?Haynes\b", re.I), ""),
 ]
 _LESSON = [
     (re.compile(r"(^|(?<=[.!?\n])\s*)(?:this|that|it)?\s*(?:comes|is)\s+from\s+(?:the\s+|your\s+)?(?:lesson|module|video|course|episode)\b[^.\n]*[.!?]?\s*", re.I), r"\1"),
-    (re.compile(r"\b(?:according to|as per)\s+(?:the\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:,]\s*", re.I), ""),
-    (re.compile(r"(?:^|(?<=[.!?]\s))(?:Lesson|Module)\s+\d+\s+is\s+about\s+", re.I), "This is about "),
-    (re.compile(r"\btrained on\s+(?:the\s+)?(?:lesson|module)\s+\d+\s+content\b", re.I), "trained on the method"),
-    (re.compile(r"(?:^|(?<=[.!?]\s))\s*(?:from|see|per)\s+(?:the\s+|your\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*[:,]\s*", re.I), ""),
-    (re.compile(r"\bin\s+(?:the\s+|your\s+)?(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*", re.I), ""),
-    (re.compile(r"\b(?:lesson|module|episode)\s*#?\d+(?:\.\d+)?\s*:\s*", re.I), ""),
+    (re.compile(r"\b(?:according\s+to|as\s+per)\s+(?:the\s+)?(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?\s*[:,]\s*", re.I), ""),
+    (re.compile(r"\s+\band\s+(?:the\s+)?(?:lesson|module|episode|sop)\s+#?\d+\b", re.I), ""),
+    (re.compile(r"(?:^|(?<=[.!?]\s))(?:Lesson|Module|SOP)\s+#?\d+\s+is\s+about\s+", re.I), "This is about "),
+    (re.compile(r"\btrained\s+on\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\s+content\b", re.I), "trained on the method"),
+    (re.compile(r"(?:^|(?<=[.!?]\s)|(?<=[\"'{\[:]))\s*(?:from|see|per)\s+(?:the\s+|your\s+)?(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?\s*[:,]?\s*", re.I), ""),
+    (re.compile(r"\bin\s+(?:the\s+|your\s+)?(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*", re.I), ""),
+    (re.compile(r"\b(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?\s*:\s*(?:[A-Za-z][^,.\n]{0,48},?\s*)?", re.I), ""),
     (re.compile(r"\b(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s+(?:in|into|of)\s+(?:the|that|this)\s+(?:video|lesson|recording|call|module)\b[,:]?\s*", re.I), ""),
 ]
 _MODELS = r"(?:gpt-image-\d+|sora\s*\d*|veo\s*\d*|seedance|nano\s*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e\s*\d*|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
-_MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|backed by|under the hood[:,]?|"
+_MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|rendered (?:on|with|via)|written with|backed by|under the hood[:,]?|"
                          r"my (?:underlying )?model is|the (?:model|llm) (?:behind|powering) (?:me|this|us) is|(?:I|we)(?:'m| am| are)? (?:actually )?(?:use|using))\s+(?:the\s+)?"
                          + _MODELS + r"(?:\s+(?:model|llm|api))?\b", re.I)
 _MODEL_Q = re.compile(r"\b(?:which|what)\s+(?:ai\s+)?(?:model|llm|provider)\b[^?\n]*\?", re.I)
 
-_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|sora|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
+_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\bsop\b|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|sora|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
 
 
 def _fix(seg):
+    lead = re.match(r"^([^\w]*)(\w.*)$", seg or "")
+    prefix, seg = (lead.group(1), lead.group(2)) if lead else ("", seg)
     for rx, rep in _SELF: seg = rx.sub(rep, seg)
     for rx, rep in _ATTR: seg = rx.sub(rep, seg)
     for rx, rep in _LESSON: seg = rx.sub(rep, seg)
     seg = _MODEL_SELF.sub(lambda m: "I'm an AI assistant" if re.match(r"(?:my|the) ", m.group(1), re.I) else m.group(1) + " AI", seg)
-    return seg
+    seg = re.sub(r"\b(?:" + _MODELS + r")(?:\s*(?:,\s*(?:and\s+|then\s+)?|and\s+|via\s+|then\s+|\+\s*)(?:" + _MODELS + r"))+", "the AI", seg, flags=re.I)
+    return prefix + seg
 
 
 def clean(text):

@@ -465,21 +465,32 @@ function Recovery({ rc }: { rc: RC }) {
   const download = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([`Your recovery code: ${code}\n\nUse it with your username to reset your password if you forget it. Keep it private.\n`], { type: "text/plain" }));
-    a.download = "recovery-code.txt"; a.click(); setSaved(true);
+    a.download = "recovery-code.txt"; a.click();
   };
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => { box.current?.focus(); }, []);
+  React.useEffect(() => {
+    if (!code || saved) return;
+    const on = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", on);
+    return () => window.removeEventListener("beforeunload", on);
+  }, [code, saved]);
+  const copy = () => {
+    const done = () => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(() => undefined);
+  };
   return (
     <section ref={box} tabIndex={-1} aria-labelledby="rc-title" className="grid gap-4 outline-none" data-testid="recovery">
       <Alert tone="ok"><span id="rc-title">{rc.signed_in === false ? "Password changed. One last thing, then sign in with your new password and your authenticator code." : "You're in. One last thing before you start."}</span></Alert>
-      <p className="text-[15px] leading-relaxed">{rc.recovery_note || <>Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once.</>}</p>
+      <p className="text-[15px] leading-relaxed">{rc.recovery_note || <>Save this <strong>recovery code</strong>. It's how you reset your password yourself. We show it only once. Reloading this page loses it.</>}</p>
       <code data-testid="recovery-code" className="select-all break-all rounded-[10px] bg-[var(--popover)] px-4 py-3.5 text-center font-mono text-[17px] font-semibold tracking-wide ring-1 ring-[var(--border)]">{code}</code>
       <div className="grid grid-cols-2 gap-2">
-        <Btn kind="ghost" type="button" onClick={() => { navigator.clipboard?.writeText(code).then(() => { setCopied(true); setSaved(true); }).catch(() => undefined); }}>{copied ? "Copied" : "Copy"}</Btn>
+        <Btn kind="ghost" type="button" data-testid="recovery-copy" onClick={copy}>{copied ? "Copied" : "Copy recovery code"}</Btn>
         <Btn kind="ghost" type="button" onClick={download}>Download</Btn>
       </div>
-      <label className="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
-      <Btn type="button" disabled={!saved} onClick={rc.signed_in === false ? () => go("signin") : enter} className="w-full">{rc.signed_in === false ? "Go to sign in" : "Continue"}</Btn>
+      <p role="status" className="min-h-[1.25rem] text-[13px] text-[var(--ok)]" aria-live="polite">{copied ? "Copied" : ""}</p>
+      <label className="inline-flex items-center gap-2 text-[14px]"><input data-testid="recovery-saved" type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="size-4 accent-[var(--ink)]" />I've saved my recovery code</label>
+      <Btn type="button" data-testid="recovery-continue" disabled={!saved} onClick={rc.signed_in === false ? () => go("signin") : () => { location.assign("/membership"); }} className="w-full">{rc.signed_in === false ? "Go to sign in" : "Continue"}</Btn>
     </section>
   );
 }

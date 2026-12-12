@@ -45,6 +45,7 @@ interface ThreadRow { id: number; title: string; updated: number; status?: strin
 interface Hello { brand: string; disclosure: string; client: boolean; user: string; role: string; profile: Record<string, string | number>; owner_tools: boolean }
 
 const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; owner?: boolean }[] = [
+  { icon: Copy, title: "Replicate a winning ad", hint: "Paste a Meta Ad Library link or ad screenshot to replicate it for your offer", text: "Replicate a winning ad. Paste a Meta Ad Library link or ad screenshot to replicate it for your offer: " },
   { icon: Clapperboard, title: "Make me a video ad", hint: "Script, then a real rendered vertical video", text: "Create a video ad for my offer" },
   { icon: Flame, title: "Run my whole launch", get hint() { return ov("Offer, webinar, ads, outreach. One go.", "Offer, webinar, ads and outreach in one go"); }, text: "Run my whole launch" },
   { icon: MonitorPlay, title: "Build my webinar", hint: "Full deck, script and follow-ups", text: "Build my webinar" },
@@ -57,7 +58,7 @@ const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; o
 ];
 
 /** t858u: the four starters the simple home shows as chips (the rest are one question away in the chat). */
-const SIMPLE_STARTERS = ["Make me ads", "Build my webinar", "Review my sales call", "Find my bottleneck"];
+const SIMPLE_STARTERS = ["Replicate a winning ad", "Make me ads", "Build my webinar", "Review my sales call", "Find my bottleneck"];
 
 const ago = (t: number) => {
   const s = Date.now() / 1000 - t;
@@ -432,7 +433,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
         {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {STARTERS.filter((s) => SIMPLE_STARTERS.includes(s.title)).map((s) => (
-            <button key={s.title} onClick={() => onPick(s.text)} title={s.hint} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] text-foreground/85 transition hover:border-foreground/25 hover:text-foreground">
+            <button key={s.title} type="button" data-testid={s.title === "Replicate a winning ad" ? "replicate-winning-ad" : undefined} onClick={() => onPick(s.text)} title={s.hint} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] text-foreground/85 transition hover:border-foreground/25 hover:text-foreground">
               <s.icon size={14} className="text-muted-foreground" aria-hidden /> {s.title}
             </button>
           ))}
@@ -948,6 +949,17 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "playbook" || c.kind === "playbooks") return <PlaybookCard c={c} onReply={onReply} />;
   if (c.kind === "ad_research") return <AdResearchCard c={c} />;
   const shell = "rounded-[16px] border border-border bg-card px-5 py-4";
+  if (c.kind === "ad_replicate") {
+    const hooks = (c.hooks as string[] | undefined) ?? [];
+    return (
+      <div className={shell} data-testid="ad-replicate-card">
+        <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">Replicated ad · your offer</p>
+        {c.headline ? <p className="mt-1 text-[15px] font-medium">{String(c.headline)}</p> : <p className="mt-1 text-[14px]">Drop a screenshot or paste the ad text and I'll finish it for your offer.</p>}
+        {hooks.length > 0 && <ol className="mt-2 grid gap-1.5 text-[13.5px] leading-snug">{hooks.map((h, i) => <li key={i}>{i + 1}. {h}</li>)}</ol>}
+        {c.cta ? <p className="mt-2 text-[12.5px] text-muted-foreground">Call to action: {String(c.cta)}</p> : null}
+      </div>
+    );
+  }
   if (c.kind === "page") return <PageCard c={c} />;
   if (c.kind === "web") return <WebCard c={c} />;
   if (c.kind === "memory") return <MemoryCard c={c} />;

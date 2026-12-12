@@ -12,6 +12,12 @@ MAKE = re.compile(r"\b(?:make|create|build|generate|write|produce|design|run|lau
 NOT_ASK = re.compile(r"\b(?:don'?t|do not|never|without)\s+(?:research|make|run|launch)\b", re.I)
 
 def fast(text, tid, user):
+    try:
+        from . import ad_replicate as _rp
+        hit = _rp.route(text)
+        if hit: return hit
+    except Exception:
+        pass
     t = (text or "").strip()
     if not t or "[Attached " in t or len(t) > 600 or NOT_ASK.search(t): return None
     if not RESEARCH.search(t): return None
@@ -145,7 +151,8 @@ def brief_context(max_age=7 * 24 * 3600):
             "; formats " + ", ".join(k for k, _ in p.get("formats", [])) + "; offers " + ", ".join(k for k, _ in p.get("offers", [])) + ".")
 
 TOOL_DOC = """- ad_research: research what ads are winning in the user's niche (Meta Ad Library public page, TikTok Creative Center public preview, competitor landing pages), shown as cited evidence cards, plus fresh concepts in the winners' structure. Use for "research winning ads in my niche", "what ads are working for business coaches". args: none
-- research_ads: research winning ads first, then write fresh ads in their structure, claims-check, render them and put the launch on one-tap approval. Use for "make ads based on what's working in my niche". args: none"""
+- research_ads: research winning ads first, then write fresh ads in their structure, claims-check, render them and put the launch on one-tap approval. Use for "make ads based on what's working in my niche". args: none
+- replicate_ad: replicate one competitor ad for the member's own offer from an Ad Library link, a creative-center link, a landing page, a screenshot, or pasted ad text. Same structure, their own brand. args: none"""
 
 def _wrap_brief():
     orig = agent._creative_brief
@@ -160,6 +167,11 @@ def _wrap_brief():
 def register():
     agent.TOOLS.update({"ad_research": t_ad_research, "research_ads": t_research_ads})
     agent.LABELS.update({"ad_research": "Ad research", "research_ads": "Research-first ads"})
+    try:
+        from . import ad_replicate as _rp
+        _rp.register()
+    except Exception:
+        pass
     _wrap_brief()
 
 register()

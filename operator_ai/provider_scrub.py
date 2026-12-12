@@ -21,13 +21,14 @@ _AI_CTX = re.compile(r"\b(?:AI|model|models|assistant|chatbot|written|generated|
 _LEAD_VERB = re.compile(r"\b(?:written|generated|created|made|built|produced|drafted|powered|composed)\s+(?:by|with|using|via)\s+(?:the\s+)?$", re.I)
 
 _SRC_BRACKET = re.compile(r"[ \t]*[\[(]\s*(?:sources?|refs?|references?|citations?|cited)\s*[:\-–][^\]\)\n]*[\])]", re.I)
-_CITE_LESSON = (r"(?:the\s+)?(?:course\s+|programme\s+)?(?:lesson|module)\s+\d+(?:\s*\((?:step\s+)?\d+\)|\s*,?\s*step\s+\d+)?")
+_CITE_LESSON = (r"(?:the\s+)?(?:course\s+|programme\s+)?(?:lesson|module|sop)\s+#?\d+(?:\s*\((?:step\s+)?\d+\)|\s*,?\s*step\s+\d+)?")
 _LESSON_LEAD = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*(?:as\s+)?(?:(?!(?:as|and|but)\b)[\w'’-]+\s+){0,3}?(?:teaches|taught|says|said|covers|covered|"
                           r"shows|shown|explains|explained)\s+in\s+" + _CITE_LESSON + r"(?:\s*:\s*[A-Za-z][^,.\n]{0,80}?)?\s*[,:]\s*", re.I)
-_ACCORDING_LESSON = re.compile(r"\b(?:according to|as per)\s+" + _CITE_LESSON + r"\s*[:,]\s*", re.I)
-_LESSON_ABOUT = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*(?:lesson|module)\s+\d+\s+is\s+about\s+", re.I)
-_TRAINED_LESSON = re.compile(r"\btrained on\s+(?:the\s+)?(?:lesson|module)\s+\d+\s+content\b", re.I)
-_SEE_LESSON = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n)|(?<=,\s))[ \t]*(?:see|check|refer to)\s+" + _CITE_LESSON + r"(?:\s+for\s+[^.!?\n]{0,60})?[.!]?[ \t]*", re.I)
+_ACCORDING_LESSON = re.compile(r"\b(?:according\s+to|as\s+per)\s+" + _CITE_LESSON + r"\s*[:,]\s*", re.I)
+_LESSON_ABOUT = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*(?:lesson|module|sop)\s+#?\d+\s+is\s+about\s+", re.I)
+_TRAINED_LESSON = re.compile(r"\btrained\s+on\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\s+content\b", re.I)
+_SEE_LESSON = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n)|(?<=,\s)|(?<=[\"'{\[:]))[ \t]*(?:see|check|refer\s+to)\s+" + _CITE_LESSON + r"(?:\s*:\s*[A-Za-z][^,.\n]{0,60})?(?:\s+for\s+[^.!?\n]{0,60})?[.!\"]?[ \t]*", re.I)
+_AND_CITE = re.compile(r"\s+\band\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\b", re.I)
 # the meaning guard can put back a dropped citation with its 'module' / 'lesson' word gone: '3 (step 27) for the hook formula.'
 _ORPHAN_STEP = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*\d+\s*\(\s*step\s+\d+\s*\)(?:\s+for\s+[^.!?\n]{0,60})?[.!?]?[ \t]*", re.I)
 _PAREN_LESSON = re.compile(r"\s*\((?:see\s+|from\s+|in\s+)?" + _CITE_LESSON + r"\)", re.I)
@@ -81,10 +82,15 @@ def _member_named(name, spans):
 
 
 def _line(l, spans):
+    lead = re.match(r"^([^\w\n]+)(\w.*)$", l or "")
+    if lead:
+        fixed = _line(lead.group(2), spans)
+        if fixed != lead.group(2):
+            return (lead.group(1) + fixed).rstrip() if fixed else fixed
     l = _SRC_BRACKET.sub("", l)
     if _ORPHAN_STEP.search(l): l = _ORPHAN_STEP.sub("", l)
     l = _DANGLING_STEP.sub("", l)
-    if re.search(r"\b(?:lesson|module)\s+\d", l, re.I):
+    if re.search(r"\b(?:lesson|module|sop)\s+#?\d", l, re.I):
         l = _ACCORDING_LESSON.sub("", l)
         l = _LESSON_ABOUT.sub("This is about ", l)
         l = _TRAINED_LESSON.sub("trained on the method", l)
@@ -96,6 +102,7 @@ def _line(l, spans):
         l = _MID_SEE.sub("", l)
         l = _POINTER_SENT.sub("", l)
         l = _TRAIL_LESSON.sub("", l)
+        l = _AND_CITE.sub("", l)
     l = _authors(l, spans)
     if not _PROV.search(l): return l
 
@@ -157,7 +164,7 @@ def scrub(text, spans=None):
     if src: spans = set(spans or ()) | {src}
     try: authored = bool(_author_rx()["name"].search(text))
     except Exception: authored = False
-    if not (authored or _PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or _DANGLING_STEP.search(text) or re.search(r"\b(?:lesson|module)\s+\d", text, re.I)): return text
+    if not (authored or _PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or _DANGLING_STEP.search(text) or re.search(r"\b(?:lesson|module|sop)\s+#?\d", text, re.I)): return text
     out, fence = [], False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue

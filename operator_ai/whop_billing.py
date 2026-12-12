@@ -957,6 +957,7 @@ var t=Number(j.topup_left)||0;if(base===null)base=t;if(t>base+0.0001)return true
 var h=j.history||[];for(var i=0;i<h.length;i++){var r=h[i]||{};if(Number(r.ts)>=STARTED-300&&Number(r.amount)>0&&/whop credit pack/i.test(String(r.detail||'')))return true;}
 return false;}
 function tick(){if(done)return;
+var ck=document.cookie;if(typeof ck==='string'&&!/(?:^|; )opai_session=/.test(ck)){signin();return;}
 fetch('/api/credits',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}}).then(function(r){
 if(r.status===401){if(!done)signin();return null;}return r.ok?r.json():null;}).then(function(j){
 if(!done&&j&&confirmed(j))ok();}).catch(function(){}).then(function(){if(!done)setTimeout(tick,3000);});}
