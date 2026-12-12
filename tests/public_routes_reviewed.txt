@@ -28,6 +28,8 @@ GET /api/widget/{key}/embed.js
 GET /api/widget/{key}/messages
 GET /api/widget/{key}/preview
 GET /apple-touch-icon.png
+# iOS also requests the precomposed name; same public brand-mark PNG, no sign-in (operator_ai/public_site.py apple_touch)
+GET /apple-touch-icon-precomposed.png
 GET /classic
 GET /classic/
 GET /contact
@@ -170,6 +172,8 @@ POST /api/auth/link/check
 GET /api/billing/whop/config
 GET /checkout/whop
 GET /checkout/whop/return
+# HEAD is the same public return page with an empty body; no sign-in (operator_ai/whop_billing.py checkout_return)
+HEAD /checkout/whop/return
 POST /api/webhooks/whop
 # t966u review (6 Dec 2026): routes added since F-140 that have no `require`/owner dependency in the dependant tree. Each checked by reading the handler:
 # hosted member web apps (public by design; per-app users, hashed bearer sessions and per-user rows are enforced inside webapp_hosted)
