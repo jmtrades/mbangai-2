@@ -104,7 +104,7 @@ type Started = { message: string; expires_minutes?: number; dev_only?: boolean; 
 export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: DoorTab; setTab: (t: DoorTab) => void }) {
   const [v, setV] = React.useState<Record<string, string>>(() => { const c = new URLSearchParams(location.search).get("invite"); const o: Record<string, string> = {}; if (c) o.invite = c.trim().slice(0, 80); return o; }); const set = (k: string, x: string) => setV((o) => ({ ...o, [k]: x }));
   const [terms, setTerms] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState(""); const [busy, setBusy] = React.useState(false);
-  const [rc, setRc] = React.useState<{ code: string; note: string; next: string } | null>(null); const [copied, setCopied] = React.useState(false);
+  const [rc, setRc] = React.useState<{ code: string; note: string; next: string } | null>(null); const [copied, setCopied] = React.useState(false); const [savedCode, setSavedCode] = React.useState(false);
   const [useInvite, setUseInvite] = React.useState(() => !!new URLSearchParams(location.search).get("invite"));   // "Have an invite code?" path
   const [useCode, setUseCode] = React.useState(false);                                                               // reset with a recovery code instead of a link
   const [started, setStarted] = React.useState<Started | null>(null);                                              // "check your email" state
@@ -125,15 +125,23 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
   });
   const join = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password, accept_terms: terms }), ""); });
   const reset = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/auth/reset", { username: v.username?.trim(), code: v.rcode?.trim(), password: v.password }), ""); });
+  React.useEffect(() => {
+    if (!rc || savedCode) return;
+    const on = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", on);
+    return () => window.removeEventListener("beforeunload", on);
+  }, [rc, savedCode]);
   if (rc) return (
-    <div className="mt-6 grid gap-3" role="dialog" aria-label="Save your recovery code">
+    <div className="mt-6 grid gap-3" role="dialog" aria-label="Save your recovery code" data-testid="recovery">
       <p className="text-[15px] font-semibold tracking-[-0.01em]">Save your recovery code</p>
-      <p className="text-[13px] text-muted-foreground">{rc.note}</p>
+      <p className="text-[13px] text-muted-foreground">{rc.note || "We show this once. Reloading this page loses it."}</p>
       <code data-testid="recovery-code" className="select-all rounded-[10px] bg-card px-3.5 py-3 text-[16px] font-semibold tracking-wide ring-1 ring-border">{rc.code}</code>
-      <div className="flex gap-2">
-        <Button onClick={() => { navigator.clipboard?.writeText(rc.code).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy code"}</Button>
-        <Button variant="primary" onClick={() => { const n = rc.next; setRc(null); location.hash = n; onDone(); }}>I've saved it, continue</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button data-testid="recovery-copy" onClick={() => { navigator.clipboard?.writeText(rc.code).then(() => setCopied(true), () => setCopied(false)); }}>{copied ? "Copied" : "Copy recovery code"}</Button>
       </div>
+      <p role="status" className="min-h-[1.25rem] text-[13px] text-ok" aria-live="polite">{copied ? "Copied" : ""}</p>
+      <label className="inline-flex items-center gap-2 text-[14px]"><input data-testid="recovery-saved" type="checkbox" checked={savedCode} onChange={(e) => setSavedCode(e.target.checked)} className="size-4" />I've saved my recovery code</label>
+      <Button data-testid="recovery-continue" variant="primary" disabled={!savedCode} onClick={() => { const n = rc.next; setRc(null); location.assign(n === "/setup" ? "/membership" : (n || "/membership")); onDone(); }}>Continue</Button>
     </div>);
   const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
   const [sampleOk, setSampleOk] = React.useState(false);   // shown only when the sample workspace exists on this server

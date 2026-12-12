@@ -1356,6 +1356,11 @@ def plan(text, tid, user):
         if NO.search(text or ""):
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    try:   # a pasted Ad Library link, creative-center link, or "replicate a winning ad" is that workflow, before other ad tools
+        from . import ad_replicate as _adrp
+        rp = _adrp.route(t0)
+        if rp: return rp
+    except Exception: traceback.print_exc()
     try:   # live b03ed11a: the reply to a connected tool's own question ("Which table in CRM?" -> "Leads", or a pasted Notion link) goes back to that tool
         from . import agent_integrations as _aif
         af = _aif.followup(t0, tid, user)
@@ -3635,6 +3640,10 @@ def _register_plus():
     try:
         from . import agent_video
         if hasattr(agent_video, "register"): agent_video.register()
+    except ImportError: pass
+    try:
+        from . import ad_replicate as _adrp
+        _adrp.register()
     except ImportError: pass
     try:
         from .agentpc import chat as _apc   # agentpc-v1: the member's own computer

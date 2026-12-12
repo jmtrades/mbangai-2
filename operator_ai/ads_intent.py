@@ -13,7 +13,8 @@ REVIEW = re.compile(
 # launch-on-Meta and research-first phrasing stay with those tools; this hook is for a finished ad pack only
 DEFER = re.compile(
     r"\band run them\b|\blaunch (?:them|these|it|the ads)\b"
-    r"|\bbased on (?:what(?:'s| is) (?:working|winning)|winners|winning ads)\b",
+    r"|\bbased on (?:what(?:'s| is) (?:working|winning)|winners|winning ads)\b"
+    r"|\breplicat\w*\b",
     re.I,
 )
 # a video ad or a script is not the image-and-copy ad pack: "write a 30-second video ad script" is the timed script writer and
