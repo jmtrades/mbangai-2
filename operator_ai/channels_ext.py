@@ -156,7 +156,10 @@ function load(){fetch(B+'/api/widget/'+K+'/messages?vid='+V).then(function(r){re
 document.addEventListener('submit',function(e){if(e.target.id!=='oa_f')return;e.preventDefault();var i=document.getElementById('oa_i'),t=i.value.trim();if(!t)return;i.value='';
 fetch(B+'/api/widget/'+K+'/message',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:V,text:t})}).then(load)});setInterval(function(){if(p.style.display!=='none')load()},5000)})();"""
 def widget_js(key, base):
-    if not key or not hmac.compare_digest(str(key), str(widget_key())): raise PermissionError("unknown widget")
+    try: expect = str(widget_key())
+    except Exception: raise PermissionError("unknown widget")
+    key = str(key or "")
+    if not key or len(key) != len(expect) or not hmac.compare_digest(key, expect): raise PermissionError("unknown widget")
     return EMBED.replace("%KEY%", json.dumps(key)).replace("%BASE%", json.dumps(base))
 
 # ---------------------------------------------------------------- unified inbox

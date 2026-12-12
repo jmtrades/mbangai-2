@@ -33,14 +33,22 @@ def create(by, name, intro="", topics=(), max_questions=3, cta=""):
     db.audit(by, "mini_created", f"mini:{mid}", f"{name} (local preview; {GO_LIVE})"); return get(mid)
 
 def get(mid_or_slug):
-    r = db.q("SELECT * FROM minis WHERE id=? OR slug=?", (mid_or_slug, str(mid_or_slug)), one=True)
+    if isinstance(mid_or_slug, str) and ("\x00" in mid_or_slug or len(mid_or_slug) > 240):
+        return None
+    try:
+        init()
+        r = db.q("SELECT * FROM minis WHERE id=? OR slug=?", (mid_or_slug, str(mid_or_slug)), one=True)
+    except Exception:
+        return None
     if not r: return None
     r = dict(r); r["topics"] = json.loads(r["topics"] or "[]"); r["go_live"] = GO_LIVE
     r["embed"] = f'<script src="/embed.js" data-mini="{r["slug"]}" async></script>'
     r["stats"] = db.q("SELECT COUNT(*) sessions, COALESCE(SUM(questions),0) questions, COUNT(lead_id) leads FROM mini_sessions WHERE mini_id=?", (r["id"],), one=True)
     return r
 
-def list_all(): return [get(r["id"]) for r in db.q("SELECT id FROM minis WHERE status!='archived' ORDER BY id DESC")]
+def list_all():
+    init()
+    return [get(r["id"]) for r in db.q("SELECT id FROM minis WHERE status!='archived' ORDER BY id DESC")]
 
 def set_status(mid, status, by):
     if status not in ("preview", "paused", "archived"): raise ValueError("status must be preview, paused or archived (publishing " + GO_LIVE + ")")

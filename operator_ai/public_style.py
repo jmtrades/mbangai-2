@@ -77,5 +77,8 @@ PAYWALL_CSS = (
     + ".btn{display:flex;justify-content:center;align-items:center;min-height:48px;padding:0 18px;border-radius:8px;" + _METAL_BTN + "}.btn:hover{filter:brightness(1.06)}"
     + ".btn.alt{background:transparent;color:var(--sig);box-shadow:inset 0 0 0 1px #5d5236}.btn.alt:hover{background:rgba(212,194,154,.06)}"
     + "button{background:none;border:0;color:var(--mut);text-decoration:underline;text-underline-offset:3px;cursor:pointer;font:inherit;padding:0}button:hover{color:var(--fg)}"
-    + "@media (max-width:520px){main{margin:max(64px,calc(env(safe-area-inset-top,0px) + 56px)) 12px 24px;padding:36px 18px 22px}h1{font-size:25px}}"
+    + "html,body{overflow-x:hidden}main,input,button,a.btn,#claim-box{box-sizing:border-box}"
+    + "#claim-box,#claim-box p,#claim-box input{max-width:100%;overflow-wrap:anywhere}"
+    + "@media (max-width:520px){main{margin:max(64px,calc(env(safe-area-inset-top,0px) + 56px)) 12px 24px;padding:36px 18px 22px}h1{font-size:25px}"
+      "#claim-box input{display:block;width:100%;margin:0 0 10px}#claim-box button{min-height:44px}}"
 )

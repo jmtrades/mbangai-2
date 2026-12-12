@@ -63,8 +63,16 @@ _LESSON = [
     (re.compile(r"\bin\s+(?:the\s+|your\s+)?(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?(?:\s*:\s*[A-Za-z][^,.\n]{0,48},)?\s*", re.I), ""),
     (re.compile(r"\b(?:lesson|module|episode|sop)\s*#?\d+(?:\.\d+)?\s*:\s*(?:[A-Za-z][^,.\n]{0,48},?\s*)?", re.I), ""),
     (re.compile(r"\b(?:at\s+)?\d{1,2}:\d{2}(?::\d{2})?\s+(?:in|into|of)\s+(?:the|that|this)\s+(?:video|lesson|recording|call|module)\b[,:]?\s*", re.I), ""),
+    (re.compile(r"\b(?:lesson|module|sop)\s+#?\d+\s+(?:says?|said|teaches|taught)\s*(?:that\s+)?", re.I), ""),
+    (re.compile(r"\brecommends?\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\b", re.I), ""),
 ]
-_MODELS = r"(?:gpt-image-\d+|sora\s*\d*|veo\s*\d*|seedance|nano\s*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e\s*\d*|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
+_MODELS = r"(?:gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e(?:\s*\d*)?|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|open\s+ai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
+# Names that are never ordinary words. Claude, GPT, Gemini, Llama, Grok, Runway and Flux stay unless the sentence is about this product
+# (a member can still say "use Claude for my ads"). A provider glued to one of those ("Anthropic's Claude") goes with it.
+_HARD = re.compile(
+    r"(?<![\w-])(?:(?:openai|open\s+ai|anthropic|x\.?ai)(?:'s|’s)?(?:\s+(?:claude(?:\s+(?:opus|sonnet|haiku))?(?:\s+\d[\w.]*)?|gpt[-\s]?\d[\w.]*|gemini(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|llama(?:\s+\d[\w.]*)?))?"
+    r"|gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|midjourney|dall[-· ]?e(?:\s*\d*)?)(?:'s|’s)?(?![\w-])",
+    re.I)
 _MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|rendered (?:on|with|via)|written with|backed by|under the hood[:,]?|"
                          r"my (?:underlying )?model is|the (?:model|llm) (?:behind|powering) (?:me|this|us) is|(?:I|we)(?:'m| am| are)? (?:actually )?(?:use|using))\s+(?:the\s+)?"
                          + _MODELS + r"(?:\s+(?:model|llm|api))?\b", re.I)
@@ -81,6 +89,9 @@ def _fix(seg):
     for rx, rep in _LESSON: seg = rx.sub(rep, seg)
     seg = _MODEL_SELF.sub(lambda m: "I'm an AI assistant" if re.match(r"(?:my|the) ", m.group(1), re.I) else m.group(1) + " AI", seg)
     seg = re.sub(r"\b(?:" + _MODELS + r")(?:\s*(?:,\s*(?:and\s+|then\s+)?|and\s+|via\s+|then\s+|\+\s*)(?:" + _MODELS + r"))+", "the AI", seg, flags=re.I)
+    seg = _HARD.sub("the AI", seg)
+    seg = re.sub(r"\bthe AI(?:'s|’s)?(?:\s+(?:via|and|or|plus|,)\s+(?:the\s+)?the AI(?:'s|’s)?)+", "the AI", seg, flags=re.I)
+    seg = re.sub(r"\bthe AI(?:'s|’s)\s+(?:Claude|GPT(?:-\d[\w.]*)?|Gemini|Grok|Llama)\b", "the AI", seg, flags=re.I)
     return prefix + seg
 
 

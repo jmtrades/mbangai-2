@@ -2090,12 +2090,14 @@ def preview_redirect():
 def preview(path: str = "", request: Request = None):
     from fastapi.responses import FileResponse
     from . import door_gate as _dg
+    if path and "\x00" in path: raise HTTPException(404, "Not Found")
     pub = _preview_public_file(path or "")
     if path and _dg.DOOR_STATIC.match(path):
         if not pub: raise HTTPException(404, "Not Found")
         return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
     if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
-    f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
+    try: f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
+    except (OSError, ValueError): raise HTTPException(404, "Not Found")
     if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
     # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
     if request is not None and _dg.built(WEB_DIST):

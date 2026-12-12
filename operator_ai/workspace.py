@@ -114,13 +114,29 @@ def _private(host):
         if not ip.is_global or ip.is_multicast or ip.is_reserved: return True
     return False
 
+def _raw_address(host):
+    """True for a literal or disguised address (decimal, hex, octal, IPv4-mapped IPv6), not a hostname."""
+    h = (host or "").strip().strip("[]").rstrip(".").lower()
+    if not h: return False
+    try:
+        ipaddress.ip_address(h)
+        return True
+    except ValueError:
+        pass
+    if re.fullmatch(r"0x[0-9a-f]+", h): return True
+    parts = h.split(".")
+    return 1 <= len(parts) <= 4 and all(re.fullmatch(r"0x[0-9a-f]+|\d+", p) for p in parts)
+
+
 def _syntax_check(url):
     u = urllib.parse.urlsplit((url or "").strip())
     if u.scheme not in ("http", "https") or not u.hostname: raise ValueError("only http(s) URLs")
     if u.username or u.password: raise ValueError("URLs with credentials are refused")
     if u.port not in (None, 80, 443): raise ValueError("only ports 80/443")
     if u.hostname == DEMO_HOST: return u
-    if re.fullmatch(r"[\d.]+|\[?[0-9a-f:]+\]?", u.hostname, re.I) or u.hostname.endswith((".local", ".internal", ".localhost")) or u.hostname == "localhost":
+    host = u.hostname.rstrip(".").lower()
+    if (_raw_address(host) or re.fullmatch(r"[\d.]+|\[?[0-9a-f:]+\]?", host, re.I) or host == "localhost"
+            or host.startswith("localhost.") or host.endswith((".local", ".internal", ".localhost", ".localdomain"))):
         raise ValueError("raw IPs and internal hostnames are refused")
     return u
 
