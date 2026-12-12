@@ -202,7 +202,7 @@ def test_unpaid_member_loads_membership_and_public_preview_shell(app, gate):  # 
     """Live 11 Dec: a signed-in non-member on /membership then got 402 for the logo, manifest and door script."""
     c, _tid = owner(app)
     page = c.get("/membership", follow_redirects=False)
-    assert page.status_code == 200 and "Unlock MBang AI" in page.text
+    assert page.status_code == 200 and "MBang AI Membership" in page.text
     shell = {
         "/preview/brand-mark.png": b"\x89PNG",
         "/preview/door-route.js": b"Public door",

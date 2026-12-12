@@ -71,6 +71,16 @@ def _own_session_live(tok):
 
 @router.post("/api/owner/view-as/end")
 def end(request: Request, resp: Response):
+    import sqlite3
+    try:
+        return _end_view(request, resp)
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc).lower():
+            raise HTTPException(401, "Sign in first.")
+        raise
+
+
+def _end_view(request: Request, resp: Response):
     tok = request.cookies.get("opai_session") or ""
     pa = parts(tok)
     t = tenancy.get(pa[0]) if pa else None

@@ -89,17 +89,15 @@ def consume(tid):
     paid = is_paid(tid)
     with _LOCK:
         with db.use(db.DB):
-            r = _row(tid)
-            used = int(r["included_used"] or 0)
-            pur = int(r["purchased"] or 0)
+            _row(tid)
             allow = INCLUDED if paid else 0
-            if allow and used < allow:
-                db.x("UPDATE studio_video_ledger SET included_used=?, updated=? WHERE tenant=?",
-                     (used + 1, time.time(), tid))
+            now = time.time()
+            # One conditional update: two requests cannot both spend the last included ad or the last purchased credit.
+            if allow and db.xn("UPDATE studio_video_ledger SET included_used=included_used+1, updated=? WHERE tenant=? AND included_used<?",
+                               (now, tid, allow)):
                 return "included"
-            if pur > 0:
-                db.x("UPDATE studio_video_ledger SET purchased=?, updated=? WHERE tenant=?",
-                     (pur - 1, time.time(), tid))
+            if db.xn("UPDATE studio_video_ledger SET purchased=purchased-1, updated=? WHERE tenant=? AND purchased>0",
+                     (now, tid)):
                 return "purchased"
     return None
 
@@ -110,14 +108,14 @@ def refund(tid, kind):
         return False
     with _LOCK:
         with db.use(db.DB):
-            r = _row(tid)
+            _row(tid)
+            now = time.time()
             if kind == "included":
-                used = max(0, int(r["included_used"] or 0) - 1)
-                db.x("UPDATE studio_video_ledger SET included_used=?, updated=? WHERE tenant=?",
-                     (used, time.time(), tid))
+                db.xn("UPDATE studio_video_ledger SET included_used=CASE WHEN included_used>0 THEN included_used-1 ELSE 0 END, updated=? WHERE tenant=?",
+                      (now, tid))
             else:
-                db.x("UPDATE studio_video_ledger SET purchased=purchased+1, updated=? WHERE tenant=?",
-                     (time.time(), tid))
+                db.xn("UPDATE studio_video_ledger SET purchased=purchased+1, updated=? WHERE tenant=?",
+                      (now, tid))
     return True
 
 

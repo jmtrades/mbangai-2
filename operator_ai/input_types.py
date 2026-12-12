@@ -109,10 +109,63 @@ async def wrong_type(request, exc):
                                    f"Check the body and send it again. (ref {ref})", "code": "wrong_type", "ref": ref}, status_code=422)
 
 
+def body_json(scope):
+    """The parsed JSON body, or None when there wasn't one this handler can read."""
+    tap = (scope or {}).get(KEY)
+    if not tap or tap["over"] or not tap["chunks"]: return None
+    try: return json.loads(b"".join(tap["chunks"]))
+    except (ValueError, UnicodeDecodeError, RecursionError): return None
+
+
+def _raising_line(exc):
+    fr = traceback.extract_tb(exc.__traceback__) if exc.__traceback__ else []
+    if not fr: return ""
+    import linecache
+    return linecache.getline(fr[-1].filename, fr[-1].lineno) or ""
+
+
+async def missing_key(request, exc):
+    """A route that indexes a field the caller left out is a 422, not a 500. A KeyError on our own data stays a 500."""
+    if not isinstance(exc, KeyError) or not exc.args or not isinstance(exc.args[0], str): raise exc
+    key = exc.args[0]
+    obj = body_json(request.scope)
+    if not isinstance(obj, dict) or key in obj: raise exc
+    if not re.search(r"\b(?:p|body|payload|data|req|item)\s*\[", _raising_line(exc)): raise exc
+    ref = secrets.token_hex(4)
+    _log(request, exc, ref)
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": f"The request is missing '{key}'. Add it and send it again. (ref {ref})",
+                         "code": "missing_field", "ref": ref}, status_code=422)
+
+
+async def bad_json(request, exc):
+    """Invalid JSON in the request body is the caller's. A JSON error after a body that parsed is still a 500."""
+    tap = (request.scope or {}).get(KEY)
+    if not tap or tap.get("over") or not tap.get("chunks"): raise exc
+    try: json.loads(b"".join(tap["chunks"]))
+    except (ValueError, UnicodeDecodeError, RecursionError):
+        from fastapi.responses import JSONResponse
+        return JSONResponse({"detail": "That wasn't valid JSON. Check the body and send it again.", "code": "bad_json"}, status_code=400)
+    raise exc
+
+
+async def db_busy(request, exc):
+    """A lock that outlasted the retries is 'try again', not a crash. Any other database error stays a 500."""
+    m = str(exc).lower()
+    if "locked" not in m and "busy" not in m: raise exc
+    from fastapi.responses import JSONResponse
+    return JSONResponse({"detail": "The app is busy saving another change. Please try again in a moment.", "code": "busy"},
+                        status_code=503, headers={"Retry-After": "2"})
+
+
 def install(app):
+    import sqlite3
     app.add_exception_handler(TypeError, wrong_type)
     app.add_exception_handler(AttributeError, wrong_type)
     app.add_exception_handler(ValueError, wrong_type)
+    app.add_exception_handler(KeyError, missing_key)
+    app.add_exception_handler(json.JSONDecodeError, bad_json)
+    app.add_exception_handler(sqlite3.OperationalError, db_busy)
     app.add_middleware(BodyTap)
 
 

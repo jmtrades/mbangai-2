@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import contextlib, contextvars
 
-_P = (r"gpt-image-\d+|sora\s*\d*|veo\s*\d*|seedance|nano\s*banana|ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|"
+_P = (r"gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|"
       r"Claude(?:\s+(?:Opus|Sonnet|Haiku)(?:\s+[0-9](?:\.[0-9])?)?)?|Anthropic|"
       r"Gemini|Grok(?:\s+[0-9](?:\.[0-9])?)?|xAI|Tavus|LLaMA|Llama(?:\s*[0-9])?|Mistral|DeepSeek|Copilot|Higgsfield|Kling(?:\s*[0-9](?:\.[0-9])?)?|"
       r"ElevenLabs|HeyGen|Midjourney|RunwayML|Runway|Flux|Perplexity|DALL[-· ]?E(?:\s*\d*)?")
@@ -81,6 +81,19 @@ def _member_named(name, spans):
     return any(n and n in str(s).lower() for s in (spans or ()))
 
 
+def _persona(l, spans):
+    """Haynes never reaches a member. A name the member typed this turn stays. Joel stays for the voice net, which keeps the sentence."""
+    if not re.search(r"\bhaynes\b", l, re.I): return l
+    if _member_named("haynes", spans) or _member_named("jeremy haynes", spans): return l
+    l = re.sub(r"\b(?:Jeremy\s+)?Haynes\s+recommends?\s+(a|an|the)\b", r"Use \1", l, flags=re.I)
+    l = re.sub(r"(^|(?<=[.!?\n])\s*)(?:according to|as|per)\s+(?:Jeremy\s+)?Haynes(?:\s+(?:says?|said|teaches|taught))?\s*[,:]\s*(\w)",
+               lambda m: m.group(1) + m.group(2).upper(), l, flags=re.I)
+    l = re.sub(r"\b(?:Jeremy\s+)?Haynes\s+(?:says?|said|teaches|taught|recommends?|suggests?)\s*(?:that\s+)?(?:you\s+(?:should\s+)?)?", "", l, flags=re.I)
+    l = re.sub(r"\b(?:Jeremy\s+)?Haynes(?:'s|’s|'|’)\s+", "This ", l, flags=re.I)
+    l = re.sub(r"\b(?:Jeremy\s+)?Haynes\b", "", l, flags=re.I)
+    return l
+
+
 def _line(l, spans):
     lead = re.match(r"^([^\w\n]+)(\w.*)$", l or "")
     if lead:
@@ -103,8 +116,17 @@ def _line(l, spans):
         l = _POINTER_SENT.sub("", l)
         l = _TRAIL_LESSON.sub("", l)
         l = _AND_CITE.sub("", l)
+        l = re.sub(r"\b(?:lesson|module|sop)\s+#?\d+\s+(?:says?|said|teaches|taught)\s*(?:that\s+)?", "", l, flags=re.I)
+        l = re.sub(r"\brecommends?\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\b", "", l, flags=re.I)
+    l = _persona(l, spans)
     l = _authors(l, spans)
     if not _PROV.search(l): return l
+
+    def owned_model(m):
+        if any(_member_named(p, spans) for p in _PROV.findall(m.group(0))): return m.group(0)
+        return "the AI"
+    # "Anthropic's Claude" is one name, not a provider prefix left in front of the model
+    l = re.sub(r"(?<![\w-])(?:OpenAI|Anthropic|Google|Meta|xAI)(?:'s|’s)\s+(?:" + _P + r")(?:'s|’s)?(?![\w])", owned_model, l, flags=re.I)
 
     def chain(m):
         parts = [p for p in re.split(_SEP, m.group(0)) if p.strip()]
@@ -164,7 +186,7 @@ def scrub(text, spans=None):
     if src: spans = set(spans or ()) | {src}
     try: authored = bool(_author_rx()["name"].search(text))
     except Exception: authored = False
-    if not (authored or _PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or _DANGLING_STEP.search(text) or re.search(r"\b(?:lesson|module|sop)\s+#?\d", text, re.I)): return text
+    if not (authored or _PROV.search(text) or _SRC_BRACKET.search(text) or _ORPHAN_STEP.search(text) or _DANGLING_STEP.search(text) or re.search(r"\b(?:lesson|module|sop)\s+#?\d|\bhaynes\b", text, re.I)): return text
     out, fence = [], False
     for line in text.split("\n"):
         if line.strip().startswith("```"): fence = not fence; out.append(line); continue

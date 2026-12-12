@@ -664,11 +664,15 @@ def claim_by_email(tid, email):
     for r in rows:
         if r["tenant"] and r["tenant"] != tid:
             continue
+        fresh = False
         if not r["tenant"]:
             with db.use(db.DB):
                 if db.xn("UPDATE whop_memberships SET tenant=? WHERE membership_id=? AND (tenant IS NULL OR tenant='')", (tid, r["membership_id"])) != 1:
                     continue
-        if r["status"] == "active":
+            fresh = True
+        elif (r.get("applied") or "") == "active":
+            continue
+        if r["status"] == "active" and (fresh or (r.get("applied") or "") != "active"):
             _set(tid, True, f"email claim {r['membership_id']}", mid=r["membership_id"])
             with db.use(db.DB):
                 db.x("UPDATE whop_memberships SET applied='active' WHERE membership_id=?", (r["membership_id"],))
