@@ -27,7 +27,7 @@ function soonBroken(c: { id: string; label: string; title?: string; ready: boole
   if (k.kind === "oauth" && (k.start === "meta" || !oauthLive(k.provider))) return true;
   return SOON_IDS.test(c.id) || SOON_IDS.test(k.provider ?? "") || SOON_LABEL.test(c.label) || SOON_LABEL.test(c.title ?? "") || SOON_LABEL.test(k.provider_label ?? "");
 }
-interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; fields: CField[]; ready: boolean;
+interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; preview?: string; fields: CField[]; ready: boolean;
   last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
 /* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
    with what it unlocks; each area keeps its own Connect (its own OAuth scopes), shown as a line inside that one row. */
@@ -145,6 +145,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
           {action}
         </span>
       </div>
+      {soon && <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground" data-testid={`conn-preview-${c.id}`}>{c.preview || k.reason}</p>}
       {oauth && !c.ready && !soon && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
       {oauth && !c.ready && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. Chat will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !soon && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}

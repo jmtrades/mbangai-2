@@ -178,7 +178,7 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     pro = bool(member) and kind != "carousel" and _pro_on()   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json)
     try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                     fallback=body.get("fallback", True) is not False, inhouse=member and not pro, ask=str(body.get("prompt") or "")[:600] if member else None,
-                                    pro=pro)
+                                    pro=pro, preview=body.get("preview") is True, studio=body.get("studio"))
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
 def _pro_on():

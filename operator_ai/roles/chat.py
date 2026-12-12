@@ -108,12 +108,21 @@ def t_ad_designer(turn, sid, c, user):
         turn.step(sid, label="Storyboarding the video concept", status="running")
         md, copy = DS.storyboard(user, request=req)
         from .. import creative_jobs
-        j = creative_jobs.start("video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"], copy=copy, fallback=True, ask=copy["hook"], inhouse=True)
+        route = creative_jobs.studio_video_route()
+        j = creative_jobs.start("video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"], copy=copy, fallback=route != "choice",
+                                ask=copy["hook"], inhouse=route is None, pro=route == "studio")
         did = core.save(user, "ad_designer", "Video concept + storyboard", req, md + (f"\n\nIn-house 9:16 cut rendering: job `{(j or {}).get('id')}`" if j else ""))
         core.emit_deliverable(turn, did, user)
         if j: turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"], "angle": "Storyboard cut", "spec": "In-house kinetic cut · 9:16", "credits": 0})
-        _ok(turn, sid, "Storyboard saved; video cut rendering in-house", "lands in this chat when done")
-        turn.say("Storyboard saved. The 9:16 video cut is rendering in-house (no credits) and will appear here when it's done.")
+        if route == "choice":
+            _ok(turn, sid, "Storyboard saved", "choose a Studio Video Ad or the free preview")
+            turn.say("Storyboard saved. You've used your Studio Video Ads for this month. Buy an extra Studio Video Ad, or tell me to use the free quick preview.")
+        elif route == "studio":
+            _ok(turn, sid, "Storyboard saved; Studio Video Ad rendering", "lands in this chat when done")
+            turn.say("Storyboard saved. Your Studio Video Ad is rendering and will appear here when it's done.")
+        else:
+            _ok(turn, sid, "Storyboard saved; video cut rendering in-house", "lands in this chat when done")
+            turn.say("Storyboard saved. The 9:16 video cut is rendering in-house (no credits) and will appear here when it's done.")
         return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id"), "final": True}
     asp = "1:1" if "1:1" in req or "square" in req.lower() else "9:16" if re.search(r"9:16|story|reel", req, re.I) else "4:5"
     turn.step(sid, label="Rendering the variation set in-house (1:1, 4:5, 9:16 + layouts)", status="running")

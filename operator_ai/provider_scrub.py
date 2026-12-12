@@ -9,20 +9,24 @@ from __future__ import annotations
 import re
 import contextlib, contextvars
 
-_P = (r"ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|Claude(?:\s+(?:Opus|Sonnet|Haiku)(?:\s+[0-9](?:\.[0-9])?)?)?|Anthropic|"
+_P = (r"gpt-image-\d+|sora\s*\d*|veo\s*\d*|seedance|nano\s*banana|ChatGPT|GPT(?:-[0-9](?:\.[0-9])?o?)?(?:\s+Image)?|OpenAI|Open AI|"
+      r"Claude(?:\s+(?:Opus|Sonnet|Haiku)(?:\s+[0-9](?:\.[0-9])?)?)?|Anthropic|"
       r"Gemini|Grok(?:\s+[0-9](?:\.[0-9])?)?|xAI|Tavus|LLaMA|Llama(?:\s*[0-9])?|Mistral|DeepSeek|Copilot|Higgsfield|Kling(?:\s*[0-9](?:\.[0-9])?)?|"
-      r"ElevenLabs|HeyGen|Midjourney|RunwayML|Perplexity|DALL[-· ]?E(?:\s*[0-9])?")
+      r"ElevenLabs|HeyGen|Midjourney|RunwayML|Runway|Flux|Perplexity|DALL[-· ]?E(?:\s*\d*)?")
 _SEP = r"\s*(?:,\s*(?:and\s+)?|and|&|/|\+)\s*"
 _PROV = re.compile(r"(?<![\w-])(?:" + _P + r")(?:'s|’s)?(?![\w])(?:-style\b)?", re.I)
 _CHAIN = re.compile(r"(?<![\w-])(?:(?:" + _P + r")(?:'s|’s)?)(?:" + _SEP + r"(?:the\s+)?(?:" + _P + r")(?:'s|’s)?)+(?![\w])", re.I)
-_AMBIG = {"grok", "claude", "gemini", "llama", "copilot"}
+_AMBIG = {"grok", "claude", "gemini", "llama", "copilot", "runway", "flux"}
 _AI_CTX = re.compile(r"\b(?:AI|model|models|assistant|chatbot|written|generated|powered|language model|LLM|bot|prompt)\b", re.I)
 _LEAD_VERB = re.compile(r"\b(?:written|generated|created|made|built|produced|drafted|powered|composed)\s+(?:by|with|using|via)\s+(?:the\s+)?$", re.I)
 
 _SRC_BRACKET = re.compile(r"[ \t]*[\[(]\s*(?:sources?|refs?|references?|citations?|cited)\s*[:\-–][^\]\)\n]*[\])]", re.I)
 _CITE_LESSON = (r"(?:the\s+)?(?:course\s+|programme\s+)?(?:lesson|module)\s+\d+(?:\s*\((?:step\s+)?\d+\)|\s*,?\s*step\s+\d+)?")
 _LESSON_LEAD = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*(?:as\s+)?(?:(?!(?:as|and|but)\b)[\w'’-]+\s+){0,3}?(?:teaches|taught|says|said|covers|covered|"
-                          r"shows|shown|explains|explained)\s+in\s+" + _CITE_LESSON + r"\s*[,:]\s*", re.I)
+                          r"shows|shown|explains|explained)\s+in\s+" + _CITE_LESSON + r"(?:\s*:\s*[A-Za-z][^,.\n]{0,80}?)?\s*[,:]\s*", re.I)
+_ACCORDING_LESSON = re.compile(r"\b(?:according to|as per)\s+" + _CITE_LESSON + r"\s*[:,]\s*", re.I)
+_LESSON_ABOUT = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*(?:lesson|module)\s+\d+\s+is\s+about\s+", re.I)
+_TRAINED_LESSON = re.compile(r"\btrained on\s+(?:the\s+)?(?:lesson|module)\s+\d+\s+content\b", re.I)
 _SEE_LESSON = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n)|(?<=,\s))[ \t]*(?:see|check|refer to)\s+" + _CITE_LESSON + r"(?:\s+for\s+[^.!?\n]{0,60})?[.!]?[ \t]*", re.I)
 # the meaning guard can put back a dropped citation with its 'module' / 'lesson' word gone: '3 (step 27) for the hook formula.'
 _ORPHAN_STEP = re.compile(r"(?:(?<=^)|(?<=[.!?]\s)|(?<=\n))[ \t]*\d+\s*\(\s*step\s+\d+\s*\)(?:\s+for\s+[^.!?\n]{0,60})?[.!?]?[ \t]*", re.I)
@@ -81,6 +85,9 @@ def _line(l, spans):
     if _ORPHAN_STEP.search(l): l = _ORPHAN_STEP.sub("", l)
     l = _DANGLING_STEP.sub("", l)
     if re.search(r"\b(?:lesson|module)\s+\d", l, re.I):
+        l = _ACCORDING_LESSON.sub("", l)
+        l = _LESSON_ABOUT.sub("This is about ", l)
+        l = _TRAINED_LESSON.sub("trained on the method", l)
         l2 = _SEE_LESSON.sub("", l)
         if l2 != l and re.search(r",\s*$", l2) and not l.rstrip().endswith(","): l2 = re.sub(r",\s*$", ".", l2)
         l = l2
@@ -104,15 +111,18 @@ def _line(l, spans):
         w = m.group(0)
         base = re.sub(r"(?:'s|’s)$", "", w)
         if _member_named(base, spans) or _in_link(l, m): return w
-        if base.lower() in _AMBIG and not _AI_CTX.search(l): return w
         poss = w != base
         before = l[:m.start()]
+        if base.lower() in _AMBIG and not _AI_CTX.search(l) and not _LEAD_VERB.search(before): return w
         if _LEAD_VERB.search(before):
             return "the AI" + ("'s" if poss else "")
         if re.search(r"-style$", w, re.I): return "AI-style"
         return "the AI" + ("'s" if poss else "")
     l = _PROV.sub(one, l)
     l = re.sub(r"\b(the AI)\s*\((?:the AI)\)", r"\1", l)
+    l = re.sub(r"\bthe AI(?:'s|’s)?(?:\s+the AI(?:'s|’s)?)+", "the AI", l)
+    l = re.sub(r"\bthe AI-image-\d+\b", "the AI", l)
+    l = re.sub(r"\bthe the AI\b", "the AI", l)
     l = re.sub(r"\ba (AI\b)", r"an \1", l)
     return l
 
@@ -154,7 +164,11 @@ def scrub(text, spans=None):
         if fence: out.append(line); continue
         l = _line(line, spans)
         if l != line:
-            l = re.sub(r"\bthe AI(?:'s)?(?:\s*(?:,|and|&|/)\s*(?:the\s+)?the AI(?:'s)?)+", "the AI", l)
+            l = re.sub(r"\bthe AI(?:'s|’s)?(?:\s*(?:,|and|&|/)\s*(?:the\s+)?the AI(?:'s|’s)?)+", "the AI", l)
+            l = re.sub(r"\bthe AI(?:'s|’s)?(?:\s+(?:via|and|or|plus)\s+the AI(?:'s|’s)?)+", "the AI", l)
+            l = re.sub(r"\bthe AI(?:'s|’s)?(?:\s+the AI(?:'s|’s)?)+", "the AI", l)
+            l = re.sub(r"\bthe AI-image-\d+\b", "the AI", l)
+            l = re.sub(r"\bthe the AI\b", "the AI", l)
             l = re.sub(r"[ \t]{2,}", " ", l)
             l = re.sub(r"\s+([,.!?;:])", r"\1", l)
             l = l.rstrip() if not line.endswith(" ") else l

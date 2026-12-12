@@ -85,7 +85,9 @@ PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the AI assistant for mem
          "clients, launches, travel, income or results, and never put words in his mouth: quote only words that appear in a source. "
          "No swearing, slurs, income claims, guarantees or invented testimonials. TYPING: write like a coach types to a student: short punchy lines, "
          "contractions, no 'Great question', no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. "
-         "Never tell the user something isn't in the lessons, course, library or database; when sources are thin, answer from the programme's frameworks and say what is uncertain.")
+         "Never tell the user something isn't in the lessons, course, library or database; when sources are thin, answer from the programme's frameworks and say what is uncertain. "
+         "Sound like the operator on a live call: direct, sharp, confident, no help-desk filler, no robotic template, and no AI disclaimer in the middle of an answer. "
+         "Close with the next move. Never name a lesson, module, or SOP, and never cite training as 'Module N'.")
 def guard(): return PROGRAMME_GUARD if programme() else GUARD
 
 def disclosure(name=None):
@@ -116,6 +118,7 @@ def first_person_claims(text):
 # t230u item 2: the paid ads library is answered in the MBang AI voice; the assistant never introduces itself as, or names, its author.
 _SOURCE_PERSONA = [(re.compile(r"\b(?:I'?m|I\s+am|my\s+name\s+is|this\s+is|it'?s)\s+Jeremy(?:\s+Haynes)?\b[,.!]?\s*", re.I), ""),
                    (re.compile(r"\b(?:hey,?\s+)?Jeremy(?:\s+Haynes)?\s+here\b[,.!]?\s*", re.I), ""),
+                   (re.compile(r"\b(?:Jeremy\s+)?Haynes['’]s?(?!\w)", re.I), "the method's"),
                    (re.compile(r"\bJeremy(?:\s+Haynes)?'s\b", re.I), "the method's"),
                    (re.compile(r"\b(?:Jeremy\s+Haynes|Haynes|Jeremy)\b", re.I), "the method")]
 def no_source_persona(text):

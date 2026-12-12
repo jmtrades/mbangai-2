@@ -308,7 +308,7 @@ const GOOGLE_MSG: Record<string, string> = {
 };
 /** Instagram, Facebook, TikTok and similar open links in their own in-app browser; Google refuses sign-in there (disallowed_useragent). */
 export function inAppBrowser(ua: string): boolean {
-  return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|\bLine\/|; wv\)/i.test(ua || "");
+  return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\bLine\/|; wv\)/i.test(ua || "");
 }
 const STICKY_CTA = "max-sm:sticky max-sm:bottom-3 max-sm:z-30 max-sm:shadow-[0_0_0_8px_var(--background)]";   // phones: the main button stays in reach (390x664 without scrolling)
 function GoogleButton({ intent }: { intent: "signin" | "signup" }) {

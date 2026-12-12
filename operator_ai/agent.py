@@ -960,7 +960,8 @@ def _system(owner):
     return (_ident() + f"""
 
 You are the chat-first agent inside {brand()}. You decide which tool to run for the user's message, and you speak in short, natural lines:
-operator-to-operator, direct, 'you' not 'one', British spelling, no corporate filler, no emoji, never 'As an AI'. If asked who you are, answer plainly as {brand()}.
+operator-to-operator, direct, sharp, confident, 'you' not 'one', British spelling, no corporate filler, no help-desk warmth, no emoji, never 'As an AI' in the middle of an answer. If asked who you are, answer plainly as {brand()}.
+Never name a lesson, module, or SOP, and never say 'Module N'. Give the next move.
 Never say anything was sent, posted or launched: outward messages are drafts in the approval queue until the user approves them.
 Never invent results, testimonials, income figures, client names or scarcity. Never put a specific weight, money or time result (like '15kg lighter' or '£10k months') in hooks or copy unless the user gave it; write [result] instead.
 Ask a clarifying question ONLY when the job truly can't start (e.g. a call review with no transcript, or no idea what the business sells AND no profile).
@@ -2248,6 +2249,8 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
                                    inhouse=True, defer=True, because=why)
     j = creative_jobs.start(kind, aspect, prompt, user=user["username"], copy=cp, fallback=True, ask=ask,
                             inhouse=False, defer=False, pro=pro, batch=True)
+    if j.get("status") == "needs_choice":
+        return j
     if j.get("status") == "busy" or (j.get("source") != "inhouse" and j.get("status") not in ("queued", "generating", "checking", "done")):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
@@ -4119,6 +4122,8 @@ def run_turn(tid, mid, user, text):
         try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
         except Exception: traceback.print_exc()
         from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
+        if any(isinstance(r, dict) and r.get("error") for r in results) and not (turn.text or "").strip():
+            turn.say("That didn't finish. Nothing was sent and nothing was lost. Send it again and I'll rerun it.")
         results = agent_loop.after_round(turn, text, user, p, how, calls, results)
         results += _capmap_net(turn, text, user, calls, results)
         if results and not any(r.get("final") for r in results):

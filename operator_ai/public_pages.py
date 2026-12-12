@@ -55,7 +55,8 @@ def pricing():
         join = (f"<p id='join'><a class='btn' href='{e(wv['monthly_url'])}'><b>Join monthly: ${m['monthly']:,} a month</b></a>"
                 + (f"<br><a class='btn' href='{e(wv['yearly_url'])}'><b>Join yearly: ${m['yearly']:,} a year</b></a>" if wv.get("yearly_url")
                    else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
-                "</p><p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
+                "</p><p id='same-email'><b>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</b></p>"
+                "<p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
     status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
               "<p><b>Card payments open shortly.</b> Membership is the only way in: there is no free plan. "
               "The membership price below is the price we will charge when payments open, and nothing is charged until then.</p>")
@@ -72,6 +73,7 @@ spreadsheets, documents and slide decks, funnels and pages, and drafts that wait
 {e(inc)}Larger actions use credits. {_pb_sentence()}</p>
 <p>Features marked <b>Coming soon</b> in the app are not included until they are switched on.</p>
 <p>{_free_tools_line(b)}</p>
+<p id='same-email-always'><b>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</b></p>
 <p>Answers walk you through what to do next, one step at a time. There is no free plan: the app opens once your membership is active.
 <a href='/#/signup'>Create your account</a>, then <a href='#membership'>join the membership</a>.</p>
 <p class='muted'>Prices are in US dollars and exclude sales tax or VAT where it applies. Subscriptions renew automatically each month or year until

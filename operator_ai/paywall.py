@@ -37,6 +37,7 @@ UNPAID_EXACT = {
     "/about", "/contact", "/privacy", "/terms", "/refunds", "/refund", "/cookies", "/dpa", "/acceptable-use", "/ai-disclaimer", "/security",
     "/subprocessors", "/support", "/data-deletion", "/data-deletion/status", "/meta/data-deletion",
     "/api/signup", "/api/join", "/api/owner/view-as/end",   # account creation / joining / ending the owner's read-only view
+    "/api/checkout/notify", "/api/billing/whop/claim-email",
 }
 UNPAID_PREFIX = (
     "/api/auth/", "/api/signup/", "/api/security/", "/api/webhooks/", "/.well-known/", "/fx/fonts/",
@@ -163,22 +164,35 @@ def membership_page(request: Request):
         if j["yearly_url"]: btns += f"<p><a class='btn alt' href='{e(j['yearly_url'])}'>Join yearly: ${j['yearly']:,} a year</a></p>"
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
-    body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+    body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
             "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#030303'><style>" + _ps.PAYWALL_CSS + "</style></head><body><main>"
+            "<p id='inapp' hidden>Open in Safari for the smoothest checkout.</p>"
             f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
-            "<h1>Unlock MBang AI</h1><p>Your account is ready. The app opens as soon as your membership is active: "
+            "<h1>MBang AI Membership</h1><p>Your account is ready. The app opens as soon as your membership is active: "
             f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"
             f"<div id='join'>{btns}</div>"
-            "<p class='muted'>Use the same email as this account at checkout. Already paid? It can take a minute to confirm; "
-            "<a href='/membership'>refresh this page</a>.</p>"
+            "<p class='muted'>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</p>"
+            "<p><button id='paid-again' type='button'>Already paid? Check again</button></p>"
+            "<div id='claim-box'><h2>Paid with a different email?</h2><p>Enter the email you paid with. We'll link that unclaimed membership to this account.</p>"
+            "<p><input id='claim-email' type='email' autocomplete='email'> <button id='claim-go' type='button'>Link it</button></p><p id='claim-note'></p></div>"
             "<p class='muted'><button id='signout' type='button'>Sign out</button></p>"
             f"<p class='muted' data-operated-by>{html.escape(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"
             "fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':m?decodeURIComponent(m[1]):''}})"
             ".finally(function(){location.href='/'})});"
-            "(function(){var n=0;function tick(){fetch('/api/membership',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})"
-            ".then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.active){location.replace('/#/agent');return;}"
-            "if(++n<40)setTimeout(tick,3000);}).catch(function(){if(++n<40)setTimeout(tick,3000);});}setTimeout(tick,1500);})();"
+            "try{if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\\bLine\\/|; wv\\)/.test(navigator.userAgent||'')){var ib=document.getElementById('inapp');if(ib)ib.hidden=false;}}catch(e){}"
+            "(function(){var n=0,timer=null;function gap(){return n<40?3000:10000;}function schedule(){clearTimeout(timer);timer=setTimeout(tick,gap());}"
+            "function tick(){fetch('/api/membership',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})"
+            ".then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.active){location.replace('/#/agent');return;}n++;schedule();})"
+            ".catch(function(){n++;schedule();});}"
+            "document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){n=Math.min(n,39);tick();}});"
+            "var again=document.getElementById('paid-again');if(again)again.addEventListener('click',function(){n=0;tick();});"
+            "var cb=document.getElementById('claim-go');if(cb)cb.addEventListener('click',function(){var em=(document.getElementById('claim-email')||{}).value||'';"
+            "var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);fetch('/api/billing/whop/claim-email',{method:'POST',credentials:'same-origin',"
+            "headers:{'Content-Type':'application/json','X-CSRF-Token':m?decodeURIComponent(m[1]):''},body:JSON.stringify({email:em})})"
+            ".then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});}).then(function(x){var note=document.getElementById('claim-note');"
+            "if(note)note.textContent=(x.j&&(x.j.message||x.j.detail))||(x.ok?'Linked.':'Check that email and try again.');if(x.ok)setTimeout(tick,400);}).catch(function(){});});"
+            "setTimeout(tick,1500);})();"
             "</script></body></html>")
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
