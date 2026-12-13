@@ -50,7 +50,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   }, [run]);
 
   // C11: opening the screen only READS the example numbers into the form (a GET). Nothing is posted or audited until the member clicks.
-  React.useEffect(() => { api<Input>("/api/diagnostic/demo").then((d) => { setInput(d); setEditing(true); }, setErr); }, []);
+  React.useEffect(() => { api<Input>("/api/diagnostic/demo").then((d) => { setInput(d); setEditing(true); }, setErr); api<Input>("/api/diagnostic/prefill").then((p) => { const has = p && ((p.outbound && Object.keys(p.outbound).length > 0) || (p.ads && Object.keys(p.ads as object).length > 0)); if (has) setInput(p); }).catch(() => null); }, []);
 
   return (
     <>

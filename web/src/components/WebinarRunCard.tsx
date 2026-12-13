@@ -52,7 +52,7 @@ export function WebinarIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string
         <span className="text-[11.5px] text-muted-foreground">I build it, host it on your link and run it on the day. Nothing goes live or gets sent until you approve.</span>
       </div>
       <p data-testid="webinar-intake-media-note" className="mt-3 rounded-[10px] border border-border/70 bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">
-        <b className="text-foreground">Your own videos and client testimonials:</b> once it's built, press <b className="text-foreground">“Your videos &amp; testimonials”</b> on the webinar card. Paste a YouTube, Vimeo, Loom or Wistia link (or upload a file) and add real client testimonials; they go straight onto your page.</p>
+        <b className="text-foreground">Your own videos and client testimonials:</b> once it's built, press <b className="text-foreground">“Your videos &amp; testimonials”</b> on the webinar card. Paste a YouTube, Vimeo or Loom link (or upload a file) and add real client testimonials; they go straight onto your page.</p>
     </form>
   );
 }
@@ -261,7 +261,7 @@ function mediaLine(w: Webinar): string {
 }
 
 /* Junior 11 Dec 2026 (t1037u): one clear place to add the member's own page videos and real client testimonials. Links are turned into a
-   player server-side (YouTube, youtu.be, Vimeo, Loom, Wistia); testimonials are only what the member typed, shown on the registration page. */
+   player server-side (YouTube, youtu.be, Vimeo, Loom); testimonials are only what the member typed, shown on the registration page. */
 function Media({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p: () => Promise<Webinar>) => Promise<void> }) {
   const [errs, setErrs] = React.useState<string[]>([]); const [saved, setSaved] = React.useState("");
   const [why, setWhy] = React.useState(""); const [show, setShow] = React.useState("");
@@ -285,7 +285,7 @@ function Media({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p:
         {(cur || file) ? <span className="text-[12px] text-ok">Added: {file && !cur ? "your uploaded video is on the page." : "your video is on the page."}{" "}
           <button type="button" className="underline underline-offset-2 text-muted-foreground" disabled={!!busy} onClick={() => save("vid", { [field]: "", clear_upload: true }, "Video removed.")}>Remove</button></span>
           : <span className="text-[12px] text-muted-foreground">No video yet.</span>}
-        <span className="flex gap-2"><input className={input} value={val} aria-label={title} placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setVal(e.target.value)} />
+        <span className="flex gap-2"><input className={input} value={val} aria-label={title} placeholder="Paste a YouTube, Vimeo or Loom link" onChange={(e) => setVal(e.target.value)} />
           <button type="button" className={pill} disabled={!!busy || !val.trim()} onClick={() => save("vid", { [field]: val.trim() }, "Video saved. It's on your page now.")}>{busy === "vid" ? "Saving…" : "Save video"}</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "or upload a video file"}
           <input type="file" accept="video/*" className="hidden" onChange={(e) => upload(key, e.target.files?.[0])} /></label>
@@ -313,7 +313,7 @@ function Media({ w, busy, run }: { w: Webinar; busy: string; run: (k: string, p:
             <label className="grid gap-1"><span className="font-medium">Result or role (optional)</span><input className={input} value={x.result} placeholder="e.g. Fitness coach, first 3 clients in a month" aria-label={`Testimonial ${i + 1} result or role`} onChange={(e) => setT(i, "result", e.target.value)} /></label>
             <label className="grid gap-1 sm:col-span-2"><span className="font-medium">What they said</span>
               <textarea className={cn(input, "h-20 py-2")} value={x.quote} placeholder="Their words, as they said them" aria-label={`Testimonial ${i + 1} quote`} onChange={(e) => setT(i, "quote", e.target.value)} /></label>
-            <label className="grid gap-1"><span className="font-medium">Video testimonial link (optional)</span><input className={input} value={x.video_url ?? ""} placeholder="YouTube, Vimeo, Loom or Wistia link" aria-label={`Testimonial ${i + 1} video link`} onChange={(e) => setT(i, "video_url", e.target.value)} /></label>
+            <label className="grid gap-1"><span className="font-medium">Video testimonial link (optional)</span><input className={input} value={x.video_url ?? ""} placeholder="YouTube, Vimeo or Loom link" aria-label={`Testimonial ${i + 1} video link`} onChange={(e) => setT(i, "video_url", e.target.value)} /></label>
             <span className="flex items-end"><button type="button" className={pill} onClick={() => setTs(ts.filter((_, j) => j !== i))}>Remove</button></span>
           </div>))}
         <div className="flex flex-wrap items-center gap-2">

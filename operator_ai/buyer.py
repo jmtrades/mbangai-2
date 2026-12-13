@@ -901,8 +901,14 @@ def setup_post(p: dict = Body(...), u=Depends(R("setup"))):
         if cur.get("assistant_name", "").endswith(" assistant") or not (settings.get("personality", {}) or {}).get("assistant_name"):
             console.set_personality({"owner_display_name": biz["name"], "assistant_name": f"{biz['name'][:60]} assistant"}, u["username"])
     elif step == "voice":
-        keep = {k: data[k] for k in ("assistant_name", "owner_display_name", "speaking_style", "instructions", "no_answer_message") if k in data}
-        try: console.set_personality(keep, u["username"])
+        tone = data.get("tone") or data.get("speaking_style")
+        if tone:
+            from . import workers
+            try: workers.put_profile(u["username"], {"tone": str(tone)[:300]}, u["username"])
+            except Exception: pass
+        keep = {k: data[k] for k in ("assistant_name", "owner_display_name", "instructions", "no_answer_message") if k in data}
+        try:
+            if keep: console.set_personality(keep, u["username"])
         except ValueError as e: raise HTTPException(400, str(e))
     if step == "reopen": prog.pop("done", None)
     else: prog[step] = time.time()

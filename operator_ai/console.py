@@ -38,14 +38,66 @@ def _defaults():
     from . import tenancy
     return client_defaults() if tenancy.is_neutral() else dict(PERSONALITY_DEFAULTS)   # t216u: programme members get the programme voice
 
+def _stock_voice(k, v):
+    """Saved copies of the neutral voice or of the programme default itself. Ignoring them loads the current mined voice."""
+    if k == "speaking_style":
+        s = str(v or "").strip()
+        return s in {_vs.NEUTRAL_SPEAKING_STYLE.strip(), _vs.SPEAKING_STYLE.strip()}
+    if k == "instructions":
+        s = str(v or "").strip()
+        return s in {_vs.NEUTRAL_INSTRUCTIONS.strip(), _vs.INSTRUCTIONS.strip()}
+    if k == "examples":
+        return list(v or []) in ([], list(_vs.EXAMPLES))
+    return False
+
+
+def _programme_voice():
+    """Programme tenants, and unpaid or trial workspaces that were not explicitly switched off, speak in the mined voice."""
+    from . import tenancy
+    if not tenancy.current() or (tenancy.current() or {}).get("kind") == "owner":
+        return True
+    if tenancy.is_programme():
+        return True
+    t = tenancy.current() or {}
+    if tenancy.programme_mark(t.get("id")) is False:
+        return False
+    try:
+        row = tenancy.reg_exec("SELECT via FROM signups WHERE tid=? LIMIT 1", (t.get("id"),), one=True)
+        if (row or {}).get("via") in ("community", "trial", "programme", "mbang"):
+            return True
+    except Exception:
+        pass
+    return False
+
+
 def personality():
     from . import workers as _wk   # C5: a QA seed value saved into the personality (e.g. speaking_style) falls back to the default
-    p = _defaults(); p.update({k: v for k, v in (settings.get("personality", {}) or {}).items() if not _wk.is_seed(v)})
+    live = _programme_voice()
+    saved = {}
+    for k, v in (settings.get("personality", {}) or {}).items():
+        if _wk.is_seed(v):
+            continue
+        if live and _stock_voice(k, v):
+            continue
+        saved[k] = v
+    p = _defaults(); p.update(saved)
     from . import tenancy
     if not tenancy.is_neutral() and list(p.get("rules") or []) == list(_vs.RULES): p["rules"] = list(_vs.PROGRAMME_RULES)   # t217u: saved old caveat rules -> programme rules
     if _vs.no_refusal(p.get("no_answer_message") or "") != (p.get("no_answer_message") or "").strip():   # saved before the 03:11 order
         p["no_answer_message"] = _defaults()["no_answer_message"]
     return {**p, "limits": LIMITS, "style_note": _style_note()}
+
+
+def thaw_frozen_voice(by="system"):
+    """Idempotent: drop saved stock defaults so a later mined-voice edit is what members hear."""
+    cur = dict(settings.get("personality", {}) or {})
+    if not cur:
+        return False
+    nxt = {k: v for k, v in cur.items() if not _stock_voice(k, v)}
+    if nxt == cur:
+        return False
+    settings.put("personality", nxt, by)
+    return True
 
 def owner_name(): return personality()["owner_display_name"] or _defaults()["owner_display_name"]
 def member_owner_name():
@@ -56,7 +108,9 @@ def member_owner_name():
     return n if brand_rule.ok(n) else brand_rule.BRAND
 
 def set_personality(p, by):
-    cur = {k: v for k, v in personality().items() if k in PERSONALITY_DEFAULTS}
+    """Update only the fields the caller passed. Never snapshot the live defaults into settings (that froze the voice)."""
+    from . import workers as _wk0
+    cur = {k: v for k, v in (settings.get("personality", {}) or {}).items() if k in PERSONALITY_DEFAULTS and not _wk0.is_seed(v)}
     for k in PERSONALITY_DEFAULTS:
         if k not in p: continue
         v = p[k]
@@ -67,9 +121,12 @@ def set_personality(p, by):
             from .runtime import SOURCE_SCRUB; v = SOURCE_SCRUB.sub("[source author]", str(v or "")).strip()[:80]
         else: v = scrub(str(v or "")).strip()[:4000 if k == "instructions" else 300]
         from . import workers as _wk
-        if _wk.is_seed(v): continue   # C5: QA seed text is never saved into the personality
+        if _wk.is_seed(v):
+            cur.pop(k, None)   # C5: QA seed text is never saved into the personality
+            continue
         cur[k] = v
-    if not cur["owner_display_name"]: cur["owner_display_name"] = _defaults()["owner_display_name"]
+    if "owner_display_name" in p and not cur.get("owner_display_name"):
+        cur["owner_display_name"] = _defaults()["owner_display_name"]
     settings.put("personality", cur, by); return personality()
 
 def no_answer(out):

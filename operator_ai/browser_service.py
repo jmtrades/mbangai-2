@@ -281,7 +281,8 @@ def _meter(tenant, kind, url, ms):
     except Exception: pass
 
 # ------------------------------------------------------------------ the browser session
-_GLOBAL = threading.BoundedSemaphore(max(1, GLOBAL_BROWSERS))
+from . import browser_pool as _pool
+_GLOBAL = _pool.POOL   # one pool with browse._SEM; a 4 GB box does not run two Chromium budgets
 _TENANT_LOCKS: dict[str, threading.Lock] = {}
 _TL = threading.Lock()
 
@@ -304,11 +305,13 @@ class Session:
         self._tlock = lk
         if not _GLOBAL.acquire(timeout=self.wait_s):
             lk.release(); raise BrowseError("All browsers are busy right now. Try again in a minute.", "busy")
+        _pool.note(f"opai-session={self.context_id}")
         self.t0 = time.time(); self._meter = None
         try:   # billing v2: browser_minute per started minute, unless a parent action (research, funnel...) already holds the credits
             from . import usage, browser_meter
             if not usage.action_active() and not usage.plain_read_take(): self._meter = browser_meter.start(job_id=f"browser:{self.context_id}", detail="browser session")
         except Exception as e:
+            _pool.forget(f"opai-session={self.context_id}")
             _GLOBAL.release(); lk.release()
             if type(e).__name__ in ("OutOfCredits", "UsageLimit"): raise BrowseError(str(e), "credits") from None
             if type(e).__name__ == "Stop": raise BrowseError(str(e), "credits") from None   # P0-02: no room left in this message's quote
@@ -360,6 +363,7 @@ class Session:
         self._ctx = self._b = self._pw = None
         try: _GLOBAL.release()
         except ValueError: pass
+        _pool.forget(f"opai-session={getattr(self, 'context_id', '')}")
         try: self._tlock.release()
         except Exception: pass
 
@@ -386,20 +390,26 @@ class Session:
             try: return route.abort()
             except Exception: return None
 
-    def read(self, url, shots=True, phone=True, wait_ms=900):
-        """-> {url, final_url, title, text, words, links, meta, videos, forms, shots{desk,phone}, wall, ms}"""
+    def read(self, url, shots=True, phone=True, wait_ms=900, honor_robots=True):
+        """-> {url, final_url, title, text, words, links, meta, videos, forms, shots{desk,phone}, wall, ms, status}
+
+        honor_robots=False is only for one URL the member pasted. SSRF checks still run. Research crawls keep the default."""
         if self.pages >= self.max_pages: raise BrowseError(f"This job's page budget ({self.max_pages} pages) is used up.", "budget")
         if time.time() - self.t0 > self.deadline_s: raise BrowseError("This job ran out of time.", "deadline")
         guard_url(url)
-        if not robots_allowed(url): raise BrowseError(f"{urllib.parse.urlsplit(url).hostname}'s robots.txt asks bots not to read that page, so I skipped it.", "robots")
+        if honor_robots and not robots_allowed(url): raise BrowseError(f"{urllib.parse.urlsplit(url).hostname}'s robots.txt asks bots not to read that page, so I skipped it.", "robots")
         _charge(self.tenant, 1); self.pages += 1
         t0 = time.time(); _pace(urllib.parse.urlsplit(url).hostname or "")
         pg = self._ctx.new_page()
         pg.on("popup", lambda p: p.close())
         try:
-            try: pg.goto(url, wait_until="domcontentloaded", timeout=self.page_timeout_s * 1000)
+            nav = None
+            try: nav = pg.goto(url, wait_until="domcontentloaded", timeout=self.page_timeout_s * 1000)
             except Exception as e:
-                if "Timeout" not in str(e): raise BrowseError("That page didn't load.", "network")
+                low = str(e).lower()
+                if "timeout" in low: raise BrowseError("That page took too long to answer.", "timeout") from None
+                if "resolve" in low or "name not resolved" in low: raise BrowseError("That address doesn't resolve.", "dns") from None
+                raise BrowseError("I couldn't reach that site.", "network") from None
             try: pg.wait_for_load_state("networkidle", timeout=5000)
             except Exception: pass
             pg.wait_for_timeout(wait_ms)
@@ -411,8 +421,9 @@ class Session:
             meta = pg.evaluate("() => Object.fromEntries(Array.from(document.querySelectorAll('meta[name],meta[property]')).map(m => [(m.getAttribute('property')||m.getAttribute('name')||'').toLowerCase(), (m.getAttribute('content')||'').slice(0,600)]).filter(x => /^(description|og:|twitter:|keywords)/.test(x[0])))")
             vids = pg.evaluate("() => document.querySelectorAll('video, iframe[src*=youtube], iframe[src*=vimeo], iframe[src*=wistia], iframe[src*=loom], iframe[src*=vidalytics]').length")
             forms = pg.evaluate("() => document.querySelectorAll('form, input[type=email]').length")
+            status = int(getattr(nav, "status", 0) or 0)
             out = {"url": url, "final_url": final, "title": title, "text": text, "words": len(text.split()), "links": links, "meta": meta, "videos": vids, "forms": forms,
-                   "wall": wall_kind(title, text, final), "context": self.context_id, "tenant": self.tenant}
+                   "wall": wall_kind(title, text, final), "context": self.context_id, "tenant": self.tenant, "status": status}
             if shots:
                 key = hashlib.sha1(f"{self.tenant}{final}{time.time()}".encode()).hexdigest()[:16]
                 pg.screenshot(path=str(shots_dir() / f"{key}_desk.jpg"), type="jpeg", quality=70)
@@ -433,9 +444,9 @@ class Session:
             except Exception: pass
             if "out" in locals(): out["ms"] = ms
 
-def read_page(url, tenant=None, shots=True, phone=True, timeout_s=PAGE_TIMEOUT_S):
-    """One page in its own isolated session."""
-    with Session(tenant, max_pages=1, page_timeout_s=timeout_s) as s: return s.read(url, shots=shots, phone=phone)
+def read_page(url, tenant=None, shots=True, phone=True, timeout_s=PAGE_TIMEOUT_S, honor_robots=True):
+    """One page in its own isolated session. honor_robots=False only for a URL the member pasted."""
+    with Session(tenant, max_pages=1, page_timeout_s=timeout_s) as s: return s.read(url, shots=shots, phone=phone, honor_robots=honor_robots)
 
 def ask_llm(system, user, json_mode=False, max_tokens=900):
     """llm.chat returns (text_or_json, secs); W5 modules want just the payload. Raises like llm.chat."""

@@ -25,6 +25,43 @@ def init():
         if s.strip(): db.x(s)
     try: db.x("ALTER TABLE threads ADD COLUMN test INTEGER DEFAULT 0")   # 1 = created by a test/sweep script: left out of the numbers summary
     except Exception: pass
+    for col, typ in (("pending_url", "TEXT"), ("awaiting_consent", "INTEGER DEFAULT 0")):
+        try: db.x(f"ALTER TABLE threads ADD COLUMN {col} {typ}")
+        except Exception: pass
+
+
+def ensure_consent_columns():
+    """Idempotent. The pending recording URL lives on the thread, not in the last few messages."""
+    for col, typ in (("pending_url", "TEXT"), ("awaiting_consent", "INTEGER DEFAULT 0")):
+        try: db.x(f"ALTER TABLE threads ADD COLUMN {col} {typ}")
+        except Exception: pass
+
+
+def set_pending_consent(tid, url):
+    if not tid:
+        return
+    ensure_consent_columns()
+    db.x("UPDATE threads SET pending_url=?, awaiting_consent=1 WHERE id=?", ((url or "")[:2000], tid))
+
+
+def clear_pending_consent(tid):
+    if not tid:
+        return
+    ensure_consent_columns()
+    try: db.x("UPDATE threads SET pending_url=NULL, awaiting_consent=0 WHERE id=?", (tid,))
+    except Exception: pass
+
+
+def pending_consent(tid):
+    if not tid:
+        return None
+    ensure_consent_columns()
+    try: row = db.q("SELECT pending_url, awaiting_consent FROM threads WHERE id=?", (tid,), one=True)
+    except Exception: return None
+    if not row or not row.get("awaiting_consent"):
+        return None
+    url = str(row.get("pending_url") or "").strip()
+    return url or None
 
 def _dir():
     d = Path(config.DATA_DIR) / "uploads"; d.mkdir(parents=True, exist_ok=True); return d

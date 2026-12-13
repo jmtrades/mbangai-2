@@ -151,18 +151,29 @@ def check_url(url, resolve=True):
 # resolves ONCE (check_pinned), refuses unless EVERY answer is public, and connects to exactly that checked address: the host name
 # is never looked up a second time. The Host header and, for https, TLS SNI + certificate verification still use the host name.
 # Every redirect hop goes through the same check-then-pin.
-def check_pinned(url):
-    """-> (parsed url, the one checked public IP to connect to). One DNS lookup; raises ValueError like check_url."""
+def pinned_ips(url):
+    """-> (parsed url, every public address, IPv4 first then IPv6). One DNS lookup.
+
+    A single private, loopback, link-local or metadata answer refuses the name (DNS rebinding). Callers try the next
+    public address only when the previous one fails to connect."""
     u = _syntax_check(url)
     if u.hostname == DEMO_HOST: raise ValueError("the sample page is a fixture, not a live read")
     try: infos = socket.getaddrinfo(u.hostname, u.port or (443 if u.scheme == "https" else 80), type=socket.SOCK_STREAM)
     except Exception: raise ValueError("host does not resolve") from None
-    ips = []
+    v4, v6 = [], []
     for i in infos:
         ip = ipaddress.ip_address(i[4][0].split("%")[0])
         if not ip.is_global or ip.is_multicast or ip.is_reserved: raise ValueError("host resolves to a non-public address, so the read is refused")
-        if str(ip) not in ips: ips.append(str(ip))
+        bucket = v4 if ip.version == 4 else v6
+        s = str(ip)
+        if s not in bucket: bucket.append(s)
+    ips = v4 + v6
     if not ips: raise ValueError("host does not resolve")
+    return u, ips
+
+def check_pinned(url):
+    """-> (parsed url, the first checked public IP, IPv4 before IPv6). One DNS lookup; raises ValueError like check_url."""
+    u, ips = pinned_ips(url)
     return u, ips[0]
 
 class _PinnedHTTPConnection(http.client.HTTPConnection):
@@ -183,15 +194,36 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
             sock.close(); raise
 
 MAX_HOPS = 5
+def _open_pinned(u, ips, timeout):
+    """Connect to the first public address that accepts a socket. Every address was already refused if it was private."""
+    last = None
+    for ip in ips:
+        conn = None
+        try:
+            if u.scheme == "https":
+                ctx = ssl.create_default_context()   # verifies the certificate against the host name
+                conn = _PinnedHTTPSConnection(u.hostname, ip, port=u.port or 443, timeout=timeout, context=ctx)
+            else:
+                conn = _PinnedHTTPConnection(u.hostname, ip, port=u.port or 80, timeout=timeout)
+            conn.connect()
+            return conn
+        except ssl.SSLError:
+            raise
+        except OSError as e:
+            last = e
+            try:
+                if conn: conn.close()
+            except Exception: pass
+    raise OSError("couldn't reach that site") from last
+
 def _fetch_pinned(url, timeout=8):
     """GET with every hop checked and pinned. -> (final url, content type, body bytes capped at MAX_WEB)."""
     for _ in range(MAX_HOPS + 1):
-        u, ip = check_pinned(url)   # the first URL and every redirect target: resolved once, validated, pinned
-        if u.scheme == "https":
-            ctx = ssl.create_default_context()   # verifies the certificate against the host name
-            conn = _PinnedHTTPSConnection(u.hostname, ip, port=u.port or 443, timeout=timeout, context=ctx)
-        else:
-            conn = _PinnedHTTPConnection(u.hostname, ip, port=u.port or 80, timeout=timeout)
+        u, ips = pinned_ips(url)   # the first URL and every redirect target: resolved once, validated, pinned
+        try: conn = _open_pinned(u, ips, timeout)
+        except ssl.SSLError:
+            raise
+        except OSError: raise ValueError("couldn't reach that site") from None
         try:
             conn.request("GET", (u.path or "/") + (("?" + u.query) if u.query else ""),
                          headers={"User-Agent": "OperatorAI-workspace/1.0 (read-only)", "Accept-Encoding": "identity", "Connection": "close"})

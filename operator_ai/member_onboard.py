@@ -355,8 +355,8 @@ def _sync(u, data):
                 settings.put("brand", str(data["business_name"])[:120], by=user)
                 tenancy.reg_exec("UPDATE tenants SET name=? WHERE id=?", (str(data["business_name"])[:120], tenancy.current()["id"]), write=True)
             if data.get("tone"):
-                from . import console
-                try: console.set_personality({"speaking_style": str(data["tone"])[:300]}, user)
+                from . import workers
+                try: workers.put_profile(user, {"tone": str(data["tone"])[:300]}, user)
                 except Exception: pass
     except Exception: pass
     try:

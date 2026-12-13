@@ -69,8 +69,9 @@ def icp_from(t):
 # ------------------------------------------------------------------ tools
 def t_browse(turn, sid, c, user):
     A = _agent()
-    m = A.URL.search(turn.user_text or "")
-    url = str(c.get("url") or (m.group(0) if m else ""))
+    from . import link_reader as _lrw
+    raw = str(c.get("url") or "")
+    url = _lrw.normalise_url(raw) if raw else (_lrw.first_url(turn.user_text or "") or "")
     if not url:
         turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
     from . import link_reader as _lr

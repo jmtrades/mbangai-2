@@ -1387,6 +1387,22 @@ def diag_demo(u=Depends(R("diagnostic"))):
         return {"label": "Start with your own numbers.", "demo": False, "outbound": {}}
     if live_ops.real(): return live_ops.prefill("diagnostic")      # real owner: their own funnel, never the DEMO set
     return diagnostic.DEMO_INPUT
+@app.get("/api/diagnostic/prefill")
+def diag_prefill(u=Depends(R("diagnostic"))):
+    """Numbers already on file (profile, check-ins, CRM, calls). The form stays editable. Never the demo set."""
+    from . import bottleneck_scan
+    try:
+        scan = bottleneck_scan.gather(u)
+        return bottleneck_scan.form_input(scan)
+    except Exception:
+        return {"demo": False, "label": "Start with your own numbers.", "outbound": {}, "webinar": {}, "ads": {}, "sources": [], "asks": []}
+@app.get("/api/owner/web-self-test")
+def web_self_test(u=Depends(R("owner"))):
+    """Owner-only: recent link fetches and the browser pool. No query strings, tokens, or page text."""
+    if u.get("role") != "owner":
+        raise HTTPException(403, "owner only")
+    from . import browser_pool, web_fetch
+    return {"ok": True, "pool": browser_pool.status(), "recent": web_fetch.recent()}
 @app.post("/api/diagnostic")
 def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
     from . import diagnostic
@@ -2161,6 +2177,10 @@ def _boot_warm():
     return True
 @app.on_event("startup")
 async def _threads():
+    try:
+        from . import console as _con
+        _con.thaw_frozen_voice()
+    except Exception: pass
     try:   # L-02: stored deliverables / queue cards with template-fallback text leave the member's view once (reversible, refunded)
         import threading as _th0; from . import outbound_filter as _of0
         _th0.Thread(target=__import__("contextvars").copy_context().run, args=(_of0.clean_all,), daemon=True).start()

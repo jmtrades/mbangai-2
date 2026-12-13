@@ -146,7 +146,10 @@ def test_creative_without_credits_says_so_and_still_delivers(monkeypatch):
 
 def test_filler_openers_are_trimmed():
     with db.use(db.DB):
-        assert agent.safe("Listen. Your webinar is built.\n\nLet's go.").startswith("Your webinar is built")
+        out = agent.safe("Listen. Your webinar is built.\n\nLet's go.")
+        assert out.startswith("Listen.") and "Your webinar is built" in out and out.rstrip().endswith("Let's go.")
+        twice = agent.safe("Listen. One point.\n\nListen. Two.\n\nLet's go. Let's go.")
+        assert twice.count("Listen.") == 1 and twice.lower().count("let's go") == 1
 
 
 def test_safe_obj_keeps_structure_when_lines_are_scrubbed():

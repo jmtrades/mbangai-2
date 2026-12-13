@@ -68,7 +68,7 @@ def test_video_uses_kling_1080p_by_default_and_failed_status_is_honest():
     posts = [c for c in f.calls if c[0] == "POST"]
     assert posts[0][1] == "https://api.higgsfield.ai/kling-video/v3.0/std/text-to-video"
     assert j["settings"]["profile"] == "1080p"
-    b = json.loads(posts[0][3]); assert b["duration"] == 5 and b["sound"] == "off" and b["aspect_ratio"] == "9:16"
+    b = json.loads(posts[0][3]); assert b["duration"] == 10 and b["sound"] == "on" and b["aspect_ratio"] == "9:16" and b.get("multi_shots") is True
     assert j["status"] == "failed" and j["message"]
 
 def test_missing_key_gives_friendly_fallback_and_no_network(monkeypatch):
