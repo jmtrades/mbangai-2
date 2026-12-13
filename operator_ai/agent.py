@@ -238,6 +238,30 @@ def _no_fake_wire(t):
     t = FAKE_WIRE.sub("it saves each sign-up to your Leads; nothing is emailed until you approve it", t or "")
     return FAKE_DELIVER.sub("", t)
 
+_OPENER_RX = re.compile(r"(^|\n\n)((?:Listen|Look|Right|Okay|So)[.,!:]\s+)")
+_CLOSER_RX = re.compile(r"\bLet's go[.!]*")
+
+
+def _one_cadence(t):
+    """One natural opener and one short closer. A second Listen./Look./Let's go. is dropped; a single one stays."""
+    t = t or ""
+    hits = list(_OPENER_RX.finditer(t))
+    if len(hits) > 1:
+        parts, prev = [t[:hits[0].end()]], hits[0].end()
+        for m in hits[1:]:
+            parts.append(t[prev:m.start()])
+            prev = m.end()
+        parts.append(t[prev:])
+        t = "".join(parts)
+    closers = list(_CLOSER_RX.finditer(t))
+    if len(closers) > 1:
+        keep = closers[-1]
+        t = _CLOSER_RX.sub("", t[:keep.start()]) + t[keep.start():]
+        t = re.sub(r"[ \t]{2,}", " ", t)
+        t = re.sub(r"\n{3,}", "\n\n", t)
+    return t.strip()
+
+
 def _safe(text):
     t = re.sub(r"(xai-|Bearer\s+)[A-Za-z0-9_\-]{8,}", r"\1[REDACTED]", text or "")   # same as llm.redact, without its 300-char cap (that's for error lines)
     from . import brand_copy as _bcp; t = _bcp.chat_pre(t)   # audit 596 item 12: platform / outside-author phrases rewritten whole, before any single-noun swap below
@@ -260,8 +284,7 @@ def _safe(text):
     t = mbang.chat_clean(t)
     if len(t.split("\n")) != len(kept): t = "\n".join(_renumber(t.split("\n")))
     t = voice_style.depersonalise(t)
-    t = re.sub(r"(^|\n\n)(?:Listen|Look|Right|Okay|So)[.,!:]\s+(\w)", lambda m: m.group(1) + m.group(2).upper(), t)
-    t = re.sub(r"\s*\bLet's go[.!]*\s*$", "", t)
+    t = _one_cadence(t)
     if client() and not programme():
         t = voice_style.brand_safe(t) if hasattr(voice_style, "brand_safe") else t
         t = client_net(NAMES_CLIENT.sub("the programme", scrub(t)))
@@ -729,7 +752,7 @@ def tool_doc(owner):
 - browse: open a public web page in a sandboxed read-only browser (no logins), screenshot it on desktop and phone, and summarise it. Use for "open/look at/check this page" with a URL and no ask to review. args: url
 - research: the built-in live web: searches the whole open web (and X), opens and reads public pages, follows links, answers with inline sources. Use it on your own whenever the answer depends on anything current, named (a person, brand, company, product, site, handle) or outside the training: news, prices, "who/what is", reviews, competitors, market numbers, "look up". args: query
 - deep_research: a full cited research brief on a client, prospect, brand or competitor (website, offer, pricing, funnel, tech stack, Instagram/TikTok/YouTube/X/LinkedIn/Facebook, ad library, podcasts, press, reviews, Reddit, registry, competitors) through the course lens. Use for "research @handle / brand.com before my call", "deep dive on <brand>". args: target
-- creative: generate one REAL ad image or 5-second 4K ad video on Higgsfield (spends credits; renders inline). If Higgsfield has no credits, hits its daily limit or fails, it's built in-house automatically (designed static ad in 3 sizes and 4 layouts, or a 12-second 9:16 captioned motion ad) and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
+- creative: generate one real ad image, or a vertical video ad with sound (spends credits; renders inline). A video that cannot be rendered is not replaced with a text animation: say the studio could not finish it and that nothing was charged. An image that cannot be rendered can be laid out in-house from their copy and labelled as made in-house. Use for "make me a video ad", "image ad", "generate a creative",
   "make it a video", "another one". args: kind (image|video), prompt (what the creative should show / the angle), aspect (1:1|9:16|16:9; video default 9:16)
 - ads_check: read-only practice check of the DEMO ad account against the course ad rules (never a real account). args: none
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
@@ -824,9 +847,9 @@ def _vague(t):
     raw = re.sub(r"^\W*(?:(?:quick one|urgent|so|ok|right|yo|hey|hiya|bro|pls|please)\W+)+", "", t, flags=re.I)
     return bool(VAGUE_FIRST.search(route_norm(t)) or VAGUE_FIRST.search(t) or VAGUE_FIRST.search(raw))
 
-VAGUE_REPLY = ("Let's find what's actually stuck. Which one is it right now: not enough leads, leads not booking calls, people not showing up, "
-               "calls not closing, or clients not getting results? Give me rough numbers if you have them (leads a week, calls booked, shows, closes) "
-               "and I'll pinpoint the bottleneck and build the fix.")
+VAGUE_REPLY = ("Listen. Something's stuck, and I won't guess which step. Which one is it right now: not enough leads, leads not booking, "
+               "people not showing up, calls not closing, or clients not getting results? Give me rough numbers if you've got them "
+               "(leads a week, calls booked, shows, closes) and I'll name the bottleneck and build the fix. Let's go.")
 BIZ_HOWTO = re.compile(r"^\W*(?:how\s+(?:do|should|can|would|could)\s+(?:i|we)\b|how\s+to\b|why\s+(?:do|does|are|is|am|isn'?t|aren'?t|won'?t|don'?t)\s+(?:my|i|we|people|leads|prospects|clients)\b|"
                        r"explain\b|tell\s+me\s+how\b|what'?s\s+the\s+best\s+way\b|is\s+it\s+worth\b|should\s+i\s+(?:run|do|hire|charge|use|post|start|go|focus|raise|lower|offer)\b)", re.I)
 APP_HELP = re.compile(r"\b(?:connect|connector|cancel|subscription|credits?|password|log\s*in|sign\s*in|account|refund|turn\s+(?:on|off)|autopilot|upload|export|delete|settings|billing|"
@@ -874,8 +897,12 @@ def launch_calls(text):
     t = (text or "").strip()
     return [{"tool": tool, "skill": k, "launch": True, "request": f"{LAUNCH_ASKS[k]} (Asked for: {t[:300]})"} for tool, k in LAUNCH_PLAN]
 
+def _for_my_client(text):
+    return bool(re.search(r"\bfor\s+(?:my\s+|our\s+)?(?:new\s+)?client\b", text or "", re.I))
+
 def launch_ask(text):
-    return bool(LAUNCH_INTENT.search(text or "")) and len((text or "").split()) <= 30
+    t = text or ""
+    return bool(LAUNCH_INTENT.search(t)) and len(t.split()) <= 30 and not _for_my_client(t)
 
 CREATIVES_FOLLOWUP = re.compile(r"\b(?:where(?:'?s|\s+(?:is|are))|show\s+me|let\s+me\s+see|i\s+(?:want|need)\s+to\s+see)\s+(?:the|my|those|them)\s+(?:\w+\s+){0,2}?(?:creatives?|static\s+ads?|image\s+ads?|ad\s+(?:images?|visuals?|graphics?))\b", re.I)
 
@@ -900,9 +927,9 @@ def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
     if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
-    if LAUNCH_INTENT.search(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
+    if LAUNCH_INTENT.search(t) and not _for_my_client(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
     um = URL.search(t)
-    if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or len(re.sub(URL, "", t).split()) < 6):
+    if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or re.search(r"\bscan\b", t, re.I) or len(re.sub(URL, "", t).split()) < 6):
         return {"action": "tools", "calls": [{"tool": "browse", "url": um.group(0)}]}
     if (RESEARCH_INTENT.search(t) or _FIND_EXAMPLES.search(t)) and not um: return {"action": "tools", "calls": [{"tool": "research", "query": t}]}
     if CALL_INTENT.search(t) and (REVIEW_INTENT.search(t) or len(t.split()) > 120) and not SUMMARY_WORDS.search(tn.split("\n", 1)[0]) and not WRITE_DO.search(tn):
@@ -919,6 +946,8 @@ def plan_rules(text, tid, owner):
     if owner and LEADS_INTENT.search(t): return {"action": "tools", "calls": [{"tool": "find_leads", "query": t}, {"tool": "build", "skill": "outreach", "request": t}]}
     ck = creative_intent(t)
     if ck: return {"action": "tools", "calls": [{"tool": "creative", "kind": ck, "prompt": t}]}
+    if not um and re.search(r"\b(?:scan|audit|check|look at|look over)\b", tn, re.I) and re.search(r"\b(?:site|website|funnel|landing page|competitor)\b", tn, re.I) and not BIZ_HOWTO.search(tn):
+        return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.", "calls": [{"tool": "browse", "url": ""}]}
     ks, how = mbang.route_rules(t)
     try:
         from . import ads_intent as _adsr
@@ -940,6 +969,8 @@ def plan_rules(text, tid, owner):
     except Exception: traceback.print_exc()
     if (WRITE_DO.search(tn) or BUILD_IMP.search(tn)) and len(t.split()) >= 3:   # t985u: "write a referral message for past clients" is written first time, never the "what do you want built?" menu
         return {"action": "tools", "calls": [{"tool": "build", "skill": "copy", "request": t}]}
+    da = direct_action(text, owner)
+    if da: return da
     return {"action": "clarify", "question": "What do you want me to build or fix first?",
             "options": ["Build my webinar", "Make me ads", "Review my sales call", "Plan my client fulfilment", "Find my bottleneck"]}
 
@@ -977,7 +1008,7 @@ with 1-3 concrete next moves taken from THIS chat (what was just built and what'
 Never answer that a screen, page, feature or tool "isn't here", "doesn't exist", "isn't available" or "can't be done" (t210u). If they ask for something with no screen
 or tool of its own (a content calendar, a quiz funnel, a referral programme, a pricing page...), work out how the method would handle it and DO it with the tools you have:
 build the closest skill (or coach for a how-to), making the plan, page, asset or draft in this chat. Anything outgoing or that spends money stays a draft for approval.
-"Bottleneck", "what should I fix", "where am I leaking" -> build skill "optimise" straight away (it works from the profile and lists the numbers to check); don't ask for numbers first.
+"Bottleneck", "what should I fix", "where am I leaking" -> build skill "optimise" straight away. It scans the saved profile, CRM, site, calls and numbers first and names the one bottleneck. Never ask "what should I analyse?". Ask for at most 3 missing items.
 {tool_doc(owner)}
 
 Return JSON only:
@@ -1070,6 +1101,12 @@ def _pending_offer(tid):
     return None
 
 def _awaiting_consent(tid):
+    try:
+        from . import threads as _th
+        if _th.pending_consent(tid):
+            return True
+    except Exception:
+        pass
     for h in reversed(_hist(tid, 4)):
         if h["role"] != "assistant" or h["meta"].get("status") == "running": continue
         evs = (h.get("meta") or {}).get("events") or []
@@ -1096,7 +1133,7 @@ def _can_do(owner):
     return ("Simple. Here's what I do:\n1. Build the pieces: offer, webinar, VSL, ads, outreach. From your profile, in minutes.\n"
             "2. Make the ad itself: an image or a 9:16 video.\n"
             "3. Review your work: sales calls, ad copy, landing pages, PDFs. Straight feedback, no fluff.\n"
-            "4. Find your bottleneck: give me the funnel numbers and I do the math.\n"
+            "4. Find your bottleneck: I scan your site, CRM, calls and numbers, then do the math.\n"
             "5. Coach you through it, step by step, in the programme's method.\n"
             "Nothing gets sent. Outreach is drafted for your approval.\n\nYour move: tell me the one thing that's stuck right now.")
 
@@ -1348,12 +1385,78 @@ def link_route(text):
         return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
     return None
 
+_DO = re.compile(r"\b(?:scan|check|audit|review|look\s+(?:at|over|through)|open|read|pull(?:\s+up)?|make|build|write|create|draft|generate|render|find|research|diagnose|fix|go\s+through)\b", re.I)
+
+
+def direct_action(text, owner=False):
+    """A clear ask runs the tool. A how-to question stays with the coach. No lecture, no 'what should I analyse?'."""
+    raw = text or ""
+    t = route_norm(raw)
+    if not t or len(t) > 900 or "[Attached " in raw:
+        return None
+    if BIZ_HOWTO.search(t) and not (ASK_DO.search(t) or BUILD_IMP.search(t) or DO_IT.search(t)):
+        return None
+    if _for_my_client(raw) or launch_ask(raw):
+        return None
+    actionish = bool(_DO.search(t))
+    if not actionish:
+        return None
+    from . import link_reader as LR
+    url = LR.first_url(raw)
+    if url and REVIEW_INTENT.search(t) and re.search(r"\b(?:page|site|funnel|landing)\b", t, re.I):
+        return None
+    if not url and re.search(r"\b(?:scan|audit|check|look at|look over)\b", t, re.I) and re.search(r"\b(?:site|website|funnel|landing page|page|competitor)\b", t, re.I):
+        return {"action": "tools", "say": "Paste the link and I'll open it and read what's actually there.",
+                "calls": [{"tool": "browse", "url": ""}]}
+    if url and LR.kind_of(url) == "page" and re.search(r"\b(?:scan|check|audit|look|open|read|site|website|page|funnel|competitor)\b", t, re.I):
+        return {"action": "tools", "say": "On it. Opening that page and reading what's actually there.",
+                "calls": [{"tool": "browse", "url": url}]}
+    if creative_intent(raw) == "video" or (re.search(r"\b(?:video ad|reel)\b", t, re.I) and _DO.search(t)):
+        return {"action": "tools", "say": "On it. Making the video ad now.", "calls": [{"tool": "creative", "kind": "video", "prompt": raw}]}
+    if creative_intent(raw) == "image":
+        return {"action": "tools", "say": "On it. Making the image ad now.", "calls": [{"tool": "creative", "kind": "image", "prompt": raw}]}
+    if re.search(r"\b(?:review|score|critique|roast|listen to)\b", t, re.I) and re.search(r"\b(?:call|recording)\b", t, re.I):
+        return {"action": "tools", "say": "I'll review that call. Paste the link or the transcript if it isn't here yet.",
+                "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": bool(CONSENT_YES.search(raw))}]}
+    if re.search(r"\b(?:bottleneck|what(?:'s| is) stuck|where am i leaking|audit my (?:business|funnel|numbers)|diagnose)\b", t, re.I) or (
+            re.search(r"\bfix\b", t, re.I) and re.search(r"\b(?:funnel|show rate|close rate|ads|pipeline)\b", t, re.I)):
+        return {"action": "tools", "say": "Scanning your site, CRM, calls, and numbers…",
+                "calls": [{"tool": "build", "skill": "optimise", "request": raw}]}
+    if re.search(r"\b(?:crm|pipeline|gohighlevel|highlevel)\b", t, re.I) and re.search(r"\b(?:check|scan|look|audit)\b", t, re.I):
+        return {"action": "tools", "say": "Scanning the pipeline and the numbers I can actually read.",
+                "calls": [{"tool": "build", "skill": "optimise", "request": raw}]}
+    if owner and LEADS_INTENT.search(t):
+        return {"action": "tools", "say": "Pulling public leads now. Nothing gets contacted.",
+                "calls": [{"tool": "find_leads", "query": raw}, {"tool": "build", "skill": "outreach", "request": raw}]}
+    if re.search(r"\b(?:research|look up)\b", t, re.I) and not url:
+        return {"action": "tools", "say": "Researching that now.", "calls": [{"tool": "research", "query": raw}]}
+    ks = mbang.route_rules(t)[0]
+    if ks and _DO.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
+        return {"action": "tools", "say": f"On it. Building your {_say_name(mbang.BY[ks[0]]['title'])} now.",
+                "calls": [{"tool": "build", "skill": ks[0], "request": raw}]}
+    return None
+
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
         if YES.search(text or "") or CONSENT_YES.search(text or ""):
-            return {"action": "tools", "calls": [{"tool": "review_call", "parties": [], "consent_confirmed": True, "consent_answer": True}]}, "consent"
+            url = None
+            try:
+                from . import threads as _th
+                url = _th.pending_consent(tid)
+            except Exception:
+                url = None
+            call = {"tool": "review_call", "parties": [], "consent_confirmed": True, "consent_answer": True}
+            if url:
+                call["url"] = url
+            return {"action": "tools", "calls": [call]}, "consent"
         if NO.search(text or ""):
+            try:
+                from . import threads as _th
+                _th.clear_pending_consent(tid)
+            except Exception:
+                pass
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
     try:   # a pasted Ad Library link, creative-center link, or "replicate a winning ad" is that workflow, before other ad tools
@@ -1579,6 +1682,8 @@ def plan(text, tid, user):
     ctx = mbang._context(user["username"]) or "(no profile saved yet)"
     other = _recent_work(user, tid)
     if other: ctx += f"\n\nALREADY BUILT IN THEIR OTHER CHATS: {other}"
+    da = direct_action(t0, owner)
+    if da: return da, "direct"
     try:
         out, _ = llm.chat(_system(owner), f"PROFILE: {ctx}\n\nCONVERSATION SO FAR:\n{convo or '(new chat)'}\n\nNEW MESSAGE:\n{text[:6000]}",
                           json_mode=True, max_tokens=700, temperature=0.2)
@@ -1838,6 +1943,16 @@ NO_RECIPIENT_NOTE = ("The message is saved as a draft but it is NOT in your appr
 def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
+    if sk in ("optimise", "funnel", "kpis", "report"):
+        turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
+        try:
+            from . import bottleneck_scan as _bn
+            scan = _bn.gather(user)
+            req = (_bn.evidence_block(scan) + "\n\n" + req)[:4000]
+            turn.step(sid, label="Scanned what is actually connected", status="done", detail=(scan.get("label") or "")[:140])
+        except Exception:
+            traceback.print_exc()
+            turn.step(sid, label="Couldn't read every source", status="done", detail="I'll work from what's already saved")
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
         if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()})
@@ -2693,9 +2808,11 @@ def _open_page(turn, url, look=True):
     AJ-10: the page's browser credits are held while it opens and given back when it can't be opened (a BrowseError, a blocked page, a
     login wall or bot check), with a 0-credit "No charge" row in the credits history, as G18 does for reviews. An opened page is charged once."""
     from . import usage as _um, credits as _cr
+    from . import link_reader as _lrn
+    url = _lrn.normalise_url(url) or url
     if browse.enabled():   # a link that isn't a public page is refused before anything is held (same message browse.read gives)
         try: browse.check(url)
-        except Exception as e: raise browse.BrowseError(f"I can only open public web pages ({e}).")
+        except Exception as e: raise browse.open_error(e) from None
     held = False
     try:
         try:
@@ -2727,7 +2844,9 @@ def _open_page(turn, url, look=True):
     return pg
 
 def t_browse(turn, sid, c, user):
-    url = str(c.get("url") or (URL.search(turn.user_text).group(0) if URL.search(turn.user_text) else ""))
+    from . import link_reader as _lr0
+    raw = str(c.get("url") or "")
+    url = _lr0.normalise_url(raw) if raw else (_lr0.first_url(turn.user_text) or "")
     if not url:
         turn.question("Paste the link you want me to open (a landing page, VSL page, ad library page or competitor site).", []); return {"tool": "browse", "needs": "url", "final": True}
     from . import link_reader as _lr
@@ -2737,7 +2856,7 @@ def t_browse(turn, sid, c, user):
     try: pg = _open_page(turn, url)
     except browse.BrowseError as e:
         try:   # t865u: the browser couldn't open it (busy, no Chrome, renderer crash): a guarded plain read still gets the words
-            got = _lr.read_page(url) if "public web pages" not in str(e) and "login" not in str(e).lower() else None
+            got = _lr.read_page(url, member_paste=True) if "public web pages" not in str(e) and "login" not in str(e).lower() else None
         except _lr.LinkError: got = None
         if got and got.get("words", 0) >= 40:
             turn.step(sid, label=f"Read {got['words']} words (plain read; screenshots weren't available)", status="done", detail=(got.get("title") or "")[:120])
@@ -2781,13 +2900,21 @@ def _browse_link(turn, sid, url):
             "recording": bool(got.get("recording")), "page_text": _ut.strip_directives(body)[:14000], "note": got.get("note")}
 
 def t_research(turn, sid, c, user):
+    from . import link_reader as _lrq
     q = re.sub(r"^\s*(?:please\s+|can you\s+)?(?:research|look up|search(?: the web)?(?: for)?|google|find out)\s*", "", str(c.get("query") or turn.user_text), flags=re.I).strip() or turn.user_text
+    found = _lrq.first_url(q)
+    if found:
+        q = _lrq.URL_RX.sub(lambda m: _lrq.normalise_url(m.group(0)) or m.group(0), q)
+        if found not in q:
+            q = found
     turn.step(sid, label=f"Searching the web: {q[:80]}", status="running")
     try: hits = browse.search(q, n=6)
     except browse.BrowseError as e:
         turn.step(sid, label="Web search didn't answer", status="blocked", detail=safe(str(e))[:140]); turn.say(safe(str(e)) if "minute" in str(e) else f"{safe(str(e))} Try again in a minute."); return {"tool": "research", "final": True}
     if not hits:
-        turn.step(sid, label="No results", status="done"); return {"tool": "research", "query": q, "sources": [], "answer": ""}
+        turn.step(sid, label="No results", status="blocked")
+        turn.say("Search came back with nothing I can use. Give me a sharper niche or a specific name and I'll run it again. I won't fill the gap with a guess.")
+        return {"tool": "research", "query": q, "sources": [], "answer": "", "final": True}
     reads = []
     for h in hits[:2]:
         turn.step(sid, label=f"Reading {urllib.parse.urlsplit(h['url']).hostname}", status="running")
@@ -2887,6 +3014,11 @@ def _review_call_link(turn, sid, c, user, link):
     from . import call_review, link_reader as _lr, fallback as _fb
     ok, said = _consent_given(turn, c)
     if not ok:
+        try:
+            from . import threads as _th
+            _th.set_pending_consent(turn.tid, _lr.normalise_url(link))
+        except Exception:
+            pass
         turn.step(sid, label="Consent check", status="blocked", detail="Nothing is opened, scored or stored until every person on the call has agreed")
         turn.question("I can review that call from the link. First: did everyone on the call agree to it being recorded and reviewed? Nothing gets opened, scored or stored until they have.",
                       ["Yes, everyone agreed on the recording", "Not yet"])
@@ -3293,18 +3425,25 @@ def _creative_brief(kind, req, user):
     except Exception: prof = {}
     offer = str(prof.get("offer") or "a coaching programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
     fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
-    fallback = ({"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
-                           "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
-                if kind == "image" else
-                {"prompt": f"Cinematic 5-second vertical ad shot for {offer} aimed at {niche}: slow push-in across a tidy modern desk at golden hour, a laptop showing an abstract rising "
-                           "chart, notebook with a handwritten plan, coffee steam, shallow depth of field, premium commercial grade, smooth single camera move, no text, no people.", "headline": "", "angle": "Calm, in-control operator energy"})
+    image_fallback = {"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
+                                "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
+    if kind == "video" and not (llm.available() or llm._proxied()):
+        return {"prompt": "", "headline": "", "angle": "", "unavailable": True}, False
+    fallback = image_fallback if kind == "image" else {
+        "prompt": (f"9:16 vertical ad, 10 to 15 seconds, sound on, multi-shot, for {offer} aimed at {niche}. "
+                   "Hook in the first second, then the problem, then the offer, then one clear call to action. "
+                   "Voice-over in a direct coach cadence. On-screen captions match the voice-over. "
+                   "If a person is on camera they are clearly an AI-generated presenter, not a real individual."),
+        "headline": "", "angle": "Hook, problem, offer, call to action"}
     if not (llm.available() or llm._proxied()): return fallback, False
-    sysm = (f"You write ONE prompt for a text-to-{kind} model that makes a paid-social ad creative. Rules: no people, faces, hands or real person's likeness; no logos or brand names; "
+    sysm = (f"You write ONE prompt for a text-to-{kind} model that makes a paid-social ad creative. Rules: no real person's likeness; no logos or brand names; "
             "no income figures, results, testimonials, before/after or scarcity; nothing that implies a guarantee. "
+            "An AI-generated presenter is allowed and must be described as clearly AI-generated. "
             + ("IMAGE: describe composition, subject/metaphor, palette, lighting and style, and include ONE short headline (max 7 words, quoted) rendered as clean bold typography. "
                if kind == "image" else
-               "VIDEO: 5 seconds, ONE continuous camera move, describe subject, setting, lighting, motion and mood; no on-screen text, no dialogue. ")
-            + "Max 90 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
+               "VIDEO: 9:16, 10 to 15 seconds, sound on, multi-shot. Structure the prompt as hook, then problem, then offer, then call to action. "
+               "Include voice-over direction and on-screen caption direction. ")
+            + "Max 140 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
     try:
         out, _ = llm.chat(sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
         pr = str((out or {}).get("prompt") or "").strip()
@@ -3359,9 +3498,9 @@ def t_creative(turn, sid, c, user):
     kind = "video" if c.get("kind") == "video" else "image"
     member = client() and user.get("role") in ("owner", "coach")   # a community member's own workspace: designed in-house, free, no Higgsfield credits
     if not member and (client() or user.get("role") not in ("owner", "coach")):
-        turn.step(sid, label="Generation is owner-only", status="blocked", detail="It spends Higgsfield credits")
-        return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation spends Higgsfield credits, so it's switched on for the workspace owner and coaches only. "
-                "I can write the creative brief instead: ask for 'the ads package'."}
+        turn.step(sid, label="Generation is owner-only", status="blocked", detail="Ask the workspace owner")
+        return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
+                "Ask for the ads package and I'll write the brief."}
     rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
     # t1089u: a render the turn's quote did not name is booked on the turn when the balance covers it; one plain message when it can't (never 3 blocked rows)
     ok, why = usage.turn_reserve_or_extend(need, "render") if need else (True, "")
@@ -3389,8 +3528,12 @@ def t_creative(turn, sid, c, user):
     _m = re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", turn.user_text or "", re.I)
     if _m and not re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", req, re.I): req = f"{req} ({_m.group(0)})"
     brief, ai = _creative_brief(kind, req, user)
+    if brief.get("unavailable"):
+        turn.step(sid, label="Video studio is unavailable right now", status="blocked")
+        turn.say("Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment.")
+        return {"tool": "creative", "kind": kind, "status": "unavailable", "credits": 0, "message": "Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment."}
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
-    spec = "Kling 3.0 · 4K · 5s · silent" if kind == "video" else "GPT Image · max quality · 4K"
+    spec = "9:16 · 10–15s · with sound" if kind == "video" else "Square image · high detail"
     if kind == "video" and not member:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
@@ -3408,21 +3551,28 @@ def t_creative(turn, sid, c, user):
             pro = _ma.active() and creative_jobs.M.configured()
         except Exception: pro = False
         if pro: spec = "Professional render · 1080p · 5 s" if kind == "video" else "Professional render · 2K image"
-    j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=True, ask=req, inhouse=member and not pro, ai=True,
-                            turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
+    preview = kind == "video" and bool(re.search(r"\bfree quick preview\b|\bquick preview\b", turn.user_text or "", re.I))
+    presenter = kind == "video" and not preview and bool(re.search(r"\b(?:presenter|talking head|spokesperson)\b", (turn.user_text or "") + " " + req, re.I))
+    if presenter:
+        j = creative_jobs.start_presenter(prompt[:240] or req[:240], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
+        spec = "AI-generated presenter · 9:16"
+    else:
+        j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
+                                inhouse=(member and not pro and kind != "video") or preview, ai=True, preview=preview,
+                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
     inh = (j or {}).get("source") == "inhouse"
     if (j or {}).get("source") == "xai_video":
-        spec = "xAI video · 480p · short clip"
+        spec = "Short AI video clip"
         turn.step(sid, label="Generating a real AI video clip (about a minute)", status="running", detail=safe(brief.get("angle") or "")[:160])
     elif (j or {}).get("source") == "xai":
         turn.step(sid, label="Generating a real AI image", status="running", detail=safe(brief.get("angle") or "")[:160])
     elif inh:
-        turn.step(sid, label=f"{creative_jobs._cap1(creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'Higgsfield is unavailable'))}, so I'm making the ad {kind} in-house", status="running",
+        turn.step(sid, label=f"{creative_jobs._cap1(creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'the studio is unavailable'))}, so I'm making the ad {kind} in-house", status="running",
                   detail="Your copy, set in real type" + (f": a {_secs(req):g}-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
     elif (j or {}).get("route") == "member_pro":
         turn.step(sid, label=f"Making a professional render of the ad {kind} ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
     else:
-        turn.step(sid, label=f"Generating the ad {kind} on Higgsfield ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
+        turn.step(sid, label=f"Generating the ad {kind} ({spec}, {aspect}). If it can't finish, nothing is charged", status="running", detail=safe(brief.get("angle") or "")[:160])
     from . import copy_gate
     _hl = str(brief.get("headline") or "")
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
@@ -3433,7 +3583,7 @@ def t_creative(turn, sid, c, user):
     if st in ("needs_key", "cap", "busy", "no_credits"):
         try: creative_jobs.reconcile_turn((j or {}).get("id"))   # P0-03: nothing rendered -> off the receipt again
         except Exception: pass
-        turn.step(sid, label="Higgsfield has no credits" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
+        turn.step(sid, label="The studio couldn't finish this" if st == "no_credits" else "Generation not started", status="blocked", detail=(j or {}).get("message", "")[:200])
         return {"tool": "creative", "kind": kind, "status": st, "message": (j or {}).get("message")}
     t0 = time.time()
     def _lim():
@@ -3446,14 +3596,14 @@ def t_creative(turn, sid, c, user):
         if j.get("status") not in LIVE_JOB: break
     turn.emit({**card, "job": j})
     st = j.get("status"); msg = j.get("message") or ""; inh = j.get("source") == "inhouse"
-    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "as an AI video" if j.get("source") == "xai_video" else "as a professional render" if j.get("source") == "pro" else "on Higgsfield"
+    where = "in-house" if inh else "as an AI image" if j.get("source") == "xai" else "as an AI video" if j.get("source") == "xai_video" else "as a professional render" if j.get("source") == "pro" else "in the video studio"
     nocred = st == "no_credits" or (st not in LIVE_JOB and st != "done" and bool(re.search(r"credit balance|402|insufficient", str(j.get("error") or "") + str(j.get("message") or ""), re.I)))
     if st in LIVE_JOB:
         _wctx = __import__("contextvars").copy_context()   # the watcher patches the message in THIS workspace's database, never the owner's
         threading.Thread(target=lambda: _wctx.run(_watch_creative, turn.mid, card, ev["at"]), daemon=True, name=f"watch-{j['id']}").start()
         turn.step(sid, label=f"Ad {kind} rendering {where}", status="done", detail="It lands right here when it's done. Keep going in the meantime")
         return {"tool": "creative", "kind": kind, "status": "rendering", "aspect": aspect, "angle": brief.get("angle"), "source": j.get("source") or "higgsfield", "reason": j.get("reason"), "secs": _secs(req), "message": msg[:300]}
-    turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "Higgsfield has no credits" if nocred else
+    turn.step(sid, label=(f"Ad {kind} ready, made {where}" if st == "done" else "The studio couldn't finish this" if nocred else
                           f"No ad {kind} made: {(j.get('error') or {}).get('text') or 'the render failed'}" if inh else "Generation didn't pass the quality check"),
               status="done" if st == "done" else "blocked", detail=msg[:200])
     return {"tool": "creative", "kind": kind, "status": "no_credits" if nocred else st, "message": msg, "aspect": j.get("aspect") or aspect, "angle": brief.get("angle"),
@@ -4309,7 +4459,7 @@ def _names_said(lk):
 
 def _why(r):
     from . import creative_jobs
-    w = creative_jobs.INHOUSE_WHY.get(r.get("reason"), "Higgsfield couldn't render it")
+    w = creative_jobs.INHOUSE_WHY.get(r.get("reason"), "the studio couldn't render it")
     return w[:1].upper() + w[1:]   # not .capitalize(): that turned "AI video" into "ai video"
 
 BARE_PATH = re.compile(r"(?<![\w.:/\]])/(?:s|w)/[a-z0-9]{8,20}/[a-z]+(?:\?r=\w+)?\b")
@@ -4428,13 +4578,13 @@ def _wrap(turn, results, locked=None):
         elif r.get("tool") == "creative" and r.get("status") == "rendering" and r.get("source") == "xai":
             fb.append("Your AI image is generating now. It usually takes under a minute and lands right here.")
         elif r.get("tool") == "creative" and r.get("status") == "rendering":
-            fb.append("Your video ad is rendering on Higgsfield now (Kling 3.0, 4K, 5 seconds, silent). It usually takes a few minutes and will play right here when it's done; keep chatting meanwhile."
-                      if r.get("kind") == "video" else "Your image ad is rendering on Higgsfield now (4K, top quality). It usually takes a minute or two and appears right here when it's done; keep chatting meanwhile.")
+            fb.append("Your video ad is rendering now, vertical, with sound. It usually takes a few minutes and will play right here when it's done. Keep going."
+                      if r.get("kind") == "video" else "Your image ad is rendering now. It usually takes a minute or two and shows up right here when it's done. Keep going.")
         if r.get("tool") == "browse" and r.get("words") is not None: fb.append(f"Opened {r.get('title') or 'the page'} read-only: {r['words']} words" + (" of transcript. Ask me to review the call, summarise it or draft the follow-up." if r.get("recording") else ", screenshots above." if r.get("design") is not None or r.get("videos") is not None else "."))
         if r.get("tool") == "research" and r.get("sources"): fb.append("Sources are listed above; I only used what they say.")
         if r.get("tool") == "find_leads": fb.append(r["message"] if r.get("message") else f"{r['count']} prospects from the verified public list ({r['label']}). Nobody has been contacted.")
     for r in cred:
-        fb.append("Higgsfield has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up the Higgsfield API balance and press Generate on any card."
+        fb.append("The studio has no credits right now, so no image or video was made. The copy and the creative briefs are ready; top up and press Generate on any card. Nothing was charged."
                   if r["status"] == "no_credits" else "That generation didn't pass the quality check, so I didn't hand you a bad file. Press Generate another and I'll run a fresh one."
                   if r["status"] == "failed" and r.get("source") != "inhouse" else str(r.get("message") or ""))
     if locked and locked.get("mechanism") and len(built) <= 1:
@@ -4471,7 +4621,7 @@ def _wrap(turn, results, locked=None):
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (only what TOOL RESULTS show was made: never say an image, file or new version is ready, saved or attached unless a result lists it) (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
-              "Don't open with a filler word ('Listen', 'Look', 'So') and don't sign off with a slogan. If a generation had no credits, say so plainly and that the copy/briefs are ready. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was made in-house, not on Higgsfield. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
+              "One opener is enough (Listen. / Look. / Here's the thing.) and one short closer. Never open with Certainly or I'd be happy to help. If a video render failed, say nothing was charged and they can try again, or ask for a free quick preview. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was the free quick preview. Never name a video vendor or model. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
     if client(): sysmsg += ("\nThis is a member's own workspace: never mention a programme, course, lesson, module or rubric; say 'proven structure' or name the piece itself. "
                             "Don't repeat the line already said above (e.g. 'Reviewing your ... now').")
     if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move, in 2 short complete lines. Don't open with 'Here it is'."

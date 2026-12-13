@@ -68,6 +68,10 @@ BOT_CHECK = "That site shows a bot check to automated readers, so I can't open i
 BLOCKED_ADDR = "I can only open public web links (not internal or private addresses)."
 NOT_FOUND = "That link doesn't open (the page wasn't found). Check the link and paste it again."
 NO_ANSWER = "That site didn't answer just now. Try again in a minute, or paste the text here."
+UNREACHABLE = "I couldn't reach that site just now. Try again in a minute, or paste the text here."
+DNS_FAIL = "That site's address didn't resolve just now. Try again in a minute, or paste the text here."
+TIMEOUT_MSG = "That site took too long to answer. Try again in a minute, or paste the text here."
+BROWSER_BUSY = "The browser is busy with another page. Try again in a minute, or paste the text here."
 EMPTY_PAGE = "That page opened but has almost no readable words. Paste the text here, or send a screenshot."
 
 
@@ -118,9 +122,21 @@ def _http(method, url, accept="text/html,application/xhtml+xml,*/*;q=0.5", body=
                     for chunk in r.iter_bytes():
                         data += chunk
                         if len(data) >= max_bytes: break
-                    return Resp(r.status_code, cur, data[:max_bytes].decode(r.encoding or "utf-8", "replace"), r.headers)
+                    resp = Resp(r.status_code, cur, data[:max_bytes].decode(r.encoding or "utf-8", "replace"), r.headers)
+                    pin = str(resp.headers.get("x-mbang-pin") or resp.headers.get("X-MBang-Pin") or "").lower()
+                    if pin == "unreachable":
+                        raise LinkError(UNREACHABLE, "unreachable")
+                    if pin == "refused":
+                        raise LinkError(BLOCKED_ADDR, "blocked_address")
+                    return resp
         except LinkError: raise
-        except Exception: raise LinkError(NO_ANSWER, "network") from None
+        except Exception as e:
+            low = str(e).lower()
+            if "timed out" in low or "timeout" in low:
+                raise LinkError(TIMEOUT_MSG, "timeout") from None
+            if any(x in low for x in ("resolve", "nodename", "name or service", "temporary failure in name")):
+                raise LinkError(DNS_FAIL, "dns") from None
+            raise LinkError(UNREACHABLE, "unreachable") from None
     raise LinkError(NO_ANSWER, "redirects")
 
 
@@ -131,12 +147,59 @@ def get(url, **kw): return HTTP("GET", url, **kw)
 
 
 # ---------------------------------------------------------------- helpers
-def _clean_url(u): return (u or "").strip().rstrip(".,;:!?")
+_MD_LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
+_BARE = re.compile(r"(?<![\w@/])((?:www\.)?[a-z0-9](?:[a-z0-9-]{0,62}\.)+[a-z]{2,}(?:/[^\s<>\"')\]]*)?)", re.I)
+_TRAIL = ".,;:!?\"')]*"
+
+
+def normalise_url(raw):
+    """One normaliser for every URL a member pastes.
+
+    Strips trailing punctuation and markdown wrappers, decodes HTML entities, and prepends https:// to a bare domain
+    or a www link. Returns '' when there is nothing left that could be an address."""
+    s = _html.unescape(str(raw or "")).strip()
+    if s.startswith("<") and s.endswith(">") and " " not in s[1:-1]:
+        s = s[1:-1].strip()
+    m = re.fullmatch(r"\[([^\]]*)\]\((.+)\)", s)
+    if m:
+        s = m.group(2).strip()
+    s = _html.unescape(s).strip().rstrip(_TRAIL)
+    if not s or any(c in s for c in " \t\r\n"):
+        s = s.split()[0].rstrip(_TRAIL) if s.split() else ""
+    if not s:
+        return ""
+    low = s.lower()
+    if low.startswith("www."):
+        s = "https://" + s
+    elif not re.match(r"https?://", s, re.I) and re.match(r"^[a-z0-9](?:[a-z0-9-]{0,62}\.)+[a-z]{2,}(?:[/:?#].*)?$", s, re.I):
+        s = "https://" + s
+    return s
+
+
+def _clean_url(u):
+    return normalise_url(u)
 
 
 def first_url(text):
-    m = URL_RX.search(text or "")
-    return _clean_url(m.group(0)) if m else None
+    """The first link in a message: markdown, a full http(s) URL, or a bare domain / www link."""
+    t = text or ""
+    found = []
+    for m in _MD_LINK.finditer(t):
+        u = normalise_url(m.group(2))
+        if u.startswith("http"):
+            found.append((m.start(2), u))
+    for m in URL_RX.finditer(t):
+        u = normalise_url(m.group(0))
+        if u.startswith("http"):
+            found.append((m.start(), u))
+    for m in _BARE.finditer(t):
+        u = normalise_url(m.group(1))
+        if u.startswith("http"):
+            found.append((m.start(1), u))
+    if not found:
+        return None
+    found.sort(key=lambda x: x[0])
+    return found[0][1]
 
 
 def _host(url):
@@ -257,8 +320,7 @@ def read_fathom(url):
     if not re.match(r"^/share/", u.path or ""):
         raise LinkError(FATHOM_PRIVATE, "fathom_not_share_link")   # /calls/123 is the owner's own (logged-in) page
     r = get(url)
-    if r.status in (401, 403) or "/users/sign_in" in r.url or "/login" in r.url: raise LinkError(FATHOM_PRIVATE, "fathom_private")
-    if r.status == 404: raise LinkError(NOT_FOUND, "not_found")
+    if r.status in (401, 403, 404) or "/users/sign_in" in r.url or "/login" in r.url: raise LinkError(FATHOM_PRIVATE, "fathom_private")
     if r.status >= 400: raise LinkError(NO_ANSWER, f"http_{r.status}")
     pg = _fathom_payload(r.text) or {}
     props = pg.get("props") or {}
@@ -311,12 +373,15 @@ def read_loom(url):
     if not m: raise LinkError(LOOM_PRIVATE, "loom_bad_link")
     vid = m.group(1)
     title = ""
+    oembed_hidden = False
     try:
         o = get("https://www.loom.com/v1/oembed?url=" + urllib.parse.quote(f"https://www.loom.com/share/{vid}", safe=""), accept="application/json")
-        if o.status in (401, 403, 404): raise LinkError(LOOM_PRIVATE if o.status != 404 else NOT_FOUND, f"loom_http_{o.status}")
-        if o.status < 400: title = str(o.json().get("title") or "")
+        if o.status in (401, 403): raise LinkError(LOOM_PRIVATE, f"loom_http_{o.status}")
+        if o.status == 404:
+            oembed_hidden = True   # oEmbed 404 is not the end: the share page / transcript may still be public, or it needs the share steps
+        elif o.status < 400: title = str(o.json().get("title") or "")
     except LinkError: raise
-    except Exception: pass
+    except Exception: oembed_hidden = True
     body = json.dumps([{"operationName": "FetchVideoTranscript", "variables": {"videoId": vid, "password": None}, "query": LOOM_Q}])
     g = HTTP("POST", "https://www.loom.com/graphql", accept="application/json", body=body,
              headers={"Content-Type": "application/json", "apollographql-client-name": "web", "x-loom-request-source": "loom_web"})
@@ -326,7 +391,8 @@ def read_loom(url):
     node = ((first.get("data") or {}).get("fetchVideoTranscript") or {}) if isinstance(first, dict) else {}
     if node.get("__typename") == "GenericError" or g.status in (401, 403): raise LinkError(LOOM_PRIVATE, "loom_private")
     cap = str(node.get("captions_source_url") or "")
-    if not cap: raise LinkError(LOOM_NO_TRANSCRIPT, "loom_no_transcript")
+    if not cap:
+        raise LinkError(LOOM_PRIVATE if oembed_hidden else LOOM_NO_TRANSCRIPT, "loom_private" if oembed_hidden else "loom_no_transcript")
     c = get(cap, accept="text/vtt,*/*")
     segs = parse_vtt(c.text) if c.status < 400 else []
     if not segs: raise LinkError(LOOM_NO_TRANSCRIPT, "loom_no_transcript")
@@ -453,8 +519,8 @@ def read_gdoc(url):
            "spreadsheets": f"https://docs.google.com/spreadsheets/d/{fid}/export?format=csv",
            "presentation": f"https://docs.google.com/presentation/d/{fid}/export/txt"}[kind]
     r = get(exp, accept="text/plain,text/csv,*/*")
-    if _google_private(r) or (r.status == 200 and "<html" in r.text[:500].lower() and "sign in" in r.text.lower()): raise LinkError(GDOC_PRIVATE, "google_private")
-    if r.status == 404: raise LinkError(NOT_FOUND, "not_found")
+    if _google_private(r) or r.status in (401, 403, 404) or (r.status == 200 and "<html" in r.text[:500].lower() and "sign in" in r.text.lower()):
+        raise LinkError(GDOC_PRIVATE, "google_private")
     if r.status >= 400: raise LinkError(GDOC_PRIVATE, f"google_http_{r.status}")
     text = r.text.lstrip("\ufeff").strip()
     if _words(text) < 3: raise LinkError(EMPTY_PAGE, "no_text")
@@ -468,8 +534,7 @@ def read_gdrive(url):
     fid = m.group(1) if m and m.groups() else (urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("id") or [None])[0]
     if not fid: return read_page(url)
     r = get(f"https://drive.google.com/file/d/{fid}/view")
-    if _google_private(r): raise LinkError(GDOC_PRIVATE, "google_private")
-    if r.status == 404: raise LinkError(NOT_FOUND, "not_found")
+    if _google_private(r) or r.status in (401, 403, 404): raise LinkError(GDOC_PRIVATE, "google_private")
     t = re.search(r"<title>(.*?)</title>", r.text or "", re.S)
     title = _html.unescape(t.group(1)).replace(" - Google Drive", "").strip() if t else "Google Drive file"
     mime = re.search(r'"(?:mimeType|itemType)"\s*:\s*"([^"]+)"', r.text or "")
@@ -504,36 +569,91 @@ def _plain(url):
     return {"final_url": r.url, "title": title, "text": text, "wall": BS.wall_kind(title, text, r.url), "js": bool(JS_SHELL.search(r.text[:200000]))}
 
 
-def _render(url):
+def _browser_error(e):
+    kind = getattr(e, "kind", "") or ""
+    low = str(e).lower()
+    if kind == "busy" or "busy" in low:
+        return LinkError(BROWSER_BUSY, "browser_busy")
+    if kind == "credits":
+        return LinkError(str(e), "browser_credits")
+    if kind == "dns" or "doesn't resolve" in low or "did not resolve" in low or "address didn't resolve" in low:
+        return LinkError(DNS_FAIL, "dns")
+    if kind == "timeout" or "timed out" in low or "too long" in low:
+        return LinkError(TIMEOUT_MSG, "timeout")
+    if kind == "robots":
+        return LinkError(str(e), "robots")
+    if "bot" in low:
+        return LinkError(BOT_CHECK, "bot_check")
+    if "login" in low:
+        return LinkError(LOGIN_WALL, "login_wall")
+    if "404" in low or "wasn't found" in low or "not found" in low:
+        return LinkError(NOT_FOUND, "not_found")
+    if kind == "blocked" and any(x in low for x in ("public", "private", "internal", "refused")):
+        return LinkError(BLOCKED_ADDR, "blocked_address")
+    return LinkError(UNREACHABLE, f"browser_{kind or 'error'}")
+
+
+def _render(url, member_paste=False):
     """The sandboxed headless browser (browser_service.read_page: pinned, metered, no cookies or logins)."""
     from . import browser_service as BS
     try:
-        pg = BS.read_page(url, shots=False, phone=False)
+        pg = BS.read_page(url, shots=False, phone=False, honor_robots=not member_paste)
     except BS.BrowseError as e:
-        raise LinkError(str(e) if getattr(e, "kind", "") in ("busy", "credits") else NO_ANSWER, f"browser_{getattr(e, 'kind', 'error')}") from None
+        raise _browser_error(e) from None
     except Exception:
-        raise LinkError(NO_ANSWER, "browser_error") from None
-    if not isinstance(pg, dict): raise LinkError(NO_ANSWER, "browser_error")
+        raise LinkError(UNREACHABLE, "browser_error") from None
+    if not isinstance(pg, dict): raise LinkError(UNREACHABLE, "browser_error")
     wall = pg.get("wall") or BS.wall_kind(pg.get("title"), pg.get("text"), pg.get("final_url") or url)
-    return {"final_url": pg.get("final_url") or url, "title": pg.get("title") or "", "text": pg.get("text") or "", "wall": wall, "js": False}
+    return {"final_url": pg.get("final_url") or url, "title": pg.get("title") or "", "text": pg.get("text") or "", "wall": wall, "js": False,
+            "status": int(pg.get("status") or 0)}
 
 
 RENDER = _render   # tests replace this
 
 
-def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40):
+def _call_render(url, member_paste):
+    if RENDER is _render:
+        return RENDER(url, member_paste=member_paste)
+    return RENDER(url)
+
+
+def _real_404(pg):
+    if not pg:
+        return False
+    if int(pg.get("status") or 0) == 404:
+        return True
+    blob = f"{pg.get('title') or ''} {(pg.get('text') or '')[:400]}".lower()
+    return "404" in blob and "not found" in blob and _words(pg.get("text")) < 40
+
+
+def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40, member_paste=False):
     pg = None
+    plain_missing = False
     try: pg = _plain(url)
     except LinkError as e:
-        if e.reason in ("blocked_address", "not_found", "binary"): raise
-        pg = None
+        if e.reason in ("blocked_address", "binary"): raise
+        plain_missing = e.reason == "not_found"
+        if e.reason not in ("not_found", "unreachable", "dns", "timeout", "network", "no_text") and e.reason.startswith("http_"):
+            pg = None
+        else:
+            pg = None
     if pg and pg.get("wall") == "bot_check": raise LinkError(BOT_CHECK, "bot_check")
-    if not pg or pg.get("js") or _words(pg.get("text")) < min_words:
+    if plain_missing or not pg or pg.get("js") or _words(pg.get("text")) < min_words:
         try:
-            pg2 = RENDER(url)
-            if pg2.get("wall") or not pg or _words(pg2.get("text")) > _words(pg.get("text")): pg = pg2
-        except LinkError:
-            if not pg: raise
+            pg2 = _call_render(url, member_paste)
+        except LinkError as e:
+            if plain_missing or e.reason == "not_found":
+                raise LinkError(NOT_FOUND, "not_found") from None
+            if not pg:
+                raise
+            pg2 = None
+        if pg2 and plain_missing and _real_404(pg2):
+            raise LinkError(NOT_FOUND, "not_found")
+        if pg2 and (pg2.get("wall") or not pg or _words(pg2.get("text")) > _words((pg or {}).get("text")) or plain_missing):
+            if not (plain_missing and _real_404(pg2)):
+                pg = pg2
+    if not pg:
+        raise LinkError(NOT_FOUND if plain_missing else (wall_msg if source in ("readai", "zoom") else EMPTY_PAGE), "not_found" if plain_missing else "no_text")
     if pg.get("wall") == "bot_check": raise LinkError(BOT_CHECK, "bot_check")
     if pg.get("wall") == "login_wall": raise LinkError(wall_msg, "login_wall")
     if _words(pg.get("text")) < 8: raise LinkError(wall_msg if source in ("readai", "zoom") else EMPTY_PAGE, "no_text")
@@ -541,9 +661,9 @@ def read_page(url, wall_msg=LOGIN_WALL, source="page", min_words=40):
                    note="Opened read-only: plain read, then a sandboxed browser if the page needs JavaScript. No login, nothing clicked.")
 
 
-def read_recording_page(url, source, wall_msg):
+def read_recording_page(url, source, wall_msg, member_paste=False):
     """Read.ai / Zoom: rendered page; a transcript in it ("0:12 Name: words" or "Name 0:12 words") becomes timestamped segments."""
-    r = read_page(url, wall_msg=wall_msg, source=source, min_words=200)
+    r = read_page(url, wall_msg=wall_msg, source=source, min_words=200, member_paste=member_paste)
     segs = []
     for m in re.finditer(r"(?m)^\s*(?:\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*[-–]?\s*)?([A-Z][\w .'-]{1,40}?)\s*(?:\(?(\d{1,2}:\d{2}(?::\d{2})?)\)?)?\s*[:\n]\s*(.{8,})$", r["text"]):
         stamp = m.group(1) or m.group(3)
@@ -556,23 +676,49 @@ def read_recording_page(url, source, wall_msg):
 
 
 # ---------------------------------------------------------------- entry point
-def read(url):
-    url = _clean_url(url)
-    if not re.fullmatch(r"https?://[^\s\x00-\x1f]{4,2000}", url or ""): raise LinkError("That isn't a link I can open. Paste the full address (https://...).", "bad_link")
-    if _net_off(): raise LinkError(NO_ANSWER, "network_off")
-    _guard(url)
-    k = kind_of(url)
-    if k == "fathom": return read_fathom(url)
-    if k == "loom": return read_loom(url)
-    if k == "youtube": return read_youtube(url)
-    if k == "gdoc": return read_gdoc(url)
-    if k == "gdrive": return read_gdrive(url)
-    if k == "readai": return read_recording_page(url, "readai", READAI_PRIVATE)
-    if k == "zoom": return read_recording_page(url, "zoom", ZOOM_PRIVATE)
-    if k == "media_file":
-        raise LinkError("That's a direct video or audio file. Attach it here with the paperclip (MP4, MOV, MP3 or M4A) and I'll transcribe it, "
-                        "or paste the transcript.", "media_file")
-    return read_page(url)
+def read(url, member_paste=False):
+    import time as _time
+    t0 = _time.time()
+    url = normalise_url(url)
+    try:
+        if not re.fullmatch(r"https?://[^\s\x00-\x1f]{4,2000}", url or ""): raise LinkError("That isn't a link I can open. Paste the full address (https://...).", "bad_link")
+        if _net_off(): raise LinkError(NO_ANSWER, "network_off")
+        _guard(url)
+        k = kind_of(url)
+        if k == "fathom": out = read_fathom(url)
+        elif k == "loom": out = read_loom(url)
+        elif k == "youtube": out = read_youtube(url)
+        elif k == "gdoc": out = read_gdoc(url)
+        elif k == "gdrive": out = read_gdrive(url)
+        elif k == "readai":
+            try: out = read_recording_page(url, "readai", READAI_PRIVATE, member_paste=member_paste)
+            except LinkError as e:
+                if e.reason == "not_found": raise LinkError(READAI_PRIVATE, "readai_private") from None
+                raise
+        elif k == "zoom":
+            try: out = read_recording_page(url, "zoom", ZOOM_PRIVATE, member_paste=member_paste)
+            except LinkError as e:
+                if e.reason == "not_found": raise LinkError(ZOOM_PRIVATE, "zoom_private") from None
+                raise
+        elif k == "media_file":
+            raise LinkError("That's a direct video or audio file. Attach it here with the paperclip (MP4, MOV, MP3 or M4A) and I'll transcribe it, "
+                            "or paste the transcript.", "media_file")
+        else:
+            out = read_page(url, member_paste=member_paste)
+        _fetch_log(k, url, 200, "ok", t0)
+        return out
+    except LinkError as e:
+        _fetch_log(kind_of(url) if url else "link", url, 0, e.reason or "error", t0)
+        raise
+
+
+def _fetch_log(kind, url, status, reason, t0):
+    try:
+        import time as _time
+        from . import web_fetch
+        web_fetch.log(kind or "link", url, status, reason, int((_time.time() - t0) * 1000))
+    except Exception:
+        pass
 
 
 def transcript_text(got, with_times=True):

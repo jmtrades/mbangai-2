@@ -358,7 +358,18 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             from .. import tenancy as _ten2
             lines = [] if _ten2.is_client() else polish_extract(tools.extractive(question, ev, n=8))
             rules_mode = True
-            if _ten2.is_client():   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
+            _diag_hold = None
+            if isinstance(_llm_e, llm.SpendBlocked):
+                try:
+                    from .. import bottleneck_scan as _bn
+                    if _bn.is_diagnostic(question):
+                        _diag_hold = _bn.blocked_voice({"username": student or ""})
+                except Exception:
+                    _diag_hold = None
+            if _diag_hold:
+                answer = _diag_hold
+                r.note("Spend blocked: deterministic bottleneck numbers, in voice. No lesson lines.")
+            elif _ten2.is_client():   # live-fixes-2 (#6): a member never gets raw call-transcript lines when the AI is paused / out of credits
                 answer = _client_ai_paused(question, ev)   # out of credits -> the plain out-of-credits line; a spend pause -> said first, then the built-in method summary
                 r.note("AI unavailable for a member: clean out-of-credits / built-in method summary shown instead of raw lesson lines.")
             else: answer = ("Here's what the lessons say about this:\n" + "\n".join(lines) + "\n\n_Pulled straight from the lessons by search. Open a marker for the full passage._") if lines else \

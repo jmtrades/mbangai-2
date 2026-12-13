@@ -205,10 +205,19 @@ def render(cid, user, start=None, wait=None, tts=None):
     c.update(status="rendering", message="Rendering the shots", jobs=[], estimate=cost_estimate(pl)); _save_cut(c)
     clips = []
     for s in pl["shots"]:
-        j = start("video", pl["aspect"], s["prompt"], user=user)
+        kw = {"user": user}
+        try:
+            import inspect as _ins
+            if "fallback" in _ins.signature(start).parameters:
+                kw["fallback"] = False
+        except (TypeError, ValueError):
+            pass
+        j = start("video", pl["aspect"], s["prompt"], **kw)
         c["jobs"].append({"n": s["n"], "id": j.get("id"), "status": j.get("status")}); _save_cut(c)
-        if j.get("status") in ("needs_key", "cap", "busy", "no_credits"):
-            c.update(status=j["status"], message=j.get("message") or "Higgsfield didn't start the render."); return _save_cut(c)
+        if j.get("status") in ("needs_key", "cap", "busy", "no_credits", "failed", "spend_blocked"):
+            from . import creative_jobs as _cj
+            msg = j.get("message") or _cj.VIDEO_HOLD
+            c.update(status=j["status"], message=msg); return _save_cut(c)
         j = wait(j)
         c["jobs"][-1]["status"] = j.get("status"); _save_cut(c)
         if j.get("status") != "done" or not j.get("file"):

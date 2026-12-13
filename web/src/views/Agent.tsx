@@ -52,7 +52,7 @@ const STARTERS: { icon: LucideIcon; title: string; hint: string; text: string; o
   { icon: Globe, title: "Review my landing page", hint: "I open it, screenshot it and score it", text: "Review my landing page: " },
   { icon: PhoneCall, title: "Review my sales call", get hint() { return ov("Drop the recording. I find the leak.", "Attach the recording or paste the transcript"); }, text: "Review my sales call" },
   { icon: Megaphone, title: "Make me ads", hint: "Hooks, scripts and an image ad", text: "Make me ads for my offer" },
-  { icon: Gauge, title: "Find my bottleneck", get hint() { return ov("Do the math, then fix the ONE thing", "What to fix first in the business"); }, text: "What's the bottleneck in my business right now?" },
+  { icon: Gauge, title: "Find my bottleneck", get hint() { return ov("Scan the numbers, then fix the ONE thing", "What to fix first in the business"); }, text: "Scan my site, CRM, calls and numbers and tell me the bottleneck." },
   { icon: PackageCheck, title: "Plan client fulfilment", hint: "Onboarding to results, week by week", text: "Plan my client fulfilment" },
   { icon: Users, title: "Find 20 leads", hint: "Ranked from public sources", text: "Find 20 leads for my offer", owner: true },
 ];
@@ -570,7 +570,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
     if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
-    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} /> }); }
+    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} onPreview={() => onReply("Free quick preview")} /> }); }
     else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
   });
@@ -742,7 +742,8 @@ type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
 type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
-  choice?: { buy_url?: string | null; preview?: boolean } };
+  choice?: { buy_url?: string | null; preview?: boolean };
+  provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
 function useJob(initial: Job) {
@@ -765,7 +766,7 @@ function Elapsed({ from }: { from?: number }) {
   const s = Math.max(0, Math.round(Date.now() / 1000 - from));
   return <span className="tabular-nums">{Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}</span>;
 }
-function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
+function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPreview?: () => void }) {
   const [jobs, setJobs] = React.useState<Job[]>([j0]);
   React.useEffect(() => { setJobs((js) => [j0, ...js.slice(1)]); }, [j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
@@ -801,6 +802,12 @@ function CreativeCard({ job: j0, card }: { job: Job; card?: Ev }) {
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
+          {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
+            <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Free quick preview</button>
+          ) : null}
+          {j0?.provenance && j0.kind === "video" ? (
+            <span data-testid="owner-provenance" className="text-[11px] text-muted-foreground">{j0.provenance.provider} · {j0.provenance.model} · req {j0.provenance.request_id}{j0.provenance.cost_usd != null ? ` · $${j0.provenance.cost_usd}` : ""}</span>
+          ) : null}
         </div>
       ) : null}
     </div>

@@ -258,8 +258,11 @@ def body_for(kind, locked, prompt):
     if kind == "image":
         return ENDPOINTS[("image", locked.get("variant", "flare"))], {"prompt": prompt, "resolution": locked["resolution"],
                "aspect_ratio": locked["aspect_ratio"], "quality": locked["quality"], "enhance_prompt": False}
-    return ENDPOINTS[("video", locked["mode"])], {"prompt": prompt, "duration": int(locked["duration"]),
-           "aspect_ratio": locked["aspect_ratio"], "sound": locked["sound"]}
+    body = {"prompt": prompt, "duration": int(locked["duration"]),
+            "aspect_ratio": locked["aspect_ratio"], "sound": locked.get("sound") or "on"}
+    if locked.get("multi_shots"):
+        body["multi_shots"] = True
+    return ENDPOINTS[("video", locked["mode"])], body
 
 def job_action(kind, locked):
     """Billing v2 action and quantity for one Higgsfield job: image x 1, or video_{1080p|4k} x seconds."""

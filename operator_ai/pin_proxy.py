@@ -49,27 +49,32 @@ def _chrome_service(host):
     return os.environ.get("OPERATOR_ENV") == "test" and h in CHROME_TEST_PROBES
 
 
-def resolve_pinned(host, port):
-    """-> the one checked address to connect to for host:port. Raises ValueError (plain reason) when it must be refused."""
+def resolve_pinned_ips(host, port):
+    """-> every checked public address for host:port, IPv4 first. Raises ValueError when the name must be refused."""
     if port not in PORTS: raise ValueError("only ports 80/443")
     if _chrome_service(host): raise ValueError("browser background service, not page content")
     url = f"{PORTS[port]}://{host}:{port}/"
     try:
-        _u, ip = workspace.check_pinned(url)
-        return ip
+        _u, ips = workspace.pinned_ips(url)
+        return ips
     except ValueError as e:
         from . import egress_dns
         if "non-public" not in str(e) or not egress_dns.tunnel_mode(): raise
         # sandbox egress tunnel: local DNS answers every name with a fake address the tunnel routes; the name's REAL records are
-        # checked over DNS-over-HTTPS (egress_dns.public_name), and the connection still goes to the one address looked up here.
+        # checked over DNS-over-HTTPS (egress_dns.public_name), and the connection still goes to an address looked up here.
         workspace.check_url(url, resolve=False)
         ips = []
         for i in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM):
             ip = ipaddress.ip_address(i[4][0].split("%")[0])
             if ip not in FAKE_IP: raise
             if str(ip) not in ips: ips.append(str(ip))
-        if ips and egress_dns.public_name(host)[0]: return ips[0]
+        if ips and egress_dns.public_name(host)[0]: return ips
         raise
+
+
+def resolve_pinned(host, port):
+    """-> the first checked address (IPv4 before IPv6). Raises ValueError (plain reason) when it must be refused."""
+    return resolve_pinned_ips(host, port)[0]
 
 
 def _test_host(host, port):
@@ -101,13 +106,27 @@ def _relay(a, b):
         return
 
 
-def _refuse(sock, why):
+def _refuse(sock, why, pin="refused"):
+    """403 stays the refusal status (SSRF and a dial the stand-in rejects). X-MBang-Pin tells a caller this is the proxy,
+    not the target site's own HTTP 403 login wall. pin=unreachable is a connect failure; pin=refused is a policy block."""
     body = f"Refused by the page reader: {why}\n".encode("utf-8", "replace")
     try:
-        sock.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: "
-                     + str(len(body)).encode() + b"\r\n\r\n" + body)
+        sock.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\n"
+                     + f"X-MBang-Pin: {pin}\r\n".encode()
+                     + b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body)
     except OSError:
         pass
+
+
+def _dial(ips, port):
+    """Try each checked address. The first that connects wins; a dead first address is not the whole answer."""
+    last = None
+    for ip in ips:
+        try:
+            return connect_upstream(ip, port), ip
+        except OSError as e:
+            last = e
+    raise OSError("the site could not be reached") from last
 
 
 def _split_host(hp, default_port):
@@ -140,7 +159,8 @@ class _Handler(socketserver.BaseRequestHandler):
                 host, port = _split_host(target, 443)
                 test = _test_host(host, port)
                 if port not in (443, 80) and not test: raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
-                ip = host if test else resolve_pinned(host, port)
+                ips = [host] if test else resolve_pinned_ips(host, port)
+                ip = ips[0]
                 if port == 80 or (test and port != 443):
                     # N-3: Playwright's own fetch tunnels plain http too. The tunnel is plaintext, so the read-only rule still applies:
                     # the request inside is read BEFORE anything outside is dialled, and only GET / HEAD / OPTIONS go on.
@@ -155,7 +175,7 @@ class _Handler(socketserver.BaseRequestHandler):
                         LOG.append((host, port, None, "read-only: that request method is refused"))
                         return _refuse(c, "read-only: that request method is refused")
                     rest = inner
-                up = connect_upstream(ip, port)
+                up, ip = (connect_upstream(ip, port), ip) if test else _dial(ips, port)
                 LOG.append((host, port, ip, "ok"))
                 if port != 80 and not (test and port != 443): c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if rest: up.sendall(rest)
@@ -167,11 +187,13 @@ class _Handler(socketserver.BaseRequestHandler):
                 if u.scheme != "http" or not u.hostname: raise ValueError("only http(s) URLs")
                 if u.username or u.password: raise ValueError("URLs with credentials are refused")
                 host, port = u.hostname.lower().rstrip("."), u.port or 80
-                if _test_host(host, port): ip = host
+                if _test_host(host, port):
+                    ip = host
+                    up = connect_upstream(ip, port)
                 else:
                     if port != 80: raise ValueError("only http on port 80")
-                    ip = resolve_pinned(host, port)
-                up = connect_upstream(ip, port)
+                    ips = resolve_pinned_ips(host, port)
+                    up, ip = _dial(ips, port)
                 LOG.append((host, port, ip, "ok"))
                 path = (u.path or "/") + (("?" + u.query) if u.query else "")
                 keep = [l for l in lines[1:] if l and not l.lower().startswith(("proxy-", "connection:"))]
@@ -183,7 +205,7 @@ class _Handler(socketserver.BaseRequestHandler):
             try:
                 if up: up.close()
             except OSError: pass
-            return _refuse(c, "the site could not be reached")
+            return _refuse(c, "the site could not be reached", pin="unreachable")
         try: _relay(c, up)
         finally:
             try: up.close()

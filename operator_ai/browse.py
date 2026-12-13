@@ -8,7 +8,8 @@ Also: plain web research (DuckDuckGo HTML results), read-only."""
 import hashlib, html, os, re, threading, time, urllib.parse
 from . import settings, workspace
 
-_SEM = threading.Semaphore(max(1, int(os.environ.get("OPERATOR_BROWSERS", "3"))))
+from . import browser_pool as _pool
+_SEM = _pool.POOL   # the same Chromium budget browser_service uses
 HARD_LIMIT_S = 90   # a single page read is killed after this (a hung renderer must not hold the slot)
 from .chrome_bin import path as _chrome_path
 CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
@@ -59,18 +60,31 @@ def launch_args(tag):
     return ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
             "--js-flags=--max-old-space-size=256", *pin_proxy.chrome_args(), "--" + tag]
 
+def open_error(e):
+    """SSRF and private-address refusals stay 'public web pages'. A DNS or connect blip does not, so a plain read can still run."""
+    s = str(e or "").lower()
+    if any(x in s for x in ("does not resolve", "doesn't resolve", "did not resolve", "name or service", "nodename", "temporary failure in name")):
+        return BrowseError("That site's address didn't resolve just now. Try again in a minute.")
+    if any(x in s for x in ("timed out", "timeout", "couldn't reach", "could not be reached", "connection refused", "network is unreachable")):
+        return BrowseError("I couldn't reach that site just now. Try again in a minute.")
+    if any(x in s for x in ("non-public", "raw ip", "internal", "credentials", "only http", "only ports", "localhost", "refused")):
+        return BrowseError(f"I can only open public web pages ({e}).")
+    return BrowseError(f"I couldn't reach that site just now ({type(e).__name__}).")
+
+
 def read(url, shots=True, timeout_s=25, charge=True):
     """-> {url, final_url, title, text, words, shots: {desk, phone}, links, ms}. charge=False: the caller holds the page's credits
     itself (AJ-10: the chat's _open_page gives them back when the page can't be opened)."""
     if not enabled(): raise BrowseError("Page reading is switched off in this workspace.")
     try: check(url)
-    except Exception as e: raise BrowseError(f"I can only open public web pages ({e}).")
+    except Exception as e: raise open_error(e) from None
     from . import usage as _um
     if charge:
         try: _um.record("browser_page", 1, url[:120], enforce=True)
         except _um.UsageLimit as e: raise BrowseError(str(e)) from None
     if not _SEM.acquire(timeout=90): raise BrowseError("The browser is busy with another page. Try again in a minute.")
     t0 = time.time(); tag = "opai-read=" + hashlib.sha1(f"{url}{t0}{threading.get_ident()}".encode()).hexdigest()[:12]
+    _pool.note(tag)
     import subprocess
     wd = threading.Timer(HARD_LIMIT_S, lambda: subprocess.run(["pkill", "-9", "-f", tag], timeout=10, capture_output=True)); wd.daemon = True
     try:
@@ -112,8 +126,15 @@ def read(url, shots=True, timeout_s=25, charge=True):
     except Exception as e:
         raise BrowseError("I couldn't open that page just now. Paste the copy instead and I'll review it.") from e
     finally:
-        wd.cancel(); _SEM.release()
+        wd.cancel(); _pool.forget(tag)
+        try: _SEM.release()
+        except ValueError: pass
     out["words"] = len(out["text"].split()); out["ms"] = int((time.time() - t0) * 1000)
+    try:
+        from . import web_fetch
+        web_fetch.log("browse", url, 200, "ok", out["ms"])
+    except Exception:
+        pass
     return out
 
 _SCACHE, _SCACHE_TTL = {}, 1800   # many members asking the same thing in one hour = one engine hit (and less rate-limiting at launch)
@@ -176,6 +197,39 @@ def search_provider():
     except Exception: pass
     return "keyless" if os.environ.get("OPERATOR_KEYLESS_SEARCH", "1") != "0" else "none"
 
+def _search_fallback(q, n):
+    """Brave/SerpAPI rate-limit or 5xx: the model's live web when it is on, otherwise the keyless engines. A generic outage does not come here."""
+    try:
+        from . import grok_web
+        if grok_web.enabled():
+            lr = grok_web.ask(q)
+            rows = [{"title": s.get("title") or "Result", "url": s.get("url") or "", "snippet": ""} for s in (lr.get("sources") or []) if str(s.get("url") or "").startswith("http")]
+            if rows:
+                return rows[:n]
+    except Exception:
+        pass
+    if os.environ.get("OPERATOR_KEYLESS_SEARCH", "1") == "0":
+        raise BrowseError("Web search didn't answer just now.")
+    return _keyless(q, n)
+
+
+def _keyless(q, n):
+    import httpx
+    out, errs = [], 0
+    with httpx.Client(timeout=15) as hx:
+        for fn in (_ddg_html, _ddg_lite, _bing):
+            try:
+                out = fn(q, n, hx) or []
+            except Exception:
+                errs += 1
+                out = []
+            if out:
+                break
+    if not out and errs:
+        raise BrowseError("Web search didn't answer just now.")
+    return out
+
+
 def search(q, n=6):
     """Read-only web research: DuckDuckGo HTML, then DuckDuckGo Lite, then Bing when an engine comes back empty or rate-limited.
     Results are cached for 30 min per query so a room full of members asking the same thing doesn't get the box throttled."""
@@ -187,9 +241,11 @@ def search(q, n=6):
     hit = _SCACHE.get(key)
     if hit and now - hit[0] < _SCACHE_TTL: return [dict(x) for x in hit[1]]
     prov = search_provider()
-    if prov in ("brave", "serpapi"):   # B-06f (system-builder): the configured search API is the ONLY engine; no silent scraping fallback
+    if prov in ("brave", "serpapi"):   # a configured API is the engine. A 429/5xx after retries may fall through to live web, then keyless.
         from . import lead_search as _ls
         try: out = _ls.search(q, n) or []
+        except _ls.RateLimited:
+            out = _search_fallback(q, n)
         except Exception as e: raise BrowseError("Web search didn't answer just now.") from e
         if out:
             if len(_SCACHE) > 500: _SCACHE.clear()

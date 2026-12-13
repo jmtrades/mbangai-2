@@ -21,6 +21,7 @@ JOBS = C.ROOT / "live_jobs.json"
 _LOCK = threading.Lock()
 _SLEEP = time.sleep                     # tests swap this out
 TIMEOUT = {"image": 600, "video": 1500}
+VIDEO_HOLD = "Video studio couldn't finish this render right now — nothing was charged. Try again in a moment."
 FRIENDLY = {
     "needs_key": "Ad generation isn't switched on for this workspace yet. Your brief is saved, so press the button again once it is.",
     "failed": "This one didn't come out at ad quality, so we didn't keep it. Nothing low-quality was saved. Press the button to try a fresh one.",
@@ -72,6 +73,20 @@ def _set(jid, **kw):
     with _LOCK:
         d = _load(); j = d.get(jid, {}); j.update(kw, updated=time.time()); d[jid] = j; _save(d); return j
 
+def _platform_owner_view():
+    """Provenance (provider, model, request id, cost) is for the platform owner only. A member workspace never receives it."""
+    try:
+        from . import tenancy
+        if tenancy.is_client():
+            return False
+        t = tenancy.current()
+        if t and t.get("kind") not in (None, "owner"):
+            return False
+    except Exception:
+        return False
+    return True
+
+
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
@@ -83,6 +98,10 @@ def public(j):
     if isinstance(j.get("choice"), dict):
         out["choice"] = {"buy_url": j["choice"].get("buy_url"), "preview": True, "label": "Studio Video Ad"}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
+    if j.get("kind") in ("video", "presenter") and j.get("request_id") and _platform_owner_view():
+        cost = j.get("cost_usd")
+        out["provenance"] = {"provider": "Higgsfield", "model": "Kling 3.0", "request_id": str(j.get("request_id"))[:80],
+                             "cost_usd": cost}
     if isinstance(j.get("fail"), dict): out["error"] = {"type": j["fail"].get("type"), "text": j["fail"].get("text")}   # fix 13 Nov: why it failed, plainly
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
     if isinstance(j.get("copy"), dict): out["copy"] = {k: j["copy"].get(k) for k in ("headline", "sub", "cta", "offer", "bullets", "hook_lines", "vo")}
@@ -259,6 +278,33 @@ def _fallback_log(jid, kind, reason, err=None):
     _LOG.warning("creative fallback job_id=%s kind=%s reason=%s error=%s",
                  str(jid or "-")[:80], str(kind or "-")[:40], _scrub_log_text(reason), _scrub_log_text(err))
 
+def _release_failed_slot(jid, why):
+    """A failed video render must not keep today's member slot. Released reservations do not count. Committed ones are left alone."""
+    try:
+        from . import ai_ledger as L
+        with L._locked():
+            rows = list(L._state().items())
+        for rid, r in rows:
+            if str(r.get("ad") or "") != str(jid):
+                continue
+            if r.get("state") in ("reserved", "open", "unknown"):
+                try: L.release(rid, why)
+                except Exception: pass
+    except Exception:
+        return
+
+
+def _video_stop(jid, kind, j, why, err=None):
+    """Video failures stay honest. No kinetic-text stand-in unless the member asked for the free preview."""
+    if kind != "video" or (j or {}).get("preview") or (j or {}).get("source") == "inhouse":
+        return False
+    _release_failed_slot(jid, str(why))
+    _release_studio(jid)
+    _fallback_log(jid, kind, why, err)
+    _set(jid, status="failed", stage="Not charged", progress=100, fallback=False, message=VIDEO_HOLD, error=str(why)[:80])
+    return True
+
+
 def _give_up(jid, kind, reason, err=None):
     _release_studio(jid)   # a studio credit is only spent when a studio file is delivered
     _fallback_log(jid, kind, reason, err)
@@ -406,7 +452,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             j = {**base, "status": "needs_key", "stage": "Ad generation not switched on", "message": FRIENDLY["needs_key"]}
         elif not batch and any(same_ws(x) and x.get("kind") == kind and x.get("source") != "inhouse" and x.get("status") in ("queued", "generating", "checking") and time.time() - x.get("updated", 0) < TIMEOUT[kind] * 3 for x in d.values()):
             j = {**base, "status": "busy", "stage": "Already generating", "message": FRIENDLY["busy"]}
-        elif any(x.get("status") == "no_credits" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
+        elif any(x.get("status") == "no_credits" and x.get("kind") != "video" and time.time() - x.get("updated", 0) < NOCRED_COOLDOWN for x in d.values()):
             j = {**base, "status": "no_credits", "stage": "Renderer unavailable", "message": FRIENDLY["no_credits"], "updated": time.time()}
         elif not member_pro and sum(1 for x in d.values() if x.get("route") != "member_pro" and time.strftime("%Y-%m-%d", time.localtime(x.get("created", 0))) == today and x.get("source") != "inhouse" and x.get("status") not in ("needs_key", "busy", "cap", "no_credits")) >= int(os.environ.get("HIGGSFIELD_DAILY_MAX", "12")):
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
@@ -426,6 +472,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                  "message": "Making it in-house…", "progress": 5, "updated": time.time()}
         elif inhouse:   # caller asked for the in-house design (carousel, or Higgsfield isn't available for this workspace)
             j = {**base, "status": "queued", "source": "inhouse", "reason": "inhouse", "stage": "Queued to render in-house", "message": "Making it in-house…", "progress": 5, "updated": time.time()}
+        elif fallback and kind == "video" and not preview and j["status"] in ("needs_key", "no_credits", "cap"):
+            j = {**j, "fallback": False, "status": "failed", "stage": "Not charged", "message": VIDEO_HOLD, "progress": 100, "updated": time.time()}
         elif fallback and j["status"] in ("needs_key", "no_credits", "cap"):
             j = {**j, "status": "queued", "source": "inhouse", "reason": j["status"], "stage": f"{INHOUSE_WHY[j['status']].capitalize()}, so I'm making it in-house",
                  "settings": _inhouse_settings(want), "message": "Making it in-house…", "progress": 5, "updated": time.time()}
@@ -572,6 +620,7 @@ def _run_hf(jid):
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
             raise
         subs[sub["request_id"]] = sub
+        _set(jid, request_id=str(sub.get("request_id") or "")[:80], cost_usd=sub.get("_cost"))
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
             M.finish_job(sub, False, str(s.get("status") or "failed")); subs.pop(sub["request_id"], None)
@@ -616,12 +665,14 @@ def _run_hf(jid):
         return
     except NoCredits as e:
         _owner_alert("render_no_credits", "Ad renderer (HIGGSFIELD_API_KEY account) is out of credits: top it up. Members see a neutral message.")
+        if _video_stop(jid, kind, j, "no_credits", e): return
         if j.get("fallback"): return _give_up(jid, kind, "no_credits", e)
         _fallback_log(jid, kind, "no_credits", e)
         _release_studio(jid)
         _set(jid, status="no_credits", stage="Renderer unavailable", progress=100, message=FRIENDLY["no_credits"]); return
     except M.NoKey as e:
         _owner_alert("render_no_key", "Ad renderer key (HIGGSFIELD_API_KEY) is missing. Members see a neutral message.")
+        if _video_stop(jid, kind, j, "needs_key", type(e).__name__): return
         if j.get("fallback"): return _give_up(jid, kind, "needs_key", type(e).__name__)
         _fallback_log(jid, kind, "needs_key", type(e).__name__)
         _release_studio(jid)
@@ -634,11 +685,13 @@ def _run_hf(jid):
             _fallback_log(jid, kind, why, f"{code}: {e}")
             _set(jid, status="cap" if why in ("member_cap", "global_cap") else "spend_blocked", stage="Not made", progress=100,
                  message=f"{_cap1(INHOUSE_WHY[_ledger_reason(code)])}. Nothing was charged."); return
+        if _video_stop(jid, kind, j, why, f"{code}: {e}"): return
         if j.get("fallback"): return _give_up(jid, kind, why, f"{code}: {e}")
         _fallback_log(jid, kind, why, f"{code}: {e}")
         _release_studio(jid)
         _set(jid, status="spend_blocked", stage="Couldn't finish this one", progress=100, message=MEMBER_BLOCKED); return
     except Exception as e:                       # never a blank page: always a final, friendly state
+        if _video_stop(jid, kind, j, "failed", f"{type(e).__name__}: {e}"): return
         if j.get("fallback"): return _give_up(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _fallback_log(jid, kind, "failed", f"{type(e).__name__}: {e}")
         _release_studio(jid)
@@ -656,6 +709,8 @@ def _run_hf(jid):
              studio_kept=True,
              message=("Ready: your AI presenter clip passed the quality check. It shows an AI-generated person, so label it as AI in your ad." if presenter
                       else "Ready. Passed the quality gate."))
+    elif _video_stop(jid, kind, j, "failed", gate_why or "quality gate"):
+        _set(jid, gate=gate_log); return
     elif j.get("fallback"):
         _set(jid, gate=gate_log); return _give_up(jid, kind, "failed", gate_why or "quality gate")
     else:

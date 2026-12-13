@@ -11,7 +11,7 @@ contact details taken from snippets, fit scored with reasons). Each result is sa
 tier 'prospect') with its evidence URLs, and one opener per new lead is drafted into the approval queue from the member's own profile
 (the built-in template, no AI, no credits). Nothing is sent: drafts wait for approval like every other outgoing item.
 """
-import json, os, re, time, traceback, urllib.parse, urllib.request
+import json, os, re, time, traceback, urllib.error, urllib.parse, urllib.request
 
 from . import db
 
@@ -42,10 +42,33 @@ def status():
             **{v: "present" if (os.environ.get(v) or "").strip() else "missing" for v in PROVIDERS.values()}}}
 
 
+class RateLimited(RuntimeError):
+    """Brave or SerpAPI answered 429 or 5xx after retries. browse.search may fall through; any other error stays a hard failure."""
+
+
 def _get(url, headers=None, timeout=15):
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "MBangAI-lead-search/1", **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read(2_000_000).decode("utf-8", "ignore") or "{}")
+
+
+def _get_retry(url, headers=None, timeout=15, attempts=3):
+    """Backoff on 429 and 5xx. The key never appears in the exception text."""
+    delay = 0.35
+    last = None
+    for i in range(max(1, attempts)):
+        try:
+            return _get(url, headers, timeout)
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code in (429, 500, 502, 503, 504) and i + 1 < attempts:
+                time.sleep(delay)
+                delay *= 2
+                continue
+            if e.code in (429, 500, 502, 503, 504):
+                raise RateLimited(f"search HTTP {e.code}") from None
+            raise
+    raise RateLimited("search failed") from last
 
 
 def search(q, n=10):
@@ -54,11 +77,11 @@ def search(q, n=10):
     if not p: raise RuntimeError(NOT_CONNECTED)
     key = os.environ.get(env, "").strip(); n = max(1, min(20, int(n)))
     if p == "brave":
-        j = _get("https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({"q": q, "count": n}), {"X-Subscription-Token": key})
+        j = _get_retry("https://api.search.brave.com/res/v1/web/search?" + urllib.parse.urlencode({"q": q, "count": n}), {"X-Subscription-Token": key})
         rows = ((j.get("web") or {}).get("results") or [])
         return [{"title": str(r.get("title") or "")[:200], "url": str(r.get("url") or ""), "snippet": re.sub(r"<[^>]+>", "", str(r.get("description") or ""))[:300]}
                 for r in rows if str(r.get("url") or "").startswith("http")][:n]
-    j = _get("https://serpapi.com/search.json?" + urllib.parse.urlencode({"engine": "google", "q": q, "num": n, "api_key": key}))
+    j = _get_retry("https://serpapi.com/search.json?" + urllib.parse.urlencode({"engine": "google", "q": q, "num": n, "api_key": key}))
     return [{"title": str(r.get("title") or "")[:200], "url": str(r.get("link") or ""), "snippet": str(r.get("snippet") or "")[:300]}
             for r in (j.get("organic_results") or []) if str(r.get("link") or "").startswith("http")][:n]
 
