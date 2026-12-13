@@ -2,6 +2,7 @@
 import * as React from "react";
 import { neutral, shortLabel, sourceOnly } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
+import { useStaffSources } from "@/components/ui";
 
 export interface Source { ref?: string | null; title?: string | null; line?: number | null; lines?: string | null; at?: string | null; quote?: string | null; file?: string | null;
   /** attribution-v1 member shape: one honest label, its group, a <=15-word preview in the assistant's own words, and what the group means. */
@@ -81,6 +82,8 @@ export const where = (c: Source) => (c.at ? `at ${c.at}` : c.line ? `line ${c.li
 export const isInternalNote = (q?: string | null) => /method\.md|§\s?\d/.test(q ?? "");
 
 export function SourceList({ items, className, compact, max }: { items?: Source[] | null; className?: string; compact?: boolean; max?: number }) {
+  const show = useStaffSources();
+  if (!show) return null;
   const list = (items ?? []).filter((c) => c && (c.title || c.quote) && !isInternalNote(c.quote)).slice(0, max ?? 99);
   if (!list.length) return null;
   if (list.some(isMember)) return compact ? <div className={cn("flex flex-wrap gap-1.5", className)}>{list.filter(isMember).map((c, k) => <CiteChip key={k} c={c} />)}</div> : <CiteBlock items={list} className={className} />;

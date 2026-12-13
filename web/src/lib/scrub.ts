@@ -35,6 +35,21 @@ export const neutral = (s?: string | null) => scrub((s ?? "")
 /** Owner instance only: "MBang's method" stays as written there. The product name "MBang AI" survives the scrub in every workspace
     (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. */
 const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
+/** Progress and trace lines a member can see. Lesson, SOP, citation and provider names are taken out. */
+export const memberProgress = (s?: string | null) => (s ?? "")
+  .replace(/Pulling the playbook from the SOPs and lessons/gi, "Gathering what this needs")
+  .replace(/:\s*pull the playbook \(SOPs \+ lessons\)/gi, ": gathering what this needs")
+  .replace(/^Check citations,\s*claims and voice$/gim, "Checking claims and voice")
+  .replace(/AI spend blocked:[^.]*\.?/gi, "AI writing is paused for this workspace.")
+  .replace(new RegExp(String.raw`\b(?:claude|gpt|grok|anthropic|openai|xai|gohighlevel|highlevel|ghl|${rv("senyah")})\b`, "gi"), "")
+  .replace(/\bSOPs?\b/g, "")
+  .replace(/\b(?:lessons?|modules?|citations?)\b/gi, "")
+  .replace(/programme library/gi, "")
+  .replace(/\(\s*\)/g, "")
+  .replace(/\s{2,}/g, " ")
+  .replace(/\s+([,.:])/g, "$1")
+  .trim();
+
 export const neutralFor = (s: string | undefined | null, owner: boolean) => {
   if (!owner) return neutral(s);
   let t = s ?? "";

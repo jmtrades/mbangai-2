@@ -2,7 +2,7 @@ import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
-import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext } from "@/components/ui";
+import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext, StaffSourcesContext } from "@/components/ui";
 import { OnboardGate } from "@/components/Welcome";
 import { OfflineBanner, ScreenBoundary } from "@/components/Resilience";
 import { CheckCircle2 } from "lucide-react";
@@ -361,9 +361,10 @@ export default function App() {
   };
   setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: s.group, kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
+  const staffSources = !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
   setOwnerVoice(!neutral);
   return (
-    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><NeutralContext.Provider value={neutral}>
+    <DemoContext.Provider value={!!me.user.demo || !!me.tenant?.sample}><WorkspaceContext.Provider value={!!me.tenant}><StaffSourcesContext.Provider value={staffSources}><NeutralContext.Provider value={neutral}>
     <OAuthReturn />
     <OfflineBanner />
     <CostConfirmHost />{/* mounted here, not in the Shell: the chat screen is outside the Shell and its live-web cost dialog never opened */}
@@ -375,7 +376,7 @@ export default function App() {
       : <Shell me={me} allowed={allowed} cur={cur} go={go} logout={logout} />}
     {showsSupport(me) ? <>{cur?.key === "agent" && <StatusBanner floating />}<SupportDock page={cur?.key} /></> : !me.user.demo && <OwnerHelpDock />}
     </OnboardGate>
-    </NeutralContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
+    </NeutralContext.Provider></StaffSourcesContext.Provider></WorkspaceContext.Provider></DemoContext.Provider>
   );
 }
 

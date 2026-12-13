@@ -4,7 +4,7 @@ import { api, ApiError, runAgent, type RunDetail } from "@/lib/api";
 import { when } from "@/lib/format";
 import { neutral, neutralFor } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, NeutralContext } from "@/components/ui";
+import { Badge, Button, NeutralContext, useStaffSources } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 
 interface RunRow { id: number; agent: string; title: string; status: string; started: number }
@@ -161,6 +161,7 @@ export function NeedsInput({ text, items, flagged }: { text?: string; items?: st
   </div>;
 }
 export function Inline({ text }: { text: string }) {
+  const showSources = useStaffSources();
   // security-audit S-05: a markdown link may point in-app (#/, /path) or to https://; never protocol-relative //host or /\host (an
   // off-site page that looks like an in-app link and opens in this tab).
   // system-builder (live 2 Dec): bare https links (web answer sources, older messages) are clickable too, not plain text.
@@ -172,7 +173,7 @@ export function Inline({ text }: { text: string }) {
         const ext = m[2].startsWith("https://");
         return <a key={i} href={m[2]} {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{m[1].replace(/\*\*/g, "")}</a>; })()
     : /^https:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="break-all underline decoration-rule underline-offset-2 hover:text-signal">{p.replace(/^https:\/\/(?:www\.)?/, "")}</a>
-    : /^\[[ESX]\d/.test(p) ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : p)}</>;
+    : /^\[[ESX]\d/.test(p) ? (showSources ? <sup key={i} className="ml-0.5 text-[10px] text-muted-foreground">{p.replace(/\]\[/g, ",").replace(/[[\]]/g, "")}</sup> : null) : p)}</>;
 }
 
 export interface Evidence { ref?: string; title?: string; lines?: string; quote?: string; file?: string; at?: string; label?: string; group?: string; preview?: string; note?: string; kind?: string }

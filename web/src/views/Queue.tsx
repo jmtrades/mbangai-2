@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, ApiError, type Me } from "@/lib/api";
-import { Badge, Button, Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useStaffSources } from "@/components/ui";
 import { agentName, ago, n, titleCase, when } from "@/lib/format";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
@@ -196,6 +196,7 @@ function BookingState({ item, role, onDone }: { item: Item; role: string; onDone
 }
 
 function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () => void }) {
+  const showSources = useStaffSources();
   const [body, setBody] = React.useState(item.body ?? "");
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -307,7 +308,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
           </div>
         )}
 
-        {item.meta.citations?.length ? (
+        {showSources && item.meta.citations?.length ? (
           <details className="border-y border-rule group">
             <summary className="flex cursor-pointer list-none items-center justify-between px-3.5 py-2.5 text-[13px] font-medium">
               <span>Based on {item.meta.citations.length} passage{item.meta.citations.length === 1 ? "" : "s"} from your material</span>

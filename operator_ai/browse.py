@@ -20,7 +20,7 @@ HOST_OK_TTL = 30.0     # seconds a verdict is reused (it had no expiry: one publ
 
 class BrowseError(Exception): pass
 
-import ipaddress, os, socket
+import ipaddress, socket
 FAKE_IP = ipaddress.ip_network("198.18.0.0/15")   # this box's egress tunnel answers DNS with fake IPs in this range; the tunnel resolves for real outside
 def check(url):
     """workspace.check_url (scheme/port/credentials/raw-IP/internal-name refusals + public-address check), allowing the box's fake-IP egress range only."""

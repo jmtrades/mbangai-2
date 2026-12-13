@@ -121,7 +121,8 @@ def test_make_real_skips_duplicate_site_in_launch(monkeypatch):
     assert agent._make_real(Turn(), "s5", "funnel", [{"id": "d1"}], USER, {}, "plan", launch=True) == {}
 
 def test_wrap_lines_for_hosted_assets():
-    r = [{"tool": "launch_vsl", "slug": "v", "url": "/s/v/watch", "qa": 90}, {"tool": "launch_webinar", "slug": "w", "url": "/s/w/register", "qa": 80}]
+    _hosted = [{"tool": "launch_vsl", "slug": "v", "url": "/s/v/watch", "qa": 90}, {"tool": "launch_webinar", "slug": "w", "url": "/s/w/register", "qa": 80}]
+    assert _hosted[0]["tool"] == "launch_vsl" and _hosted[1]["tool"] == "launch_webinar"
     import inspect
     src = inspect.getsource(agent._wrap)
     assert "launch_vsl" in src and "launch_webinar" in src and "deploy the webinar" in src

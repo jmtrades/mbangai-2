@@ -1,6 +1,6 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useStaffSources } from "@/components/ui";
 import { Funnel } from "@/components/ui/funnel";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
@@ -35,6 +35,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const money = (v: number) => `$${v.toLocaleString("en-GB", { maximumFractionDigits: v < 100 ? 2 : 0, minimumFractionDigits: v < 100 ? 2 : 0 })}`;
 
 export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
+  const showSources = useStaffSources();
   const [input, setInput] = React.useState<Input | null>(null);
   const [result, setResult] = React.useState<Result | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -55,7 +56,7 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   return (
     <>
       <PageHeader title="Funnel diagnostic"
-        subtitle="Plain maths against the benchmarks in your own SOPs and lessons. It names one bottleneck at a time, the fix your material gives for it, and the line every number comes from. No AI involved."
+        subtitle={showSources ? "Plain maths against the benchmarks in your own SOPs and lessons. It names one bottleneck at a time, the fix your material gives for it, and the line every number comes from. No AI involved." : "Plain maths against your numbers. It names one bottleneck at a time and the next move. No AI involved."}
         actions={<Button size="sm" onClick={() => setEditing((v) => !v)} aria-expanded={editing}>{editing ? "Hide numbers" : "Enter your numbers"}</Button>} />
 
       {input?.demo && (

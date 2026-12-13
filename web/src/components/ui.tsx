@@ -74,6 +74,9 @@ export const DemoContext = React.createContext(true);
 export const useIsDemo = () => React.useContext(DemoContext);
 /** True in a buyer (client) workspace: copy says "your material", never "the course". */
 export const WorkspaceContext = React.createContext(false);
+/** True only for the programme owner or a coach on the owner instance. Members never see lesson, SOP or citation chips. */
+export const StaffSourcesContext = React.createContext(false);
+export const useStaffSources = () => React.useContext(StaffSourcesContext);
 /** True only in a buyer / white-label workspace: neutral brand, never the owner's name. Programme members (community code) and the
  *  owner see the MBang AI brand (t216u/t217u). Feature gating stays on WorkspaceContext. */
 export const NeutralContext = React.createContext(false);

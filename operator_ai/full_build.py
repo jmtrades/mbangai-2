@@ -320,7 +320,9 @@ def build(skill, request, ev, ctx_line, r=None):
             key, label = futs[f]
             try: results[key] = f.result(); note(f"Written: {label} ({time.time() - t0:.0f}s).")
             except Exception as e:
-                failed.append(label); note(f"{label} didn't come back ({llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__}); the rest still ships.")
+                failed.append(label)
+                why = llm.member_visible_fallback(e) if isinstance(e, llm.LLMError) and tenancy.is_client() else (llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__)
+                note(f"{label} didn't come back ({why}); the rest still ships.")
     if r is not None: r.llm_used += [f"full_build:{k}"] * (1 + len(results))
     meta = {"full_build": True, "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
     try:   # P1-3: the offer currency named in the context line (mbang._context: this message's symbol, else the profile's)

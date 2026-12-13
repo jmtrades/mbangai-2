@@ -361,6 +361,12 @@ def available():
     return real_available()
 def real_available(): return (not _off()) and bool(_load_key())
 
+def member_visible_fallback(e):
+    """A note a member may read. The ledger reason stays in the server log: it names models and providers."""
+    kind = error_kind(e)
+    what = FALLBACK_WORDS.get(kind, FALLBACK_WORDS["error"])[0]
+    return what + ". This is not an AI answer: showing the built-in version."
+
 def friendly(e):
     note_fallback(e)   # audit 596 item 26: the reply that follows this fallback names the real reason (fallback_reason)
     f = _friendly(e)

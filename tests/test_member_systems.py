@@ -2,8 +2,6 @@
 
 No network. Existing SSRF refusals stay refusals. Member text does not name a lesson, a module, or a video vendor.
 """
-import json
-
 import pytest
 
 from operator_ai import agent, bottleneck_scan as bn, console, creatives as C, link_reader as LR, media_providers as M
