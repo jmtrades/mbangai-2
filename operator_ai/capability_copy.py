@@ -81,7 +81,7 @@ _SALES = re.compile(
     r"\bif\s+you(?:'|’)?re\s+not\s+(?:ready|willing|serious|committed)\b|\b(?:this|it|we)\s+(?:isn(?:'|’)?t|is\s+not|aren(?:'|’)?t|are\s+not)\s+for\s+everyone\b|"
     r"\bwe\s+only\s+(?:work|deal)\s+with\b|\bonly\s+for\s+(?:people|those)\s+who\b|\bwhat(?:'|’)?s\s+(?:really\s+)?(?:stopping|holding)\s+you\b|\bare\s+you\s+committed\b|"
     r"\bhow\s+(?:badly|serious(?:ly)?)\s+do\s+you\s+want\b|\bdo\s+you\s+want\s+(?:it|this)\s+or\s+not\b|\bsound\s+fair\?|\bfair\s+enough\?|\bstop\s+making\s+excuses\b|"
-    r"\b(?:listen|look|real\s+talk)[.,!:]\s|\bhere(?:'|’)?s\s+the\s+(?:deal|truth|thing)\b", re.I)
+    r"\b(?:listen|look|real\s+talk)[.,!:](?:\s|$)|\bhere(?:'|’)?s\s+the\s+(?:deal|truth|thing)\b", re.I)
 SERVICE_FALLBACK = "I don't have that detail to hand. Please contact the team directly and they'll be glad to help."
 
 

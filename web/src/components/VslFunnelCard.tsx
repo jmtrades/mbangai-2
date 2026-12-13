@@ -174,13 +174,13 @@ function Setup({ f, busy, run }: { f: Funnel; busy: string; run: (k: string, p: 
       {row("brand", "Business name", "e.g. Dad Strong Coaching", "Shown at the top of every page.")}
       {row("booking_url", "Booking link", "https://calendly.com/you/call", "Your booking page or calendar. Blank: people pick 3 times and you confirm.")}
       <div className="grid gap-1"><span className="font-medium">Main VSL video (watch page)</span>{(cp.video || cp.video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
-        <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setV({ ...v, video: e.target.value })} />
+        <span className="flex gap-2"><input className={input} value={v.video} aria-label="Main page video link" placeholder="Paste a YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ video_url: v.video.trim() })}>Save video</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> {busy === "up" ? "Uploading…" : "Upload or record on your phone"}
           <input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("watch", e.target.files?.[0])} /></label>
         <span className="text-[11px] text-muted-foreground">Until you add one, the page runs as a text page. The script is under “Video script”.</span></div>
       <div className="grid gap-1"><span className="font-medium">Confirmation / thank-you page video (optional)</span>{(cp.confirm_video || cp.confirm_video_file) ? <span className="text-[11.5px] text-ok">Added: your video is on the page.</span> : null}
-        <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Paste a YouTube, Vimeo, Loom or Wistia link" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
+        <span className="flex gap-2"><input className={input} value={v.confirm_video} aria-label="Welcome video link (optional)" placeholder="Paste a YouTube, Vimeo or Loom link" onChange={(e) => setV({ ...v, confirm_video: e.target.value })} />
           <button type="button" className={pill} disabled={!!busy} onClick={() => save({ confirm_video_url: v.confirm_video.trim() })}>Save video</button></span>
         <label className={cn(pill, "w-fit cursor-pointer")}><Upload size={13} /> Upload or record<input type="file" accept="video/*" capture="user" className="hidden" onChange={(e) => upload("confirm", e.target.files?.[0])} /></label></div>
       {row("pixel", "Meta pixel ID (optional)", "15-16 digits", "Fires a booking event only when a qualified lead books, so ads find more people like them.")}

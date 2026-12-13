@@ -159,8 +159,7 @@ class _Handler(socketserver.BaseRequestHandler):
                 host, port = _split_host(target, 443)
                 test = _test_host(host, port)
                 if port not in (443, 80) and not test: raise ValueError("only https on port 443 (or http on 80) may be tunnelled")
-                ips = [host] if test else resolve_pinned_ips(host, port)
-                ip = ips[0]
+                ip = host if test else resolve_pinned(host, port)
                 if port == 80 or (test and port != 443):
                     # N-3: Playwright's own fetch tunnels plain http too. The tunnel is plaintext, so the read-only rule still applies:
                     # the request inside is read BEFORE anything outside is dialled, and only GET / HEAD / OPTIONS go on.
@@ -175,7 +174,16 @@ class _Handler(socketserver.BaseRequestHandler):
                         LOG.append((host, port, None, "read-only: that request method is refused"))
                         return _refuse(c, "read-only: that request method is refused")
                     rest = inner
-                up, ip = (connect_upstream(ip, port), ip) if test else _dial(ips, port)
+                if test:
+                    up = connect_upstream(ip, port)
+                else:
+                    try:
+                        ips = resolve_pinned_ips(host, port)
+                    except Exception:
+                        ips = [ip]
+                    if ip not in ips:
+                        ips = [ip] + [x for x in ips if x != ip]
+                    up, ip = _dial(ips, port)
                 LOG.append((host, port, ip, "ok"))
                 if port != 80 and not (test and port != 443): c.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
                 if rest: up.sendall(rest)

@@ -207,6 +207,8 @@ def _open_pinned(u, ips, timeout):
                 conn = _PinnedHTTPConnection(u.hostname, ip, port=u.port or 80, timeout=timeout)
             conn.connect()
             return conn
+        except ssl.SSLError:
+            raise
         except OSError as e:
             last = e
             try:
@@ -219,6 +221,8 @@ def _fetch_pinned(url, timeout=8):
     for _ in range(MAX_HOPS + 1):
         u, ips = pinned_ips(url)   # the first URL and every redirect target: resolved once, validated, pinned
         try: conn = _open_pinned(u, ips, timeout)
+        except ssl.SSLError:
+            raise
         except OSError: raise ValueError("couldn't reach that site") from None
         try:
             conn.request("GET", (u.path or "/") + (("?" + u.query) if u.query else ""),

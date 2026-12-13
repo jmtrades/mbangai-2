@@ -81,7 +81,7 @@ ROOT = DATA_DIR / "creatives"
 FILES = ROOT / "files"
 QUEUE = ROOT / "queue.json"
 SNAP = Path(__file__).parent / "fixtures" / "creatives_2026-10-29.json"
-SAFE = " No real person's likeness, no brand logos, no testimonials, no income figures except the headline. An on-screen presenter must be clearly AI-generated, never a real person."
+SAFE = " No people, no faces, no real person's likeness, no brand logos, no testimonials, no income figures except the headline. An on-screen presenter must be clearly AI-generated, never a real person."
 _BANNED = re.compile(r"mbang|m-bang|haynes|fladlien|devin|testimonial|guarantee(?:d)? (?:income|results)", re.I)
 
 def _load(p, d):

@@ -260,6 +260,8 @@ def body_for(kind, locked, prompt):
                "aspect_ratio": locked["aspect_ratio"], "quality": locked["quality"], "enhance_prompt": False}
     body = {"prompt": prompt, "duration": int(locked["duration"]),
             "aspect_ratio": locked["aspect_ratio"], "sound": locked.get("sound") or "on"}
+    # Kling 3.0: multi_shots without multi_prompt keeps the top-level duration for generation and billing.
+    # A multi_prompt list would sum those shot lengths and bill the sum, so this path never sends one.
     if locked.get("multi_shots"):
         body["multi_shots"] = True
     return ENDPOINTS[("video", locked["mode"])], body
