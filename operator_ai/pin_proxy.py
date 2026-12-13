@@ -110,12 +110,19 @@ def connect_upstream(ip, port, timeout=20):
 
 
 def _relay(a, b):
-    socks = [a, b]
+    """poll, not select: select() raises when a socket's fd is >= 1024, which a long run of Chrome sessions hits."""
+    poller = select.poll()
+    poller.register(a, select.POLLIN | select.POLLERR | select.POLLHUP)
+    poller.register(b, select.POLLIN | select.POLLERR | select.POLLHUP)
+    by_fd = {a.fileno(): a, b.fileno(): b}
     try:
         while True:
-            r, _, x = select.select(socks, [], socks, IDLE_S)
-            if x or not r: return
-            for s in r:
+            events = poller.poll(int(IDLE_S * 1000))
+            if not events: return
+            for fd, ev in events:
+                s = by_fd.get(fd)
+                if s is None or (ev & (select.POLLERR | select.POLLHUP | select.POLLNVAL) and not (ev & select.POLLIN)):
+                    return
                 data = s.recv(65536)
                 if not data: return
                 (b if s is a else a).sendall(data)

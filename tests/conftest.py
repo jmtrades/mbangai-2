@@ -93,6 +93,15 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "real_guard: run with the production spend approval guard (no test tap)")
     config.addinivalue_line("markers", "browser: needs a local Chromium (Playwright); skipped when none can launch")
 
+def pytest_xdist_make_scheduler(config, log):
+    """File isolation gives each test file its own data dir. xdist's default 'load' interleaves files on one worker, so a
+    later file's directory lands under a test that is still running (missing tables, a stale /ready body, a Chrome dial
+    blamed on the wrong test). Group by file unless the run asked for a different --dist."""
+    if config.getvalue("dist") != "load":
+        return None
+    from xdist.scheduler.loadfile import LoadFileScheduling
+    return LoadFileScheduling(config, log)
+
 
 # Shared-process isolation (2026-11-09). When several test files share one pytest process, each file now gets what it has when it runs
 # alone: its own data dir and databases, the environment as it was after collection, and no background loop left over from an earlier file.
@@ -143,6 +152,12 @@ def _file_isolation():
     _iso_stop_workers(); _iso_set_paths(os.path.join(_tmp, f"file{_ISO['n']}")); _iso_quiet_loops()
     oc = sys.modules.get("operator_ai.owner_command")
     if oc is not None: oc._MEMO.update(ver=-1, at=0.0, out=None)   # its 5-second answer memo would otherwise carry over from the previous file
+    app = sys.modules.get("operator_ai.app")
+    if app is not None:   # a cached ready:true from the previous file must not answer this file's /ready
+        if hasattr(app, "_READY"): app._READY.update(at=0.0, body=None, code=200)
+        if hasattr(app, "_READYZ"): app._READYZ.update(at=0.0, body=None)
+    cfg = sys.modules.get("operator_ai.config")
+    if cfg is not None: cfg.DISABLE_LLM = os.environ.get("OPERATOR_DISABLE_LLM") == "1"
     yield
     _iso_stop_workers()
 

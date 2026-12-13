@@ -3912,10 +3912,16 @@ def advice_route(p, text):
 
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
+    """Chat answers leave a ruled-out step out quietly. The flag is this turn only: a later plan, log or test still gets the note."""
+    from . import meaning_guard as _mgq
+    _quiet_tok = _mgq.QUIET.set(True)
+    try:
+        return _run_turn(tid, mid, user, text)
+    finally:
+        _mgq.QUIET.reset(_quiet_tok)
+
+def _run_turn(tid, mid, user, text):
     turn = _live_for(tid, mid) or Turn(tid, mid, user); turn.user_text = text
-    try:   # live 300: a step left out under the member's saved rule is left out quietly; the "Left out on purpose" note never shows in an answer
-        from . import meaning_guard as _mgq; _mgq.QUIET.set(True)
-    except Exception: pass
     try:   # QA batch 1: the router reads the ask without the greeting / sign-off ("hey, ... cheers"); the member's words stay on the turn
         from . import question_gate as _qg0
         if not getattr(turn, "att_kinds", None): text = _qg0.strip_fill(text)

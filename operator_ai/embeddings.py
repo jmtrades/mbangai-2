@@ -21,6 +21,9 @@ def model():
     global _model
     with _lock:
         if _model is None:
+            import socket
+            if getattr(socket, "_opai_net_guard", False):
+                os.environ["HF_HUB_OFFLINE"] = "1"   # the model on disk is used; the offline suite must not dial huggingface.co
             from fastembed import TextEmbedding
             # throttled (21 Oct 14:49: OOM with the transcription pipeline): 2 threads, small batches by default
             _model = TextEmbedding(MODEL, cache_dir=str(model_cache_dir()), threads=int(os.environ.get("OPERATOR_EMB_THREADS", "2")))

@@ -197,10 +197,16 @@ def test_g4_not_configured_says_so(monkeypatch, sent):
 def test_g4_forced_exception_sends_one_scrubbed_event(c, monkeypatch, sent):
     monkeypatch.setenv("OPERATOR_SENTRY_DSN", "https://pubkey123@o1.ingest.example.test/42")
     path = "/api/test-g4-boom/{item}"
+    added = False
     if not any(getattr(r, "path", "") == path for r in A.app.router.routes):
         def boom(item: str): raise RuntimeError("password=hunter2 for jane.doe@example.com key sk_live_ABCDEFGHIJKLMNOP and +44 7700 900123")
-        A.app.add_api_route(path, boom, methods=["GET"])
-    for _ in range(3): assert c.get("/api/test-g4-boom/jane.doe@example.com?token=abc").status_code == 500
+        A.app.add_api_route(path, boom, methods=["GET"]); added = True
+    try:
+        for _ in range(3): assert c.get("/api/test-g4-boom/jane.doe@example.com?token=abc").status_code == 500
+    finally:
+        if added:   # the route is this test's: leave it and later files' route scans answer 500 for a path that is not the product
+            A.app.router.routes[:] = [r for r in A.app.router.routes if getattr(r, "path", "") != path]
+            A.app.openapi_schema = None
     assert len(sent) == 1, sent   # de-duplicated
     ev = sent[0]; blob = json.dumps(ev)
     assert ev["url"] == "https://o1.ingest.example.test/api/42/store/" and "sentry_key=pubkey123" in ev["headers"]["x-sentry-auth"]
