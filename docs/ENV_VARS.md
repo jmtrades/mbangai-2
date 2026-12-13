@@ -149,7 +149,8 @@ How to read the tables:
 | `OPERATOR_CONNECTION_TEST_DEADLINE_S` | `20` | A connector's Test button gives up after this many seconds and shows a plain "timed out" reason instead of hanging. |
 | `OPERATOR_AI_DAILY_CAP_USD` | `1.00` | Ceiling in USD per UTC day for the standing member AI approval. |
 | `OPERATOR_AI_TENANT_DAILY_CAP_USD` | `0.25` | The same ceiling for one workspace. |
-| `OPERATOR_AI_STANDING_LIFETIME_USD` | `` (built-in maximum) | Lifetime ceiling in USD for the standing approval. |
+| `OPERATOR_AI_STANDING_LIFETIME_USD` | `` (built-in maximum) | Lifetime ceiling in USD. Standing approvals use it (default $5, typo-guarded at $2,000). The activation path keeps its $40 ceiling unless this is a higher amount (`70`, `500`, `2000`) or `unlimited` / `none`. |
+| `OPERATOR_AI_SPEND_CAP_DISABLED` | unset | `1` turns the activation-path lifetime ceiling off. Per-call maximums still apply. Unset keeps the $40 ceiling. |
 | `OPERATOR_AI_STANDING_FILE` | `` (empty) | Path of the standing approval record (else its place in the data directory). |
 | `OPERATOR_AI_LEDGER_ACTIVATION` | `` (empty) | Path of the spend ledger activation record. |
 | `OPERATOR_AI_PRICING_FILE` | `` (empty) | Path of the verified pricing file the spend gate uses. |

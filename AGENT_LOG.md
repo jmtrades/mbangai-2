@@ -2731,3 +2731,12 @@ Not done in this round: K-8..K-13, N-2, N-3, N-8, N-9, P-1, P-4, move_stage word
 - 6b. tests/conftest.py: the three keyless search engines are stood in for the whole run (a goal's background research thread outlived the test that started it and failed whichever test ran next: the test_intent_t988u_live flake).
 - 6c. tests/test_b05_no_member_key_forms.py (untracked stray) moved from the gate worktree to ../moved_out_of_wt_fix_20261208/ (not deleted).
 - 7. QA audit session told not to delete the 500+ saved-memory items; a clean slate means a new labelled test member/workspace.
+
+```text
+Date/time: 2026-12-13 15:29 Europe/London, UTC+00:00
+Author: Operator AI Builder
+What done: The activation spend path no longer clamps a lifted cap back to TOTAL_CAP_USD ($40). OPERATOR_AI_STANDING_LIFETIME_USD unset still enforces $40. A higher value (70, 500, 2000, typo-guarded at $2,000) is the ceiling check() and summary() use, so a call still goes out after $40 is already committed. "unlimited" / "none" or OPERATOR_AI_SPEND_CAP_DISABLED=1 turns that ceiling off. Single-use eval totals are unchanged. sites.site_subs returns an empty list when submissions.jsonl does not exist yet, without logging FileNotFoundError. scripts/ai_activate.py can write a cap above $40 when the env ceiling is higher.
+Tests/results: pytest -n auto on 73e6d0c1 plus this change: 11018 passed, 3 failed, 48 skipped, 20 xfailed, 0 errors (17m 35s). The two PDF failures (test_fetch_reads_a_public_pdf_as_text, test_scanned_pdf_is_read_with_vision) pass after poppler-utils is installed. test_supplier_unverified_label_not_budget fails the same way (assert 3 == 2) on unmodified master. New tests in tests/test_activation_lifetime_ceiling.py and tests/test_sites.py pass. cd web && npm run build: pass.
+What's next: Deploy this commit so mbangai.com reads OPERATOR_AI_STANDING_LIFETIME_USD=70 as the activation ceiling.
+Blockers: None known in this change. The provider-recheck count failure above is pre-existing on master in this environment.
+```
