@@ -26,7 +26,9 @@ INTERNAL_OK = {
     # meta/bases/{id}/tables and the records list are GETs. Titles, links and row values only; nothing is created, sent or spent.
     ("notion", "search"), ("airtable", "list_tables"), ("airtable", "list_records"),
     ("notion", "read_page"),   # 8 Dec: /v1/search (a read that uses POST) then GET blocks/{id}/children: the text of one shared page, nothing written
-    ("notion", "query_database"), ("airtable", "list_bases"), ("clickup", "list_workspaces"), ("asana", "list_workspaces"), ("dropbox", "list_folder"),
+    ("notion", "query_database"), ("airtable", "list_bases"), ("clickup", "list_workspaces"),
+    ("clickup", "list_lists"),   # GET-only: workspace -> space -> lists, names and ids, nothing created
+    ("asana", "list_workspaces"), ("dropbox", "list_folder"),
     ("monday", "list_boards"), ("mailchimp", "list_audiences"), ("klaviyo", "list_lists"), ("typeform", "list_forms"), ("typeform", "read_responses"),
     ("kit", "list_tags"), ("close", "find_leads"), ("salesforce", "query"), ("pipedrive", "find"), ("keap", "find_contacts"), ("activecampaign", "find_contact"),
     ("clickfunnels", "list_contacts"), ("community_discord", "list_channels"), ("pinterest", "list_boards"), ("pinterest_ads", "list_campaigns"),

@@ -69,6 +69,7 @@ How to read the tables:
 | `OPERATOR_WEB_FALLBACK_S` | `90` | A web process takes over background work after the job worker has been gone this long. |
 | `OPERATOR_THREADS` | `120` | Worker threads for sync endpoints (anyio's default is 40). |
 | `OPERATOR_JOB_STALE_S` | `2700` | A running job with no progress for this long is treated as lost and retried or failed. |
+| `OPERATOR_RUN_STALE_S` | `1800` | A chat run still marked running after this many seconds is settled as an error so the page stops polling. |
 | `OPERATOR_UPKEEP` | `1` | `0` turns the in-app daily backup, weekly restore drill and store verify loop off. |
 | `OPERATOR_UPKEEP_FIRST_S` | `600` | Delay before the first upkeep run after a start. |
 | `OPERATOR_UPKEEP_KEEP` | `7` | How many upkeep backups are kept. |
@@ -112,6 +113,7 @@ How to read the tables:
 | `OPERATOR_ALERT_BACKUP_H` | `26` | Alert when the newest backup is older than this many hours. |
 | `OPERATOR_LOGIN_FAILS_PER_USER` | `8` | Wrong passwords for one account before it is locked for a while. |
 | `OPERATOR_LOGIN_FAILS_PER_IP` | `20` | Wrong passwords from one address before it is locked for a while. |
+| `OPERATOR_LOGIN_FAILS_HARD_PER_USER` | `40` | Wrong passwords for one account from anywhere before every new device is locked (spread-out guessing). |
 | `OPERATOR_LOGIN_LOCK_ALERT_IPS` | `3` | Alert the owner once this many addresses are locked out at the same time. |
 | `OPERATOR_TRUST_PROXY` | unset | `1` trusts `X-Forwarded-*` headers when building OAuth redirect URLs. |
 | `OPERATOR_TRUSTED_PROXY_HOPS` | unset | How many proxy hops to trust when reading the client address from `X-Forwarded-For`. |
@@ -345,6 +347,8 @@ How to read the tables:
 | `OPERATOR_FFMPEG_THREADS` | `2` | Threads ffmpeg may use for a render. |
 | `OPERATOR_FONT_FILE` | `` (empty) | Font file for text drawn on rendered video. |
 | `OPERATOR_INHOUSE_RENDERS` | `2` | In-house motion ad renders running at once. |
+| `CREATIVE_IMAGE_SLOTS` | `5` | Image renders running at once across workspaces (clamped to 4–6). |
+| `CREATIVE_VIDEO_SLOTS` | `4` | Video renders running at once across workspaces (clamped to 3–4). |
 | `OPERATOR_FOOTAGE_RENDERS` | unset | `1` turns footage ad renders on, any other value off. Unset: on everywhere except Render (one render can exhaust a small instance). |
 | `OPERATOR_IMAGE_PROVIDER` | `xai` | Image generation provider (exported by the box watchdog). |
 | `OPERATOR_VIDEO_PROVIDER` | `xai` | Video generation provider (exported by the box watchdog). |
@@ -362,6 +366,8 @@ How to read the tables:
 | `OPERATOR_MEMBER_BROWSER_CHANNELS` | unset | Comma-separated browser channels the member computer may use. |
 | `OPERATOR_BROWSER_LEASE_S` | `45` | Heartbeat lease of a member browser session. |
 | `OPERATOR_BROWSER_SESSION_TTL_S` | `1800` | Longest a member browser session lives. |
+| `OPERATOR_BROWSER_START_MAX_S` | `150` | A member browser still marked starting after this never got its browser and is ended. |
+| `OPERATOR_BROWSER_AGENT_IDLE_S` | `90` | A running member browser with nobody driving it for this long is ended, so it does not keep a slot. |
 | `OPERATOR_BROWSER_HANDOFF_WAIT_S` | `900` | How long a session waits for the member to take over (a login, a captcha). |
 | `OPERATOR_BROWSER_APPROVAL_TTL_S` | `3600` | How long an approval for a browser action stays valid. |
 | `OPERATOR_LINK_READER_NET` | unset | Tests only: lets the link reader (pasted Fathom / Loom / YouTube / Docs / page links) reach the real network when `OPERATOR_ENV=test`. Leave unset in the app. |
@@ -549,7 +555,11 @@ Variables read by code that was added after the tables above were last completed
 | `OPERATOR_WEB_TASK_MINUTES` | `8` | Browser minutes a web task is quoted and held for; the task is cut off at this length. |
 | `OPERATOR_WEB_TASK_PAGE_CHARS` | `6000` | How many characters of a page the web-task planner reads at once. |
 | `OPERATOR_WEB_TASK_QUEUE_WAIT_S` | `900` | How long (seconds) a web task waits for a free browser slot before it gives up. |
+| `CHECKOUT_PAUSED` | unset | `1` shows the graceful checkout fallback instead of a live Whop checkout. The code flag wins when it is already on. |
 | `WHOP_CREDIT_PACKS` | unset | JSON map or list of Whop plan ids to credit packs (`credits`, `price`, `currency`, `label`); unset or invalid means no packs are sold. |
+| `WHOP_VIDEO_AD_PLAN_ID` | unset | Whop plan id that sells a studio video-ad pack instead of chat credits. Ignored unless it starts with `plan_`. |
+| `WHOP_VIDEO_AD_COUNT` | `1` | How many studio video ads that plan includes (1 to 100). Used only with `WHOP_VIDEO_AD_PLAN_ID`. |
+| `WHOP_VIDEO_AD_PACKS` | unset | JSON map or list of extra Whop plan ids to studio video-ad packs. Invalid JSON or a bad plan id is ignored. |
 | `WHOP_PLAN_YEARLY` | built-in plan id | Whop plan id for the yearly membership; unset uses the plan id built into `whop_billing.py`. |
 | `WHOP_WEBHOOK_SECRET` | unset | **secret**. Signing secret that verifies Whop webhook calls; without it the webhook answers 503 and nothing is applied. Never rotate or print it. |
 

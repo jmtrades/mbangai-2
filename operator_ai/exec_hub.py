@@ -103,7 +103,7 @@ def live_on(aid):
             t = connections.last_test(c)
             if t and not t.get("ok"): return False   # a FAILING test still blocks live (untested is fine: connected = live)
         except Exception:
-            pass
+            _sw.note("exec_hub.live_on")
     return True
 def _test_passed(aid):
     c = AREAS[aid].get("conn")

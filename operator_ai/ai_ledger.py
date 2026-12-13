@@ -13,8 +13,10 @@ xAI images/video/speech, Higgsfield jobs, ElevenLabs voice creation, the evaluat
      provider, pricing table version AND sha256, rubric id, cap and THIS ledger's id, and carries at least one approval;
   3. the pricing entry for the exact model and unit is VERIFIED (verified_by / verified_at / source filled in by a human);
      placeholder or unverified pricing => deny with reason "pricing not verified";
-     Higgsfield is the exception: member workspaces use media_approval, and the owner workspace uses `_owner_higgsfield`
-     when the API key is configured (listed per-unit ceiling + daily caps). That path does not mark the price verified;
+     Higgsfield member workspaces use media_approval. The owner workspace uses `_owner_higgsfield`
+     (listed per-unit ceiling + daily caps) only when the API key is configured AND the spend ledger is not activated.
+     An activated ledger still denies unverified pricing, so a submit cannot leave the box on a placeholder price.
+     The owner allowance does not mark the price verified;
   4. an approval in that record binds the call: tenant, member, purpose, provider, model, per-call max cost, approval total;
   5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the $40 TOTAL cap and, for
      smoke purposes, the $15 smoke cap. Reserved + committed + UNKNOWN all count;
@@ -1082,14 +1084,17 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
         hs = hold_state()
         if hs["active"]: raise LedgerHeld(f"spend ledger on hold: {hs['reason']}", "on_hold")
+        act = activation()
         if provider == "higgsfield":   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json); None = not covered
             from . import media_approval as _ma
             res = _state()
             mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, res)
             if mp: return mp
-            op = _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res)   # owner workspace, key configured; None = not covered
-            if op: return op
-        act = activation()
+            # Owner ceiling applies only while nobody has activated the ledger. An ACTIVE ledger still requires a verified
+            # price row, so submit() cannot call Higgsfield on a placeholder price (Package 42).
+            if act["state"] != "ACTIVE":
+                op = _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res)   # owner workspace, key configured; None = not covered
+                if op: return op
         st = standing() if str(purpose) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
         if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":
             raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"] + st["reasons"]), "not_activated")

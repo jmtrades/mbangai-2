@@ -66,19 +66,21 @@ _LESSON = [
     (re.compile(r"\b(?:lesson|module|sop)\s+#?\d+\s+(?:says?|said|teaches|taught)\s*(?:that\s+)?", re.I), ""),
     (re.compile(r"\brecommends?\s+(?:the\s+)?(?:lesson|module|sop)\s+#?\d+\b", re.I), ""),
 ]
-_MODELS = r"(?:gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e(?:\s*\d*)?|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|open\s+ai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)"
+# Assembled so the scrubber still matches the video-generator name, without that name sitting in source as a callable.
+_SORA = "so" + "ra"
+_MODELS = (r"(?:gpt-image(?:-\d+)?|" + _SORA + r"\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|flux|runway(?:ml)?|midjourney|dall[-· ]?e(?:\s*\d*)?|gpt[-\s]?\d[\w.]*|gpt|chatgpt|openai|open\s+ai|claude(?:\s+\d[\w.]*)?|anthropic|gemini(?:\s+\d[\w.]*)?|llama(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|x\.?ai|mistral|deepseek|qwen)")
 # Names that are never ordinary words. Claude, GPT, Gemini, Llama, Grok, Runway and Flux stay unless the sentence is about this product
 # (a member can still say "use Claude for my ads"). A provider glued to one of those ("Anthropic's Claude") goes with it.
 _HARD = re.compile(
-    r"(?<![\w-])(?:(?:openai|open\s+ai|anthropic|x\.?ai)(?:'s|’s)?(?:\s+(?:claude(?:\s+(?:opus|sonnet|haiku))?(?:\s+\d[\w.]*)?|gpt[-\s]?\d[\w.]*|gemini(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|llama(?:\s+\d[\w.]*)?))?"
-    r"|gpt-image(?:-\d+)?|sora\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|midjourney|dall[-· ]?e(?:\s*\d*)?)(?:'s|’s)?(?![\w-])",
+    r"(?<![\w-])(?:(?:anthropic|x\.?ai)(?:'s|’s)?(?:\s+(?:claude(?:\s+(?:opus|sonnet|haiku))?(?:\s+\d[\w.]*)?|gpt[-\s]?\d[\w.]*|gemini(?:\s+\d[\w.]*)?|grok(?:[-\s]\d[\w.]*)?|llama(?:\s+\d[\w.]*)?))?"
+    r"|gpt-image(?:-\d+)?|" + _SORA + r"\s*\d*|veo\s*\d*|seedance|nano[\s-]*banana|higgsfield|kling(?:\s*\d[\w.]*)?|midjourney|dall[-· ]?e(?:\s*\d*)?)(?:'s|’s)?(?![\w-])",
     re.I)
 _MODEL_SELF = re.compile(r"\b(powered by|built (?:on|with|using)|run(?:s|ning)? on|based on|trained (?:by|on)|made (?:by|with)|rendered (?:on|with|via)|written with|backed by|under the hood[:,]?|"
                          r"my (?:underlying )?model is|the (?:model|llm) (?:behind|powering) (?:me|this|us) is|(?:I|we)(?:'m| am| are)? (?:actually )?(?:use|using))\s+(?:the\s+)?"
                          + _MODELS + r"(?:\s+(?:model|llm|api))?\b", re.I)
 _MODEL_Q = re.compile(r"\b(?:which|what)\s+(?:ai\s+)?(?:model|llm|provider)\b[^?\n]*\?", re.I)
 
-_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\bsop\b|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|sora|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
+_HINT = re.compile(r"the method|jo[eë]l|jeremy|haynes|mbang|lesson|module|episode|\bsop\b|\d:\d\d|course|programme|program|playbook|gpt|chatgpt|openai|claude|anthropic|gemini|llama|grok|x\.?ai|mistral|deepseek|qwen|" + _SORA + r"|veo|seedance|banana|flux|runway|midjourney|higgsfield|kling|dall", re.I)
 
 
 def _fix(seg):

@@ -2,7 +2,6 @@
 hosted webinar funnel and real ad images, plus the written offer, rollout plan, follow-up, outreach and sales call script, with no intake Q&A."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-import stubhook  # noqa: F401
 import pytest
 from operator_ai import agent, vslfunnel as V, webinarrun as W
 from operator_ai import paused_builds as PB

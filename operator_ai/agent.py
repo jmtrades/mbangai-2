@@ -878,8 +878,9 @@ RECALL = re.compile(r"\bwhat do you (?:know|remember) about (?:me|my business|us
 LAUNCH_SKILLS = ["offer", "funnel", "vsl", "webinar", "ads", "copy", "outreach", "sales_call"]   # t1057u (Junior, live): the WHOLE launch, never webinar-only
 # t1062u (Junior, live: "it only makes slides and mds"): the VSL and the webinar are now the REAL hosted funnels (their own cards, Leads
 # backend, Publish live), the ad pack renders real ad images, and the written pieces are only the ones with no hosted card.
-LAUNCH_PLAN = [("build", "offer"), ("launch_vsl", "vsl"), ("launch_webinar", "webinar"), ("build", "ads"), ("build", "funnel"),
-               ("build", "copy"), ("build", "outreach"), ("build", "sales_call")]
+# Skill order is LAUNCH_SKILLS. Offer locks the names first; the hosted VSL and webinar stay launch_* tools, not extra .md builds.
+LAUNCH_PLAN = [("build", "offer"), ("build", "funnel"), ("launch_vsl", "vsl"), ("launch_webinar", "webinar"),
+               ("build", "ads"), ("build", "copy"), ("build", "outreach"), ("build", "sales_call")]
 LAUNCH_PAR_TOOLS = ("build", "launch_vsl", "launch_webinar")
 LAUNCH_ASKS = {   # each piece gets its own clear brief, so every build makes its own asset (not eight versions of "run my launch")
     "offer": "Build my offer and positioning for this launch: the promise, unique mechanism, stack, price framing and guarantee.",
