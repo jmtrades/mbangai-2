@@ -12,7 +12,7 @@ from . import db
 
 INTERNAL = {
     "draft": ("Drafting", "Copy, replies, follow-up drafts, reviews and reports. Drafts never leave the app."),
-    "research": ("Research", "Web research, lessons, prospect and client research."),
+    "research": ("Research", "Web research, prospect research and client research."),
     "schedule": ("Scheduling internal tasks", "Recurring check-ins and reminders inside the app (nothing is sent to anyone)."),
     "build": ("Building assets", "Funnels, mini-apps, ad creatives, assistants and multi-step goals."),
 }

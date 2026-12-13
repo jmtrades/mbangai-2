@@ -74,7 +74,7 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
   return <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: c }} />;
 }
 
-function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
+function AnswerView({ question, a }: { question: string; a: Answer }) {
   const showSources = useStaffSources();
   const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
@@ -87,7 +87,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
       <h2 className="mt-0.5 mb-4 text-[16px] font-semibold tracking-[-0.01em]">{scrub(question)}</h2>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-[12px] text-muted-foreground">
         <CoverageDot covered={covered} />
-        <span>{sources.length && staff ? `Answered from ${m.src}` : "Coaching answer"}{staff && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
+        <span>{showSources && sources.length ? `Answered from ${m.src}` : "Coaching answer"}{showSources && covered !== null ? ` · ${sources.length ? "lessons + general expertise" : "general expertise (not cited)"}` : ""}</span>
         {a.fallback ? <><span aria-hidden>·</span><span>Built-in version (no AI used, no credits)</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
@@ -187,7 +187,7 @@ export default function Coach({ me }: { me: Me; go: (k: string) => void }) {
           </Card>
           {err !== undefined && <ErrorBox error={err} />}
           {busy ? <Card><Skeleton className="mb-3 h-5 w-2/3" /><Skeleton className="mb-2 h-4" /><Skeleton className="mb-2 h-4 w-5/6" /><Skeleton className="h-4 w-4/6" /></Card>
-            : run?.output ? <><AnswerView question={question} a={run.output} staff={staff} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
+            : run?.output ? <><AnswerView question={question} a={run.output} />{!me.user.demo && !me.tenant && me.user.role === "owner" && <CaptionLinks runId={run.id} />}</>
             : run && run.status === "error" ? <ErrorBox error="That answer failed. Try again." />
             : !answered.length && !recent.loading ? <Card><Empty art title="Ask a question to see an answer" hint="Try one of the examples above." /></Card> : null}
         </div>

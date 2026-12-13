@@ -131,7 +131,7 @@ SKILLS = [
    sections=["The bottleneck", "Why", "The fix this week", "What to ignore"],
    screen="diagnostic", gap="Diagnostic is a form; no free-text 'why isn't this working'", kw=["bottleneck", "optimi", "not working", "isn't working", "aren't working", "stuck", "improve", "fix my", "low show", "no sales", "conversion"],
    starters=["My ads get clicks but no calls. What's the bottleneck?", "Optimise my funnel"], bp=["Fix the step with the biggest drop first.", "Run one fix for a full week before judging it."]),
- S(key="fulfilment", stage="Fulfilment", group="Deliver", title="Fulfilment system", makes="Delivery workflow, roles, weekly cadence, SOP checklist",
+ S(key="fulfilment", stage="Fulfilment", group="Deliver", title="Fulfilment system", makes="Delivery workflow, roles, weekly cadence, checklist",
    sops=["hiring_a_players"], lessons=["Fulfillment Structure", "Client Launch Roadmap", "Revenue Operations and Execution"],
    queries=["fulfilment structure delivery", "client delivery weekly cadence", "operations execution"],
    sections=["Delivery workflow", "Who does what", "Weekly cadence", "Quality checks"],

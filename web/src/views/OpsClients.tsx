@@ -71,7 +71,7 @@ export const PANELS: OpsPanel[] = [
     ],
     actions: [
       { id: "fs-plan", label: "Plan tasks", method: "POST", path: "/api/ops/fulfilment/clients/{client}/plan", fields: [CLIENT,
-        { k: "tasks", label: "Tasks (JSON list)", t: "json", req: true }, { k: "sop", label: "SOP steps (one per line)", t: "list" }] },
+        { k: "tasks", label: "Tasks (JSON list)", t: "json", req: true }, { k: "sop", label: "Delivery steps (one per line)", t: "list" }] },
       { id: "fs-assign", label: "Assign a task", method: "POST", path: "/api/ops/fulfilment/tasks/{tid}/assign", fields: [{ k: "tid", label: "Task id", req: true }, { k: "owner", label: "Owner", req: true }] },
       { id: "fs-start", label: "Start a task", method: "POST", path: "/api/ops/fulfilment/tasks/{tid}/start", fields: [{ k: "tid", label: "Task id", req: true }] },
       { id: "fs-block", label: "Mark a task blocked", method: "POST", path: "/api/ops/fulfilment/tasks/{tid}/block", fields: [{ k: "tid", label: "Task id", req: true }, { k: "reason", label: "Reason", req: true }] },

@@ -152,6 +152,48 @@ def test_claim_for_unlocks_mixed_case_pricing_email_on_a_lowercase_signup(app, s
     assert _plan(tid)[0] == "membership"
 
 
+def test_a_failed_delivery_can_be_retried_and_then_grants(app, secret, monkeypatch):  # noqa: F811
+    """Whop retries the same webhook-id after a 500. The failed row must not stick as a duplicate."""
+    _, tid = owner(app)
+    ev, _mem = _pay(tid=tid)
+    real = W.handle
+    n = {"i": 0}
+
+    def flaky(event, event_id):
+        n["i"] += 1
+        if n["i"] == 1:
+            raise RuntimeError("upstream")
+        return real(event, event_id)
+
+    monkeypatch.setattr(W, "handle", flaky)
+    c = TestClient(app, raise_server_exceptions=False)
+    b = json.dumps(ev).encode()
+    h = _sign(b, mid="msg_retry_once")
+    first = c.post("/api/webhooks/whop", content=b, headers=h)
+    assert first.status_code >= 500
+    assert _plan(tid)[0] != "membership"
+    second = c.post("/api/webhooks/whop", content=b, headers=h)
+    assert second.status_code == 200 and second.json().get("changed") is True, second.text
+    assert _plan(tid)[0] == "membership"
+    again = c.post("/api/webhooks/whop", content=b, headers=h)
+    assert again.json().get("duplicate") is True and _plan(tid)[0] == "membership"
+
+
+def test_paid_member_still_needs_onboarding(app, secret):  # noqa: F811
+    """A free workspace that just paid keeps full membership and still opens onboarding (business offer is not filled yet)."""
+    from operator_ai import member_onboard
+    client, tid = owner(app)
+    login = tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (tid,), one=True)["username"]
+    assert _post(TestClient(app), _pay(tid=tid, email=login.upper())[0]).json()["tenant"] == tid
+    assert _plan(tid)[0] == "membership"
+    me = client.get("/api/me").json()
+    with tenancy.use(tid):
+        st = member_onboard.state({"username": login, "role": me["user"]["role"]})
+    assert st["needed"] is True and st["done"] is False
+    ret = TestClient(app).get("/checkout/whop/return?status=succeeded&plan=monthly").text
+    assert "/#/agent" in ret and "setup" in ret.lower()
+
+
 def test_unclaimed_purchase_applies_at_next_credits_read(app, secret):  # noqa: F811
     c0, tid = owner(app)
     login = tenancy.reg_exec("SELECT username FROM logins WHERE tid=?", (tid,), one=True)["username"]

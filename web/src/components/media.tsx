@@ -58,8 +58,8 @@ export function Tour({ className }: { className?: string }) {
 
 const STEPS = [
   { loop: "onb-profile", title: "Tell us about the business", body: "Niche, offer, goal and the hours you have. The plan is built from this, nothing else." },
-  { loop: "onb-week", title: "Get your first week", body: "A 30/60/90-day plan with the lesson behind every step, and the numbers to track each week." },
-  { loop: "onb-review", title: "Send work for review", body: "Paste an ad, a page or a script. It's scored against the course rules, with the fixes that matter most." },
+  { loop: "onb-week", title: "Get your first week", body: "A 30/60/90-day plan, and the numbers to track each week." },
+  { loop: "onb-review", title: "Send work for review", body: "Paste an ad, a page or a script. It's scored against your rules, with the fixes that matter most." },
 ];
 /** Three-step onboarding strip with quiet light loops. Dismissible (remembered on this device). */
 export function OnboardingSteps({ storageKey = "onb-steps-hidden" }: { storageKey?: string }) {

@@ -486,7 +486,7 @@ export function AssistantCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
       {a.starters?.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{a.starters.map((s) => (
         <button key={s} type="button" disabled={!onReply} onClick={() => onReply?.(`@${a.name} ${s}`)}
           className="rounded-full border border-border bg-background px-3 py-1 text-[12.5px] transition hover:border-foreground/30 disabled:opacity-60">{s}</button>))}</div>}
-      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Uses your business profile and the lessons. Always says it's an AI; anything outgoing waits for your approval.</p>
+      <p className="mt-2.5 text-[11.5px] text-muted-foreground">Uses your business profile. Always says it's an AI; anything outgoing waits for your approval.</p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => dispatchEvent(new CustomEvent("agent:draft", { detail: `@${a.name} ` }))} className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-3.5 py-1.5 text-[12.5px] font-medium text-background"><Sparkles size={13} />Start a chat</button>
         <button type="button" onClick={() => { setNm(a.name); setEdit(true); }} className="rounded-full border border-border px-3.5 py-1.5 text-[12.5px]">Rename</button>
