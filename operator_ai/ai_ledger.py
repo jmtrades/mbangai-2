@@ -18,8 +18,9 @@ xAI images/video/speech, Higgsfield jobs, ElevenLabs voice creation, the evaluat
      An activated ledger still denies unverified pricing, so a submit cannot leave the box on a placeholder price.
      The owner allowance does not mark the price verified;
   4. an approval in that record binds the call: tenant, member, purpose, provider, model, per-call max cost, approval total;
-  5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the $40 TOTAL cap and, for
-     smoke purposes, the $15 smoke cap. Reserved + committed + UNKNOWN all count;
+  5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the activation lifetime
+     ceiling (TOTAL_CAP_USD $40 unless OPERATOR_AI_STANDING_LIFETIME_USD raises it, or the owner turns that ceiling off)
+     and, for smoke purposes, the $15 smoke cap. Reserved + committed + UNKNOWN all count;
   6. (xAI only) a key is present and verified by a real call since the last failure (the 'probe' purpose is the exception).
 
 Money rules (CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md Package 42):
@@ -658,7 +659,14 @@ def verify_requirements(candidate_commit, model, provider, pricing_version_, rub
         if str(rec.get(f)) != str(v): out.append(f"{f}: activation={rec.get(f)!r} actual={v!r}")
     try:
         cap = _dx(rec.get("cap_usd"))
-        if not cap.is_finite() or cap <= 0 or cap > _dx(TOTAL_CAP_USD): out.append(f"cap_usd: activation={cap} exceeds TOTAL_CAP_USD={TOTAL_CAP_USD} or is not positive")
+        ceiling = activation_cap_ceiling()
+        # Unset env: ceiling is TOTAL_CAP_USD ($40), so a record above $40 is still refused.
+        # A higher OPERATOR_AI_STANDING_LIFETIME_USD raises that bound. unlimited/none or
+        # OPERATOR_AI_SPEND_CAP_DISABLED turns the upper bound off; the amount must still be positive.
+        too_high = ceiling is not None and cap > ceiling
+        if not cap.is_finite() or cap <= 0 or too_high:
+            shown = TOTAL_CAP_USD if ceiling is None or ceiling == _dx(TOTAL_CAP_USD) else ceiling
+            out.append(f"cap_usd: activation={cap} exceeds TOTAL_CAP_USD={shown} or is not positive")
     except Exception:
         out.append("cap_usd: not a number")
     out += _limit_problems(rec)
@@ -713,7 +721,7 @@ def _record_limit_check(act, res, run, est) -> tuple:
         other = sorted({str(r.get("run")) for r in mine if r["state"] != "released" and r.get("run") != run})
         if other: return "single_use_spent", f"this approval is single-use and was already used by run {other[0]}: write a new record for another run"
     if lim.get("max_total_usd") not in (None, ""):
-        used, mt = _dsum(_counted_d(r) for r in mine), _lifted(lim["max_total_usd"], bool(lim.get("single_use_run")))
+        used, mt = _dsum(_counted_d(r) for r in mine), _activation_approval_total(lim["max_total_usd"], bool(lim.get("single_use_run")))
         if used + est > mt or (est == 0 and used >= mt):
             return "over_record_total", f"over this approval's ${mt:.2f} total: {used:.4f}+{est:.4f} (reserved+committed+unknown count)"
     return None
@@ -741,7 +749,7 @@ def activation() -> dict:
     shown.update(limits)
     if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0, "approvals": [], "limits": limits}
     return {"state": "ACTIVE", "reasons": [], "record": shown,
-            "cap_usd": min(TOTAL_CAP_USD, float(_lifted(rec["cap_usd"], bool(rec.get("single_use_run"))))),   # B1: the env lifetime cap
+            "cap_usd": float(effective_activation_cap(rec["cap_usd"], bool(rec.get("single_use_run")))),   # B1: env lifetime, not clamped back to $40
             "approvals": [dict(a) for a in rec["approvals"]], "limits": limits}
 
 
@@ -766,10 +774,11 @@ def standing_max_total():
     return v if 0 < v <= 2000 else STANDING_MAX_TOTAL_USD
 
 def env_lifetime():
-    """B1 (19 Nov live): Junior's OPERATOR_AI_STANDING_LIFETIME_USD, as a Decimal, when he has set it (else None). It is THE lifetime
-    ceiling: the dashboard cap, the member standing total, the app approvals' totals and ai_activate's limit all read it, so a $5
-    written into an older record no longer overrides his env. Single-use eval records keep their own run total. Never above TOTAL_CAP_USD
-    when it bounds an activation (the paid-eval ceiling)."""
+    """B1 (19 Nov live): Junior's OPERATOR_AI_STANDING_LIFETIME_USD, as a Decimal, when he has set a positive amount (else None).
+    It is THE lifetime ceiling: the dashboard cap, the member standing total, the app approvals' totals and ai_activate's limit all
+    read it, so a $5 written into an older record no longer overrides his env. Single-use eval records keep their own run total.
+    The activation path used to clamp this back down to TOTAL_CAP_USD ($40). It no longer does: a higher value (within the $2,000
+    typo guard) is the activation ceiling. "unlimited" / "none" are not amounts; see spend_cap_disabled()."""
     raw = os.environ.get("OPERATOR_AI_STANDING_LIFETIME_USD", "").strip()
     if not raw: return None
     try: ok = 0 < float(raw) <= 2000
@@ -781,6 +790,66 @@ def _lifted(v, single_use=False):
     """A record's total (Decimal), raised to the env lifetime when Junior set one; single-use eval totals are never lifted."""
     e = env_lifetime()
     return max(_dx(v), e) if (e is not None and not single_use) else _dx(v)
+
+
+# Finite stand-in used only when the owner turns the activation ceiling off, so summary math (remaining, used percent)
+# stays defined. It is not a budget a real deployment can reach. Per-call maximums still apply.
+_ACTIVATION_UNCAPPED_USD = Decimal("1000000000")
+_CAP_OFF_WORDS = ("unlimited", "none")
+
+
+def spend_cap_disabled() -> bool:
+    """True when the owner turned the activation lifetime ceiling off.
+    OPERATOR_AI_SPEND_CAP_DISABLED=1 (also true/yes/on), or OPERATOR_AI_STANDING_LIFETIME_USD set to "unlimited" or "none".
+    Unset, and any other value, leaves the ceiling on. Standing-member totals keep their own rule (standing_max_total)."""
+    flag = os.environ.get("OPERATOR_AI_SPEND_CAP_DISABLED", "").strip().lower()
+    if flag in ("1", "true", "yes", "on"):
+        return True
+    return os.environ.get("OPERATOR_AI_STANDING_LIFETIME_USD", "").strip().lower() in _CAP_OFF_WORDS
+
+
+def activation_cap_ceiling():
+    """Decimal ceiling for the activation path, or None when the owner turned it off.
+
+    OPERATOR_AI_STANDING_LIFETIME_USD unset: TOTAL_CAP_USD ($40.00). A lower positive value does not lower this
+    ceiling (a $14 env still allows a record up to $40; the record's own cap is what binds). A higher positive value
+    inside the same $2,000 typo guard as standing_max_total() replaces the $40 ceiling. Invalid values (including
+    amounts above $2,000) leave the $40 ceiling in place."""
+    if spend_cap_disabled():
+        return None
+    life = env_lifetime()
+    if life is None:
+        return _dx(TOTAL_CAP_USD)
+    return max(_dx(TOTAL_CAP_USD), life)
+
+
+def effective_activation_cap(record_cap, single_use=False) -> Decimal:
+    """The cap check() and summary() enforce for an activation record.
+
+    Single-use eval records keep the total written on the record (never lifted, never opened by the disable switch).
+    Otherwise a set OPERATOR_AI_STANDING_LIFETIME_USD raises a lower stored cap up to that ceiling, and the result is
+    not clamped back to $40. When the ceiling is off, the uncapped stand-in is used so a ledger that has already
+    passed $40 is not blocked."""
+    lifted = _lifted(record_cap, single_use)
+    if single_use:
+        ceiling = activation_cap_ceiling()
+        if ceiling is None:
+            return lifted
+        return min(ceiling, lifted)
+    if spend_cap_disabled():
+        return _ACTIVATION_UNCAPPED_USD
+    return min(activation_cap_ceiling(), lifted)
+
+
+def _activation_approval_total(max_total, single_use=False) -> Decimal:
+    """An activation approval's (or record-level) total. Same numbers as _lifted unless the ceiling is off,
+    in which case a stored $40 approval total does not keep blocking after the owner disabled the ceiling.
+    Single-use totals are never opened."""
+    if single_use:
+        return _lifted(max_total, True)
+    if spend_cap_disabled():
+        return _ACTIVATION_UNCAPPED_USD
+    return _lifted(max_total, False)
 
 
 PAUSE_TODAY = ("AI answers are paused for today: today's AI allowance is used up. They're back tomorrow (after midnight UTC). "
@@ -1126,7 +1195,8 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
         res = _state()
         used = _dsum(_counted_d(r) for r in res.values())
         ap_used = _dsum(_counted_d(r) for r in res.values() if r.get("approval_id") == ap["id"])
-        ap_mt = _dx(ap["max_total_usd"]) if ap.get("standing") or (act.get("limits") or {}).get("single_use_run") else _lifted(ap["max_total_usd"])
+        _single = bool((act.get("limits") or {}).get("single_use_run"))
+        ap_mt = _dx(ap["max_total_usd"]) if ap.get("standing") or _single else _activation_approval_total(ap["max_total_usd"])
         if ap_used + hold > ap_mt:
             raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{hold:.4f} > {ap_mt:.2f}", "over_approval")
         lp = _record_limit_check(act, res, run, hold)
@@ -1188,7 +1258,9 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             if not ap: return f"no approval binds {b['purpose']} calls for tenant={b['tenant']}, member={b['member']}, model={model}"
             s = summary()
             if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"
-            if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= (_dx(ap["max_total_usd"]) if (act.get("limits") or {}).get("single_use_run") else _lifted(ap["max_total_usd"])): return f"approval {ap['id']} budget is used up"
+            _single = bool((act.get("limits") or {}).get("single_use_run"))
+            _ap_cap = _dx(ap["max_total_usd"]) if _single else _activation_approval_total(ap["max_total_usd"])
+            if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= _ap_cap: return f"approval {ap['id']} budget is used up"
             lp = _record_limit_check(act, _state(), run, Decimal(0))
             if lp: return lp[1]
             if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"

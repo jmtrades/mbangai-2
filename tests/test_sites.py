@@ -32,6 +32,24 @@ def test_webinar_cta_is_a_seat_not_a_sale(monkeypatch):
     assert "seat" in c["cta"].lower() and c["brand"] == "Northside Reset"
 
 
+def test_site_subs_missing_file_is_empty_without_a_swallowed_log(monkeypatch, tmp_path):
+    """A site with no submissions.jsonl yet is an empty list, not a logged FileNotFoundError."""
+    from operator_ai import swallowed
+    slug = "abcd1234efgh"
+    monkeypatch.setattr(sites, "root", lambda: tmp_path)
+    monkeypatch.setattr(sites, "_own", lambda s, u: {"slug": s})
+    monkeypatch.setattr(sites, "public", lambda m: {"slug": m["slug"]})
+    before = swallowed.counts().get("sites.site_subs", 0)
+    out = sites.site_subs(slug, {"username": "owner"})
+    assert out["submissions"] == [] and swallowed.counts().get("sites.site_subs", 0) == before
+    d = tmp_path / slug
+    d.mkdir()
+    (d / "submissions.jsonl").write_text('{"email":"a@b.c"}\n{"email":"c@d.e"}\n', encoding="utf-8")
+    out = sites.site_subs(slug, {"username": "owner"})
+    assert [r["email"] for r in out["submissions"]] == ["c@d.e", "a@b.c"]
+    assert swallowed.counts().get("sites.site_subs", 0) == before
+
+
 def test_when_parsing_and_default():
     import datetime as dt
     now = dt.datetime(2026, 10, 31, 14, 0, tzinfo=sites.UK)   # a Saturday

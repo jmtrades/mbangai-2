@@ -215,8 +215,10 @@ def system(sysm):
     if bud["health"] not in ("ok", "ledger_missing"): al("red", "ai_ledger", f"AI spend ledger problem: {bud.get('reason')}")
     # P9 addendum O4: say what it means for members and whose decision the cap is (an env change), not just the number
     from . import ai_ledger as _L   # B1: name the value that actually sets the cap
+    _ceil = _L.activation_cap_ceiling()
+    _ceil_s = "off" if _ceil is None else f"${float(_ceil):.0f}"
     _why = (" Members get the built-in (no AI) versions of answers and builds once it is used up. The lifetime cap is OPERATOR_AI_STANDING_LIFETIME_USD"
-            f" on Render (now ${float(_L.standing_max_total()):.2f}, never above ${float(_L.TOTAL_CAP_USD):.0f}); existing approvals follow it after a restart. Your decision.")
+            f" on Render (now ${float(_L.standing_max_total()):.2f}; activation ceiling {_ceil_s}). Existing approvals follow it after a restart. Your decision.")
     _ov = bud.get("overrun")   # round on 53d72055, C-9: a call that cost more than was held for it is the owner's to know about
     if _ov and _ov.get("count"):
         _l = _ov.get("last") or {}

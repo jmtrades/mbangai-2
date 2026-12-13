@@ -18,7 +18,7 @@ $OPERATOR_DATA_DIR/ai_activation/ and prints the env vars to add in Render (the 
 are set). Then it dry-runs ai_ledger.activation() against the new files and prints ACTIVE or the reasons it is HELD.
 
 Rules it keeps:
-  * cap_usd <= the standing lifetime limit (OPERATOR_AI_STANDING_LIFETIME_USD, default 5.00) and never above ai_ledger.TOTAL_CAP_USD (40);
+  * cap_usd <= the standing lifetime limit (OPERATOR_AI_STANDING_LIFETIME_USD, default 5.00). The $40 evaluation ceiling applies only when that variable is unset or lower; a higher value (or unlimited / none, or OPERATOR_AI_SPEND_CAP_DISABLED=1) is the activation ceiling;
   * one approval per app call purpose (chat, stream, vision, probe), primary model only, any tenant/member, each with
     max_total_usd = cap (the record's cap_usd still bounds the sum across all of them);
   * the pricing verification is the named person's attestation that the primary model's price matches docs.x.ai today;
@@ -31,7 +31,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from operator_ai import ai_ledger as L, config  # noqa: E402
 
-MAX_CAP = min(L.TOTAL_CAP_USD, max(5.00, L.standing_max_total()))   # B1: $5 unless Junior's OPERATOR_AI_STANDING_LIFETIME_USD raises it
+def _activation_write_limit():
+    """Dollars a new activation may name, or None when the owner turned the ceiling off.
+    $5 unless OPERATOR_AI_STANDING_LIFETIME_USD raises it. The $40 evaluation ceiling applies only when that
+    variable is unset or lower; it does not clamp a higher owner-configured value."""
+    life = max(5.00, float(L.standing_max_total()))
+    ceiling = L.activation_cap_ceiling()
+    if ceiling is None:
+        return None
+    return min(float(ceiling), life)
+
+
+MAX_CAP = _activation_write_limit()   # B1: $5 unless Junior's OPERATOR_AI_STANDING_LIFETIME_USD raises it
 PURPOSES = ("chat", "stream", "vision", "probe")
 EVAL_TENANT, EVAL_MEMBER = "owner", "eval-visual"   # evals/visual/run_visual_eval.py binds every call to these
 PROBE_TOTAL = 0.01                                   # the 1-token key check the first call runs, inside the run total
@@ -65,7 +76,7 @@ def single_use(a, lid, cand, out, now):
         if pp: sys.exit(f"refused: {pp[1]} (the shipped {L.PRICING_FILE.name} must have this row owner-verified)")
     used = L._dsum(L._counted_d(r) for r in L._state().values())   # lifetime reserved+committed+unknown on this ledger
     cap_total = math.ceil((float(used) + a.cap) * 100 - 1e-9) / 100
-    if cap_total > MAX_CAP: sys.exit(f"refused: ledger already counts ${float(used):.4f}; +${a.cap:.2f} would pass the ${MAX_CAP:.2f} limit")
+    if MAX_CAP is not None and cap_total > MAX_CAP: sys.exit(f"refused: ledger already counts ${float(used):.4f}; +${a.cap:.2f} would pass the ${MAX_CAP:.2f} limit")
     stamp = now.strftime("%Y%m%dT%H%M%SZ")
     pfile, afile = out / "pricing.json", out / "activation.json"
     _backup(pfile, stamp); _backup(afile, stamp)
@@ -117,9 +128,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cap is None:
         if a.single_use: sys.exit("--single-use needs an explicit --cap (the run total, e.g. 0.80)")
-        a.cap = MAX_CAP
+        a.cap = max(5.00, float(L.standing_max_total())) if MAX_CAP is None else MAX_CAP
 
-    if not (0 < a.cap <= MAX_CAP and a.cap <= L.TOTAL_CAP_USD): sys.exit(f"--cap must be > 0 and <= {MAX_CAP:.2f}")
+    if MAX_CAP is None:
+        if not (a.cap > 0): sys.exit("--cap must be > 0")
+    elif not (0 < a.cap <= MAX_CAP): sys.exit(f"--cap must be > 0 and <= {MAX_CAP:.2f}")
     if not (0 < a.per_call <= a.cap): sys.exit("--per-call must be > 0 and <= --cap")
     lid = L._ledger_id_on_disk()
     if not lid: sys.exit("no spend ledger on this disk: run `python -m operator_ai.ai_ledger init` first")

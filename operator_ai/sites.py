@@ -1501,6 +1501,7 @@ def _bring_back(slug, u):
 def site_subs(slug: str, u=Depends(R("mbang"))):
     m = _own(slug, u); rows = []
     try: rows = [json.loads(l) for l in (root() / slug / "submissions.jsonl").read_text().splitlines()[-500:]]
+    except FileNotFoundError: rows = []   # no submissions yet is normal; do not log it (same as _count)
     except OSError: _sw.note("sites.site_subs")
     return {"site": public(m), "submissions": rows[::-1], "note": "Stored in your workspace only. Nothing was emailed or sent."}
 @router.post("/api/mbang/sites/{slug}/when")
