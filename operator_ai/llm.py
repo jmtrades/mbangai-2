@@ -45,15 +45,18 @@ FALLBACK_WORDS = {
     "rate_limit": ("The AI service rate-limited this request", RETRY_SOON),
     "timeout": ("The AI writer took too long to answer and timed out", "ask me again for the full draft"),
     "unreachable": ("The AI service couldn't be reached from this server (a connection problem)",
-                    "ask me again once the connection is back; if it keeps happening, tell the workspace owner"),
+                    "ask me again once the connection is back; if it keeps happening, check the connection under Settings if you manage this workspace"),
     "auth": ("The AI service refused this server's access key (a setup problem)",
-             "ask the workspace owner to check the AI key; asking again won't fix it until that is done"),
-    "no_key": ("AI writing isn't connected on this server (no AI key is set)", "ask the workspace owner to connect it; asking again won't change it until then"),
-    "disabled": ("AI writing is switched off on this server", "ask the workspace owner to switch it on; asking again won't change it until then"),
-    "credits": ("The AI service's spending limit has been reached", "ask the workspace owner to top it up; asking again won't help until then"),
+             "check the AI key in this server's settings if you manage it; asking again won't fix it until that is done"),
+    "no_key": ("AI writing isn't connected on this server (no AI key is set)", "connect AI writing in this server's settings if you manage it; asking again won't change it until then"),
+    "disabled": ("AI writing is switched off on this server", "switch AI writing on in this server's settings if you manage it; asking again won't change it until then"),
+    "credits": ("The AI service's spending limit has been reached", "top up the AI service if you manage it; asking again won't help until then"),
     "bad_output": ("The AI writer answered with something I couldn't use", "ask me again for the full draft"),
     "server": ("The AI service had an error on its side", RETRY_SOON),
-    "spend_blocked": ("AI writing is paused for this workspace", "ask the workspace owner to check the AI budget; asking again won't change it until then"),
+    # Accurate for the person chatting: the workspace owner is not told to "ask the workspace owner",
+    # and the sentence does not say "AI budget" (that was rewritten into the ungrammatical "check the AI writing").
+    "spend_blocked": ("AI writing is paused for this workspace",
+                      "Check AI writing for this workspace under Settings if you manage it. If you don't, ask whoever does. Asking again won't change it until that's done"),
     # round on 53d72055, C-1: the hold after a provider failure ("supplier unverified") is a provider problem being re-checked,
     # never the budget sentence above. The next turn runs the re-check itself (_ensure_supplier).
     "provider_recheck": ("The AI provider failed a moment ago; I'm re-checking it now", "try again in a minute for the full draft"),
@@ -119,7 +122,11 @@ def _record(ok, err=None, key_ok=False):
     with _stl:
         if ok: _ST.update(last_ok=time.time(), fails=0); _FB.pop(_fb_key(), None)   # audit 596 item 26: a success ends the last failure's label
         elif key_ok: _ST.update(last_err=redact(err)[:160], model_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
-        else: _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
+        else:
+            _ST.update(last_err=redact(err)[:160], last_err_at=time.time(), kind=_kind(str(err)), fails=_ST["fails"] + 1)
+            # A follow-on failure after a key check (the real call 500 right after the probe) is the same outage.
+            # Stamp the check so the next call waits out the backoff instead of probing again immediately.
+            if int(_sup.get("fails") or 0) > 0: _sup["at"] = time.time()
 
 PROBE_EVERY = 120   # seconds between background probes while the state is unknown or in error
 _probe = {"at": 0.0, "running": False}
@@ -153,17 +160,30 @@ def _ensure_supplier():
     try:
         from . import ai_ledger
         sup = ai_ledger.supplier()
-        if sup["verified"] or sup["source"] == "none": return
+        if sup["verified"] or sup["source"] == "none":
+            _sup["fails"] = 0
+            return
     except Exception:
         return
     with _sup_lock:
         try:
-            if ai_ledger.supplier()["verified"]: return
+            if ai_ledger.supplier()["verified"]:
+                _sup["fails"] = 0
+                return
             # round on 53d72055, C-1: the wait between checks is counted from the last check that ran AFTER the failure. A failure
             # newer than the last check means nothing has re-checked it yet, so this turn does (one 1-token call, reserved as
             # usual): the member's next turn after one provider error reaches the provider instead of waiting for the timer.
+            # A check that already failed starts the backoff even when a follow-on 500 (the real call after the probe) stamps a
+            # newer last_err_at: that is the same outage, not a new one, so it is not probed again on the next call.
             with _stl: _err_at = max(_ST.get("last_err_at") or 0, 0)
-            if _sup["at"] >= _err_at and time.time() - _sup["at"] < _recheck_wait(): return
+            _now = time.time()
+            # A check that already failed waits out the backoff only for the outage it checked
+            # (_sup["at"] is at or after that failure). A newer failure has not been re-checked yet (C-1).
+            if _sup["at"] >= _err_at and _now - _sup["at"] < _recheck_wait():
+                # A call that is still inside the backoff must not start the clock again from an earlier
+                # probe. Continuous refusals share one check; a gap longer than the wait probes again (P-2).
+                _sup["at"] = _now
+                return
         except Exception: return
         _sup["at"] = time.time()
         try: chat("Reply with OK.", "OK", max_tokens=1, _probe=True)
@@ -396,10 +416,18 @@ class SpendBlocked(LLMError):
         self.code, self.reason = code, reason
         super().__init__(f"AI spend blocked: {reason}")
 def _ledger_on(): return True   # kept for callers/tests that ask; the gate cannot be switched off
+def _log_spend_block(code, reason, purpose=""):
+    """Render logs must show why a paid call was refused. The reason is the ledger's plain sentence; secrets are stripped."""
+    safe = redact(reason)[:300]
+    where = f", purpose={purpose}" if purpose else ""
+    print(f"[llm] AI call blocked by spend check ({code}{where}): {safe}", flush=True)
 def _ledger_begin(body, purpose, images=0):
     from . import ai_ledger
     try: return ai_ledger.begin(body, purpose, images=images)
-    except ai_ledger.LedgerError as e: raise SpendBlocked(getattr(e, "code", "held"), getattr(e, "reason", str(e))) from None
+    except ai_ledger.LedgerError as e:
+        code, reason = getattr(e, "code", "held"), getattr(e, "reason", str(e))
+        _log_spend_block(code, reason, purpose)
+        raise SpendBlocked(code, reason) from None
     except OSError as e:   # launch v2: e.g. ledger files a root shell created (PermissionError): blocked and labelled, never a raw crash
         print(f"[llm] spend ledger file error: {type(e).__name__}: {getattr(e, 'filename', '') or ''}", flush=True)
         raise SpendBlocked("ledger_io", f"the spend ledger files can't be opened by the app ({type(e).__name__}); restart the service to repair ownership") from None
@@ -549,7 +577,12 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
         from . import demo_ai
         if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
         return demo_ai.call(lambda: _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model), True, deadline=_demo_deadline())
-    if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
+    if _off():
+        if not _probe and not config.DISABLE_LLM and not getattr(_OFF, "on", False):
+            why = spend_block_reason("probe" if _probe else "chat")
+            if why: _log_spend_block("ledger", why, "probe" if _probe else "chat")
+            elif _meter_over(): _log_spend_block("meter", "usage meter over", "chat")
+        raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     if _stub_on(): return _stub_chat(json_mode, max_tokens)
     from .media_providers import guard_model; guard_model(model)   # text only; image/video is Higgsfield-only
     key = _load_key()

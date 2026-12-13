@@ -169,8 +169,10 @@ def _video_md(v):
     return f"### Video ad: {v.get('title') or 'Script'} ({v.get('length_s') or '30'}s)\n\n" + "\n".join(rows) + f"\n\n**Caption:** {v.get('caption') or ''}\n"
 
 # ---------------- deck files ----------------
-def deck_files(slides, title, key):
-    """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names."""
+def deck_files(slides, title, key, footer=None):
+    """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names.
+    The footer label is an optional 4th argument. Callers that only pass (slides, title, key) keep working; the label then comes from _DECK_FOOTER."""
+    if footer is None: footer = _DECK_FOOTER.get()
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
     out = {}
     try:
@@ -194,7 +196,7 @@ def deck_files(slides, title, key):
                     para = tf.paragraphs[0] if j == 0 else tf.add_paragraph(); r = para.add_run(); r.text = "•  " + b; r.font.size = Pt(22); r.font.color.rgb = ink
                     para.space_after = Pt(10)
             ft = sl.shapes.add_textbox(Inches(0.8), Inches(6.9), Inches(11.7), Inches(0.4)); r = ft.text_frame.paragraphs[0].add_run()
-            r.text = f"{title[:70]}  ·  {i + 1}/{len(slides)}  ·  AI-drafted"; r.font.size = Pt(10); r.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
+            r.text = f"{title[:70]}  ·  {i + 1}/{len(slides)}  ·  {footer}"; r.font.size = Pt(10); r.font.color.rgb = RGBColor(0x88, 0x88, 0x88)
             if s.get("notes"): sl.notes_slide.notes_text_frame.text = str(s["notes"])
         p.save(d / "deck.pptx"); out["pptx"] = "deck.pptx"
     except Exception as e:   # deck file is a bonus; the script + slide list still ship
@@ -210,9 +212,76 @@ def deck_files(slides, title, key):
            "h2{font:700 clamp(26px,3.6vw,46px)/1.1 Georgia,serif;margin:.4em 0 .5em}li{margin:.3em 0}aside{position:absolute;left:6%;right:6%;bottom:4%;font-size:13px;color:#888}"
            ".n{position:absolute;right:3%;top:2%;font-size:12px;color:#999}@media print{.s{break-after:page;box-shadow:none}aside{display:none}}")
     (d / "deck.html").write_text(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
-                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · AI-drafted, check before you present · Print to save as PDF</p>{cards}</body></html>")
+                                  f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}</body></html>")
     out["html"] = "deck.html"; out["dir"] = d.name
     return out
+
+DECK_MIN, DECK_MAX = 20, 26
+_DECK_FOOTER = contextvars.ContextVar("deck_footer", default="AI-drafted")
+
+def _one_line(text, n=90):
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    return t if len(t) <= n else (t[:n].rsplit(" ", 1)[0] or t[:n]).rstrip(" ,;:-")
+
+def rules_webinar_slides(request="", ctx="", title="", who="", offer="", topic=""):
+    """A full webinar deck with no model call: the standard run of show, in the member's own words.
+    No citations, lesson names, module names, or vendor names."""
+    blob = f"{request or ''} {ctx or ''}"
+    topic = _one_line(topic or _pick(blob, r"\b(?:on|about|teaching|showing)\s+([^.!\n]{8,90})") or "the result they want")
+    who = _one_line(who or _pick(blob, r"\b(?:for|audience|who it's for)[:\s]+([^.!\n]{4,80})") or "the people you serve")
+    offer = _one_line(offer or _pick(blob, r"\b(?:offer|selling|I sell|we sell)[:\s]+([^.!\n]{4,80})") or "how you help them")
+    title = _one_line(title or f"Free session: {topic[:1].upper() + topic[1:]}", 90)
+    rows = [
+        ("Title", title, [f"For {who}", "Stay to the end for the plan"], "Welcome people by name. Say who this is for and what they leave with."),
+        ("Who it's for", f"This is for {who}", ["You want a clear next step", "You are ready to do the work"], "Qualify the room in one minute. The right people lean in."),
+        ("Not for", "This is not for everyone", ["Not for anyone after a shortcut", "Not for anyone who will not do the work"], "Say who should leave. It builds trust with the people who stay."),
+        ("Promise", "What you will leave with", ["A clear plan you can start this week", "The one decision that matters first"], "State the promise in their words. No income figures."),
+        ("Why now", "Why this matters now", [f"Most {who} have tried before", "The usual fix treats the symptom"], "Name the stuck point without inventing a story."),
+        ("Old way", "The way that stalls", ["More effort, same result", "No order to the work"], "Describe the old approach. Do not mock the people in the room."),
+        ("Where it breaks", "Where that approach breaks", ["It depends on willpower", "It has no first step"], "One concrete example from your own work, or skip it."),
+        ("The shift", "The simpler way", ["One sequence, in order", "What to ignore on purpose"], "Install the new belief. Teach the what, not every how."),
+        ("Point 1", "First: get the foundation right", ["What it is", "Why it comes first", "What good looks like"], "Teach one idea. Check they are with you."),
+        ("Point 1 example", "What that looks like", ["A plain example", "The mistake to avoid", "The move this week"], "Use a real example you can stand behind, or mark it as a placeholder."),
+        ("Point 2", "Second: do it in the right order", ["The sequence", "What happens if you skip a step", "How long a normal week takes"], "Keep this practical. No invented results."),
+        ("Point 2 example", "A week of this, in practice", ["Day to day", "What to measure", "When to adjust"], "Show the rhythm, not a guarantee."),
+        ("Point 3", "Third: make it repeatable", ["The habit", "The check-in", "What you stop doing"], "This is the last teaching point before the offer."),
+        ("Point 3 example", "How you know it is working", ["The sign to look for", "What is not a sign", "What to do if it stalls"], "Honest signs only. No percentages you have not measured."),
+        ("Recap", "The three points, once more", ["Foundation", "Order", "Repeatable"], "Recap in under a minute, then move to how you can help."),
+        ("Transition", "If you want help doing this", [f"Here is {offer}", "Only if you want it done with you"], "One sentence of transition. Do not stack fake value."),
+        ("Offer", _one_line(offer, 70), ["What it is", "Who it is for", "How it works, in three steps"], "Say the offer plainly."),
+        ("What you get", "What is included", ["The main piece of work", "The support around it", "What is not included"], "Only list what you actually deliver."),
+        ("How it runs", "How we work together", ["The first step", "The rhythm after that", "How you get hold of me"], "Concrete. No 'limited spots'."),
+        ("Investment", "The investment", ["The price, stated plainly", "How payment works, if you offer it", "What happens after they say yes"], "Use your real price. If you have not set it, say so."),
+        ("Questions", "Questions people ask", ["Will this work for me?", "Do I have the time?", "What if I have tried before?"], "Answer each in one honest line. Do not invent objections you have not heard."),
+        ("Close", "Your next step", ["One action", "Where to do it", "What happens after"], "One call to action. Repeat it. Stop."),
+    ]
+    return title, [{"beat": b, "headline": h, "body": body, "notes": n} for b, h, body, n in rows]
+
+def _pick(text, rx):
+    m = re.search(rx, text or "", re.I)
+    return m.group(1).strip(" .") if m else ""
+
+def fit_webinar_slides(slides, **kw):
+    """An AI deck is kept when it is already 20-26 slides. Fewer slides are filled out to a full rules deck.
+    Returns (slides, from_model) where from_model is True only when the model's own slides were already in range."""
+    good = [s for s in (slides or []) if isinstance(s, dict) and str(s.get("headline") or "").strip()]
+    if len(good) > DECK_MAX:
+        return good[:DECK_MAX], True
+    if DECK_MIN <= len(good) <= DECK_MAX:
+        return good, True
+    _title, rules = rules_webinar_slides(**kw)
+    if not good:
+        return rules, False
+    seen = {str(s.get("headline") or "").strip().lower() for s in good}
+    for s in rules:
+        if len(good) >= DECK_MIN:
+            break
+        h = str(s.get("headline") or "").strip().lower()
+        if h in seen:
+            continue
+        good.append(s)
+        seen.add(h)
+    return good[:DECK_MAX], False
 
 def ad_package(key):
     try: return json.loads(file_path(key, "ads.json").read_text())
@@ -287,12 +356,20 @@ def _w_assemble(spine, res, skill, meta):
         from . import member_context as _mc
         cv = lambda v: _mc.one_currency(v, meta["currency"]) if isinstance(v, str) else [cv(x) for x in v] if isinstance(v, list) else v
         slides = [{k: cv(v) for k, v in s.items()} for s in slides]
+    _title = str(spine.get("title") or skill["title"] or "Webinar")
+    slides, from_model = fit_webinar_slides(slides, title=_title, who=str(spine.get("audience") or ""), offer=str(spine.get("offer_name") or ""), topic=str(spine.get("promise") or _title))
     if slides:
         secs.append({"heading": f"Slide deck ({len(slides)} slides)", "body": "\n".join(
             f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or [])) + (f"  \n   _Notes: {s.get('notes')}_" if s.get("notes") else "")
             for i, s in enumerate(slides, 1))})
-        try: meta["deck"] = deck_files(slides, str(spine.get("title") or "Webinar"), meta["key"]); meta["deck"]["slides"] = len(slides)
+        _foot = _DECK_FOOTER.set("AI-drafted" if from_model else "Edit in your own words")
+        try:
+            meta["deck"] = deck_files(slides, _title, meta["key"])
+            if isinstance(meta.get("deck"), dict):
+                meta["deck"]["slides"] = len(slides)
+                meta["deck"]["rules_only"] = not from_model
         except Exception as e: meta["deck"] = {"error": type(e).__name__}
+        finally: _DECK_FOOTER.reset(_foot)
     for s in _secs(res.get("promo") or {}): secs.append({"heading": str(s.get("heading")), "body": s["body"]})
     if meta["failed_parts"]: secs.append({"heading": "Still to write", "body": "\n".join(f"- {x}: press Build again to fill this part." for x in meta["failed_parts"])})
     return {"title": str(spine.get("title") or skill["title"]),

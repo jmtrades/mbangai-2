@@ -160,7 +160,7 @@ FIELDS = [
     {"key": "result", "q": 1, "label": "What result do they get?", "ph": "e.g. lose 10 kg and keep it off", "required": True},
     {"key": "not_for", "q": 2, "label": "Who is it NOT for?", "ph": "Leave blank and I'll suggest it", "default": "I'll suggest it from your answer above"},
     {"key": "proof", "q": 3, "label": "Real client results we can show (name or initials, what changed, how long). Or 'not yet'.", "ph": "e.g. Sam R., lost 9 kg in 14 weeks", "default": "Not yet: marked placeholders, no proof written for you"},
-    {"key": "booking", "q": 4, "label": "Your booking link (Calendly, Cal.com, Google, GoHighLevel)", "ph": "https://calendly.com/you/call", "default": "I'll collect 3 preferred times for you to confirm (earliest 48 h out)"},
+    {"key": "booking", "q": 4, "label": "Your booking link (Calendly, Cal.com, Google, or your booking page)", "ph": "https://calendly.com/you/call", "default": "I'll collect 3 preferred times for you to confirm (earliest 48 h out)"},
     {"key": "video", "q": 5, "label": "Your video", "options": ["Launch text-only first, add the video later", "I'll record it on my phone (script + recorder ready)", "I have a video link"], "default": "Launch text-only first, add the video later"},
 ]
 
@@ -1738,7 +1738,7 @@ def settings_(slug, u, p):
         k = VIDEO_ALIAS.get(k, k)
         if k == "booking_url":
             v = str(v or "").strip()[:400]
-            if v and not is_cal(v): errs.append("That calendar link isn't one I can embed (Calendly, Cal.com, Google, GoHighLevel, TidyCal, SavvyCal...). Paste the https:// booking link."); continue
+            if v and not is_cal(v): errs.append("That calendar link isn't one I can embed (Calendly, Cal.com, Google, or your booking page). Paste the https:// booking link."); continue
             c["booking_url"] = v
         elif k == "gap_hours": c["gap_hours"] = 24 if v in (24, "24") else 72 if v in (72, "72") else 48
         elif k == "routing": c["routing"] = "strict" if v == "strict" else "lenient"

@@ -562,7 +562,7 @@ def _build_code(user, text, ground, step):
     if not code:
         if not _llm_on():
             return {"status": "needs", "title": "Calculation", "files": [], "text": "Writing new code needs AI writing, which is switched off on this server. "
-                    "Paste your Python in a ```python block and I'll run it in a safe sandbox (no network, time and memory limits), or ask the workspace owner to switch AI writing on."}
+                    "Paste your Python in a ```python block and I'll run it in a safe sandbox (no network, time and memory limits). If you manage this workspace, switch AI writing on under Settings."}
         spec = _ai(CODE_SYS, (text or "")[:2000], max_tokens=1800) or {}
         code = str(spec.get("code") or ""); explain = _clip(spec.get("explain") or "I wrote and ran this code.", 300)
         if not code.strip(): return {"status": "error", "title": "Calculation", "files": [], "text": "I couldn't write that calculation just now. Nothing was run; ask again."}

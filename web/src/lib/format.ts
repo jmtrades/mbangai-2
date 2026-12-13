@@ -15,6 +15,16 @@ export const ago = (ts: number) => {
   if (s < 90) return "just now"; if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86400) return `${Math.round(s / 3600)} h ago`; return `${Math.round(s / 86400)} d ago`;
 };
+/** Cut a goal or prompt preview on a word boundary. Never "call t". */
+export const clipWords = (text: string, n: number): string => {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (t.length <= n) return t;
+  const room = Math.max(1, n - 1);
+  const head = t.slice(0, room + 1);
+  const sp = head.lastIndexOf(" ");
+  const cut = (sp > 0 ? head.slice(0, sp) : t.slice(0, room)).replace(/[\s,;:–—\-]+$/u, "");
+  return `${cut || t.slice(0, room)}…`;
+};
 export const titleCase = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 export const AGENT: Record<string, string> = {
   coach: "Student Coach", reviewer: "Work Reviewer", sales: "Sales Agent", webinar_ops: "Webinar Ops", ads_ops: "Ads Ops",

@@ -952,8 +952,8 @@ def fallback(skill, request, ev):
             if s in used: continue
             used.add(s); lines.append(f"- {s[0].upper() + s[1:]} [{ref}]")
             if len(lines) >= 3: break
-        secs.append({"heading": h, "body": "\n".join(lines) or ("- General guidance (no programme line matched this part): " + (skill["bp"][0] if skill.get("bp") else "start from your offer, who it's for and the result, then make one clear next step.") + " Assumption: your saved business profile.")})
-    return {"title": skill["title"], "summary": f"Built from the programme's own lines for {skill['stage'].lower()}, organised under your headings and cited. Where no line matched, it's labelled general guidance with the assumption stated.",
+        secs.append({"heading": h, "body": "\n".join(lines) or ("- General guidance (nothing on file matched this part): " + (skill["bp"][0] if skill.get("bp") else "start from your offer, who it's for and the result, then make one clear next step.") + " Assumption: your saved business profile.")})
+    return {"title": skill["title"], "summary": f"A starting outline for {skill['stage'].lower()}, organised by section. Where nothing on file matched, it is marked as general guidance and the assumption is stated.",
             "sections": secs, "best_practice": "\n".join(f"- {b}" for b in skill["bp"]), "next_steps": [f"Check the {h.lower()} against your business and tell me what to change" for h in skill["sections"][:3]]}
 
 # addendum s.1: the deliverable byline names the product and the method it works from, never a named teacher's ownership or voice
@@ -1265,6 +1265,21 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
+        if k == "webinar" and not (isinstance(meta.get("deck"), dict) and meta["deck"].get("pptx")):
+            _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx)
+            _wkey = meta.get("key") or full_build._key(r, time.time())
+            try:
+                _wdeck = full_build.deck_files(_wslides, _wtitle, _wkey, footer="Edit in your own words")
+                _wdeck["slides"] = len(_wslides)
+                _wdeck["rules_only"] = True
+                meta["deck"] = _wdeck
+                meta["key"] = _wdeck.get("dir") or _wkey
+            except Exception as _we:
+                r.note(f"Slide deck could not be saved ({type(_we).__name__}).")
+            if not any(re.search(r"slide deck", str(s.get("heading") or ""), re.I) for s in (d.get("sections") or [])):
+                d.setdefault("sections", []).append({"heading": f"Slide deck ({len(_wslides)} slides)", "body": "\n".join(
+                    f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or []))
+                    for i, s in enumerate(_wslides, 1))})
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         try: md = no_capacity_claims(md, f"{text} {ctx_line or ''} {_profile_text(user.get('username', ''))}")
         except Exception: pass

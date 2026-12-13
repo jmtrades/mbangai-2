@@ -1743,7 +1743,7 @@ def _vsettings(m, k, v):
     c = m["copy"]
     if k == "booking_url":
         v = str(v or "").strip()[:400]
-        if v and not V.is_cal(v): return "That calendar link isn't one I can embed (Calendly, Cal.com, Google, GoHighLevel...)."
+        if v and not V.is_cal(v): return "That calendar link isn't one I can embed (Calendly, Cal.com, Google, or your booking page)."
         c["booking_url"] = v
     elif k == "price": c["price"] = V._norm_price(v)
     elif k == "pixel":

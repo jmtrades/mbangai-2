@@ -116,14 +116,14 @@ function Result({ r }: { r: Review }) {
         <div className="grid grid-cols-3 gap-4"><Stat label="Overall (rules)" value={`${r.overall}/10`} tone={r.overall >= 6 ? "ok" : r.overall >= 4 ? "warn" : "bad"} /><Stat label="Rep talk share" value={`${r.talk_share_pct}%`} tone={r.talk_share_pct > 65 ? "warn" : undefined} /><Stat label="Objections raised" value={r.objections.length} /></div>
       </Card>
       {r.deep ? <CallDeep d={r.deep} /> : <p className="text-[12.5px] text-muted-foreground">The full AI review is unavailable right now{r.ai_slot.reason ? ` (${r.ai_slot.reason})` : ""}; the rules check below still applies.</p>}
-      {r.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (keyword evidence, cited)</p>}
+      {r.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (keyword evidence)</p>}
       {r.biggest_leak && <Card className="ring-[color-mix(in_oklab,var(--bad)_35%,var(--border))]">
         <CardHeader title={`Biggest leak: ${r.biggest_leak.label}`} subtitle={r.biggest_leak.why} />
         {r.biggest_leak.lines.length > 0 && <ul className="mb-3 grid gap-1 text-[12.5px]">{r.biggest_leak.lines.map((l) => <li key={l.line}><span className="text-muted-foreground">Line {l.line}:</span> {l.text}</li>)}</ul>}
         <SourceList items={r.biggest_leak.rules} />
       </Card>}
       <Card>
-        <CardHeader title="Stage by stage" subtitle="Each stage is scored against the programme's rule for it (cited) using the rep's own lines." />
+        <CardHeader title="Stage by stage" subtitle="Each stage is scored against the rule for it, using the rep's own lines." />
         <ul className="grid gap-4">{r.stages.map((s) => (
           <li key={s.key}><div className="flex items-center justify-between gap-3 text-[13px]"><span className="font-medium">{s.label}</span><span className="flex items-center gap-2 tabular-nums"><ScoreBar value={s.score} />{s.score}/10</span></div>
             {s.lines.length > 0 && <p className="mt-1 text-[12px] text-muted-foreground">Heard on line {s.lines.map((l) => l.line).join(", ")}</p>}

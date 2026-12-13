@@ -30,7 +30,7 @@ _RULES = [
     (re.compile(r"\bllm_concurrency\b"), "parallel work"),
     (re.compile(r"\bSSRF[- ]guarded\b", re.I), "safety-checked"),
     (re.compile(r"\bSSRF\b"), "unsafe-address"),
-    (re.compile(r"Hybrid recall:[^\"\n]*"), "Finding the right lessons"),
+    (re.compile(r"Hybrid recall:[^\"\n]*"), "Finding a match"),
     (re.compile(r"\bBM25\b(?:\s*\+\s*local embeddings)?"), "keyword search"),
     (re.compile(r"\bRRF(?:\s+fusion)?\b"), "ranking"),
     (re.compile(r"\bxAI\b"), "the AI service"),
@@ -39,11 +39,11 @@ _RULES = [
     (re.compile(r"\bKajabi\b"), "the course platform"),
     (re.compile(r"\bap\.j\.[A-Za-z0-9_.:-]+"), ""),
     (re.compile(r"\bneeds a Meta/Instagram Graph API key\b"), "needs Instagram connected"),
-    # t939u (Junior: connectors must name providers properly): app/CRM brand names are allowed in member copy (only AI model/provider
-    # names are not), so the CRM is called by its own name, HighLevel. The internal short name GHL still never shows.
-    (re.compile(r"\bGo ?High ?Level\b"), "HighLevel"),
-    (re.compile(r"\(GHL not connected\)"), "(HighLevel not connected)"),   # upper case only: ids like "ghl-change" stay
-    (re.compile(r"\b(?:live\s+)?GHL\b"), "HighLevel"),
+    # Member-facing copy never names the CRM vendor. Paths and lower-case ids ("/api/crm/ghl") are not copy and are left alone.
+    (re.compile(r"\bGo ?High ?Level\b"), "your CRM"),
+    (re.compile(r"\bHighLevel\b"), "your CRM"),
+    (re.compile(r"\(GHL not connected\)"), "(your CRM not connected)"),   # upper case only: ids like "ghl-change" stay
+    (re.compile(r"\b(?:live\s+)?GHL\b"), "your CRM"),
 ]
 
 

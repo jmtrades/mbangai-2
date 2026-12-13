@@ -74,8 +74,9 @@ def test_hidden_connector_is_coming_soon_for_members(monkeypatch, clean_states):
 
 
 def test_highlevel_named_in_member_copy():
-    assert member_surface.text("GoHighLevel") == "HighLevel"
-    assert member_surface.text("Connect GHL to sync") == "Connect HighLevel to sync"
+    assert member_surface.text("GoHighLevel") == "your CRM"
+    assert member_surface.text("Connect GHL to sync") == "Connect your CRM to sync"
+    assert member_surface.text("HighLevel is connected") == "your CRM is connected"
     assert member_surface.text("xAI and Grok") == "the AI service and the AI service"   # AI provider names stay out
 
 

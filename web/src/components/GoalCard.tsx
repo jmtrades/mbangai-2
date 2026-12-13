@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, CircleDashed, Clock, Loader2, Pause, Play, ShieldCheck, Square, X } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
+import { clipWords } from "@/lib/format";
 import { shell } from "@/components/AgentPlus";
 import { Md } from "@/components/agent";
 
@@ -79,7 +80,7 @@ export function GoalCard({ c }: { c: Any }) {
         <ShieldCheck size={15} className="text-warn" /><span className="flex-1">{pend.length} message{pend.length === 1 ? "" : "s"} wait for your approval. Nothing is sent without you.</span><span className="text-[12.5px] font-medium">Review →</span></a>}
 
       {r && r.board.length > 0 && <details className="mt-2 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">Shared notes the agents left ({r.board.length})</summary>
-        <ul className="mt-1 grid gap-1">{r.board.map((b, i) => <li key={i}><span className="text-muted-foreground">{b.role} · {b.key}:</span> {Array.isArray(b.value) ? `${b.value.length} item${b.value.length === 1 ? "" : "s"}` : typeof b.value === "object" ? Object.entries(b.value as Any).slice(0, 3).map(([k, v]) => `${k}: ${String(v).slice(0, 60)}`).join(" · ") : String(b.value).slice(0, 120)}</li>)}</ul></details>}
+        <ul className="mt-1 grid gap-1">{r.board.map((b, i) => <li key={i}><span className="text-muted-foreground">{b.role} · {b.key}:</span> {Array.isArray(b.value) ? `${b.value.length} item${b.value.length === 1 ? "" : "s"}` : typeof b.value === "object" && b.value ? Object.entries(b.value as Any).slice(0, 3).map(([k, v]) => `${k}: ${clipWords(String(v), 60)}`).join(" · ") : clipWords(String(b.value), 120)}</li>)}</ul></details>}
 
       {r?.report?.markdown && <details className="mt-2" open><summary className="cursor-pointer text-[12.5px] text-muted-foreground">Report</summary><Md text={r.report.markdown} className="mt-2 text-[13px]" /></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}

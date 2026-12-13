@@ -110,7 +110,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
         </Card>
       ) : null}
       {o.deep ? <WorkDeep d={o.deep} /> : null}
-      {o.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (scored criteria{o.evidence?.length ? ", cited" : ""})</p>}
+      {o.deep && <p className="mt-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rules check (scored criteria)</p>}
       <Card>
         <CardHeader title="Criteria" subtitle={`${n.pass} of ${n.total} pass · ${n.fail} to fix${n.not_assessable ? ` · ${n.not_assessable} not shown (left out of the score)` : ""}`} />
         <ul className="grid gap-4">
@@ -129,7 +129,7 @@ function ReviewView({ run, o }: { run: RunDetail<Review>; o: Review }) {
       </Card>
       {o.evidence?.length ? (
         <Card>
-          <CardHeader title="Course rules cited" subtitle="The passages the scores and fixes rest on" actions={<Badge>{o.evidence.length} passage{o.evidence.length === 1 ? "" : "s"}</Badge>} />
+          <CardHeader title="What the scores rest on" subtitle="The points behind the scores and fixes" actions={<Badge>{o.evidence.length} point{o.evidence.length === 1 ? "" : "s"}</Badge>} />
           <EvidenceList items={o.evidence} max={8} />
         </Card>
       ) : null}
