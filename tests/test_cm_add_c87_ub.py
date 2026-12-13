@@ -101,7 +101,7 @@ def _page(msrv, vp=(1280, 800)):
     from playwright.sync_api import sync_playwright
     from operator_ai import screens
     p = sync_playwright().start()
-    b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
+    b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
     ctx = b.new_context(viewport={"width": vp[0], "height": vp[1]})
     ctx.add_cookies([{"name": screens.SESSION_COOKIE, "value": msrv.member, "url": msrv.base}])
     return p, b, ctx.new_page()

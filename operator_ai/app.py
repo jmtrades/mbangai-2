@@ -925,7 +925,8 @@ def _refresh_bg(name, fn, *a):
     def run():
         done = False
         try: ctx.run(fn, *a); done = True
-        except Exception: pass
+        except Exception:
+            __import__("logging").getLogger("operator_ai.ready").warning("probe refresh %s failed", name, exc_info=True)
         finally:
             with _REFRESH_L:
                 _REFRESHING.pop(name, None)
@@ -984,6 +985,8 @@ async def ready_route():   # P0-07: answers on the event loop from the last "rea
     return JSONResponse(body, status_code=code)
 def _ready_cached():
     hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < 0:   # the clock moved backwards: a cached "ready" must not be served forever
+        _READY.update(at=0.0, body=None); hit = None
     if hit is not None:   # v4 B3: any age
         try: jw, src = _job_workers()
         except Exception: jw, src = 0, "error"
@@ -1001,6 +1004,8 @@ def ready():
     if bl:
         _READY.update(at=0.0, body=None); return JSONResponse(_blocked_answer(bl), status_code=503)
     hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < 0:   # the clock moved backwards: a cached "ready" must not be served forever
+        _READY.update(at=0.0, body=None); hit = None
     if hit is not None:   # v4 B3: any age
         # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A stale
         # leader makes this call recompute: workers 0, not ready, not cached.

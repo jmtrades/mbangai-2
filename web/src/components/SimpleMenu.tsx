@@ -6,6 +6,7 @@ import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Lib
 import { cn } from "@/lib/utils";
 import { Finder } from "@/components/shell";
 import { searchScreens } from "@/lib/screens";
+import { VIDEO_CALL } from "@/lib/videoCall";
 
 type Item = { key: string; label: string; icon: LucideIcon; hint?: string; onClick?: () => void };
 /** Agentic features not yet proven end to end on live (all-agentic run: goals don't finish their cycles, pause/resume 409, no speech engine on the server). */
@@ -13,7 +14,6 @@ export const COMING_SOON: { label: string; icon: LucideIcon; hint: string }[] = 
   { label: "Autopilot goals", icon: Workflow, hint: "Runs a goal on its own, start to finish" },
   { label: "Your computer", icon: MonitorSmartphone, hint: "The assistant works in a browser for you" },
   { label: "Phone line", icon: Phone, hint: "An AI line that answers your calls" },
-  { label: "Voice and video calls", icon: PhoneCall, hint: "Talk to your AI coach on a call" },   // launch 11 Dec (t1048u): not live yet
 ];
 
 /** The video call page speaks as MBang: programme members and the owner workspace only, never the sample or a demo (the server checks again). */
@@ -27,7 +27,6 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
 }) {
   const [open, setOpen] = React.useState(false);
   const [find, setFind] = React.useState(false);
-  void videoCall;   // calls are listed under Coming soon until they are live
   const box = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
     if (!open) return;
@@ -46,7 +45,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },
   ];
   const account: Item[] = [
-    // t990u: the working "Voice and video calls" row (was greyed "Coming soon"): opens /video-call, which has a video and a voice-only mode
+    // t990u: the working row (not greyed): opens /video-call, which has a video and a voice-only mode
+    ...(videoCall ? [{ key: "_call", label: VIDEO_CALL.menu, icon: PhoneCall, hint: VIDEO_CALL.menuHint, onClick: () => { setOpen(false); location.assign(VIDEO_CALL.href); } }] : []),
     { key: "insights", label: "Members and usage", icon: BarChart3, hint: "Sign-ups, activity, costs, revenue" },   // owner only (can() is false for members)
     { key: "connections", label: "Connections", icon: PlugZap, hint: "Connect your apps in one click" },
     { key: "settings", label: "Settings", icon: Settings2 },

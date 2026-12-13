@@ -154,7 +154,7 @@ def test_pages_render_build_button_and_estimate_headless():
         out = subprocess.run([sys.executable, "-c", mint], cwd=ROOT, env=s.env, capture_output=True, text=True, timeout=120)
         code = (out.stdout.strip().splitlines() or [""])[-1]; assert code, out.stderr[-400:]
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
+            b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
             ctx = b.new_context(viewport=screens.VIEWPORTS["desktop"])
             un = f"b10-member-{int(time.time() * 1000) % 100000}"
             r = ctx.request.post(s.base + "/api/signup", data={"invite": code, "business": "B10 Coaching", "display": "B10", "username": un,

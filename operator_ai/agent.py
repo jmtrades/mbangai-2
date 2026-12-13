@@ -4282,10 +4282,11 @@ def run_turn(tid, mid, user, text):
         try: say_missing_pieces(turn, calls, results)   # live 300: completeness check before the reply is finished
         except Exception: traceback.print_exc()
         from . import agent_loop   # G24: bounded observe -> re-plan rounds (step cap, credit cap, G29 untrusted-page guard)
-        if any(isinstance(r, dict) and r.get("error") for r in results) and not (turn.text or "").strip():
-            turn.say("That didn't finish. Nothing was sent and nothing was lost. Send it again and I'll rerun it.")
         results = agent_loop.after_round(turn, text, user, p, how, calls, results)
         results += _capmap_net(turn, text, user, calls, results)
+        # Say the failure only when the recovery loop did not already answer. Saying it first put "didn't finish" in front of a good fallback.
+        if any(isinstance(r, dict) and r.get("error") for r in results) and not (turn.text or "").strip():
+            turn.say("That didn't finish. Nothing was sent and nothing was lost. Send it again and I'll rerun it.")
         if results and not any(r.get("final") for r in results):
             _wrap(turn, results, p.get("locked"))
         _suggest(turn, results, p)

@@ -102,7 +102,7 @@ def test_exec_hub_real_connected_goes_live_unless_switched_off(dbs, monkeypatch)
         settings.put("ex_live_sheets", False)
         assert hub.mode("sheets") == "setup" and "SWITCHED OFF" in hub.mode_label("sheets")
     with db.use(dbs["demo"]):
-        assert hub.mode("sheets") == "practice"   # demo keeps the explicit live switch
+        assert hub.mode("sheets") == "live"   # t1043u: a connected area is live in the sample workspace too, until it is switched off
 
 def test_google_ads_no_developer_token_needed():
     from operator_ai.areas import google_ads as GA

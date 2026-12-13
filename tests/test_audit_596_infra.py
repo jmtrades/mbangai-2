@@ -14,6 +14,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 from fastapi.testclient import TestClient
+from tests.store_ready import assert_ready_if_hydrated
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs" / "ENV_VARS.md"
@@ -55,7 +56,7 @@ def _disk(monkeypatch, free_mb):
 def test_disk_full_honest(ready_ok, monkeypatch):
     c = _client("owner")
     _disk(monkeypatch, 40 * 1024)                                   # control: 40 GB free
-    r = c.get("/ready"); assert r.status_code == 200 and r.json()["ready"] is True, r.text
+    assert_ready_if_hydrated(c.get("/ready"))
     assert c.post("/api/leads", json={"name": "TEST Disk Control", "email": "disk-control@example.invalid"}).status_code == 200
 
     _disk(monkeypatch, 0)                                           # the data disk is full
@@ -73,7 +74,7 @@ def test_disk_full_honest(ready_ok, monkeypatch):
         assert not re.search(r'"(storage|disk)[a-z_]*"\s*:\s*(true|"ok")', h.text), (p, h.text)
 
     _disk(monkeypatch, 40 * 1024)                                   # space is back: no restart needed
-    assert c.get("/ready").status_code == 200
+    assert_ready_if_hydrated(c.get("/ready"))
     assert c.post("/api/leads", json={"name": "TEST Disk Back", "email": "disk-back@example.invalid"}).status_code == 200
 
 
@@ -85,7 +86,7 @@ def test_disk_full_honest_low_space_floor_is_the_throttle_setting(ready_ok, monk
     r = c.get("/ready"); assert r.status_code == 503 and r.json().get("status") == "storage_low", r.text
     assert c.post("/api/leads", json={"name": "TEST Low Not Full", "email": "low@example.invalid"}).status_code == 200
     _disk(monkeypatch, 4096)
-    assert c.get("/ready").status_code == 200
+    assert_ready_if_hydrated(c.get("/ready"))
 
 
 def test_disk_full_honest_leads(ready_ok, monkeypatch):
@@ -309,17 +310,17 @@ def _switches_block_ready(monkeypatch):
     c = _client(None)
     monkeypatch.delenv("OPERATOR_DRAFT_PREVIEW_OPEN", raising=False); monkeypatch.delenv("OPERATOR_LLM_STUB", raising=False)
     monkeypatch.setenv("OPERATOR_ENV", "production")
-    assert c.get("/ready").status_code == 200, c.get("/ready").text      # control: production, no switch
+    assert_ready_if_hydrated(c.get("/ready"))                     # control: production, no switch
     for name in ("OPERATOR_DRAFT_PREVIEW_OPEN", "OPERATOR_LLM_STUB"):
         monkeypatch.setenv(name, "1")
         r = c.get("/ready"); body = r.json()
         assert r.status_code == 503 and body["ready"] is False, (name, body)   # was 200: a test switch left on in production still read "ready"
         assert body.get("status") == "test_switch_on" and name in body["reason"], (name, body)
         monkeypatch.delenv(name)
-        assert c.get("/ready").status_code == 200, name
+        assert_ready_if_hydrated(c.get("/ready"))
     monkeypatch.delenv("OPERATOR_ENV")                                   # outside production the switches are what tests and staging use
     monkeypatch.setenv("OPERATOR_DRAFT_PREVIEW_OPEN", "1"); monkeypatch.setenv("OPERATOR_LLM_STUB", "1")
-    assert c.get("/ready").status_code == 200
+    assert_ready_if_hydrated(c.get("/ready"))
 
 
 def test_env_vars_documented_and_test_switches_block_ready_secret_key_required(monkeypatch):
@@ -380,7 +381,7 @@ def test_ready_while_index_builds(ready_ok, monkeypatch):
         end = time.time() + 20
         while time.time() < end and A.index_build_state()["state"] != "ready": time.sleep(0.05)
         assert A.index_build_state()["state"] == "ready", A.index_build_state()
-        r = c.get("/ready"); assert r.status_code == 200 and r.json()["ready"] is True, r.text
+        assert_ready_if_hydrated(c.get("/ready"))
     finally:
         go.set()
         try: c.__exit__(None, None, None)

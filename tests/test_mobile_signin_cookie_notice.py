@@ -27,11 +27,15 @@ IN_APP = {
     "tiktok": UA_ANDROID.replace("Mobile Safari/537.36", "Mobile Safari/537.36 trill_340000 BytedanceWebview/d8a21c6 TikTok/34.0.0"),
 }
 NOTICE = '[role="region"][aria-label="Cookies"]'
-# scroll the control to the bottom edge of the screen (the worst place: where a fixed notice sits) and report what is on top of it
-PROBE = """(el) => { el.scrollIntoView({block: 'end', inline: 'nearest'}); const r = el.getBoundingClientRect();
-  const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y);
-  return {x, y, top: r.top, bottom: r.bottom, vh: window.innerHeight, hit: !!top && (top === el || el.contains(top)),
-          on_top: top ? (top.getAttribute('data-testid') || top.getAttribute('aria-label') || top.tagName) + ': ' + (top.textContent || '').slice(0, 60) : 'nothing'}; }"""
+# scroll the control to the bottom edge of the screen (the worst place: where a fixed notice sits) and report what is on top of it.
+# Two frames after the scroll: a tap during the layout that follows a sign-in error misses the button and the next screen never opens.
+PROBE = """(el) => new Promise((resolve) => { el.scrollIntoView({block: 'end', inline: 'nearest'});
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2; const top = document.elementFromPoint(x, y);
+    resolve({x, y, top: r.top, bottom: r.bottom, vh: window.innerHeight, hit: !!top && (top === el || el.contains(top)),
+            on_top: top ? (top.getAttribute('data-testid') || top.getAttribute('aria-label') || top.tagName) + ': ' + (top.textContent || '').slice(0, 60) : 'nothing'});
+  })); })"""
 
 
 @pytest.fixture(scope="module")
@@ -47,7 +51,7 @@ def server():
 def browser(server):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
+        b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
         yield b
         b.close()
 
@@ -88,14 +92,17 @@ def test_sign_in_tap_fires_login_with_the_notice_showing(server, browser, device
         submit = 'form[aria-label="Sign in"] button[type="submit"]'
         pg.fill("#si-user", "first.visit@example.test"); pg.fill("#si-pw", "not-a-real-password-1")
         assert not _overlap(pg, submit), "the cookie notice overlaps the Sign in button"
-        with pg.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/auth/login"), timeout=15000) as req:
+        # Wait for the 401 to land before the next tap. Tapping "Create your account" while the form is still
+        # re-rendering the error drops the navigation, and the signup field never appears.
+        with pg.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/api/auth/login"), timeout=20000) as resp:
             _tap(pg, submit)
-        sent = req.value.post_data_json
+        assert resp.value.status == 401, resp.value.status
+        sent = resp.value.request.post_data_json
         assert sent["username"] == "first.visit@example.test", sent
         assert pg.locator(NOTICE).is_visible()        # the tap went to Sign in, not to the notice: it is still there, untouched
         # "Create your account" under the form is reachable the same way and opens sign-up
         _tap(pg, 'form[aria-label="Sign in"] button:has-text("Create your account")')
-        pg.wait_for_selector('[data-testid="signup-email"]', timeout=15000)
+        pg.wait_for_selector('[data-testid="signup-email"]', timeout=30000)
     finally:
         ctx.close()
 

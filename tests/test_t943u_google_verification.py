@@ -124,7 +124,8 @@ def test_gmail_send_carries_https_one_click_unsubscribe(monkeypatch):
     monkeypatch.setattr(email_send, "_gmail_headers", lambda h, c: {})
     assert email_send.send_one(H(), c, "live", "lead@example.com", "Hi", "Body" + f) == "g1"
     m = email.message_from_bytes(base64.urlsafe_b64decode(sent["raw"]))
-    assert m["List-Unsubscribe"].startswith("<https://mbangai.com/api/public/unsubscribe?t=") and m["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    unsub = " ".join(m["List-Unsubscribe"].split())   # the mail library folds a long header onto the next line
+    assert unsub.startswith("<https://mbangai.com/api/public/unsubscribe?t=") and m["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert "Reply 'unsubscribe'" in email_send.footer({**c, "provider": "smtp"}, {}, "lead@example.com")   # SMTP/SendGrid unchanged
 
 

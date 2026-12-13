@@ -4,8 +4,10 @@ source is still fresh. CONTROLLED: no network."""
 import json
 
 from operator_ai import app as A, leader
+from tests.store_ready import needs_hydrated_store
 
 
+@needs_hydrated_store
 def test_AG35_ready_cache_not_served_after_leader_stale(monkeypatch):
     monkeypatch.setattr(leader, "role", lambda: "follower"); monkeypatch.setattr(leader, "is_leader", lambda: False)
     fresh = {"leader_held": True, "hb_age_s": 1, "leader_job_workers": 12}

@@ -330,7 +330,8 @@ def render_shots(items, out_dir, chrome=None):
     from playwright.sync_api import sync_playwright
     out = {}; d = Path(out_dir); d.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=chrome, args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+        from .chrome_bin import quiet_args
+        b = p.chromium.launch(executable_path=chrome, args=quiet_args(offline_proxy=True))
         try:
             for name, h, role in items:
                 f = d / f"{name}.html"; f.write_text(h)

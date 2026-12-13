@@ -11,7 +11,8 @@ def test_connections_screen_and_aliases():
 
 def test_sidebar_pins_connections():
     sh = (W / "components" / "shell.tsx").read_text(encoding="utf-8")
-    assert 'PINNED = ["connections"]' in sh and "PINNED.includes(s.key)" in sh
+    pinned = sh.split("const PINNED = [", 1)[-1].split("]", 1)[0]
+    assert '"connections"' in pinned and "PINNED.includes(s.key)" in sh
 
 def test_card_uses_server_badge_and_always_relists():
     c = (W / "components" / "connections.tsx").read_text(encoding="utf-8")

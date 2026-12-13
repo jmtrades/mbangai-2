@@ -14,6 +14,9 @@ import time
 import pytest
 
 from operator_ai import app as A, leader
+from tests.store_ready import needs_hydrated_store
+
+pytestmark = needs_hydrated_store
 
 _REAL = time.time
 

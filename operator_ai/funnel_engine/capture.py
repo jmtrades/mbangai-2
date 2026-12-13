@@ -106,7 +106,9 @@ def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, m
         from playwright.sync_api import sync_playwright
         from ..chrome_bin import path as _cp
         pw = sync_playwright().start()
-        browser = pw.chromium.launch(executable_path=chrome or _cp(), args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+        from ..chrome_bin import quiet_args
+        local = (p.hostname or "").lower() in ("localhost", "127.0.0.1", "::1")
+        browser = pw.chromium.launch(executable_path=chrome or _cp(), args=quiet_args(offline_proxy=local))
     else:
         pw, browser = None, launch()
     try:

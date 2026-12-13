@@ -153,7 +153,7 @@ def test_dead_end_screen_names_the_label_not_the_key():
 # ---- D27: the help button is an icon on a phone ----
 def test_stuck_button_is_compact_on_a_phone():
     s = _src("components/support.tsx")
-    assert '<span className="max-sm:sr-only">I\'m stuck</span>' in s and "data-stuck-button" in s
+    assert '<span className="max-sm:sr-only">Help AI</span>' in s and "data-stuck-button" in s
 
 
 # ---- D34 / D35: wipe and deletion wording ----

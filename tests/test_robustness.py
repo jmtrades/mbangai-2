@@ -30,6 +30,9 @@ def test_no_5xx_on_any_get_for_any_role():
         c = _client(role)
         for p in gets:
             r = c.get(_fill(p))
+            # /ready and /readyz answer 503 on purpose when the box is not ready (an unhydrated knowledge store, low disk).
+            # That is a structured not-ready, not an unhandled 500.
+            if r.status_code == 503 and p in ("/ready", "/readyz") and "traceback" not in r.text.lower(): continue
             if r.status_code >= 500: bad.append((role, p, r.status_code, r.text[:120]))
     assert not bad, "\n".join(map(str, bad))
 

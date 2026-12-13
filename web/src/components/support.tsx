@@ -78,7 +78,7 @@ export function SupportDock({ page }: { page?: string }) {
       {/* QA audit D27: on a phone the button is the icon alone (the words stay for screen readers), so it covers a 44px corner, not a strip of the page */}
       <button type="button" data-stuck-button onClick={() => setOpen((o) => !o)} aria-expanded={open}
         aria-label="Help AI: ask the support assistant" className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
-        <Bot size={16} aria-hidden /> <span>Help AI</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
+        <Bot size={16} aria-hidden /> <span className="max-sm:sr-only">Help AI</span>{mine?.unseen ? <Badge tone="ok">{mine.unseen} new</Badge> : null}
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
@@ -115,7 +115,7 @@ export function OwnerHelpDock() {
     <>
       <button type="button" data-help-ai onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Help AI: ask the support assistant"
         className="fixed right-3 bottom-3 z-40 flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-semibold text-background shadow-lg hover:opacity-90 sm:right-4 sm:bottom-4">
-        <Bot size={16} aria-hidden /> <span>Help AI</span>
+        <Bot size={16} aria-hidden /> <span className="max-sm:sr-only">Help AI</span>
       </button>
       {open && (
         <div ref={panel} role="dialog" aria-modal="true" aria-label="Help AI" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">

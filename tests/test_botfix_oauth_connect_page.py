@@ -45,4 +45,4 @@ def test_key_only_cards_are_guided_forms_and_ui_hides_keys_for_oauth():
     assert st["meta_ads"]["connect"]["kind"] == "oauth" and st["meta_ads"]["connect"]["button"] == "Connect with Meta"
     assert st["email_send"]["connect"].get("alt_key")   # SMTP / SendGrid stay a guided key form beside Connect with Google
     ui = (Path(__file__).resolve().parents[1] / "web" / "src" / "components" / "connections.tsx").read_text(encoding="utf-8")
-    assert "{open && (!oauth || k.alt_key)" in ui and "k.button" in ui and "conn-soon-" in ui and "/oauth/start" in ui and "/disconnect" in ui
+    assert "{open && !soon && (!oauth || k.alt_key)" in ui and "k.button" in ui and "conn-soon-" in ui and "/oauth/start" in ui and "/disconnect" in ui

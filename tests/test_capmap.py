@@ -72,8 +72,8 @@ def test_member_workspace_never_sees_course_text_or_names():
         for o in (out, o2):
             md = mbang.deliverable(o["deliverables"][0]["id"])["markdown"]
             assert "## The play: Chat segmentation prompt" in md or md.startswith("# Chat segmentation prompt")
-            assert not re.search(r"MBang(?! AI\b)", md) and "course/transcripts" not in md   # the product name "MBang AI" is allowed; the person is not and "type 1 in the chat" not in md.lower()
-        assert not re.search(r"MBang(?! AI\b)", capmap.guidance(capmap.get("WEB-9001")))
+            assert not re.search(r"MBang(?!\s+AI(?:_|\b))", md) and "course/transcripts" not in md   # "MBang AI" (including a markdown italic close) is the product; the person is not
+        assert not re.search(r"MBang(?!\s+AI(?:_|\b))", capmap.guidance(capmap.get("WEB-9001")))
 
 def test_net_builds_the_playbook_when_a_readout_tool_saves_nothing(monkeypatch):
     _seed()

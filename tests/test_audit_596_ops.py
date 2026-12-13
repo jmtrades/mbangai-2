@@ -317,8 +317,8 @@ def test_member_memory_quiet_on_secret_text(text, capsys, caplog):
     stored = " | ".join(r["text"] for r in rows)
     for secret in ("hunter2-audit596", "sk-audit596abcdefghijklmnop", "4111111111111111"): assert secret not in stored, stored
     assert not rows, rows                                                                      # nothing secret-like is kept from that turn
-    mine = [r for r in caplog.records if r.name == "operator_ai.member_memory"]
-    assert len(mine) == 1, [r.getMessage() for r in mine]                                      # one line, no more
+    mine = [r for r in caplog.records if r.name == "operator_ai.member_memory" and "secret" in r.getMessage()]
+    assert len(mine) == 1, [r.getMessage() for r in caplog.records if r.name == "operator_ai.member_memory"]   # one secret line; the archive note is separate and carries no secret
     line = mine[0].getMessage()
     assert "\n" not in line and "secret" in line and str(t.tid) in line
     for secret in ("hunter2", "sk-audit596", "4111111111111111"): assert secret not in line     # the line never carries the text

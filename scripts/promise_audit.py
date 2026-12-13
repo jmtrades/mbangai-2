@@ -31,6 +31,7 @@ MAP = {
     "Feedback on anything you paste": "/api/practice/roast/docs",
     # talk
     "Speak your question": "/api/voice/agent", "Hear every answer read aloud": "/api/voice/audio/capabilities",
+    "Live voice and video calls with the AI (members)": "/video-call",   # t990u: the avatar call page (video and voice-only)
     # reviews
     "Sales call reviews": "/api/calls", "Loom reviews, from the link": "/api/mbang/capabilities", "Ad reviews": "/api/mbang/ads-analysis/runs",
     "Funnel and page reviews": "/api/mbang/sites", "VSL reviews": "/api/mbang/vslfunnel", "Webinar reviews": "/api/mbang/webinarrun",

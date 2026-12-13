@@ -101,7 +101,8 @@ def test_desktop_and_iphone_paid_member_flow(server):
     from operator_ai.chrome_bin import path as chrome_path, available as chrome_ok
     problems = []
     with sync_playwright() as p:
-        launch = {"headless": True, "args": ["--no-sandbox"]}
+        from operator_ai.chrome_bin import quiet_args
+        launch = {"headless": True, "args": quiet_args()}
         if chrome_ok():
             launch["executable_path"] = chrome_path()
         try:
