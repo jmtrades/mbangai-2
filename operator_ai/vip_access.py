@@ -11,7 +11,11 @@
 Nothing here sends anything to anyone."""
 import threading, time
 
-VIP_UNLIMITED_EMAILS = frozenset({"growthconsultantmbang@gmail.com"})
+VIP_UNLIMITED_EMAILS = frozenset({
+    "growthconsultantmbang@gmail.com",
+    # Test account for signed-in live checks. Revert this line when that testing is done.
+    "growthops+realtest20261212@mail.grokbot.com",
+})
 OWNER_GOOGLE_EMAIL = "jmtrades1990@gmail.com"
 
 TTL_S = 30.0

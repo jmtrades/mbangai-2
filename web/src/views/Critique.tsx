@@ -3,7 +3,7 @@ import { Check, Info, X } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useIsDemo } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useIsDemo, useStaffSources } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 import { LineFixes, type Fix } from "@/views/Coaching";
 
@@ -36,9 +36,12 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
     api<{ examples: { label: string; text: string }[] }>("/api/prefill/coaching").then((p) => { setMine(p.examples ?? []); const e = p.examples?.[0]; if (e) { setText(e.text); check(e.text, "dm_opener"); } }).catch(() => null);
   }, [check, pitch]);
   const isDemo = pitch && text === DEMO_TEXT;
+  const showSources = useStaffSources();
   return (
     <>
-      <PageHeader title="Self-critique" subtitle="Checks a draft against the rules from your signed SOPs plus the copy guardrails. Fails go to a person. Rules only: free, and nothing is rewritten by AI." />
+      <PageHeader title="Self-critique" subtitle={showSources
+        ? "Checks a draft against the rules from your signed SOPs plus the copy guardrails. Fails go to a person. Rules only: free, and nothing is rewritten by AI."
+        : "Checks a draft against your copy rules. Fails go to a person. Rules only: free, and nothing is rewritten by AI."} />
       <div className="grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <Card className="self-start">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind); }}>

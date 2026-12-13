@@ -102,7 +102,10 @@ def read(url, shots=True, timeout_s=25, charge=True):
                 pg = ctx.new_page(); pg.set_default_timeout(timeout_s * 1000)
                 try: pg.goto(url, wait_until="domcontentloaded", timeout=timeout_s * 1000)
                 except Exception as e:
-                    if "Timeout" not in str(e): raise BrowseError("I couldn't open that page (it didn't load).")
+                    low = str(e).lower()
+                    if "timeout" in low:
+                        raise BrowseError("That page took too long to answer. Try again in a minute.") from None
+                    raise BrowseError("I couldn't open that page (it didn't load).") from None
                 try: pg.wait_for_load_state("networkidle", timeout=6000)
                 except Exception: pass
                 pg.wait_for_timeout(900)

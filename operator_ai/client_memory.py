@@ -272,33 +272,94 @@ def _alive(o, cid, gen):
     r = db.q("SELECT status, research_gen FROM client_profiles WHERE owner=? AND id=?", (o, cid), one=True)
     return bool(r) and r["status"] == "active" and r["research_gen"] == gen
 
+_HOST = lambda u: re.sub(r"^https?://", "", str(u or "")).split("/")[0].split(":")[0]
+SOCIAL_HOST = re.compile(r"(?:^|\.)(?:facebook|instagram|linkedin|twitter|x|tiktok|youtube|pinterest)\.", re.I)
+REVIEW_HOST = re.compile(r"(?:^|\.)(?:trustpilot|yelp|g2|capterra|google)\.", re.I)
+_QUERIES = ("{q}", "{q} instagram", "{q} reviews", "{q} competitors", "{q} pricing")
+
+
+def _host_of(url):
+    return _HOST(url).lower()
+
+
+def _same_site(url, site):
+    if not url or not site: return False
+    return _host_of(url) == _host_of(site) or _host_of(url).endswith("." + _host_of(site))
+
+
 def _research(o, cid, gen):
+    """Read-only public dossier: the site, same-site pages, socials, reviews, competitors, pricing and ads.
+    A failed search or page is recorded on the profile. It never leaves the row running and empty."""
     try:
         c = _get(o, cid)
         if not c or not _alive(o, cid, gen): return
-        sources, found_site = [], False
-        site = c.get("website")
-        results = []
-        try: results = _search(f"\"{c['name']}\"") or []
-        except Exception as e: sources.append({"kind": "search", "error": type(e).__name__})
-        if not _alive(o, cid, gen): return                                   # removed while we were searching: drop everything
+        name = c["name"]
+        qname = f"\"{name}\""
+        sources, results, errors = [], [], []
+        for tmpl in _QUERIES:
+            if not _alive(o, cid, gen): return
+            q = tmpl.format(q=qname)
+            try:
+                rows = _search(q) or []
+            except Exception as e:
+                errors.append(type(e).__name__)
+                sources.append({"kind": "search", "query": q, "error": type(e).__name__})
+                continue
+            for r in rows:
+                if r.get("url") and not any(s.get("url") == r.get("url") for s in results):
+                    results.append(r)
+        if not _alive(o, cid, gen): return
+        site, found_site = c.get("website"), False
         if not site:
-            cand = next((r["url"] for r in results if r.get("url") and not SKIP_HOSTS.search(re.sub(r"^https?://", "", r["url"]).split("/")[0])), None)
-            if cand: site = re.match(r"https?://[^/]+", cand).group(0); found_site = True
-        page = None
+            cand = next((r["url"] for r in results if r.get("url") and not SKIP_HOSTS.search(_host_of(r["url"]))), None)
+            if cand:
+                site = re.match(r"https?://[^/]+", cand).group(0)
+                found_site = True
+        pages, socials, reviews = [], [], []
+        for r in results:
+            host = _host_of(r.get("url"))
+            if SOCIAL_HOST.search(host):
+                socials.append({"url": r.get("url"), "title": _quote(r.get("title"), 80)})
+            elif REVIEW_HOST.search(host):
+                reviews.append({"url": r.get("url"), "title": _quote(r.get("title") or r.get("snippet"), 120)})
+        competitors = []
+        for r in results:
+            blob = f"{r.get('title') or ''} {r.get('snippet') or ''}"
+            if re.search(r"\b(alternative|competitor|vs\.?|compared)\b", blob, re.I) and r.get("title"):
+                competitors.append(_quote(r.get("title"), 80))
+        extra = []
         if site:
+            extra.append(site)
+            for r in results:
+                u = r.get("url") or ""
+                if _same_site(u, site) and u.rstrip("/") not in {x.rstrip("/") for x in extra}:
+                    extra.append(u)
+                if len(extra) >= 3: break
+        for url in extra:
+            if not _alive(o, cid, gen): return
             try:
                 from . import browse
-                if not FETCH: browse.check(site)                              # public addresses only
-                page = _fetch(site)
-            except Exception as e: sources.append({"kind": "page", "url": site, "error": type(e).__name__})
+                if not FETCH: browse.check(url)
+                page = _fetch(url)
+            except Exception as e:
+                errors.append(type(e).__name__)
+                sources.append({"kind": "page", "url": url, "error": type(e).__name__})
+                continue
+            if isinstance(page, dict) and (page.get("text") or page.get("title")):
+                pages.append(page)
+                sources.append({"kind": "page", "url": page.get("url") or url, "title": _quote(page.get("title"), 120)})
+            else:
+                errors.append("empty")
+                sources.append({"kind": "page", "url": url, "error": "empty"})
         if not _alive(o, cid, gen): return
-        text = " ".join([(page or {}).get("title") or "", (page or {}).get("text") or ""] + [r.get("snippet") or "" for r in results[:4]])
+        text = " ".join([(p.get("title") or "") + " " + (p.get("text") or "") for p in pages] + [r.get("snippet") or "" for r in results[:8]])
         low = text.lower()
         ctas = [n for n, rx in CTA if re.search(rx, low)]
         prices = sorted(set(m.group(0).replace(" ", "") for m in PRICE.finditer(text)))[:6]
         aud = re.search(r"\b(?:for|helping|help|helps) ((?:busy |ambitious |small |online |local )?[a-z][a-z\- ]{2,40}?(?:s|owners|founders|coaches|agencies|brands|businesses|teams|women|men|parents|clinics|practices))\b", low)
-        desc = _quote((page or {}).get("text") or (results[0].get("snippet") if results else ""), 280)
+        desc = _quote((pages[0].get("text") if pages else "") or (results[0].get("snippet") if results else ""), 280)
+        if errors and not desc:
+            desc = "Search or the site didn't answer (" + ", ".join(errors[:3]) + "). Nothing public was saved as fact."
         p = c["profile"]
         def put(field, auto):
             sec = p.get(field) if isinstance(p.get(field), dict) else {}
@@ -309,20 +370,36 @@ def _research(o, cid, gen):
                        "ctas": ctas, "url": site, "confidence": "public web, to confirm"})
         from urllib.parse import quote
         put("ads", {"summary": "Check what they're running in Meta's public Ad Library; I don't read any ad account unless it's connected and switched live.",
-                    "ad_library": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&q=" + quote(c["name"]), "confidence": "public link"})
-        if page: sources.append({"kind": "page", "url": (page.get("url") or site), "title": _quote(page.get("title"), 120)})
-        sources += [{"kind": "search", "url": r.get("url"), "title": _quote(r.get("title"), 120)} for r in results[:5]]
-        p["research"] = {"at": time.time(), "found_site": found_site, "read_only": True}
+                    "ad_library": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&q=" + quote(name), "confidence": "public link"})
+        for r in results[:6]:
+            if not any(s.get("url") == r.get("url") for s in sources):
+                kind = "social" if SOCIAL_HOST.search(_host_of(r.get("url"))) else "review" if REVIEW_HOST.search(_host_of(r.get("url"))) else "search"
+                sources.append({"kind": kind, "url": r.get("url"), "title": _quote(r.get("title"), 120)})
+        gaps = [k for k, ok in (("website", pages), ("pricing", prices), ("audience", aud), ("funnel", ctas),
+                                ("socials", socials), ("reviews", reviews), ("competitors", competitors)) if not ok]
+        if any(s.get("kind") == "search" and s.get("error") for s in sources):
+            gaps = ["search"] + [g for g in gaps if g != "search"]
+        note = ("Public research looked at the website, search, socials, reviews, competitors and ads."
+                + ((" Missing, said plainly: " + ", ".join(gaps) + ".") if gaps else " Each of those turned up something."))
+        p["dossier"] = {"socials": socials[:4], "reviews": reviews[:4], "competitors": competitors[:4],
+                        "pages_read": len(pages), "gaps": gaps, "note": note}
+        p["research"] = {"at": time.time(), "found_site": found_site, "read_only": True, "gaps": gaps, "errors": errors[:4]}
         with _LOCK:
             if not _alive(o, cid, gen): return
             db.x("UPDATE client_profiles SET profile=?, sources=?, website=COALESCE(website, ?), research_status='done', updated=? WHERE owner=? AND id=?",
-                 (json.dumps(p), json.dumps(sources[:8]), site, time.time(), o, cid))
+                 (json.dumps(p), json.dumps(sources[:12]), site, time.time(), o, cid))
             db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)",
                  (cid, o, time.time(), "research", f"Public-web research done ({len(sources)} sources" + (", website found by search, to confirm" if found_site else "") + ")", "{}"))
     except Exception as e:
+        msg = "Research didn't finish (" + type(e).__name__ + "). Nothing from this pass was saved as fact."
         try:
-            if _alive(o, cid, gen): db.x("UPDATE client_profiles SET research_status='failed' WHERE owner=? AND id=?", (o, cid))
-        except Exception: pass
+            if _alive(o, cid, gen):
+                db.x("UPDATE client_profiles SET research_status='failed', sources=? WHERE owner=? AND id=?",
+                     (json.dumps([{"kind": "error", "error": msg}]), o, cid))
+        except Exception:
+            try:
+                if _alive(o, cid, gen): db.x("UPDATE client_profiles SET research_status='failed' WHERE owner=? AND id=?", (o, cid))
+            except Exception: pass
         import logging; logging.getLogger(__name__).warning("client research failed: %s", type(e).__name__)
 
 # ------------------------------------------------------------------ recall

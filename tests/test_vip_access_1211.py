@@ -16,12 +16,36 @@ def _registry(monkeypatch, rows=None):
     monkeypatch.setattr(tenancy, "reg_exec", reg_exec); vip_access.invalidate(); paywall.invalidate()
 
 
+REALTEST = "growthops+realtest20261212@mail.grokbot.com"
+
+
 def test_addresses_exact_and_case_insensitive():
     assert vip_access.is_vip_email(" GrowthConsultantMbang@gmail.com ")
+    assert vip_access.is_vip_email(" GrowthOps+RealTest20261212@mail.grokbot.com ")
     assert not vip_access.is_vip_email("growthconsultantmbang+x@gmail.com")
+    assert not vip_access.is_vip_email("someone-unpaid@example.com")
     assert vip_access.is_owner_google_email("JMTRADES1990@gmail.com")
     assert not vip_access.is_owner_google_email("jmtrades1990+x@gmail.com") and not vip_access.is_owner_google_email("")
     assert not vip_access.is_owner_google_email("juniorcontentai@gmail.com")
+
+
+def test_realtest_account_passes_the_paywall_and_not_the_owner_console(monkeypatch):
+    """growthops+realtest20261212@mail.grokbot.com is a member test login. It is paid access only.
+    Revert the address in VIP_UNLIMITED_EMAILS when that live testing is done."""
+    from operator_ai import auth
+    tid = {"id": "c-realtest-20261212", "kind": "client", "status": "active"}
+    _registry(monkeypatch, {REALTEST: tid["id"]})
+    monkeypatch.setenv("OPERATOR_PAYWALL", "1")
+    monkeypatch.setattr(paywall, "_plan_now", lambda ten: "free")
+    assert vip_access.is_vip_email(REALTEST.upper())
+    assert paywall.tenant_paid(tid) is True and paywall.status(tid)["active"] is True
+    assert not vip_access.is_owner_google_email(REALTEST)
+    assert vip_access.is_vip_tenant({"id": tid["id"], "kind": "owner", "status": "active"}) is False
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    assert auth.allowed({"username": REALTEST, "role": "owner", "demo": 0}, "console") is False
+    unpaid = {"id": "c-random-unpaid", "kind": "client", "status": "active"}
+    assert not vip_access.is_vip_email("random-unpaid@example.com")
+    assert paywall.tenant_paid(unpaid) is False
 
 
 def test_vip_workspace_passes_paywall_without_paying(monkeypatch):

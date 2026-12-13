@@ -93,10 +93,14 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "real_guard: run with the production spend approval guard (no test tap)")
     config.addinivalue_line("markers", "browser: needs a local Chromium (Playwright); skipped when none can launch")
 
+@_pytest.hookimpl(optionalhook=True)
 def pytest_xdist_make_scheduler(config, log):
     """File isolation gives each test file its own data dir. xdist's default 'load' interleaves files on one worker, so a
     later file's directory lands under a test that is still running (missing tables, a stale /ready body, a Chrome dial
-    blamed on the wrong test). Group by file unless the run asked for a different --dist."""
+    blamed on the wrong test). Group by file unless the run asked for a different --dist.
+
+    optionalhook: pytest-xdist is not in requirements.lock. Without this mark, pytest 9 refuses to collect the suite
+    (unknown hook pytest_xdist_make_scheduler) on a clean install. When xdist is installed the hook still runs."""
     if config.getvalue("dist") != "load":
         return None
     from xdist.scheduler.loadfile import LoadFileScheduling
