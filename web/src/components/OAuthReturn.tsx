@@ -12,7 +12,7 @@ type Note = { ok: boolean; text: string; retry?: string };
 
 /** t1039u (11 Dec): after a provider sends the owner back, land on the exact screen Connect was pressed on (the Connections page or the
  *  chat thread), not the first screen. Connect saves the screen just before the same-tab redirect; the return reads it once. */
-const RETURN_KEY = "mbang_oauth_return";
+const RETURN_KEY = "oauth_return_screen";
 export function rememberOAuthReturn() {
   try {
     if (location.hash && location.hash !== "#" && location.hash !== "#/") sessionStorage.setItem(RETURN_KEY, location.hash);

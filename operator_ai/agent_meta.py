@@ -51,10 +51,11 @@ def fast(text, tid, user):
     if SCALE.search(t) and not NOT_ASK.search(t) and re.search(r"\b(?:winners?|winning|ads?|ad sets?|campaigns?|budget|spend|it)\b", t, re.I): return go("meta_scale")
     if PERF.search(t): return go("meta_perf")
     if LAUNCH.search(t) and not NOT_ASK.search(t):
-        # a bare "run it"/"launch them" only means ads when the message is about ads or is a short follow-up
+        # A bare "launch them" / "run them" is an ad launch. "publish it" is the page in this chat unless the chat is already about ads.
         if not re.search(r"\b" + ADS + r"\b|\b(?:meta|facebook|instagram)\b", t, re.I):
             if len(t.split()) > 8: return None
-            if not _ads_thread(tid): return None   # t984u live: "publish it" under a landing-page card opened a Meta launch; a bare "it" is ads only in an ads chat
+            bare_ads = re.search(r"\b(?:launch|run)\s+(?:them|it|these|those)\b", t, re.I)
+            if not bare_ads and not _ads_thread(tid): return None   # t984u: "publish it" under a landing-page card is not a Meta launch
         return go("meta_launch")
     return None
 

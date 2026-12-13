@@ -17,6 +17,10 @@ def test_person_and_lesson_credit_removed():
 def test_product_model_self_reference_removed():
     assert "Claude" not in v.clean("I'm powered by Claude.")
     assert "GPT" not in v.clean("I run on GPT-4o under the hood.")
+    assert "Sora" not in v.clean("This ad was rendered with Sora 2.")
+    assert "Kling" not in v.clean("Rendered on Kling 3.0.")
+    assert "OpenAI" not in v.clean("I'm powered by OpenAI.")
+    assert "OpenAI announced a partnership" in v.clean("OpenAI announced a partnership with AWS.")
 
 
 def test_member_copy_urls_and_third_parties_kept():

@@ -746,7 +746,8 @@ async def whop_webhook(request: Request):
 
 @router.post("/api/checkout/notify", include_in_schema=False)
 async def checkout_notify(request: Request):
-    ip = request.client.host if request.client else ""
+    from . import buyer as _buyer
+    ip = _buyer.client_ip(request)
     if _limited("notify:" + ip, 8, 3600):
         raise HTTPException(429, "Too many tries. Wait a little and try again.")
     try:

@@ -111,6 +111,9 @@ POST /api/auth/reset/verify
 POST /api/auth/sample
 POST /api/auth/sessions/revoke-others
 POST /api/billing/stripe/webhook
+# claim-email checks the session inside the handler (401 when signed out). checkout/notify only stores an email for a paused checkout, rate-limited, no account and no spend.
+POST /api/billing/whop/claim-email
+POST /api/checkout/notify
 POST /api/channels/email/inbound
 POST /api/channels/slack/events
 POST /api/channels/telegram/webhook/{secret}

@@ -76,6 +76,11 @@ def _start():
     _leader.when_leader(_background)
     def warm():
         if bg_index and not _build_index_now(): return   # no index: nothing to embed (and /ready says why)
+        # Offline suite (OPERATOR_DISABLE_LLM): do not boot-load the embedding model. That thread opens a socket and the
+        # suite then fails whichever test is running. A test that searches still loads a model that is already on disk.
+        if os.environ.get("OPERATOR_DISABLE_LLM") == "1":
+            STATE["embeddings"] = "unavailable (disabled); BM25-only"
+            return
         try:
             from . import embeddings
             embeddings.vectors(build=True); embeddings.search("warm up", k=1); STATE["embeddings"] = "ready"

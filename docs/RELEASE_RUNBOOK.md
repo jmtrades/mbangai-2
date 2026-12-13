@@ -85,6 +85,8 @@ request that touches a module migrates that database. Found with
 | `credit_wallet` | ADD `interval` TEXT, `term_end` REAL, `billing_state` TEXT, `price_book_version` TEXT | credit_lots.py | billing B2 |
 | `credit_grants` | ADD `recurrence` TEXT DEFAULT 'none' (monthly recurring owner grants; registry database, guarded ALTER on start); NEW tables `credit_grant_applications`, `credit_grant_cycles` (one row per grant per member, and per monthly cycle) | credit_grants.py | PART 4 groups 4a+4b |
 | `whop_memberships` | ADD `ev_ts` REAL (time of the newest Whop event applied to this membership, so a late older event never overwrites a newer one; guarded ALTER on start, older rows have none and are treated as oldest) | whop_billing.py | t918u |
+| `threads` | ADD `test` INTEGER DEFAULT 0, `pending_url` TEXT, `awaiting_consent` INTEGER DEFAULT 0 (guarded ALTER; older rows have none) | threads.py | chat threads |
+| `avatar_calls` | ADD `mode` TEXT (`video` or `voice`) when the column is missing; guarded by `PRAGMA table_info` | avatar_call.py | t990u |
 
 Versioned stores (`operator_ai/data_layer.py` `MIGRATIONS`, recorded in each database's `_schema_version` table) are reported
 per database by every backup (`MANIFEST.json` -> `schemas`) and by `scripts/restore.sh --check`.
