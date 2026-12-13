@@ -45,6 +45,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from . import db, goals, goal_adapters as GA, goal_jobs as GJ
+from .cliptext import preview as _preview
 
 # ------------------------------------------------------------------------------------------------------------------- constants
 STATUSES = ("needs_input", "executing", "awaiting_approval", "waiting", "paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed")
@@ -145,7 +146,7 @@ def _emit(g, kind, summary, key, **kw):
     try:
         from . import task_events as te
         return te.safe_emit(kind, task_id=f"goal:{g['id']}", member=g["member"], summary=summary, source="goal_engine",
-                            title=(g.get("title") or "")[:120] or None, dedupe=f"ge:{g['id']}:{key}", **kw)
+                            title=_preview(g.get("title") or "", 120) or None, dedupe=f"ge:{g['id']}:{key}", **kw)
     except Exception: _sw.note("goal_engine._emit"); return None
 
 
@@ -654,11 +655,11 @@ def intake(user, body):
     gid = "ge_" + secrets.token_hex(6)
     db.x("INSERT INTO ge_goals(id,tenant,member,role,title,outcome,status,intake,facts,questions,decisions,version,approval,adapter,secret,deadline,expires,limits,created,updated) "
          "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-         (gid, tenant_key(), _who(user), user.get("role"), outcome[:160], None, None, _dump(keep), "[]", "[]", "{}", 0, None, a.name, secrets.token_hex(24),
+         (gid, tenant_key(), _who(user), user.get("role"), _preview(outcome, 160), None, None, _dump(keep), "[]", "[]", "{}", 0, None, a.name, secrets.token_hex(24),
           deadline, expires, _dump(lim), t0, t0))
     db.audit(_who(user), "goal_intake", gid, outcome[:200])
     g = _goal(gid)
-    _emit(g, "action_started", f"Goal received: \"{outcome[:140]}\". Reading your saved context and current accounts first.", "intake", phase="preparing", actor=_who(user))
+    _emit(g, "action_started", f"Goal received: \"{_preview(outcome, 140)}\". Reading your saved context and current accounts first.", "intake", phase="preparing", actor=_who(user))
     _new_version(gid, "initial plan")
     return view(user, gid, secret=True)
 
@@ -2585,7 +2586,7 @@ def t_goal_engine_intake(turn, sid, c, user):
     try: chat_pending_clear(tid, user)
     except Exception: _sw.note("goal_engine.t_goal_engine_intake")
     q = (v.get("questions") or [None])[0]
-    turn.step(sid, label=f"Goal recorded: {v['title'][:80]}", status="done", tool="goal_engine_intake", detail=f"plan v{v.get('version') or 0}, {v['status'].replace('_', ' ')}")
+    turn.step(sid, label=f"Goal recorded: {_preview(v['title'], 80)}", status="done", tool="goal_engine_intake", detail=f"plan v{v.get('version') or 0}, {v['status'].replace('_', ' ')}")
     _chat_card(turn, v)
     when = dt.datetime.fromtimestamp(float(v["deadline"]), ZoneInfo("Europe/London")).strftime("%d %b %Y") if v.get("deadline") else "no deadline"
     turn.say(f"Taken on as a goal: \"{v['title']}\" (success: {'; '.join(p['criteria'])}; by {when}). "

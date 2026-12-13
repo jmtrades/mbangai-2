@@ -431,11 +431,11 @@ def t_crm_tag(turn, sid, c, user):
         from . import exec_hub as hub, agent_exec as X
         hub.load_areas()
         if hub.connected("ghl_full") and hub.can_approve(user) and lead.get("email"):
-            turn.say(say + " HighLevel is connected, so the same tag is on a card for your approval there:")
-            X.propose_and_report(turn, sid + "g", user, "ghl_full", "upsert_contact", {"email": lead["email"], "name": lead["name"], "tags": [tag]}, "HighLevel tag")
+            turn.say(say + " Your CRM is connected, so the same tag is on a card for your approval there:")
+            X.propose_and_report(turn, sid + "g", user, "ghl_full", "upsert_contact", {"email": lead["email"], "name": lead["name"], "tags": [tag]}, "CRM tag")
             return {"tool": "crm_tag", "status": "tagged", "lead": lead["id"], "tag": tag, "final": True}
     except Exception: pass
-    turn.say(say + " No outside CRM was changed: connect HighLevel and I'll put the same tag there on an approval card.")
+    turn.say(say + " No outside CRM was changed: connect your CRM and I'll put the same tag there on an approval card.")
     return {"tool": "crm_tag", "status": "tagged", "lead": lead["id"], "tag": tag, "final": True}
 
 

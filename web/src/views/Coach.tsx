@@ -91,12 +91,12 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
       {sources.length ? (
-        <SourceCitationRail sources={sources} layout="rail" title={(a.citations ?? []).some((c) => c.group) ? "Sources" : "Sources from your course"}>
+          <SourceCitationRail sources={sources} layout="rail" title="Sources">
           {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
           <AnswerWithGap text={clean(a.answer)} known={known} />
           {(a.citations ?? []).some((c) => c.group && c.label)
             ? <WhereFrom items={(a.citations ?? []).filter((c) => c.group && c.label) as Source[]} className="mt-5" />
-            : <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the exact passage it rests on.</p>}
+            : <p className="mt-5 text-[12px] text-muted-foreground">Each marker opens the line it rests on.</p>}
         </SourceCitationRail>
       ) : (
         <>

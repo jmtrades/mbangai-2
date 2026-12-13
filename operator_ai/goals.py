@@ -30,6 +30,7 @@ from . import member_context   # P9 #13: the one member-context contract
 import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
 from . import db
+from .cliptext import preview as _preview
 
 SCHEMA = [
     """CREATE TABLE IF NOT EXISTS goal_runs(id TEXT PRIMARY KEY, username TEXT, goal TEXT, kind TEXT, status TEXT, thread_id INTEGER,
@@ -310,7 +311,7 @@ def start(user, goal, thread_id=None, budget=None, test=False):
         db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
              (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
-    _ev(rid, "action_started", f"Goal started: \"{goal[:140]}\" ({len(steps_)} steps planned)", "start", phase="preparing")
+    _ev(rid, "action_started", f"Goal started: \"{_preview(goal, 140)}\" ({len(steps_)} steps planned)", "start", phase="preparing")
     if not test:   # LB-09 (F-12 + N10): the chat goal's measurable parts run as Autopilot jobs (shown on the Autopilot page)
         try:
             from . import operator_brain as _ob

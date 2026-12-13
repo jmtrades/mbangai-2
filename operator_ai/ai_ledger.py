@@ -46,6 +46,7 @@ import datetime as _dt
 import hashlib
 import json
 import os
+import re
 import subprocess
 import threading
 import time
@@ -97,6 +98,15 @@ class LedgerError(Exception):
     pass
 
 
+_SECRETISH = re.compile(r"(xai-|Bearer\s+|sk-|hf_|ghp_|gho_)[A-Za-z0-9_\-]{6,}", re.I)
+
+
+def log_block(code, reason):
+    """One line in the process log for every spend-ledger denial. Never includes a key or token."""
+    safe = _SECRETISH.sub(r"\1[REDACTED]", str(reason or ""))[:300]
+    print(f"[ai_ledger] AI call blocked by spend check ({code}): {safe}", flush=True)
+
+
 class LedgerHeld(LedgerError):
     """A chargeable call is denied. .code is a stable machine code, .reason the plain sentence shown to people."""
     code = "held"
@@ -106,6 +116,8 @@ class LedgerHeld(LedgerError):
         self.reason = str(reason)
         if code:
             self.code = code
+        try: log_block(self.code, self.reason)
+        except Exception: _sw.note("ai_ledger.log_block")
 
 
 class LedgerExists(LedgerError):

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CalendarClock, Check, CircleDashed, Clock, Loader2, MessageSquareReply, ShieldCheck, Square, X } from "lucide-react";
 import { api, ApiError, type Me } from "@/lib/api";
+import { clipWords } from "@/lib/format";
 import { ASK_API } from "@/lib/brand";
 import { Empty, ErrorBox, PageHeader } from "@/components/ui";
 import { GoalCard } from "@/components/GoalCard";
@@ -42,7 +43,7 @@ function said(o: Any | null | undefined): string {
   for (const [k, v] of Object.entries(o)) {
     if (["queue", "until", "due", "offered", "args"].includes(k)) continue;
     if (Array.isArray(v)) bits.push(`${v.length} ${k.replace(/_/g, " ")}`);
-    else if (typeof v === "string" || typeof v === "number") bits.push(`${k.replace(/_/g, " ")}: ${String(v).slice(0, 80)}`);
+    else if (typeof v === "string" || typeof v === "number") bits.push(`${k.replace(/_/g, " ")}: ${clipWords(String(v), 80)}`);
     if (bits.length >= 3) break;
   }
   if (Array.isArray(o.queue) && o.queue.length) bits.push(`${o.queue.length} on approval`);

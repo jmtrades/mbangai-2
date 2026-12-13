@@ -145,7 +145,7 @@ function VoiceCall({ onEnded }: { onEnded: (thread: number) => void }) {
   const end = async () => { try { setRecap(await api(`/api/voice/${sid}/end`, {})); } catch (e) { setErr(e); } };
   return (
     <Card>
-      <CardHeader title="Voice call" subtitle="Talk to the coach. The transcript is saved as a chat and a cited recap goes to the approval queue." actions={<GoLive>Simulated: needs a voice provider</GoLive>} />
+      <CardHeader title="Voice call" subtitle="Talk to the coach. The transcript is saved as a chat and a recap goes to the approval queue." actions={<GoLive>Simulated: needs a voice provider</GoLive>} />
       {!sid && <div className="grid max-w-[60ch] gap-3">
         <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />I agree to this call being transcribed and saved to my chats. I can delete it later.</label>
         <div><Button variant="primary" size="sm" disabled={!consent} onClick={start}><Phone size={14} />Start call</Button></div>

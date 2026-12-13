@@ -10,8 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_backstop_rewrites_the_provider_name():
     for s in ("Connect GoHighLevel first", "GoHighLevel's calendar", "Go High Level", "HighLevel is connected"):
-        out = member_surface.text(s)   # t939u: app/CRM brand names are allowed; the CRM is named by its own name, HighLevel
-        assert "HighLevel" in out and "GoHighLevel" not in out and "Go High Level" not in out, out
+        out = member_surface.text(s)   # members never see the CRM vendor; the sentence says "your CRM"
+        assert "your CRM" in out and "HighLevel" not in out and "GoHighLevel" not in out and "Go High Level" not in out, out
 
 
 def test_crm_label_and_chat_copy_are_neutral():
@@ -36,7 +36,7 @@ def test_short_name_ghl_never_reaches_a_member():
     """Final 3 Dec 1.5.2: the pipeline heading said "Sales pipeline (local, GHL not connected)"; the backstop missed the short name."""
     for s in ("Sales pipeline (local, GHL not connected)", "switch on live GHL in Settings", "nothing changes in GHL until you approve it"):
         out = member_surface.text(s)
-        assert "GHL" not in out and "HighLevel" in out, out
+        assert "GHL" not in out and "HighLevel" not in out and "your CRM" in out, out
     assert member_surface.text("/api/crm/ghl") == "/api/crm/ghl"   # lower-case ids and paths are not copy
 
 

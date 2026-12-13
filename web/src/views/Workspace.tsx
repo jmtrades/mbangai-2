@@ -1,6 +1,7 @@
 import * as React from "react";
 import { CheckCircle2, CircleAlert, Download, FileText, Play, Upload } from "lucide-react";
 import { api, type Me } from "@/lib/api";
+import { clipWords } from "@/lib/format";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, useAsync } from "@/components/ui";
 import { Field, GoLive, TextArea } from "@/components/form";
 
@@ -58,7 +59,7 @@ export default function Workspace({ go }: { me: Me; go: (k: string) => void }) {
           <ul className="grid gap-1.5 text-[13px]">{d && Object.entries(d.tools).map(([k, v]) => <li key={k}><Badge tone={k === "draft_message" ? "warn" : "neutral"}>{TOOL_LABEL[k] ?? k}</Badge> <span className="text-muted-foreground">{v}</span></li>)}</ul>
           <h3 className="mb-1.5 mt-5 text-[13px] font-semibold">Recent runs</h3>
           {(d?.runs ?? []).length === 0 ? <p className="text-[13px] text-muted-foreground">No runs yet.</p> :
-            <ul className="grid gap-1 text-[13px]">{d!.runs.slice(0, 8).map((r) => <li key={r.id}><button className="text-left hover:underline" onClick={() => open(r.id)}>{r.goal.slice(0, 70)}{r.goal.length > 70 ? "…" : ""}</button> <Badge tone={r.status === "done" ? "ok" : "warn"}>{r.status}</Badge></li>)}</ul>}
+            <ul className="grid gap-1 text-[13px]">{d!.runs.slice(0, 8).map((r) => <li key={r.id}><button className="text-left hover:underline" onClick={() => open(r.id)}>{clipWords(r.goal, 70)}</button> <Badge tone={r.status === "done" ? "ok" : "warn"}>{r.status}</Badge></li>)}</ul>}
         </Card>
       </div>
       {run ? <RunView run={run} go={go} /> : !busy && <div className="mt-4"><Empty title="Pick a starter task or write your own" hint="Every step, its inputs and its result show here." /></div>}
