@@ -8,7 +8,8 @@ import {
   ShieldCheck, Sparkles, Target, Users, X, Globe, type LucideIcon,
 } from "lucide-react";
 import { api, ApiError, newClientId, sendOnce, type Me } from "@/lib/api";
-import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext } from "@/components/ui";
+import { BrandMark, ErrorBox, NeutralContext, WorkspaceContext, useStaffSources } from "@/components/ui";
+import { memberProgress } from "@/lib/scrub";
 import { Md, EvidenceList, type Evidence } from "@/components/agent";
 import { AdCards } from "@/components/BuildPanel";
 import { MetaActionCard, MetaConnectCard, MetaPerfCard } from "@/components/MetaCards";
@@ -619,8 +620,9 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
 const Shimmer = ({ text }: { text: string }) => <span className="inline-flex items-center gap-2"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-signal/60" /><span className="relative inline-flex size-2 rounded-full bg-signal" /></span><span className="animate-pulse">{text}…</span></span>;
 const Prose = ({ text, caret }: { text: string; caret?: boolean }) => text.trim() ? <div className="agent-prose text-[15px] leading-[1.7]"><Md text={text.trim()} />{caret && <span className="ml-0.5 inline-block h-[1.05em] w-[2px] translate-y-[3px] animate-pulse bg-signal" />}</div> : null;
 function AnswerChip({ ms, first, sources }: { ms: number; first?: number | null; sources: number }) {
+  const showSources = useStaffSources();
   return <span title={first ? `First words in ${secs(first)}` : undefined} className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-card px-2.5 py-[3px] text-[11px] text-muted-foreground tabular-nums">
-    <span className="size-1.5 rounded-full bg-ok" />Answered in {secs(ms)}{sources ? <> · {sources} source{sources === 1 ? "" : "s"}</> : null}</span>;
+    <span className="size-1.5 rounded-full bg-ok" />Answered in {secs(ms)}{showSources && sources ? <> · {sources} source{sources === 1 ? "" : "s"}</> : null}</span>;
 }
 function CopyBtn({ text }: { text: string }) {
   const [ok, setOk] = React.useState(false);
@@ -630,6 +632,8 @@ function CopyBtn({ text }: { text: string }) {
 const TOOL_ICON: Record<string, LucideIcon> = { browse: Globe, research: Search,  build: FileText, coach: Sparkles, review_work: Search, review_call: PhoneCall, edit: PenLine, creative: Clapperboard, ads_check: Megaphone, find_leads: Users };
 const TOOL_NAME: Record<string, string> = { browse: "Browser", research: "Web research", build: "Builder", coach: "Coach", review_work: "Reviewer", review_call: "Call review", edit: "Editor", creative: "Ad studio", ads_check: "Ads check", find_leads: "Lead finder", quick_answer: "Quick answer", answer: "Answer" };
 function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: number }) {
+  const showSources = useStaffSources();
+  const say = (s: string) => (showSources ? s : memberProgress(s));
   const [open, setOpen] = React.useState<boolean | null>(null);
   const shown = open ?? running;
   const done = steps.filter((s) => s.status === "done").length;
@@ -646,13 +650,13 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
           {steps.map((s) => {
             const I = TOOL_ICON[String(s.tool)] ?? Flame;
             const st = String(s.status);
-            const sub = ((s.sub as { label?: string; step?: string; status: string }[] | undefined) ?? []).map((x) => ({ ...x, label: x.label ?? x.step ?? "" })).filter((x) => x.label);
-            const notes = ((s.notes as string[] | undefined) ?? []).slice(-2);
+            const sub = ((s.sub as { label?: string; step?: string; status: string }[] | undefined) ?? []).map((x) => ({ ...x, label: say(x.label ?? x.step ?? "") })).filter((x) => x.label);
+            const notes = ((s.notes as string[] | undefined) ?? []).slice(-2).map((n) => say(String(n)));
             return (
               <li key={String(s.id)} className="py-2">
                 <div className="flex items-center gap-2.5 text-[13.5px]">
                   <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px]", st === "done" ? "bg-primary-soft text-foreground/80" : st === "running" ? "bg-signal-soft text-signal" : "bg-muted text-warn")}><I size={13} /></span>
-                  <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{String(s.label ?? "")}</span>
+                  <span className={cn("min-w-0 flex-1 truncate", st === "running" && "font-medium")}>{say(String(s.label ?? ""))}</span>
                   {s.tool && TOOL_NAME[String(s.tool)] ? <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{TOOL_NAME[String(s.tool)]}</span> : null}
                   {st === "running" ? <Loader2 size={13} className="animate-spin text-signal" /> : st === "done" ? <Check size={14} className="text-ok" /> : <CircleAlert size={14} className="text-warn" />}
                 </div>
@@ -660,7 +664,7 @@ function Steps({ steps, running, ms }: { steps: Ev[]; running: boolean; ms?: num
                   <div className="mt-1.5 ml-[34px] grid gap-1 border-l border-border pl-3 text-[12.5px] text-muted-foreground">
                     {sub.slice(0, 8).map((x, i) => <span key={i} className="flex items-center gap-2">{x.status === "done" ? <Check size={11} className="text-ok" /> : x.status === "running" ? <Loader2 size={11} className="animate-spin text-signal" /> : <span className="size-[5px] rounded-full bg-rule" />}{x.label}</span>)}
                     {notes.map((n, i) => <span key={`n${i}`} className="truncate">{n}</span>)}
-                    {s.detail ? <span>{String(s.detail)}</span> : null}
+                    {s.detail ? <span>{say(String(s.detail))}</span> : null}
                   </div>
                 ) : null}
               </li>

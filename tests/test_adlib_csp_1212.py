@@ -1,6 +1,5 @@
 """12 Dec 2026: Whop checkout has no inline event-handler attributes (CSP), the claim email input has a placeholder,
 and member-pasted Ad Library links on fb.com / meta.com are recognised like facebook.com."""
-import re
 from operator_ai.funnel_engine.providers import member_links
 
 

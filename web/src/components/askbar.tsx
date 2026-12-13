@@ -6,7 +6,7 @@ import { ArrowUp, BookMarked, Check, Copy, CornerDownLeft, Download, FileDown, S
 import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
 import { scrub } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, useBrand, NeutralContext } from "@/components/ui";
+import { Badge, Button, useBrand, NeutralContext, useStaffSources } from "@/components/ui";
 import { METHOD_LABEL } from "@/lib/brand";
 import { SiteCard } from "@/components/SiteCard";
 import { example } from "@/lib/currency";
@@ -100,16 +100,18 @@ function parse(md: string): { title: string; sections: { heading: string; blocks
   return { title, sections: out.filter((s) => s.heading || s.blocks.some((b) => b.lines.length)) };
 }
 function Inl({ text, onRef }: { text: string; onRef?: (r: string) => void }) {
+  const showSources = useStaffSources();
   const parts = scrub(text).split(/(\*\*[^*]+\*\*|(?:\[S\d+\])+|\b_[^_]+_\b)/g);
   return <>{parts.map((p, i) => /^\*\*/.test(p) ? <strong key={i} className="font-semibold text-foreground">{p.slice(2, -2)}</strong>
-    : /^\[S\d/.test(p) ? <span key={i} className="whitespace-nowrap">{p.match(/S\d+/g)!.map((r) => (
-        <button key={r} type="button" onClick={() => onRef?.(r)} aria-label={`Source ${r}`} className="ml-0.5 rounded-[4px] bg-signal-soft px-1 align-[1px] text-[10.5px] font-medium text-signal tabular-nums hover:underline">{r.slice(1)}</button>))}</span>
+    : /^\[S\d/.test(p) ? (showSources ? <span key={i} className="whitespace-nowrap">{p.match(/S\d+/g)!.map((r) => (
+        <button key={r} type="button" onClick={() => onRef?.(r)} aria-label={`Source ${r}`} className="ml-0.5 rounded-[4px] bg-signal-soft px-1 align-[1px] text-[10.5px] font-medium text-signal tabular-nums hover:underline">{r.slice(1)}</button>))}</span> : null)
     : /^_[^_]+_$/.test(p) ? <em key={i}>{p.slice(1, -1)}</em> : p)}</>;
 }
 const BP = "Extra plays";   // un-cited section; provenance shown to staff only
 
 export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onDelete?: () => void; go?: (k: string) => void; onNew?: (nd: Deliverable) => void }) {
   const brand = useBrand();
+  const showSources = useStaffSources();
   const doc = React.useMemo(() => parse(d.markdown), [d.markdown]);
   const [copied, setCopied] = React.useState(false);
   const [open, setOpen] = React.useState<string | null>(null);
@@ -142,7 +144,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
       </header>
       {d.site && <section aria-label="Built pages and download pack" className="mt-6"><SiteCard site={d.site} /></section>}
       <div className="grid gap-3 pt-6"><FallbackNotice d={d} />{onNew && <Customise d={d} onNew={onNew} />}</div>
-      <div className="grid gap-10 pt-8 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className={cn("grid gap-10 pt-8", showSources && "lg:grid-cols-[minmax(0,1fr)_280px]")}>
         <div className="grid min-w-0 gap-9">
           {body.map((s, i) => {
             const bp = s.heading === BP; const practice = /^Practice build/.test(s.heading);
@@ -158,7 +160,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
               </section>);
           })}
         </div>
-        <aside aria-label="Sources" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
+        {showSources && <aside aria-label="Sources" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
           <p className="eyebrow mb-3">Sources</p>
           {d.sources.length ? <ol className="grid gap-1.5">{d.sources.map((s) => (
             <li key={s.ref} id={`src-${d.id}-${s.ref}`}>
@@ -170,10 +172,12 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                   {open === s.ref && s.quote && <span className="mt-1.5 block border-l-2 border-signal pl-2 leading-[1.5] text-muted-foreground">“{scrub(s.quote).slice(0, 320)}{(s.quote ?? "").length > 320 ? "…" : ""}”</span>}</span>
               </button>
             </li>))}</ol> : <p className="text-[12.5px] text-muted-foreground">Built from the programme’s frameworks and operator best practice.</p>}
-          <p className="mt-6 border-t border-rule pt-4 text-[11.5px] leading-[1.5] text-muted-foreground">AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
-          {go && !!d.meta.queued?.length && <Button size="sm" className="mt-3" onClick={() => go("queue")}>Open approval queue</Button>}
-          {go && d.meta.practice_build && <Button size="sm" className="mt-3 ml-0" onClick={() => go("ads")}>Open Ads ops</Button>}
-        </aside>
+        </aside>}
+        <p className={cn("text-[11.5px] leading-[1.5] text-muted-foreground", showSources ? "lg:col-span-2 border-t border-rule pt-4" : "border-t border-rule pt-4")}>AI-generated draft by {brand}, an AI assistant. Check it before you use it. Nothing has been sent.</p>
+        {(go && !!d.meta.queued?.length) || (go && d.meta.practice_build) ? <div className={cn("flex flex-wrap gap-2", showSources && "lg:col-span-2")}>
+          {go && !!d.meta.queued?.length && <Button size="sm" onClick={() => go("queue")}>Open approval queue</Button>}
+          {go && d.meta.practice_build && <Button size="sm" onClick={() => go("ads")}>Open Ads ops</Button>}
+        </div> : null}
       </div>
     </article>
   );

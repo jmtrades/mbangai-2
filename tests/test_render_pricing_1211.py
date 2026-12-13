@@ -108,7 +108,7 @@ def test_insufficient_balance_one_plain_message_nothing_rendered(ws):
     ws["available"] = 40.0
     with usage.one_charge("AI chat", cap=CHAT) as box:
         usage.turn_budget(CHAT)
-        tr = Turn("wheres the creatives"); trs = [tr] * 3   # one turn, three creative steps (the live screenshot)
+        tr = Turn("wheres the creatives")   # one turn, three creative steps (the live screenshot)
         rs = [agent.t_creative(tr, f"s{i}", {"tool": "creative", "kind": "image", "prompt": "x"}, OWNER) for i in range(3)]
     assert ws["started"] == 0 and box.get("side", 0) == 0 and box["budget"] == CHAT
     assert all(r["status"] == "no_credits" and r["credits"] == 0 for r in rs)

@@ -2,7 +2,7 @@ import * as React from "react";
 import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { scrub, shortLabel, sourceOnly } from "@/lib/scrub";
-import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial } from "@/components/ui";
+import { Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useMaterial, useStaffSources } from "@/components/ui";
 import { StillStrip, WhereFrom, type Source } from "@/components/sources";
 import { CitationMarker, SourceCitationRail, type CitationSource } from "@/components/ui/source-citation-rail";
 
@@ -75,7 +75,8 @@ function CoverageDot({ covered }: { covered: null | "partly" | "not" }) {
 }
 
 function AnswerView({ question, a, staff = false }: { question: string; a: Answer; staff?: boolean }) {
-  const sources = (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index);
+  const showSources = useStaffSources();
+  const sources = showSources ? (a.citations ?? []).map(toSource).sort((x, y) => x.index - y.index) : [];
   const known = new Set(sources.map((s) => s.id));
   const covered = a.covered === undefined || a.covered === "yes" ? null : a.covered === "no" ? "not" : "partly";   // members get no coverage field (F-022)
   const m = useMaterial();
@@ -90,7 +91,7 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         {a.fallback ? <><span aria-hidden>·</span><span>Built-in version (no AI used, no credits)</span></> : a.mode === "rules" ? <><span aria-hidden>·</span><span>Search-only answer</span></> : a.budget_note && !a.replayed ? <><span aria-hidden>·</span><span>AI answer</span></> : null}
         {a.replayed ? <><span aria-hidden>·</span><span>Saved answer</span></> : null}
       </div>
-      {sources.length ? (
+      {showSources && sources.length ? (
           <SourceCitationRail sources={sources} layout="rail" title="Sources">
           {a.language && <p lang="und" className="border-l-2 border-rule pl-4 mb-3 py-2 text-[12.5px] leading-[1.5]"><span className="font-medium">{a.language.detected}</span> · {a.language.note} <span className="text-muted-foreground">(searched as “{a.language.searched_as}”)</span></p>}
           <AnswerWithGap text={clean(a.answer)} known={known} />
@@ -100,8 +101,8 @@ function AnswerView({ question, a, staff = false }: { question: string; a: Answe
         </SourceCitationRail>
       ) : (
         <>
-          <AnswerWithGap text={clean(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={known} />
-          {related.length > 0 && (
+          <AnswerWithGap text={clean(a.answer).replace(/\s*\(Closest related:[\s\S]*$/, "")} known={showSources ? known : new Set()} />
+          {showSources && related.length > 0 && (
             <div className="mt-5">
               <p className="mb-2 text-[12px] font-medium text-muted-foreground">Closest passages</p>
               <SourceCitationRail sources={related.map((s, i) => ({ ...s, index: i + 1 }))} layout="cards" title="Closest passages"><span /></SourceCitationRail>

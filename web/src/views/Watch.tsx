@@ -3,7 +3,8 @@ import * as React from "react";
 import { CheckCircle2, CircleDashed, FileText, Loader2, TriangleAlert } from "lucide-react";
 import { api, ApiError, type Me } from "@/lib/api";
 import { hashParams } from "@/lib/ask";
-import { Button, Empty, ErrorBox } from "@/components/ui";
+import { Button, Empty, ErrorBox, useStaffSources } from "@/components/ui";
+import { memberProgress } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
 import { SiteCard, type Site } from "@/components/SiteCard";
 
@@ -19,7 +20,7 @@ const cleanTitle = (t?: string) => {
 interface RunD { id: number; title: string; status: string; started: number; finished?: number; trace: Trace | null;
   output: { request?: string; sites?: Site[]; deliverables?: { id: number; title: string; stage: string; flags: string[]; queued: number }[]; error?: string } | null }
 
-const NAMES: Record<string, string> = { route_request: "Reading the request and picking the skills", search_playbook: "Pulling the playbook from the SOPs and lessons" };
+const NAMES: Record<string, string> = { route_request: "Reading the request and picking the skills", search_playbook: "Gathering what this needs" };
 const nice = (t: string) => NAMES[t] ?? t.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const brief = (v: unknown): string => {
   if (v == null) return "";
@@ -33,6 +34,8 @@ const brief = (v: unknown): string => {
 const clock = (t: number) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
+  const showSources = useStaffSources();
+  const say = (s: string) => (showSources ? s : memberProgress(s));
   const [hash, setHash] = React.useState(location.hash);
   React.useEffect(() => { const on = () => setHash(location.hash); addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   const id = Number(React.useMemo(() => hashParams().get("id"), [hash]) || 0); // eslint-disable-line react-hooks/exhaustive-deps
@@ -59,8 +62,8 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
   const stamp = (k: string) => (seen.current[k] ??= Date.now());
   const elapsed = run ? Math.max(0, ((running ? now / 1000 : run.finished ?? now / 1000) - run.started)) : 0;
   const feed = [
-    ...(tr?.steps ?? []).map((s, i) => ({ k: `s${i}`, name: nice(s.tool), detail: s.status === "running" ? "Working…" : brief(s.output), status: s.status, ms: s.ms })),
-    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Quality check", detail: n, status: "note", ms: undefined })),
+    ...(tr?.steps ?? []).map((s, i) => ({ k: `s${i}`, name: say(nice(s.tool)), detail: s.status === "running" ? "Working…" : say(brief(s.output)), status: s.status, ms: s.ms })),
+    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Quality check", detail: say(n), status: "note", ms: undefined })),
   ];
   return (
     <div className="mx-auto max-w-[880px]">
@@ -78,7 +81,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
         <h2 className="text-[11.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">The plan</h2>
         <ol className="mt-3 grid gap-1.5">{tr.plan.map((p, i) => (
           <li key={i} className={cn("flex items-center gap-2.5 text-[14px] transition-colors duration-500", p.status === "todo" && "text-muted-foreground")}>
-            {p.status === "done" ? <CheckCircle2 size={15} className="text-signal" aria-hidden /> : p.status === "doing" ? <Loader2 size={15} className="animate-spin text-signal" aria-hidden /> : p.status === "todo" ? <CircleDashed size={15} aria-hidden /> : <TriangleAlert size={15} className="text-warn" aria-hidden />}{p.step}
+            {p.status === "done" ? <CheckCircle2 size={15} className="text-signal" aria-hidden /> : p.status === "doing" ? <Loader2 size={15} className="animate-spin text-signal" aria-hidden /> : p.status === "todo" ? <CircleDashed size={15} aria-hidden /> : <TriangleAlert size={15} className="text-warn" aria-hidden />}{say(p.step)}
           </li>))}</ol>
       </section>}
 

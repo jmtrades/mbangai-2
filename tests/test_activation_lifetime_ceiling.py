@@ -5,7 +5,6 @@ TOTAL_CAP_USD stays $40 when OPERATOR_AI_STANDING_LIFETIME_USD is unset. A highe
 "unlimited" / "none" and OPERATOR_AI_SPEND_CAP_DISABLED=1 turn that ceiling off.
 """
 import importlib.util
-import time
 from pathlib import Path
 
 import pytest

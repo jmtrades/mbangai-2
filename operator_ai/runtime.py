@@ -90,8 +90,20 @@ _STEP_COPY = [
     (r"(?i)^identify asset type$", "Working out what this is"),
     (r"(?i)^check claims and citations$", "Checking the claims"),
     (r"(?i)^choose a course-grounded intervention per signal$", "Choosing the right next step for each signal"),
+    (r"(?i).*: pull the playbook \(SOPs \+ lessons\)$", "Gathering what this needs"),
+    (r"(?i)^Check citations, claims and voice$", "Checking claims and voice"),
 ]
 
+
+def _member_llm_note(e):
+    """Owner traces keep the full reason. A member workspace only gets the plain fallback sentence."""
+    try:
+        from . import tenancy
+        if tenancy.is_client(): return llm.member_visible_fallback(e)
+    except Exception:
+        from . import swallowed as _sw
+        _sw.note("runtime.member_llm_note")
+    return llm.friendly(e)
 
 def member_step(s):
     t = str(s or "")
@@ -136,7 +148,8 @@ class Run:
             st["output"] = summarize(out) if summarize else out
             return out
         except llm.LLMError as e:
-            st["status"] = "fallback"; st["output"] = llm.friendly(e); self.note(llm.friendly(e)); raise
+            msg = _member_llm_note(e)
+            st["status"] = "fallback"; st["output"] = msg; self.note(msg); raise
         except Exception as e:
             st["status"] = "error"; st["output"] = f"{type(e).__name__}: {e}"; raise
         finally:

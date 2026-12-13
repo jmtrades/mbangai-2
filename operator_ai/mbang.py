@@ -13,7 +13,7 @@ import os
 import re
 import time
 from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork, full_build
-from .runtime import Run, scrub
+from .runtime import Run, member_step, scrub
 import contextvars, functools
 
 # Package 03 x 20: the member's own standing rules (opt-outs / limits from THEIR memory) for the run in progress. Set per call by
@@ -889,7 +889,7 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
         except llm.LLMError as e:
-            if r is not None: r.note(llm.friendly(e))
+            if r is not None: r.note(llm.member_visible_fallback(e) if tenancy.is_client() else llm.friendly(e))
             from . import copy_gate
             # launch v2 CP-02: a failed model call degrades to the cited programme draft below, never a refusal
     from . import copy_gate
@@ -1215,7 +1215,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         if k == "media_buying": plan.append("Media buying: build a PRACTICE campaign (paused, practice account)")
         if sk.get("outbound"): plan.append(f"{sk['title']}: queue outward messages for your approval")
     plan += ["Check citations, claims and voice", "Save to Deliverables"]
-    r.trace["plan"] = [{"step": p, "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
+    r.trace["plan"] = [{"step": member_step(p), "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
     ctx_line = _context(user.get("username", ""))
     if ctx_line: r.note("Using your business profile for context.")
     if _RULES.get(): r.note(f"Member rules: {len(_RULES.get())} standing rule(s) from your memory are kept in everything this writes.")
@@ -1228,8 +1228,9 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     results, i = [], 1
     for k in ks:
         sk = BY[k]
+        _hide_titles = tenancy.is_client() or str(user.get("role") or "") == "student"
         ev = r.tool("search_playbook", {"skill": k, "sops": sk["sops"][:4]}, lambda sk=sk: ground(sk, text, ctx_line), plan_idx=i,
-                    summarize=lambda e: [f"{x['ref']} {x.get('method') or x['title']}" for x in e]); i += 1
+                    summarize=lambda e, hide=_hide_titles: ({"passages": len(e)} if hide else [f"{x['ref']} {x.get('method') or x['title']}" for x in e])); i += 1
         work = None
         if k in showwork.SKILLS:
             work, _wai = r.tool("research_client_market", {"skill": k, "public_page": bool(showwork.URL.search(text))}, lambda k=k: showwork.research(k, text, ctx_line, _fb_prof(user)), plan_idx=i,
@@ -1265,24 +1266,29 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                                             summarize=lambda b: {"adsets": len(b["adsets"]), "status": "PAUSED"}); i += 1
         if k == "client_plan": d = _fix_plan(d, text)
         if k in ADS_KEYS and d.get("title"): d["title"] = _ad_title(str(d["title"]), sk["title"])
-        if k == "webinar" and not (isinstance(meta.get("deck"), dict) and meta["deck"].get("pptx")):
-            _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx)
-            _wkey = meta.get("key") or full_build._key(r, time.time())
+        if k == "webinar" and isinstance(d, dict) and not (isinstance(meta.get("deck"), dict) and meta["deck"].get("pptx")):
+            _wslides = []
             try:
+                _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx)
+                _wkey = meta.get("key") or full_build._key(r, time.time())
                 _wdeck = full_build.deck_files(_wslides, _wtitle, _wkey, footer="Edit in your own words")
                 _wdeck["slides"] = len(_wslides)
                 _wdeck["rules_only"] = True
                 meta["deck"] = _wdeck
                 meta["key"] = _wdeck.get("dir") or _wkey
             except Exception as _we:
+                from . import swallowed as _sw
+                _sw.note("mbang.webinar_deck", _we)
                 r.note(f"Slide deck could not be saved ({type(_we).__name__}).")
-            if not any(re.search(r"slide deck", str(s.get("heading") or ""), re.I) for s in (d.get("sections") or [])):
+            if _wslides and not any(isinstance(s, dict) and re.search(r"slide deck", str(s.get("heading") or ""), re.I) for s in (d.get("sections") or [])):
                 d.setdefault("sections", []).append({"heading": f"Slide deck ({len(_wslides)} slides)", "body": "\n".join(
                     f"{i}. **{s.get('headline')}** ({s.get('beat') or ''}): " + "; ".join(map(str, s.get("body") or []))
                     for i, s in enumerate(_wslides, 1))})
         md, used = render(sk, d, ev, ai, allow_guarantee=_profile_guarantee(user.get("username", "")))
         try: md = no_capacity_claims(md, f"{text} {ctx_line or ''} {_profile_text(user.get('username', ''))}")
-        except Exception: pass
+        except Exception:
+            from . import swallowed as _sw
+            _sw.note("mbang.no_capacity_claims")
         if ai:   # fix-all P0-4: exactly N parts for an explicit count (continuation calls fill the gaps)
             md = r.tool("complete_parts", {"skill": k}, lambda sk=sk, md=md, ev=ev, wctx=wctx: fill_parts(sk, md, text, ev, wctx.strip(), r), plan_idx=None,
                         summarize=lambda o: {"chars": len(o or "")}) or md
@@ -1297,7 +1303,9 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                 if _fp: meta["first_person_fixed"] = _fp; r.note(f"First person: {_fp} experience claim(s) you never gave me were reworded or left as a slot for your own line.")
                 md, _aw = _bf.audience_words(md, _bf.identity(ctx_line, clean_request(text)), f"{_member_words(text)}\n{ctx_line or ''}")   # item 8
                 if _aw: meta["audience_fixed"] = _aw; r.note(f"Audience: {_aw} mention(s) of 'business owners' reworded; this offer is for the public, not for businesses.")
-        except Exception: pass
+        except Exception:
+            from . import swallowed as _sw
+            _sw.note("mbang.business_fit")
         if k in ("retention", "offer", "client_plan", "onboarding", "fulfilment"): md = _unset_prices(md)
         if k in ("icp", "offer"):   # Packages 04/05: structured CPO / offer check with provenance; hypothetical figures and the retention leap never read as facts
             try:
@@ -1316,7 +1324,9 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             try:   # Package 03: the three scrubs drop sentences; meaning (conditions, numbers, opt-outs) comes back, pointers don't
                 from . import meaning_guard as _mg
                 ws = _mg.preserve_final(ws0, ws, rescrub=lambda x: _deoutcome(_deproof(_scrub_claims(x))))
-            except Exception: pass
+            except Exception:
+                from . import swallowed as _sw
+                _sw.note("mbang.meaning_guard")
             if k in ADS_KEYS: ws = _de_before_after(ws)
             ws = _tidy(ws)
             md = md.replace("\n## Sources", "\n" + ws + "\n## Sources", 1) if "\n## Sources" in md else md.replace("\n---\n_AI-generated", "\n" + ws + "\n---\n_AI-generated", 1)

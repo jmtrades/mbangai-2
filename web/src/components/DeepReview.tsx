@@ -1,7 +1,7 @@
 /* The full AI reviews (call review and work reviewer): verdict, scorecard, rewritten lines, objection handling, next steps, sources. */
 import * as React from "react";
 import { Copy } from "lucide-react";
-import { Badge, Button, Card, CardHeader, NeutralContext } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, NeutralContext, useStaffSources } from "@/components/ui";
 import { ScoreBar } from "@/components/form";
 import { SourceList, type Source } from "@/components/sources";
 import { brandFor, disclosureFor } from "@/lib/brand";
@@ -29,12 +29,17 @@ function CopyBtn({ text }: { text: string }) {
   const [ok, setOk] = React.useState(false);
   return <Button size="sm" variant="ghost" onClick={() => { void navigator.clipboard?.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}><Copy size={13} />{ok ? "Copied" : "Copy"}</Button>;
 }
-const Sources = ({ items }: { items: Src[] }) => items.length ? <Card><CardHeader title="Sources" subtitle="The SOPs and lessons the [S#] references point to." />
-  <SourceList items={items.map((s) => ({ ...s, title: `${s.ref ?? ""} ${s.title ?? ""}`.trim() }))} /></Card> : null;
+const Sources = ({ items }: { items: Src[] }) => {
+  const show = useStaffSources();
+  if (!show || !items.length) return null;
+  return <Card><CardHeader title="Sources" subtitle="The SOPs and lessons the [S#] references point to." />
+  <SourceList items={items.map((s) => ({ ...s, title: `${s.ref ?? ""} ${s.title ?? ""}`.trim() }))} /></Card>;
+};
 const Bullets = ({ items }: { items: string[] }) => <ul className="grid list-disc gap-1.5 pl-5 text-[13px]">{items.filter(Boolean).map((x, i) => <li key={i}>{x}</li>)}</ul>;
 
 export function CallDeep({ d }: { d: CallDeepT }) {
   const brand = brandFor(React.useContext(NeutralContext));
+  const showSources = useStaffSources();
   return (
     <div className="grid gap-4">
       <Card className="ring-[color-mix(in_oklab,var(--accent)_30%,var(--border))]">
@@ -43,7 +48,7 @@ export function CallDeep({ d }: { d: CallDeepT }) {
         <Disclosure />
       </Card>
       {d.scorecard.length > 0 && <Card>
-        <CardHeader title="Scorecard" subtitle="Each stage against the programme's sales SOPs." />
+        <CardHeader title="Scorecard" subtitle={showSources ? "Each stage against the programme's sales SOPs." : "Each stage of the call."} />
         <ul className="grid gap-4">{d.scorecard.map((s, i) => <li key={i} className="text-[13px]">
           <div className="flex items-center justify-between gap-3"><span className="font-medium">{s.stage}</span><span className="flex items-center gap-2 tabular-nums"><ScoreBar value={s.score} />{s.score}/10</span></div>
           <p className="mt-1">{s.why}</p>

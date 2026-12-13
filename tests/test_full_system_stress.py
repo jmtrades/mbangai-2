@@ -99,7 +99,7 @@ def test_url_and_ssrf_matrix():
         with pytest.raises(BS.BrowseError):
             BS.guard_url(u)
         fetched = []
-        out = AR.replicate("Replicate this ad " + u, {"username": "m", "role": "member"}, fetch=lambda url: fetched.append(url))
+        out = AR.replicate("Replicate this ad " + u, {"username": "m", "role": "member"}, fetch=lambda url, _got=fetched: _got.append(url))
         assert fetched == [], u
         assert out["status"] in ("blocked", "need_input")
     assert AR.parse("https://youtu.be/abc123 and https://www.instagram.com/p/xyz/")["youtube"]

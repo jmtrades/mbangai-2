@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Paperclip, Phone, Plus, Share2, Search, FolderPlus, Archive } from "lucide-react";
 import { api, send, fileToB64, when, type Me } from "@/lib/api";
-import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useStaffSources } from "@/components/ui";
 import { Field, GoLive, Input, Select } from "@/components/form";
 import { Md } from "@/components/agent";
 import { SourceList, type Source } from "@/components/sources";
@@ -72,6 +72,7 @@ export function MemoryList({ items, onDelete }: { items?: Memory[]; onDelete: (i
 }
 
 function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () => void; staff?: boolean }) {
+  const showSources = useStaffSources() && staff;
   const t = useAsync(() => api<ThreadFull>(`/api/threads/${id}`), [id]);
   const [text, setText] = React.useState(""); const [files, setFiles] = React.useState<Upload[]>([]);
   const [busy, setBusy] = React.useState(false); const [reading, setReading] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [shared, setShared] = React.useState("");
@@ -101,7 +102,7 @@ function ThreadView({ id, onChange, staff = false }: { id: number; onChange: () 
         {t.data.messages.map((m) => (
           <li key={m.id} className={cn("min-w-0 max-w-[78ch] break-words", m.role === "user" && "justify-self-end rounded-[14px] bg-[var(--color-bg-secondary)] px-3.5 py-2.5 ring-1 ring-border")}>
             {m.role === "assistant" && m.pending ? <p className="text-[13px] text-muted-foreground">Thinking…</p> :
-              m.role === "assistant" ? <><Md text={m.text} />{!!m.meta.files?.length && <div className="mt-2.5"><FileButtons files={m.meta.files} /></div>}<div className="mt-2 flex flex-wrap gap-1.5">{staff && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div><SourceList className="mt-2" items={m.meta.citations} compact max={5} /></> :
+              m.role === "assistant" ? <><Md text={m.text} />{!!m.meta.files?.length && <div className="mt-2.5"><FileButtons files={m.meta.files} /></div>}<div className="mt-2 flex flex-wrap gap-1.5">{showSources && m.meta.covered && m.meta.covered !== "yes" && <Badge tone="neutral">{m.meta.citations?.length ? "Lessons + general expertise" : "General expertise"}</Badge>}</div>{showSources && <SourceList className="mt-2" items={m.meta.citations} compact max={5} />}</> :
               <><p className="text-[13.5px] whitespace-pre-wrap">{m.text}</p>{m.meta.uploads?.map((u) => <p key={u.id} className="mt-1 text-[11.5px] text-muted-foreground">Attached {u.name} · {u.words} words read</p>)}</>}
           </li>
         ))}

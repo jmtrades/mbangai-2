@@ -280,7 +280,7 @@ def test_intent_prompt_and_ssrf_matrix():
         fetched = []
         try:
             out = AR.replicate("Replicate this ad " + url, {"username": "m", "role": "member"},
-                               fetch=lambda u: fetched.append(u) or {"title": "", "text": ""})
+                               fetch=lambda u, _got=fetched: _got.append(u) or {"title": "", "text": ""})
         except Exception as exc:
             crashes.append(f"replicate {type(exc).__name__} {url[:60]}")
             continue

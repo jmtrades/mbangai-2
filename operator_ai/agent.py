@@ -398,6 +398,19 @@ class Turn:
         if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
             for k in ("label", "detail"):
                 if isinstance(kw.get(k), str): kw[k] = _member_step_text(kw[k])
+            if isinstance(kw.get("sub"), list):
+                cleaned = []
+                for x in kw["sub"]:
+                    if isinstance(x, dict):
+                        y = dict(x)
+                        for kk in ("step", "label"):
+                            if isinstance(y.get(kk), str): y[kk] = _member_step_text(y[kk])
+                        cleaned.append(y)
+                    elif isinstance(x, str): cleaned.append(_member_step_text(x))
+                    else: cleaned.append(x)
+                kw["sub"] = cleaned
+            if isinstance(kw.get("notes"), list):
+                kw["notes"] = [_member_step_text(n) if isinstance(n, str) else n for n in kw["notes"]]
         tools = self.__dict__.setdefault("_step_tools", {})
         if kw.get("tool"): tools[sid] = kw["tool"]
         elif sid in tools: kw["tool"] = tools[sid]
@@ -2519,6 +2532,15 @@ def _member_step_text(s):
     s = re.sub(r"Checking the programme's lessons(?: more deeply)?", "Thinking it through", s, flags=re.I)
     s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
     s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
+    s = re.sub(r"(?i)Pulling the playbook from the SOPs and lessons", "Gathering what this needs", s)
+    s = re.sub(r"(?i):\s*pull the playbook \(SOPs \+ lessons\)", ": gathering what this needs", s)
+    s = re.sub(r"(?i)^Check citations,\s*claims and voice$", "Checking claims and voice", s)
+    s = re.sub(r"(?i)AI spend blocked:[^.]*\.?", "AI writing is paused for this workspace.", s)
+    s = re.sub(r"(?i)\b(?:claude|gpt|grok|anthropic|openai|xai|gohighlevel|highlevel|ghl|" + "senyah"[::-1] + r")\b", "", s)
+    s = re.sub(r"(?i)\bSOPs?\b", "", s)
+    s = re.sub(r"(?i)\b(?:lessons?|modules?|citations?)\b", "", s)
+    s = re.sub(r"(?i)programme library", "", s)
+    s = re.sub(r"\(\s*\)", "", s)
     s = re.sub(r",\s*,", ",", s)
     return re.sub(r" {2,}", " ", s).strip(" ,")
 
