@@ -1267,7 +1267,7 @@ def tick(now=None):
 _started = False
 def start_ticker(every=5):
     global _started
-    if _started: return
+    if _started and any(t.name == "goal-runner" and t.is_alive() for t in threading.enumerate()): return
     _started = True
     from . import shutdown
     def loop():

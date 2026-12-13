@@ -32,7 +32,7 @@ def _e(fn, *a, **k):
 _sched = {"started": False}
 def start_scheduler(interval=60):
     """Trigger loop: runs due scheduled workers (output = runs + queue drafts only)."""
-    if _sched["started"]: return
+    if _sched["started"] and any(t.name == "trigger-scheduler" and t.is_alive() for t in threading.enumerate()): return
     _sched["started"] = True
     from . import shutdown
     def loop():

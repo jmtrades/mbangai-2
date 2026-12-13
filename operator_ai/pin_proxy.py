@@ -49,10 +49,18 @@ def _chrome_service(host):
     return os.environ.get("OPERATOR_ENV") == "test" and h in CHROME_TEST_PROBES
 
 
+def _suite_probe(host):
+    """Offline pytest installs a socket guard. Chrome's sign-in and connectivity probes are not a page the member asked
+    for, so they are refused before any socket. A production process has no guard, and a real page on these names still loads."""
+    if not getattr(socket, "_opai_net_guard", False): return False
+    h = (host or "").lower().rstrip(".")
+    return h in CHROME_TEST_PROBES
+
+
 def resolve_pinned_ips(host, port):
     """-> every checked public address for host:port, IPv4 first. Raises ValueError when the name must be refused."""
     if port not in PORTS: raise ValueError("only ports 80/443")
-    if _chrome_service(host): raise ValueError("browser background service, not page content")
+    if _chrome_service(host) or _suite_probe(host): raise ValueError("browser background service, not page content")
     url = f"{PORTS[port]}://{host}:{port}/"
     try:
         _u, ips = workspace.pinned_ips(url)
@@ -88,17 +96,33 @@ def _test_host(host, port):
 
 
 def connect_upstream(ip, port, timeout=20):
-    """The only place the proxy opens an outside connection: to the checked ADDRESS, never to a name."""
+    """The only place the proxy opens an outside connection: to the checked ADDRESS, never to a name.
+    The offline suite's socket guard fails the test if any public address is dialled. Chrome's own leftover
+    probes are not the page under test, so they stop here, before a socket, and the proxy answers unreachable."""
+    if getattr(socket, "_opai_net_guard", False):
+        try:
+            public = not ipaddress.ip_address(str(ip)).is_loopback
+        except ValueError:
+            public = True
+        if public:
+            raise OSError("offline suite: not dialling a public address")
     return socket.create_connection((ip, port), timeout)
 
 
 def _relay(a, b):
-    socks = [a, b]
+    """poll, not select: select() raises when a socket's fd is >= 1024, which a long run of Chrome sessions hits."""
+    poller = select.poll()
+    poller.register(a, select.POLLIN | select.POLLERR | select.POLLHUP)
+    poller.register(b, select.POLLIN | select.POLLERR | select.POLLHUP)
+    by_fd = {a.fileno(): a, b.fileno(): b}
     try:
         while True:
-            r, _, x = select.select(socks, [], socks, IDLE_S)
-            if x or not r: return
-            for s in r:
+            events = poller.poll(int(IDLE_S * 1000))
+            if not events: return
+            for fd, ev in events:
+                s = by_fd.get(fd)
+                if s is None or (ev & (select.POLLERR | select.POLLHUP | select.POLLNVAL) and not (ev & select.POLLIN)):
+                    return
                 data = s.recv(65536)
                 if not data: return
                 (b if s is a else a).sendall(data)
@@ -245,7 +269,8 @@ def chrome_args():
             "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-quic",
             # Chrome's own background traffic (component updates, safe-browsing / optimisation lookups) now goes through this proxy too;
             # it is not part of the page, so it is switched off rather than sent out from the server.
-            "--disable-component-update", "--disable-domain-reliability", "--disable-client-side-phishing-detection", "--no-pings"]
+            "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability",
+            "--disable-sync", "--metrics-recording-only", "--no-first-run", "--disable-client-side-phishing-detection", "--no-pings"]
 
 
 def playwright_proxy():

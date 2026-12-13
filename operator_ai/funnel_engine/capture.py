@@ -106,7 +106,9 @@ def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, m
         from playwright.sync_api import sync_playwright
         from ..chrome_bin import path as _cp
         pw = sync_playwright().start()
-        browser = pw.chromium.launch(executable_path=chrome or _cp(), args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"])
+        from ..chrome_bin import quiet_args
+        local = (p.hostname or "").lower() in ("localhost", "127.0.0.1", "::1")
+        browser = pw.chromium.launch(executable_path=chrome or _cp(), args=quiet_args(offline_proxy=local))
     else:
         pw, browser = None, launch()
     try:
@@ -172,8 +174,13 @@ def _capture_one(browser, u, role, d, blocked, idx, allow_private=False):
                 inv = pg.evaluate(JS_INVENTORY)
                 rec["inventory"] = inv
                 rec["tracking"] = tracking_inventory(inv.get("scripts"), inv.get("inline_events"))
-                a = pg.evaluate(JS_DIGITS); pg.wait_for_timeout(1100); b = pg.evaluate(JS_DIGITS)
-                rec["countdown"] = {"present": bool(a), "ticking": bool(a and b and a != b)}
+                a = pg.evaluate(JS_DIGITS)
+                b = a
+                until = time.time() + 3.0   # a one-second timer can miss a single 1.1 s sample when the browser is busy
+                while time.time() < until and not (a and b and a != b):
+                    pg.wait_for_timeout(400)
+                    b = pg.evaluate(JS_DIGITS)
+                rec["countdown"] = {"present": bool(a or b), "ticking": bool(a and b and a != b)}
                 rec["modal"] = _reveal_modal(pg)
         finally:
             ctx.close()

@@ -89,10 +89,18 @@ def checks(target, data_dir):
         if here_linux:
             bw = which("bwrap")
             ok = False
+            why = "bwrap is not on PATH"
             if bw:
-                r = subprocess.run([bw, "--ro-bind", "/", "/", "--unshare-all", "true"], capture_output=True, timeout=15)
-                ok = r.returncode == 0
-            add("sandbox", "unprivileged user namespaces", ok, "bwrap --unshare-all ran" if ok else "bwrap could not create namespaces (kernel.unprivileged_userns_clone / AppArmor)", req,
+                try:
+                    r = subprocess.run([bw, "--ro-bind", "/", "/", "--unshare-all", "true"], capture_output=True, timeout=15)
+                    ok = r.returncode == 0
+                    why = "bwrap --unshare-all ran" if ok else "bwrap could not create namespaces (kernel.unprivileged_userns_clone / AppArmor)"
+                except (OSError, subprocess.SubprocessError) as e:
+                    # which() can name a path that is gone, or the kernel can refuse the namespace. The report must say so,
+                    # not die with FileNotFoundError and hide every other prerequisite.
+                    ok = False
+                    why = f"bwrap could not be run ({type(e).__name__})"
+            add("sandbox", "unprivileged user namespaces", ok, why, req,
                 "sysctl kernel.unprivileged_userns_clone=1 or an AppArmor profile for bwrap")
     else:
         for item in ("desktop runtime (Xvfb, xauth, xdotool, xwd or ffmpeg, an allow-listed app)", "bubblewrap launcher"):

@@ -228,7 +228,8 @@ FIT_JS = """async () => { await document.fonts.ready;
   const ad = document.querySelector('.ad'); return ad.scrollHeight <= ad.clientHeight + 4; }"""
 
 LAUNCH_ARGS = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-crash-reporter", "--disable-breakpad", "--no-zygote",
-               "--no-first-run", "--disable-extensions"]
+               "--disable-background-networking", "--disable-component-update", "--disable-domain-reliability", "--disable-sync",
+               "--metrics-recording-only", "--no-first-run", "--disable-extensions", "--no-pings"]
 LAST_LAUNCH_ERROR = {"text": None, "at": None}
 
 def _chrome_env():

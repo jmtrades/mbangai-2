@@ -890,8 +890,9 @@ def _work(sid, tid, user, eng, wav, audio_s, cancel):
         if out_path.exists(): out_path.unlink()
         msg = str(e) if isinstance(e, (AudioError, EngineError, V.VoiceError, ValueError)) else "The speech engine hit a snag: try again, or type it."
         msg = V.scrub_secrets(msg)[:200]
-        _set_turn(tid, "failed", error=msg)
+        # Session first: a status read between the two writes used to see the turn already failed while the session was still recognising.
         _set_session_state(sid, tid, "failed", error=msg)
+        _set_turn(tid, "failed", error=msg)
     finally:
         _done(sid, tid)
 

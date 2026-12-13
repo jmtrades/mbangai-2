@@ -1615,7 +1615,7 @@ def _best_practice(question, r=None, history=None):
             r.note(f"Not covered: the notes don't cover {_unc}; {len(getattr(r, 'method_cites', None) or [])} citation(s) removed, honesty line first.")
             r.method_cites = []; r.member_stills = []; r.method_used = False; r.method_n = 0; r.not_covered = _unc   # P0-3: a real not-covered case
         return ans
-    if r is not None: r.method_used = bool(_used_notes)   # P0-3: the answer really rests on these method notes (coach._run decides coverage + charge on it)
+    if r is not None: r.method_used = bool(_used_notes) or bool(getattr(r, "method_cites", None))   # P0-3: notes or a matched programme framework (coach._run decides coverage + charge)
     if r and not (cite and getattr(r, "method_cites", None)): r.note("Not covered by the lessons: answered from general best practice, labelled, no citations, nothing attributed to the course owner.")
     if client: ans = claim_verdict(question, ans)
     # live-fixes-4: a member answer no longer says which lessons it rests on (the old "_From your playbook: <lesson>_" line); the owner's log has them.

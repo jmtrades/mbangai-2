@@ -5,7 +5,7 @@ Navigation is read-only: it only changes location.hash, never clicks action butt
 import re, time
 from pathlib import Path
 
-from .chrome_bin import path as _chrome_path, available as _chrome_ok
+from .chrome_bin import path as _chrome_path, available as _chrome_ok, quiet_args as chrome_quiet
 CHROME = _chrome_path() if _chrome_ok() else None
 ROOT = Path(__file__).resolve().parent.parent
 ROLES = ["owner", "coach", "setter", "closer", "student"]
@@ -59,7 +59,10 @@ def capture(base, out_dir=None, roles=None, viewports=None, full_page=True, sess
     problems, shots, fp = [], [], None
     sessions = sessions or {}
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=CHROME, headless=True, args=["--no-sandbox"])
+        from urllib.parse import urlparse
+        host = (urlparse(base).hostname or "").lower()
+        b = p.chromium.launch(executable_path=CHROME, headless=True,
+                              args=chrome_quiet(offline_proxy=host in ("localhost", "127.0.0.1", "::1")))
         for vp_name in (viewports or VIEWPORTS):
             for role in (roles or ROLES):
                 if not sessions.get(role): problems.append(f"{vp_name}/{role}: no signed-in session for this role"); continue

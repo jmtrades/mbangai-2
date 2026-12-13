@@ -294,8 +294,11 @@ def guard_store(store_root, pack=None, frames_root=None, allow_primary=False):
     """Refuse a store under a forbidden tree, inside the pack or the frames tree, or the primary store (any checkout's
     data/knowledge_store or OPERATOR_KNOWLEDGE_STORE) unless allow_primary on a jmtrades/mbangai-2 checkout."""
     s = _posix(store_root); bare = re.sub(r"^[A-Za-z]:", "", s)   # Windows resolves /workspace/x to C:/workspace/x
+    # Also the path as given. resolve() follows a symlink (this box maps /workspace onto the checkout), which used to
+    # walk a forbidden tree out from under the check.
+    given = Path(str(store_root)).as_posix()
     for f in FORBIDDEN:
-        if any(x == f or x.startswith(f + "/") for x in (s, bare)): raise IngestRefused(f"refused: store {s} is under the protected tree {f}")
+        if any(x == f or x.startswith(f + "/") for x in (s, bare, given)): raise IngestRefused(f"refused: store {s} is under the protected tree {f}")
     for p in (pack, frames_root):
         if p and _under(s, p): raise IngestRefused(f"refused: store {s} is inside a read-only input ({_posix(p)})")
     from . import config, knowledge_store as ks

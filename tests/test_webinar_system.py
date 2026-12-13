@@ -73,10 +73,14 @@ def test_end_to_end_gated(net):
 def test_send_skips_demo_and_sms():
     from operator_ai.areas import webinar as A
     sent = []
-    A.em._send_batch = lambda h, p, ctx, s, b: (sent.append(p["to"][0]) or [{"to": p["to"][0]}], [])
-    out = A._send(None, {"messages": [{"ch": "email", "to": "d@example.test", "demo": True}, {"ch": "sms", "to": "+447700900000"},
-                                      {"ch": "email", "to": "r@example.com", "subject": "s", "body": "b"}]}, {"conn": {}, "mode": "practice"})
-    assert sent == ["r@example.com"] and out["sms_not_sent_no_provider"] == 1 and out["skipped_demo_or_unsubscribed"] == 1
+    real = A.em._send_batch
+    A.em._send_batch = lambda h, p, ctx, s, b: (sent.append(p["to"][0]) or [{"to": p["to"][0], "id": "stub"}], [])
+    try:
+        out = A._send(None, {"messages": [{"ch": "email", "to": "d@example.test", "demo": True}, {"ch": "sms", "to": "+447700900000"},
+                                          {"ch": "email", "to": "r@example.com", "subject": "s", "body": "b"}]}, {"conn": {}, "mode": "practice"})
+        assert sent == ["r@example.com"] and out["sms_not_sent_no_provider"] == 1 and out["skipped_demo_or_unsubscribed"] == 1
+    finally:
+        A.em._send_batch = real
 
 def test_adapters_off_without_keys(monkeypatch):
     for k in ("ZOOM_ACCOUNT_ID", "ZOOM_CLIENT_ID", "YOUTUBE_OAUTH_TOKEN"): monkeypatch.delenv(k, raising=False)

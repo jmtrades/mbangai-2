@@ -516,7 +516,7 @@ def op_scopes(aid, op):
     o = (AREAS.get(aid) or {}).get("ops", {}).get(op) or {}
     return list(o["scopes"]) if o.get("scopes") else None
 
-PARTIAL_GRANT_PROVIDERS = frozenset({"google", "microsoft", "slack"})   # the member can approve only part of the request there
+PARTIAL_GRANT_PROVIDERS = frozenset({"google", "microsoft", "slack", "whop"})   # the member can approve only part of the request there; Whop's token echo is the grant, so a scope added after connect (and missing from that echo) asks for Reconnect
 def missing_scopes(aid, op=None):
     """t941u: permissions this area now asks for that the member's stored grant lacks (connected before the scope was added).
     [] when unknown (no identity record, a key-form connector, a provider that names no scopes) so nothing is blocked on a guess.

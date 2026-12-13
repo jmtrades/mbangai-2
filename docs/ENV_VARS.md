@@ -222,6 +222,7 @@ How to read the tables:
 | `OPERATOR_EMB_DIR` | `<repo>/data` | Embedding model and vector cache directory. |
 | `OPERATOR_EMB_MODEL_DIR` | `` (empty) | Directory of the embedding model files (else `HF_HOME`/fastembed, else the cache directory). |
 | `HF_HOME` | unset | Hugging Face cache root; its `fastembed` folder is used for the embedding model when set. |
+| `HF_HUB_OFFLINE` | unset | `1` tells the embedding loader to use the model already on disk and not contact the model host. The offline test suite sets this before it loads the model. |
 | `OPERATOR_EMB_THREADS` | `2` | Threads the embedding model may use. |
 | `OPERATOR_EMB_BATCH` | `16` | Embedding batch size. |
 | `ORT_NUM_THREADS` | `2` | ONNX runtime threads, exported by `scripts/throttle.sh`. |

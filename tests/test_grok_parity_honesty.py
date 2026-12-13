@@ -102,7 +102,7 @@ def test_edited_ui_strings_no_longer_promise_mandatory_citations():
     coach = (ROOT / "web/src/views/Coach.tsx").read_text(encoding="utf-8")
     assert "Every coaching answer cites" not in app and "Answers from your own material" in app
     assert "with every claim linked to the passage behind it" not in coach and "Ask a question to see a cited answer" not in coach
-    assert "straight answer in the same method" in coach   # the substance (answers from the material; honest where thin) is kept
+    assert "straight, practical answer" in coach   # a straight answer, without promising a citation on every line
     home = (ROOT / "web/src/views/Home.tsx").read_text(encoding="utf-8"); day = (ROOT / "web/src/views/DayOne.tsx").read_text(encoding="utf-8")
     assert "cited answer" not in home and "exact line cited" not in day and "every answer shows its source" not in day
     hits = G.citation_promises_scan()

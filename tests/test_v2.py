@@ -2,6 +2,7 @@
 import time
 from fastapi.testclient import TestClient
 from operator_ai import db, jobs, pipeline, settings, auth
+from tests.store_ready import unhydrated
 
 def client(role="owner"):
     from operator_ai.app import app
@@ -12,7 +13,12 @@ def client(role="owner"):
 def test_health_ready_and_auth_required():
     c = client(None)
     assert c.get("/health").json()["ok"]
-    r = c.get("/ready").json(); assert r["ready"] and r["workers"] >= 1 and r["ads_adapter"] == "mock" and r["meta_allowlist_size"] == 0
+    r = c.get("/ready"); body = r.json()
+    assert body["workers"] >= 1 and body["ads_adapter"] == "mock" and body["meta_allowlist_size"] == 0
+    if unhydrated():
+        assert r.status_code == 503 and body["ready"] is False and body.get("ks_hydration") == "pointer_files", body
+    else:
+        assert r.status_code == 200 and body["ready"] is True, body
     assert c.get("/api/dashboard").status_code == 401
     assert c.post("/api/auth/login", json={"username": "owner_demo", "password": "wrong"}).status_code == 401
     assert c.post("/api/auth/login", json={"username": "owner_demo", "password": auth.DEMO_PASSWORD}).status_code == 200
@@ -261,7 +267,11 @@ def test_every_get_route_ok_for_owner():
     for path in ["/health", "/ready", "/api/health", "/api/me", "/api/config", "/api/corpus", "/api/dashboard", "/api/students", "/api/leads", "/api/leads?q=coach&offset=12",
                  "/api/clients", "/api/queue", "/api/queue?status=approved", "/api/actions", "/api/audit", "/api/evals", "/api/settings", "/api/jobs", "/api/runs",
                  "/api/ads/account", "/api/evalset", "/api/search?q=thunder%20dome"]:
-        r = c.get(path); assert r.status_code == 200, (path, r.status_code, r.text[:200])
+        r = c.get(path)
+        if path == "/ready" and unhydrated():
+            assert r.status_code == 503 and r.json().get("ks_hydration") == "pointer_files", (path, r.status_code, r.text[:200])
+        else:
+            assert r.status_code == 200, (path, r.status_code, r.text[:200])
     assert c.get("/api/health").json()["ai"]["state"] in ("disabled", "checking", "connected", "degraded", "out_of_credits")
     assert c.get("/api/leads").json()["rows"]
 

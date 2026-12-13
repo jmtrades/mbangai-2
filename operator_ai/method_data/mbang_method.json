@@ -1459,7 +1459,7 @@
     "coaching",
     "client_plan"
    ],
-   "triggers": "(?:\\b(?:which clients|right clients?|good client|bad clients?|client fit|who (?:should i|to) work with|fire (?:a|my|the) client|difficult client)\\b)|\\b(?:kind of (?:businesses|clients)|which (?:businesses|niches)|take on as clients|take on)",
+   "triggers": "(?:\\b(?:which clients|right clients?|good client|bad clients?|client fit|growth partners?|who (?:should i|to) work with|fire (?:a|my|the) client|difficult client)\\b)|\\b(?:kind of (?:businesses|clients)|which (?:businesses|niches)|take on as clients|take on)",
    "summary": "Work with clients who have high value per customer, can fund the growth, have an engaged audience or affluent buyers, and move fast.",
    "first_move": "Score the prospect on value per customer, ability to fund, audience closeness and speed.",
    "sequence": [

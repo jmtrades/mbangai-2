@@ -1,6 +1,6 @@
 """MBang AI web app (FastAPI; internal package name operator_ai). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
 the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
-import asyncio, json, os, threading, time
+import asyncio, json, os, socket, threading, time
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -78,7 +78,7 @@ def _start():
         if bg_index and not _build_index_now(): return   # no index: nothing to embed (and /ready says why)
         # Offline suite (OPERATOR_DISABLE_LLM): do not boot-load the embedding model. That thread opens a socket and the
         # suite then fails whichever test is running. A test that searches still loads a model that is already on disk.
-        if os.environ.get("OPERATOR_DISABLE_LLM") == "1":
+        if os.environ.get("OPERATOR_DISABLE_LLM") == "1" or getattr(socket, "_opai_net_guard", False):
             STATE["embeddings"] = "unavailable (disabled); BM25-only"
             return
         try:
@@ -925,7 +925,8 @@ def _refresh_bg(name, fn, *a):
     def run():
         done = False
         try: ctx.run(fn, *a); done = True
-        except Exception: pass
+        except Exception:
+            __import__("logging").getLogger("operator_ai.ready").warning("probe refresh %s failed", name, exc_info=True)
         finally:
             with _REFRESH_L:
                 _REFRESHING.pop(name, None)
@@ -982,14 +983,23 @@ async def ready_route():   # P0-07: answers on the event loop from the last "rea
     from starlette.concurrency import run_in_threadpool
     code, body = await run_in_threadpool(_ready_compute)
     return JSONResponse(body, status_code=code)
+def _ready_code(hit):
+    """Status follows the cached body. A later file or test may replace the body without the code field; the body's ready flag is the answer."""
+    return 200 if (hit or {}).get("ready", True) else 503
+
+def _ready_hit_response(hit, age, jw, src):
+    return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=_ready_code(hit))
+
 def _ready_cached():
     hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < 0:   # the clock moved backwards: a cached "ready" must not be served forever
+        _READY.update(at=0.0, body=None); hit = None
     if hit is not None:   # v4 B3: any age
         try: jw, src = _job_workers()
         except Exception: jw, src = 0, "error"
-        if jw > 0:
+        if jw > 0 or _ready_code(hit) != 200:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+            return _ready_hit_response(hit, age, jw, src)   # a cached not-ready (pointer files) is served at once; the refresh is background
         if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     return None
@@ -1001,14 +1011,16 @@ def ready():
     if bl:
         _READY.update(at=0.0, body=None); return JSONResponse(_blocked_answer(bl), status_code=503)
     hit = _READY["body"]; age = time.time() - _READY["at"]
+    if hit is not None and age < 0:   # the clock moved backwards: a cached "ready" must not be served forever
+        _READY.update(at=0.0, body=None); hit = None
     if hit is not None:   # v4 B3: any age
         # P0-06 / AG-35: a cached "ready" is served only while the job-worker source is still fresh (a cheap heartbeat read). A stale
         # leader makes this call recompute: workers 0, not ready, not cached.
         try: jw, src = _job_workers()
         except Exception: jw, src = 0, "error"
-        if jw > 0:
+        if jw > 0 or _ready_code(hit) != 200:
             if age >= 5: _refresh_bg("ready", _ready_compute)
-            return _probe_stale("ready", age) or JSONResponse({**hit, "workers": jw, "workers_source": src, "age_s": round(age, 1)}, status_code=200)
+            return _ready_hit_response(hit, age, jw, src)
         if _leader_blip(src, age): return _blip_answer(hit, age)   # P0-11: a late heartbeat, not a lost leader
         _READY.update(at=0.0, body=None)
     code, body = _ready_compute()
@@ -1041,8 +1053,13 @@ def _ready_compute():
         hit = _READY["body"]; age = time.time() - _READY["at"]
         if hit is not None and _leader_blip(src, age):
             return 200, {**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}   # the cache and its age are left as they are
-    body = {"ready": ok, **checks}; _READY.update(at=time.time(), body=body if ok else None)   # only "ready" is cached
-    return (200 if ok else 503), body
+    code = 200 if ok else 503
+    body = {"ready": ok, **checks}
+    # A not-ready answer caused by pointer files is cached too: the next probe serves it at once and refreshes in the
+    # background (C-24). A not-ready answer because the leader is gone is not cached, so the next call recomputes (P0-11).
+    if ok or _ls.get("pointers"): _READY.update(at=time.time(), body=body, code=code)
+    else: _READY.update(at=0.0, body=None, code=503)
+    return code, body
 def _sys_metrics():
     """Box disk/memory, job queue depth and this process's role (ent-v1 /readyz and the owner command centre tiles)."""
     import shutil as _sh, os as _os

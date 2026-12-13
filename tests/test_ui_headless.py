@@ -35,7 +35,7 @@ def test_demo_run_path_renders(server):
     and its run renders on Watch it work with every step, the hot lead score and the practice-mode line."""
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
+        b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
         ctx = b.new_context(viewport=screens.VIEWPORTS["desktop"])
         ctx.add_cookies([{"name": screens.SESSION_COOKIE, "value": server.sessions["owner"], "url": server.base}])
         pg = ctx.new_page(); errs = []

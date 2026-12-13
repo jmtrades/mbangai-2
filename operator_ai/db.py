@@ -206,6 +206,10 @@ NOT_QUEUED = "Not queued: nothing was left after removing claims we couldn't bac
 
 def enqueue(run_id, agent, kind, channel, recipient, subject, body, meta=None, demo=False):
     """Every outgoing item passes the guardrail first. Flagged items are held as 'blocked_guardrail' and cannot be approved until edited clean."""
+    try:
+        q("SELECT 1 FROM queue LIMIT 0")
+    except Exception:
+        init()   # a caller can enqueue before the app has opened the database (actions.init does not create queue)
     from .guardrails import check_item, is_prospect_facing, is_opener
     from .runtime import scrub
     # S2 (sandbox wiring run): a card that QUOTES a payload (meta.verbatim: every executor / CRM-change card) is stored byte-for-byte.

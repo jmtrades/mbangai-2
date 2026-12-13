@@ -460,7 +460,7 @@ def _defer(username, sid, now, secs=300):
 
 def start(every=30):
     global _started
-    if _started: return
+    if _started and any(t.name in ("agent-schedules", "exec-hub-tick") and t.is_alive() for t in threading.enumerate()): return
     _started = True
     from . import shutdown
     def loop(fn, name):

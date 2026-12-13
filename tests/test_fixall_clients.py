@@ -107,7 +107,7 @@ def test_my_clients_and_fulfilment_render_with_one_client():
     try:
         tok = s.session("owner")
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=["--no-sandbox"])
+            b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
             ctx = b.new_context(viewport=screens.VIEWPORTS["desktop"])
             ctx.add_cookies([{"name": screens.SESSION_COOKIE, "value": tok, "url": s.base}])
             pg = ctx.new_page(); errs = []

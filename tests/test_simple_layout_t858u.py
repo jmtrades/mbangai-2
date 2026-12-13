@@ -10,8 +10,8 @@ read = lambda p: (WEB / p).read_text(encoding="utf-8")
 
 def test_simple_is_the_default_and_classic_is_reversible():
     s = read("lib/layout.ts")
-    assert 'localStorage.getItem(KEY) !== "classic"' in s   # anything but an explicit "classic" choice is simple
-    assert "setSimple(false)" in read("components/SimpleMenu.tsx") and "setSimple(true)" in read("views/Agent.tsx")
+    assert "return true" in s and "classic layout is gone" in s   # launch 11 Dec: one layout for everyone; classic is not a second shell
+    assert "setSimple(true)" in read("views/Agent.tsx")
 
 
 def test_everyone_lands_on_the_chat_in_simple_mode():

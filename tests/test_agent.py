@@ -238,19 +238,31 @@ def test_planner_shape_is_repaired():
     assert p["action"] == "reply"
 
 def test_launch_locks_one_name_across_every_piece(monkeypatch):
-    """'Run my whole launch': the offer step names the offer + mechanism once; webinar, ads, outreach and the wrap-up all use exactly those names,
-    and every step update carries its tool."""
+    """'Run my whole launch': the offer step names the offer + mechanism once. Every later written piece is told those exact names.
+    The hosted VSL and webinar are launch_* tools (not extra .md builds) and receive the same lock. A drifted method name is put back.
+    Every step update carries its tool."""
     _no_ai(monkeypatch); o = client("owner")
     from operator_ai import mbang, llm
-    seen = {}
+    seen, hosted = {}, {}
+    WRITTEN = ("offer", "funnel", "ads", "copy", "outreach", "sales_call")
     DOCS = {"offer": "# The Northside 12-Week Reset\n\nOffer: The Northside 12-Week Reset\n\nUnique mechanism: Home Reset Protocol\n\nWhy it works: the Home Reset Protocol fits shifts.",
-            "webinar": "# The Dad Body Destroyer Method\n\nTonight: why the Dad Body Destroyer Method works where apps fail.",
+            "funnel": "# Rollout\n\nThe Home Reset Protocol, then the Dad Body Destroyer Method as a second name.",
             "ads": "## Angle 1: Failed Plans Trap\nHook 1: Busy dad? The Home Reset Protocol takes 20 minutes.\nHook 2: The Dad Body Destroyer Method, built for shifts.",
-            "outreach": "DM opener: saw your reel, the Dad Reset System might fit your evenings."}
-    def fake_run(text, user, skills=None, _started=None):
+            "copy": "Email 1: the Home Reset Protocol. Also called the Dad Reset System.",
+            "outreach": "DM opener: saw your reel, the Dad Reset System might fit your evenings. The Home Reset Protocol is the method.",
+            "sales_call": "Open on the Home Reset Protocol. Don't call it the Dad Body Destroyer Method."}
+    def fake_run(text, user, skills=None, _started=None, **k):
         sk = skills[0]; seen[sk] = text
         did = mbang.save(user["username"], sk, DOCS[sk].splitlines()[0].lstrip("# ") or sk, text, DOCS[sk], [], {}, None, False)
         return {"deliverables": [{"id": did}], "ai": True}
+    def fake_hosted(tool):
+        def inner(turn, sid, c, user):
+            hosted[tool] = dict(c.get("locked") or {})
+            turn.step(sid, label=f"Built and hosted {tool}", tool=tool, status="done")
+            slug = "vsl1" if tool == "launch_vsl" else "web1"
+            url = f"/s/{slug}/watch" if tool == "launch_vsl" else f"/s/{slug}/register"
+            return {"tool": tool, "slug": slug, "url": url, "qa": 90}
+        return inner
     def fake_chat(system, user, json_mode=False, **k):
         if system == agent.NAME_SYS: return {"offer": "The Northside 12-Week Reset", "mechanism": "Home Reset Protocol"}, 0.1
         if system.startswith("The document must call"):
@@ -259,6 +271,9 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     def no_stream(*a, **k):
         raise llm.LLMError("offline"); yield ""
     monkeypatch.setattr(agent.mbang, "run", fake_run)
+    monkeypatch.setitem(agent.TOOLS, "launch_vsl", fake_hosted("launch_vsl"))
+    monkeypatch.setitem(agent.TOOLS, "launch_webinar", fake_hosted("launch_webinar"))
+    monkeypatch.setattr(agent, "launch_creatives_net", lambda *a, **k: 0)
     monkeypatch.setattr(agent.llm, "available", lambda: True)
     monkeypatch.setattr(agent.llm, "chat", fake_chat)
     monkeypatch.setattr(agent.llm, "stream", no_stream)
@@ -267,18 +282,25 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     assert m["meta"]["status"] == "done"
     lock = next(e for e in evs if e["t"] == "card" and e["kind"] == "lock")
     assert lock["mechanism"] == "Home Reset Protocol" and lock["offer"] == "The Northside 12-Week Reset"
-    for sk in ("webinar", "ads", "outreach"): assert "Home Reset Protocol" in seen[sk] and "LOCKED NAMES" in seen[sk], sk
-    assert "LOCKED NAMES" not in seen["offer"]
-    dls = [e for e in evs if e["t"] == "deliverable"]; assert sorted(d["skill"] for d in dls) == sorted(agent.LAUNCH_SKILLS)
+    for sk in WRITTEN:
+        if sk == "offer":
+            assert "LOCKED NAMES" not in seen[sk]
+        else:
+            assert "Home Reset Protocol" in seen[sk] and "LOCKED NAMES" in seen[sk], sk
+    assert hosted["launch_vsl"] == {"offer": "The Northside 12-Week Reset", "mechanism": "Home Reset Protocol"}
+    assert hosted["launch_webinar"] == hosted["launch_vsl"]
+    dls = [e for e in evs if e["t"] == "deliverable"]
+    assert sorted(d["skill"] for d in dls) == sorted(WRITTEN)   # vsl and webinar are hosted cards, not a second .md
     for d in dls:
         md = mbang.deliverable(d["id"])["markdown"]
         assert "Home Reset Protocol" in md and "Destroyer" not in md and "Dad Reset System" not in md, (d["skill"], md)
-    by = {d["skill"]: d for d in dls}   # webinar/ads/outreach build in parallel, so look them up by skill, not position
-    assert "Destroyer" not in mbang.deliverable(by["webinar"]["id"])["title"]
+    by = {d["skill"]: d for d in dls}
     assert "Angle 1: Failed Plans Trap" in mbang.deliverable(by["ads"]["id"])["markdown"]   # angle names are not the mechanism: never renamed
     assert '"Home Reset Protocol"' in m["text"] and "Destroyer" not in m["text"]
     steps = [e for e in evs if e["t"] == "step"]
-    assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]
+    tools = {e.get("tool") for e in steps}
+    assert steps and all(e.get("tool") for e in steps), [e.get("tool") for e in steps]
+    assert tools <= {"build", "launch_vsl", "launch_webinar"} and {"build", "launch_vsl", "launch_webinar"} <= tools, tools
 
 
 def test_wrap_inhouse_creative_does_not_crash(monkeypatch):

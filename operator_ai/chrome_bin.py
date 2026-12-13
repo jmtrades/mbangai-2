@@ -37,3 +37,30 @@ def path():
 def available():
     p = path()
     return bool(p) and os.path.isfile(p)
+
+
+# Headless Chrome otherwise dials Google on startup (component update, sync, metrics, domain reliability, safe browsing).
+# The offline suite's socket guard records that dial and fails whichever test launched the browser.
+QUIET_FLAGS = (
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-domain-reliability",
+    "--disable-sync",
+    "--metrics-recording-only",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-client-side-phishing-detection",
+    "--no-pings",
+    "--disable-quic",
+    "--mute-audio",
+    "--disable-extensions",
+)
+
+
+def quiet_args(offline_proxy=False):
+    """Flags for a headless launch. offline_proxy sends non-loopback traffic at a closed local port so a startup
+    probe cannot leave the machine. Loopback stays on Chrome's default proxy bypass, so a local app still loads."""
+    args = ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", *QUIET_FLAGS]
+    if offline_proxy:
+        args.append("--proxy-server=http://127.0.0.1:9")
+    return args

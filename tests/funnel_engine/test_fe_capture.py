@@ -67,7 +67,8 @@ def _can_launch():
         from operator_ai.chrome_bin import path
         if not os.path.isfile(path()): return False
         with sync_playwright() as p:
-            p.chromium.launch(executable_path=path(), args=["--no-sandbox"]).close()
+            from operator_ai.chrome_bin import quiet_args
+            p.chromium.launch(executable_path=path(), args=quiet_args(offline_proxy=True)).close()
         return True
     except Exception:
         return False

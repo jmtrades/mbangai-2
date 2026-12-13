@@ -23,7 +23,7 @@ const SOON_IDS = /^(?:clickfunnels|figma|close|closecrm|close_crm|close-crm|squa
 const SOON_LABEL = /\b(?:ClickFunnels|Figma|Typeform|Square)\b|^Close(?:\s+CRM)?$/i;
 function soonBroken(c: { id: string; label: string; title?: string; ready: boolean }, k: { kind?: string; provider?: string; provider_label?: string; start?: string }) {
   if (c.ready) return false;
-  // launch 11 Dec (t1051u): a one-click sign-in that isn't proven to go there and straight back (Meta, HighLevel, ...) is Coming soon
+  // launch 11 Dec (t1051u): a one-click sign-in that isn't proven to go there and straight back (Meta and the rest) is Coming soon
   if (k.kind === "oauth" && (k.start === "meta" || !oauthLive(k.provider))) return true;
   return SOON_IDS.test(c.id) || SOON_IDS.test(k.provider ?? "") || SOON_LABEL.test(c.label) || SOON_LABEL.test(c.title ?? "") || SOON_LABEL.test(k.provider_label ?? "");
 }

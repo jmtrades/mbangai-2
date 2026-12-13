@@ -26,9 +26,9 @@ export function returnHash(saved: string | null, current: string): string {
   return s;
 }
 /** Launch 11 Dec (Junior, t1051u): only sign-ins proven to go straight to the provider and straight back here keep a Connect button.
- *  Every other one-click connection (Meta, HighLevel and the rest) shows "Coming soon" until it is proven. */
+ *  Every other one-click connection (Meta and the rest) shows "Coming soon" until it is proven. */
 export const LIVE_OAUTH = new Set(["google", "whop", "calendly", "kit", "keap", "pipedrive", "salesforce", "clickup", "discord"]);
-/** Kept for older imports; HighLevel one-click connect is Coming soon for launch. */
+/** Kept for older imports; one-click connect for the rest is Coming soon for launch. */
 export const GHL_POPUP_HINT = "";
 export function oauthLive(provider?: string | null): boolean { return !!provider && LIVE_OAUTH.has(provider.toLowerCase()); }
 
