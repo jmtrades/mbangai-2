@@ -67,6 +67,7 @@ request that touches a module migrates that database. Found with
 | `ex_actions` | ADD `binding` TEXT, `session` TEXT | exec_hub.py | 41 |
 | `ex_email_seq` | ADD `claimed_by` TEXT, `claimed_at` REAL, `cancelled` INTEGER DEFAULT 0, `message_id` TEXT, `receipt` TEXT (via `exec_hub.add_columns`) | areas/email_send.py | 41/14 |
 | `goal_runs` | ADD `actor` TEXT, `tenant` TEXT, `plan_hash` TEXT | goals.py | 38 |
+| `task_progress` | ADD `thread_id` TEXT (the chat that started the run; NULL on older rows, which a chat does not show) | task_events.py | live retest |
 | `goal_steps` | ADD `claim_key` TEXT, `plan_hash` TEXT | goals.py | 38 |
 | `member_memory` | ADD `version` INTEGER DEFAULT 1, `lineage` INTEGER, `superseded_by` INTEGER, `superseded_at` REAL, `prov` TEXT | member_memory.py | 20 |
 | `oauth_states` | ADD `tenant` TEXT, `conn` TEXT, `scopes` TEXT | oauth_connect.py | 46 |

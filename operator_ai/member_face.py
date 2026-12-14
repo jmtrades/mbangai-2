@@ -12,19 +12,24 @@ _RULES = (
     # Model names stay here. provider_scrub already removes them, and it keeps a name that is the subject of a sourced news answer
     # ("OpenAI announced a partnership with AWS"). A second pass here deleted that name.
     (re.compile(r"\bSOPs?\b"), "the method"),
-    (re.compile(r"\bmodules?\b", re.I), "the material"),
-    (re.compile(r"\blessons?\b", re.I), "the material"),
+    # A course citation ("lesson 4", "module 2", "course lesson"), not the ordinary words in "the lesson I learned".
+    (re.compile(r"\b(?:course\s+)?(?:modules?|lessons?)\s+#?\d+\b", re.I), "the material"),
+    (re.compile(r"\b(?:course|programme)\s+(?:modules?|lessons?)\b", re.I), "the material"),
     (re.compile(r"\bcited\b", re.I), ""),
 )
 
 def for_member(user=None):
-    """True when this text will be read by a member. The owner workspace (not a buyer workspace) may keep the words."""
+    """True for every normal member, including the owner of a buyer workspace (their /api/me role is owner).
+    Only platform staff on the platform workspace skip the filter."""
     try:
         from . import tenancy
         if tenancy.is_client(): return True
+        t = tenancy.current()
     except Exception:
         return True
-    return not (isinstance(user, dict) and user.get("role") == "owner")
+    platform = t is None or (isinstance(t, dict) and t.get("kind") == "owner")
+    if platform and isinstance(user, dict) and user.get("role") in ("owner", "coach"): return False
+    return True
 
 def scrub(text):
     """Remove the member-facing banned words. URLs and [n] source markers are left as they are."""

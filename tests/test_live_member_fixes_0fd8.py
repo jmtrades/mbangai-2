@@ -62,7 +62,7 @@ def test_a_coaching_business_does_not_inherit_the_physio_template():
 def test_research_parses_the_business_and_creates_a_client_with_the_dossier():
     raw = "Add new DEMO Northstar Mindset Coaching fictional demo no website"
     target = DR.parse_target(raw)
-    assert target["name"] == "Northstar Mindset Coaching"
+    assert target["name"] == "DEMO Northstar Mindset Coaching"
     assert target["no_website"] is True
     assert "fictional" not in target["query"].lower() and "add new" not in target["query"].lower()
     # a normal website research is unchanged
@@ -72,7 +72,7 @@ def test_research_parses_the_business_and_creates_a_client_with_the_dossier():
     tool, args = clients_area.parse("add client DEMO Sam Patel, note: asked about March", OWNER)
     assert tool == "client_add" and args["name"] == "DEMO Sam Patel"
     tool, args = clients_area.parse(raw, OWNER)
-    assert tool == "client_add" and args["name"] == "Northstar Mindset Coaching"
+    assert tool == "client_add" and args["name"] == "DEMO Northstar Mindset Coaching"
     with tenancy.use(tenant()):
         row, created = CM.add(OWNER, target["name"], None, research=False)
         assert created
@@ -87,7 +87,7 @@ def test_research_parses_the_business_and_creates_a_client_with_the_dossier():
 
 def test_member_research_never_says_cited_or_a_banned_word_and_keeps_the_source_marker():
     prose = ("Instagram data cited belongs to Instagram. Built in GoHighLevel with a Haynes SOP, "
-             "taught as a lesson in module 2 by Claude. See [1](https://instagram.com/northstar).")
+             "taught as lesson 4 in module 2 by Claude. See [1](https://instagram.com/northstar).")
     out = MF.scrub(prose)
     low = out.lower()
     for banned in ("cited", "gohighlevel", "highlevel", "ghl", "haynes", "lesson", "module", "sop"):
@@ -203,12 +203,13 @@ const display = { label: 'Working', stale: false, final: false, working: true, e
 const tasks = [
   { task_id: 'goal:g1', source: 'goal_engine', final: false, display, thread_id: 7 },
   { task_id: 'goal:g2', source: 'goal', final: false, display, thread_id: 9 },
-  { task_id: 'browse-1', source: 'member_browser', final: false, display, thread_id: null },
+  { task_id: 'browse-1', source: 'member_browser', final: false, display, thread_id: 7 },
+  { task_id: 'browse-2', source: 'member_browser', final: false, display, thread_id: 9 },
 ];
 const here = M.tasksForThread(tasks, 7).map((t) => t.task_id);
 const fresh = M.tasksForThread(tasks, null).map((t) => t.task_id);
 if (JSON.stringify(here) !== JSON.stringify(['goal:g1', 'browse-1'])) throw new Error(JSON.stringify(here));
-if (JSON.stringify(fresh) !== JSON.stringify(['browse-1'])) throw new Error(JSON.stringify(fresh));
+if (JSON.stringify(fresh) !== JSON.stringify([])) throw new Error(JSON.stringify(fresh));
 console.log(JSON.stringify({ ok: true }));
 """)
     r = subprocess.run(["node", str(script), str(ROOT)], capture_output=True, text=True, timeout=120)

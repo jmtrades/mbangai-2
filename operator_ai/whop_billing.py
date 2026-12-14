@@ -57,6 +57,10 @@ CSP_CONNECT = ("https://*.whop.com", "https://whop.com", "https://api.whop.com",
 CSP_FONT = ("https://*.whop.com", "https://applepay.cdn-apple.com")
 
 def checkout_csp(nonce):
+    # The long console list on an iPhone is the Whop frame's own policy (script-src 'unsafe-inline' 'unsafe-eval',
+    # and a report-only connect-src 'none' for api.whop.com / segapi.whop.com), logged by the parent page. Those
+    # documents are served by cdn.whop.com. This header is the page. It allows the bootstrap script and the frame.
+    # script-src stays nonce-based: no 'unsafe-inline'.
     return (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
             f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "
             f"font-src 'self' data: {' '.join(CSP_FONT)}; form-action 'self' https://*.whop.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")

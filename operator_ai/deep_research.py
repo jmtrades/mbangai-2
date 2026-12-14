@@ -80,8 +80,10 @@ def _entity_name(name, raw):
         prev = None
         while prev != n:
             prev = n
-            n = re.sub(r"^(?:add|new|create|save|onboard|research|please|demo)\b", " ", n, flags=re.I)
+            # Instruction words only. A leading DEMO is part of the name the member gave.
+            n = re.sub(r"^(?:add|new|create|save|onboard|research|please)\b", " ", n, flags=re.I)
             n = re.sub(r"\s+", " ", n).strip(" .,-")
+    n = re.sub(r"\bfictional\s+demo\b", " ", n, flags=re.I)
     n = re.sub(r"\s+", " ", n).strip(" .,-")
     return n
 
@@ -149,6 +151,23 @@ def funnel_links(links, domain, k=5):
     return out
 
 
+_PERSON_URL = re.compile(r"linkedin\.com/(?:in|pub)/|https?://(?:www\.)?(?:x|twitter)\.com/(?!search|hashtag|intent|i/|share|home|explore)[A-Za-z0-9_]{1,30}/?$", re.I)
+_NAME_SKIP = {"the", "and", "for", "demo", "coaching", "test", "fictional", "company", "group", "inc", "ltd"}
+
+def source_on_target(source, target):
+    """A source belongs to this business. A LinkedIn or X profile of some other person does not."""
+    url = str((source or {}).get("url") or "")
+    title = str((source or {}).get("title") or "")
+    snippet = str((source or {}).get("snippet") or "")
+    blob = (url + " " + title + " " + snippet).lower()
+    name = str((target or {}).get("name") or (target or {}).get("query") or "")
+    tokens = [w.lower() for w in re.findall(r"[A-Za-z0-9]{4,}", name) if w.lower() not in _NAME_SKIP]
+    dom = str((target or {}).get("domain") or "").lower()
+    host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.").lower()
+    if dom and (host == dom or host.endswith("." + dom)): return True
+    if _PERSON_URL.search(url): return bool(tokens) and any(t in blob for t in tokens)
+    return True
+
 # ---------------------------------------------------------------- the run
 def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=None, synth=None, budget_s=BUDGET_S, profile_reader=None):
     """-> {target, brief, mode, sources[{n,title,url,snippet}], facts{}, profiles[], lessons[], limits[], secs, counts}.
@@ -163,6 +182,7 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
     sources, limits, facts = [], [], {}
     def src(title, url, snippet="", text="", kind="web"):
         u = (url or "").split("#")[0]
+        if not source_on_target({"url": u, "title": title, "snippet": snippet}, target): return None
         for s in sources:
             if s["url"] == u:
                 if text and not s.get("text"): s["text"] = text[:6000]

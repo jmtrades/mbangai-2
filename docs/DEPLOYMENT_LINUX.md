@@ -107,8 +107,9 @@ missed `/health` answers 30 seconds apart, so a start that kept the port closed 
 `OPERATOR_ENV=production` the build now runs on a background thread: the port opens at once, `/health` answers (so the timer counts no
 miss), and `/ready` answers 503 with `"status": "building_index"` and a reason that starts "building index" until the build is done,
 then 200. A request that needs the index before then waits for it. `OPERATOR_INDEX_BACKGROUND=1` / `0` forces this on / off; unset it
-is on in production except on Render (Render keeps traffic on the previous instance until the new one opens its port, so there the
-start still waits for the index unless the variable is set to 1 and the health check path is `/ready`). `/ready` also answers 503 while
+is on in production, including Render. Render's Health Check Path is `/ready` (`render.yaml`), so the previous instance keeps the
+traffic until `/ready` is 200. A dashboard service that was not created from that file needs the same Health Check Path set by hand.
+`/ready` also answers 503 while
 free space in the data directory is below `THROTTLE_MIN_FREE_MB` (`"status": "storage_low"`), and in production while
 `OPERATOR_DRAFT_PREVIEW_OPEN` or `OPERATOR_LLM_STUB` is on (`"status": "test_switch_on"`). Not run on a Linux host.
 

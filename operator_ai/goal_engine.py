@@ -2573,7 +2573,7 @@ def _chat_merge(pend, text):
 _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,40}\b(?:hook|headline|opening|script|copy|vsl|ad|email)\b"
                           r"|\b(?:hook|headline|opening|script|copy)\b.{0,140}?\b(?:score|rewrite|rate|critique|review)\b", re.I | re.S)
 _ADVICE_OPEN = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|hi|hiya|quick(?:\s+(?:one|question))?)[,:]?\s+)*(?:what|which|why|when|where|how|should)\b", re.I)
-_DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft|set\s+up|launch|hire)\s+(?:me\s+)?(?:\d+\b|an?\b|the\b|my\b|our\b)", re.I)
+_DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft|set\s+up|launch|hire)\s+(?:me\s+)?(?:\d+\b|an?\b|the\b|my\b|our\b|more\b|some\b|clients?\b|customers?\b|bookings?\b|calls?\b|leads?\b)", re.I)
 
 def advice_not_goal(text):
     """True for a question or a request for advice. A goal starts only when the member asks for something to be done or built.
@@ -2619,6 +2619,10 @@ def route_chat(text, tid, user):
     try: pend = chat_pending(tid, user)
     except Exception: pend = None
     p = parse_chat_goal(t)
+    if not p and t.endswith("?") and _DO_REQUEST.search(t):
+        nm = R_CHAT_NOUN.search(t)
+        noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "results").lower()
+        p = {"outcome": t[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}
     if pend and not (p and p.get("complete")):
         merged = _chat_merge(pend, t)
         if merged != pend: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
