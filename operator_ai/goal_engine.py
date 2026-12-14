@@ -2581,12 +2581,30 @@ _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|
 _ADVICE_OPEN = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|hi|hiya|quick(?:\s+(?:one|question))?)[,:]?\s+)*(?:what|which|why|when|where|how|should)\b", re.I)
 _DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft|set\s+up|launch|hire)\s+(?:me\s+)?(?:\d+\b|an?\b|the\b|my\b|our\b|more\b|some\b|clients?\b|customers?\b|bookings?\b|calls?\b|leads?\b)", re.I)
 
+# 14 Dec (live hunt): "Can you build me a webinar?" was taken as an outcome goal ("By when do you want this?"). Asking for a thing to be
+# made (a webinar, a deck, an email, an ad ...) is a build request for the builders, unless it already names a count and a deadline.
+_BUILD_THING = re.compile(r"\b(?:build|make|write|create|draft|design|put together|prepare)\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|my\s+|our\s+|some\s+)?(?:[\w-]+\s+){0,3}?"
+                          r"(?:webinars?|workshops?|masterclass(?:es)?|slide\s?decks?|slides|decks?|presentations?|vsls?|video sales letters?|ads?|adverts?|emails?|email sequences?|"
+                          r"sequences?|landing pages?|sales pages?|funnels?|scripts?|hooks?|headlines?|posts?|captions?|carousels?|lead magnets?|offers?|proposals?|"
+                          r"onboarding (?:plan|pack)|content (?:plan|calendar))\b", re.I)
+
+def build_not_goal(text):
+    """True when the member asks for a piece of work to be made, with no target and date of their own in the same message."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or not _BUILD_THING.search(t): return False
+    return not (R_CHAT_METRIC.search(t) and chat_deadline(t))
+
 def advice_not_goal(text):
     """True for a question or a request for advice. A goal starts only when the member asks for something to be done or built.
     A statement that already names a count and a deadline stays a goal, even if it opens with 'What'."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if not t: return False
-    if t.endswith("?") and _DO_REQUEST.search(t): return False
+    if t.endswith("?") and _DO_REQUEST.search(t):
+        # 14 Dec (live hunt): "What should I post every day to get more enquiries?" asks what the MEMBER should do. It opened goal
+        # setup ("By when do you want this?") because of "get more". A question that opens with what / how / should is advice,
+        # unless it already names a count and a deadline. "Can you get me more clients?" still starts a goal.
+        if not _ADVICE_OPEN.search(t): return False
+        if R_CHAT_METRIC.search(t) and chat_deadline(t): return False
     if t.endswith("?"): return True
     if _ADVICE_OPEN.search(t) and not _DO_REQUEST.search(t):
         if R_CHAT_METRIC.search(t) and chat_deadline(t): return False
@@ -2620,6 +2638,9 @@ def route_chat(text, tid, user):
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
     if re.search(r"\bhow\s+(?:do|can|should|would|to)\s+i\b", t, re.I): return None   # t963u: a how-to (even after a preface) is answered, never taken on as a goal
     if advice_not_goal(t): return None   # "What should I change first this week?" is advice, not a goal
+    try: _pending_now = chat_pending(tid, user)
+    except Exception: _pending_now = None
+    if not _pending_now and build_not_goal(t): return None   # "Can you build me a webinar?" goes to the builder, never to goal setup
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
     if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)

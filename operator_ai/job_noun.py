@@ -307,7 +307,7 @@ def t_crm_enrol(turn, sid, c, user):
     if hub.mode("ghl_full") == "setup":
         turn.step(sid, label="Your CRM isn't connected", status="blocked", detail="nothing was changed")
         X.connect_card(turn, "ghl_full", user, "Paste your Private Integration token and Location ID here. They're stored encrypted, never shown in chat.")
-        turn.say(f"Nothing was changed: your CRM (HighLevel) isn't connected yet, so I can't add {lead['name']} to the {wf} workflow. Connect it with the box above (not in the chat) "
+        turn.say(f"Nothing was changed: your CRM isn't connected yet, so I can't add {lead['name']} to the {wf} workflow. Connect it with the box above (not in the chat) "
                  f"and ask me again: adding {lead['name']} to the workflow will then wait on a card for your approval. No follow-up system was built and nobody was messaged.")
         return {"tool": "crm_enrol", "status": "needs_connection", "final": True}
     if not (lead.get("email") or "").strip():

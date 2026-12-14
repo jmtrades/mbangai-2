@@ -440,3 +440,108 @@ def test_bug8_a_model_that_never_says_done_still_ends_with_the_answer_not_a_loop
         assert finals and finals[-1][0] == "outcome_verified" and "Stopped before the task was finished" not in json.dumps(finals), finals
     finally:
         BS.MANAGER.reset()
+
+
+# ---- bug 12: the whole-system hunt (found by typing everyday messages into a member chat) ----
+
+def test_hunt_a_statement_with_every_day_is_not_a_schedule(chat):
+    """Live hunt: 'They post every day and nobody enquires' (the member describing the problem) made a daily 9am job."""
+    from operator_ai import agent_schedules
+    stored = lambda: len(agent_schedules.items(chat.user["username"]))
+    for said in ("They post every day and nobody enquires",
+                 "My clients post every day and still nobody enquires",
+                 "I email my list every week and get no replies",
+                 "We check in with our leads every Monday but they go quiet"):
+        r = chat(chat.new(), said)
+        assert not [c for c in r["cards"] if c.get("kind") == "schedule"], (said, r["text"])
+        assert "First one lands" not in r["text"] and agent_schedules.parse(said) is None, said
+        assert not banned_in(r["text"]), (said, banned_in(r["text"]))
+    assert stored() == 0                                                                 # nothing was stored
+    # a real request still schedules, word for word as before
+    for said, when in (("Every day at 8am send me 3 content ideas", "Every day at 08:00"),
+                       ("Remind me every Monday at 9am to review my leads", "Every Monday at 09:00"),
+                       ("I want you to send me a summary of my numbers every Friday at 4pm", "Every Friday at 16:00"),
+                       ("Can you send me my leads report every week?", "Every")):
+        r = chat(chat.new(), said)
+        assert [c for c in r["cards"] if c.get("kind") == "schedule"] and when in r["text"], (said, r["text"])
+    assert stored() == 4
+
+
+def test_hunt_an_advice_question_with_get_more_is_not_a_goal(chat):
+    """Live hunt: 'What should I post every day to get more enquiries?' was answered with 'By when do you want this?' (goal setup)."""
+    from operator_ai import goal_engine as GE
+    for said in ("What should I post every day to get more enquiries?",
+                 "What should I change on my page to get more clients?",
+                 "Which platform should I use to find more leads?",
+                 "Should I post more to get more bookings?"):
+        tid = chat.new()
+        r = chat(tid, said)
+        assert "By when do you want this" not in r["text"] and "Taken on as a goal" not in r["text"], (said, r["text"])
+        assert not [c for c in r["cards"] if c.get("kind") in ("goal_engine", "schedule")], (said, r["cards"])
+        assert GE.advice_not_goal(said) and not GE.chat_pending(tid, chat.user), said
+        assert not banned_in(r["text"]), (said, banned_in(r["text"]))
+    assert GE.list_goals(chat.user) == []
+    # asking for it to be done still starts goal setup
+    assert not GE.advice_not_goal("Can you get me more clients?")
+    assert not GE.advice_not_goal("What I need: can you get me 5 new clients by 31 January 2027?")   # a count and a date: a goal
+    r = chat(chat.new(), "Can you get me more clients?")
+    assert "By when do you want this" in r["text"], r["text"]
+
+
+def test_hunt_asking_for_a_phone_call_never_names_the_crm(chat):
+    """Live hunt: 'Can you call my client for me?' answered '... through your own CRM (HighLevel) ...'."""
+    import pathlib
+    for said in ("Can you call my client for me?", "Phone my leads for me", "Call my new lead and book them in"):
+        r = chat(chat.new(), said)
+        assert not banned_in(r["text"]), (said, banned_in(r["text"]), r["text"])
+        assert "[object Object]" not in r["text"] and "undefined" not in r["text"]
+    root = pathlib.Path(__file__).resolve().parent.parent / "operator_ai"
+    for name in ("launch_soon.py", "job_noun.py"):                                    # the replies members get word for word
+        src = (root / name).read_text(encoding="utf-8")
+        assert "(HighLevel)" not in src and "(GoHighLevel)" not in src and "(GHL)" not in src, name
+        assert not [ln for ln in src.splitlines() if "turn.say(" in ln and banned_in(ln)], name
+
+
+
+def test_hunt_a_webinar_build_that_names_the_slides_asks_first_and_never_schedules(chat):
+    """Live hunt (typed into the app): 'Build me a webinar and the slide deck for it' built four hosted pages, picked a date
+    ('Scheduled Thursday ...') and answered 'Done.': no questions, and no deck the member asked for."""
+    from operator_ai import webinar_system as WS
+    for said in ("Build me a webinar and the slide deck for it",
+                 "Can you build me a webinar with the slides?",
+                 "Create a webinar for my coaching offer with a slide deck"):
+        r = chat(chat.new(), said)
+        assert "What do you sell" in r["text"], (said, r["text"])               # the webinar build asks its questions first
+        assert not [c for c in r["cards"] if c.get("kind") in ("site", "webinar_run", "goal_engine", "schedule")], (said, r["cards"])
+        assert "Scheduled" not in r["raw"] and "Done." != r["text"].strip(), said
+        assert not banned_in(r["text"])
+    assert WS.mine(chat.user) == []                                                 # no webinar event was created or dated
+    # asking for it to be hosted or run still starts the hosted webinar, as before
+    r = chat(chat.new(), "Run a webinar on lead generation for my coaching offer")
+    assert "What do you sell, in one line" not in r["text"] and "webinar" in r["text"].lower(), r["text"]
+
+
+def test_hunt_can_you_build_me_a_webinar_is_a_build_not_a_goal(chat):
+    """Live hunt: 'Can you build me a webinar?' was answered 'By when do you want this?' (goal setup)."""
+    from operator_ai import goal_engine as GE
+    for said in ("Can you build me a webinar?", "Can you make me an ad?", "Could you write me a welcome email?", "Can you create a landing page for my offer?"):
+        tid = chat.new()
+        r = chat(tid, said)
+        assert "By when do you want this" not in r["text"] and "Taken on as a goal" not in r["text"], (said, r["text"])
+        assert GE.build_not_goal(said) and not GE.chat_pending(tid, chat.user), said
+        assert not [c for c in r["cards"] if c.get("kind") == "goal_engine"], said
+        assert not banned_in(r["text"]), (said, banned_in(r["text"]))
+    assert GE.list_goals(chat.user) == []
+    r = chat(chat.new(), "Can you build me a webinar?")
+    assert "What do you sell" in r["text"], r["text"]                           # the webinar build's first question
+    # outcomes are still goals: with or without a build verb, a count and a date of the member's own make it one
+    assert not GE.build_not_goal("Can you get me more clients?") and not GE.build_not_goal("Can you book me 5 calls?")
+    assert not GE.build_not_goal("Build me a funnel that gets 5 new clients by 31 January 2027")
+    for said in ("Can you get me more clients?", "Can you book me 5 calls?"):
+        r = chat(chat.new(), said)
+        assert "By when do you want this" in r["text"], (said, r["text"])
+    # an answer to the goal's own pending question is never read as a build request
+    tid = chat.new()
+    r = chat(tid, "Can you get me more clients?"); assert "By when do you want this" in r["text"]
+    r = chat(tid, "By 31 January 2027, 5 new clients.")
+    assert "Taken on as a goal" in r["text"], r["text"]
