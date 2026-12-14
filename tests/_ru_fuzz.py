@@ -98,18 +98,22 @@ def test_decide():
 def test_advice():
     """An advice question about a thing never picks a build, a system, a schedule or a site (it is coached)."""
     cm = _ctx(); out = Out("advice"); D = _deciders(); t0 = time.time()
-    from operator_ai import agent
+    from operator_ai import agent, question_gate as QG
+    GATED = {"growth_systems", "site_ask", "webapp_chat.wants"}
     idx = [i for i in range(START, START + N) if i % SHARDS == SHARD]
     falsy = [k for k in ("growth_systems", "site_ask", "challenge_build.wants", "system_builder.wants", "webapp_chat.wants", "web_wants", "vague_goal") if k in D]
     try:
         for n, i in enumerate(idx):
             q = advice(i)
+            gated = QG.coach_question(q)   # the chat path asks the question gate first (agent._run_turn), then these deciders
+            out.stat["gate:question" if gated else "gate:not_a_question"] += 1
             for k in falsy:
+                if gated and k in GATED: continue
                 try: v = D[k](q)
                 except Exception as e: out.fail("crash", f"{k}: {type(e).__name__}: {e}", i=i, text=q); continue
                 if v: out.fail("advice_builds", k, i=i, text=q, got=str(v)[:80])
             try:
-                p = agent.plan_rules(q, None, True)
+                p = QG.to_coach(agent.plan_rules(q, None, True), q)   # the planner's result passes the same post-filter the chat path applies
                 tools = [c.get("tool") for c in (p.get("calls") or [])] if isinstance(p, dict) else []
                 bad = [t for t in tools if t in BUILDY]
                 if bad: out.fail("advice_builds", "plan_rules:" + ",".join(bad), i=i, text=q)
