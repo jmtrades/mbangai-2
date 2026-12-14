@@ -386,6 +386,7 @@ export const MEMBER_HIDDEN = ["channels", "scorecard", "console", "evals", "migr
 /** Old, guessed or chat-made hashes that mean a real screen. Tried in order; the first one this role can open wins. */
 const ALIASES: Record<string, string[]> = {
   connectors: ["connections", "settings"], connect: ["connections", "settings"],   // K-1 (was the channel simulator / Get started)
+  clients: ["my-clients", "client-ops"], client: ["my-clients", "client-ops"], "my-client": ["my-clients"],   // 14 Dec: "#/clients" said "That page doesn't exist"
   creatives: ["studio", "ads"], creative: ["studio", "ads"], billing: ["credits"], wallet: ["credits"],
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],

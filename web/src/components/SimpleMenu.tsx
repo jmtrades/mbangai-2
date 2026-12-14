@@ -2,7 +2,7 @@
    Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
    be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
 import * as React from "react";
-import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, Phone, PhoneCall, PlugZap, Rocket, Search, Settings2, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
+import { BarChart3, Bot, ChevronRight, CreditCard, Gauge, Inbox, LayoutGrid, Library, LifeBuoy, LogOut, MonitorSmartphone, Phone, PhoneCall, PlugZap, Rocket, Search, Settings2, Users, Volume2, VolumeX, Workflow, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Finder } from "@/components/shell";
 import { searchScreens } from "@/lib/screens";
@@ -40,6 +40,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
   const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else location.hash = `#/agent?ask=${encodeURIComponent(t)}`; };
   const work: Item[] = [
     { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
+    { key: "my-clients", label: "Clients", icon: Users, hint: "Who you work with, and the research on each" },   // 14 Dec: the menu had no Clients entry
     { key: "queue", label: "Approvals", icon: Inbox, hint: "Drafts waiting for your OK" },
     { key: "_sched", label: "Schedules and reports", icon: Gauge, onClick: () => ask("Show my schedules") },
     { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },

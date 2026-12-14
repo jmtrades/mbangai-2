@@ -6,9 +6,21 @@ import { api, send, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
+import { Md } from "@/components/agent";
 
 interface Sec { user?: string; web?: string | { summary?: string } }
-interface Client { id: string; name: string; website?: string; status: string; research_status?: string; profile?: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+interface Source { kind?: string; url?: string; title?: string; error?: string }
+interface Dossier { note?: string; full?: string; gaps?: string[]; competitors?: string[]; sources?: Source[] }
+interface ClientFull { id: string; research_status?: string; sources?: Source[]; profile?: { dossier?: Dossier } }
+
+/** What the research badge says, in plain words. A client with saved research always reads "Research done". */
+export const RESEARCH: Record<string, { label: string; tone: "ok" | "warn" | "neutral" }> = {
+  done: { label: "Research done", tone: "ok" }, running: { label: "Researching…", tone: "neutral" },
+  failed: { label: "Research didn't finish", tone: "warn" }, cancelled: { label: "Research cancelled", tone: "neutral" }, none: { label: "Not researched yet", tone: "neutral" },
+};
+export const researchState = (s?: string | null) => RESEARCH[String(s || "none")] ?? RESEARCH.none;
+const host = (u?: string) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
 interface BoardTask { id: string; key: string; title: string; state: string; blocked_reason?: string | null; deliverable?: string | null }
 
 const webText = (w?: Sec["web"]) => (typeof w === "string" ? w : w?.summary || "");
@@ -26,11 +38,18 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
     try { await api(`${ASK_API}/clients`, { name, website: site || undefined, research: !!site }); setName(""); setSite(""); setNote("Client added. Fill in their offer and audience so builds use their facts."); list.reload(); }
     catch (e) { setErr(e); }
   };
+  // while a client's research is running the list refreshes itself, so the badge turns to "Research done" without a reload
+  const running = !!list.data?.clients.some((c) => c.research_status === "running");
+  React.useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => list.reload(), 4000);
+    return () => window.clearInterval(t);
+  }, [running]); // eslint-disable-line
   if (list.error) return <ErrorBox error={list.error} />;
   if (!list.data) return <Skeleton className="h-64" />;
   return (
     <>
-      <PageHeader title="My clients" subtitle="The businesses you build for. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
+      <PageHeader title="Clients" subtitle="The businesses you work with or build for, with the research on each. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
       {note && <p role="status" className="mb-3 text-[12.5px] text-ok">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
@@ -41,8 +60,8 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
           <Button onClick={add} disabled={name.trim().length < 2}>Add client</Button>
         </div>
       </Card>
-      {list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you build for. Your own business stays in Business profile." /> :
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} onChange={list.reload} />)}</div>}
+      {list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile." /> :
+        <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} onChange={list.reload} />)}</div>}
     </>
   );
 }
@@ -66,16 +85,61 @@ function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
     try { const r = await api<{ tasks?: BoardTask[] }>(`/api/ops/fulfilment/clients/${encodeURIComponent(c.name)}`); setBoard(r.tasks ?? []); }
     catch (e) { setErr(e); }
   };
+  const [full, setFull] = React.useState<ClientFull | null>(null);
+  const [busy, setBusy] = React.useState(false);
+  const st = researchState(c.research_status);
+  const loadFull = async () => { const r = await api<ClientFull>(`${ASK_API}/clients/${c.id}`); setFull(r); return r; };
+  const toggleResearch = async () => {
+    if (full) { setFull(null); return; }
+    setErr(undefined);
+    try { await loadFull(); } catch (e) { setErr(e); }
+  };
+  const research = async () => {
+    setErr(undefined); setBusy(true);
+    try { await api(`${ASK_API}/clients/${c.id}/research`, {}); setFull(null); setMsg("Reading their public pages now. Only pages that match this business are kept."); onChange(); }
+    catch (e) { setErr(e); } finally { setBusy(false); }
+  };
+  // research finished while the panel was open: show the new result
+  React.useEffect(() => { if (full && full.research_status !== c.research_status) loadFull().catch(() => undefined); }, [c.research_status]); // eslint-disable-line
+  const d = full?.profile?.dossier;
+  const links = (full?.sources ?? []).filter((s) => !!s.url);
+  const failed = (full?.sources ?? []).find((s) => s.kind === "error" && s.error);
   return (
-    <Card>
-      <CardHeader title={c.name} actions={<>{c.website && <Badge tone="neutral">{c.website.replace(/^https?:\/\//, "").slice(0, 32)}</Badge>}</>} />
+    <Card className="min-w-0" data-testid="client-card">
+      <CardHeader title={<span className="break-words">{c.name}</span>} actions={<span className="flex flex-wrap items-center justify-end gap-1.5">
+        <Badge tone={st.tone} className="whitespace-normal" >{st.label}</Badge>
+        {c.website && <Badge tone="neutral">{host(c.website).slice(0, 32)}</Badge>}</span>} />
       {err !== undefined && <div className="mb-2"><ErrorBox error={err} /></div>}
-      <div className="grid gap-3">
+      <div className="grid min-w-0 gap-3">
+        {c.dossier && !full && <p className="line-clamp-3 text-[13px] break-words text-muted-foreground">{c.dossier}</p>}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" onClick={toggleResearch} aria-expanded={!!full}>{full ? "Hide research" : "View research"}</Button>
+          <Button size="sm" variant="ghost" onClick={research} disabled={busy || c.research_status === "running"}>{c.research_status === "done" ? "Research again" : c.research_status === "running" ? "Researching…" : "Research now"}</Button>
+        </div>
+        {full && (
+          <div data-testid="client-dossier" className="min-w-0 rounded-[10px] bg-muted px-3 py-3 text-[13px]">
+            {d?.full || d?.note ? <Md text={String(d.full || d.note)} className="text-[13px] break-words" />
+              : failed ? <p className="text-warn">{String(failed.error)}</p>
+              : c.research_status === "running" ? <p className="text-muted-foreground">Reading their public pages now. This fills in when it finishes.</p>
+              : <p className="text-muted-foreground">No research saved yet. Press “Research now”, or in chat say “research {c.name}”.</p>}
+            {!!d?.gaps?.length && <p className="mt-2 text-[12.5px] text-muted-foreground">Not found publicly: {d.gaps.join(", ")}.</p>}
+            {!!d?.competitors?.length && <p className="mt-2 text-[12.5px] text-muted-foreground">Also mentioned alongside them: {d.competitors.join("; ")}.</p>}
+            {links.length > 0 ? (
+              <div className="mt-3">
+                <p className="text-[12px] font-medium">Sources ({links.length})</p>
+                <ul className="mt-1 grid gap-1">{links.map((s, i) => (
+                  <li key={`${s.url}-${i}`} className="min-w-0 text-[12.5px]"><a className="break-all underline underline-offset-2" href={s.url} target="_blank" rel="noreferrer noopener">{s.title || host(s.url)}</a>
+                    <span className="text-muted-foreground"> · {host(s.url)}</span></li>))}</ul>
+                <p className="mt-2 text-[11.5px] text-muted-foreground">Only pages that match this business by name or website are listed. Public pages are unverified until you confirm them.</p>
+              </div>
+            ) : (d?.full || d?.note) ? <p className="mt-2 text-[12.5px] text-muted-foreground">No public page matched this business by name or website, so there are no sources to list.</p> : null}
+          </div>
+        )}
         <Field label="What they sell" hint={fromWeb(c.profile?.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
           <TextArea rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
         <Field label="Who their customers are" hint={fromWeb(c.profile?.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
           <TextArea rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={save}>Save</Button>
           <Button size="sm" variant="ghost" onClick={toggleBoard}>{board ? "Hide build board" : "Build board"}</Button>
           <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
