@@ -54,6 +54,59 @@ def _fit(s, size, width, bold=False):
     while s and _w(s + "…", size, bold) > width: s = s[:-1]
     return s.rstrip() + "…"
 
+def slides_pdf(slides, title, label=""):
+    """A slide deck as a PDF: one 16:9 page per slide, in the same order and with the same words as the .pptx and the browser preview
+    (14 Dec: a 10-slide deck had a 2-page outline for a PDF). slides: [{headline|title, body|bullets, beat?}]."""
+    PW, PH, PM = 960.0, 540.0, 64.0
+    pages = []
+    n = len(slides)
+    for i, s in enumerate(slides):
+        ops = []
+        dark = i == 0
+        ink = (0.98, 0.97, 0.95) if dark else INK
+        ops.append(b"%.3f %.3f %.3f rg 0 0 %.2f %.2f re f" % (*((0.07, 0.08, 0.09) if dark else (0.98, 0.97, 0.95)), PW, PH))
+        def text(x, y, t, size, bold=False, rgb=ink):
+            ops.append(b"BT %.3f %.3f %.3f rg /%s %.1f Tf %.2f %.2f Td (" % (*rgb, b"F2" if bold else b"F1", size, x, y) + _esc(t) + b") Tj ET")
+        y = PH - PM
+        beat = str(s.get("beat") or "").strip()
+        if beat: text(PM, y, beat.upper()[:60], 11, True, ACCENT); y -= 30
+        head = str(s.get("headline") or s.get("title") or "").strip()
+        hs = 34 if len(head) <= 70 else 27
+        for ln in _wrap(head, hs, PW - 2 * PM, True)[:4]:
+            y -= hs; text(PM, y, ln, hs, True); y -= 8
+        y -= 18
+        for b in [str(b) for b in (s.get("body") or s.get("bullets") or []) if str(b).strip()][:6]:
+            lines = _wrap(b, 19, PW - 2 * PM - 26)[:3]
+            for j, ln in enumerate(lines):
+                y -= 19
+                if y < 44: break
+                if j == 0: text(PM, y, "\u2022", 19)
+                text(PM + 26, y, ln, 19); y -= 7
+            y -= 8
+        foot = _fit(f"{title}  |  {i + 1}/{n}" + (f"  |  {label}" if label else ""), 9, PW - 2 * PM)
+        text(PM, 26, foot, 9, False, (0.55, 0.55, 0.58))
+        pages.append(ops)
+    if not pages: pages = [[]]
+    objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None,
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"]
+    kids = []
+    for ops in pages:
+        raw = zlib.compress(b"\n".join(ops))
+        objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream")
+        content = len(objs) - 1
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents %d 0 R >>" % (PW, PH, content))
+        kids.append(len(objs) - 1)
+    objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
+    out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]
+    for i in range(1, len(objs)):
+        offs.append(len(out)); out += b"%d 0 obj\n" % i + objs[i] + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % len(objs) + b"".join(b"%010d 00000 n \n" % o for o in offs[1:])
+    out += b"trailer\n<< /Size %d /Root 1 0 R /Info << /Producer (MBang AI) >> >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs), xref)
+    return bytes(out)
+
+
 class Doc:
     def __init__(self, title, subtitle="", label=""):
         self.title, self.subtitle, self.label = str(title), str(subtitle), str(label)

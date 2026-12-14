@@ -47,7 +47,9 @@ def extract(field, text):
     extras = {}
     if fr.get("offer") and field != "offer": extras["offer"] = fr["offer"]
     if fr.get("price") and field != "price": extras["price"] = fr["price"]
-    if aud and field != "avatar": extras["avatar"] = aud
+    if aud and field != "avatar":   # "a programme for breeders, the Growth Sprint": the audience ends at the comma
+        aud = re.split(r"\s*[,;:(]\s*", aud)[0].strip()
+        if aud: extras["avatar"] = aud
     if field == "avatar": val = aud or (_LEAD.sub("", t) if short else t)
     elif field == "offer": val = fr.get("offer") or (_LEAD.sub("", t) if short else t)
     elif field == "price": val = fr.get("price") or t

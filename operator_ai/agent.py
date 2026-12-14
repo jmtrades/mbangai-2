@@ -1770,7 +1770,7 @@ def _tail(turn, sid, label, fn, *a, **kw):
 def _dl(did, owner_filter):
     d = mbang.deliverable(did, owner_filter); m = d.get("meta") or {}
     return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
-            "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")),
+            "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")), "deck_pdf": bool((m.get("deck") or {}).get("pdf")),
             "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": mbang.queued_count(m.get("queued")),
             "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
             "version": m.get("version"), "ai": bool(m.get("ai")),
@@ -1822,8 +1822,19 @@ def _will_ask(calls, text, user):
 
 def _needs_fact(turn, sk, req, user, c):
     """-> question dict when this member build lacks a required fact the request itself doesn't give; else None."""
-    if not client() or c.get("answered"): return None
+    if not client(): return None
+    if c.get("answered") and sk not in ASK_ALL: return None
     cx = member_context.get(user, member_context.purpose_for(sk), client_id=c.get("client_id"))
+    if sk in ASK_ALL:
+        # 14 Dec (live): a webinar was built after one answer (or none), with the audience, the result and the pain made up. Every fact
+        # the webinar needs is asked, one question at a time; an answer already given this chat is never asked twice.
+        asked = set(c.get("asked") or [])
+        want = [f for f in list(cx["missing"]) + [f for f in ASK_ALL[sk] if f not in cx["missing"] and not member_context._filled(cx["profile"].get(f))] if f not in asked]
+        long_ask = len(re.findall(r"\w+", req)) > 14
+        for f in want:   # a fact the request itself states is not asked for ("I sell ... they get ..."); a long, specific ask carries its own audience and problem
+            if _request_states(f, req) or (f in ("avatar", "pain") and long_ask): continue
+            return member_context.question(cx, f)
+        return None
     if not cx["missing"]: return None
     field = cx["missing"][0]
     # A webinar or video page with no offer or result on file still asks, however long the request is. A long ask
@@ -1833,8 +1844,12 @@ def _needs_fact(turn, sk, req, user, c):
     if len(re.findall(r"\w+", req)) > 14: return None   # a long ask carries its own facts (offer, audience); the model is told to use them
     return cx["question"]
 
+ASK_ALL = {"webinar": ("offer", "avatar", "result", "pain")}   # asked in this order when the profile lacks them
+
 def _request_states(field, req):
     t = req or ""
+    if field == "pain": return bool(re.search(r"\b(?:struggl\w+|pain(?: point)?s?|problem is|stuck (?:at|on|with)|frustrat\w+|tired of|sick of|biggest (?:problem|challenge|worry|fear))\b", t, re.I))
+    if field == "avatar": return bool(re.search(r"\b(?:for|aimed at|targeting|audience is|my audience|my clients are|who (?:are|have|want|need))\b", t, re.I))
     if field == "offer": return bool(re.search(r"\b(?:i sell|we sell|my offer|the offer is|offer is)\b", t, re.I))
     if field == "result": return bool(re.search(r"\b(?:they get|the result|so they can|result is)\b", t, re.I))
     return False
@@ -1956,7 +1971,9 @@ def take_answer(tid, text, user):
             data = {qa["field"]: scrub(val)[:400], **{k: scrub(v)[:400] for k, v in extra.items() if k in ("offer", "price", "avatar") and not member_context._filled(have.get(k))}}
             workers.put_profile(user["username"], {**data, "_provenance": {k: "chat:answer" for k in data}}, user["username"])
         except ValueError: return None
-    return {"tool": "build", "skill": qa["skill"], "request": qa["request"], "answered": True, **({"client_id": qa["client_id"]} if qa.get("client_id") else {})}
+    return {"tool": "build", "skill": qa["skill"], "request": qa["request"], "answered": True,
+            **({"asked": list(qa.get("asked") or []) + [qa["field"]]} if qa["skill"] in ASK_ALL else {}),
+            **({"client_id": qa["client_id"]} if qa.get("client_id") else {})}
 
 
 BUILD_ROW = {"webinar": "Webinar build: script", "ads": "Ad pack", "funnel": "Funnel build", "vsl": "VSL build", "copy": "Sales copy build"}
@@ -1992,7 +2009,8 @@ def t_build(turn, sid, c, user):
             turn.step(sid, label="Couldn't read every source", status="done", detail="I'll work from what's already saved")
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
-        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get()})
+        if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),
+                                         "asked": list(c.get("asked") or [])})
         turn.step(sid, label="Need one detail first", status="done")
         turn.question(f"{q['question']} {q['why']}", (q.get("suggestions") or [])[:3])
         # t976u: final, so the turn ends on the question. Without it the reply writer ran next and said "Here's your 2 ad images built" /
@@ -2044,6 +2062,11 @@ def t_build(turn, sid, c, user):
     _ho = {"host_offer": _wr.HOST_LINE} if sk == "webinar" and not _wr.wants_hosting(turn.user_text or "") else {}
     _ua = sum(int(d.get("unaddressed") or 0) for d in out.get("deliverables") or [])   # audit 596beae5 item 3
     _ho = {**_ho, **({"recipient_note": NO_RECIPIENT_NOTE} if _ua else {})}
+    _dk = next((d for d in dls if d.get("deck") and d.get("deck_slides")), None) if sk == "webinar" else None
+    if _dk:   # 14 Dec: the member asked for the slide deck; say it is there, how long it is and in which formats (all the same slides)
+        _fm = ["PowerPoint"] + (["PDF"] if _dk.get("deck_pdf") else []) + (["a browser view"] if _dk.get("deck_html") else [])
+        _ho["deck_note"] = (f"Your slide deck is {_dk['deck_slides']} slides, built from your own answers. It is on the card above as "
+                            + (", ".join(_fm[:-1]) + " and " + _fm[-1] if len(_fm) > 1 else _fm[0]) + ": the same slides in each.")
     return {**_ho, "tool": "build", "skill": sk, "title": title, "deliverables": [{"title": d["title"], "preview": d["preview"][:900]} for d in dls], "queued": q, "ai": out.get("ai"),
             **({"needs_input": need} if need else {}),
             "ids": [d["id"] for d in dls], **({"inline": show} if show else {}), **extra}
@@ -4658,7 +4681,7 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "build" and r.get("skill") == "ads" and r.get("rendered"):
             fb.append(f"{r['rendered']} ad creatives are rendering into their cards above.")
     if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
-    _host = next((r["host_offer"] for r in results if r.get("host_offer")), "")   # A5: script built, hosting only offered. Not copied into fb: the fallback is also the wrap-up's "facts", and saying it again below printed the line twice.
+    _host = "\n\n".join(x for x in (next((r["deck_note"] for r in results if r.get("deck_note")), ""), next((r["host_offer"] for r in results if r.get("host_offer")), "")) if x)   # A5: script built, hosting only offered. Not copied into fb: the fallback is also the wrap-up's "facts", and saying it again below printed the line twice.
     _rnote = next((r["recipient_note"] for r in results if r.get("recipient_note")), "")   # audit 596beae5 item 3: said by the code, whatever the model writes
     if _rnote: fb.append(_rnote)
     def _once(line):

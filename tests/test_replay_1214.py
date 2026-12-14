@@ -275,3 +275,87 @@ def test_bug4_every_research_path_drops_people_who_are_not_the_business(chat, fa
     assert DR.source_on_target({"url": "https://acmegrowth.co.uk/pricing", "title": "Pricing"}, acme)
     assert DR.source_on_target({"url": "https://www.linkedin.com/company/acme-growth", "title": "Acme Growth | LinkedIn"}, acme)
     assert not DR.source_on_target({"url": "https://www.linkedin.com/in/sam-growth-hacker", "title": "Sam P - Growth marketer"}, acme)
+
+
+# ---- bug 6: "Build my webinar, including the slide deck." skipped every question and made a generic deck titled "****" ----
+WEBINAR_ASK = "Build my webinar, including the slide deck."
+W_OFFER = "The Zorblax Growth Sprint, a 12-week coaching programme"
+W_WHO = "Fictional zorblax breeders with fewer than 10 buyers a month"
+W_RESULT = "They get 10 new buyers a month"
+W_PAIN = "Posting every day and nobody enquires"
+
+
+def _built(r):
+    return [e for e in (r["meta"].get("events") or []) if isinstance(e, dict) and e.get("t") == "deliverable"]
+
+
+def test_bug6_the_webinar_ask_goes_to_the_webinar_builder_and_asks_first(chat):
+    from operator_ai import system_builder as SB, workers
+    workers.init()
+    assert SB.kind_of(WEBINAR_ASK) is None                        # never the generic file builder (the 7-second generic deck)
+    assert SB.kind_of("Make me a slide deck for my offer") == "pptx"   # an ordinary deck ask is still a file build
+    tid = chat.new()
+    r = chat(tid, WEBINAR_ASK)
+    assert "What do you sell" in r["text"], r["text"]
+    assert not _built(r) and not [c for c in r["cards"] if c.get("kind") == "files"], r["raw"][:600]   # nothing built before the answers
+
+
+def test_bug6_plain_answers_are_taken_and_the_deck_is_full_specific_and_the_same_in_every_format(chat, tmp_path, monkeypatch):
+    import re
+    from pptx import Presentation
+    from operator_ai import db, full_build, workers
+    monkeypatch.setattr(full_build, "FILES", tmp_path / "deliverable_files")
+    workers.init()
+    tid = chat.new()
+    r = chat(tid, WEBINAR_ASK); assert "What do you sell" in r["text"]
+    r = chat(tid, W_OFFER); assert "Who exactly is this for" in r["text"] and not _built(r), r["text"]
+    r = chat(tid, W_WHO); assert "What result do they get" in r["text"] and not _built(r), r["text"]
+    r = chat(tid, W_RESULT)                                       # the live failure: a plain answer here must be taken and the flow goes on
+    assert "What result do they get" not in r["text"] and "What do they most want to avoid" in r["text"] and not _built(r), r["text"]
+    r = chat(tid, W_PAIN)
+    dl = _built(r); assert len(dl) == 1, r["text"]
+    for q in ("What do you sell", "Who exactly", "What result", "most want to avoid"): assert q not in r["text"], r["text"]   # no question asked twice
+    prof = workers.get_profile(chat.user["username"])["data"]
+    assert prof["offer"] == W_OFFER and prof["avatar"] == W_WHO and prof["result"] == "10 new buyers a month" and prof["pain"] == W_PAIN
+    d = dl[0]
+    assert d["deck"] and d["deck_pdf"] and d["deck_html"] and d["deck_slides"] >= 20, d
+    assert f"{d['deck_slides']} slides" in r["text"] and "PowerPoint, PDF and a browser view" in r["text"], r["text"]
+    assert not banned_in(r["text"]), banned_in(r["text"])
+    meta = json.loads(db.q("SELECT meta FROM deliverables WHERE id=?", (d["id"],), one=True)["meta"])
+    key = meta["deck"].get("dir") or meta["key"]
+    prs = Presentation(str(full_build.file_path(key, "deck.pptx")))
+    pdf = full_build.file_path(key, "deck.pdf").read_bytes()
+    html = full_build.file_path(key, "deck.html").read_text(encoding="utf-8")
+    texts = ["\n".join(sh.text_frame.text for sh in s.shapes if sh.has_text_frame) for s in prs.slides]
+    n = len(prs.slides)
+    assert n >= 20 and n == d["deck_slides"] == html.count("<section") == len(re.findall(rb"/Type /Page\b", pdf)), (n, d["deck_slides"])   # PPTX = PDF = HTML
+    title = "How fictional zorblax breeders with fewer than 10 buyers a month get 10 new buyers a month"
+    assert title in texts[0] and title.replace("&", "&amp;") in html                      # a real title from the member's answers
+    blob = "\n".join(texts)
+    assert "****" not in blob and "The result they want" not in blob and "the people you serve" not in blob and "how you help them" not in blob
+    assert W_OFFER in blob and "nobody enquires" in blob                                   # their offer by its own name, their problem in their words
+    # the same words on every slide of the HTML and the PPTX
+    import html as H
+    hh = [H.unescape(x) for x in re.findall(r"<h2>(.*?)</h2>", html)]
+    assert len(hh) == n and all(hh[i] in texts[i] for i in range(n))
+    # nothing invented: no first-person story, no testimonial, no income figure, no offer name the member did not give
+    low = blob.lower()
+    for bad in ("when i started", "my client ", "one of my clients", "testimonial", "i was broke", "£", "$", "%", "revenue", "six figure", "6-figure"):
+        assert bad not in low, bad
+    assert not banned_in(blob), banned_in(blob)
+
+
+def test_bug6_a_generic_deck_has_one_pdf_page_per_slide_and_never_an_empty_title(monkeypatch):
+    import re
+    from operator_ai import system_builder as SB, pdfout
+    spec = {"title": "****", "ai": True, "slides": [{"title": f"Point {i}", "bullets": ["One clear point", "A second point"]} for i in range(1, 11)]}
+    pdf = pdfout.slides_pdf(spec["slides"], "Offer overview")
+    assert pdf.startswith(b"%PDF-1.4") and len(re.findall(rb"/Type /Page\b", pdf)) == 10      # was a 2-page outline for a 10-slide deck
+    t = tenant(practice=False)
+    from operator_ai import tenancy
+    with tenancy.use(t):
+        monkeypatch.setattr(SB, "doc_spec", lambda text, ground, kind: dict(spec))
+        monkeypatch.setattr(SB, "grounding", lambda text, k=2: [])
+        out = SB.build(dict(OWNER), "Make me a slide deck for my offer overview", "pptx")
+    assert out["status"] == "done" and re.search(r"[A-Za-z]", out["title"]) and "*" not in out["title"], out["title"]
+    assert "10 slides" in out["text"] and [f["fmt"] for f in out["files"]] == ["PPTX", "PDF", "Preview"]

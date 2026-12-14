@@ -44,7 +44,10 @@ REFERS_BACK = re.compile(r"\b(?:this|that|it|these|those|the above|the last one|
 # exports of the member's own data and webinar decks have their own flows (office exports, webinar_system)
 # A bare "webinar" word is not enough to skip the file builder: "a spreadsheet to track webinar registrations" is a file.
 # Webinar *decks* and "build/run a webinar" still stay with webinar_system.
-DATA_NOT = re.compile(r"\bexport\b|\bwebinar (?:slide )?deck\b|\b(?:make|create|build|run|start)\b(?:\s+(?:me|us))?(?:\s+a|\s+an|\s+the)?\s+webinar\b|"
+# 14 Dec (live): "Build my webinar, including the slide deck." matched none of these ("my", and the deck named after a comma), so the
+# file builder made a generic deck titled after the sentence in 7 seconds and the webinar questions never ran.
+DATA_NOT = re.compile(r"\bexport\b|\bwebinar (?:slide )?deck\b|\b(?:make|create|build|run|start|write|plan|do)\b(?:\s+(?:me|us))?(?:\s+(?:a|an|the|my|our))?(?:\s+(?:whole|full|entire|new|next|first|live))?\s+webinar\b|"
+                      r"\bwebinar\b[^.?!\n]{0,60}?\b(?:slide ?deck|slides|deck|presentation)\b|\b(?:slide ?deck|slides|deck|presentation)\b[^.?!\n]{0,40}?\b(?:for|of)\s+(?:my|our|the|a)\s+(?:\w+\s+)?webinar\b|"
                       r"\b(?:my|the|that|this) (?:ad )?(?:audit|analysis|report|pipeline|deals|finance)\b|"
                       r"\b(?:of|from|with) (?:my|our|the) (?:leads?|pipeline|deals|crm|contacts|clients|followers?|ads? (?:data|stats|results))\b", re.I)
 WEBAPP_STUDIO = "/api/mbang/webapps/studio"
@@ -532,12 +535,15 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
     if kind == "docx":   # t978u: an invoice / receipt is its own document (today's date, the amount, fill-ins), never a method write-up
         from . import invoice_doc
         if invoice_doc.wants(text): return invoice_doc.build(user, text)
-    spec = _guard(doc_spec(text, ground, kind)); fn = _slug(spec["title"])
+    spec = _guard(doc_spec(text, ground, kind))
+    spec["title"] = re.sub(r"[*_`#]+", "", str(spec.get("title") or "")).strip()
+    if not re.search(r"[A-Za-z0-9]", spec["title"]): spec["title"] = _title_from(text, kind)   # 14 Dec (live): a deck was titled "****"
+    fn = _slug(spec["title"])
     if kind == "pptx":
         files = {f"{fn}.pptx": pptx_bytes(spec)}
         try:   # t976u: the deck also gets a viewable slide preview and a PDF, like every other document (was PPTX only)
-            from . import build_kit
-            files[f"{fn}.pdf"] = build_kit.pdf_bytes(deck_blocks(spec), spec["title"])
+            from . import pdfout   # 14 Dec: one page per slide, the same slides as the PPTX and the preview (was a 2-page outline)
+            files[f"{fn}.pdf"] = pdfout.slides_pdf(spec["slides"], spec["title"])
         except Exception: traceback.print_exc()
         files[f"{fn}.html"] = deck_preview_html(spec)
         m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})

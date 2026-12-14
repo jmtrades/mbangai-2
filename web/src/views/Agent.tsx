@@ -700,6 +700,7 @@ function DeliverableCard({ d }: { d: Ev }) {
       <div className="flex flex-wrap gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
         <Act onClick={toggle} icon={open ? ChevronDown : FileText}>{open ? "Hide document" : "Read it here"}</Act>
         {d.deck ? <Act href={`${base}/deck.pptx`} icon={Download}>Slides (.pptx)</Act> : null}
+        {d.deck_pdf ? <Act href={`${base}/deck.pdf`} icon={Download}>Slides (.pdf)</Act> : null}
         {d.deck_html ? <Act href={`${base}/deck.html`} icon={Presentation} newTab>View slides</Act> : null}
         <Act href={`${base}/md`} icon={Download}>Markdown</Act>
         <Act href={`${base}/docx`} icon={Download}>Word</Act>

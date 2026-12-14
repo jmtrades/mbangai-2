@@ -267,6 +267,13 @@ def deck_pptx(did: int, u=Depends(R("mbang"))):
     except KeyError: raise HTTPException(404, "deck not built")
     return FileResponse(p, media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation", filename=f"{_fname(d['title'])}-slides.pptx")
 
+@router.get("/api/mbang/deliverables/{did}/deck.pdf")
+def deck_pdf(did: int, u=Depends(R("mbang"))):
+    d = _get(did, u)
+    try: p = full_build.file_path(_fkey(d, "deck"), "deck.pdf")
+    except KeyError: raise HTTPException(404, "deck not built")
+    return FileResponse(p, media_type="application/pdf", filename=f"{_fname(d['title'])}-slides.pdf")
+
 @router.get("/api/mbang/deliverables/{did}/deck.html")
 def deck_html(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)

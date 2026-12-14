@@ -1278,7 +1278,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         if k == "webinar" and isinstance(d, dict) and not (isinstance(meta.get("deck"), dict) and meta["deck"].get("pptx")):
             _wslides = []
             try:
-                _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx)
+                _wp = {}
+                try:   # the member's saved answers (offer, audience, result, pain), not words fished out of the context line
+                    from . import member_context as _mcw
+                    if tenancy.is_client(): _wp = _mcw.profile({"username": user.get("username", "")}) or {}
+                except Exception: _wp = {}
+                _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx, who=str(_wp.get("avatar") or ""), offer=str(_wp.get("offer") or ""),
+                                                                    result=str(_wp.get("result") or ""), pain=str(_wp.get("pain") or ""))
                 _wkey = meta.get("key") or full_build._key(r, time.time())
                 _wdeck = full_build.deck_files(_wslides, _wtitle, _wkey, footer="Edit in your own words")
                 _wdeck["slides"] = len(_wslides)
