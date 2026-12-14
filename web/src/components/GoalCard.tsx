@@ -4,7 +4,7 @@ import * as React from "react";
 import { Check, CircleDashed, Clock, Loader2, Pause, Play, ShieldCheck, Square, X } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
-import { clipWords } from "@/lib/format";
+import { clipWords, plain } from "@/lib/format";
 import { shell } from "@/components/AgentPlus";
 import { Md } from "@/components/agent";
 
@@ -80,7 +80,7 @@ export function GoalCard({ c }: { c: Any }) {
         <ShieldCheck size={15} className="text-warn" /><span className="flex-1">{pend.length} message{pend.length === 1 ? "" : "s"} wait for your approval. Nothing is sent without you.</span><span className="text-[12.5px] font-medium">Review →</span></a>}
 
       {r && r.board.length > 0 && <details className="mt-2 text-[12.5px]"><summary className="cursor-pointer text-muted-foreground">Shared notes the agents left ({r.board.length})</summary>
-        <ul className="mt-1 grid gap-1">{r.board.map((b, i) => <li key={i}><span className="text-muted-foreground">{b.role} · {b.key}:</span> {Array.isArray(b.value) ? `${b.value.length} item${b.value.length === 1 ? "" : "s"}` : typeof b.value === "object" && b.value ? Object.entries(b.value as Any).slice(0, 3).map(([k, v]) => `${k}: ${clipWords(String(v), 60)}`).join(" · ") : clipWords(String(b.value), 120)}</li>)}</ul></details>}
+        <ul className="mt-1 grid gap-1">{r.board.map((b, i) => <li key={i}><span className="text-muted-foreground">{b.role} · {b.key}:</span> {Array.isArray(b.value) ? `${b.value.length} item${b.value.length === 1 ? "" : "s"}` : typeof b.value === "object" && b.value ? Object.entries(b.value as Any).slice(0, 3).map(([k, v]) => `${k}: ${clipWords(plain(v), 60)}`).join(" · ") : clipWords(plain(b.value), 120)}</li>)}</ul></details>}
 
       {r?.report?.markdown && <details className="mt-2" open><summary className="cursor-pointer text-[12.5px] text-muted-foreground">Report</summary><Md text={r.report.markdown} className="mt-2 text-[13px]" /></details>}
       {err && <p className="mt-2 text-[12.5px] text-bad">{err}</p>}
@@ -94,8 +94,9 @@ export function GoalEngineCard({ c }: { c: Any }) {
   const q = c.question as { text?: string; key?: string; options?: { id: string; label: string }[] } | string | null | undefined;
   const qText = typeof q === "string" ? q : q?.text;
   const qOptions = typeof q === "object" && q ? q.options ?? [] : [];
-  const approvals = (c.approvals_needed as string[] | undefined) ?? [];
-  const intake = (c.intake as { success_criteria?: string[]; scope?: string[]; deadline?: number | string | null } | undefined) ?? {};
+  const approvals = ((c.approvals_needed as unknown[]) || []).map(plain).filter((s) => s && s !== "[object Object]");
+  const intake = (c.intake as { success_criteria?: unknown[]; scope?: string[]; deadline?: number | string | null } | undefined) ?? {};
+  const success = (intake.success_criteria || []).map(plain).filter((s) => s && s !== "[object Object]");
   const deadline = c.deadline ? new Date(Number(c.deadline) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "no deadline yet";
   return (
     <div className={shell} data-testid="goal-engine-card">
@@ -105,7 +106,7 @@ export function GoalEngineCard({ c }: { c: Any }) {
       </div>
       <p className="mt-2 text-[14px] font-semibold">{String(c.title ?? c.outcome ?? "Goal")}</p>
       <p className="mt-1 text-[12.5px] text-muted-foreground">Deadline: {deadline}{c.version ? ` · plan v${String(c.version)}` : ""}{typeof c.steps === "number" ? ` · ${String(c.steps)} planned steps` : ""}</p>
-      {intake.success_criteria?.length ? <p className="mt-1 text-[12.5px]">Success means: {intake.success_criteria.join("; ")}</p> : null}
+      {success.length ? <p className="mt-1 text-[12.5px]">Success means: {success.join("; ")}</p> : null}
       {qText ? <p className="mt-2 rounded-[10px] bg-muted px-3 py-2 text-[12.5px]">Needs your answer: {qText}{qOptions.length ? ` Options: ${qOptions.map((o) => o.label).join("; ")}.` : ""}</p> : null}
       {approvals.length ? <p className="mt-2 text-[12.5px] text-muted-foreground">Waits for your approval before anything acts: {approvals.join(", ")}</p> : null}
       <p className="mt-2 text-[11.5px] text-muted-foreground">Recorded only. Nothing is sent, published or spent until you approve it in Goals.</p>

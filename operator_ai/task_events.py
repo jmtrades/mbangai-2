@@ -270,8 +270,19 @@ def tasks(tenant, member, limit=20, now=None, reconcile=True) -> list[dict]:
     out = []
     for r in rows:
         d = dict(r); d["final"] = bool(d["final"]); d["effects"] = json.loads(d["effects"] or "{}")
-        d["display"] = display(r, now); out.append(d)
+        d["display"] = display(r, now); d["thread_id"] = _goal_thread(d.get("task_id"), d.get("source")); out.append(d)
     return out
+
+def _goal_thread(task_id, source):
+    """The chat that started a goal, or None. Other chats must not show its live progress."""
+    if (source or "") not in ("goal", "goal_engine") and not str(task_id or "").startswith("goal:"): return None
+    key = str(task_id or "")
+    key = key.split(":", 1)[1] if key.startswith("goal:") else key
+    if not key: return None
+    try:
+        row = db.q("SELECT thread_id FROM goal_runs WHERE id=? OR goal_id=? ORDER BY created DESC LIMIT 1", (key, key), one=True)
+    except Exception: return None
+    return (row or {}).get("thread_id")
 
 
 def reconcile_stale(tenant, member=None, now=None) -> int:

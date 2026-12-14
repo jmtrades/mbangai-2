@@ -16,12 +16,26 @@ export type TaskDisplay = { label: string; stale: boolean; final: boolean; worki
 export type TaskProjection = {
   task_id: string; title?: string | null; final: boolean; final_kind?: string | null; phase?: string | null;
   heartbeat?: number | null; hb_ttl?: number | null; updated?: number | null; display: TaskDisplay; source?: string | null;
+  thread_id?: number | string | null;
 };
 export type ProgressState = { lastSeq: number; events: ProgressEvent[] };
 
 const MAX_EVENTS = 400;
 
 export function emptyProgress(): ProgressState { return { lastSeq: 0, events: [] }; }
+
+function goalTask(t: TaskProjection): boolean {
+  return t.source === "goal" || t.source === "goal_engine" || String(t.task_id || "").startsWith("goal:");
+}
+
+/** Goal progress belongs to the chat that started it. A new chat (no id) shows none of it. Other tasks are unchanged. */
+export function tasksForThread(tasks: TaskProjection[], threadId: number | null): TaskProjection[] {
+  return (tasks || []).filter((t) => {
+    if (!goalTask(t)) return true;
+    if (threadId == null) return false;
+    return t.thread_id != null && String(t.thread_id) === String(threadId);
+  });
+}
 
 /** Merge a batch (any order, duplicates allowed) into the state. Idempotent: merging the same batch twice changes nothing. */
 export function mergeEvents(st: ProgressState, incoming: ProgressEvent[]): ProgressState {

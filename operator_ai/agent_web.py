@@ -165,9 +165,10 @@ def t_research(turn, sid, c, user):
                 with _ps.sourced("\n".join(str(s.get("title") or "") for s in src)):
                     turn.emit({"t": "card", "kind": "web", "query": q, "items": [{"title": f"[{s['n']}] " + A.safe(grok_web.source_title(s["title"], s["url"]))[:150], "url": s["url"], "snippet": ""} for s in src]})
             k = lr["counts"]
-            turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="cited answer")
+            turn.step(sid, label=f"Searched the live web{' and X' if k.get('x_posts') else ''}: {k.get('web_search', 0)} searches, {len(src)} sources", status="done", detail="with sources")
             refs = source_lines(src, A.safe)
-            say_sourced(turn, WL.cited(lr["text"]) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
+            from . import member_face as _mf
+            say_sourced(turn, _mf.scrub_if_member(WL.cited(lr["text"]), user) + (f"\n\nSources:\n{refs}" if refs else ""), lr["text"])
             return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": lr["text"][:4000], "mode": "live_web", "final": True}
         except Exception as e:   # falls back to the search engine + headless reader below
             turn.step(sid, label="Live web didn't answer, using the search engine", status="running", detail=A.safe(str(e))[:120])
@@ -182,10 +183,11 @@ def t_research(turn, sid, c, user):
         turn.emit({"t": "card", "kind": "page", "url": src[0]["url"], "title": A.safe(src[0]["title"])[:200], "shots": src[0]["shots"], "words": len(src[0]["text"].split()),
                    "label": "Source [1], opened read-only in an isolated browser."})
     turn.step(sid, label=f"{len(r['results'])} results, {len(src)} read in full" + (f", {len(r['skipped'])} skipped (walls/robots/blocked)" if r["skipped"] else ""), status="done",
-              detail="cited summary" if r["mode"] == "llm" else "extractive summary (AI off)")
+              detail="with sources" if r["mode"] == "llm" else "extractive summary (AI off)")
     if src:
         refs = source_lines(src, A.safe)
-        say_sourced(turn, f"{WL.cited(r['summary'])}\n\nSources:\n{refs}", r["summary"])
+        from . import member_face as _mf
+        say_sourced(turn, f"{_mf.scrub_if_member(WL.cited(r['summary']), user)}\n\nSources:\n{refs}", r["summary"])
     elif r["results"]: turn.say("I couldn't read any of the results in full (login walls, bot checks or robots.txt). The search results are above.")
     else: turn.say("The web search came back empty (the search engine may be rate-limiting, or nothing matched). Give it a minute and ask again, or paste a link and I'll read that page.")
     return {"tool": "research", "query": q, "sources": [{"n": s["n"], "title": s["title"], "url": s["url"]} for s in src], "summary": r["summary"], "final": True}

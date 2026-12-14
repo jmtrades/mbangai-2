@@ -2102,8 +2102,12 @@ def chat_turn(turn, tid, user, text, force=False):
                 if _OA.match(t) and not any(got.get(k) for k in ("price", "offer", "topic")) and not (got.get("who") and re.match(r"^\s*(?:please\s+)?(?:make|build|create)\b", t, re.I)):
                     return False   # t980u: a clear different ask ("write me 3 emails", "undo") is not an answer to the open webinar card; the card stays open
             except ImportError: pass
-            if not got and len(t.split()) > 25: _clear_pending(tid); return False
+            if not got and len(t.split()) > 40 and len(missing(pend or {})) != 1: _clear_pending(tid); return False   # one open question keeps a plain answer; a long unrelated ask does not
         a = merge(t, pend if pend is not None else prefill(user, ""))
+        if pend is not None:
+            gap = missing(a)
+            if len(gap) == 1 and t and not t.endswith("?") and len(t.split()) <= 80 and not ANSWERS_HDR.match(t):
+                a[gap[0]] = _plain(t, 200)   # a plain reply fills the one open question instead of asking again
         if pend is None and not ANSWERS_HDR.match(t):
             _set_pending(tid, user, a); turn.emit(intake_card(a))
             have = [k for k in ("topic", "who", "offer", "price") if a.get(k)]

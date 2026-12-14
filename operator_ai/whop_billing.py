@@ -40,14 +40,26 @@ ID_RX = re.compile(r"^[A-Za-z0-9_-]{3,64}$")
 # The origins Whop's Checkout element uses on the host page (measured in Chrome against the live element, 3 Dec 2026): its own CDN
 # and API, Whop's conversion tracker, the card vault frames, and the wallet buttons (PayPal / Braintree, Apple Pay, Google Pay).
 # Only this one page gets them; the app itself keeps script-src 'self'.
+# Whop's published element CSP (docs.whop.com/elements, Apple Pay / Google Pay / PayPal / Plaid run on THIS page, not only inside the frame).
+# iPhone Safari logs one violation per blocked Apple Pay gateway probe; a missing https://*.apple.com connect-src is what produced the long
+# console list on /checkout/whop?video=…. The card itself is a frame from cdn.whop.com. Hosts inside that frame are the frame's own policy.
 CSP_SCRIPT = ("https://cdn.whop.com", "https://*.whop.com", "https://t.whop.tw", "https://js.basistheory.com", "https://assets.braintreegateway.com",
-              "https://js.braintreegateway.com", "https://www.paypal.com", "https://*.paypal.com", "https://applepay.cdn-apple.com",
-              "https://pay.google.com", "https://challenges.cloudflare.com")
-CSP_FRAME = ("https://*.whop.com", "https://whop.com", "https://js.basistheory.com", "https://*.basistheory.com", "https://challenges.cloudflare.com",
-             "https://*.paypal.com", "https://*.braintreegateway.com", "https://pay.google.com", "https://*.stripe.com")
-CSP_CONNECT = ("https://*.whop.com", "https://whop.com", "https://t.whop.tw", "https://*.basistheory.com", "https://*.braintreegateway.com",
-               "https://*.braintree-api.com", "https://*.paypal.com", "https://pay.google.com", "https://applepay.cdn-apple.com")
+              "https://js.braintreegateway.com", "https://www.paypal.com", "https://*.paypal.com", "https://c.paypal.com", "https://applepay.cdn-apple.com",
+              "https://pay.google.com", "https://challenges.cloudflare.com", "https://cdn.plaid.com")
+CSP_FRAME = ("https://*.whop.com", "https://whop.com", "https://cdn.whop.com", "https://js.basistheory.com", "https://*.basistheory.com", "https://challenges.cloudflare.com",
+             "https://*.paypal.com", "https://checkout.paypal.com", "https://www.paypal.com", "https://*.braintreegateway.com", "https://assets.braintreegateway.com",
+             "https://pay.google.com", "https://*.stripe.com", "https://cdn.plaid.com")
+CSP_CONNECT = ("https://*.whop.com", "https://whop.com", "https://api.whop.com", "https://t.whop.tw", "wss://*.whop.com", "https://*.basistheory.com",
+               "https://api.basistheory.com", "https://*.braintreegateway.com", "https://api.braintreegateway.com", "https://*.braintree-api.com",
+               "https://payments.braintree-api.com", "https://*.paypal.com", "https://www.paypal.com", "https://api-m.paypal.com", "https://pay.google.com",
+               "https://google.com", "https://www.google.com", "https://account.google.com", "https://applepay.cdn-apple.com", "https://*.apple.com",
+               "wss://*.apple.com", "https://production.plaid.com")
 CSP_FONT = ("https://*.whop.com", "https://applepay.cdn-apple.com")
+
+def checkout_csp(nonce):
+    return (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
+            f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "
+            f"font-src 'self' data: {' '.join(CSP_FONT)}; form-action 'self' https://*.whop.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")
 
 
 STUCK_S = 300   # a webhook row left 'processing' this long was interrupted (deploy / crash), not in flight
@@ -889,10 +901,7 @@ def _pack_checkout(pack, ws, preview):
     body = (head + f"<script nonce='{nonce}'>window.addEventListener('error',function(ev){{var t=ev&&ev.target;if(t&&t.id==='whop-js')window.__whopErr=1;}},true);</script><script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(pack)}'></div></div></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
-    csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
-           f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "
-           f"font-src 'self' data: {' '.join(CSP_FONT)}; form-action 'self' https://*.whop.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")
-    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": checkout_csp(nonce)})
 
 
 @router.get("/checkout/whop", include_in_schema=False)
@@ -941,10 +950,7 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
     body = (head + f"<script nonce='{nonce}'>window.addEventListener('error',function(ev){{var t=ev&&ev.target;if(t&&t.id==='whop-js')window.__whopErr=1;}},true);</script><script id='whop-js' src='{ELEMENTS_JS}' data-whop-elements nonce='{nonce}'></script></head><body>" + intro +
             f"<div class='card'><div id='checkout' data-whop-plan='{e(plan_id)}'></div></div><p class='muted' data-operated-by>{e(_legal.OPERATED_BY)}</p></main>"
             f"<script nonce='{nonce}'>{js}</script></body></html>")
-    csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {' '.join(CSP_SCRIPT)}; frame-src {' '.join(CSP_FRAME)}; "
-           f"connect-src 'self' {' '.join(CSP_CONNECT)}; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://*.whop.com; "
-           f"font-src 'self' data: {' '.join(CSP_FONT)}; form-action 'self' https://*.whop.com; worker-src 'self' blob:; base-uri 'none'; object-src 'none'; frame-ancestors 'none'")
-    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
+    return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": checkout_csp(nonce)})
 
 
 # The "Confirming your payment" page polls /api/credits so a buyer sees the webhook land (the page itself never applies anything).

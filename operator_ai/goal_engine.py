@@ -453,6 +453,9 @@ def S(sid, kind, agent, label, deps=(), *, boundary="autonomous", effect="none",
 def _steps(outcome, strat, st, intake):
     if outcome in GJ.OUTCOMES: return GJ.steps(outcome, S)
     if outcome == "inbound_qualification":
+        pack = qualify_pack(st, (intake or {}).get("outcome"))
+        slot_label = ("Prepare available assessment times from the clinic's own calendar" if pack["clinical"]
+                      else f"Prepare available times from {pack['calendar']}")
         fallback = [] if (st.get("crm") or {}).get("connected") else [
             S("crm_browser", "browser_fallback", "builder", "No CRM integration: use your own computer's browser for it (you sign in; each write has its own approval)", ["mapping"], boundary="item_approval",
               effect="internal_record", artifacts=["computer session"], acceptance="your computer opens the approved site at sign-in; nothing is written; a missing address or runtime is reported, not faked",
@@ -472,7 +475,7 @@ def _steps(outcome, strat, st, intake):
               acceptance="flow validates with no unsupported nodes; it stays disabled and unreviewed", verify="flows.validate"),
             S("dry_run", "validate_flow", "reviewer", "Dry-run the flow for positive, negative, unanswered, unsure and opt-out replies", ["flow"], artifacts=["dry-run traces"],
               acceptance="each probe takes the expected path; opt-out stops; no-consent drafts nothing", verify="flows.simulate"),
-            S("slots", "prepare_slots", "setter", "Prepare available assessment times from the clinic's own calendar", ["inspect"], effect="internal_record",
+            S("slots", "prepare_slots", "setter", slot_label, ["inspect"], effect="internal_record",
               prereqs=["calendar_connected"], artifacts=["account-bound free times"], acceptance="times are free on the bound calendar account and generation, in the future, not stale",
               verify="booking holds + fresh availability read", risk="offering times that are no longer free"),
             S("go_live", "await_go_live", "setter", "Ask you to review and switch on the flow (it stays off until you do)", ["dry_run"], boundary="plan_approval",
@@ -614,8 +617,10 @@ def _new_version(gid, reason, assess=None):
     ph = _h({"steps": plan["steps"], "binding": plan["binding"], "v": v})
     db.x("INSERT INTO ge_plans(goal_id,version,tenant,state,plan,plan_hash,scope_hash,reason,run_id,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
          (gid, v, tenant_key(), "approved" if carried else "proposed", _dump(plan), ph, sh, reason[:300], None, now()))
+    thread = (_j(g["intake"]).get("business_context") or {}).get("thread")
     run = goals.start_planned(_user_of(g), f"{g['title']} (plan v{v})", tool_steps, goal_id=gid, plan_hash_=ph,
                               budget={"max_steps": plan["limits"]["max_steps"], "max_secs": int(plan["limits"]["max_days"]) * 86400, "active_secs": 3600},
+                              thread_id=thread,
                               args=[{"gid": gid, "sid": s["id"], "v": v, "kind": s["kind"]} for s in plan["steps"]])
     db.x("UPDATE ge_plans SET run_id=? WHERE goal_id=? AND version=?", (run["id"], gid, v))
     _set(gid, version=v, facts=assess["facts"], questions=[], outcome=plan["outcome"], approval=ap if carried else (_j(g["approval"]) or None), pending_replan=None)
@@ -947,17 +952,41 @@ def v_inspect(ctx, out):
 FORM_FIELDS = ("first_name", "email", "phone", "consent_marketing", "injury_area", "pain_duration", "ready")
 SYN = {"first_name": ("first_name", "firstname", "given_name"), "email": ("email", "email_address"), "phone": ("phone", "mobile", "phone_number"),
        "consent_marketing": ("consent_marketing", "marketing_consent", "consent"), "injury_area": ("injury_area", "body_area", "complaint"),
-       "pain_duration": ("pain_duration", "duration_of_pain", "how_long"), "ready": ("ready", "ready_to_book")}
+       "pain_duration": ("pain_duration", "duration_of_pain", "how_long"), "ready": ("ready", "ready_to_book"),
+       "goal": ("goal", "aim", "outcome", "result"), "timeline": ("timeline", "how_long", "timeframe")}
 REQUIRED = ("email", "consent_marketing")
+_CLINICAL = re.compile(r"\b(?:physio\w*|physiotherap\w*|clinic\w*|injur\w*|pain|patient\w*|dental|dentist\w*|chiro\w*|osteopath\w*|medical|therap\w*)\b", re.I)
+
+def _biz_blob(st):
+    b = (st or {}).get("business") or {}; o = (st or {}).get("offer") or {}
+    return " ".join(str(x or "") for x in (b.get("name"), b.get("kind"), b.get("niche"), b.get("stage"), o.get("name")))
+
+def qualify_pack(st, extra=""):
+    """Questions and CRM fields for THIS business. Clinical profiles keep the physio questions. A coaching (or any other) niche is asked
+    in its own words: the physio template is not the default for a real member. extra is the member's own outcome, so 'my physio clinic'
+    stays clinical even when the saved profile has not caught up."""
+    b = (st or {}).get("business") or {}; off = str(((st or {}).get("offer") or {}).get("name") or "").strip()
+    niche = str(b.get("niche") or b.get("kind") or "").strip(); label = off or niche or "working with you"
+    if _CLINICAL.search(_biz_blob(st) + " " + str(extra or "")):
+        return {"clinical": True, "fields": FORM_FIELDS, "extra": ("injury_area", "pain_duration"), "syn": SYN,
+                "questions": [{"id": "injury_area", "text": "Which area is bothering you?"}, {"id": "pain_duration", "text": "How long has it been going on?"},
+                              {"id": "ready", "text": f"Would you like us to offer you {off or 'appointment'} times? Reply yes, or tell us if now isn't right."}],
+                "calendar": "the clinic's own calendar", "slot_noun": "assessment times", "form": "assessment-enquiry", "tag": "assessment-qualified"}
+    who = (str(b.get("name")).strip() + "'s calendar") if str(b.get("name") or "").strip() else "your calendar"
+    return {"clinical": False, "fields": ("first_name", "email", "phone", "consent_marketing", "goal", "timeline", "ready"),
+            "extra": ("goal", "timeline"), "syn": {k: SYN[k] for k in ("first_name", "email", "phone", "consent_marketing", "ready", "goal", "timeline")},
+            "questions": [{"id": "goal", "text": f"What do you want from {label}?"}, {"id": "timeline", "text": "How long have you been working on this?"},
+                          {"id": "ready", "text": f"Would you like us to offer you {label} times? Reply yes, or tell us if now isn't right."}],
+            "calendar": who, "slot_noun": "times", "form": "enquiry", "tag": "qualified"}
 RED_FLAGS = re.compile(r"\b(?:chest pain|numbness in (?:both|my) legs|loss of bladder|saddle numbness|can'?t feel|fainted|unexplained weight loss)\b", re.I)
 NEG_PROBES = ("not ready", "not now", "not me", "do not contact me", "no thanks, not ready yet")
 
 def h_qualify_design(ctx):
     from .agents import sales as Q
-    off = (ctx.prior("inspect").get("snapshot") or {}).get("offer") or {}
-    spec = {"offer": off.get("name") or ctx.dec.get("offer"), "questions": [
-                {"id": "injury_area", "text": "Which area is bothering you?"}, {"id": "pain_duration", "text": "How long has it been going on?"},
-                {"id": "ready", "text": f"Would you like us to offer you {off.get('name') or 'appointment'} times? Reply yes, or tell us if now isn't right."}],
+    snap = (ctx.prior("inspect").get("snapshot") or {})
+    off = snap.get("offer") or {}
+    pack = qualify_pack(snap)
+    spec = {"offer": off.get("name") or ctx.dec.get("offer"), "niche": (snap.get("business") or {}).get("niche"), "questions": pack["questions"],
             "routes": {"positive": "qualified", "negative": "not_qualified", "opt_out": "stop_and_suppress", "uncertain": "person", "question": "person",
                        "reaction": "person", "unanswered": f"wait {ctx.plan['limits']['reply_window_h']}h, then a person (never a yes or a no)"},
             "red_flags": "urgent symptoms go straight to a person (advise urgent care); never qualified automatically",
@@ -975,13 +1004,15 @@ def v_qualify_design(ctx, out):
     return {"ok": not f, "findings": f}
 
 def h_crm_mapping(ctx):
-    crm = (ctx.prior("inspect").get("snapshot") or {}).get("crm") or {}
+    snap = (ctx.prior("inspect").get("snapshot") or {})
+    pack = qualify_pack(snap)
+    crm = snap.get("crm") or {}
     have = list(crm.get("fields") or [])
     mapping, missing = {}, []
-    for f in FORM_FIELDS:
-        hit = next((c for c in SYN[f] if c in have), None)
+    for f in pack["fields"]:
+        hit = next((c for c in pack["syn"].get(f, (f,)) if c in have), None)
         if hit: mapping[f] = hit
-        elif f in REQUIRED or f in ("injury_area", "pain_duration"): missing.append(f)
+        elif f in REQUIRED or f in pack["extra"]: missing.append(f)
     out = {"mapping": mapping, "missing": missing, "crm_fields_seen": len(have)}
     _put(ctx.gid, "mapping", "artifact", out)
     out["note"] = f"Mapped {len(mapping)} form fields to CRM fields" + (f"; missing in the CRM: {', '.join(missing)} (a CRM change will be proposed for your approval)." if missing else ".")
@@ -1126,17 +1157,19 @@ def _ensure_flow(ctx, what, name, defn):
 
 def _flow_defn_a(ctx):
     from . import flows as F
+    snap = (ctx.prior("inspect").get("snapshot") or {}) or (_item(ctx.gid, f"snapshot:v{ctx.v}") or {})
     mp = (_item(ctx.gid, "mapping") or {}).get("mapping") or {}
-    off = ((ctx.prior("inspect").get("snapshot") or {}) or (_item(ctx.gid, f"snapshot:v{ctx.v}") or {})).get("offer") or {}
+    off = (snap or {}).get("offer") or {}
+    pack = qualify_pack(snap if isinstance(snap, dict) and (snap.get("business") or snap.get("offer")) else (ctx.prior("inspect").get("snapshot") or {}))
     wait = int(min(float(ctx.plan["limits"]["reply_window_h"]) * 3600, F.DELAY_MAX))
-    cf = {k: "{answers." + k + "}" for k in ("injury_area", "pain_duration") if k in mp}
+    cf = {k: "{answers." + k + "}" for k in pack["extra"] if k in mp}
     return {"nodes": [
-        {"id": "t", "type": "trigger", "trigger": {"type": "form_submission", "form": "assessment-enquiry"}},
+        {"id": "t", "type": "trigger", "trigger": {"type": "form_submission", "form": pack["form"]}},
         {"id": "consent", "type": "condition", "field": "contact.consent_marketing", "op": "eq", "value": "yes"},
         {"id": "ask", "type": "action", "action": "send_message", "channel": "email", "purpose": "transactional",
          "text": "Thanks {first_name}. Would you like us to offer you " + (off.get("name") or "appointment") + " times? Reply yes, or tell us if now isn't right. Nothing is booked yet."},
         {"id": "reply", "type": "branch", "on": "reply", "wait_seconds": wait},
-        {"id": "qualified", "type": "action", "action": "crm_update", "changes": {"pipeline_stage": "Qualified", "tags_add": ["assessment-qualified"], **({"custom_fields": cf} if cf else {})}},
+        {"id": "qualified", "type": "action", "action": "crm_update", "changes": {"pipeline_stage": "Qualified", "tags_add": [pack["tag"]], **({"custom_fields": cf} if cf else {})}},
         {"id": "times", "type": "human_escalation", "reason": "qualified: offer account-bound times (prepared by the goal engine, each offer on approval)"},
         {"id": "notfit", "type": "action", "action": "crm_update", "changes": {"pipeline_stage": "Not a fit", "tags_add": ["not-ready-now"]}},
         {"id": "person", "type": "human_escalation", "reason": "unsure, a question or a reaction: a person replies"},
@@ -1228,7 +1261,10 @@ def h_prepare_slots(ctx):
     if sl is None:
         raise goals.Blocked({"blocked": why, "independent_work_continues": True}, why)
     _put(ctx.gid, "slots", "slots", {**sl, "prepared_at": now(), "version": ctx.v})
-    return {**sl, "note": f"Prepared {len(sl['slots'])} free assessment times from the clinic's own calendar (account-bound; nothing is held or booked)."}
+    pack = qualify_pack((ctx.prior("inspect").get("snapshot") or {}))
+    noun = "assessment times" if pack["clinical"] else "times"
+    cal = "the clinic's own calendar" if pack["clinical"] else pack["calendar"]
+    return {**sl, "note": f"Prepared {len(sl['slots'])} free {noun} from {cal} (account-bound; nothing is held or booked)."}
 
 def v_prepare_slots(ctx, out):
     from . import booking_state as B
@@ -2449,7 +2485,9 @@ def chat_deadline(text, today=None):
     """The deadline a chat message states, as an ISO local date-time (23:59 Europe/London on that day), or None. A rate ('a month', 'per week')
     is a success criterion, not a deadline. 'by December' is the end of the next December; a date already past rolls to next year."""
     t = str(text or ""); today = today or dt.datetime.now(ZoneInfo("Europe/London")).date()
-    def _end(d): return f"{d.isoformat()}T23:59:00"
+    def _end(d):
+        if d <= today: return None   # same-day or already past: ask for a later date, never record today
+        return f"{d.isoformat()}T23:59:00"
     m = R_DL_ISO.search(t)
     if m:
         try: return _end(dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
@@ -2534,6 +2572,40 @@ def _chat_merge(pend, text):
 
 _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,40}\b(?:hook|headline|opening|script|copy|vsl|ad|email)\b"
                           r"|\b(?:hook|headline|opening|script|copy)\b.{0,140}?\b(?:score|rewrite|rate|critique|review)\b", re.I | re.S)
+_ADVICE_OPEN = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|hi|hiya|quick(?:\s+(?:one|question))?)[,:]?\s+)*(?:what|which|why|when|where|how|should)\b", re.I)
+_DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft|set\s+up|launch|hire)\s+(?:me\s+)?(?:\d+\b|an?\b|the\b|my\b|our\b)", re.I)
+
+def advice_not_goal(text):
+    """True for a question or a request for advice. A goal starts only when the member asks for something to be done or built.
+    A statement that already names a count and a deadline stays a goal, even if it opens with 'What'."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t: return False
+    if t.endswith("?") and _DO_REQUEST.search(t): return False
+    if t.endswith("?"): return True
+    if _ADVICE_OPEN.search(t) and not _DO_REQUEST.search(t):
+        if R_CHAT_METRIC.search(t) and chat_deadline(t): return False
+        return True
+    return False
+
+def _stated_criteria(outcome, criteria):
+    """Keep a success line only when every number in it was written by the member. Never invent '1 booking'."""
+    blob = str(outcome or "")
+    out = []
+    for c in criteria or []:
+        s = str(c).strip()
+        nums = re.findall(r"\d+", s)
+        if s and nums and all(n in blob for n in nums): out.append(s)
+    return out
+
+def _future_deadline(iso, today=None):
+    if not iso: return None
+    today = today or dt.datetime.now(ZoneInfo("Europe/London")).date()
+    try: d = dt.date.fromisoformat(str(iso)[:10])
+    except ValueError:
+        _sw.note("goal_engine._future_deadline")
+        return None
+    return iso if d > today else None
+
 def route_chat(text, tid, user):
     """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
     and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
@@ -2541,6 +2613,7 @@ def route_chat(text, tid, user):
     if not t or len(t) > 600 or (user or {}).get("role") not in ("owner", "coach"): return None
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
     if re.search(r"\bhow\s+(?:do|can|should|would|to)\s+i\b", t, re.I): return None   # t963u: a how-to (even after a preface) is answered, never taken on as a goal
+    if advice_not_goal(t): return None   # "What should I change first this week?" is advice, not a goal
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
     if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)
@@ -2565,6 +2638,8 @@ def t_goal_engine_intake(turn, sid, c, user):
     """Chat tool: create the goal through intake() (the HTTP path's function), or ask for the one decisive missing fact. Never starts an external
     effect: intake only records the goal and its first plan version; anything that acts for the member still waits for its own approval."""
     p = dict(c.get("parsed") or {}); tid = getattr(turn, "tid", None)
+    p["criteria"] = _stated_criteria(p.get("outcome"), p.get("criteria"))
+    p["deadline"] = _future_deadline(p.get("deadline"))
     if not (p.get("criteria") and p.get("deadline")):
         try: chat_pending_set(tid, user, p)
         except Exception: _sw.note("goal_engine.t_goal_engine_intake")
@@ -2580,7 +2655,10 @@ def t_goal_engine_intake(turn, sid, c, user):
         turn.question(q, [])
         return {"tool": "goal_engine_intake", "asked": "deadline" if not p.get("deadline") else "criteria", "final": True}
     turn.step(sid, label="Taking the goal into the goal engine", status="running", tool="goal_engine_intake")
-    try: v = intake(user, chat_intake_body(p))
+    body = chat_intake_body(p)
+    if tid is not None:
+        bc = dict(body.get("business_context") or {}); bc["thread"] = tid; body["business_context"] = bc
+    try: v = intake(user, body)
     except (PermissionError, OverflowError, GoalError, TransitionError) as e:
         turn.step(sid, label="Couldn't take the goal on", status="blocked", tool="goal_engine_intake"); turn.say(str(e)); return {"tool": "goal_engine_intake", "final": True}
     try: chat_pending_clear(tid, user)

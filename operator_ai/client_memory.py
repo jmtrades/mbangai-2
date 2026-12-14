@@ -80,11 +80,13 @@ def _summary(c):
     from a row that had no profile key and crashed)."""
     p = c["profile"] if isinstance(c.get("profile"), dict) else {}
     notes = p.get("notes") if isinstance(p.get("notes"), list) else []
+    dossier = p.get("dossier") if isinstance(p.get("dossier"), dict) else {}
     return {"id": c["id"], "name": c["name"], "website": c.get("website"), "status": c["status"], "research_status": c.get("research_status"),
             "updated": c.get("updated"), "offer": _sec(p, "offer") or (p.get("offer") if isinstance(p.get("offer"), str) else ""),
-            "notes": len(notes),
+            "notes": len(notes), "dossier": str(dossier.get("note") or "")[:400],
             "profile": {"offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
-                        "notes": [{"text": n.get("text", "")} for n in notes if isinstance(n, dict) and n.get("text")]}}
+                        "notes": [{"text": n.get("text", "")} for n in notes if isinstance(n, dict) and n.get("text")],
+                        "dossier": str(dossier.get("note") or "")[:400]}}
 
 def history(user, cid, limit=30):
     _init()
@@ -287,6 +289,21 @@ def _same_site(url, site):
     return _host_of(url) == _host_of(site) or _host_of(url).endswith("." + _host_of(site))
 
 
+def attach_dossier(user, key, brief, sources=None):
+    """Put a research brief on the client record the clients list reads. Does not start another web search."""
+    o = _who(user); c = _get(o, key)
+    if not c: raise KeyError(key)
+    p = dict(c["profile"] or {})
+    note = re.sub(r"\s+", " ", str(brief or "")).strip()[:800]
+    if note:
+        sec = p.get("offer") if isinstance(p.get("offer"), dict) else {}
+        if not sec.get("user"):
+            sec = dict(sec); sec["web"] = {"summary": note[:280], "confidence": "public web, to confirm"}; p["offer"] = sec
+    p["dossier"] = {"note": note, "sources": list(sources or [])[:8]}
+    _save_profile(o, c["id"], p)
+    add_history(user, c["id"], "research", "Research dossier saved on this client")
+    return get(user, c["id"])
+
 def _research(o, cid, gen):
     """Read-only public dossier: the site, same-site pages, socials, reviews, competitors, pricing and ads.
     A failed search or page is recorded on the profile. It never leaves the row running and empty."""
@@ -294,6 +311,11 @@ def _research(o, cid, gen):
         c = _get(o, cid)
         if not c or not _alive(o, cid, gen): return
         name = c["name"]
+        try:
+            from .deep_research import parse_target
+            ent = parse_target(name)
+            name = ent.get("query") or ent.get("name") or name
+        except Exception: pass
         qname = f"\"{name}\""
         sources, results, errors = [], [], []
         for tmpl in _QUERIES:

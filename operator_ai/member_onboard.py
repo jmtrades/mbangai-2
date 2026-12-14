@@ -266,16 +266,18 @@ def _gate(steps, a):
         src = by.get(sid) or {}
         return [f for f in src.get("fields") or [] if f["id"] in ids]
     business = fields("business", ("business_name", "offer"))
-    who = fields("audience", ("avatar",)) + fields("goals", ("goal_90d",))
+    who = (fields("audience", ("avatar", "result")) + fields("goals", ("goal_90d",))
+           + fields("yours", ("niche", "pain")))
     out = []
     if business:
         out.append({"id": "business", "title": "Your business", "why": "Your name and what you sell. About twenty seconds.",
                     "done": all(str(a.get(f["id"]) or "").strip() for f in business), "fields": business,
                     "saves": [{"step": "business", "fields": ["business_name", "offer"]}]})
     if who:
-        out.append({"id": "gate_who", "title": "Who you help", "why": "Who it's for, and the result you want in 90 days.",
+        out.append({"id": "gate_who", "title": "Who you help", "why": "Who it's for, the result they get, and the result you want in 90 days.",
                     "done": all(str(a.get(f["id"]) or "").strip() for f in who if f.get("required")), "fields": who,
-                    "saves": [{"step": "audience", "fields": ["avatar"]}, {"step": "goals", "fields": ["goal_90d"]}]})
+                    "saves": [{"step": "audience", "fields": ["avatar", "result"]}, {"step": "goals", "fields": ["goal_90d"]},
+                              {"step": "yours", "fields": ["niche", "pain"]}]})
     return out
 
 

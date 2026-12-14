@@ -342,9 +342,21 @@ def progress_events(after: int = 0, task_id: str | None = None, limit: int = 200
 
 
 @router.get(PR + "/tasks")
-def progress_tasks(limit: int = 20, u=Depends(R("progress"))):
+def progress_tasks(limit: int = 20, thread: str | None = None, u=Depends(R("progress"))):
+    """thread= scopes a goal's live progress to the chat that started it. Other chats (and a brand-new chat) do not see it.
+    Omit thread to read every task (the Goals page and older clients)."""
     t, name = _who(u)
-    return {"tasks": te.tasks(t, name, limit=max(1, min(int(limit), 200))), "server_time": time.time()}
+    tasks = te.tasks(t, name, limit=max(1, min(int(limit), 200)))
+    if thread is not None:
+        tasks = [x for x in tasks if _in_thread(x, thread)]
+    return {"tasks": tasks, "server_time": time.time()}
+
+def _in_thread(task, thread):
+    src = task.get("source") or ""
+    goalish = src in ("goal", "goal_engine") or str(task.get("task_id") or "").startswith("goal:")
+    if not goalish: return True
+    if thread == "": return False
+    return task.get("thread_id") is not None and str(task.get("thread_id")) == str(thread)
 
 
 @router.get(PR + "/stream")

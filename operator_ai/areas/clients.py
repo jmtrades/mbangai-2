@@ -33,6 +33,21 @@ def _removed(user, name):
         return c if c and c.get("status") == "removed" else None
     except Exception: return None
 
+def _entity_add(t):
+    """'Add new DEMO Northstar Mindset Coaching fictional demo no website' -> the business, not the whole instruction.
+    Only that shape: an add of a named demo business. 'Add a row to Airtable' and 'add X to Mailchimp' stay their own tools."""
+    if not re.match(r"^\s*(?:please\s+)?(?:add|save|onboard)\b", t or "", re.I): return None
+    if not re.search(r"\b(?:fictional|demo|no website|without a website)\b", t, re.I): return None
+    if re.search(r"\b(?:invoice|mailchimp|airtable|ghl|row|table|tagged|tag|list|headline|hook|email|script|page|funnel|ad|post)\b", t, re.I):
+        return None
+    try:
+        from ..deep_research import parse_target
+        ent = parse_target(t)
+    except Exception: return None
+    name = (ent.get("name") or "").strip()
+    if len(name.split()) < 2: return None
+    return {"name": name, "website": None if ent.get("no_website") else (ent.get("site") or None)}
+
 def parse(text, user):
     """-> (tool, args) or (None, None). Profile/note/field/research only fire for a client the user actually has."""
     t = (text or "").strip()
@@ -44,6 +59,8 @@ def parse(text, user):
             sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*|,\s+(?=(?:\S+\s+){2,}\S))(.+)$", nm)
             if sp: nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
             return "client_add", {"name": nm, "website": m.groupdict().get("url"), **({"note": note} if note else {})}
+    added = _entity_add(t)
+    if added: return "client_add", added
     m = R_LIST.match(t)
     if m: return "client_list", ({"more": m.group("more").strip()} if m.group("more") else {})
     for rx in R_REMOVE:

@@ -1696,6 +1696,11 @@ def plan(text, tid, user):
         _sk = [k for k in (mbang.route_rules(text)[0] or []) if k in mbang.BY][:2 if _two else 1] or ["copy"]
         return {"action": "tools", "say": "", "calls": [{"tool": "build", "skill": k, "request": text} for k in _sk]}, "rules"
     if not (llm.available() or llm._proxied()): return plan_rules(text, tid, owner), "rules"
+    _adv = False
+    try:   # a goal the model invents for a plain advice question is answered instead ("What should I change first this week?")
+        from . import goal_engine as _ge_adv
+        _adv = _ge_adv.advice_not_goal(text)
+    except Exception: traceback.print_exc()
     hist = _hist(tid, 9)[:-1]
     convo = "\n".join(f"{h['role'].upper()}: {h['text'][:600]}" + (f"  [built: {', '.join(d['title'] for d in h['deliverables'])}]" if h["deliverables"] else "") for h in hist[-8:])
     ctx = mbang._context(user["username"]) or "(no profile saved yet)"
@@ -1715,6 +1720,8 @@ def plan(text, tid, user):
         if out["action"] == "tools" and not out["calls"]:
             if str(out.get("reply") or "").strip(): return {**out, "action": "reply"}, "ai"
             return plan_rules(text, tid, owner), "rules"
+        if _adv and any(c.get("tool") in ("goal_engine_intake", "goal_start") for c in (out.get("calls") or [])):
+            return {"action": "tools", "calls": [{"tool": "coach", "question": text}]}, "coach"
         return out, "ai"
     except llm.LLMError:
         return plan_rules(text, tid, owner), "rules"
@@ -4144,14 +4151,15 @@ def _run_turn(tid, mid, user, text):
             turn.emit({"t": "plan", "how": "rules", "tools": []}); turn.say(_ab); return turn.finish()
         from . import webinar_ops as _wops   # OAB-57 P1: 'how many attended', 'triage my no-shows' read the real registrant lists
         if not getattr(turn, "att_kinds", None) and not _cq and _wops.chat_turn(turn, tid, user, text): return turn.finish()
-        if not _launch and not _pe_ask and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None) and webinarrun.publish_turn(turn, tid, user, text): return turn.finish()   # t1052u: "deploy the webinar" really publishes
-        if not _launch and not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
+        _answering = bool(tid and _ask_get(tid))   # the reply to "What result do they get?" resumes the build; an open card must not swallow it
+        if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and not getattr(turn, "att_kinds", None) and webinarrun.publish_turn(turn, tid, user, text): return turn.finish()   # t1052u: "deploy the webinar" really publishes
+        if not _answering and not _launch and not _pe_ask and not _rv_ask and not _cq and webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         try:
             from . import challenge_build as _chb_g
             _chal_ask = bool(_chb_g.wants(route_norm(text)))   # t988u live: 'build me a 5 day challenge funnel' is the challenge build, never the VSL/webinar intake
         except Exception: _chal_ask = False
-        if not _launch and not _pe_ask and not _rv_ask and not _chal_ask and not _cq and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
-        _ppa = None if (_pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
+        if not _answering and not _launch and not _pe_ask and not _rv_ask and not _chal_ask and not _cq and vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
+        _ppa = None if (_answering or _pe_ask or _rv_ask or _cq or _launch) else _priced_page_action(text)   # C-12: 'build me a sales page' in a paying workspace = the priced build, quoted first
         if _ppa == "webinar_build" and webinarrun.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if _ppa == "funnel_build" and not _chal_ask and vslfunnel.chat_turn(turn, tid, user, text, force=True): return turn.finish()
         if agent_lead.context_only(text):   # 'my niche is…, my goal is…': saved by member_memory.after_turn; just acknowledge
