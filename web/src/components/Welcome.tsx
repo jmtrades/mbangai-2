@@ -9,7 +9,8 @@ import { useDialog } from "@/lib/a11y";
 interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice" | "multi"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
 interface OSave { step: string; fields: string[] }
 interface OStep { id: string; title: string; why: string; done: boolean; fields: OField[]; saves?: OSave[] }
-export interface OnboardState { steps: OStep[]; gate?: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string }
+export interface OnboardState { steps: OStep[]; gate?: OStep[]; answers: Record<string, string | number>; done: boolean; needed: boolean; banner?: boolean; next: string | null; note: string;
+  key_missing?: { id: string; label: string }[]; thin?: boolean }
 
 /* master I-5: the wizard covers the screen only until the business name and offer are saved. After that, "Finish Get started" is a small
    banner bottom-left, clear of the help button (launch L-D5); the full wizard auto-opens only on the home screen; Billing and Credits never show it. "Later" is remembered in localStorage. */
@@ -41,6 +42,10 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   /* "Later" is remembered in localStorage so it survives a new visit, not just this tab */
   const [hide, setHideState] = React.useState(() => readLater(laterKey(me)));
   const setHide = (v: boolean) => { writeLater(laterKey(me), v); setHideState(v); };
+  /* 14 Dec: a finished setup that is still missing key facts gets its own small reminder, with its own "Later" */
+  const thinKey = "onboard_thin_later:" + (me.user?.username ?? "");
+  const [thinHide, setThinHideState] = React.useState(() => readLater(thinKey));
+  const setThinHide = (v: boolean) => { writeLater(thinKey, v); setThinHideState(v); };
   const eligible = canOpenSetupWizard(me);
   const home = HOME_HASH.test(hash);
   const money = BILLING_OR_CREDITS.test(hash);
@@ -62,13 +67,22 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   React.useEffect(() => { if (auto) setHold(true); }, [auto]);
   const showWelcome = !!(s && !money && (auto || (hold && !hide) || open || WIZARD_HASH.test(hash)));
   const showBanner = !!(s && (s.banner || s.needed) && !showWelcome && !open && !hide && !money && left > 0);
-  return <>{showBanner && (
+  const km = s?.key_missing ?? [];
+  const showThin = !!(s && s.thin && km.length > 0 && !showBanner && !showWelcome && !open && !thinHide && !money);
+  return <>{showThin && (
+      <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(460px,calc(100%-32px))] flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg sm:w-[min(460px,calc(100%-170px))] lg:left-[272px]" data-testid="onboard-thin">
+        <span className="min-w-0 flex-1 break-words">Add {km.length === 1 ? "one detail" : `${km.length} details`} so everything is written for your business: {km.map((x) => x.label.toLowerCase()).join(", ")}.</span>
+        <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>Add them</Button>
+        <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setThinHide(true)} aria-label="Hide for now">Later</button>
+      </div>)}
+    {showBanner && (
       <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(440px,calc(100%-170px))] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg lg:left-[272px]" data-testid="onboard-banner">
         <span className="flex-1">Complete your business profile: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false }); }} />}</>;
+    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
+      api<OnboardState>("/api/tenant/onboard").then((r) => setS(reopen ? r : { ...r, needed: false, banner: false }), () => undefined); }} />}</>;
 }
 
 export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {

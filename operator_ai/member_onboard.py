@@ -258,13 +258,22 @@ def _weekly_report_default(u):
         from . import weekly_report; return weekly_report.ensure_default(u)
     except Exception: return None
 
+# 14 Dec: a member with 4 of 28 fields was "done" and every build came out generic. These five are what the builders cannot do without.
+KEY_FIELDS = ("offer", "avatar", "result", "niche", "pain")
+
+def key_missing(a):
+    """The key facts still empty: [{id, label}] in the order they are asked."""
+    return [{"id": k, "label": FIELDS[k][1]} for k in KEY_FIELDS if not str(a.get(k) if a.get(k) is not None else "").strip()]
+
+
 def _gate(steps, a):
-    """The first-run modal: two steps, four fields. The full step list stays on `steps` for Profile."""
+    """The first-run modal: two steps. The full step list stays on `steps` for Profile. The key facts (KEY_FIELDS) are asked for here
+    as required, so a new member's first run saves all of them; "Skip for now" still leaves, and the reminder takes over."""
     by = {s["id"]: s for s in steps}
 
     def fields(sid, ids):
         src = by.get(sid) or {}
-        return [f for f in src.get("fields") or [] if f["id"] in ids]
+        return [({**f, "required": True} if f["id"] in KEY_FIELDS else f) for f in src.get("fields") or [] if f["id"] in ids]
     business = fields("business", ("business_name", "offer"))
     who = (fields("audience", ("avatar", "result")) + fields("goals", ("goal_90d",))
            + fields("yours", ("niche", "pain")))
@@ -297,6 +306,7 @@ def state(u):
                                   **({"options": OPTIONS[f[0]]} if f[0] in OPTIONS else {})} for f in s["fields"]]})
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
+    km = key_missing(a)
     if finished and in_tenant and not _sample(): _weekly_report_default(u)   # G30: members who finished before the schedule existed get it too (once)
     return {"steps": steps, "gate": _gate(steps, a), "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
             # launch v2 CP-05 / master I-5: no global overlay once the core facts (business name + offer) are saved; the rest is a banner
@@ -304,6 +314,8 @@ def state(u):
             "banner": in_tenant and not finished and not _sample() and not mine.get("reopened") and all(s["done"] for s in steps if s["id"] == "business")
                       and not all(s["done"] for s in steps),
             "next": next((s["id"] for s in steps if not s["done"]), None),
+            # a finished setup with key facts still empty: a reminder that never blocks (the member can close it and carry on)
+            "key_missing": km, "thin": in_tenant and finished and not _sample() and bool(km), "complete": finished and not km,
             **_completeness(user, a),
             "note": "Saved to your own workspace only. Edit any of it later on the Profile page."}
 
