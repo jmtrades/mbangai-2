@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from operator_ai import member_onboard as MO, paywall, tenancy, whop_billing as W
+from operator_ai import paywall, tenancy, whop_billing as W
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_whop_billing_20261203 import _pay, _plan, _post, _sign, secret  # noqa: F401
 

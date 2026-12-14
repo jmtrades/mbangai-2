@@ -65,7 +65,7 @@ def slides_pdf(slides, title, label=""):
         dark = i == 0
         ink = (0.98, 0.97, 0.95) if dark else INK
         ops.append(b"%.3f %.3f %.3f rg 0 0 %.2f %.2f re f" % (*((0.07, 0.08, 0.09) if dark else (0.98, 0.97, 0.95)), PW, PH))
-        def text(x, y, t, size, bold=False, rgb=ink):
+        def text(x, y, t, size, bold=False, rgb=ink, ops=ops):
             ops.append(b"BT %.3f %.3f %.3f rg /%s %.1f Tf %.2f %.2f Td (" % (*rgb, b"F2" if bold else b"F1", size, x, y) + _esc(t) + b") Tj ET")
         y = PH - PM
         beat = str(s.get("beat") or "").strip()

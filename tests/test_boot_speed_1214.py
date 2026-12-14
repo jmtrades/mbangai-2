@@ -9,13 +9,10 @@ start is made as short as it can be. Temp stores only (never data/knowledge_stor
 import gc, json, os, sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import ks_hydration_check as ksh  # noqa: E402
 import ks_promote_seed as P  # noqa: E402
-from operator_ai import knowledge_store as K  # noqa: E402
 from tests.test_ks_promote_seed import _put, pair  # noqa: E402,F401
 from tests.test_release_prep import _fake_store  # noqa: E402
 
