@@ -63,7 +63,7 @@ export default function Watch({ go }: { me: Me; go: (k: string) => void }) {
   const elapsed = run ? Math.max(0, ((running ? now / 1000 : run.finished ?? now / 1000) - run.started)) : 0;
   const feed = [
     ...(tr?.steps ?? []).map((s, i) => ({ k: `s${i}`, name: say(nice(s.tool)), detail: s.status === "running" ? "Working…" : say(brief(s.output)), status: s.status, ms: s.ms })),
-    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Quality check", detail: say(n), status: "note", ms: undefined })),
+    ...(tr?.notes ?? []).map((n, i) => ({ k: `n${i}`, name: "Quality check", detail: say(n), status: "note", ms: undefined })).filter((x) => x.detail),
   ];
   return (
     <div className="mx-auto max-w-[880px]">

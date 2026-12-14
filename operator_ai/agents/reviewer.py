@@ -352,9 +352,9 @@ def run(text, kind="auto", student=None, _started=None, source=None):
         for c in rub["criteria"]:
             s, why = fallback_score(c, h, kind)
             q = h["first_line"] if c["key"] == "hook" else (h["cta_sentences"] or [""])[0] if c["key"] == "cta" else ""   # G17: the rule check's evidence
-            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": q, "fix": "See the cited course rule.", "refs": crit_ev[c["key"]][:1],
+            crit_out.append({"key": c["key"], "label": c["label"], "weight": c["w"], "score": s, "issue": why, "quote": q, "fix": "Rework this part against the rule it was checked on.", "refs": crit_ev[c["key"]][:1],
                              **({"status": "not_assessable"} if why.startswith("Heuristic only") else {})})
-        summary = "Heuristic review only (AI unavailable). Scores are rough rule checks; read the cited course passages for each rule."
+        summary = "Quick rule check only: the full review could not run this time. Treat the scores as a rough first pass, then ask for the review again."
     crit_out = r.tool("rule_calibration", {"cta_asks": h["cta_asks"]}, lambda: calibrate(crit_out, h, kind), summarize=lambda o: [(c["key"], c["score"]) for c in o if c["key"] == "cta"]) if mode == "ai" else crit_out
     crit_out = r.tool("evidence_check", {"criteria": len(crit_out)}, lambda: assess(crit_out, text, h, kind), summarize=lambda o: counts(o))
     if not counts(crit_out)["assessed"]:   # G17/G18: nothing in the work could be checked: no score, nothing delivered, nothing charged

@@ -28,7 +28,23 @@ def strip_fill(text):
 _ASK = (r"how\s+(?:do|should|can|would|could|did)\s+(?:i|we|you)\b|how\s+to\b|how\s+(?:many|much|often|long|soon|big|small)\b|"
         r"what(?:'?s|\s+is|\s+are|\s+was)\b|what\s+(?:do|should|would|can|did|am)\s+(?:i|we)\b|what\s+(?:tools?|emails?|happened|makes?|kind|sort|type)\b|"
         r"why\b|should\s+(?:i|we)\b|do\s+(?:i|we)\s+(?:need|have\s+to|really)\b|is\s+(?:it|that|this)\b|are\s+(?:they|those|these)\b|where\s+(?:is|are|do|does|should)\b|"
-        r"which\b|when\s+(?:should|do|is)\b|explain\b|tell\s+me\s+(?:how|why|what|about)\b")
+        r"which\b|when\s+(?:should|do|is)\b|explain\b|tell\s+me\s+(?:how|why|what|about)\b|"
+        # 14 Dec real-user round: one in ten advice questions was built instead of answered ("what should my follow up cadence be" switched a
+        # follow-up system on, "is a client portal worth it?" built a site, "any tips on my content calendar" built a calendar). The shapes below
+        # are questions about a thing, not orders for it.
+        r"what\s+(?:should|would|could|can|do|does|did|will|might)\s+(?:my|our|the|a|an|this|that|these|those)\b|"
+        r"what\s+(?:should|would|could|do)\s+you(?:r)?\b(?!\s+(?:make|made|build|built|do|did|know|remember|have|see|need|want)\b)|"
+        r"how\s+(?:does|do|did|would|should|can|could)\s+(?:a|an|the|my|our|this|that)\b|"
+        r"is\s+(?:a|an|my|our|the)\b(?=[^?\n]{0,80}\b(?:worth|better|good|enough|too|right|ok|okay|necessary|needed|important|best)\b)|"
+        r"(?:do|does|did|would|could|can|will)\s+(?:a|an|the)\b(?=[^?\n]{0,80}\b(?:help|work|matter|make\s+sense|fit|convert|pay\s+off)\b)|"
+        r"who\s+(?:should|is|are|do|does|would)\b|when\s+(?:would|can|could)\b|am\s+i\b|"
+        r"any\s+(?:tips|advice|thoughts|ideas|pointers|suggestions)\b|(?:tips|advice|thoughts)\s+(?:on|for|about)\b|help\s+me\s+understand\b|clarify\b")
+# "can you explain what a content calendar is": asking for an explanation is a question, even though it opens with "can you"
+_EXPLAIN = re.compile(r"^\W*(?:can|could|would|will)\s+(?:you|u)\s+(?:please\s+|pls\s+)?(explain|clarify|tell\s+me\s+(?:how|why|what|about|if|whether)|help\s+me\s+understand)\b", re.I)
+_Q_TYPOS = ((re.compile(r"^(\W*)(?:wat|wut|wht)\b", re.I), r"\1what"), (re.compile(r"^(\W*)(?:hw|hwo)\b", re.I), r"\1how"), (re.compile(r"\b(?:shud|shld|shoud)\b", re.I), "should"))
+# "what would you change about a typical content calendar?": asking for an opinion is a question, although it holds "would you"
+_OPINION = re.compile(r"^\W*what\s+(?:would|should|do)\s+you\s+(?:change|recommend|suggest|advise|think|improve|prioriti[sz]e|start\s+with|focus\s+on)\b", re.I)
+_OPINION_NOT = re.compile(r"\bfor\s+me\b|\bdo\s+it\b|\bgo\s+ahead\b|\b(?:build|write|make|create|draft)\s+(?:it|this|that|one|me)\b", re.I)
 _FRONT = re.compile(r"^\W*(?:" + _ASK + r")", re.I)
 _BACK = re.compile(r"[,;.]\s*(?:and\s+|so\s+|but\s+)?(?:" + _ASK + r")[^.!\n]{0,90}[?.!]*\s*(?:\((?:be\s+specific)\))?\s*$", re.I)
 _WANTS_WORK = re.compile(r"\b(?:(?:can|could|would|will)\s+(?:you|u)\b|(?:write|make|build|create|draft|generate|give|send|design|find|get)\s+(?:me|us)\b|for\s+me\b|"
@@ -46,11 +62,17 @@ _PASTED = re.compile(r"https?://|www\.|\n.*\n|\"[^\"]{80,}\"", re.I | re.S)
 def coach_question(text):
     t = strip_fill(text or "").strip()
     if not t or len(t) > 400 or "[Attached " in t or _PASTED.search(t): return False
+    for rx, rp in _Q_TYPOS: t = rx.sub(rp, t)   # "wat shud my client portal be", "hw do i fix my follow-up sequence"
+    t = _EXPLAIN.sub(lambda m: m.group(1), t, count=1)
+    if _OPINION.search(t) and not _OPINION_NOT.search(t): return not (_APP.search(t) or _OWN_DATA.search(t))
     if _WANTS_WORK.search(t) or _APP.search(t) or _OWN_DATA.search(t): return False
     return bool(_FRONT.search(t) or _BACK.search(t))
 
 
-BUILD_TOOLS = frozenset({"build", "prospect_find", "find_leads", "simplify", "followup_system", "growth_task", "strategist", "run_playbook", "site_build", "launch"})
+BUILD_TOOLS = frozenset({"build", "prospect_find", "find_leads", "simplify", "followup_system", "growth_task", "strategist", "run_playbook", "site_build", "launch",
+                         # 14 Dec real-user round: "what is a weekly report" set a recurring report up, "how often should I do a loom video" made
+                         # a video, "what would you change about a typical content calendar?" filed a calendar. A question about a thing gets the answer.
+                         "schedule", "creative", "ops_content_calendar", "ops_creative_brief", "ops_referrals", "ops_lead_magnets"})
 
 
 def to_coach(p, text, quick=False):

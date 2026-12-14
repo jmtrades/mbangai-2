@@ -430,7 +430,7 @@ def after_turn(turn, status="done"):
                 _auto(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
             elif e.get("kind") == "review":
-                _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: score {e.get('score')}/100. {_clean(e.get('summary'), 160)}", "auto", turn.tid)
+                _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
         _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted else "auto", turn.tid, key=f"thread:{turn.tid}")
     except Exception:
         import traceback; traceback.print_exc()   # a real fault (not a refused secret) still shows itself
@@ -548,6 +548,14 @@ def block(user, text, tid=None, limit=1600):
     return context_for(user, text, tid, limit)["block"]
 
 LAST_TIME = re.compile(r"\b(?:what did (?:we|i) (?:talk|chat) about|last (?:time|chat|session)|(?:our|my) (?:past|previous|last|earlier) (?:chats?|conversations?|sessions?)|what (?:do|did) you remember(?: about me)?|what have we (?:done|worked on))\b", re.I)
+_DL_REF = re.compile(r"\s*\(deliverable #(\d+), /api/[^)\n]{0,40}?/deliverables/\d+\)")
+def _shown(text):
+    """14 Dec real-user round: "what did we do last time" listed each saved piece with its raw address, which the name scrub then broke
+    ("/api/the programme/deliverables/12"), and a review with nothing to score read "score None/100". The member gets a link that opens
+    the piece, and the plain words for an unscored review (rows saved before this fix included)."""
+    t = _DL_REF.sub(lambda m: f" ([open it](#/deliverables?id={m.group(1)}))", str(text or ""))
+    return t.replace("score None/100", "no score (too little shown to check)")
+
 def recall_answer(user, tid=None):
     conv = [r for r in list_(user, ["conversation"], 6) if r["thread_id"] != tid][:4]
     about = list_(user, ABOUT, 8); coach = list_(user, ["coaching"], 2); dls = list_(user, ["deliverable"], 4)
@@ -556,7 +564,7 @@ def recall_answer(user, tid=None):
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {r['text']}" for r in dls))
+    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
     recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

@@ -495,7 +495,10 @@ class PlaywrightDriver:
                 try: extra.close()
                 except Exception: pass
         except Exception as e:
-            self._err = f"The member browser can't start on this host: {str(e).splitlines()[0][:300]}"
+            # 14 Dec real-user round: the launcher's own error ("BrowserType.launch_persistent_context: Chromium distribution 'msedge' is not found at
+            # undefined\\Program Files...") was shown to the member word for word. The detail goes to the server log; the member gets a plain line.
+            import logging; logging.getLogger(__name__).error("member browser failed to start: %s", str(e).splitlines()[0][:300] if str(e) else type(e).__name__)
+            self._err = "The browser couldn't start on our side. That's ours to fix, not something you did; try again in a few minutes."
             self._ready.set()
             try: pw and pw.stop()
             except Exception: pass

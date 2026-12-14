@@ -156,6 +156,10 @@ def _chat_turn(turn, tid, user, text):
         r = _edit(cur, t)
         if r: return _reply(turn, _say_built(cur, r), cur)
     if is_new(t):
+        try:   # 14 Dec real-user round: "do I need a CRM" and "do I need a client portal" each built a web app. A question gets the answer.
+            from . import question_gate as _qg
+            if _qg.coach_question(t): return False
+        except Exception: pass
         try:
             from .agentpc import chat as A
             if A.enabled_for(user): return False   # the member computer builds real codebases where it is installed

@@ -66,6 +66,23 @@ Write every text field like the coach types: short, direct, to "you". No em dash
  "audience": {{"core": "<interests/behaviours>", "exclusions": "<who to exclude>", "lookalike": "<seed to use once there's data>", "geo_age": "<geo + age>"}},
  "prospects": {{"fit": ["4 fit criteria"], "where": ["4 public places to find them"], "searches": ["4 exact search strings to run"], "disqualify": ["3 red flags"]}}}}"""
 
+_SHAPE = {"client": str, "market": str, "pains": list, "angles": list, "why_chosen": str, "image_briefs": list, "audience": dict, "prospects": dict}
+def _shaped(out, prof=None):
+    """14 Dec real-user round: the reply was trusted to be the JSON object asked for. A list or a string crashed the build step, and a
+    missing field printed "Who it's for: None" in the member's document. Anything that is not the object is refused (the caller falls
+    back to the profile); a field of the wrong kind is dropped; who it's for and the market fall back to the member's own profile."""
+    if not isinstance(out, dict): raise llm.LLMError("research reply was not the object asked for")
+    w = {k: v for k, v in out.items() if k not in _SHAPE or isinstance(v, _SHAPE[k])}
+    w["angles"] = [a for a in (w.get("angles") or []) if isinstance(a, dict) and str(a.get("angle") or "").strip()]
+    w["pains"] = [str(p) for p in (w.get("pains") or []) if isinstance(p, str) and p.strip()]
+    w["image_briefs"] = [b for b in (w.get("image_briefs") or []) if isinstance(b, dict)]
+    pf = prof or {}
+    if not str(w.get("client") or "").strip(): w["client"] = (pf.get("avatar") or "").strip() or "Add who it's for in Business profile"
+    if not str(w.get("market") or "").strip():
+        w["market"] = " \u00b7 ".join(x for x in ((pf.get("niche") or "").strip(), (pf.get("avatar") or "").strip()) if x) or "Add your niche and who it's for in Business profile"
+    w.setdefault("why_chosen", "")
+    return w
+
 def research(skill_key, request, ctx_line, prof=None):
     """Returns (work dict, ai_used). Rules fallback keeps the structure, filled from the member's profile (prof), never [placeholders]."""
     m = URL.search(request or "")
@@ -76,6 +93,7 @@ def research(skill_key, request, ctx_line, prof=None):
             out, _ = llm.chat(PROMPT.format(kind=kind), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given'}\n"
                               + (f"PUBLIC PAGE ({page['url']}, title '{page['title']}'):\n{page['text']}" if page else "PUBLIC PAGE: none given"),
                               json_mode=True, max_tokens=1400, temperature=0.4)
+            out = _shaped(out, prof)
             out["page"] = {k: page[k] for k in ("url", "title")} if page else None
             return _tidy(out), True
         except llm.LLMError:

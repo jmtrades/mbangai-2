@@ -589,8 +589,12 @@ def _build_code(user, text, ground, step):
         txt = f"The code ran in a safe sandbox but stopped: {r.get('error') or 'an error'}. Nothing outside the sandbox was touched." + (f"\n\n```\n{out[:800]}\n```" if out else "")
     return {"status": "done" if r["ok"] else "partial", "title": title, "files": cards, "text": txt, "build": saved["id"], "fn": fn}
 
+KINDS = ("xlsx", "docx", "pptx", "code", "webapp")
 def t_system_build(turn, sid, c, user):
     kind = c.get("kind") or kind_of(str(c.get("request") or "")) or "docx"
+    if kind not in KINDS:   # 14 Dec real-user round: the planner sent kind "website" / "auto"; the build crashed on the unknown kind instead of making the file
+        kind = kind_of(str(c.get("request") or "")) or "docx"
+        if kind not in KINDS: kind = "docx"
     text = str(c.get("request") or getattr(turn, "raw_text", "") or "")
     turn.step(sid, label="Building your files", tool="system_build", status="running", detail="planning")
     try:   # the credits history names what the turn's one chat charge paid for (AI writing tokens; the sandbox run itself is not billed)
@@ -598,9 +602,9 @@ def t_system_build(turn, sid, c, user):
         usage.relabel("File build: " + {"xlsx": "spreadsheet", "docx": "document", "pptx": "slide deck", "code": "calculation", "webapp": "web app"}.get(kind, "files"))
     except Exception: pass
     try: res = build(user, text, kind, turn, sid)
-    except Exception as ex:
+    except Exception:
         import traceback; traceback.print_exc()
-        turn.step(sid, status="error", detail=type(ex).__name__)
+        turn.step(sid, status="error", detail="didn't finish")   # 14 Dec real-user round: the step showed the member "KeyError"
         turn.say("That build didn't finish. Nothing was sent or published; ask again and I'll retry.")
         return {"tool": "system_build", "final": True, "status": "error"}
     if res["files"]:

@@ -37,6 +37,12 @@ export const neutral = (s?: string | null) => scrub((s ?? "")
 const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
 /** Progress and trace lines a member can see. Lesson, SOP, citation and provider names are taken out. */
 export const memberProgress = (s?: string | null) => (s ?? "")
+  /* 14 Dec real-user round: taking the word out left "Finding the right", and two trace notes read as internal jargon
+     ("AI off: ... (s) checked at the cited line.", "Programme method: ... (provenance: method), charged as a coach answer."). */
+  .replace(/Finding the right lessons/gi, "Finding what applies")
+  .replace(/^AI off: answered from the programme framework[^\n]*$/gim, "Answered from your programme material.")
+  .replace(/^Programme method: the answer rests on[^\n]*$/gim, "")
+  .replace(/\bcited\b/gi, "referenced")
   .replace(/Pulling the playbook from the SOPs and lessons/gi, "Gathering what this needs")
   .replace(/:\s*pull the playbook \(SOPs \+ lessons\)/gi, ": gathering what this needs")
   .replace(/^Check citations,\s*claims and voice$/gim, "Checking claims and voice")

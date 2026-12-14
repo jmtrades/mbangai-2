@@ -120,6 +120,8 @@ def chat(X):
         return {"tool": "client_add", "id": cl["id"], "final": True}
     def t_remove(turn, sid, c, user):
         a = _args(turn, c, user, "client_remove")
+        if not str(a.get("name") or "").strip():   # 14 Dec real-user round: no name given read "I can't find a client called None on your list."
+            turn.say("Which client should I remove? Tell me their name as it shows on your list."); _list_card(turn, user); return {"tool": "client_remove", "final": True}
         try: r = CM.remove(user, CM.clean_name(a.get("name")), purge=bool(a.get("purge")))
         except (KeyError, ValueError):
             turn.say(f"I can't find a client called {a.get('name')!s} on your list."); _list_card(turn, user); return {"tool": "client_remove", "final": True}
