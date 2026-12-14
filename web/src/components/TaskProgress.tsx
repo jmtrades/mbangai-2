@@ -5,7 +5,7 @@
 import * as React from "react";
 import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Hand, Loader2, OctagonX, ShieldQuestion, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { emptyProgress, mergeEvents, taskView, KIND_TEXT, type ProgressEvent, type ProgressState, type TaskProjection } from "@/components/taskProgressModel";
+import { emptyProgress, mergeEvents, taskView, tasksForThread, KIND_TEXT, type ProgressEvent, type ProgressState, type TaskProjection } from "@/components/taskProgressModel";
 
 const P = "/api/progress";
 const RECENT_S = 20 * 60;   // finished tasks stay visible for 20 minutes
@@ -16,32 +16,34 @@ async function get<T>(url: string): Promise<T> {
   return (await r.json()) as T;
 }
 
-export function useTaskProgress(active = true) {
+export function useTaskProgress(active = true, threadId: number | null = null) {
   const [st, setSt] = React.useState<ProgressState>(emptyProgress);
   const [tasks, setTasks] = React.useState<TaskProjection[]>([]);
   const [skew, setSkew] = React.useState(0);          // server clock minus client clock (seconds)
   const [lost, setLost] = React.useState(false);       // polls failing: shown, and tasks fall back to the heartbeat check
   const lastSeq = React.useRef(0);
+  React.useEffect(() => { lastSeq.current = 0; setSt(emptyProgress()); setTasks([]); }, [threadId]);
   React.useEffect(() => {
     if (!active) return;
     let stop = false, t: ReturnType<typeof setTimeout> | null = null;
+    const threadQ = threadId == null ? "" : String(threadId);
     const tick = async () => {
       if (stop) return;
       if (document.visibilityState === "visible") {
         try {
           const [e, k] = await Promise.all([
             get<{ events: ProgressEvent[]; last_seq: number; server_time: number }>(`${P}/events?after=${lastSeq.current}`),
-            get<{ tasks: TaskProjection[]; server_time: number }>(`${P}/tasks?limit=8`),
+            get<{ tasks: TaskProjection[]; server_time: number }>(`${P}/tasks?limit=8&thread=${encodeURIComponent(threadQ)}`),
           ]);
           setSt((s) => { const n = mergeEvents(s, e.events); lastSeq.current = n.lastSeq; return n; });
-          setTasks(k.tasks); setSkew(k.server_time - Date.now() / 1000); setLost(false);
+          setTasks(tasksForThread(k.tasks, threadId)); setSkew(k.server_time - Date.now() / 1000); setLost(false);
         } catch { setLost(true); }
       }
       if (!stop) t = setTimeout(tick, 2500);
     };
     tick();
     return () => { stop = true; if (t) clearTimeout(t); };
-  }, [active]);
+  }, [active, threadId]);
   return { st, tasks, skew, lost };
 }
 

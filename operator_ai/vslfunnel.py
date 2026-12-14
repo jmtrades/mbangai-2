@@ -2008,9 +2008,15 @@ def chat_turn(turn, tid, user, text, force=False):
                 return False   # t980u: "write me 3 emails for new leads" read "new leads" as the audience; a different ask goes to the normal chat, the card stays open
             if not any(got.get(k) for k in ("price", "who", "booking", "video_url", "not_for")):
                 ex = {k: v for k, v in ai_extract(t, pend).items() if k in ("offer", "price", "who", "result") and v}
-                if not ex and missing(pend) and len(t.split()) > 25: _clear_pending(tid); return False   # a different request: let the normal pipeline have it
+                only_result = missing(pend) == ["result"]
+                if not ex and missing(pend) and not only_result and len(t.split()) > 25: _clear_pending(tid); return False   # a different request: let the normal pipeline have it. The result answer stays.
                 if not ex and OTHER_ASK.match(t): return False   # t980u live: with the card open, "write me 3 emails", "make it shorter", "undo", "show my deliverables" all got "Nearly there. I just need the price". A clear different ask goes to the normal chat; the card stays open
+        before = missing(pend)
         a = merge_answers(t, pend)
+        still = missing(a)
+        filled_other = [k for k in before if k != "result" and k not in still]
+        if still == ["result"] and not filled_other and t and not t.endswith("?") and not OTHER_ASK.match(t) and not DEFAULTS.match(t):
+            a["result"] = _plain(t, 200)   # the open question is "What result do they get?"; a reply that didn't fill another field is that answer
         miss = missing(a)
         if miss:
             _set_pending(tid, user, a)

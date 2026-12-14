@@ -25,6 +25,22 @@ export const clipWords = (text: string, n: number): string => {
   const cut = (sp > 0 ? head.slice(0, sp) : t.slice(0, room)).replace(/[\s,;:–—\-]+$/u, "");
   return `${cut || t.slice(0, room)}…`;
 };
+/** A value shown to a member. Objects become their label. Never the default "[object Object]". */
+export function plain(v: unknown): string {
+  if (v == null || typeof v === "boolean") return "";
+  if (typeof v === "string" || typeof v === "number" || typeof v === "bigint") return String(v);
+  if (Array.isArray(v)) return v.map(plain).filter(Boolean).join(", ");
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (o.kind === "plan") return `plan v${plain(o.version) || "?"}`;
+    for (const k of ["subject", "why", "label", "text", "name"] as const) {
+      const s = o[k];
+      if (typeof s === "string" && s.trim() && s !== "[object Object]") return s.trim();
+    }
+    return [o.kind, o.card, o.step].map(plain).filter((s) => s && s !== "[object Object]").join(" ");
+  }
+  return "";
+}
 export const titleCase = (s: string) => s.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 export const AGENT: Record<string, string> = {
   coach: "Student Coach", reviewer: "Work Reviewer", sales: "Sales Agent", webinar_ops: "Webinar Ops", ads_ops: "Ads Ops",

@@ -144,7 +144,8 @@ class SystemAdapter:
         a = self._live_crm()
         if a is not None: fields, stages = self._crm_fields(a), self._crm_stages(a)
         return {"as_of": time.time(), "source": self.name, "controlled": False,
-                "business": {"name": biz.get("name"), "kind": biz.get("kind"), "stage": biz.get("stage")},
+                "business": {"name": biz.get("name"), "kind": biz.get("kind"), "stage": biz.get("stage"),
+                             "niche": biz.get("niche") or biz.get("icp")},
                 "offer": {"name": biz.get("offer"), "price": biz.get("price"), "currency": biz.get("currency")},
                 "calendar": {"connected": cs["connected"], **st["calendar"], "tz": settings.get("calendar_timezone") or biz.get("timezone") or "Europe/London",
                              "availability": cs["state"], "availability_note": cs["why"]},

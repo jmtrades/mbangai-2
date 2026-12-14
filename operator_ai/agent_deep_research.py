@@ -322,7 +322,18 @@ def t_deep_research(turn, sid, c, user):
     except Exception:
         saved = 0
     mem = f"\n\n{MEMORY_LINE}" if saved else ""
-    turn.say(f"{WL.cited(A.safe(r['brief']))}{extra}\n\nSources:\n{refs}" + used + mem)
+    from . import member_face as _mf
+    brief_out = _mf.scrub_if_member(WL.cited(A.safe(r["brief"])), user)
+    try:
+        ent = DR.parse_target(text)
+        if ent.get("name") and re.search(r"\b(?:add|research|onboard|new client|client)\b", text, re.I):
+            from . import client_memory as _CM
+            site = None if ent.get("no_website") else (ent.get("site") or None)
+            cl, _created = _CM.add(user, ent["name"], site, research=False)
+            _CM.attach_dossier(user, cl["id"], brief_out, [{"title": s.get("title"), "url": s.get("url")} for s in srcs[:8]])
+    except Exception:
+        pass
+    turn.say(f"{brief_out}{extra}\n\nSources:\n{refs}" + used + mem)
     return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "final": True}
 
 
