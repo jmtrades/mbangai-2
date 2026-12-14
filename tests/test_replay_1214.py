@@ -359,3 +359,84 @@ def test_bug6_a_generic_deck_has_one_pdf_page_per_slide_and_never_an_empty_title
         out = SB.build(dict(OWNER), "Make me a slide deck for my offer overview", "pptx")
     assert out["status"] == "done" and re.search(r"[A-Za-z]", out["title"]) and "*" not in out["title"], out["title"]
     assert "10 slides" in out["text"] and [f["fmt"] for f in out["files"]] == ["PPTX", "PDF", "Preview"]
+
+
+# ---- bug 8: "Open example.org and tell me the heading" stopped with "I was going round in circles" after it already had the answer ----
+class _ExampleOrg:
+    """A browser that opens example.org (no network): the real page's title, heading and text."""
+    opened = []
+    def __init__(self, profile): self.u = "about:blank"; self.gotos = _ExampleOrg.opened
+    def url(self): return self.u
+    def goto(self, url):
+        from operator_ai.agentpc import browser_session as BS
+        BS.guard(url); self.gotos.append(url); self.u = url; return url
+    def detect(self): return []
+    def observe(self):
+        return {"url": self.u, "title": "Example Domain", "fields": [],
+                "text": "Example Domain\nThis domain is for use in documentation examples without needing permission. Avoid use in operations.\nLearn more"}
+    def controls(self): return [{"ref": 1, "kind": "link", "tag": "a", "label": "Learn more", "href": "https://iana.org/domains/example"}]
+    def masked_png(self): return b"\x89PNG\r\n\x1a\nFAKE"
+    def student_jpeg(self): return b"\xff\xd8\xffFAKE"
+    def focused_sensitive(self): return False
+    def agent_fill(self, sel, val): raise AssertionError("nothing is typed in a read-only task")
+    def agent_click(self, sel): raise AssertionError("nothing is pressed in a read-only task")
+    def wait_url(self, contains, timeout_ms=4000): return contains in self.u
+    def close(self): pass
+
+
+def _web_task(chat, monkeypatch, decide):
+    import time
+    from operator_ai.agentpc import browser_session as BS, web_agent as WA, sandbox as sb
+    from operator_ai import browser_service as bsafe
+    monkeypatch.setattr(bsafe, "_resolve", lambda host: {"93.184.216.34"})
+    monkeypatch.setattr(WA, "enabled", lambda: True)
+    monkeypatch.setattr(WA, "llm_decide", decide)
+    monkeypatch.setattr(WA, "vision_reader", lambda goal: (lambda s, name, png: None))
+    monkeypatch.setattr(BS.MANAGER, "driver_factory", _ExampleOrg); BS.MANAGER.reset(); WA._Q.clear()
+    _ExampleOrg.opened.clear()
+    emitted = []; real = BS.MANAGER._emit
+    monkeypatch.setattr(BS.MANAGER, "_emit", lambda s, kind, summary, key=None, **kw: (emitted.append((kind, summary, kw.get("final"))), real(s, kind, summary, key=key, **kw))[1])
+    tid = chat.new("web task"); other = chat.new("another chat")
+    r = chat(tid, "Open example.org and tell me the heading")
+    assert "Started in your browser on **example.org**" in r["text"], r["text"]
+    s = BS.MANAGER.current(sb.who(), chat.user["username"]); assert s is not None
+    end = time.time() + 20
+    while s.state not in BS.TERMINAL and time.time() < end: time.sleep(0.05)
+    assert s.state in BS.TERMINAL, s.state
+    s.emitted = emitted
+    return s, r, tid, other
+
+
+def test_bug8_the_web_task_answers_as_soon_as_the_page_shows_the_heading(chat, monkeypatch):
+    from operator_ai.agentpc import browser_session as BS, web_agent as WA
+    asked = []
+    def decide(system, prompt):   # what the live model did: open the page again instead of answering, until told it is already there
+        asked.append(prompt)
+        if WA.ALREADY_HERE.strip()[:40] in prompt: return {"do": "done", "summary": "The heading on example.org is \"Example Domain\"."}
+        return {"do": "goto", "url": "https://example.org/", "why": "open the page"}
+    try:
+        s, r, tid, other = _web_task(chat, monkeypatch, decide)
+        assert s.summary == "The heading on example.org is \"Example Domain\".", s.summary
+        assert "round in circles" not in (s.summary or "") and not getattr(s, "unfinished", None)
+        assert len(asked) == 2, len(asked)                                  # one look at the page, one nudge: no wasted steps
+        assert len(_ExampleOrg.opened) == 1, _ExampleOrg.opened               # the page was opened once, not again and again
+        kinds = [k for k, _t, _f in s.emitted]
+        assert "outcome_verified" in kinds and "outcome_unknown" not in kinds, kinds
+        assert any(k == "observation" and "Example Domain" in t for k, t, _f in s.emitted)   # the answer is what the member is shown
+    finally:
+        BS.MANAGER.reset()
+
+
+def test_bug8_a_model_that_never_says_done_still_ends_with_the_answer_not_a_loop_message(chat, monkeypatch):
+    from operator_ai.agentpc import browser_session as BS, web_agent as WA
+    def decide(system, prompt):
+        if system == WA.SUM_SYS: return {"do": "done", "summary": "The heading is \"Example Domain\" (https://example.org/)."}
+        return {"do": "goto", "url": "https://example.org/", "why": "open the page"}
+    try:
+        s, r, tid, other = _web_task(chat, monkeypatch, decide)
+        assert "Example Domain" in s.summary and "round in circles" not in s.summary and "couldn't finish" not in s.summary, s.summary
+        assert not getattr(s, "unfinished", None)                           # a read-only task answered from the page read is finished
+        finals = [(k, t) for k, t, f in s.emitted if f]
+        assert finals and finals[-1][0] == "outcome_verified" and "Stopped before the task was finished" not in json.dumps(finals), finals
+    finally:
+        BS.MANAGER.reset()

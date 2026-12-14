@@ -328,11 +328,49 @@ def make_planner(decide=None, meter=None):
                 s.unfinished = "I need a detail from you"
             return None
         same = [st for st in s.plan[-3:] if {k: st.get(k) for k in ("do", "selector", "value", "url")} == {k: r.get(k) for k in ("do", "selector", "value", "url")}]
-        if len(same) >= 2 or looping(s, r):   # t945u: a repeated step OR a cycle (A -> B -> click -> A ...) ends with what was found, not 25 wasted steps
-            s.summary = wrap_up(s, decide, f"I was going round in circles ({BS._step_label(r)})")
+        repeated = len(same) >= 2 or looping(s, r)
+        reopen = _reopens(r, here)
+        if (repeated or reopen) and not any(e.get("state") == "submitted" for e in s.effects):
+            # 14 Dec (live): "Open example.org and tell me the heading" re-opened the page it was already reading until the loop check
+            # stopped it with "I was going round in circles", although the answer was on the page. The page in front of it is read first.
+            r2 = to_step(decide(SYS, _prompt(s, obs, ctl) + ALREADY_HERE), ctl, here)
+            if isinstance(r2, tuple) and r2[0] == "done" and str(r2[1] or "").strip():
+                s.summary = _with_sources(s, r2[1]); return None                      # the answer was there: finished, nothing more to do
+            if not repeated and isinstance(r2, dict) and not _reopens(r2, here) and not looping(s, r2) and not (r2.get("do") == "fill" and not grounded(r2.get("value"), s, r2.get("label"))):
+                if not (r2.get("do") == "click" and SIGN_OUT.search(r2.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or "")): return r2   # a real next step
+            repeated = True
+        if repeated:   # t945u: a repeated step OR a cycle (A -> B -> click -> A ...) ends with what was found, not 25 wasted steps
+            why = f"I was going round in circles ({BS._step_label(r)})"
+            s.summary = wrap_up(s, decide, why)
+            if _read_only(s, r) and not s.summary.startswith("I couldn't finish"):
+                s.unfinished = None   # a task that only reads pages, answered from the pages read: that is the finished task
             return None
         return r
     return planner
+
+
+ALREADY_HERE = ("\nYou have already opened this page (or already taken that step). Do not open it again. Read the page text above: if it "
+                "shows what the TASK asks for, reply now with {\"do\":\"done\",\"summary\":...} and put the answer in the summary. "
+                "Only choose another step if the answer really is not on this page.")
+
+
+def _reopens(r, here) -> bool:
+    """A goto to the page the browser is already on."""
+    return bool(isinstance(r, dict) and r.get("do") == "goto" and here and _norm_url(r.get("url")) == _norm_url(here))
+
+
+def _read_only(s, r) -> bool:
+    """Nothing was typed, pressed or submitted in this task: it only opened pages to read them."""
+    steps = list(getattr(s, "plan", None) or []) + ([r] if isinstance(r, dict) else [])
+    return bool(steps) and all(st.get("do") in ("goto", "expect_text", "wait", "screenshot") for st in steps) and not getattr(s, "effects", None)
+
+
+def _with_sources(s, text):
+    hits = getattr(s, "search_hits", None) or []
+    if hits and "http" not in (text or "").lower():
+        src = "; ".join(f"{h.get('title') or h.get('url')} ({h.get('url')})" for h in hits[:5] if isinstance(h, dict) and h.get("url"))
+        if src: text = (text.rstrip() + "\n\nSources: " + src)[:1800]
+    return text
 
 
 # ------------------------------------------------------------------ t945u: no loops, and a real answer when the browser can't finish
