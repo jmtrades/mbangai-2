@@ -42,6 +42,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
     || echo "build: fonts-dejavu-core not installed; the simple ad layout uses Pillow's built-in face"
 COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
+# 14 Dec (deploy downtime): PYTHONDONTWRITEBYTECODE=1 above meant every boot compiled all ~330 app modules again before the port
+# opened (about 3.5 s of an 8 s import on a fast machine, more on a small instance). Compile once here; Python reads the .pyc files.
+RUN .venv/bin/python -m compileall -q operator_ai scripts
 # P5 (17 Nov): the approved evals run in the Render shell from /app/evals (evals/visual/run_visual_eval.py + questions.json import
 # only operator_ai/). Results go to $OPERATOR_DATA_DIR/evals/, not /app (root-owned). tests/test_image_includes_evals.py guards this.
 COPY evals/ evals/

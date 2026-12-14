@@ -51,7 +51,7 @@ fi
 if [ -d "$KS" ] && [ -d "$SEED" ] && [ "${OPERATOR_KS_PROMOTE:-1}" != "0" ]; then
   # P-1 (17 Nov): an EXISTING store (persistent disk) gets the image's newer entries: chain-verified, append-only, >=1 GiB left free,
   # previous view kept. Refuses (and logs why) on a diverged store; never fails the boot. OPERATOR_KS_PROMOTE=0 turns it off.
-  as_app "$PY" "$APP_DIR/scripts/ks_promote_seed.py" --store "$KS" --seed "$SEED" || echo "entrypoint: knowledge store promote step failed (store left as it was)"
+  as_app "$PY" "$APP_DIR/scripts/ks_promote_seed.py" --fast --store "$KS" --seed "$SEED" || echo "entrypoint: knowledge store promote step failed (store left as it was)"
 fi
 
 if [ -d "$KS" ]; then
@@ -59,6 +59,10 @@ if [ -d "$KS" ]; then
   # Option B (16 Nov): the visual-frame stills are optional; fetched in the background, best effort, never blocking the start.
   (as_app "$PY" "$APP_DIR/scripts/ks_lfs_fetch.py" --store "$KS" --optional-only >"$DATA/ks_lfs_optional.log" 2>&1 &) || true
 fi
+
+# 14 Dec (deploy downtime): the start command's hydration check does not re-hash the ~1 GB of LFS payloads it already verified on an
+# earlier boot and that have not changed (scripts/ks_hydration_check.py --trust-stamp). OPERATOR_KS_TRUST_STAMP=0 hashes every time.
+export OPERATOR_KS_TRUST_STAMP="${OPERATOR_KS_TRUST_STAMP:-1}"
 
 if [ "$(id -u)" = "0" ]; then
   exec setpriv --reuid="$(id -u "$APP_USER")" --regid="$(id -g "$APP_USER")" --clear-groups -- "$@"

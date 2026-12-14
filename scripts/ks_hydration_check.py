@@ -15,8 +15,14 @@ is assumed. It checks:
      (default OPERATOR_KS_EXPECT_LFS, else 8, the number of LFS payloads committed today). When the store is mounted
      outside a git checkout (the container), OPERATOR_KS_LFS_LIST names the .gitattributes file to read instead.
 
-Usage: python scripts/ks_hydration_check.py [--store DIR] [--deep] [--json] [--skip-lfs-hash]
-Never writes to the store. Prints a JSON report with --json."""
+Usage: python scripts/ks_hydration_check.py [--store DIR] [--deep] [--json] [--skip-lfs-hash] [--trust-stamp]
+Never writes to the store. Prints a JSON report with --json.
+
+--trust-stamp / OPERATOR_KS_TRUST_STAMP=1 (14 Dec, deploy downtime): the 8 LFS payloads are about 1 GB and were hashed on every
+start. A payload whose sha256 matched is recorded in a stamp BESIDE the store (<store>.lfs_verified.json: oid, size, mtime). On a
+later start a payload with the same oid, size and mtime is not hashed again ("ok (verified earlier, unchanged)"); a new, replaced
+or touched file is hashed as before. Without the flag nothing changes. The daily store verify (operator_ai/upkeep.py) still reads
+every byte."""
 import argparse, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
@@ -161,9 +167,31 @@ def split_optional(rows, optional):
     return [r for r in rows if r[1] not in optional], [r for r in rows if r[1] in optional]
 
 
-def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_rows=None, optional=None):
-    """Returns the report dict; report['ok'] is the go/no-go. `lfs_rows` / `optional` (a set of oids) override the lists (tests)."""
+def lfs_stamp_path(root):
+    return Path(str(Path(root)).rstrip("/\\") + ".lfs_verified.json")
+
+
+def _read_stamp(root):
+    try:
+        d = json.loads(lfs_stamp_path(root).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError): return {}
+
+
+def _write_stamp(root, d):
+    """Beside the store, never inside it. Best effort: when it cannot be written the next start hashes again."""
+    try:
+        tmp = lfs_stamp_path(root).with_suffix(".tmp")
+        tmp.write_text(json.dumps(d, sort_keys=True), encoding="utf-8"); os.replace(tmp, lfs_stamp_path(root))
+    except OSError: pass
+
+
+def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_rows=None, optional=None, trust_stamp=False):
+    """Returns the report dict; report['ok'] is the go/no-go. `lfs_rows` / `optional` (a set of oids) override the lists (tests).
+    trust_stamp: skip the sha256 of an LFS payload already verified on an earlier run and unchanged since (same oid, size, mtime)."""
     root = store_root(store)
+    stamp = _read_stamp(root) if (trust_stamp and lfs_hash and not deep) else {}
+    stamp_new = {}
     expect = dict(expect or {})
     for k in ("entries", "view_files", "blobs"):
         if expect.get(k) is None and os.environ.get(f"OPERATOR_KS_EXPECT_{k.upper()}"):
@@ -237,13 +265,19 @@ def check(store=None, repo=REPO, deep=False, lfs_hash=True, expect=None, lfs_row
             if head == LFS_POINTER_PREFIX:
                 item["state"] = "pointer (not hydrated: run git lfs pull)"
             elif lfs_hash:
-                item["state"] = "ok" if sha_file(fp) == oid else "hash mismatch"
+                st = fp.stat(); sig = {"oid": oid, "size": st.st_size, "mtime_ns": st.st_mtime_ns}
+                if st.st_size > 0 and stamp.get(rel) == sig:
+                    item["state"] = "ok (verified earlier, unchanged)"; stamp_new[rel] = sig
+                else:
+                    item["state"] = "ok" if sha_file(fp) == oid else "hash mismatch"
+                    if item["state"] == "ok": stamp_new[rel] = sig
             else:
                 item["state"] = "ok (size only)" if fp.stat().st_size > 0 else "empty"
         lfs["files"].append(item)
     bad = [x for x in lfs["files"] if not x["state"].startswith("ok")]
     if bad: P.append(f"{len(bad)} LFS payload(s) not hydrated/valid (e.g. {bad[0]['path']}: {bad[0]['state']})")
     if len(rows) != expect["lfs"]: P.append(f"LFS payload count {len(rows)} != expected {expect['lfs']}")
+    if trust_stamp and lfs_hash and not deep and stamp_new != stamp: _write_stamp(root, stamp_new)
     rep["lfs"] = lfs
     rep["ok"] = not P
     return rep
@@ -255,8 +289,10 @@ def main(argv=None):
     ap.add_argument("--skip-lfs-hash", action="store_true", help="existence + not-a-pointer only (faster)")
     ap.add_argument("--expect-entries", type=int); ap.add_argument("--expect-view-files", type=int)
     ap.add_argument("--expect-blobs", type=int); ap.add_argument("--expect-lfs", type=int)
+    ap.add_argument("--trust-stamp", action="store_true", help="do not re-hash an LFS payload verified on an earlier run and unchanged since")
     a = ap.parse_args(argv)
-    rep = check(a.store, deep=a.deep, lfs_hash=not a.skip_lfs_hash,
+    trust = a.trust_stamp or (os.environ.get("OPERATOR_KS_TRUST_STAMP") or "").strip() == "1"
+    rep = check(a.store, deep=a.deep, lfs_hash=not a.skip_lfs_hash, trust_stamp=trust,
                 expect={"entries": a.expect_entries, "view_files": a.expect_view_files, "blobs": a.expect_blobs, "lfs": a.expect_lfs})
     if a.json:
         print(json.dumps(rep, indent=1))
