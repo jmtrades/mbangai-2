@@ -2562,7 +2562,6 @@ def chat_pending_clear(tid, user):
 def _chat_merge(pend, text):
     """The member's next message answers the one missing fact: a deadline, or a measurable target (a count, with or without the noun)."""
     p = dict(pend); t = str(text or "").strip()
-    if t and t not in (p.get("said") or []): p["said"] = [*(p.get("said") or []), t[:600]][-6:]   # every answer the member typed: a target given in a reply is theirs, not invented
     if not p.get("deadline"):
         dl = chat_deadline(t)
         if dl: p["deadline"] = dl
@@ -2573,6 +2572,8 @@ def _chat_merge(pend, text):
             if not R_CHAT_METRIC.search(t): c = re.sub(r"^(\d{1,4})", lambda g: f"{g.group(1)} {p.get('noun') or 'results'}", c)
             p["criteria"] = [c]
     p["complete"] = bool(p.get("criteria") and p.get("deadline"))
+    if (p.get("deadline"), p.get("criteria")) != (pend.get("deadline"), pend.get("criteria")) and t not in (p.get("said") or []):
+        p["said"] = [*(p.get("said") or []), t[:600]][-6:]   # the answer that carried the fact: a target given in a reply is the member's own, not invented
     return p
 
 _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,40}\b(?:hook|headline|opening|script|copy|vsl|ad|email)\b"

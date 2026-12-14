@@ -118,3 +118,160 @@ def test_checklist_a_advice_question_gets_an_answer_and_no_goal(chat):
     r = chat(tid, "What should I change first this week?")
     assert r["text"].strip() and not [c for c in r["cards"] if c["kind"] in ("goal_engine", "goal")]
     assert "By when" not in r["text"] and not GE.list_goals(chat.user)
+
+
+NAME = "DEMO Zorblax Fictional Coaching Test Co"
+STRANGERS = [
+    {"title": "Jane Smith - Business Coach - Coaching Co | LinkedIn", "url": "https://www.linkedin.com/in/jane-smith-coach-1a2b3c", "snippet": "Business coach. Test and demo of coaching programmes."},
+    {"title": "Mark Coach (@markcoach) / X", "url": "https://x.com/markcoach", "snippet": "Coaching founders. Fictional stories, real results."},
+    {"title": "Top 10 coaching companies to watch", "url": "https://blog.example.org/top-coaching-companies", "snippet": "A test of the best coaching company demo days."},
+    {"title": "Coach Dan (@coachdan) on Instagram", "url": "https://www.instagram.com/coachdan/", "snippet": "Coaching test co"},
+]
+ON_TARGET = [
+    {"title": "Zorblax Fictional Coaching Test Co | Home", "url": "https://zorblax-demo.example.org/", "snippet": "DEMO Zorblax Fictional Coaching Test Co: a made-up coaching business used for testing."},
+    {"title": "Zorblax Coaching reviews", "url": "https://reviews.example.org/zorblax-coaching", "snippet": "Reviews of Zorblax."},
+]
+
+
+@pytest.fixture
+def fake_web(monkeypatch):
+    """The open web as the live run saw it: a rare business name for which the search engine mostly returns strangers."""
+    from operator_ai import browser_service as bs, client_memory as CM, grok_web, public_profiles as pp
+    box = {"searches": [], "read_profiles": [], "raise": None}
+
+    def search(q, n=6, retries=1):
+        box["searches"].append(q)
+        if box["raise"]: raise box["raise"]
+        return [dict(x) for x in (ON_TARGET[:1] + STRANGERS[:2] + ON_TARGET[1:] + STRANGERS[2:])][: max(n, 6)]
+
+    def get(url, **kw):
+        raise bs.BrowseError("not reachable in the test", "fetch")
+
+    def read_profile(url, platform=None, **kw):
+        box["read_profiles"].append(url)
+        return {"platform": platform, "handle": "x", "seen": "public page", "facts": [], "posts": [], "limits": [], "sources": [{"title": "profile", "url": url}]}
+
+    monkeypatch.setattr(bs, "search", search); monkeypatch.setattr(bs, "_get", get)
+    monkeypatch.setattr(bs, "fetch", lambda u, **kw: None); monkeypatch.setattr(pp, "read_profile", read_profile)
+    monkeypatch.setattr(grok_web, "enabled", lambda: False)
+    monkeypatch.setattr(CM, "SYNC", True); monkeypatch.setattr(CM, "SEARCH", lambda q: search(q)); monkeypatch.setattr(CM, "FETCH", lambda u: None)
+    return box
+
+
+def _client_checks(chat, r, fake_web):
+    """Checklist c: exact name, status done, only relevant sources, on the Clients list, no banned words."""
+    from operator_ai import client_memory as CM
+    assert "hit a problem" not in r["text"] and "stopped" not in r["text"], r["text"]
+    assert "prior context" not in r["raw"]
+    listed = CM.list_clients(chat.user)
+    assert [c["name"] for c in listed] == [NAME]                                       # the exact quoted name, once
+    assert listed[0]["research_status"] == "done" and listed[0]["dossier"]
+    full = CM.get(chat.user, listed[0]["id"])
+    urls = [s.get("url") for s in full["sources"]] + [s.get("url") for s in full["profile"]["dossier"]["sources"]]
+    shown = [it["url"] for c in r["cards"] if c["kind"] == "web" for it in c["items"]]
+    for u in urls + shown:
+        assert "zorblax" in u.lower(), u                                               # nothing about anyone else
+    for stranger in STRANGERS:
+        assert stranger["url"] not in r["raw"] and stranger["url"] not in json.dumps(full, default=str)
+    assert not any("linkedin.com/in" in u or "x.com/" in u or "instagram.com" in u for u in fake_web["read_profiles"])   # a stranger's profile is never opened
+    assert urls and shown
+    assert not banned_in(r["text"]), banned_in(r["text"])
+    assert not banned_in(json.dumps(CM.list_clients(chat.user)))
+    return full
+
+
+def test_bug2_a_quoted_client_name_is_saved_exactly(chat, fake_web):
+    """Live: 'Research the business "DEMO Zorblax Fictional Coaching Test Co" and add it as a client.' saved '... Test Co add it as'."""
+    tid = chat.new()
+    r = chat(tid, f'Research the business "{NAME}" and add it as a client.')
+    assert f"I'll research {NAME} across" in r["text"] and "add it as" not in r["text"]
+    assert not banned_in(r["raw"]), banned_in(r["raw"])                                # the confirm card too ("cited" was in it)
+    r = chat(tid, "Yes, start the research")
+    _client_checks(chat, r, fake_web)
+    assert f"{NAME} is on your Clients page" in r["text"]
+
+
+def test_bug2_names_without_quotes_lose_the_trailing_instruction():
+    from operator_ai import deep_research as DR
+    from operator_ai.areas import clients as clients_area
+    for t in (f"Research the business {NAME} and add it as a client.", f"research {NAME} then add them as a client",
+              f"Research {NAME}, add it as a client", f"Research {NAME} and add it to my clients list"):
+        assert DR.parse_target(t)["name"] == NAME, t
+    for t in (f'Add a new client: "{NAME}". Research them.', f"Add a new client: “{NAME}”… Research them."):
+        assert DR.parse_target(t)["name"] == NAME, t
+        tool, args = clients_area.parse(t, OWNER)
+        assert tool == "client_add" and args["name"] == NAME and not args.get("note"), args
+
+
+def test_bug3_add_then_research_finishes_and_never_researches_a_stand_in(chat, fake_web):
+    """Live: 'Add a new client: "DEMO Zorblax..."... Research them.' -> 'The research hit a problem and stopped', then a retry that
+    offered to research 'or from prior context'."""
+    tid = chat.new()
+    r = chat(tid, f'Add a new client: "{NAME}". Research them.')
+    assert f"I'll research {NAME} across" in r["text"]
+    r = chat(tid, "Yes, start the research")
+    _client_checks(chat, r, fake_web)
+
+
+def test_bug3_when_nothing_public_matches_the_research_still_finishes_with_no_sources(chat, fake_web, monkeypatch):
+    """The crash: every result was about someone else, the filter dropped them, and the write-up indexed a source that was not there."""
+    from operator_ai import client_memory as CM
+    monkeypatch.setitem(globals(), "ON_TARGET", [])
+    tid = chat.new()
+    chat(tid, f'Add a new client: "{NAME}". Research them.')
+    r = chat(tid, "Yes, start the research")
+    assert "hit a problem" not in r["text"] and "stopped" not in r["text"]
+    assert "No public page matched this business" in r["text"]
+    c = CM.list_clients(chat.user)[0]
+    assert c["name"] == NAME and c["research_status"] == "done" and c["sources"] == 0
+    for stranger in STRANGERS: assert stranger["url"] not in r["raw"]
+
+
+def test_bug3_a_real_failure_is_explained_once_and_is_not_replanned(chat, fake_web, monkeypatch):
+    from operator_ai import agent, agent_loop, client_memory as CM, deep_research as DR
+    def boom(*a, **k): raise RuntimeError("search backend down")
+    monkeypatch.setattr(DR, "run", boom)
+    replans = []
+    monkeypatch.setattr(agent_loop, "_replan", lambda *a, **k: (replans.append(1), ([{"tool": "deep_research", "target": "the client or from prior context"}], ""))[1])
+    tid = chat.new()
+    chat(tid, f'Add a new client: "{NAME}". Research them.')
+    r = chat(tid, "Yes, start the research")
+    assert not replans                                                                  # no automatic retry with a guessed target
+    assert "prior context" not in r["raw"] and "hit a problem" not in r["text"]
+    assert f"I've added {NAME} to your clients" in r["text"] and "nothing was charged" in r["text"]
+    c = CM.list_clients(chat.user)[0]
+    assert c["name"] == NAME and c["research_status"] == "failed"                       # said plainly; never 'running' for ever
+    # and if a planner does hand over a stand-in, the member's own message is used, or the member is asked: it is never researched
+    from tests.test_entry_points_wiring import FakeTurn
+    turn = FakeTurn(tid, f'Research "{NAME}"')
+    agent.TOOLS["deep_research"](turn, "s1", {"tool": "deep_research", "target": "the client or from prior context"}, chat.user)
+    assert NAME in turn.questions[0][0] and "prior context" not in turn.questions[0][0]
+    turn = FakeTurn(tid, "try that again")
+    agent.TOOLS["deep_research"](turn, "s1", {"tool": "deep_research", "target": "or from prior context"}, chat.user)
+    assert turn.questions[0][0].startswith("Who should I research?")
+
+
+def test_bug4_every_research_path_drops_people_who_are_not_the_business(chat, fake_web):
+    """Live: research sources still listed unrelated real people's LinkedIn and X profiles."""
+    from operator_ai import client_memory as CM, deep_research as DR
+    target = DR.parse_target(f'research "{NAME}"')
+    assert [s["url"] for s in DR.relevant_sources(STRANGERS + ON_TARGET, target)] == [s["url"] for s in ON_TARGET]
+    # path 1: the research engine itself
+    out = DR.run(f'research "{NAME}"', budget_s=40, kb=lambda *a: [], synth=lambda *a: ("brief", "facts"))
+    assert out["sources"] and all("zorblax" in s["url"] for s in out["sources"])
+    # path 2: the client record's own background research (add client -> public research)
+    c, _ = CM.add(chat.user, NAME, None, research=True)
+    c = CM.get(chat.user, c["id"])
+    blob = json.dumps(c, default=str)
+    assert c["research_status"] == "done"
+    for stranger in STRANGERS: assert stranger["url"] not in blob
+    assert all("zorblax" in s["url"] for s in c["sources"] if s.get("url"))
+    assert not c["profile"]["dossier"].get("socials")                                   # the strangers' social profiles are not 'their socials'
+    # path 3: a dossier attached from anywhere is filtered on the way in
+    c = CM.attach_dossier(chat.user, c["id"], "They coach founders.", STRANGERS + ON_TARGET)
+    assert [s["url"] for s in c["sources"]] == [s["url"] for s in ON_TARGET]
+    # a business with a website keeps its own pages and its own company profile
+    acme = {"name": "Acme Growth", "domain": "acmegrowth.co.uk"}
+    assert DR.source_on_target({"url": "https://acmegrowth.co.uk/pricing", "title": "Pricing"}, acme)
+    assert DR.source_on_target({"url": "https://www.linkedin.com/company/acme-growth", "title": "Acme Growth | LinkedIn"}, acme)
+    assert not DR.source_on_target({"url": "https://www.linkedin.com/in/sam-growth-hacker", "title": "Sam P - Growth marketer"}, acme)

@@ -268,9 +268,45 @@ def _agent():
     return agent
 
 
+# A re-plan or the planner sometimes hands over a stand-in instead of the business ("the client from prior context", "the business
+# mentioned above"). That is never researched: the member's own message is read instead, and if it names nobody the member is asked.
+_STANDIN = re.compile(r"\b(?:prior|previous|earlier|above|aforementioned|context|mentioned|conversation|same\s+(?:one|client|business)|unknown|unspecified|n/?a|tbc|placeholder)\b", re.I)
+
+def _real_target(c, turn):
+    """The text to research: the call's target when it names something the member typed (or a link/handle), else the member's own message."""
+    given = str(c.get("target") or "").strip(); typed = str(getattr(turn, "user_text", "") or "").strip()
+    if not given: return typed
+    g = DR.parse_target(given)
+    if g["domain"] or g["handles"] or g["socials"]: return given
+    name = (g.get("name") or "").strip()
+    if c.get("confirmed") and not _STANDIN.search(name): return given          # the member's "yes" to a research they were shown
+    if name and name.lower() in typed.lower() and not _STANDIN.search(name): return given
+    if not name or _STANDIN.search(name) or (typed and name.lower() not in typed.lower()):
+        t = DR.parse_target(typed)
+        named = DR.quoted_name(typed) or re.search(r"\b[A-Z][\w&'-]{2,}", typed[1:])   # a quoted name or a proper noun: the member named someone
+        if (t["domain"] or t["handles"] or t["socials"] or (t["name"] and named)) and not _STANDIN.search(t.get("name") or ""):
+            return typed
+        return ""
+    return given
+
+def _wants_client(text):
+    """The member asked for this business to be on their client list (not a competitor or someone to model)."""
+    t = str(text or "")
+    return bool(re.search(r"\b(?:add|onboard|save)\b[^.?!\n]{0,80}\bclients?\b|\bnew\s+client\b|\bas\s+(?:a|my)\s+(?:new\s+)?client\b|\b(?:my|our)\s+(?:new\s+)?client\b|\bresearch\s+(?:the\s+|my\s+|our\s+)?client\b", t, re.I)
+                or (re.search(r"\b(?:add|onboard)\b", t, re.I) and not re.search(r"\bcompetitors?\b", t, re.I)))
+
+def _keep_client(user, tgt, text, brief, srcs, failed=False):
+    """Put the business on the member's client list with the dossier (or, when the research stopped, with that said plainly). -> client | None"""
+    if not (tgt.get("name") and _wants_client(text)): return None
+    from . import client_memory as _CM
+    site = None if tgt.get("no_website") else (tgt.get("site") or None)
+    cl, _created = _CM.add(user, tgt["name"], site, research=False)
+    if failed: return _CM.mark_research_failed(user, cl["id"], "The research stopped before it finished. Nothing from it was saved as fact.")
+    return _CM.attach_dossier(user, cl["id"], brief, [{"title": s.get("title"), "url": s.get("url"), "kind": s.get("kind") or "web"} for s in srcs[:12]])
+
 def t_deep_research(turn, sid, c, user):
     A = _agent()
-    text = str(c.get("target") or turn.user_text or "")
+    text = _real_target(c, turn)
     tgt = DR.parse_target(text)
     lab = DR.label(tgt)
     if not (tgt["domain"] or tgt["handles"] or tgt["socials"] or tgt["name"]):
@@ -281,8 +317,8 @@ def t_deep_research(turn, sid, c, user):
         cost = f"{est['credits']:,} credits" if est.get("credits") else "a few credits"
         say = (f"I'll research {lab} across the open web: their site, offer and pricing, funnel and lead magnets, tech stack, Instagram, TikTok, "
                f"YouTube, X, LinkedIn and Facebook, Meta's ad library, podcasts, press, reviews, Reddit, company records and competitors. Then I'll turn "
-               f"it into a cited brief with a diagnosis, gaps, angles and call questions from the training. It takes {est['secs']} and costs {cost}. "
-               "Public information only: no logins, nothing sent. Start?")
+               f"it into a brief with its sources, a diagnosis, gaps, angles and call questions. It takes {est['secs']} and costs {cost}. "
+               "Public information only: no logins, nothing sent. Only pages that match this business by name or website are used. Start?")
         turn.emit({"t": "offer_build", "calls": [{"tool": "deep_research", "target": text, "confirmed": True}], "say": f"Researching {lab} now.", "ask": say})
         turn.question(say, ["Yes, start the research", "No thanks"])
         return {"tool": "deep_research", "needs": "confirm", "credits": est.get("credits"), "final": True}
@@ -301,10 +337,19 @@ def t_deep_research(turn, sid, c, user):
         turn.say(f"That research costs {est.get('credits')} credits and you don't have enough left. Top up and ask again; nothing was charged.")
         return {"tool": "deep_research", "blocked": "credits", "final": True}
     except Exception as e:
-        turn.step(sid, label="Research stopped", status="blocked", detail=A.safe(str(e))[:160])
-        turn.say("The research hit a problem and stopped, so nothing was charged. Try again in a minute, or give me a link to start from.")
-        return {"tool": "deep_research", "error": True, "final": True}
-    srcs = r["sources"]
+        import logging, traceback as _tb
+        logging.getLogger(__name__).warning("deep research stopped: %s: %s", type(e).__name__, str(e)[:200]); _tb.print_exc()
+        turn.step(sid, label="Research stopped", status="blocked", detail="Nothing was charged")
+        kept = None
+        try: kept = _keep_client(user, tgt, text, "", [], failed=True)
+        except Exception: kept = None
+        turn.say((f"I've added {kept['name']} to your clients. " if kept else "")
+                 + f"The research on {lab} stopped before it finished, so nothing was charged and nothing was saved as fact. "
+                 + (f"Say \"research {kept['name']}\" to run it again, or give me their website or a profile link to start from." if kept
+                    else "Ask again to rerun it, or give me their website or a profile link to start from."))
+        # handled: the member has been told what happened and what to do, so nothing re-plans this paid research with a made-up target
+        return {"tool": "deep_research", "error": True, "handled": True, "final": True}
+    srcs = DR.relevant_sources(r["sources"], r.get("target") or tgt)   # belt and braces: nothing off-target reaches the member or the client record
     from . import whitelabel as WL, agent_web as AW, attribution as AT
     turn.emit({"t": "card", "kind": "web", "query": f"Research: {lab}", "items": [{"title": f"[{s['n']}] " + WL.cited(A.safe(s["title"])[:150]), "url": s["url"], "snippet": WL.cited(A.safe(s.get("snippet") or "")[:200])} for s in srcs[:40]]})
     k = r["counts"]
@@ -324,17 +369,17 @@ def t_deep_research(turn, sid, c, user):
     mem = f"\n\n{MEMORY_LINE}" if saved else ""
     from . import member_face as _mf
     brief_out = _mf.scrub_if_member(WL.cited(A.safe(r["brief"])), user)
-    try:
-        ent = DR.parse_target(text)
-        if ent.get("name") and re.search(r"\b(?:add|research|onboard|new client|client)\b", text, re.I):
-            from . import client_memory as _CM
-            site = None if ent.get("no_website") else (ent.get("site") or None)
-            cl, _created = _CM.add(user, ent["name"], site, research=False)
-            _CM.attach_dossier(user, cl["id"], brief_out, [{"title": s.get("title"), "url": s.get("url")} for s in srcs[:8]])
+    kept = None
+    try: kept = _keep_client(user, tgt, text, brief_out, srcs)
     except Exception:
-        pass
-    turn.say(f"{brief_out}{extra}\n\nSources:\n{refs}" + used + mem)
-    return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "final": True}
+        import logging; logging.getLogger(__name__).warning("deep research: the client record was not saved")
+    if kept:
+        try: turn.emit({"t": "card", "kind": "clients", "mode": "profile", "client": {k: kept.get(k) for k in ("id", "name", "website", "status", "research_status", "profile", "sources", "history", "updated")}})
+        except Exception: pass
+    added = f"\n\n{kept['name']} is on your Clients page with this research." if kept else ""
+    src_block = f"\n\nSources:\n{refs}" if srcs else "\n\nNo public page matched this business by name or website, so there are no sources to list. Nothing was guessed."
+    turn.say(f"{brief_out}{extra}{src_block}" + used + added + mem)
+    return {"tool": "deep_research", "target": lab, "sources": len(srcs), "mode": r["mode"], "client": (kept or {}).get("id"), "final": True}
 
 
 TOOL_DOC = ("- deep_research: a full cited research brief on a client/prospect/brand/competitor (site, offer, pricing, funnel, tech, all socials, ads, "

@@ -61,14 +61,30 @@ def parse_target(text):
     else:
         m = DOMAIN_RX.search(re.sub(r"@[\w.]+", " ", re.sub(URL_RX, " ", t)))
         if m: dom = m.group(1).lower().removeprefix("www."); site = "https://" + dom
-    name = re.sub(URL_RX, " ", t); name = HANDLE_RX.sub(" ", name); name = DOMAIN_RX.sub(" ", name)
-    name = re.sub(r"[^\w&' -]", " ", STOP.sub(" ", name)); name = re.sub(r"\s+", " ", name).strip()
-    if not name: name = (handles[0][1] if handles else dom.split(".")[0] if dom else "").replace("_", " ").replace(".", " ").strip()
-    name = _entity_name(name, t)
+    quoted = quoted_name(t)
+    if quoted: name = quoted   # a name the member put in quotes is used exactly as written
+    else:
+        name = re.sub(URL_RX, " ", _TAIL_INSTR.sub(" ", t)); name = HANDLE_RX.sub(" ", name); name = DOMAIN_RX.sub(" ", name)
+        name = re.sub(r"[^\w&' -]", " ", STOP.sub(" ", name)); name = re.sub(r"\s+", " ", name).strip()
+        if not name: name = (handles[0][1] if handles else dom.split(".")[0] if dom else "").replace("_", " ").replace(".", " ").strip()
+        name = _entity_name(name, t)
     no_site = bool(re.search(r"\b(?:no|without|doesn'?t have|has no)\s+(?:a\s+)?(?:website|site|url|web\s*site)\b", t, re.I))
     if no_site: site, dom = "", ""
     return {"name": name[:80], "domain": dom, "site": site, "handles": handles, "socials": socials, "no_website": no_site, "raw": t[:500],
             "query": (name or dom or (handles[0][1] if handles else ""))[:80]}
+
+_QUOTED = re.compile(r"[\"\u201c\u201d\u00ab]\s*([^\"\u201c\u201d\u00ab\u00bb\n]{2,80}?)\s*[\"\u201c\u201d\u00bb]")
+# what follows a business name in an instruction: "... and add it as a client", "... then research them", ". Research them."
+_TAIL_INSTR = re.compile(r"(?:\s*[.;,!]\s*|\s+(?:and|then|plus|&)\s+|\s+)(?:(?:and|then)\s+)?(?:please\s+)?(?:(?:add|save|create|onboard|set\s+up|research|look\s+up|look\s+into|investigate|profile)\s+"
+                         r"(?:it|them|him|her|this|that|these)\b|(?:add|save|onboard)\s+as\s+(?:a\s+|my\s+)?(?:new\s+)?client\b|as\s+(?:a\s+|my\s+)?(?:new\s+)?client\b)"
+                         r"(?:\s+(?:as|to|for|in|on)\s+(?:a\s+|an\s+|my\s+|our\s+|the\s+)?(?:new\s+)?(?:clients?(?:\s+list)?|list|crm))?[^\n]*$", re.I)
+
+def quoted_name(text):
+    """The business name the member wrote in double quotes, exactly as written, or ''. Apostrophes are left alone (they sit inside names)."""
+    m = _QUOTED.search(str(text or ""))
+    if not m: return ""
+    n = re.sub(r"\s+", " ", m.group(1)).strip()
+    return n if re.search(r"[A-Za-z0-9]", n) else ""
 
 _INSTR = re.compile(r"\b(?:add|new|create|save|onboard|research|fictional|demo|website|site|url|called|named|client|please)\b", re.I)
 
@@ -151,22 +167,48 @@ def funnel_links(links, domain, k=5):
     return out
 
 
-_PERSON_URL = re.compile(r"linkedin\.com/(?:in|pub)/|https?://(?:www\.)?(?:x|twitter)\.com/(?!search|hashtag|intent|i/|share|home|explore)[A-Za-z0-9_]{1,30}/?$", re.I)
-_NAME_SKIP = {"the", "and", "for", "demo", "coaching", "test", "fictional", "company", "group", "inc", "ltd"}
+_PERSON_URL = re.compile(r"linkedin\.com/(?:in|pub)/|https?://(?:www\.)?(?:x|twitter)\.com/(?!search|hashtag|intent|i/|share|home|explore)[A-Za-z0-9_]{1,30}/?(?:\?.*)?$"
+                         r"|https?://(?:www\.)?(?:instagram|tiktok|facebook|threads)\.(?:com|net)/(?!explore|p/|reel|ads/|watch|groups|events|hashtag|search|tag)@?[A-Za-z0-9_.]{1,40}/?(?:\?.*)?$", re.I)
+# words that say what KIND of business it is, or that it is a demo: they never identify one business
+_NAME_SKIP = {"the", "and", "for", "with", "demo", "test", "fictional", "sample", "example", "coaching", "coach", "coaches", "company", "group", "inc", "ltd", "limited", "llc",
+              "agency", "studio", "studios", "media", "digital", "marketing", "consulting", "consultancy", "services", "solutions", "academy", "online", "global",
+              "business", "fitness", "training", "mindset", "official", "home", "page", "club", "shop", "store"}
+
+def name_tokens(target):
+    """The words that identify THIS business (lower case): its name without the generic words."""
+    name = str((target or {}).get("name") or (target or {}).get("query") or "")
+    return [w.lower() for w in re.findall(r"[A-Za-z0-9]{3,}", name) if w.lower() not in _NAME_SKIP]
 
 def source_on_target(source, target):
-    """A source belongs to this business. A LinkedIn or X profile of some other person does not."""
+    """A source belongs to this business only when it matches the business name or its domain (every research path uses this).
+    Name match: the identifying words of the name are in the title, snippet or address. A person's profile (LinkedIn, X, Instagram,
+    TikTok, Facebook) must carry ALL of them, or the name run together as a handle; another person with a similar job never counts."""
     url = str((source or {}).get("url") or "")
     title = str((source or {}).get("title") or "")
     snippet = str((source or {}).get("snippet") or "")
     blob = (url + " " + title + " " + snippet).lower()
+    squashed = re.sub(r"[^a-z0-9]", "", blob)
     name = str((target or {}).get("name") or (target or {}).get("query") or "")
-    tokens = [w.lower() for w in re.findall(r"[A-Za-z0-9]{4,}", name) if w.lower() not in _NAME_SKIP]
+    tokens = name_tokens(target)
     dom = str((target or {}).get("domain") or "").lower()
     host = (urllib.parse.urlsplit(url).hostname or "").removeprefix("www.").lower()
     if dom and (host == dom or host.endswith("." + dom)): return True
-    if _PERSON_URL.search(url): return bool(tokens) and any(t in blob for t in tokens)
-    return True
+    if dom and dom in blob: return True
+    for _, h in (target or {}).get("handles") or []:
+        if h and re.search(r"(?<![a-z0-9_.])@?" + re.escape(str(h).lower()) + r"(?![a-z0-9_])", blob): return True
+    whole = re.sub(r"[^a-z0-9]", "", name.lower())
+    if not tokens:   # a name made only of generic words ("The Coaching Company"): the whole phrase has to be there
+        return bool(whole) and len(whole) >= 4 and whole in squashed
+    hits = [t for t in tokens if t in blob]
+    if _PERSON_URL.search(url): return len(hits) == len(tokens) or (len(whole) >= 6 and whole in squashed)
+    return len(hits) * 2 >= len(tokens) or (len(whole) >= 6 and whole in squashed)
+
+# public record look-ups the live search opens FOR this business (its ad library page, its company record): records, never a person's profile
+_RECORD_URL = re.compile(r"https?://(?:www\.)?facebook\.com/ads/library|find-and-update\.company-information\.service\.gov\.uk|https?://rdap\.org/domain/", re.I)
+
+def relevant_sources(sources, target):
+    """Only the sources that match the business name or domain, order kept."""
+    return [s for s in (sources or []) if isinstance(s, dict) and source_on_target(s, target)]
 
 # ---------------------------------------------------------------- the run
 def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=None, synth=None, budget_s=BUDGET_S, profile_reader=None):
@@ -180,9 +222,12 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
     fetch_raw = fetch_raw or (lambda u: bs._get(u, max_bytes=2_500_000, timeout=15))
     reader = profile_reader or (lambda u, p=None: pp.read_profile(u, platform=p, search=search, fetch_raw=fetch_raw))
     sources, limits, facts = [], [], {}
-    def src(title, url, snippet="", text="", kind="web"):
+    def src(title, url, snippet="", text="", kind="web", own=False):
+        """-> the source number, or None when the page is not about this business (own=True: the business's own site or a profile it
+        links to / the member gave, which is on target by where it came from)."""
         u = (url or "").split("#")[0]
-        if not source_on_target({"url": u, "title": title, "snippet": snippet}, target): return None
+        if not u: return None
+        if not own and not source_on_target({"url": u, "title": title, "snippet": snippet}, target): return None
         for s in sources:
             if s["url"] == u:
                 if text and not s.get("text"): s["text"] = text[:6000]
@@ -215,7 +260,7 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
         try:
             r = fetch_raw(target["site"]); raw = r.get("text") or ""
             title, txt, meta, site_links = bs.parse_html(raw, r.get("final_url") or target["site"])
-            n = src(title or dom, r.get("final_url") or target["site"], meta.get("description", ""), txt, "site")
+            n = src(title or dom, r.get("final_url") or target["site"], meta.get("description", ""), txt, "site", own=True)
             facts["website"] = {"title": title, "description": meta.get("description") or meta.get("og:description", ""), "n": n,
                                 "email_capture": len(re.findall(r"type=[\"']email[\"']", raw, re.I)), "tech": tech_stack(raw)}
             if facts["website"]["tech"]: step("Tech stack spotted", ", ".join(facts["website"]["tech"]))
@@ -230,7 +275,7 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
                 if not item or not item[1]: continue
                 (a, u), p = item
                 if p.get("wall"): limits.append(f"{u} shows a {p['wall'].replace('_', ' ')} (not bypassed)"); continue
-                n = src(p.get("title") or a, p.get("final_url") or u, "", p.get("text") or "", "site")
+                n = src(p.get("title") or a, p.get("final_url") or u, "", p.get("text") or "", "site", own=True)
                 prices = sorted(set(re.findall(r"[£$€]\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:/|per)\s?(?:mo|month|year|yr|week))?", p.get("text") or "")))[:8]
                 facts["pages"].append({"anchor": a, "url": p.get("final_url") or u, "n": n, "prices": prices, "pdf": bool(p.get("pdf"))})
 
@@ -246,8 +291,9 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
         got = _par(lambda kv: reader(kv[1], kv[0]), list(prof_urls.items())[:7], min(60, B.left() - 20))
         for r in got:
             if not r: continue
-            profiles.append(r)
-            for s in r.get("sources") or []: s["n"] = src(s.get("title"), s.get("url"), s.get("snippet", ""), kind="social")
+            profiles.append(r)   # linked from their own site, or a handle / profile link the member gave: theirs by origin
+            for s in r.get("sources") or []: s["n"] = src(s.get("title"), s.get("url"), s.get("snippet", ""), kind="social", own=True)
+            r["sources"] = [s for s in r.get("sources") or [] if s.get("n")]
             limits += r.get("limits") or []
 
     # 3. the searches: one pass, in parallel, within the budget
@@ -270,15 +316,21 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
         if item: hits_by[item[0]] = item[1] or []
     for k, hits in hits_by.items():
         for h in hits[:4]:
+            if not isinstance(h, dict): continue
             n = src(h.get("title"), h.get("url"), h.get("snippet", ""), kind=k)
-            facts.setdefault("search", {}).setdefault(k, []).append(n)
+            if n: facts.setdefault("search", {}).setdefault(k, []).append(n)   # a result about someone else is dropped, never numbered
     # discovered profiles from search (e.g. no website)
     for k in ("instagram", "tiktok"):
         if k in prof_urls or not hits_by.get(k): continue
-        u = next((h["url"] for h in hits_by[k] if pp.platform_of(h["url"]) == k and pp.handle_of(h["url"])), None)
+        u = next((h["url"] for h in hits_by[k] if isinstance(h, dict) and h.get("url") and pp.platform_of(h["url"]) == k and pp.handle_of(h["url"])
+                  and source_on_target(h, target)), None)   # a profile found by search must match the business; a stranger's profile is never read
         if u and B.left() > 30:
-            r = reader(u, k); profiles.append(r)
-            for s in r.get("sources") or []: s["n"] = src(s.get("title"), s.get("url"), s.get("snippet", ""), kind="social")
+            try: r = reader(u, k)
+            except Exception: r = None   # one profile that won't open never stops the research
+            if not r: continue
+            for s in r.get("sources") or []: s["n"] = src(s.get("title"), s.get("url"), s.get("snippet", ""), kind="social", own=True)
+            r["sources"] = [s for s in r.get("sources") or [] if s.get("n")]
+            profiles.append(r)
 
     # 4. keyless public directories: podcasts (Apple), domain age (RDAP), ad library link
     if B.left() > 25:
@@ -287,14 +339,14 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
             pods = [x for x in (json.loads(r.get("text") or "{}").get("results") or []) if re.sub(r"[^a-z0-9]", "", (name or base_handle).lower())[:8] in re.sub(r"[^a-z0-9]", "", (x.get("collectionName", "") + " " + x.get("artistName", "")).lower())]
             for x in pods[:3]:
                 n = src(f"Podcast: {x.get('collectionName')} ({x.get('artistName')}), {x.get('trackCount', '?')} episodes", x.get("collectionViewUrl") or "", x.get("primaryGenreName", ""), kind="podcast")
-                facts.setdefault("podcasts", []).append(n)
+                if n: facts.setdefault("podcasts", []).append(n)
         except Exception: pass
     if dom and B.left() > 20:
         try:
             r = fetch_raw(f"https://rdap.org/domain/{dom}")
             ev = {e.get("eventAction"): e.get("eventDate") for e in (json.loads(r.get("text") or "{}").get("events") or [])}
             if ev.get("registration"):
-                facts["domain"] = {"registered": ev["registration"][:10], "n": src(f"Domain record for {dom} (RDAP)", r.get("final_url") or f"https://rdap.org/domain/{dom}", f"registered {ev['registration'][:10]}", kind="registry")}
+                facts["domain"] = {"registered": ev["registration"][:10], "n": src(f"Domain record for {dom} (RDAP)", r.get("final_url") or f"https://rdap.org/domain/{dom}", f"registered {ev['registration'][:10]}", kind="registry", own=True)}
         except Exception: pass
     adlib = "https://www.facebook.com/ads/library/?" + urllib.parse.urlencode({"active_status": "active", "ad_type": "all", "country": "ALL", "q": name or dom or base_handle, "search_type": "keyword_unordered"})
     facts["ad_library_link"] = adlib
@@ -304,8 +356,11 @@ def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=
     live_text = ""
     if live_box.get("r"):
         lr = live_box["r"]; remap = {}
-        for s in lr.get("sources") or []: remap[s["n"]] = src(s.get("title"), s.get("url"), kind="live")
-        live_text = re.sub(r"\[(\d+)\]", lambda m: f"[{remap.get(int(m.group(1)), m.group(1))}]", lr.get("text") or "")
+        for s in lr.get("sources") or []:
+            if isinstance(s, dict) and s.get("n") is not None:
+                remap[s["n"]] = src(s.get("title"), s.get("url"), s.get("snippet", ""), kind="live", own=bool(_RECORD_URL.search(str(s.get("url") or ""))))
+        # a live source that is not about this business is dropped with its marker; a marker with no source is dropped too
+        live_text = re.sub(r"\s?\[(\d+)\]", lambda m: f" [{remap[int(m.group(1))]}]" if remap.get(int(m.group(1))) else "", str(lr.get("text") or ""))
     elif live_box.get("e"): limits.append("The live web search didn't answer this time, so this brief uses the search engine and page reads only.")
 
     # 6. course lens + synthesis
@@ -337,7 +392,7 @@ def _facts_text(target, sources, facts, profiles, limits):
     for r in profiles:
         fs = "; ".join(f"{f['label']}: {f['value']} ({f['how']})" for f in r.get("facts") or [])
         posts = " | ".join(f"{(x.get('caption') or '')[:90]} (likes {x.get('likes')}, comments {x.get('comments')}, views {x.get('views')})" for x in (r.get("posts") or [])[:5])
-        L.append(f"{r['platform']} @{r['handle']} [{', '.join(str(s['n']) for s in r.get('sources') or [])}] seen via {r['seen']}: {fs or 'no public facts'}" + (f" | recent: {posts}" if posts else ""))
+        L.append(f"{r.get('platform')} @{r.get('handle')} [{', '.join(str(s['n']) for s in r.get('sources') or [] if s.get('n'))}] seen via {r.get('seen')}: {fs or 'no public facts'}" + (f" | recent: {posts}" if posts else ""))
     if facts.get("domain"): L.append(f"Domain registered {facts['domain']['registered']} [{facts['domain']['n']}]")
     L.append(f"Meta Ad Library (public link to open): {facts.get('ad_library_link')}")
     if limits: L.append("Couldn't see: " + " | ".join(limits[:8]))
@@ -390,8 +445,10 @@ def synthesise(target, sources, facts, profiles, live_text, lessons, limits):
                     out = tools.verify_citations(out, lessons)[0]
                 return out.strip(), "llm"
         except Exception: pass
-    lines = ["**Research facts (AI write-up is off, so this is what the pages actually said):**", ft.replace("\n", "\n- ")]
+    lines = ["**Research facts (the write-up didn't run this time, so this is what the pages actually said):**", ft.replace("\n", "\n- ")]
+    if not sources: lines.append("- Nothing public matched this business by name or website. Nothing was guessed and no other business or person was used in its place.")
     for k, ns in (facts.get("search") or {}).items():
-        lines.append(f"- {k}: " + "; ".join(f"{sources[n - 1]['title'][:80]} [{n}]" for n in ns[:3]))
+        ns = [n for n in ns if isinstance(n, int) and 1 <= n <= len(sources)]
+        if ns: lines.append(f"- {k}: " + "; ".join(f"{sources[n - 1]['title'][:80]} [{n}]" for n in ns[:3]))
     if lessons: lines.append("Training to apply: " + "; ".join(f"{e['title']} [{e['ref']}]" for e in lessons[:4]))
     return "\n".join(lines), "facts"
