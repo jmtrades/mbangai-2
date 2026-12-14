@@ -129,8 +129,17 @@ def no_source_persona(text):
         for rx, rep in _SOURCE_PERSONA: parts[i] = rx.sub(rep, parts[i])
     return "".join(parts)
 
+_MEMBER_VOICE = __import__("threading").local()
+class member_voice:
+    """14 Dec real-user round: a reply chip is sent as the MEMBER's own words when tapped, so "Plan my client fulfilment" is their client.
+    It was rewritten as the assistant's voice and shown as "Plan the programme's client fulfilment". Inside this block the first-person
+    rewrite is off; every other scrub still runs."""
+    def __enter__(self): self._was = getattr(_MEMBER_VOICE, "on", False); _MEMBER_VOICE.on = True; return self
+    def __exit__(self, *a): _MEMBER_VOICE.on = self._was; return False
+
 def depersonalise(text):
     """Rewrite the few first-person phrasings that would make the assistant sound like it IS the owner. Leaves citations alone."""
+    if getattr(_MEMBER_VOICE, "on", False): return tone_down(text or "")
     if not first_person_claims(text) and not re.search(r"\bI(?:'m|\s+am)\s+(?:M[\s-]?Bang|Bang)\b(?!\s+AI\b)", text or "", re.I): return tone_down(text or "")
     out = []
     for line in (text or "").split("\n"):

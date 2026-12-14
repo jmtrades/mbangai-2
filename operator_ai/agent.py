@@ -3890,9 +3890,23 @@ def _register_plus():
         chat_ops_tools.register()
     except ImportError: pass
 
+CLARIFY_AGAIN = ("I still can't tell what you need from that, sorry. Say it in one line, the way you'd ask a person: for example "
+                 "\"write a follow-up email for old leads\" or \"why are my calls not closing\". Or tap one below.")
+def _asked_just_now(tid, question):
+    """True when the last thing said in this chat was this same clarifying question (or its second wording)."""
+    if not tid: return False
+    try:
+        rows = db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' ORDER BY id DESC LIMIT 1", (tid,))
+        last = " ".join(str((rows[0] if rows else {}).get("text") or "").split())
+        return bool(last) and (" ".join(question.split()) in last or CLARIFY_AGAIN[:40] in last)
+    except Exception:
+        return False
+
 def _question(self, text, options):
     self.clarifying = True   # L-04: a question back to the member is free when nothing else was made this turn
-    self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
+    self.say(text)
+    with voice_style.member_voice(): opts = [safe(o)[:60] for o in options][:4]   # a chip is the member's own words once tapped
+    self.emit({"t": "question", "text": safe(text), "options": opts})
 Turn.question = _question
 
 def _self_schedule(text):
@@ -4314,7 +4328,9 @@ def _run_turn(tid, mid, user, text):
             turn.say(unbacked_claims(safe(_unecho(str(p.get("reply") or ""), turn.user_text)), [], (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None) or "Tell me what you want built and I'll get on it.")   # gp5: a tool-less reply made nothing
             return turn.finish()
         if p["action"] == "clarify":
-            turn.question(str(p.get("question") or "What do you want me to build first?"), [str(o) for o in (p.get("options") or [])][:4])
+            _q = str(p.get("question") or "What do you want me to build first?")
+            if _asked_just_now(tid, _q): _q = CLARIFY_AGAIN   # 14 Dec real-user round: the same question word for word, turn after turn, is a dead end
+            turn.question(_q, [str(o) for o in (p.get("options") or [])][:4])
             return turn.finish()
         results = []; calls = p.get("calls") or []
         def _one(i, c):
