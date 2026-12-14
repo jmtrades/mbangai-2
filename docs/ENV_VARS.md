@@ -215,6 +215,7 @@ How to read the tables:
 | `OPERATOR_KS_LFS_REPO` | unset (the project repository) | Repository `scripts/ks_lfs_fetch.py` downloads missing LFS payloads from. |
 | `OPERATOR_KS_LFS_TOKEN` | unset | **secret**. Token for that download when the repository is private. |
 | `OPERATOR_KS_REPO_PATH` | `data/knowledge_store` | The store's path inside the repository (hydration check). |
+| `OPERATOR_KS_TRUST_STAMP` | unset (the container entrypoint sets `1`) | `1` lets the hydration check skip the sha256 of an LFS payload it already verified on an earlier start and that is unchanged (same oid, size, mtime); `0` hashes every payload on every start. Not set in the Render dashboard: `deploy/entrypoint.sh` defaults it. |
 | `OPERATOR_KNOWLEDGE_REPLICA` | `/var/lib/mbang-knowledge/replica` | Second copy of the store kept by the sync. |
 | `OPERATOR_KNOWLEDGE_MIRROR` | unset (built-in path) | Off-box mirror directory for the store. |
 | `OPERATOR_KNOWLEDGE_MIRROR_VOL_MAX` | 64 MB | Largest mirror volume file. |
