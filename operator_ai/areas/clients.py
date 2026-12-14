@@ -56,6 +56,14 @@ def parse(text, user):
         m = rx.match(t)
         if m:   # "Add a new client called Sam Patel. He prefers morning calls." -> name Sam Patel + that sentence kept as a note
             nm, note = m.group("name"), None
+            try:
+                from ..deep_research import quoted_name
+                qn = quoted_name(nm)
+            except Exception: qn = ""
+            if qn:   # a name in quotes is saved exactly; what follows the closing quote is a note or an instruction, never part of the name
+                rest = re.sub(r"^[\s.,;:!\u2026\"\u201d\u00bb-]+", "", nm.split(qn, 1)[1]).strip().rstrip(".")
+                rest = None if not rest or re.match(r"^(?:and\s+)?(?:please\s+)?(?:research|look\s+(?:up|into)|add|save)\b", rest, re.I) else rest
+                return "client_add", {"name": qn, "website": m.groupdict().get("url"), **({"note": rest} if rest else {})}
             sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*|,\s+(?=(?:\S+\s+){2,}\S))(.+)$", nm)
             if sp: nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
             return "client_add", {"name": nm, "website": m.groupdict().get("url"), **({"note": note} if note else {})}

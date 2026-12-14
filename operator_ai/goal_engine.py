@@ -2536,6 +2536,10 @@ def parse_chat_goal(text):
     return {"outcome": outcome[:500], "criteria": crit[:5], "deadline": dl, "scope": [s.strip() for s in R_CHAT_SCOPE.findall(t)][:5], "noun": noun or "results",
             "complete": bool(crit and dl)}
 
+def _ask_as_outcome(t):
+    """'Can you get me more clients?' is recorded as 'get me more clients' (the member's words, without the polite opener)."""
+    return re.sub(r"^\s*(?:please\s+|can you\s+|could you\s+|would you\s+|will you\s+|i (?:want|need) you to\s+|help me\s+)+", "", str(t or ""), flags=re.I).strip(" .!?") or str(t or "").strip()
+
 def chat_intake_body(p):
     """The intake() body the HTTP client would have sent for this parsed chat message (nothing invented: only what the member said)."""
     body = {"outcome": p["outcome"], "success_criteria": list(p.get("criteria") or []), "scope": list(p.get("scope") or []), "business_context": {"source": "chat"}}
@@ -2568,6 +2572,8 @@ def _chat_merge(pend, text):
             if not R_CHAT_METRIC.search(t): c = re.sub(r"^(\d{1,4})", lambda g: f"{g.group(1)} {p.get('noun') or 'results'}", c)
             p["criteria"] = [c]
     p["complete"] = bool(p.get("criteria") and p.get("deadline"))
+    if (p.get("deadline"), p.get("criteria")) != (pend.get("deadline"), pend.get("criteria")) and t not in (p.get("said") or []):
+        p["said"] = [*(p.get("said") or []), t[:600]][-6:]   # the answer that carried the fact: a target given in a reply is the member's own, not invented
     return p
 
 _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|grade|improve)\b[^.?!\n]{0,40}\b(?:hook|headline|opening|script|copy|vsl|ad|email)\b"
@@ -2575,12 +2581,30 @@ _REVIEW_COPY = re.compile(r"\b(?:rate|review|critique|score|rewrite|feedback on|
 _ADVICE_OPEN = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|hi|hiya|quick(?:\s+(?:one|question))?)[,:]?\s+)*(?:what|which|why|when|where|how|should)\b", re.I)
 _DO_REQUEST = re.compile(r"\b(?:get|book|land|find|build|make|write|create|draft|set\s+up|launch|hire)\s+(?:me\s+)?(?:\d+\b|an?\b|the\b|my\b|our\b|more\b|some\b|clients?\b|customers?\b|bookings?\b|calls?\b|leads?\b)", re.I)
 
+# 14 Dec (live hunt): "Can you build me a webinar?" was taken as an outcome goal ("By when do you want this?"). Asking for a thing to be
+# made (a webinar, a deck, an email, an ad ...) is a build request for the builders, unless it already names a count and a deadline.
+_BUILD_THING = re.compile(r"\b(?:build|make|write|create|draft|design|put together|prepare)\s+(?:me\s+|us\s+)?(?:an?\s+|the\s+|my\s+|our\s+|some\s+)?(?:[\w-]+\s+){0,3}?"
+                          r"(?:webinars?|workshops?|masterclass(?:es)?|slide\s?decks?|slides|decks?|presentations?|vsls?|video sales letters?|ads?|adverts?|emails?|email sequences?|"
+                          r"sequences?|landing pages?|sales pages?|funnels?|scripts?|hooks?|headlines?|posts?|captions?|carousels?|lead magnets?|offers?|proposals?|"
+                          r"onboarding (?:plan|pack)|content (?:plan|calendar))\b", re.I)
+
+def build_not_goal(text):
+    """True when the member asks for a piece of work to be made, with no target and date of their own in the same message."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or not _BUILD_THING.search(t): return False
+    return not (R_CHAT_METRIC.search(t) and chat_deadline(t))
+
 def advice_not_goal(text):
     """True for a question or a request for advice. A goal starts only when the member asks for something to be done or built.
     A statement that already names a count and a deadline stays a goal, even if it opens with 'What'."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if not t: return False
-    if t.endswith("?") and _DO_REQUEST.search(t): return False
+    if t.endswith("?") and _DO_REQUEST.search(t):
+        # 14 Dec (live hunt): "What should I post every day to get more enquiries?" asks what the MEMBER should do. It opened goal
+        # setup ("By when do you want this?") because of "get more". A question that opens with what / how / should is advice,
+        # unless it already names a count and a deadline. "Can you get me more clients?" still starts a goal.
+        if not _ADVICE_OPEN.search(t): return False
+        if R_CHAT_METRIC.search(t) and chat_deadline(t): return False
     if t.endswith("?"): return True
     if _ADVICE_OPEN.search(t) and not _DO_REQUEST.search(t):
         if R_CHAT_METRIC.search(t) and chat_deadline(t): return False
@@ -2614,6 +2638,9 @@ def route_chat(text, tid, user):
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
     if re.search(r"\bhow\s+(?:do|can|should|would|to)\s+i\b", t, re.I): return None   # t963u: a how-to (even after a preface) is answered, never taken on as a goal
     if advice_not_goal(t): return None   # "What should I change first this week?" is advice, not a goal
+    try: _pending_now = chat_pending(tid, user)
+    except Exception: _pending_now = None
+    if not _pending_now and build_not_goal(t): return None   # "Can you build me a webinar?" goes to the builder, never to goal setup
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
     if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)
@@ -2622,12 +2649,31 @@ def route_chat(text, tid, user):
     if not p and t.endswith("?") and _DO_REQUEST.search(t):
         nm = R_CHAT_NOUN.search(t)
         noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "results").lower()
-        p = {"outcome": t[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}
+        p = {"outcome": _ask_as_outcome(t)[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}
     if pend and not (p and p.get("complete")):
         merged = _chat_merge(pend, t)
         if merged != pend: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
-    if not p: return None
+    if not p:
+        # The member repeats the target right after the goal was recorded in this chat ("5 new clients in total by 31 January 2027."):
+        # show the goal that exists; never start a second one and never hand the sentence to another builder.
+        if not pend and R_CHAT_METRIC.search(t) and chat_deadline(t) and len(t) <= 160:
+            gid = _recent_chat_goal(tid, user)
+            if gid: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "existing": gid}]}, "fast"
+        return None
     return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": p}]}, "fast"
+
+def _recent_chat_goal(tid, user, within=CHAT_PENDING_S):
+    """The id of an open goal this member recorded from THIS chat in the last hour, or None."""
+    if tid in (None, ""): return None
+    try:
+        init()
+        rows = db.q("SELECT id, intake FROM ge_goals WHERE tenant=? AND member=? AND created>? AND status NOT IN ('completed','cancelled','expired','failed') ORDER BY created DESC LIMIT 10",
+                    (tenant_key(), _who(user), now() - within))
+    except Exception:
+        _sw.note("goal_engine._recent_chat_goal"); return None
+    for r in rows:
+        if str((_j(r["intake"]).get("business_context") or {}).get("thread")) == str(tid): return r["id"]
+    return None
 
 def _chat_card(turn, v):
     """The chat card mirrors what the Goals view (web/src/views/GoalRuns.tsx) reads from GET /goals/engine/{id}: id, title, status, the one
@@ -2641,8 +2687,17 @@ def _chat_card(turn, v):
 def t_goal_engine_intake(turn, sid, c, user):
     """Chat tool: create the goal through intake() (the HTTP path's function), or ask for the one decisive missing fact. Never starts an external
     effect: intake only records the goal and its first plan version; anything that acts for the member still waits for its own approval."""
-    p = dict(c.get("parsed") or {}); tid = getattr(turn, "tid", None)
-    p["criteria"] = _stated_criteria(p.get("outcome"), p.get("criteria"))
+    tid = getattr(turn, "tid", None)
+    if c.get("existing"):
+        try: v = view(user, c["existing"])
+        except (NotFound, GoalError): v = None
+        if v:
+            turn.step(sid, label=f"Already recorded: {_preview(v['title'], 80)}", status="done", tool="goal_engine_intake", detail=str(v["status"]).replace("_", " "))
+            _chat_card(turn, v)
+            turn.say(f"That goal is already recorded: \"{v['title']}\". Open it in Goals to answer its question and follow it. I haven't started a second one.")
+            return {"tool": "goal_engine_intake", "goal_id": v["id"], "status": v["status"], "final": True}
+    p = dict(c.get("parsed") or {})
+    p["criteria"] = _stated_criteria(" ".join([str(p.get("outcome") or ""), *[str(x) for x in (p.get("said") or [])]]), p.get("criteria"))
     p["deadline"] = _future_deadline(p.get("deadline"))
     if not (p.get("criteria") and p.get("deadline")):
         try: chat_pending_set(tid, user, p)

@@ -44,6 +44,10 @@ hub.area("webinar", "Webinar sends", "email_send", {
 # ------------------------------------------------------------------ chat: 'run a webinar on X for my offer Y'
 RX = re.compile(r"\b(run|host|plan|set up|setup|launch|schedule|do|create|build)\b[^.?!\n]{0,30}\b(webinar|workshop|masterclass|live training)\b[^.?!\n]{0,20}\b(on|about|for|teaching)\b", re.I)
 
+BUILD_DECK = re.compile(r"\b(?:build|make|create|write|draft|put together|prepare)\b[^.?!\n]{0,60}\b(?:webinar|workshop|masterclass|live training)\b[^.?!\n]{0,60}\b(?:slide\s?deck|slides|deck|presentation|powerpoint|pptx)\b"
+                        r"|\b(?:build|make|create|write|draft|put together|prepare)\b[^.?!\n]{0,40}\b(?:slide\s?deck|slides|deck|presentation|powerpoint|pptx)\b[^.?!\n]{0,40}\b(?:webinar|workshop|masterclass|live training)\b", re.I)
+HOSTED = re.compile(r"\bhost(?:ed|ing)?\b|\brun (?:it|this|that|my|the|a)\b|\bschedule\b|\bgo live\b|\bput (?:it )?live\b|\bregistration\b|\breplay\b|\bon the day\b|\bdone[- ]for[- ]you\b", re.I)
+
 OPS = re.compile(r"\b(?:invites?|invitations?|reminders?|follow[- ]?ups?|show[- ]?up (?:emails?|sequence))\b", re.I)
 
 def chat(X):
@@ -122,6 +126,11 @@ def chat(X):
                          "Zoom/YouTube Live are off without keys; true live video needs a provider account. Proof slots are placeholders." + (" Registrants are clearly labelled DEMO test people." if demo else ""))}
 
     def fast(t, tid, user):
+        # 14 Dec (live hunt): "Build me a webinar and the slide deck for it" matched RX on "build ... webinar ... for", so the hosted run
+        # started: pages built, a date picked and "Done.", with no questions and no deck the member could download. A5 (20 Nov) already
+        # says build / make / write gets the script and slides, and hosting starts only when it is asked for. A build ask that names
+        # the slides is that case: leave it to the webinar build (which asks its questions first).
+        if BUILD_DECK.search(t or "") and not HOSTED.search(t or "") and not OPS.search(t or ""): return None
         if (RX.search(t or "") or (OPS.search(t or "") and re.search(r"\bwebinar|workshop|masterclass\b", t or "", re.I) and re.search(r"\b(?:schedule|set up|queue|sort|line up|send|plan|write)\b", t or "", re.I))) \
                 and not re.match(r"^\s*(?:how|what|why|should|when)\b", t or "", re.I): return {"action": "tools", "say": "", "calls": [{"tool": "webinar_run"}]}, "fast"
     X.add_area_chat({"webinar_run": t_webinar}, "Webinar", fast,

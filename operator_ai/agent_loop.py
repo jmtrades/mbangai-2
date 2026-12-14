@@ -84,7 +84,8 @@ def after_round(turn, text, user, p, how, calls, results):
     first_fetch = _fetched(results)
     for c, r in zip(calls, results):
         untrusted.log_call(user, turn.tid, c, "first_plan", False, r)
-    want = any(isinstance(r, dict) and r.get("error") for r in results) or (bool(p.get("observe")) and how == "ai")
+    # a failure the tool already explained to the member ("handled") is finished: it is never re-planned with guessed arguments
+    want = any(isinstance(r, dict) and r.get("error") and not r.get("handled") for r in results) or (bool(p.get("observe")) and how == "ai")
     if not want or not calls: return results
     if any(isinstance(r, dict) and (r.get("final") or r.get("needs")) and not r.get("error") for r in results): return results   # the member has to answer first
     ran = {(c.get("tool"), untrusted.input_hash(c)) for c, r in zip(calls, results) if isinstance(r, dict) and not r.get("error")}

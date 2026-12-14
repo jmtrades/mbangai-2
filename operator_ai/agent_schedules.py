@@ -122,6 +122,15 @@ _DAY = r"(?:" + "|".join(DAYS) + r"|mon|tue|wed|thu|fri|sat|sun)s?"
 DAY_LIST = re.compile(r"\b(?:(?:on|every|each)\s+)?" + _DAY + r"(?:\s*(?:,\s*(?:and\s+)?|/|&|\+|\band\b)\s*(?:(?:on|every|each)\s+)?" + _DAY + r")+\b", re.I)
 LAST_DOM = re.compile(r"\b(?:on\s+)?(?:the\s+)?last\s+day\s+of\s+(?:each|every|the)\s+month\b", re.I)
 
+# 14 Dec (live hunt): "They post every day and nobody enquires" made a daily job. A sentence that opens with who does something
+# (they / we / I / my clients ...) and asks for nothing describes a situation: it is not a request for me to run anything.
+STATEMENT = re.compile(r"^\s*(?:(?:and|but|so|well|honestly|currently|right now|at the moment)[,\s]+)*(?:they|he|she|we|i|people|nobody|no one|everyone|everybody|someone|"
+                       r"(?:my|our|their|his|her|the|these|those|most|some|all)\s+(?:[\w-]+\s+){0,3}?(?:clients?|customers?|leads?|prospects?|students?|members?|team|staff|"
+                       r"followers?|audience|competitors?|coach(?:es)?|people|guys|business|company))\b(?!\s*[,:])", re.I)
+ASKS_ME = re.compile(r"\b(?:send|give|show|tell|remind|email|e-mail|text|message|dm|ping|notify|brief|update|get)\s+me\b|\bfor me\b|\bplease\b|\b(?:can|could|will|would)\s+you\b|"
+                     r"\b(?:i|we)(?:'d| would)\s+(?:like|love)\b|\b(?:i|we)\s+(?:want|need)\b|\bschedule\b|\bset\s+(?:it\s+|this\s+|that\s+)?up\b|\bautomat\w*|\bremind\b|"
+                     r"\bmy\s+(?:numbers|kpis?|metrics|report|summary|digest|pulse|scorecard)\b", re.I)
+
 def parse(text):
     """Cadence + what to run. Returns None when it isn't a schedule request, and {"error": plain reason} (no 'freq', nothing to
     store: create() refuses it) when it is one but names a time that doesn't exist, e.g. "daily at 25:00"."""
@@ -137,6 +146,7 @@ def parse(text):
         return LF.parsed(scan)   # 'follow up with my leads who haven't replied in 3 days': a daily job drafting into the approval queue
     last_dom = bool(LAST_DOM.search(scan))   # round on 53d72055, C-6: "on the last day of the month" is itself a monthly cadence
     if not (SCHEDULE.search(scan) or last_dom) or not VERB.search(scan): return None
+    if STATEMENT.match(scan) and not ASKS_ME.search(scan): return None
     if re.search(r"\b(?:template|checklist|format|sheet|form|worksheet)\b", scan, re.I) and re.search(r"\b(?:i|we)\s+(?:can|could|will|would|should)?\s*(?:fill|use|complete|update|tick|go through)\b", scan, re.I):
         return None   # fix4 hunt: "a weekly report template I can fill in each Friday" is a writing request, not a job for me to run
     if t.endswith("?") and not re.match(r"(?i)\s*(?:can|could|will|would) you\b", t): return None

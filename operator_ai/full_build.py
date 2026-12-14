@@ -190,6 +190,8 @@ def deck_files(slides, title, key, footer=None):
     """Write the slide deck as .pptx (python-pptx: headline, bullets, speaker notes) and a self-contained .html deck. Returns names.
     The footer label is an optional 4th argument. Callers that only pass (slides, title, key) keep working; the label then comes from _DECK_FOOTER."""
     if footer is None: footer = _DECK_FOOTER.get()
+    title = re.sub(r"[*_`#]+", "", str(title or "")).strip()
+    if not re.search(r"[A-Za-z0-9]", title): title = "Webinar slides"   # 14 Dec (live): a deck was titled "****"
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
     out = {}
     try:
@@ -231,6 +233,11 @@ def deck_files(slides, title, key, footer=None):
     (d / "deck.html").write_text(f"<!doctype html><html lang=en><meta charset=utf-8><title>{H.escape(title)} · slides</title><style>{css}</style>"
                                   f"<body><p style='text-align:center;font-size:13px;color:#666'>{H.escape(title)} · {len(slides)} slides · {H.escape(footer)}, check before you present · Print to save as PDF</p>{cards}</body></html>")
     out["html"] = "deck.html"; out["dir"] = d.name
+    try:   # the same slides, one page each, as a PDF
+        from . import pdfout
+        (d / "deck.pdf").write_bytes(pdfout.slides_pdf(slides, title, footer or "")); out["pdf"] = "deck.pdf"
+    except Exception as e:
+        out["pdf_error"] = f"{type(e).__name__}"
     return out
 
 DECK_MIN, DECK_MAX = 20, 26
@@ -240,14 +247,24 @@ def _one_line(text, n=90):
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     return t if len(t) <= n else (t[:n].rsplit(" ", 1)[0] or t[:n]).rstrip(" ,;:-")
 
-def rules_webinar_slides(request="", ctx="", title="", who="", offer="", topic=""):
+def _result_phrase(r):
+    """'They get 10 new buyers a month' -> '10 new buyers a month' (reads after "get")."""
+    return re.sub(r"^(?:they|clients|members|customers|people|you)?\s*(?:will\s+|can\s+|to\s+)?(?:get(?:ting)?|have|achieve|reach)\s+", "", _one_line(r or "", 90), flags=re.I).strip(" .")
+
+def rules_webinar_slides(request="", ctx="", title="", who="", offer="", topic="", result="", pain=""):
     """A full webinar deck with no model call: the standard run of show, in the member's own words.
     No citations, lesson names, module names, or vendor names."""
     blob = f"{request or ''} {ctx or ''}"
     topic = _one_line(topic or _pick(blob, r"\b(?:on|about|teaching|showing)\s+([^.!\n]{8,90})") or "the result they want")
     who = _one_line(who or _pick(blob, r"\b(?:for|audience|who it's for)[:\s]+([^.!\n]{4,80})") or "the people you serve")
     offer = _one_line(offer or _pick(blob, r"\b(?:offer|selling|I sell|we sell)[:\s]+([^.!\n]{4,80})") or "how you help them")
+    # 14 Dec: the member's own audience, result and problem (their answers) are on the slides. Nothing is added that they did not say.
+    res = _result_phrase(result); pain = _one_line(pain or "", 110).strip(" .")
+    named = who != "the people you serve"
+    if named and who[:1].isupper() and not who[1:2].isupper(): who = who[:1].lower() + who[1:]   # reads mid-sentence: "How fictional breeders get ..."
+    if not title and res: title = f"How {who} get {res}" if named else f"How to get {res}"
     title = _one_line(title or f"Free session: {topic[:1].upper() + topic[1:]}", 90)
+    title = title[:1].upper() + title[1:]
     rows = [
         ("Title", title, [f"For {who}", "Stay to the end for the plan"], "Welcome people by name. Say who this is for and what they leave with."),
         ("Who it's for", f"This is for {who}", ["You want a clear next step", "You are ready to do the work"], "Qualify the room in one minute. The right people lean in."),
@@ -272,6 +289,18 @@ def rules_webinar_slides(request="", ctx="", title="", who="", offer="", topic="
         ("Questions", "Questions people ask", ["Will this work for me?", "Do I have the time?", "What if I have tried before?"], "Answer each in one honest line. Do not invent objections you have not heard."),
         ("Close", "Your next step", ["One action", "Where to do it", "What happens after"], "One call to action. Repeat it. Stop."),
     ]
+    def put(beat, headline=None, first=None):
+        for i, r in enumerate(rows):
+            if r[0] == beat: rows[i] = (beat, headline or r[1], ([first] + list(r[2]))[:4] if first else r[2], r[3]); return
+    if res:
+        put("Promise", None, f"The plan to get {res}")
+        put("Recap", None, f"The goal: {res}")
+        put("Close", None, f"If you want {res}, this is the step")
+    if pain:
+        put("Why now", None, f"Right now: {pain[:1].lower() + pain[1:]}")
+        put("Old way", None, f"What it looks like: {pain[:1].lower() + pain[1:]}")
+    if named:
+        put("Questions", f"Questions {who} ask")
     return title, [{"beat": b, "headline": h, "body": body, "notes": n} for b, h, body, n in rows]
 
 def _pick(text, rx):
@@ -305,7 +334,7 @@ def ad_package(key):
     except (KeyError, OSError, ValueError): return []
 
 def file_path(key, name):
-    if name not in ("deck.pptx", "deck.html", "ads.json"): raise KeyError(name)
+    if name not in ("deck.pptx", "deck.html", "deck.pdf", "ads.json"): raise KeyError(name)
     p = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)) / name
     if not p.is_file(): raise KeyError(name)
     return p

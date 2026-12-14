@@ -72,6 +72,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
           actions={<Badge tone={m.ai === false ? "warn" : "ok"}>{m.ai === false ? "Built-in version (no AI, no credits)" : m.full_build ? "Full build" : m.version ? `Version ${m.version}` : "Draft"}</Badge>} />
         <div className="mb-4 flex flex-wrap gap-2 text-[12.5px]">
           {m.deck?.pptx && <a className="inline-flex items-center gap-1.5 rounded-[8px] bg-foreground px-3 py-1.5 font-medium text-background" href={`${ASK_API}/deliverables/${doc.id}/deck.pptx`}><Download size={13} />Slides (.pptx, {m.deck.slides})</a>}
+          {m.deck?.pdf && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/deck.pdf`}><Download size={13} />Slides (.pdf)</a>}
           {m.deck?.html && <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/deck.html`}>View slides in browser</a>}
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/md`}><Download size={13} />Markdown</a>
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/docx`}><Download size={13} />Word</a>

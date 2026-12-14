@@ -13,8 +13,14 @@ Safe and idempotent, append-only:
   5. the missing ledger lines are appended byte-for-byte, the derived index.sqlite is rebuilt from the ledger (the old one is kept as
      index.sqlite.pre-<head>), then views/<new commit> is built and views/current switched atomically. The previous view stays on
      disk for rollback (point views/current back at it).
-Exit 0 always unless --strict (the boot must never fail because of this step); prints one HYDRATED/PROMOTE line for the log."""
-import argparse, json, os, shutil, sys
+Exit 0 always unless --strict (the boot must never fail because of this step); prints one HYDRATED/PROMOTE line for the log.
+
+--fast (14 Dec, deploy downtime): every boot re-read and re-verified both 38 MB ledgers and looked for each of ~27,000 blobs, about
+10 s, to conclude "up to date". A finished run now leaves a stamp BESIDE the live store (<store>.promote_stamp.json: the sha256 of
+both ledgers and the current view). With --fast, when both ledgers still have those exact bytes and the same complete view is
+current, the answer is the same and the full pass is skipped. Any difference, a missing or unreadable stamp, or no --fast: the full
+pass runs as before."""
+import argparse, hashlib, json, os, shutil, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,6 +52,51 @@ def _view_estimate(S, L, head_commit, cur):
         return sum((sv / rel).stat().st_size for rel, h in new.items() if old.get(rel) != h and (sv / rel).exists())
     except (OSError, ValueError):
         return sum(p.stat().st_size for p in sv.rglob("*") if p.is_file())
+
+
+def stamp_path(live):
+    return Path(str(Path(live)).rstrip("/\\") + ".promote_stamp.json")
+
+
+def _sha(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""): h.update(b)
+    return h.hexdigest()
+
+
+def fingerprint(live, seed):
+    """Everything an "up to date" answer depends on: both ledgers byte for byte, and which complete view is current."""
+    from operator_ai import knowledge_store as K
+    S, L = K.Store(Path(seed)), K.Store(Path(live))
+    cur = (L.views / "current").resolve().name if (L.views / "current").exists() else None
+    return {"seed_ledger": _sha(S.ledger), "live_ledger": _sha(L.ledger), "view": cur,
+            "view_complete": bool(cur) and (L.views / cur / ".complete").exists()}
+
+
+def write_stamp(live, seed, result):
+    """After a finished full pass only. Best effort: a read-only disk just means the next boot does the full pass again."""
+    try:
+        fp = fingerprint(live, seed)
+        if not fp["view_complete"] or fp["view"] != result.get("head_commit"): return False
+        tmp = stamp_path(live).with_suffix(".tmp")
+        tmp.write_text(json.dumps({"fingerprint": fp, "head_commit": result.get("head_commit"),
+                                   "live_entries": result.get("live_entries"), "seed_entries": result.get("seed_entries")}, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, stamp_path(live))
+        return True
+    except Exception: return False
+
+
+def fast_up_to_date(live, seed):
+    """The stamped answer when nothing it depended on has changed, else None (the caller runs the full pass)."""
+    try:
+        st = json.loads(stamp_path(live).read_text(encoding="utf-8"))
+        fp = fingerprint(live, seed)
+        if st.get("fingerprint") != fp or not fp["view_complete"] or fp["view"] != st.get("head_commit"): return None
+        return {"live": str(live), "seed": str(seed), "action": "up_to_date", "fast": True, "head_commit": st.get("head_commit"),
+                "live_entries": st.get("live_entries"), "seed_entries": st.get("seed_entries"), "new_entries": 0, "new_blobs": 0,
+                "new_blob_bytes": 0, "view_before": fp["view"]}
+    except Exception: return None
 
 
 def promote(live, seed, floor_bytes=GIB, dry_run=False):
@@ -123,18 +174,23 @@ def main(argv=None):
     ap.add_argument("--floor-gb", type=float, default=1.0)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--strict", action="store_true", help="exit 1 when refused (default: always 0, the boot carries on)")
+    ap.add_argument("--fast", action="store_true", help="skip the full pass when both ledgers and the view are unchanged since the last finished run")
     a = ap.parse_args(argv)
     if not a.store or not Path(a.store).exists() or not Path(a.seed).exists():
         print(f"PROMOTE skip: store={a.store!r} seed={a.seed!r} (missing)"); return 0
-    try: r = promote(a.store, a.seed, floor_bytes=int(a.floor_gb * GIB), dry_run=a.dry_run)
-    except Exception as e:
-        r = {"action": "error", "reason": f"{type(e).__name__}: {e}"}
+    r = fast_up_to_date(a.store, a.seed) if (a.fast and not a.dry_run) else None
+    if r is None:
+        try: r = promote(a.store, a.seed, floor_bytes=int(a.floor_gb * GIB), dry_run=a.dry_run)
+        except Exception as e:
+            r = {"action": "error", "reason": f"{type(e).__name__}: {e}"}
+        if not a.dry_run and r.get("action") in ("promoted", "up_to_date"): write_stamp(a.store, a.seed, r)
     print("PROMOTE " + json.dumps(r, sort_keys=True), flush=True)
     if r.get("action") in ("promoted", "promoted_view_held", "up_to_date"):
         try:
             from operator_ai import knowledge_store as K
             L = K.Store(a.store); n = L.db().execute("select count(*) from entries").fetchone()[0]
             print(f"HYDRATED entries={n} view={(L.views / 'current').resolve().name} (after promote: {r['action']})", flush=True)
+            if L._db is not None: L._db.close(); L._db = None      # leave no handle on index.sqlite behind
         except Exception as e: print("HYDRATED count failed:", type(e).__name__)
     return 1 if (a.strict and r.get("action") in ("refused", "error")) else 0
 

@@ -62,7 +62,9 @@ def _get(owner, key, include_removed=False):
 
 def get(user, key, include_removed=False):
     c = _get(_who(user), key, include_removed)
-    if c: c["history"] = history(user, c["id"], 20)
+    if c:
+        c["history"] = history(user, c["id"], 20)
+        c["research_status"] = research_state(c)
     return c
 
 def list_clients(user, include_removed=False):
@@ -75,13 +77,22 @@ def _pub_sec(s):
     if not isinstance(s, dict): return {"user": s} if isinstance(s, str) and s else {}
     return {k: s[k] for k in ("user", "web") if s.get(k)}
 
+def research_state(c):
+    """What the member sees: 'done' whenever a dossier is saved on the client, whatever an older row says."""
+    st = c.get("research_status") or "none"
+    p = c.get("profile") if isinstance(c.get("profile"), dict) else {}
+    d = p.get("dossier") if isinstance(p.get("dossier"), dict) else {}
+    if st != "running" and (str(d.get("note") or "").strip() or d.get("sources")): return "done"
+    return st
+
 def _summary(c):
     """List row. Carries profile {offer, audience, notes} in the form the My clients page reads (fix-all P0-1: it read c.profile.offer
     from a row that had no profile key and crashed)."""
     p = c["profile"] if isinstance(c.get("profile"), dict) else {}
     notes = p.get("notes") if isinstance(p.get("notes"), list) else []
     dossier = p.get("dossier") if isinstance(p.get("dossier"), dict) else {}
-    return {"id": c["id"], "name": c["name"], "website": c.get("website"), "status": c["status"], "research_status": c.get("research_status"),
+    return {"id": c["id"], "name": c["name"], "website": c.get("website"), "status": c["status"], "research_status": research_state(c),
+            "sources": len([s for s in (c.get("sources") or []) if isinstance(s, dict) and s.get("url")]),
             "updated": c.get("updated"), "offer": _sec(p, "offer") or (p.get("offer") if isinstance(p.get("offer"), str) else ""),
             "notes": len(notes), "dossier": str(dossier.get("note") or "")[:400],
             "profile": {"offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
@@ -299,11 +310,25 @@ def attach_dossier(user, key, brief, sources=None):
         sec = p.get("offer") if isinstance(p.get("offer"), dict) else {}
         if not sec.get("user"):
             sec = dict(sec); sec["web"] = {"summary": note[:280], "confidence": "public web, to confirm"}; p["offer"] = sec
-    p["dossier"] = {"note": note, "sources": list(sources or [])[:8]}
+    from .deep_research import relevant_sources
+    target = {"name": c["name"], "domain": _host_of(c.get("website")).removeprefix("www.") if c.get("website") else ""}
+    keep = [{"kind": s.get("kind") or "web", "url": s.get("url"), "title": _quote(s.get("title"), 120)}
+            for s in relevant_sources([s for s in (sources or []) if isinstance(s, dict) and s.get("url")], target)][:12]
+    p["dossier"] = {"note": note, "full": str(brief or "").strip()[:12000], "sources": keep[:8]}
     _save_profile(o, c["id"], p)
-    if note or sources:
-        db.x("UPDATE client_profiles SET research_status='done', updated=? WHERE owner=? AND id=?", (time.time(), o, c["id"]))
+    if note or keep:
+        db.x("UPDATE client_profiles SET research_status='done', research_gen=research_gen+1, sources=?, updated=? WHERE owner=? AND id=?", (json.dumps(keep), time.time(), o, c["id"]))
     add_history(user, c["id"], "research", "Research dossier saved on this client")
+    return get(user, c["id"])
+
+def mark_research_failed(user, key, why):
+    """The research for this client stopped: say so on the record (never 'running' for ever, never an empty 'done')."""
+    o = _who(user); c = _get(o, key)
+    if not c: raise KeyError(key)
+    if research_state(c) != "done":
+        db.x("UPDATE client_profiles SET research_status='failed', research_gen=research_gen+1, sources=?, updated=? WHERE owner=? AND id=?",
+             (json.dumps([{"kind": "error", "error": str(why)[:200]}]), time.time(), o, c["id"]))
+        add_history(user, c["id"], "research", str(why)[:200])
     return get(user, c["id"])
 
 def _research(o, cid, gen):
@@ -312,12 +337,9 @@ def _research(o, cid, gen):
     try:
         c = _get(o, cid)
         if not c or not _alive(o, cid, gen): return
-        name = c["name"]
-        try:
-            from .deep_research import parse_target
-            ent = parse_target(name)
-            name = ent.get("query") or ent.get("name") or name
-        except Exception: pass
+        name = c["name"]   # the saved name is the business (it was cleaned when it was added); it is searched exactly, in quotes
+        from .deep_research import source_on_target
+        target = {"name": name, "domain": _host_of(c.get("website")).removeprefix("www.") if c.get("website") else ""}
         qname = f"\"{name}\""
         sources, results, errors = [], [], []
         for tmpl in _QUERIES:
@@ -330,7 +352,9 @@ def _research(o, cid, gen):
                 sources.append({"kind": "search", "query": q, "error": type(e).__name__})
                 continue
             for r in rows:
-                if r.get("url") and not any(s.get("url") == r.get("url") for s in results):
+                # only results that match the business name or its website: another business, or a stranger's LinkedIn / X profile
+                # that the search engine returned for a rare name, is never read, saved or shown
+                if isinstance(r, dict) and r.get("url") and not any(s.get("url") == r.get("url") for s in results) and source_on_target(r, target):
                     results.append(r)
         if not _alive(o, cid, gen): return
         site, found_site = c.get("website"), False

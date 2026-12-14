@@ -17,9 +17,9 @@ interface Run { id: number; agent: string; title: string; status: string; starte
 interface Eval { id: number; ts: number; suite: string; mode: string; metrics: Record<string, number>; excluded: unknown; rescored: boolean }
 
 const QUALITY: [string, string, number, boolean?][] = [
-  ["hit@5", "Finds the right lesson (top 5)", 0.9],
-  ["citation_accuracy", "Citations point to the right lesson", 0.7],
-  ["groundedness", "Claims backed by the cited text", 0.85],
+  ["hit@5", "Finds the right passage (top 5)", 0.9],
+  ["citation_accuracy", "Sources point to the right passage", 0.7],
+  ["groundedness", "Claims backed by the source text", 0.85],
   ["not_covered_honesty", "Labels gaps instead of guessing", 0.9],
 ];
 /** Latest value per metric from fresh runs; a re-score of recorded answers is shown separately as provisional. */

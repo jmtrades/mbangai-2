@@ -1000,6 +1000,12 @@ def _unset_prices(md):
 # R4: a saved document either cites at least one passage or says, in these words, that it cites none
 UNCITED = "No sources cited. This draft does not rest on a cited passage; it is built from your own details and general practice."
 
+def member_plain(md):
+    """A document as a member sees it: without the staff note that it has no sources (wherever an older save put it)."""
+    out = str(md or "").replace("_" + UNCITED + "_", "").replace(UNCITED, "")
+    out = re.sub(r"(?m)^##\s*Sources\s*\n+(?=\s*(?:---|##\s|\Z))", "", out)   # the heading that note sat under, when nothing else is under it
+    return re.sub(r"\n{3,}", "\n\n", out)
+
 def render(skill, d, ev, ai, allow_guarantee=False):
     md = [f"# {scrub(_deurge(d.get('title') or skill['title']))}", "", f"_{skill['stage']} · {BYLINE if not tenancy.is_client() else 'built by MBang AI'}_", ""]
     script_first = skill["key"] == "vsl"   # a VSL opens on the spoken hook; the summary is a note after the script
@@ -1166,8 +1172,11 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
     src = [{**{k: e.get(k) for k in ("ref", "title", "method", "kind", "file", "lines", "quote")},
             **{k: e[k] for k in ("source_type", "source_label") if e.get(k)}} for e in used]   # item 5: course | library | third_party travels with the saved source
     # R4: the record says how many sources the document carries; with none it is marked uncited, and the document says so itself
-    meta = {**(meta or {}), "sources_count": len(src), **({} if src else {"uncited": True, "sources_note": UNCITED})}
-    if not src and UNCITED not in md:
+    # A member's document never carries that note (14 Dec: the member webinar page showed "No sources cited..."): members see no source wording at all.
+    member_doc = tenancy.is_client()
+    meta = {**(meta or {}), "sources_count": len(src), **({} if src else {"uncited": True} if member_doc else {"uncited": True, "sources_note": UNCITED})}
+    if member_doc: md = member_plain(md)
+    elif not src and UNCITED not in md:
         md = md.rstrip("\n") + "\n\n_" + UNCITED + "_\n"
     try:   # audit 596beae5 items 10/11: every saved piece (builders and roles alike): stored facts only, a lead is never the business or the sender
         from . import member_facts as _mf596; title, md = _mf596.guard_deliverable(title, md, owner, request, skill)
@@ -1269,7 +1278,13 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
         if k == "webinar" and isinstance(d, dict) and not (isinstance(meta.get("deck"), dict) and meta["deck"].get("pptx")):
             _wslides = []
             try:
-                _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx)
+                _wp = {}
+                try:   # the member's saved answers (offer, audience, result, pain), not words fished out of the context line
+                    from . import member_context as _mcw
+                    if tenancy.is_client(): _wp = _mcw.profile({"username": user.get("username", "")}) or {}
+                except Exception: _wp = {}
+                _wtitle, _wslides = full_build.rules_webinar_slides(request=text, ctx=wctx, who=str(_wp.get("avatar") or ""), offer=str(_wp.get("offer") or ""),
+                                                                    result=str(_wp.get("result") or ""), pain=str(_wp.get("pain") or ""))
                 _wkey = meta.get("key") or full_build._key(r, time.time())
                 _wdeck = full_build.deck_files(_wslides, _wtitle, _wkey, footer="Edit in your own words")
                 _wdeck["slides"] = len(_wslides)
@@ -1498,6 +1513,9 @@ def _row(r):
     if d.get("markdown"):   # B6: assets saved before the seed filter never show QA seed text ("QA test ... (fake ...)"): those lines are hidden
         from . import workers as _wk
         if _wk.SEED_RX.search(d["markdown"]): d["markdown"] = "\n".join(l for l in d["markdown"].split("\n") if not _wk.SEED_RX.search(l))
+    if tenancy.is_client():   # documents saved before 14 Dec carry the note in their text and meta: a member never reads it
+        if d.get("markdown") and UNCITED in d["markdown"]: d["markdown"] = member_plain(d["markdown"])
+        if isinstance(d.get("meta"), dict): d["meta"].pop("sources_note", None)
     sk = BY.get(d["skill"]) or EXTRA_SKILLS.get(d["skill"]) or {}
     d["stage"] = sk.get("stage", ""); d["skill_title"] = _skill_title(d["skill"], d["meta"]); return d
 
