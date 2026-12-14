@@ -290,10 +290,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <AttachButton att={att} disabled={busyAll} />
       {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
       {myClients.length > 0 && (
-        <select aria-label="Build for" title="Who this is for" value={forClient} onChange={(e) => setForClient(e.target.value)} disabled={busyAll}
-          className="ml-1 h-8 max-w-[11rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
-          <option value="">For: me</option>
-          {myClients.map((c) => <option key={c.id} value={c.id}>For: {c.name}</option>)}
+        <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => setForClient(e.target.value)} disabled={busyAll}
+          className="ml-1 h-8 max-w-[9rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
+          <option value="">Your business</option>
+          {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
     </>

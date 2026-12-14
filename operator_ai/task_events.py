@@ -20,8 +20,11 @@ Contract (each point is tested in tests/test_task_events.py):
   the chat saying "still working". A worker that comes back moves the task on with its next real event.
 - Reads are always scoped to (tenant, member): another member, the owner included, never reads them through this API."""
 from __future__ import annotations
-import json, re, threading, time, uuid
+import contextvars, json, re, threading, time, uuid
 from . import db
+
+# The chat that started the work. Set for the turn (and copied into a browser task that outlives it).
+CHAT_THREAD = contextvars.ContextVar("task_chat_thread", default=None)
 
 KINDS = ("action_started", "milestone", "observation", "approval_requested", "intervention_needed", "blocker", "retry_disposition",
          "outcome_verified", "outcome_unknown", "canceled", "heartbeat", "failed")
@@ -59,6 +62,8 @@ def _ensure():
     with _rl:
         if db.prepared(_ready, "task_progress"): return
         for s in SCHEMA: db.x(s)
+        try: db.x("ALTER TABLE task_progress ADD COLUMN thread_id TEXT")
+        except Exception: pass
         _ready.add(p)
 
 
@@ -118,8 +123,13 @@ def _evidence(ev) -> dict:
 
 
 # ------------------------------------------------------------------ write
+def _chat_thread(explicit):
+    if explicit not in (None, ""): return str(explicit)[:40]
+    cur = CHAT_THREAD.get()
+    return str(cur)[:40] if cur not in (None, "") else None
+
 def emit(kind, *, task_id, member, summary, tenant=None, action_id=None, phase=None, actor="agent", account=None, source="",
-         source_seq=None, effect=None, evidence=None, final=None, dedupe=None, title=None, occurred=None, hb_ttl=None) -> dict:
+         source_seq=None, effect=None, evidence=None, final=None, dedupe=None, title=None, occurred=None, hb_ttl=None, thread_id=None) -> dict:
     """Record one progress event. Returns the stored event (with duplicate=True when the dedupe key was already used)."""
     if kind not in KINDS: raise TaskEventError(f"unknown event kind {kind!r}")
     if not task_id or not member: raise TaskEventError("an event needs task_id and member")
@@ -151,7 +161,7 @@ def emit(kind, *, task_id, member, summary, tenant=None, action_id=None, phase=N
         if row is None: raise TaskEventError("event was not stored")
         out = _row(row); out["duplicate"] = True; return out
     row = db.q("SELECT * FROM task_events WHERE tenant=? AND member=? AND dedupe=?", (tenant, member, dd), one=True)
-    _project(row, title=title, hb_ttl=hb_ttl)
+    _project(row, title=title, hb_ttl=hb_ttl, thread_id=_chat_thread(thread_id))
     out = _row(row); out["duplicate"] = False; return out
 
 
@@ -161,17 +171,20 @@ def safe_emit(kind, **kw):
     except Exception: return None
 
 
-def _project(row, title=None, hb_ttl=None):
+def _project(row, title=None, hb_ttl=None, thread_id=None):
     t, m, tid = row["tenant"], row["member"], row["task_id"]
     cur = db.q("SELECT * FROM task_progress WHERE tenant=? AND member=? AND task_id=?", (t, m, tid), one=True)
     now = time.time()
     if cur is None:
         db.x("INSERT OR IGNORE INTO task_progress(tenant,member,task_id,title,source,phase,last_kind,last_summary,last_seq,last_source_seq,heartbeat,"
-             "hb_ttl,final,final_kind,effects,started,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             "hb_ttl,final,final_kind,effects,started,updated,thread_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
              (t, m, tid, safe_text(title or row["summary"], 160), row["source"], row["phase"] or "preparing", row["kind"], row["summary"], row["seq"],
               row["source_seq"], now, float(hb_ttl or HB_TTL_S), row["final"], row["kind"] if row["final"] else None,
-              json.dumps(_effects_add({}, row)), now, now))
+              json.dumps(_effects_add({}, row)), now, now, thread_id))
         return
+    if thread_id and not (cur["thread_id"] if "thread_id" in cur.keys() else None):
+        db.x("UPDATE task_progress SET thread_id=? WHERE tenant=? AND member=? AND task_id=? AND (thread_id IS NULL OR thread_id='')",
+             (thread_id, t, m, tid))
     effects = _effects_add(json.loads(cur["effects"] or "{}"), row)
     late = (row["source_seq"] is not None and cur["last_source_seq"] is not None and row["source_seq"] < cur["last_source_seq"])         or (cur["last_seq"] is not None and row["seq"] < cur["last_seq"])
     if cur["final"] or late or row["kind"] == "heartbeat":
@@ -270,7 +283,9 @@ def tasks(tenant, member, limit=20, now=None, reconcile=True) -> list[dict]:
     out = []
     for r in rows:
         d = dict(r); d["final"] = bool(d["final"]); d["effects"] = json.loads(d["effects"] or "{}")
-        d["display"] = display(r, now); d["thread_id"] = _goal_thread(d.get("task_id"), d.get("source")); out.append(d)
+        d["display"] = display(r, now)
+        d["thread_id"] = d.get("thread_id") or _goal_thread(d.get("task_id"), d.get("source"))
+        out.append(d)
     return out
 
 def _goal_thread(task_id, source):

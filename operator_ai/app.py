@@ -93,17 +93,20 @@ def _start():
 # apart) restarted the service at about five, so a cold box could loop. In production the build now runs on its own thread: the port
 # opens at once, /health answers (liveness), and /ready answers 503 "building index" until the index is there. A request that needs
 # the index before then waits for it (index._OWNER_LK), as it always did. Outside production the start still waits for the index (the
-# tests and local scripts rely on it). On Render the old behaviour is kept unless OPERATOR_INDEX_BACKGROUND=1: Render holds traffic on
-# the previous instance until the new one opens its port, so opening it early would send members to an instance still building.
+# tests and local scripts rely on it). On Render the same background build is used, and the service Health Check Path is /ready
+# (render.yaml), so the previous instance keeps the traffic until this one answers 200. Opening the port with no health check path
+# would send members to an instance that is still building.
 _INDEX_BUILD = {"state": "idle", "error": None, "since": None}
 def index_in_background():
     """True when the startup index load runs on a thread. OPERATOR_INDEX_BACKGROUND=1 / 0 forces it on / off; unset: on in
-    production (OPERATOR_ENV=production|prod|live) except on Render."""
+    production (OPERATOR_ENV=production|prod|live), including Render. On Render the Health Check Path is /ready."""
     v = (os.environ.get("OPERATOR_INDEX_BACKGROUND") or "").strip().lower()
     if v in ("1", "true", "on", "yes"): return True
     if v in ("0", "false", "off", "no"): return False
     from . import live_ops as _lo
-    return _lo.production() and not os.environ.get("RENDER")
+    # Render included. The port opens at once (/health answers, /ready stays 503 "building index"). The service
+    # Health Check Path must be /ready (render.yaml) so traffic stays on the previous instance until this one is ready.
+    return _lo.production()
 def index_build_state():
     out = dict(_INDEX_BUILD)
     if out["state"] == "building" and out.get("since"): out["for_s"] = int(time.time() - out["since"])
@@ -2160,6 +2163,14 @@ async def _assist_alias(request: Request, call_next):
     p = request.scope.get("path", "")
     if p == ASSIST_ROOT or p.startswith(ASSIST_ROOT + "/"):
         np_ = "/api/mbang" + p[len(ASSIST_ROOT):]
+        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
+    elif p == "/api/goals" or p.startswith("/api/goals/"):
+        # The goal card and a paid member's Goals screen call this short path. It is the same router as /api/mbang/goals.
+        np_ = "/api/mbang/goals" + p[len("/api/goals"):]
+        request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
+    elif "//" in p:
+        import re as _sl
+        np_ = _sl.sub(r"/{2,}", "/", p) or "/"
         request.scope["path"] = np_; request.scope["raw_path"] = np_.encode()
     return await call_next(request)
 

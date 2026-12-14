@@ -1825,8 +1825,19 @@ def _needs_fact(turn, sk, req, user, c):
     if not client() or c.get("answered"): return None
     cx = member_context.get(user, member_context.purpose_for(sk), client_id=c.get("client_id"))
     if not cx["missing"]: return None
+    field = cx["missing"][0]
+    # A webinar or video page with no offer or result on file still asks, however long the request is. A long ask
+    # that already states the missing fact is not asked again.
+    if field in ("offer", "result") and sk in ("webinar", "vsl", "funnel") and not _request_states(field, req):
+        return cx["question"]
     if len(re.findall(r"\w+", req)) > 14: return None   # a long ask carries its own facts (offer, audience); the model is told to use them
     return cx["question"]
+
+def _request_states(field, req):
+    t = req or ""
+    if field == "offer": return bool(re.search(r"\b(?:i sell|we sell|my offer|the offer is|offer is)\b", t, re.I))
+    if field == "result": return bool(re.search(r"\b(?:they get|the result|so they can|result is)\b", t, re.I))
+    return False
 
 
 # P9 #15: the chat's "For: me / <client>" picker, per thread. Only an ACTIVE client of THIS member; a removed client is never used.
@@ -3948,11 +3959,13 @@ def advice_route(p, text):
 @_mm.applies(kind='coaching', text='text')
 def run_turn(tid, mid, user, text):
     """Chat answers leave a ruled-out step out quietly. The flag is this turn only: a later plan, log or test still gets the note."""
-    from . import meaning_guard as _mgq
+    from . import meaning_guard as _mgq, task_events as _te_th
     _quiet_tok = _mgq.QUIET.set(True)
+    _th_tok = _te_th.CHAT_THREAD.set(tid)
     try:
         return _run_turn(tid, mid, user, text)
     finally:
+        _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)
 
 def _run_turn(tid, mid, user, text):

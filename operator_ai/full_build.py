@@ -80,6 +80,23 @@ W_PARTS = [
      "name, \"headline\": max 9 words, \"body\": [1-4 short bullets], \"notes\": speaker notes, 1-3 sentences}]}. No [S#] on slides."),
 ]
 
+def pin_webinar_offer(spine, ctx_line, request):
+    """The offer name is the member's, or a blank they still have to fill. Never a name the model made up."""
+    spine = dict(spine or {})
+    m = re.search(r"(?:^|[;\n])\s*offer:\s*([^;\n]+)", ctx_line or "", re.I)
+    real = (m.group(1).strip() if m else "") or ""
+    if not real:
+        named = re.search(r"\b(?:i sell|we sell|my offer is|the offer is)\s+([^.\n]{3,120})", request or "", re.I)
+        real = named.group(1).strip() if named else ""
+    if real:
+        spine["offer_name"] = real[:160]
+        return spine
+    invented = str(spine.get("offer_name") or "").strip()
+    blob = f"{request or ''} {ctx_line or ''}".lower()
+    if invented and invented.lower() not in blob:
+        spine["offer_name"] = "[your offer]"
+    return spine
+
 def _w_spine(request, ctx_line, ev):
     sys = tools.persona("coach") + "\n\n" + STYLE + RULES + "\nTASK: decide the spine of a webinar for this business. " + W_SPINE
     return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.4)
@@ -306,6 +323,7 @@ def build(skill, request, ev, ctx_line, r=None):
     note = (lambda m: r.note(m)) if r is not None else (lambda m: None)
     k = skill["key"]
     spine = runner(_w_spine if k == "webinar" else _a_spine, request, ctx_line, ev)
+    if k == "webinar": spine = pin_webinar_offer(spine, ctx_line, request)
     note(f"Spine set in {time.time() - t0:.0f}s: " + (f"“{spine.get('title', '')}”, secrets: {', '.join(map(str, spine.get('secrets') or []))[:160]}" if k == "webinar"
          else "angles: " + ", ".join(str(a.get('name')) for a in (spine.get('angles') or []) if isinstance(a, dict))[:200]))
     results, failed = {}, []

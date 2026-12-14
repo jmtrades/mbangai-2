@@ -51,7 +51,7 @@ How to read the tables:
 | `OPERATOR_READY_MIN_DISK_MB` | `500` | `/readyz` is 503 below this much free disk in the data directory; also the `/ready` floor when `THROTTLE_MIN_FREE_MB` is unset. |
 | `OPERATOR_READY_MIN_MEM_MB` | `300` | `/readyz` is 503 below this much available memory (not measured on Windows). |
 | `OPERATOR_STORAGE_FULL_MB` | `16` | Below this much free disk the data directory counts as full: POST / PUT / PATCH requests answer 507 "storage full" before writing (`storage_guard.py`). |
-| `OPERATOR_INDEX_BACKGROUND` | unset | `1` builds the knowledge index on a thread at start (port opens first, `/ready` 503 "building index"); `0` keeps the blocking start. Unset: on in production except on Render. |
+| `OPERATOR_INDEX_BACKGROUND` | unset | `1` builds the knowledge index on a thread at start (port opens first, `/ready` 503 "building index"); `0` keeps the blocking start. Unset: on in production, including Render. On Render the service Health Check Path is `/ready`, so the previous instance keeps the traffic until the build finishes. |
 | `OPERATOR_READY_NO_GIT` | unset | `1` skips `git rev-parse` when identifying the running candidate (tests, images without git). |
 | `OPERATOR_PROBE_MAX_AGE_S` | `600` | A cached `/ready` or `/readyz` answer older than this whose refresh is not returning is answered 503 "stale". |
 | `OPERATOR_KB_BUILDER` | `spawn` | `off` stops a worker from starting `scripts/kb_pack.py` for a new KB signature or missing embeddings. The builder it starts is ended when the app stops. |

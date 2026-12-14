@@ -352,11 +352,11 @@ def progress_tasks(limit: int = 20, thread: str | None = None, u=Depends(R("prog
     return {"tasks": tasks, "server_time": time.time()}
 
 def _in_thread(task, thread):
-    src = task.get("source") or ""
-    goalish = src in ("goal", "goal_engine") or str(task.get("task_id") or "").startswith("goal:")
-    if not goalish: return True
+    """Every run belongs to the chat that started it. A new chat (thread '') and any other chat do not show it.
+    A task with no chat id is not shown in a chat either (the Goals page omits thread and still sees every task)."""
     if thread == "": return False
-    return task.get("thread_id") is not None and str(task.get("thread_id")) == str(thread)
+    tid = task.get("thread_id")
+    return tid not in (None, "") and str(tid) == str(thread)
 
 
 @router.get(PR + "/stream")

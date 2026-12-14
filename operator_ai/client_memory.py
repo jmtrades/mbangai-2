@@ -301,6 +301,8 @@ def attach_dossier(user, key, brief, sources=None):
             sec = dict(sec); sec["web"] = {"summary": note[:280], "confidence": "public web, to confirm"}; p["offer"] = sec
     p["dossier"] = {"note": note, "sources": list(sources or [])[:8]}
     _save_profile(o, c["id"], p)
+    if note or sources:
+        db.x("UPDATE client_profiles SET research_status='done', updated=? WHERE owner=? AND id=?", (time.time(), o, c["id"]))
     add_history(user, c["id"], "research", "Research dossier saved on this client")
     return get(user, c["id"])
 
