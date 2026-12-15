@@ -2614,7 +2614,9 @@ def _new_piece(t):
     target and a date ("Get me 10 booked calls a month by March" stays a goal)."""
     if not _BUILD_THING.search(t): return False
     try: return not parse_chat_goal(t)
-    except Exception: return True
+    except Exception as e:
+        from . import swallowed as _sw
+        _sw.note("goal_engine._new_piece", e); return True
 
 def build_not_goal(text):
     """True when the member asks for a piece of work to be made, with no target and date of their own in the same message."""
