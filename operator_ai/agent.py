@@ -103,14 +103,10 @@ def safe_obj(o):
     return safe(str(o))
 
 def _renumber(lines):
-    """Renumber '1. / 2) ' list items in order after lines were removed; a plain paragraph line ends the list."""
-    out, n = [], 0
-    for l in lines:
-        m = re.match(r"^(\s*)(\d+)([.)])(\s+)", l)
-        if m and not m.group(1): n += 1; l = f"{n}{m.group(3)}{m.group(4)}" + l[m.end():]
-        elif l.strip() and not l.startswith((" ", "\t")): n = 0
-        out.append(l)
-    return out
+    """Renumber '1. / 2) ' list items in order after lines were removed. Evening 15 Dec, item 4: a line of explanation between two
+    items no longer restarts the count (the list read 1, 1, 1); the one rule is in list_numbers."""
+    from . import list_numbers
+    return list_numbers.renumber(lines)
 
 def safe(text):
     """Every line the agent itself says passes the same claim scrubs as a deliverable, then the brand/white-label scrub (_safe_all).
@@ -3991,6 +3987,7 @@ def _register_plus():
 
 CLARIFY_AGAIN = ("I still can't tell what you need from that, sorry. Say it in one line, the way you'd ask a person: for example "
                  "\"write a follow-up email for old leads\" or \"why are my calls not closing\". Or tap one below.")
+CLARIFY_SHORT = "I didn't catch that one. Tell me the result you're after, or the piece you want made, and I'll start on it."
 def _asked_just_now(tid, question):
     """True when the last thing said in this chat was this same clarifying question (or its second wording)."""
     if not tid: return False
@@ -4000,6 +3997,20 @@ def _asked_just_now(tid, question):
         return bool(last) and (" ".join(question.split()) in last or CLARIFY_AGAIN[:40] in last)
     except Exception:
         return False
+
+def _asked_in_chat(tid, question):
+    """Evening 15 Dec, item 8: (times this clarifying question was asked, times its second wording was said) anywhere in this chat.
+    The same question came back three times in one chat with other turns in between; the last-message check above never saw it."""
+    if not tid: return 0, 0
+    try:
+        q = " ".join(str(question or "").split()); a = CLARIFY_AGAIN[:40]; nq = na = 0
+        for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND COALESCE(text,'')<>'' ORDER BY id DESC LIMIT 200", (tid,)):
+            s = " ".join(str(r.get("text") or "").split())
+            if q and q in s: nq += 1
+            if a in s: na += 1
+        return nq, na
+    except Exception:
+        return 0, 0
 
 def _question(self, text, options):
     self.clarifying = True   # L-04: a question back to the member is free when nothing else was made this turn
@@ -4438,9 +4449,21 @@ def _run_turn(tid, mid, user, text):
             return turn.finish()
         if p["action"] == "clarify":
             _q = str(p.get("question") or "What do you want me to build first?")
-            if _asked_just_now(tid, _q): _q = CLARIFY_AGAIN   # 14 Dec real-user round: the same question word for word, turn after turn, is a dead end
-            turn.question(_q, [str(o) for o in (p.get("options") or [])][:4])
-            return turn.finish()
+            _opts = [str(o) for o in (p.get("options") or [])][:4]
+            if p.get("exact"):   # a specific, true answer with an offer ("you have no deck yet"): never swapped for the generic second wording
+                turn.question(_q, _opts); return turn.finish()
+            _nq, _na = _asked_in_chat(tid, _q)
+            _words = re.findall(r"[A-Za-z]{2,}", str(text or ""))
+            if _nq and _na and len(_words) >= 4 and (llm.available() or llm._proxied()):
+                # Evening 15 Dec, item 8: this chat has had the question and its second wording once each. No third menu: a real
+                # sentence is answered as it stands, from what is known about the member's business.
+                p = {"action": "tools", "calls": [{"tool": "coach", "question": str(text).strip()[:2000]}]}; how = "answered-not-asked"
+            elif _nq and _na:
+                turn.say(CLARIFY_SHORT); return turn.finish()   # no menu, no chips: one plain line, and the chat stays open
+            else:
+                if _nq or _asked_just_now(tid, _q): _q = CLARIFY_AGAIN   # 14 Dec real-user round: the same question word for word, turn after turn, is a dead end
+                turn.question(_q, _opts)
+                return turn.finish()
         results = []; calls = p.get("calls") or []
         def _one(i, c):
             sid = f"s{i + 1}"

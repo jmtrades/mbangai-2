@@ -83,7 +83,7 @@ export function AskHero({ title, subtitle, autoFocus, initial = "" }: { title?: 
 
 /* ---------- deliverable document ---------- */
 const BRAND_LINE = /an AI assistant built on|^_AI-generated draft by/;
-type Block = { kind: "h2" | "p" | "ul" | "ol" | "note" | "hr"; lines: string[] };
+type Block = { kind: "h2" | "p" | "ul" | "ol" | "note" | "hr"; lines: string[]; start?: number };   // start: the number the first item was written with
 function parse(md: string): { title: string; sections: { heading: string; blocks: Block[] }[] } {
   const out: { heading: string; blocks: Block[] }[] = [{ heading: "", blocks: [] }]; let title = "";
   for (const raw of md.split("\n")) {
@@ -96,7 +96,8 @@ function parse(md: string): { title: string; sections: { heading: string; blocks
     const ul = /^\s*[-*]\s+/.test(line), ol = /^\s*\d+\.\s+/.test(line), note = /^_.*_$/.test(line.trim());
     const kind: Block["kind"] = ul ? "ul" : ol ? "ol" : note ? "note" : "p";
     const body = ul ? line.replace(/^\s*[-*]\s+/, "") : ol ? line.replace(/^\s*\d+\.\s+/, "") : note ? line.trim().slice(1, -1) : line;
-    if (last && last.kind === kind && last.lines.length && kind !== "note") last.lines.push(body); else sec.blocks.push({ kind, lines: [body] });
+    // 15 Dec evening, item 4: an item with a line of explanation under it starts a new <ol>; without `start` every one began at 1 ("1. 1. 1.")
+    if (last && last.kind === kind && last.lines.length && kind !== "note") last.lines.push(body); else sec.blocks.push({ kind, lines: [body], ...(ol ? { start: Number(/^\s*(\d+)\./.exec(line)?.[1] ?? 1) } : {}) });
   }
   return { title, sections: out.filter((s) => s.heading || s.blocks.some((b) => b.lines.length)) };
 }
@@ -162,7 +163,7 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
                 {s.heading && <h3 className={cn("mb-3 text-[15px] font-semibold tracking-[-0.01em]", bp && "flex items-center gap-2 text-[13px] text-muted-foreground")}>{bp ? <><BookMarked size={14} aria-hidden />{BP}</> : s.heading}</h3>}
                 <div className={cn("grid gap-3 text-[15px] leading-[1.65] text-pretty", !s.heading && "text-[16.5px] leading-[1.6] text-foreground", bp && "text-[14px]")}>
                   {s.blocks.filter((b) => b.lines.length).map((b, j) => b.kind === "ul" ? <ul key={j} className="grid list-disc gap-1.5 pl-5 marker:text-signal">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ul>
-                    : b.kind === "ol" ? <ol key={j} className="grid list-decimal gap-1.5 pl-5 marker:text-muted-foreground marker:tabular-nums">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ol>
+                    : b.kind === "ol" ? <ol key={j} start={b.start ?? 1} className="grid list-decimal gap-1.5 pl-5 marker:text-muted-foreground marker:tabular-nums">{b.lines.map((l, k) => <li key={k}><Inl text={l} onRef={showRef} /></li>)}</ol>
                     : b.kind === "note" ? <p key={j} className="text-[12.5px] text-muted-foreground"><Inl text={b.lines.join(" ")} /></p>
                     : <p key={j}>{b.lines.map((l, k) => <React.Fragment key={k}>{k > 0 && <br />}<Inl text={l} onRef={showRef} /></React.Fragment>)}</p>)}
                 </div>

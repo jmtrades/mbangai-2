@@ -419,13 +419,8 @@ def _slot(u, o_line, sents):
 
 def _renumber(lines):
     """A restored numbered item must not leave the list 1, 2, 2: top-level '1. / 2) ' items are renumbered in order; a paragraph ends the list."""
-    out, n = [], 0
-    for l in lines:
-        m = re.match(r"^(\s*)(\d{1,2})([.)])(\s+)", l)
-        if m and not m.group(1): n += 1; l = f"{n}{m.group(3)}{m.group(4)}" + l[m.end():]
-        elif l.strip() and not l.startswith((" ", "	")): n = 0
-        out.append(l)
-    return out
+    from . import list_numbers   # evening 15 Dec, item 4: one rule; a line of explanation between items does not restart the count
+    return list_numbers.renumber(lines)
 
 def _insert_pos(li, mapping, out):
     prev = [mapping[k] for k in mapping if k < li]

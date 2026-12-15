@@ -1078,13 +1078,10 @@ _FILLER_OPEN = re.compile(r"^(?:(?:Listen|Look|So|Right|Okay|OK|Alright)[.,!:]\s
 
 def _renumber(a):
     """Numbered steps come out 1, 2, 3 with no gaps (the model sometimes skips one: '1. ... 3.'), both as list lines and inline 'Steps: 1. x 3. y'."""
-    out, n, prev_list = [], 0, False
-    for line in a.split("\n"):
-        m = re.match(r"^(\s*)\d{1,2}([.)])\s+", line)
-        if m:
-            n = n + 1 if prev_list else 1; prev_list = True
-            line = f"{m.group(1)}{n}{m.group(2)} " + line[m.end():]
-        elif line.strip(): prev_list = False
+    from .. import list_numbers   # evening 15 Dec, item 4: "1. hook / Why it works: ... / 2. hook" came out 1, 1, 1 (any line reset the count)
+    out = []
+    for line in list_numbers.renumber(a.split("\n")):
+        m = list_numbers.ITEM.match(line)
         inl = list(re.finditer(r"(?:(?<=\s)|^)(\d{1,2})\.\s+(?=[A-Z])", line))
         if not m and len(inl) >= 2 and inl[0].group(1) == "1":
             k = iter(range(1, 100)); line = re.sub(r"(?:(?<=\s)|^)(\d{1,2})\.(?=\s+[A-Z])", lambda _m, k=k: f"{next(k)}.", line)
