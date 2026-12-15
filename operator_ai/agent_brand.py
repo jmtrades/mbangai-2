@@ -16,6 +16,7 @@ from . import brand_kit as BK
 KIT = re.compile(r"\bbrand[\s-]?kit\b|\bbrand(?:ing)?\s+(?:colou?rs?|fonts?|style|look|identity|guide(?:lines)?|assets?)\b", re.I)
 VERB = re.compile(r"\b(?:build|make|create|set\s*up|start|pull|grab|get|take|match|copy|use|save|update|refresh|fill|do|add)\b", re.I)
 QUESTION = re.compile(r"^\s*(?:what|why|how|when|should|do\s+i|does|is|are|can\s+you\s+explain|explain|tell\s+me\s+about|any\s+tips)\b", re.I)
+SETS = re.compile(r"\b(?:set|change|make|update|switch|use)\b", re.I)
 SHOW = re.compile(r"\b(?:show|see|view|open|what'?s\s+in)\b[^.?!]{0,30}\bbrand[\s-]?kit\b", re.I)
 MINE = re.compile(r"\b(?:my|our|the)\s+(logo|head\s?shot|photo|picture|product\s+(?:shot|image|photo|picture)|screenshot|testimonial)\b", re.I)
 GIVE = re.compile(r"\b(?:use|add|save|keep|here(?:'s|\s+is)|this\s+is|these\s+are|attached)\b", re.I)
@@ -41,6 +42,8 @@ def fast(text, tid, user):
                 return {"action": "tools", "say": "", "calls": [{"tool": "brand_kit", "mode": "answer", "target": t}]}, "fast"
         except Exception: pass
     if not KIT.search(t): return None
+    if len(t) <= 240 and SETS.search(t) and not QUESTION.search(t) and not DR.has_target(t) and (BK.colours_in(t) or BK.vibe_in(t)):   # "set my brand colours to navy and gold"
+        return {"action": "tools", "say": "", "calls": [{"tool": "brand_kit", "mode": "answer", "target": t}]}, "fast"
     if SHOW.search(t) and not DR.has_target(t):
         return {"action": "tools", "say": "", "calls": [{"tool": "brand_kit", "mode": "show", "target": t}]}, "fast"
     if DR.has_target(t) or (VERB.search(t) and not QUESTION.search(t) and not t.rstrip().endswith("?")):
