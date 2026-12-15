@@ -693,6 +693,8 @@ from . import api_methodlab as _methodlab
 app.include_router(_methodlab.router)   # methodgap-v1: hooks, headlines, ad compliance, persona, market stage, DM audit, SOP, prompt library
 from . import api_clients as _clients
 app.include_router(_clients.router)   # per-user client memory (client_memory.py): add/remove/profile/notes/research
+from . import api_brand as _brand
+app.include_router(_brand.router)   # brand kit (brand_kit.py): the member's look, their own images, public-page research
 from . import api_oauth as _oauth
 app.include_router(_oauth.router)   # one-click OAuth connect for every executor area (oauth_connect.py)
 from . import buyer as _buyer

@@ -151,7 +151,7 @@ def robots_allowed(url) -> bool:
     return rp.can_fetch(ROBOTS_UA, url) and rp.can_fetch("*", url) if not getattr(rp, "allow_all", False) else True
 
 # ------------------------------------------------------------------ plain fetch (no JS), redirects followed by hand
-def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/html,application/xhtml+xml,*/*;q=0.5"):
+def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/html,application/xhtml+xml,*/*;q=0.5", want_raw=False):
     """security-audit S-01: the connection goes through pin_proxy (the name is resolved ONCE, checked, and that address is dialled), so a
     name that answers a public address to guard_url and 127.0.0.1 / 169.254.169.254 to a second lookup (DNS rebinding) can't reach this
     host's own ports or the cloud metadata service. trust_env=False: no HTTP(S)_PROXY / NO_PROXY from the environment can bypass it."""
@@ -172,7 +172,7 @@ def _get(url, check_robots=True, max_bytes=MAX_BYTES, timeout=12, accept="text/h
                         body += chunk
                         if len(body) >= max_bytes: break
                     return {"url": url, "final_url": cur, "status": r.status_code, "headers": dict(r.headers), "text": body[:max_bytes].decode(r.encoding or "utf-8", "replace"), "hops": hop,
-                            **({"raw": body[:max_bytes]} if "pdf" in (r.headers.get("content-type") or "").lower() or body[:5] == b"%PDF-" else {})}
+                            **({"raw": body[:max_bytes]} if want_raw or "pdf" in (r.headers.get("content-type") or "").lower() or body[:5] == b"%PDF-" else {})}
         except BrowseError: raise
         except Exception as e: raise BrowseError("That page didn't answer.", "network") from e
     raise BrowseError("Too many redirects.", "redirects")
