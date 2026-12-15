@@ -1607,6 +1607,12 @@ def plan(text, tid, user):
         aq = _ls.avatar_question(t0)   # t990u: "can I video call MBang" gets the product fact (the avatar call works), not a coach "no"
         if aq: return aq, "fast"
     except Exception: traceback.print_exc()
+    try:   # upgrade round A: "build my brand kit from @handle", a logo attached "for my brand", the reply to the kit's two questions
+        from . import agent_brand as _abk
+        bk = _abk.fast(t0, tid, user)
+        if bk:
+            _abk.register(); return bk
+    except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
         from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own
         dr = _adr.fast(t0, tid, user)
@@ -3898,6 +3904,10 @@ def _register_plus():
     try:
         from . import agent_deep_research   # deep-research: built-in live web + the client research brief
         agent_deep_research.register()
+    except ImportError: pass
+    try:
+        from . import agent_brand   # upgrade round A: the member's brand kit
+        agent_brand.register()
     except ImportError: pass
     try:
         from . import site_ask   # live-fixes-2 (#10): website / booking page builds

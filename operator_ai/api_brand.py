@@ -1,0 +1,90 @@
+"""Brand kit HTTP surface (brand_kit.py). Every call works on the signed-in member's own kit inside their own workspace; an asset id
+that belongs to anyone else is "not found". All routes answer 404 while the brand.kit flag is off."""
+import asyncio
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
+from . import auth, brand_kit as BK
+
+router = APIRouter()
+R = auth.require
+P = "/api/mbang/brand"
+MIME = {"png": "image/png", "jpg": "image/jpeg", "pdf": "application/pdf"}
+
+
+def _on():
+    if not BK.enabled(): raise HTTPException(404, "not found")
+
+
+def _subject(u, client):
+    """'me', or the kit of one of this member's own saved clients (an unknown client is 404, never a new empty kit)."""
+    if not client: return "me"
+    from . import client_memory as CM
+    c = CM.get(u, client)
+    if not c: raise HTTPException(404, "No such client")
+    return BK.subject_key(c["name"])
+
+
+@router.get(P)
+def kit(client: str = "", u=Depends(R("mbang"))):
+    _on(); return BK.public_view(u["username"], _subject(u, client))
+
+
+@router.patch(P)
+def save(p: dict = Body(...), client: str = "", u=Depends(R("mbang"))):
+    _on(); s = _subject(u, client)
+    BK.set_fields(u["username"], p if isinstance(p, dict) else {}, s)
+    return BK.public_view(u["username"], s)
+
+
+@router.post(P + "/research")
+async def research(p: dict = Body(...), client: str = "", u=Depends(R("mbang"))):
+    """Fill the kit from the public pages of a handle or website. Public pages only; nothing is logged into or posted."""
+    _on(); s = _subject(u, client)
+    target = str(p.get("target") or "").strip()[:300]
+    from . import deep_research as DR
+    if target and not DR.has_target(target) and __import__("re").fullmatch(r"[A-Za-z0-9_.]{2,30}", target): target = "@" + target
+    if not target or not DR.has_target(target): raise HTTPException(400, "Enter an Instagram handle (like @yourbrand) or a website address.")
+    from . import browser_service as bs
+    try: r = await asyncio.to_thread(bs.run_in_thread, BK.from_public, u["username"], target, s)
+    except bs.BrowseError as e: raise HTTPException(400, str(e))
+    return {**BK.public_view(u["username"], s), "found": r["found"], "missing": r["missing"], "nothing": r["nothing"], "limits": r["limits"][:2],
+            "ask": BK.ASK if r["nothing"] else ""}
+
+
+async def _body(request, cap):
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > cap: raise HTTPException(413, "That file is too big. Images can be up to 15 MB and a PDF brand guide up to 20 MB.")
+    return bytes(data)
+
+
+@router.post(P + "/assets")
+async def upload(request: Request, name: str = "image", role: str = "photo", client: str = "", u=Depends(R("mbang"))):
+    _on(); s = _subject(u, client)
+    data = await _body(request, BK.MAX_FILE + 1)
+    try: a = await asyncio.to_thread(BK.add_asset, u["username"], name[:200], data, role, s)
+    except BK.BrandError as e: raise HTTPException(400, str(e))
+    return {"asset": {**a, "url": f"{BK.ASSET_URL}/{a['id']}", "role_name": BK.ROLE_NAMES.get(a["role"], a["role"])}}
+
+
+@router.get(P + "/assets/{aid}")
+def asset(aid: str, u=Depends(R("mbang"))):
+    _on(); p = BK.asset_path(u["username"], aid)
+    if not p: raise HTTPException(404, "not found")
+    return FileResponse(p, media_type=MIME.get(p.suffix.lstrip("."), "application/octet-stream"),
+                        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+
+@router.patch(P + "/assets/{aid}")
+def asset_role(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    _on(); m = BK.set_role(u["username"], aid, str(p.get("role") or ""))
+    if not m: raise HTTPException(404, "not found")
+    return {"asset": m}
+
+
+@router.delete(P + "/assets/{aid}")
+def asset_delete(aid: str, u=Depends(R("mbang"))):
+    _on()
+    if not BK.delete_asset(u["username"], aid): raise HTTPException(404, "not found")
+    return {"deleted": aid}
