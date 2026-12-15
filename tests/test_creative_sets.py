@@ -131,7 +131,7 @@ def test_every_download_opens_and_the_powerpoint_and_pdf_match(ws):
     c = I.default_copy("DEMO Zorblax Pilates Reset", "new mums")
     rec = CS.make("boss", c, title="Ad creatives: DEMO Zorblax", request="make 4 ad creatives with a carousel, a thumbnail and a workbook cover", topic="pilates")
     n = rec["counts"]
-    assert n == {"ads": 4, "sizes": 3, "mockups": 2, "carousel": 5, "thumbnail": 1}
+    assert n == {"ads": 4, "sizes": 3, "previews": 2, "carousel": 5, "thumbnail": 1}
     assert len(rec["items"]) == 4 * 3 + 2 + 5 + 1
     for it in rec["items"]:
         p = CS.file_path("boss", rec["id"], it["file"]); im = Image.open(p); im.load()
@@ -272,8 +272,8 @@ def test_replay_one_ask_gives_the_set_on_a_card(chat):
     card = next((c for c in r["cards"] if c.get("kind") == "creative_set"), None)
     assert card, r["text"][:300]
     rec = CS.get(OWNER["username"], card["id"])
-    assert rec and rec["counts"]["ads"] == 3 and rec["counts"]["sizes"] == 3 and rec["counts"]["mockups"] >= 2
-    assert any(it.get("mock") == "book" for it in rec["items"])
+    assert rec and rec["counts"]["ads"] == 3 and rec["counts"]["sizes"] == 3 and rec["counts"]["previews"] >= 2
+    assert any(it.get("device") == "book" for it in rec["items"])
     assert all(CS.file_path(OWNER["username"], rec["id"], it["file"]) for it in rec["items"])
     assert "3 ad designs" in r["text"] and "three sizes" in r["text"] and "mockups" in r["text"] and "Nothing has been posted" in r["text"]
     assert not BANNED.search(r["text"]) and not JUNK.search(r["text"])

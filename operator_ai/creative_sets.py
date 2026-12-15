@@ -474,7 +474,7 @@ def save(username, st):
         def add(sc, fname, **meta): items.append({"file": fname, "w": int(round(sc["w"] * SCALE)), "h": int(round(sc["h"] * SCALE)), **meta}); scenes.append(sc)
         for i, a in enumerate(st["ads"], 1):
             for s in SIZES: add(a["scenes"][s], f"ad-{i}-{a['angle']}-{s}.png", kind="ad", n=i, angle=a["angle"], name=a["name"], hook=a["hook"], size=s, size_name=SIZES[s][2], pixels=SIZES[s][3])
-        for m in st["mockups"]: add(m["scene"], f"mockup-{m['kind']}.png", kind="mockup", mock=m["kind"], name=m["name"])
+        for m in st["mockups"]: add(m["scene"], f"mockup-{m['kind']}.png", kind="mockup", device=m["kind"], name=m["name"])
         for i, sc in enumerate(st["carousel"], 1): add(sc, f"carousel-{i}.png", kind="carousel", n=i, name=f"Carousel slide {i}")
         if st["thumbnail"]: add(st["thumbnail"], "thumbnail.png", kind="thumbnail", name="Video thumbnail")
         pngs, how = DD.to_pngs(scenes, SCALE)
@@ -496,7 +496,7 @@ def save(username, st):
         (d / "everything.zip").write_bytes(zb.getvalue())
         rec = {"id": sid, "title": st.get("title") or "Creative set", "request": str(st.get("request") or "")[:400], "created": time.time(), "brand": st.get("brand") or "",
                "drawn": how, "items": items, "docs": docs, "zip": "everything.zip", "dropped": st.get("dropped") or [], "sig": signature(st),
-               "counts": {"ads": len(st["ads"]), "sizes": len(SIZES), "mockups": len(st["mockups"]), "carousel": len(st["carousel"]), "thumbnail": 1 if st["thumbnail"] else 0}}
+               "counts": {"ads": len(st["ads"]), "sizes": len(SIZES), "previews": len(st["mockups"]), "carousel": len(st["carousel"]), "thumbnail": 1 if st["thumbnail"] else 0}}
         (d / "set.json").write_text(json.dumps(rec), encoding="utf-8")
         return rec
     except Exception:

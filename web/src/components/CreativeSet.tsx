@@ -4,14 +4,46 @@
 import * as React from "react";
 import { Download, Loader2 } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
-import { api } from "@/lib/api";
+import { api, send } from "@/lib/api";
 
 interface Item { file: string; w: number; h: number; kind: "ad" | "mockup" | "carousel" | "thumbnail"; n?: number; name: string; hook?: string; size?: string; size_name?: string; pixels?: string }
 interface Doc { base: string; label: string; pptx: string; pdf: string; pages: number }
-interface SetView { id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; mockups: number; carousel: number; thumbnail: number } }
+interface SetView { id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; previews: number; carousel: number; thumbnail: number } }
 
 const SIZES: [string, string][] = [["feed", "Feed 4:5"], ["story", "Story 9:16"], ["square", "Square 1:1"]];
 const btn = "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 hover:text-foreground";
+
+/* The member's saved sets (Brand kit page). Nothing is shown until they have one. */
+export function CreativeSets() {
+  const [sets, setSets] = React.useState<{ id: string; title: string; created: number; counts: SetView["counts"] }[] | null>(null);
+  const [open, setOpen] = React.useState("");
+  const load = React.useCallback(() => { api<{ sets: { id: string; title: string; created: number; counts: SetView["counts"] }[] }>(`${ASK_API}/creative-sets`).then((r) => setSets(r.sets)).catch(() => setSets([])); }, []);
+  React.useEffect(() => { load(); }, [load]);
+  const remove = async (id: string) => {
+    if (!window.confirm("Delete this creative set and its files? This can't be undone.")) return;
+    try { await send("DELETE", `${ASK_API}/creative-sets/${id}`); } catch { /* already gone */ }
+    if (open === id) setOpen(""); load();
+  };
+  if (!sets || sets.length === 0) return null;
+  return (
+    <section data-testid="creative-sets" aria-label="Your creative sets" className="mt-6 rounded-[12px] border border-border bg-card p-4">
+      <p className="text-[14px] font-medium">Your creative sets</p>
+      <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">Ad designs and mockups you asked for in chat. To make a new one, ask: make me ad creatives.</p>
+      <ul className="mt-3 grid gap-2">
+        {sets.map((s) => <li key={s.id} className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[13px]">
+            <span className="min-w-0">{s.title} <span className="text-muted-foreground">· {new Date(s.created * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {s.counts.ads} designs, {s.counts.previews} mockups</span></span>
+            <span className="flex gap-1.5">
+              <button type="button" data-testid="creative-open" onClick={() => setOpen(open === s.id ? "" : s.id)} className={btn}>{open === s.id ? "Close" : "Open"}</button>
+              <button type="button" data-testid="creative-delete" onClick={() => remove(s.id)} className={btn}>Delete</button>
+            </span>
+          </div>
+          {open === s.id && <div className="mt-2"><CreativeSet id={s.id} /></div>}
+        </li>)}
+      </ul>
+    </section>
+  );
+}
 
 export function CreativeSet({ id }: { id: string }) {
   const base = `${ASK_API}/creative-sets/${id}`;
@@ -44,7 +76,7 @@ export function CreativeSet({ id }: { id: string }) {
         <p className="text-[14px] font-medium">{v.title}</p>
         <a href={url(v.zip)} download className={btn} data-testid="creative-zip"><Download size={13} />Download everything (.zip)</a>
       </div>
-      <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">{v.counts.ads} ad designs in {v.counts.sizes} sizes and {v.counts.mockups} mockups. Made in-house from your own words. Nothing has been posted.</p>
+      <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">{v.counts.ads} ad designs in {v.counts.sizes} sizes and {v.counts.previews} mockups. Made in-house from your own words. Nothing has been posted.</p>
       <div role="tablist" aria-label="Ad size" className="mt-3 flex flex-wrap gap-1.5">
         {SIZES.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={size === k} data-testid={`creative-size-${k}`} onClick={() => setSize(k)}
           className={`min-h-[36px] rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${size === k ? "border-foreground bg-foreground text-background" : "border-border text-foreground/80 hover:border-foreground/30"}`}>{label}</button>)}
