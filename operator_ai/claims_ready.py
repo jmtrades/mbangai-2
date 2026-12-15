@@ -25,6 +25,7 @@ def produced(events):
             k = ((e.get("job") or {}).get("kind") or "").lower()
             if k in ("image", "video", "carousel"): have.add(k)
             else: have |= {"image", "video", "carousel"}   # unknown job shape: never strip a claim we can't check
+        elif e.get("t") == "card" and e.get("kind") == "creative_set": have |= {"image", "carousel"}   # upgrade round C: real pictures were drawn (never a video)
         elif e.get("t") == "card" and e.get("kind") in ("site", "sites", "funnel", "page"): have.add("page")
         elif e.get("t") == "card" and "video" in str(e.get("kind") or ""): have.add("video")
         elif e.get("t") == "deliverable":

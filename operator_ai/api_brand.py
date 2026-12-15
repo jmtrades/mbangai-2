@@ -83,6 +83,42 @@ def asset_role(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"asset": m}
 
 
+# ---- creative sets (creative_sets.py): the member's own ad designs and mockups. Another member's set id is "not found".
+CSP = "/api/mbang/creative-sets"
+
+def _cs():
+    from . import creative_sets as CS
+    if not CS.enabled(): raise HTTPException(404, "not found")
+    return CS
+
+
+@router.get(CSP)
+def creative_sets(u=Depends(R("mbang"))):
+    return {"sets": [{k: v for k, v in s.items() if k != "sig"} for s in _cs().recent(u["username"])]}
+
+
+@router.get(CSP + "/{sid}")
+def creative_set(sid: str, u=Depends(R("mbang"))):
+    rec = _cs().get(u["username"], sid)
+    if not rec: raise HTTPException(404, "not found")
+    return {k: rec[k] for k in ("id", "title", "created", "items", "docs", "zip", "counts")}
+
+
+@router.get(CSP + "/{sid}/file/{name}")
+def creative_file(sid: str, name: str, u=Depends(R("mbang"))):
+    CS = _cs(); p = CS.file_path(u["username"], sid, name)
+    if not p: raise HTTPException(404, "not found")
+    ext = p.suffix.lstrip(".")
+    return FileResponse(p, media_type=CS.MIME[ext], filename=None if ext == "png" else p.name,
+                        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox"})
+
+
+@router.delete(CSP + "/{sid}")
+def creative_delete(sid: str, u=Depends(R("mbang"))):
+    if not _cs().delete(u["username"], sid): raise HTTPException(404, "not found")
+    return {"deleted": sid}
+
+
 @router.delete(P + "/assets/{aid}")
 def asset_delete(aid: str, u=Depends(R("mbang"))):
     _on()
