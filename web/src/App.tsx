@@ -58,6 +58,7 @@ const BoardPackView = lazyR(() => import("@/views/Office").then((m) => ({ defaul
 const DirectoryView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Directory })));
 const ProfileView = lazyR(() => import("@/views/Profile"));
 const MyClients = lazyR(() => import("@/views/MyClients"));
+const Memory = lazyR(() => import("@/views/Memory"));   // upgrade round D
 const BrandKit = lazyR(() => import("@/views/BrandKit"));   // upgrade round A: the look everything is designed in   // P9 #15
 const Workers = lazyR(() => import("@/views/Workers"));
 const Calls = lazyR(() => import("@/views/Calls"));
@@ -148,6 +149,7 @@ export const SCREENS: Screen[] = [
   { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
   { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },
+  { key: "memory", label: "Memory", feature: "profile", group: "Strategy", el: Memory },   // upgrade round D: what is remembered, to view, edit and delete
   { key: "brand", label: "Brand kit", feature: "profile", group: "Strategy", el: BrandKit },   // upgrade round A   // P9 #15: build for a client
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
   { key: "my-practice", label: "My practice", feature: "ops_member", group: "Strategy", el: OpsMine },
@@ -403,7 +405,7 @@ const ALIASES: Record<string, string[]> = {
   signup: ["agent", "start"], login: ["agent", "start"], signin: ["agent", "start"], "sign-in": ["agent", "start"], "sign-up": ["agent", "start"],
   join: ["agent", "start"], register: ["agent", "start"], reset: ["agent", "start"], request: ["agent", "start"], sample: ["agent", "start"], welcome: ["agent", "start"],   // ui-search-fixes: a door link while signed in opens the chat chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   console: ["settings"], evals: ["settings"], migration: ["settings"],
-  memory: ["settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
+  memory: ["memory", "settings"], plan: ["billing", "credits"], pricing: ["billing", "credits"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["students", "accountability"],
   // fix prompt v2 / launch I-12: the hashes the audit found dead, and every nav_intent TARGET, land on a real screen for every role
   followups: ["queue"], "follow-ups": ["queue"], "get-started": ["setup", "start"], setup: ["setup", "start"],
   "setup-wizard": ["setup", "profile", "start"], wizard: ["setup", "profile", "start"],   // item 9: OnboardGate opens the 7-step wizard over it

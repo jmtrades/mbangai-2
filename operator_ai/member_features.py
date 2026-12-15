@@ -29,6 +29,7 @@ FEATURES = {
     # old plain renderer, exactly as before; a deck that fails its own check also falls back to it.
     "design.decks": {"visible": True, "test": "tests/test_deck_design.py"},
     "design.creatives": {"visible": True, "test": "tests/test_creative_sets.py"},
+    "memory.style": {"visible": True, "test": "tests/test_member_style.py"},
 }
 _HIDDEN_CONN = {"google": "google", "google_ads": "google", "google_calendar": "google", "sheets": "google", "drive": "google",
                 "email_send": "google", "calendly": "calendly", "ghl": "ghl", "crm": "ghl", "highlevel": "ghl", "leadconnector": "ghl", "ghl_full": "ghl",
