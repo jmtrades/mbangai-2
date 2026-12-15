@@ -14,7 +14,7 @@ import re
 from . import creative_sets as CS
 
 _VERB = r"(?:make|create|design|build|generate|produce|draw|mock\s?up|give\s+me|get\s+me|do\s+me|i\s+need|i\s+want|i'?d\s+like|can\s+you\s+(?:make|create|design|do)|could\s+you\s+(?:make|create|design|do)|let'?s\s+(?:make|do))"
-_SET = (r"(?:\b(?:ad|static|image|social)\s+creatives\b|\bcreatives\s+for\s+my\b|\bcreative\s+(?:set|pack)\b|\bad\s+(?:set|pack|variations?|designs)\b"
+_SET = (r"(?:\b(?:ad|static|image|social)\s+creatives\b|\bcreatives\s+for\s+my\b|\bcreative\s+(?:set|pack)\b|\bad\s+(?:pack|variations?|designs)\b"
         r"|\b(?:\d|three|four|five|a\s+few|several|multiple)\s+(?:different\s+)?(?:ad\s+|static\s+|image\s+)?(?:creatives|variations|ad\s+designs|ad\s+versions|ad\s+options)\b"
         r"|\bads?\s+in\s+(?:all|every|three|3|different|multiple)\s+(?:the\s+)?sizes\b|\bvariations\s+of\s+(?:my|the|an?)\s+ad\b)")
 _MOCK = r"(?:\bmock-?ups?\b|\b(?:e-?book|book|workbook|guide|lead\s+magnet)\s+cover\b|\b(?:youtube\s+|video\s+)?thumbnails?\b)"
