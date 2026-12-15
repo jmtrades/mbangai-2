@@ -21,6 +21,9 @@ FEATURES = {
     "connect.calendly": {"visible": False, "why": "Calendly callback not proven on live yet"},
     "connect.ghl": {"visible": False, "why": "HighLevel connect path not proven on live yet"},
     "connect.tiktok": {"visible": False, "why": "TikTok needs app review on MBang's side"},
+    # Upgrade round, phase A: the brand kit (colours, fonts, logo, photos, tone, niche from public pages or the member) and the member's
+    # own image uploads. Off = the routes answer 404, chat never offers it and every older path behaves as before.
+    "brand.kit": {"visible": True, "test": "tests/test_brand_kit.py"},
 }
 _HIDDEN_CONN = {"google": "google", "google_ads": "google", "google_calendar": "google", "sheets": "google", "drive": "google",
                 "email_send": "google", "calendly": "calendly", "ghl": "ghl", "crm": "ghl", "highlevel": "ghl", "leadconnector": "ghl", "ghl_full": "ghl",
