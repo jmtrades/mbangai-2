@@ -8,7 +8,7 @@ export interface DelivSource { ref: string; title?: string; method?: string; sou
 export interface Deliverable {
   id: number; owner: string; skill: string; title: string; request: string; markdown: string; sources: DelivSource[]; created: number; demo: number;
   stage: string; skill_title: string; run_id?: number; site?: import("@/components/SiteCard").Site | null;
-  meta: { ai?: boolean; flags?: string[]; queued?: number[]; practice_build?: { campaign: { name: string; status: string }; adsets: { name: string; daily_budget: number; status: string }[]; note: string } };
+  meta: { ai?: boolean; flags?: string[]; queued?: number[]; deck?: { design?: boolean; pptx?: string; pdf?: string; html?: string }; practice_build?: { campaign: { name: string; status: string }; adsets: { name: string; daily_budget: number; status: string }[]; note: string } };
 }
 export interface AskOut { request: string; skills: string[]; route: string; queued: number; ai: boolean; deliverables: { id: number; skill: string; stage: string; title: string; flags: string[]; practice_build: boolean; queued: number }[] }
 
