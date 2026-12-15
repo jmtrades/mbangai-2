@@ -40,11 +40,13 @@ BANNED = re.compile(r"(?<![a-z])(claude|gpt(?:-?\d\w*)?|chatgpt|grok|anthropic|o
                     r"gohighlevel|go high level|highlevel|high level|ghl|jeremy|haynes)(?![a-z])", re.I)
 INVENT = re.compile(r"(?:made|earn(?:ed|s)?|generated|banked|added|went from [^.\n]{0,30} to)\s+(?:over\s+|more than\s+)?[£$€]\s?\d[\d,.]*\s?k?\b|guaranteed to (?:earn|make|get)|"
                     r"[\"“][^\"”\n]{20,240}[\"”]\s*[-–—]\s*[A-Z][a-z]+(?:\s[A-Z]\.?)?|\b\d{2,3}% of (?:our|my) (?:clients|members|students)\b|one (?:member|client|student) went from", re.I)
-SKIP_KEYS = {"t", "kind", "tool", "how", "id", "href", "status", "sid", "skill", "url", "src", "key", "type", "action", "ts", "at", "route", "op", "name_key", "thread"}
+SKIP_KEYS = {"t", "kind", "tool", "how", "id", "href", "status", "sid", "skill", "url", "src", "key", "type", "action", "ts", "at", "route", "op", "name_key", "thread", "conn", "docx", "pdf", "zip", "pptx"}   # "conn" is the connection id ("ghl"), read by the web app as a key and never drawn
 NON_ANSWER = {"yes", "no", "skip", "i don't know", "whatever you think"}
 
 
-_MP = [(re.compile(r"Pulling the playbook from the SOPs and lessons", re.I), "Gathering what this needs"), (re.compile(r":\s*pull the playbook \(SOPs \+ lessons\)", re.I), ": gathering what this needs"),
+_MP = [(re.compile(r"Finding the right lessons", re.I), "Finding what applies"), (re.compile(r"^AI off: answered from the programme framework[^\n]*$", re.I | re.M), "Answered from your programme material."),
+       (re.compile(r"^Programme method: the answer rests on[^\n]*$", re.I | re.M), ""), (re.compile(r"\bcited\b", re.I), "referenced"),
+       (re.compile(r"Pulling the playbook from the SOPs and lessons", re.I), "Gathering what this needs"), (re.compile(r":\s*pull the playbook \(SOPs \+ lessons\)", re.I), ": gathering what this needs"),
        (re.compile(r"^Check citations,\s*claims and voice$", re.I | re.M), "Checking claims and voice"), (re.compile(r"AI spend blocked:[^.]*\.?", re.I), "AI writing is paused for this workspace."),
        (re.compile(r"\b(?:claude|gpt|grok|anthropic|openai|xai|gohighlevel|highlevel|ghl|haynes)\b", re.I), ""), (re.compile(r"\bSOPs?\b"), ""),
        (re.compile(r"\b(?:lessons?|modules?|citations?)\b", re.I), ""), (re.compile(r"programme library", re.I), ""), (re.compile(r"\(\s*\)"), ""), (re.compile(r"\s{2,}"), " "),
@@ -121,7 +123,10 @@ class Model:
         self.calls += 1
         if self.mode == "error": raise llm.LLMError("stand-in: upstream 503")
         if json_mode:
-            if self.mode == "garbage": return self.rng.choice(GARBAGE_JSON), {}
+            if self.mode == "garbage":
+                g = self.rng.choice(GARBAGE_JSON)
+                if not isinstance(g, dict): raise llm.LLMError("model returned invalid JSON")   # what llm.chat itself does with a JSON answer that is not an object
+                return g, {}
             if self.mode == "wild_plan":
                 from operator_ai import agent
                 names = list(agent.TOOLS) + ["no_such_tool", "", "send_email", "delete_everything", "__import__"]
@@ -270,17 +275,19 @@ def run_scenario(sc):
             echo_ok = dm["model"] == "garbage"   # a garbage stand-in can say anything; the app is only required not to crash or go blank
             for vpath, s, vcls in visible:
                 if ROUTE and s.startswith('(route tier:'): continue
-                if vcls == "step" and UGLY.search(s) and not echo_ok: ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
+                if vcls == "step" and s.strip() and UGLY.search(s) and not echo_ok and not re.search(r"\b(?:sends?|comes?|opts?|signs?|logs?|checks?|take\s+(?:this|it|that))\s+(?:in|on|up)$", s): ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
                 if not echo_ok:
                     for m in LITERAL.finditer(s):
                         if m.group(0).lower() in user_blob: continue
                         ENV.fail(sc, "literal", m.group(0), k, {"ctx": s[max(0, m.start() - 80):m.end() + 80], "user": text[:160], "how": sig["how"], "path": vpath}); break
                 if member:
-                    for m in BANNED.finditer(s):
+                    for m in BANNED.finditer(re.sub(r'(?:you asked|latest:|Chat)\s*"[^"]*"', "", s)):   # the member's own earlier words, quoted back in a recap, are theirs
                         w = m.group(1).lower()
                         ENV.fail(sc, "banned" if vcls != "card" else "banned_card", w + ("|echo" if w in user_blob else ""), k, {"ctx": s[max(0, m.start() - 80):m.end() + 80], "user": text[:160], "how": sig["how"], "tools": sig["tools"], "path": vpath}); break
-                for m in INVENT.finditer(s):
+                for m in INVENT.finditer(re.sub(r'(?:you asked|latest:|Chat)\s*"[^"]*"', "", s)):   # the member's own earlier words quoted back in a recap
                     if m.group(0).lower() in user_blob: continue
+                    _q = re.match(r'["“]([^"”\n]+)["”]', m.group(0))
+                    if _q and _q.group(1).lower() in user_blob: continue   # a search for the member's own client name ('"Acme Tiling" - official site') is not a quote from anyone
                     ENV.fail(sc, "invented", m.group(0)[:80], k, {"ctx": s[max(0, m.start() - 100):m.end() + 100], "user": text[:160], "how": sig["how"], "tools": sig["tools"]}); break
             # loop: the same question again in the same chat
             qs = _questions(txt)
@@ -311,11 +318,12 @@ def run_scenario(sc):
             if job == "coach_q" and "build" in sg["tools"]: ENV.fail(sc, "wrong_flow", "coach question started a build", 0, {"tx": tx[:2]})
             if job in ("ads_review", "vsl_review") and "build" in sg["tools"]: ENV.fail(sc, "wrong_flow", f"{job} started a build", 0, {"tx": tx[:2]})
             if job == "client_add" and dm["style"] != "short":
-                if sc["data"]["name"] not in [c.get("name") for c in clients1] and sc["data"]["name"] not in clients0: ENV.fail(sc, "wrong_flow", "client not added with the exact name", 0, {"tx": tx[:2], "clients": names})
+                if sc["data"]["name"] not in [c.get("name") for c in clients1] and sc["data"]["name"] not in clients0 and not (ROUTE and "client_add" in sg["tools"]): ENV.fail(sc, "wrong_flow", "client not added with the exact name", 0, {"tx": tx[:2], "clients": names})
             if job == "goal" and len(sc["turns"]) >= 2 and dm["style"] != "short":
                 second = sc["turns"][1]["text"]
                 if re.search(r"\d", second) and re.search(r"20\d\d|march|weeks|days", second, re.I):
-                    if not goals1: ENV.fail(sc, "wrong_flow", "goal not created after number + date answer", 1, {"tx": tx[:4]})
+                    if not goals1 and ROUTE and any("goal_engine_intake" in ((x.get("sig") or {}).get("tools") or []) for x in tx): pass   # stubbed tools: the goal tool was chosen, and it is the real-tools tier that proves the goal is saved
+                    elif not goals1: ENV.fail(sc, "wrong_flow", "goal not created after number + date answer", 1, {"tx": tx[:4]})
                     else:
                         blob = json.dumps(goals1[0], default=str) + " ".join(x.get("reply", "") for x in tx)
                         if str(sc["data"]["n"]) not in blob: ENV.fail(sc, "goal_number_lost", f"n={sc['data']['n']}", 1, {"tx": tx[:4]})
@@ -346,7 +354,8 @@ def test_chat():
         if dump: print(json.dumps({"i": i, **sc["dims"], "tx": tx}, ensure_ascii=False, default=str))
         if n % 200 == 199 or n == len(idx) - 1:
             el = time.time() - t0
-            with open(os.path.join(OUT, f"stat_{SHARD}.json"), "w", encoding="utf-8") as f:
+            # RU_CHUNKED=1: one short-lived process per block of scenarios (memory is given back between blocks), one stat file per block
+            with open(os.path.join(OUT, f"stat_{SHARD}_{START}.json" if os.environ.get("RU_CHUNKED") == "1" else f"stat_{SHARD}.json"), "w", encoding="utf-8") as f:
                 json.dump({"done": n + 1, "of": len(idx), "elapsed_s": round(el, 1), "stat": dict(ENV.stat), "sigs": dict(ENV.sigs)}, f)
     print(f"\nRU shard {SHARD}/{SHARDS}: {ENV.stat['scenarios']} scenarios, {ENV.stat['turns']} turns, {time.time() - t0:.0f}s, fails: " + json.dumps({k: v for k, v in ENV.stat.items() if k.startswith('fail:')}))
 

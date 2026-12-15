@@ -91,7 +91,7 @@ def balanced_reply(prof, sym="$"):
     lines = [f"Here's a balanced way to get clients for your {offer}, aimed at {avatar}. It uses all three routes, in the order that pays back fastest:", ""]
     lines.append(f"1. **Outreach (start today).** Message people who are, or who know, {avatar}: past clients, warm contacts and anyone who engages with you {where}. "
                  "Short, personal, one question. Aim for a handful of real conversations a day and book calls from the replies.")
-    lines.append(f"2. **Content (runs in the background).** Post a few times a week {where}: one story or lesson per post, each ending with a clear next step to message or book. "
+    lines.append(f"2. **Content (runs in the background).** Post a few times a week {where}: one story or takeaway per post, each ending with a clear next step to message or book. "
                  "It warms people up so outreach gets easier.")
     if spend_n > 0:
         lines.append(f"3. **Ads (you already spend {sym}{spend_n:,.0f} a month).** Keep one angle running at a time and judge it on cost per booked call, not clicks.")

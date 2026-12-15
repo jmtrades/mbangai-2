@@ -2,6 +2,7 @@
    total exposure first and needs a confirm; a grant can be paused, which stops new members getting it. No grant exists by default. */
 import * as React from "react";
 import { api } from "@/lib/api";
+import { count } from "@/lib/format";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, Skeleton, useAsync } from "@/components/ui";
 import { Field, Input, Select } from "@/components/form";
 
@@ -27,7 +28,7 @@ export function LaunchGrants() {
       const p = await api<{ exposure: Grant["exposure"] }>("/api/owner/credit-grants/preview", body());
       const per = p.exposure.per_new_member ? ` plus ${p.exposure.per_new_member.toLocaleString()} for each new member who signs up` : "";
       const usd = p.exposure.worst_case_usd !== undefined ? ` Worst-case AI cost: $${p.exposure.worst_case_usd.toLocaleString(undefined, { maximumFractionDigits: 2 })}${monthly ? " a month" : ""}.` : "";
-      setConfirm(`This gives ${Number(form.amount).toLocaleString()} credits${monthly ? " every month" : ""} to ${p.exposure.eligible_now} member workspace(s) now: ${p.exposure.credits_now.toLocaleString()} credits${monthly ? " a month" : ""}${per}.${usd} Create it?`);
+      setConfirm(`This gives ${Number(form.amount).toLocaleString()} credits${monthly ? " every month" : ""} to ${count(p.exposure.eligible_now, "member workspace")} now: ${p.exposure.credits_now.toLocaleString()} credits${monthly ? " a month" : ""}${per}.${usd} Create it?`);
     } catch (e) { setErr(e); }
   };
   const create = async () => {

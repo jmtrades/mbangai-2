@@ -22,6 +22,7 @@ What this module does:
 * cadence_check(plan) / weekly_plan(member): weekly CTA guidance and 5-7 VALUE emails are never turned into 5-7 daily SALES CTAs.
   The cadence is a planning ceiling, not recipient consent and not a budget activation.
 """
+from . import plurals as _pl
 import hashlib, json, os, re, time
 from urllib.parse import urlparse
 from . import db
@@ -203,7 +204,7 @@ def withdraw(member_id, recipient, channel="all", by="recipient"):
     for row in f:
         db.x("UPDATE lm_fulfilment SET status='cancelled', detail=? WHERE id=?", ("consent withdrawn", row["id"]))
         if row["queue_id"]: db.xn("UPDATE queue SET status='rejected' WHERE id=? AND status IN ('pending','blocked_guardrail')", (row["queue_id"],))
-    db.audit(by, "lm_withdrawn", r, f"{n} capture(s), {len(f)} fulfilment(s) cancelled")
+    db.audit(by, "lm_withdrawn", r, f"{_pl.n(n, 'capture')}, {_pl.n(len(f), 'fulfilment')} cancelled")
     return {"captures_withdrawn": n, "fulfilments_cancelled": len(f)}
 
 
@@ -318,7 +319,7 @@ def cadence_check(plan):
     if len(kw) > LIMITS["content_keyword_cta_per_week"] + 1:
         v.append(f"{len(kw)} keyword CTAs on content; the guidance is about twice a week with value in between")
     no_value = [p for p in emails if _rl(p.get("kind")) == "sales" and not p.get("resource")]
-    if no_value: v.append(f"{len(no_value)} email(s) are pure pitches with no value or resource")
+    if no_value: v.append(f"{_pl.n(len(no_value), 'email')} {_pl.verb(len(no_value), 'is', 'are')} pure pitches with no value or resource")
     return {"ok": not v, "violations": v, "counts": {"emails": len(emails), "email_sales_ctas": len(e_sales), "sales_cta_days": len(days), "keyword_ctas": len(kw)}}
 
 

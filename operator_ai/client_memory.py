@@ -13,6 +13,7 @@ earlier versions marked superseded (never recalled); notes can be deleted one at
 oldest notes are pruned with an audit line; key/password-like text is refused with an audit line; context_for() returns the block
 plus the client id and the fields it used so a generator can log provenance. Removal still bumps research_gen so a research turn
 that finishes after the removal writes nothing (the per-client tombstone)."""
+from . import plurals as _pl
 import json, re, threading, time, secrets
 from . import db
 
@@ -186,7 +187,7 @@ def delete_note(user, key, which):
         gone = [n for n in notes if (n.get("text") or "").lower() == w]; notes = [n for n in notes if n not in gone]
     if not gone: return 0
     p["notes"] = notes; _save_profile(o, c["id"], p)
-    add_history(user, c["id"], "note_deleted", f"{len(gone)} note(s) deleted")
+    add_history(user, c["id"], "note_deleted", f"{_pl.n(len(gone), 'note')} deleted")
     _audit(o, "client_note_delete", f"client:{c['id']}", json.dumps({"removed": len(gone)}))
     return len(gone)
 
@@ -211,7 +212,7 @@ def _cap_profile(user, o, cid, p):
     p["notes"] = notes
     if dropped:
         _audit(o, "prune_notes", f"client:{cid}", json.dumps({"removed": dropped, "kept": len(notes), "max_notes": MAX_NOTES, "profile_bytes": PROFILE_BYTES}))
-        try: db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)", (cid, o, time.time(), "pruned", f"{dropped} oldest note(s) pruned (cap)", "{}"))
+        try: db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)", (cid, o, time.time(), "pruned", f"{_pl.n(dropped, 'oldest note')} pruned (cap)", "{}"))
         except Exception: pass
     return dropped
 

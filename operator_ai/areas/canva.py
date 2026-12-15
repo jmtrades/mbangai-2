@@ -8,6 +8,7 @@
 Brand templates and autofill need a Canva Enterprise team (Canva's rule); on other plans Canva answers 403 and the card says so.
 Practice never calls out."""
 import re
+from .. import plurals as _pl
 from .. import connections, exec_hub as hub
 
 F = connections.F
@@ -110,7 +111,7 @@ def practice(method, url, body):
 hub.area("canva", "Canva", "canva", {
     "list_brand_templates": {"gate": None, "run": _enterprise(run_templates), "describe": lambda p: "Read your Canva brand templates (read only)"},
     "create_design": {"gate": "write", "run": run_design, "describe": lambda p: f"Create a Canva {p.get('type') or 'presentation'} \"{p.get('title') or 'MBang AI design'}\""},
-    "autofill_template": {"gate": "write", "run": _enterprise(run_autofill), "describe": lambda p: f"Fill Canva brand template {p.get('template_id')} with {len(p.get('fields') or {})} field(s)"},
+    "autofill_template": {"gate": "write", "run": _enterprise(run_autofill), "describe": lambda p: f"Fill Canva brand template {p.get('template_id')} with {_pl.n(len(p.get('fields') or {}), 'field')}"},
     "upload_asset_from_url": {"gate": "write", "run": run_upload, "describe": lambda p: f"Upload {p.get('url')} to your Canva uploads"},
     "export_design": {"gate": "write", "run": run_export, "describe": lambda p: f"Export Canva design {p.get('design_id')} as {str(p.get('format') or 'pdf').upper()}"},
     "job_status": {"gate": None, "run": run_job, "describe": lambda p: f"Check Canva {p.get('kind')} job {p.get('job_id')}"},

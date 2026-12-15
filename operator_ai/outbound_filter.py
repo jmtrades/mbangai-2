@@ -9,6 +9,7 @@ member's Offer builder deliverable and a prospect follow-up draft carried it. No
   fallback_quarantine) and voids the charge of the run that made them.
 Unfilled slots are NOT refused at the queue: drafts deliberately hold a marked slot back for the member to fill before approval
 (claim_check / CONTENT_HOLE), and the approval step blocks them."""
+from . import plurals as _pl
 import json
 import re
 import time
@@ -147,5 +148,5 @@ def _note_errors(errs):
     try:
         if db.q("SELECT 1 FROM audit WHERE action='fallback_clean_error' AND target=? AND ts>? LIMIT 1", (kinds, time.time() - CLEAN_ERR_EVERY_S), one=True):
             return False
-        db.audit("system", "fallback_clean_error", kinds, f"{sum(errs.values())} workspace(s): {detail}"); return True
+        db.audit("system", "fallback_clean_error", kinds, f"{_pl.n(sum(errs.values()), 'workspace')}: {detail}"); return True
     except Exception: return False

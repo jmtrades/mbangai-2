@@ -75,7 +75,7 @@ def guard_url(url, resolve=True):
     if any(ch in raw for ch in "\r\n\t\x00\\"): raise BrowseError("That link has characters I won't open.")
     try: u = urllib.parse.urlsplit(raw)
     except ValueError: raise BrowseError("That isn't a valid link.")
-    if u.scheme not in ("http", "https") or not u.hostname: raise BrowseError("I only open http(s) web pages.")
+    if u.scheme not in ("http", "https") or not u.hostname: raise BrowseError("I only open public web pages (http or https).")
     if u.username is not None or u.password is not None: raise BrowseError("Links with a username or password in them are refused.")
     try: port = u.port
     except ValueError: raise BrowseError("That link has an invalid port.")

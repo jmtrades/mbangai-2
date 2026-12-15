@@ -3,6 +3,7 @@ ad created, then both switched on), read results (report/integrated/get), pause 
 TikTok answers HTTP 200 with a non-zero "code" on errors, so every call is checked. Needs a long-lived advertiser access token
 (TikTok for Business developer app, advertiser authorised it) and the advertiser id. TikTok offers a sandbox advertiser: set
 "Sandbox" to yes to point at sandbox-ads.tiktok.com (real API, no delivery, no spend)."""
+from .. import plurals as _pl
 import datetime as dt, json, random, re
 from .. import connections, exec_hub as hub
 
@@ -181,7 +182,7 @@ hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},
-    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} TikTok campaign(s)"},
+    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'TikTok campaign')}"},
 }, practice, live_note="TikTok has a sandbox advertiser (real API, no delivery): set Sandbox to yes to test there before going live.", spend=True, test=_t_tt)
 
 # ------------------------------------------------------------------ chat

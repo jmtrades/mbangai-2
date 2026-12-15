@@ -1,6 +1,7 @@
 """GoHighLevel (LeadConnector API v2, Version 2021-07-28) with a sub-account Private Integration token.
 Ungated (inside your own CRM, nothing goes to anyone): upsert contacts, add tags, read pipelines/opportunities, create or move opportunities.
 Gated (reaches a person): enrol a contact in a workflow (its automations send), send an SMS/email from the conversation, book an appointment."""
+from .. import plurals as _pl
 import datetime as dt, re, uuid
 from .. import connections, exec_hub as hub
 from ..live import ghl_http
@@ -212,7 +213,7 @@ hub.area("ghl_full", "GoHighLevel", "ghl", {
     "tag": {"gate": "send", "run": run_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
     "opportunity": {"gate": None, "run": run_opportunity, "validate": v_opportunity, "shown": shown_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
-    "enroll": {"gate": "send", "run": run_enroll, "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {len(p.get('contact_ids', []))} contact(s) in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
+    "enroll": {"gate": "send", "run": run_enroll, "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {_pl.n(len(p.get('contact_ids', [])), 'contact')} in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
     "message": {"gate": "send", "run": run_message, "prepare": prep_message, "validate": v_message, "shown": shown_contact, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
     "add_task": {"gate": "write", "run": run_task, "validate": v_task, "shown": shown_contact, "describe": lambda p: f"Add task '{p.get('title')}' on contact {p.get('contact_id')}"},
     "note": {"gate": "write", "run": run_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
@@ -241,11 +242,11 @@ def chat(X):
         for a in out: X.action_card(turn, a, user)
         ok = [a for a in out if a["status"] == "done"]; wait = [a for a in out if a["status"] == "awaiting"]
         if wait:   # S9: on the live account an internal CRM change waits for one tap (unless standing permission for internal changes is on)
-            turn.step(sid, label=f"{len(wait)} contact change(s) waiting for your approval", status="done")
+            turn.step(sid, label=f"{_pl.n(len(wait), 'contact change')} waiting for your approval", status="done")
             turn.say((f"Added {len(ok)} to GoHighLevel. " if ok else "") + f"{len(wait)} contact{'s are' if len(wait) != 1 else ' is'} ready to add and waiting for your approval "
                      f"(an internal CRM change on your live GoHighLevel: nothing is added until you tap Approve). Nobody is messaged either way. {X.mode_line('ghl_full', pending=True)}")
             return {"tool": "ghl_add", "status": "awaiting", "final": True}
-        turn.step(sid, label=f"Added {len(ok)} contact(s) to GoHighLevel", status="done" if len(ok) == len(out) else "blocked")
+        turn.step(sid, label=f"Added {_pl.n(len(ok), 'contact')} to GoHighLevel", status="done" if len(ok) == len(out) else "blocked")
         turn.say(f"Added {len(ok)} of {len(out)} to GoHighLevel. Nobody was messaged. {X.mode_line('ghl_full')}"); return {"tool": "ghl_add", "final": True}
 
     def t_pipe(turn, sid, c, user):

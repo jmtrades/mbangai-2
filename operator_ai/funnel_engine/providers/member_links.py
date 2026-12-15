@@ -3,6 +3,7 @@
   facebook.com/ads/library/?view_all_page_id=<page id> -> all of that page's ads (official API)
   any other http(s) URL                                -> a landing page the member saw (captured later, never the Ad Library page itself)
 We never open facebook.com/ads/library pages ourselves; only the ids are read out of the link."""
+from ... import plurals as _pl
 import re
 from urllib.parse import urlparse, parse_qs
 from ..records import AdRecord
@@ -47,5 +48,5 @@ def records(text, countries=("GB",)):
         recs.append(AdRecord(provider="member_link", library_id=aid, active=True))
     for u in p["landing_urls"]:
         recs.append(AdRecord(provider="member_link", link_url=u, active=True))
-    if p["ignored"]: notes.append(f"{len(p['ignored'])} link(s) weren't ad or landing-page links and were skipped.")
+    if p["ignored"]: notes.append(f"{_pl.n(len(p['ignored']), 'link')} {_pl.verb(len(p['ignored']), "wasn't an ad or landing-page link and was", "weren't ad or landing-page links and were")} skipped.")
     return recs, notes

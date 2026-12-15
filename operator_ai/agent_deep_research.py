@@ -101,6 +101,18 @@ _NOT_NAME = {"i", "uk", "us", "eu", "mbang", "week", "module", "lesson", "progra
              "august", "september", "october", "november", "december", "ai"}
 
 
+# 15 Dec round: "What is a CRM" ran live web research (and its credit quote) because "CRM" starts with a capital. A trade abbreviation is
+# a term the coach explains, not a named business or person.
+_TERMS = {"crm", "vsl", "seo", "sem", "roas", "roi", "kpi", "okr", "cta", "dm", "usp", "cpl", "cpa", "cpc", "cpm", "ctr", "cvr", "cac", "ltv", "clv", "aov", "arpu", "mrr", "arr",
+          "sop", "ppc", "sms", "b2b", "b2c", "d2c", "dtc", "ugc", "icp", "nps", "utm", "faq", "dfy", "dwy", "diy", "saas", "va", "pr", "sdr", "bdr", "mql", "sql", "oto",
+          "epc", "sla", "vip", "qa", "q&a", "p&l", "api", "url", "pdf", "tofu", "mofu", "bofu", "ig", "fb", "yt", "pov", "roi's", "b-roll", "csv", "html", "gdpr", "tos",
+          "t&cs", "mvp", "poc", "rfp", "nda", "sow", "ooo", "eod", "asap", "fyi", "tbh", "idk", "ai", "llm", "dms", "kpis", "ctas", "vsls", "sops", "utms", "faqs", "crms"}
+
+
+def _term(w):
+    return re.sub(r"[^a-z0-9&-]+", "", re.sub(r"'s$", "", str(w or "").lower())) in _TERMS
+
+
 def _named(t):
     """A capitalised name after the first word (Calendly, British Museum, Tesco Express): the question is about a real business or place."""
     words = (t or "").split()
@@ -168,7 +180,7 @@ def needs_web(text):
     asks = t.rstrip().endswith("?") or re.match(r"^\s*(?:who|what|what's|whats|when|where|which|why|how|is|are|was|were|do|does|did|can|could|has|have|tell\s+me|any)\b", t, re.I)
     if RECENT.search(t) and (asks or re.search(r"\b(?:news|headlines|price\s+of|weather|forecast|exchange\s+rate|who\s+won)\b", t, re.I)): return True
     if DR.HANDLE_RX.search(t) or DR.DOMAIN_RX.search(t): return True
-    if WORLD_Q.match(t) and re.search(r"\b[A-Z][a-zA-Z&'.-]{1,}", t.split(None, 2)[-1] if len(t.split()) > 2 else ""): return True
+    if WORLD_Q.match(t) and any(not _term(w) for w in re.findall(r"\b[A-Z][a-zA-Z&'.-]{1,}", t.split(None, 2)[-1] if len(t.split()) > 2 else "")): return True
     return False
 
 

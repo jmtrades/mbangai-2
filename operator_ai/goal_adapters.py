@@ -24,6 +24,7 @@ ControlledAdapter is a CONTROLLED TEST ADAPTER (DEMO data only). It exists so th
 code against deterministic fixtures: tests register instances by name (register()); a route can only select an adapter that a test
 or an operator registered in this process. Its label, `controlled=True` and the DEMO markers are copied onto every fact it yields."""
 from __future__ import annotations
+from . import plurals as _pl
 import copy, hashlib, json, threading, time
 import datetime as dt
 
@@ -266,7 +267,7 @@ class SystemAdapter:
         if a is None:
             return {"id": None, "state": "proposed", "proposal": None, "why": self.crm_status()["why"]}
         j = a._req("POST", "/contacts/upsert", json={"locationId": a.loc, "email": str(email), "customFields": [{"key": k, "field_value": v} for k, v in fields.items()]}) or {}
-        db.audit(card.get("decided_by") or "owner", "crm_contact_updated", f"queue:{card['id']}", f"{len(fields)} field(s) (live ghl)")
+        db.audit(card.get("decided_by") or "owner", "crm_contact_updated", f"queue:{card['id']}", f"{_pl.n(len(fields), 'field')} (live ghl)")
         return {"id": (j.get("contact") or {}).get("id"), "mode": "live", "approval": card["id"]}
 
     def crm_contact_fields(self, email):

@@ -17,6 +17,7 @@ day volumes as targets (the account-safety outbound cap stands), and judging any
 Every meeting, outreach, pay or personnel matter here is an owner decision (`decision: "owner"`); outputs carry no execution field
 (practice_plan.assert_no_execution_fields) and none of capacity_model.FORBIDDEN_KEYS at the top level. Thresholds the member did not
 give are labelled assumptions. Missing numbers are "unknown", never a false zero."""
+from . import plurals as _pl
 import datetime as _dt
 import inspect
 import math
@@ -313,7 +314,7 @@ def split_proposal(workload):
     if hours is None: unknown.append("closer.hours_per_day")
     if len(recorded) < MIN_HISTORY_DAYS or hours is None:
         base.update(proposal="insufficient_history" if hours is not None else UNKNOWN, unknown=unknown,
-                    reason=(f"{len(recorded)} day(s) of actual workload recorded; workload builds up over weeks, so {MIN_HISTORY_DAYS}+ working days "
+                    reason=(f"{_pl.n(len(recorded), 'day')} of actual workload recorded; workload builds up over weeks, so {MIN_HISTORY_DAYS}+ working days "
                             "are needed before splitting roles" if hours is not None else "closer's working hours unknown"))
         return _finish(base)
     avg = {k: round(sum(_num(d[k]) for d in recorded) / len(recorded), 1) for k in ("scheduled_calls", "new_leads", "eligible_followups")}

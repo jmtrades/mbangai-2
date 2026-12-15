@@ -2,6 +2,7 @@
 Every op is gated. Email goes through the member's connected email (same sender as the Email area); SMS has no provider wired yet, so
 SMS drafts are kept and reported as not sent. DEMO registrants are never sent to, even after approval. Zoom / YouTube Live are OFF
 without keys and say so."""
+from .. import plurals as _pl
 import os, re
 from .. import member_context   # P9 #13: the one member-context contract
 from .. import exec_hub as hub
@@ -28,7 +29,7 @@ def _d(kind):
     def f(p):
         ms = p.get("messages") or []; real = [m for m in ms if not m.get("demo")]
         return (f"Webinar '{str(p.get('title'))[:60]}': {kind}{' (' + p['segment'].replace('_', '-') + ')' if p.get('segment') else ''} — "
-                f"{len(ms)} message(s), {len(real)} to real registrants ({sum(1 for m in real if m.get('ch') == 'sms')} SMS kept as drafts); DEMO registrants are never sent to")
+                f"{_pl.n(len(ms), 'message')}, {len(real)} to real registrants ({sum(1 for m in real if m.get('ch') == 'sms')} SMS kept as drafts); DEMO registrants are never sent to")
     return f
 
 hub.area("webinar", "Webinar sends", "email_send", {

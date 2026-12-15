@@ -12,6 +12,7 @@ Package 20 (member memory in generation): when the run is for a member (`student
 grounded prompt as context (never as a source), the rules-only answer (AI off) adds the member's relevant saved facts and rules, and
 their opt-outs / limits are protected clauses: meaning_guard.honour replaces any sentence that recommends what they ruled out.
 Another member's memory is never read (rows are keyed by username in the bound workspace database)."""
+from .. import plurals as _pl
 from .. import mbang_method as _mm
 import json, os, re, time, traceback
 from .. import llm, tools, guardrails, db, meaning_guard as _mg, fallback as _fb
@@ -273,13 +274,13 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             add = [x for x in retrieval.recall(rq, [rq], pool=6, doc_filter=mdocs, dense=True)[:2] if x["chunk"].id not in seen]
             if add:
                 res = res[:6] + add + res[6:]; seen |= {x["chunk"].id for x in add}
-                r.note(f"Method layer: added {len(add)} passage(s) from the matched framework's source lessons.")
+                r.note(f"Method layer: added {_pl.n(len(add), 'passage')} from the matched framework's source lessons.")
     except Exception: pass
     from .. import layers   # programme layer first; top-names enrichment layered on top, routed by topic (layers.py)
     res, linfo = layers.blend(question, res, limit=12)
-    if linfo["enrichment"]: r.note(f"Enrichment layer: {len(linfo['enrichment'])} reference passage(s) added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
+    if linfo["enrichment"]: r.note(f"Enrichment layer: {_pl.n(len(linfo['enrichment']), 'reference passage')} added after the programme's own passages ({', '.join(linfo['routed']) or 'no topic route'}).")
     res, excluded = guardrails.screen_results(res)   # passages that teach a deceptive tactic never reach the prompt or the answer
-    if excluded: r.note(f"{len(excluded)} passage(s) left out: they describe a tactic the assistant never recommends.")
+    if excluded: r.note(f"{_pl.n(len(excluded), 'passage')} left out: they describe a tactic the assistant never recommends.")
     queries = [q for p in parts for q in [p["sub"]] + p["queries"]]
     ev = tools.evidence_from(res, query=[rq] + queries)   # query-focused 900-char window per passage
     from .. import index as _ix
@@ -290,7 +291,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
     answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
-    if mem["block"] or mem["rules"]: r.note(f"Member memory: {len(mem['ids'])} saved item(s) of yours used as context" + (f", {len(mem['rules'])} standing rule(s) honoured." if mem["rules"] else "."))
+    if mem["block"] or mem["rules"]: r.note(f"Member memory: {_pl.n(len(mem['ids']), 'saved item')} of yours used as context" + (f", {_pl.n(len(mem['rules']), 'standing rule')} honoured." if mem["rules"] else "."))
     mtx = (f"\n\nMEMBER CONTEXT (about the person asking; NOT a source: never cite it or quote it as the course; use it only to fit the answer to their business, "
            f"and never suggest anything their MEMBER RULES rule out):\n{mem['block'][:1600]}") if mem["block"] else ""
     if coverage == "none":
@@ -328,7 +329,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = layers.clean_answer(answer)   # the internal [ENRICHMENT] tag never reaches the student
             answer = voice_style.no_source_persona(answer)   # never "I'm Jeremy" / never names the library's author (t230u item 2)
             answer, _cut = layers.cap_quotes(answer, ev)   # quotes from the enrichment layer stay <= 15 words
-            if _cut: r.note(f"{_cut} long verbatim run(s) from the reference library shortened to 15 words.")
+            if _cut: r.note(f"{_pl.n(_cut, 'long verbatim run')} from the reference library shortened to 15 words.")
             raw = answer
         except llm.LLMError as _llm_e:
             if isinstance(_llm_e, llm.SpendBlocked): r.note(llm.friendly(_llm_e))   # Package 42: say why, plainly; not an AI answer
@@ -377,7 +378,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer, red = guardrails.redact_deceptive(answer, note_if_empty=True)   # belt and braces: generated advice never recommends a deceptive tactic
         answer = voice_style.depersonalise(answer)   # the assistant never speaks as the course owner ("my agency", "I've seen")
         answer = voice_style.lead_cites(answer)   # "[S2] says X." -> "X. [S2]": a coach talking, not a database
-        if red: r.note(f"Removed {len(red)} sentence(s) recommending a deceptive tactic.")
+        if red: r.note(f"Removed {_pl.n(len(red), 'sentence')} recommending a deceptive tactic.")
         answer = tools.prune_citations(answer, ev)   # per-claim: keep only refs whose passage shares the claim's content words
         answer = tools.consolidate_citations(answer, ev)   # lesson-level: cite the main lesson when it states the claim as well; drop refs that don't state it
         answer = tools.focus_citations(answer, ev, question)   # multi-lesson claims: keep the lesson most about the question
@@ -403,7 +404,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             ex = _safe_examples(gap_ex if gap else [])
             if gap and ex:   # the model's own options for the missing part, kept out of the cited answer and shown labelled
                 answer = answer.rstrip() + "\n\n" + BP_LABEL + "\n\n" + "Options to test:\n" + "\n".join(f'{i}. "{x}"' for i, x in enumerate(ex, 1))
-                r.note(f"{len(ex)} example(s) the lessons don't give: shown under the best-practice label, not cited.")
+                r.note(f"{_pl.n(len(ex), 'example')} the lessons don't give: shown under the best-practice label, not cited.")
             elif gap:   # the lessons give the method but not the thing asked for (e.g. actual title options): fill only that gap, labelled
                 bp = _best_practice((f"Earlier question: {prev_q}\nEarlier answer (don't repeat it): {prev_a[:700]}\nNew question: " if follow else "") + f"{question}\n\nThe lessons already gave the method. Answer ONLY this missing part, concretely. If the question asks for options, titles or lines, WRITE them: a numbered list of the exact number asked for (default 3), each in double quotes (give the actual examples/options if "
                                     f"that's what's missing), under 90 words: {tools.REF.sub('', gap.group(1)).strip()}", r)
@@ -434,7 +435,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
         answer = keep_refs(answer, [c.get("ref") for c in cites])
         _before = len(tools.REF.findall(answer))
         answer = mark_claims(answer, cites)   # item 6: an answer whose writer left the markers out gets them where a cited passage states the claim
-        if len(tools.REF.findall(answer)) > _before: r.note(f"Inline markers: {len(tools.REF.findall(answer)) - _before} claim(s) matched to the cited passage that states them.")
+        if len(tools.REF.findall(answer)) > _before: r.note(f"Inline markers: {_pl.n(len(tools.REF.findall(answer)) - _before, 'claim')} matched to the cited passage that states them.")
     translated = False
     if src_lang != "en" and answer and (not note or demo_ai):   # AI budget on: translate the cited answer into the student's language (row 34)
         from .. import translate as _tr
@@ -460,14 +461,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     except Exception: pass
     if raw and answer and not translated and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER):
         answer, _rep = guard_final(raw, answer, _known)   # Package 03: the final publish keeps every protected clause of the model's answer
-        if _rep.get("restored"): r.note(f"Meaning guard: {len(_rep['restored'])} clause(s) a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
+        if _rep.get("restored"): r.note(f"Meaning guard: {_pl.n(len(_rep['restored']), 'clause')} a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
     if answer and (mem["facts"] or mem["rules"]) and not llm.available() and not translated:   # Package 20: rules-only answers use the member's memory too
         add = _memory_addendum(mem, question)
         if add and add not in answer: answer = answer.rstrip() + "\n\n" + add
     honoured = []
     if answer and mem["rules"]:   # Package 03 x 20: the member's own opt-outs / limits are protected clauses
         answer, honoured = _mg.honour(answer, mem["rules"])
-        if honoured: r.note(f"Member rules: {len(honoured)} sentence(s) that went against a rule you saved were left out.")
+        if honoured: r.note(f"Member rules: {_pl.n(len(honoured), 'sentence')} that went against a rule you saved {_pl.verb(len(honoured), 'was', 'were')} left out.")
     # Fix 13 Nov (coach P1): an answer with no valid citation is labelled general advice (payload AND text), never left as
     # provenance "method" with an empty list; a figure that is in neither the retrieved material, the question/chat, nor the member's
     # profile is labelled as a general rule of thumb.
@@ -495,14 +496,14 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer = writer_failed_answer(_wf) if (_wf and not _unc) else honest_not_covered(answer, _unc, question)
             if src_lang != "en" and empty_honest(answer) and not_covered_line(src_lang):   # C-09: said in their language
                 answer = not_covered_line(src_lang)
-            if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {len(cites)} citation(s) removed; the passages don't cover it.")
+            if cites: r.note(f"Not covered ({_unc or 'covered: no'}): {_pl.n(len(cites), 'citation')} removed; the passages don't cover it.")
             cites = []; covered = "no"; general = True; prov = "general"; honest = True
             try: r.member_stills = []
             except Exception: pass
         elif covered == "no" and (_m_used or _m_n or getattr(r, "method_cites", None)):
             covered = "partial"; prov = "method"   # P0-3: built on the programme's method notes -> not "not covered"
             if _m_used or getattr(r, "method_cites", None): general = False
-            r.note(f"Programme method: the answer rests on {_m_n} method note(s); marked partial coverage (provenance: method), charged as a coach answer.")
+            r.note(f"Programme method: the answer rests on {_pl.n(_m_n, 'method note')}; marked partial coverage (provenance: method), charged as a coach answer.")
     if cites and coverage in (None, "", "none", "off_topic"): coverage = "method_cited" if getattr(r, "method_cites", None) else "cited"
     if general: r.note("No citation survived verification: labelled general advice." + (f" Unsourced figures labelled: {', '.join(figs[:4])}." if figs else ""))
     stills = still_urls(cites) or still_urls([{"still": u} for u in (getattr(r, "member_stills", None) or [])])   # P9 #1
@@ -512,7 +513,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     # live-fixes-4 (Junior, 3 Dec): no "_From your programme: ..._" / "_Related lessons: ..._" line for a member. The answer is still grounded in the training.
     if answer and member_method_fit(question):   # live-fixes-2 (#1): "in two sentences" means two sentences
         _fa = _mm_fit(question, answer)
-        if _fa != answer: r.note(f"Reply length: kept to the {member_method_fit(question)} sentence(s) asked for."); answer = _fa
+        if _fa != answer: r.note(f"Reply length: kept to the {_pl.n(member_method_fit(question), 'sentence')} asked for."); answer = _fa
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
                      **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags, "general_advice": bool(general), **({"label": GENERAL_LABEL} if general else {}),
@@ -1198,7 +1199,7 @@ def _method_answer(question, r):
     try:
         if member_method.cites_on(): r.method_cites = member_method.framework_cites(question, body)
     except Exception: traceback.print_exc()
-    r.note(f"AI off: answered from the programme framework '{fw.get('neutral') or fw.get('name')}'" + (f", {len(r.method_cites)} lesson citation(s) checked at the cited line." if getattr(r, "method_cites", None) else "."))
+    r.note(f"AI off: answered from the programme framework '{fw.get('neutral') or fw.get('name')}'" + (f", {_pl.n(len(r.method_cites), 'lesson citation')} checked at the cited line." if getattr(r, "method_cites", None) else "."))
     return f"{_fb.MARK}\n\n" + body   # own line: inline, the closing underscore was lost in chat
 
 
@@ -1493,7 +1494,7 @@ def _best_practice(question, r=None, history=None):
         nm = member_method.notes_meta(nq) if client else []   # same rows notes() returns; non-programme members still get text only (uncited)
         ns = [n["text"] for n in nm]
         if r is not None: r.method_n = len(ns); r.method_cites = []; r.method_texts = list(ns); r.method_used = False; r.not_covered = None
-        if ns and r: r.note(f"Member method layer: {len(ns)} method note(s) used as private guidance.")   # t936u: progress events reach the member; no citation wording
+        if ns and r: r.note(f"Member method layer: {_pl.n(len(ns), 'method note')} used as private guidance.")   # t936u: progress events reach the member; no citation wording
         mtxt = ((member_method.CITE_PROMPT + member_method.fmt_cite(nm)) if cite else (member_method.PROMPT + member_method.fmt(ns))) if ns else ""
         sysp = CLIENT_BP_PROMPT if client else BP_PROMPT
         if cite and ns:   # fix7: the neutral member prompt bans [S#]; a programme member with notes must cite them instead
@@ -1516,7 +1517,7 @@ def _best_practice(question, r=None, history=None):
                         vstate["used"] = True
                         if r is not None:
                             r.vision_frames = [{k: v for k, v in f.items() if k != "bytes"} for f in vis]; r.llm_used.append("vision")
-                            r.note(f"Vision: {len(vis)} programme-library still(s) sent to the model ({sum(len(f['bytes']) for f in vis) // 1024} KB); none flagged for branding.")
+                            r.note(f"Vision: {_pl.n(len(vis), 'programme-library still')} sent to the model ({sum(len(f['bytes']) for f in vis) // 1024} KB); none flagged for branding.")
                         return o, 0.0
                     if r is not None: r.note("Vision reply was not usable; answered from the text notes instead.")
                 except llm.LLMError as e:
@@ -1551,7 +1552,7 @@ def _best_practice(question, r=None, history=None):
             if why and a:   # system-builder: drop only the sentences that break a rule (a copied run, a claim, a name); keep the rest when it still answers
                 fixed = bp_repair(a, lambda x: bad(x))
                 if fixed and not bad(fixed):
-                    if r is not None: r.note(f"Writer draft repaired ({why}): the offending sentence(s) removed, the rest kept.")
+                    if r is not None: r.note(f"Writer draft repaired ({why}): the offending sentences removed, the rest kept.")
                     a, why = fixed, None
             if why:
                 if r is not None: r.note(f"Writer draft rejected ({why}); attempt {attempt + 1} of 2.")
@@ -1590,7 +1591,7 @@ def _best_practice(question, r=None, history=None):
         ans = re.sub(r"[ \t]+([.,;:!?])", r"\1", ans)
         if r is not None: r.method_cites = member_method.public_cites(nm, used, ans)
         if r is not None and vstate["used"]: _attach_still(r, nm)
-        if r: r.note(f"Programme member: {len(used)} lesson/SOP citation(s) kept after verification.")
+        if r: r.note(f"Programme member: {_pl.n(len(used), 'lesson/SOP citation')} kept after verification.")
         if not (inline_refs(question) and used): ans = _mg.strip_pointers(ans)   # R6: verified [S#] stay inline beside method_cites; with none (or switched off) the text is source-free
     elif cite:
         ans = tools.REF.sub("", ans)
@@ -1599,7 +1600,7 @@ def _best_practice(question, r=None, history=None):
         except Exception: traceback.print_exc(); _fc = []
         if _fc:
             r.method_cites = _fc
-            r.note(f"Programme member: {len(_fc)} lesson citation(s) from the matched built-in method framework, each checked against the lesson passage at its cited line.")
+            r.note(f"Programme member: {_pl.n(len(_fc), 'lesson citation')} from the matched built-in method framework, each checked against the lesson passage at its cited line.")
     if r is not None and vstate["used"]: r.member_stills = member_stills(r)   # P9 #1: stills reach every member, not only via a citation
     # Retest 29b01706: the notes the answer really rests on (verified refs) decide coverage; a note that only lists the platform once in
     # passing (a help-centre topic list) does not cover it.
@@ -1612,7 +1613,7 @@ def _best_practice(question, r=None, history=None):
     if _unc and not vstate["used"]:   # A13 (eval n01, E2E Reddit Ads): a platform the notes don't cover -> honest line, 0 citations, 0 stills
         ans = honest_not_covered(ans, _unc, question)
         if r is not None:
-            r.note(f"Not covered: the notes don't cover {_unc}; {len(getattr(r, 'method_cites', None) or [])} citation(s) removed, honesty line first.")
+            r.note(f"Not covered: the notes don't cover {_unc}; {_pl.n(len(getattr(r, 'method_cites', None) or []), 'citation')} removed, honesty line first.")
             r.method_cites = []; r.member_stills = []; r.method_used = False; r.method_n = 0; r.not_covered = _unc   # P0-3: a real not-covered case
         return ans
     if r is not None: r.method_used = bool(_used_notes) or bool(getattr(r, "method_cites", None))   # P0-3: notes or a matched programme framework (coach._run decides coverage + charge)

@@ -14,6 +14,8 @@ def _cap(rep):
         return rep[:1].upper() + rep[1:] if (m.start() == 0 or _SENT.search(pre)) else rep
     return f
 
+_CRM = r"GoHighLevel|Go High Level|Go HighLevel|HighLevel|LeadConnector|Lead Connector|GHL"   # exact-case display names of the follow-up CRM vendor
+
 # Order matters: paths and env names first, then phrases, then bare words. Each rule must leave valid JSON (plain words only).
 RULES = [
     (re.compile(r"/api/mbang/higgsfield/panel"), "/api/mbang/render/panel"),
@@ -59,10 +61,16 @@ RULES = [
     (re.compile(r"no [^.;\n\"]{1,90}? in this tenant's vault"), "Not connected yet: connect it in Connections."),
     (re.compile(r"tenant vault unavailable"), "Connections can't be read right now. Try again in a minute."),
     (re.compile(r"pitch demo: mock transport only"), "Practice mode: messages stay in the simulator."),
+    # Next round (15 Dec), item 9: a member is never shown the name of the CRM vendor behind follow-ups, anywhere (cards, replies, pages).
+    # Display names only: ids ("ghl", "ghl_full", GHL_X settings) and links are not names and are left alone. The connection is unchanged.
+    (re.compile(r"\b(?:[Yy]our|[Tt]he|[Mm]y|[Oo]ur|[Tt]heir) (?P<q>(?:own|LIVE|live|connected|new|existing|real) )?(?:" + _CRM + r")(?:'s)?(?: CRM)?(?![\w-])"),
+     lambda m: _cap("your " + (m.group("q") or "") + "CRM")(m)),
+    (re.compile(r"\b(?:a|an) (?:" + _CRM + r")(?= \w)"), _cap("a CRM")),
+    (re.compile(r"(?<![\w-])(?:" + _CRM + r")(?:'s)?(?: CRM)?(?![\w-])"), _cap("your CRM")),
     (re.compile(r"stored-only path: drafts are kept, nothing can be delivered until a provider is wired"), "Drafts are kept; nothing is sent until this is connected."),
 ]
 _CH_LABEL = {"telegram": "Telegram", "slack": "Slack", "email": "Email", "sms": "SMS", "whatsapp": "WhatsApp", "email_send": "Email"}
-_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback", re.I)
+_HINT = re.compile(r"owner switch|tenant's vault|tenant vault|mock transport|stored-only path|higgsfield|sendgrid|openai|elevenlabs|deepgram|livekit|gpt[_-]?image|gpt image|kling|xai|\bhf\d|hf_api|programme material|ai spend blocked|pricing not verified|\bgrok|ai budget|template fallback|highlevel|go high level|leadconnector|lead connector|\bghl\b", re.I)
 
 
 # live-fixes-2 (live check on 46129fd5): the vendor-name rules rewrote the member's OWN prompt, the chat title and the header ("What's the latest

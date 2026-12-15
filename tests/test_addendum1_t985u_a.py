@@ -145,7 +145,7 @@ def test_calendar_only_uses_the_members_own_real_call_reviews(calls_db):
     db.x("INSERT INTO drills(rep,call_id,objection,drill,created) VALUES('Rep',999,'time','{}',0)")   # a drill with no call behind it
     got = CE.collect_objections(MEMBER)
     assert [o["text"] for o in got] == ["It's too expensive right now"], got
-    assert got[0]["source"] == "call reviews: 2 call(s)"    # the record of where it came from stays (never shown to the member)
+    assert got[0]["source"] == "call reviews: 2 calls"    # the record of where it came from stays (never shown to the member)
 
 
 def test_calendar_reason_is_plain_member_copy(calls_db):

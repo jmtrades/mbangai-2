@@ -9,6 +9,7 @@
 The rubric is the cold-video-pitch one: the first 5 seconds are personal, there is a specific observation, value comes before the ask,
 there is one call to action, and the length suits a cold video. The checks are rule-based, so the review is the same with AI off."""
 from __future__ import annotations
+from . import plurals as _pl
 import io, re, wave
 
 from . import review_contract as RC
@@ -140,7 +141,7 @@ def review_transcript(transcript, duration=None, demo=False):
     problems = {"first_5_seconds": "The first 5 seconds are not personal to this viewer.", "specific_observation": "There is no specific observation about their business.",
                 "value_before_ask": "The ask comes before any value.", "one_cta": "There is not one clear call to action.", "length": "The video is too long for a cold pitch."}
     ranked = [problems[k] for k, _ in order if scores[k] < 9] or ["The ask could be sharper."]
-    facts += [f"It makes {len(asks)} ask(s).", ("It mentions something seen on their side." if obs else "It never says what was seen on their side.")]
+    facts += [f"It makes {_pl.n(len(asks), 'ask')}.", ("It mentions something seen on their side." if obs else "It never says what was seen on their side.")]
     result = RC.ReviewResult(
         asset_type="loom", constraint=ranked[0], facts=facts,
         assumptions=["The viewer has never heard of you." , "The transcript matches what was said on the recording."],

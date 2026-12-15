@@ -299,7 +299,12 @@ def clear_failures(ip, username, device=None, signin=False):
             try: c.executemany("DELETE FROM fails WHERE k=?", [(_key(k),) for k in keys])
             finally: c.close()
         except Exception: pass
-LOCKED_MSG = "Too many sign-in attempts. Try again in {m} minute(s), or reset your password."   # v4 B2: the lock is per account too
+def locked_msg(wait_s):
+    """The sign-in lock line with the wait in whole minutes: "1 minute", "5 minutes"."""
+    from . import plurals as _pl
+    return LOCKED_MSG.format(m=_pl.n(max(1, int(wait_s or 0) // 60), "minute"))
+
+LOCKED_MSG = "Too many sign-in attempts. Try again in {m}, or reset your password."   # {m} = "1 minute" / "5 minutes" (locked_msg)   # v4 B2: the lock is per account too
 def end_session(t):
     if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (th(t),))
 

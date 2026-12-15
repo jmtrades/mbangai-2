@@ -1,5 +1,6 @@
 """Chat tools for research-first ads (w3). ad_research: show what's winning (evidence cards) + adapted concepts.
 research_ads: research -> fresh copy in the winners' structure -> claims guard -> render (in-house / Higgsfield) -> launch on one-tap approval."""
+from . import plurals as _pl
 import re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, ad_research as AR
@@ -81,7 +82,7 @@ def _summary(res, concepts):
     ht = ", ".join(f"{k} ({n})" for k, n in p.get("hook_types", [])); fm = ", ".join(f"{k} ({n})" for k, n in p.get("formats", []))
     md = p.get("median_days")
     return (f"What's working for '{res['keyword']}' right now: hooks are mostly {ht}; formats {fm}" + (f"; the typical winner has been running {md} days" if md else "") +
-            f". I wrote {len([c for c in concepts if not c.get('blocked')])} fresh concept(s) in those structures for your offer: same shape, none of their words, brand or claims. Each card links the ad it learned from.")
+            f". I wrote {_pl.n(len([c for c in concepts if not c.get('blocked')]), 'fresh concept')} in those structures for your offer: same shape, none of their words, brand or claims. Each card links the ad it learned from.")
 
 def t_ad_research(turn, sid, c, user):
     try: res, concepts, pr, niche, offer = _run_research(turn, sid, user)
@@ -108,7 +109,7 @@ def t_research_ads(turn, sid, c, user):
     good = [x for x in concepts if not x.get("blocked")][:3]
     if not good:
         turn.say("Every concept failed the claims or originality check, so I stopped before making anything. Nothing was rendered or launched."); return {"tool": "research_ads", "status": "blocked", "final": True}
-    turn.step(sid, label=f"Claims guard + originality check passed on {len(good)} concept(s)", status="done", detail="No income/results claims, testimonials, guarantees, scarcity or competitor wording")
+    turn.step(sid, label=f"Claims guard + originality check passed on {_pl.n(len(good), 'concept')}", status="done", detail="No income/results claims, testimonials, guarantees, scarcity or competitor wording")
     jobs = []
     hf_ok = not agent.client()
     for i, cp in enumerate(good):
@@ -122,7 +123,7 @@ def t_research_ads(turn, sid, c, user):
         card = {"t": "card", "kind": "creative", "job": j, "headline": agent.safe(cp["copy"]["headline"]), "angle": agent.safe(", ".join(cp["borrowed"][:2])),
                 "spec": "In-house studio" if j.get("source") == "inhouse" else "Higgsfield · GPT Image", "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
         turn.emit(card); jobs.append((j["id"], card, cp))
-    turn.step(sid, label=f"Rendering {len(jobs)} ad(s) from the research", status="running", detail="In-house studio" + (" + one Higgsfield hero" if hf_ok else ""))
+    turn.step(sid, label=f"Rendering {_pl.n(len(jobs), 'ad')} from the research", status="running", detail="In-house studio" + (" + one Higgsfield hero" if hf_ok else ""))
     t0 = time.time()
     while time.time() - t0 < 150:
         st = [(creative_jobs.get(jid) or {}).get("status") for jid, _, _ in jobs]

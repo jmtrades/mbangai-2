@@ -26,6 +26,7 @@ goal_id set, start_planned) with ge_* tools. Those tools may raise Blocked (a ge
 stops, independent steps continue, the run ends 'partial'), register a RECONCILER (read-back after a crash instead of 'unknown' when
 the effect is observable) and are superseded (supersede) when a newer plan version takes over. tick() also runs goal_engine.tick()."""
 from __future__ import annotations
+from . import plurals as _pl
 from . import member_context   # P9 #13: the one member-context contract
 import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -426,7 +427,7 @@ def control(rid, action, user, step_id=None, resolution=None):
         db.x("UPDATE goal_steps SET status='skipped', error=COALESCE(error,'run cancelled') WHERE run_id=? AND status IN ('queued','waiting_approval')", (rid,))
         # pkg38: approvals this run put in front of the owner are void now (nothing of a cancelled run may still be approved and sent)
         n = db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='run cancelled' WHERE agent=? AND status IN ('pending','blocked_guardrail')", (now, actor, f"goal:{rid}"))
-        detail = f"{n} approval item(s) expired"
+        detail = f"{_pl.n(n, 'approval item')} expired"
     elif action == "resolve_unknown":
         st = db.q("SELECT * FROM goal_steps WHERE id=? AND run_id=?", (step_id, rid), one=True)
         if not st or st["status"] != "unknown": raise ValueError("That step isn't waiting for a decision (only 'unknown' steps can be resolved).")
@@ -465,7 +466,7 @@ def stop_runs(username, by=None, thread_id=None):
         if not db.xn("UPDATE goal_runs SET status='stopped', updated=?, finished=? WHERE id=? AND status IN ('queued','running','waiting_approval','paused')", (now, now, rid)): continue
         db.x("UPDATE goal_steps SET status='skipped', error=COALESCE(error,'stopped by you') WHERE run_id=? AND status IN ('queued','waiting_approval','running')", (rid,))
         n = db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='stopped by you' WHERE agent=? AND status IN ('pending','blocked_guardrail')", (now, by, f"goal:{rid}"))
-        db.audit(by, "goal_stop", rid, f"{n} approval item(s) cancelled")
+        db.audit(by, "goal_stop", rid, f"{_pl.n(n, 'approval item')} cancelled")
         _ev(rid, "canceled", STOPPED_BY_YOU, f"stop{int(now)}", actor=by)
         out.append(rid)
     return out
@@ -927,7 +928,7 @@ def tool_report(run, step):
     if ap:
         sm = ap.get("summary") or {}
         lines += ["", f"## Ad launch plan ({'LIVE Meta account' if ap.get('mode') == 'live' else 'practice, simulated'})",
-                  f"{ap.get('creatives')} creative(s) · {sm.get('daily_txt', '-')} · {sm.get('days', '-')} days · most it can spend {sm.get('max_total_txt', '-')}"]
+                  f"{_pl.n(ap.get('creatives'), 'creative')} · {sm.get('daily_txt', '-')} · {sm.get('days', '-')} days · most it can spend {sm.get('max_total_txt', '-')}"]
         lines += [f"- Needs: {x}" for x in ap.get("problems") or []] or ["- On your approval queue. Nothing launches or spends until you tap Approve."]
     bo = b.get("booking_offers") or {}
     if bo: lines += ["", "## Replies and booking offers"] + [f"- {n}: " + ("blocked by guardrails" if o.get("blocked") else "two slots offered, on approval (" + ", ".join(x.get("label", "") for x in o.get("slots") or []) + ")") for n, o in bo.items()]

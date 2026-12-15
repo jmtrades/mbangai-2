@@ -165,7 +165,7 @@ def test_clean_up_job_writes_one_audit_row_however_many_workspaces_fail(monkeypa
     for _ in range(5): of.clean_all()                      # five restarts, 40 failing workspaces each
     rows = q("SELECT * FROM audit")
     assert len(rows) == 1, rows                            # was 200
-    assert rows[0]["target"] == "KeyError" and rows[0]["detail"] == "40 workspace(s): KeyError x40"
+    assert rows[0]["target"] == "KeyError" and rows[0]["detail"] == "40 workspaces: KeyError x40"
     con.execute("UPDATE audit SET ts = ts - 90000")        # a day later the same failure is reported once more
     of.clean_all()
     assert len(q("SELECT * FROM audit")) == 2

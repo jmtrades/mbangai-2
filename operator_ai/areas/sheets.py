@@ -1,6 +1,7 @@
 """Google Sheets reporting (Sheets API v4, OAuth refresh token with the spreadsheets scope).
 Ungated: it only writes to the owner's own spreadsheet. Creates 'MBang AI report' on first run (two tabs) and remembers its id;
 later runs append rows. Agent actions are exported incrementally (only rows newer than the last export)."""
+from .. import plurals as _pl
 import datetime as dt, re
 from .. import connections, exec_hub as hub, settings
 
@@ -93,7 +94,7 @@ def practice(method, url, body):
 # Package 31/41: appending to the live sheet is a write to a connected Google account, so it waits for the owner's tap (gate "write");
 # in labelled PRACTICE it runs at once on the simulator. Only the owner may ask for it on the live account.
 hub.area("sheets", "Google Sheets", "sheets", {
-    "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{len(v)} row(s) to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
+    "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{_pl.n(len(v), 'row')} to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
     "create_doc": {"gate": "write", "owner_only": True, "run": run_create_doc, "describe": lambda p: f"Create the Google Doc '{str(p.get('name'))[:80]}' in your Drive"},
     "create_folder": {"gate": "write", "owner_only": True, "run": run_create_folder, "describe": lambda p: f"Create the Drive folder '{str(p.get('name'))[:80]}'"},
     "list_files": {"gate": None, "owner_only": True, "run": run_list_files, "describe": lambda p: "List the Drive files MBang AI made for you (read only)"},
@@ -117,7 +118,7 @@ def chat(X):
         tabs, upto = build_rows(user, hub.mode("sheets"))
         def done_say(a):
             r = a["result"]
-            return ("Created your report sheet and added" if r["created"] else "Added") + f" this week's numbers and {r['rows'].get('Agent actions', 0)} new agent action(s)." + (f" {r['url']}" if r["url"] else "") + f" {X.mode_line('sheets')}"
+            return ("Created your report sheet and added" if r["created"] else "Added") + f" this week's numbers and {_pl.n(r['rows'].get('Agent actions', 0), 'new agent action')}." + (f" {r['url']}" if r["url"] else "") + f" {X.mode_line('sheets')}"
         a = X.propose_and_report(turn, sid, user, "sheets", "report", {"tabs": tabs, **({"actions_upto": upto} if upto else {})}, "Report sheet", done_say)
         if a["status"] == "done": turn.step(sid, label="Report sheet updated", status="done")
         return {"tool": "sheets_report", "status": a["status"], "final": True}

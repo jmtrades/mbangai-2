@@ -9,6 +9,7 @@ says a person must check the render). Cadence adapts to the member's hours/edito
 items are drafts in the approval queue; actual posting goes through areas/social_meta + areas/social_schedule, which stay gated and check
 consent, the connection's generation and the cancel state before anything fires."""
 from __future__ import annotations
+from . import plurals as _pl
 import datetime as dt, json, re, secrets, time
 from zoneinfo import ZoneInfo
 from . import db
@@ -120,7 +121,7 @@ def collect_objections(user, extra=None, limit=6):
                    + " GROUP BY d.objection ORDER BY n DESC LIMIT 5")
             for r in db.q(sql, () if staff else (who, who)):
                 add({"think": "I need to think about it", "price": "It's too expensive right now", "partner": "I need to ask my partner", "time": "I don't have the time",
-                     "trust": "How do I know this works?"}.get(r["objection"], r["objection"]), f"call reviews: {r['n']} call(s)")
+                     "trust": "How do I know this works?"}.get(r["objection"], r["objection"]), f"call reviews: {_pl.n(r['n'], 'call')}")
     except Exception: pass
     return out[:limit]
 

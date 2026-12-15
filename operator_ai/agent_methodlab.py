@@ -12,6 +12,7 @@ digest / grade / spar / capacity / offer_ladder / simplify / strategist - the pa
 prompts       - the versioned prompt library and the 90-day 'what to ask' guide; export any prompt or playbook as a skill file.
 insights      - (owner) what members ask, where there was no lesson to cite, content ideas.
 Every output is saved as a deliverable. Nothing is sent, posted or changed on any ad account."""
+from . import plurals as _pl
 import json, re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, db
@@ -345,7 +346,7 @@ def t_convo_audit(turn, sid, c, user):
 
 def t_sop(turn, sid, c, user):
     from . import sop_builder as S
-    turn.step(sid, label="Writing the SOP", tool="sop", status="running")
+    turn.step(sid, label="Writing the step-by-step guide", tool="sop", status="running")
     t = turn.user_text or ""; body = c.get("text") or _body(turn, c) or t
     title = c.get("title") or _kv(t).get("title") or (re.search(r"\bsop (?:for|on)\s+([^.:\n]{3,60})", t, re.I).group(1).strip() if re.search(r"\bsop (?:for|on)\s+([^.:\n]{3,60})", t, re.I) else "Procedure")
     try:
@@ -353,7 +354,7 @@ def t_sop(turn, sid, c, user):
             old = t[t.index("#"):] if "#" in t else t
             parts = re.split(r"\n\s*(?:new notes?|changes?|update)\s*:\s*\n?", old, maxsplit=1, flags=re.I)
             if len(parts) < 2: return _ask(turn, sid, "sop", "Paste the current SOP, then a line 'New notes:' followed by what changed, and I'll merge them.")
-            s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {s['changes']['steps_added']} new step(s), {s['changes']['rules_added']} new rule(s); {s['changes']['kept']} existing steps kept._\n"
+            s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {_pl.n(s['changes']['steps_added'], 'new step')}, {_pl.n(s['changes']['rules_added'], 'new rule')}; {s['changes']['kept']} existing steps kept._\n"
         else:
             s = S.build(title, body); note = ""
             if title == "Procedure" and s.get("purpose"):
@@ -379,7 +380,13 @@ def t_prompts(turn, sid, c, user):
         did = _save(turn, user, f"Skill file: {x['filename']}", md, {"skill_export": x.get("prompt") or x.get("playbook")})
         turn.step(sid, status="done", detail=x["filename"]); turn.say(md); return {"tool": "prompts", "final": True, "id": did}
     L = ["## Your prompt library", "", "Each prompt is versioned, so results stay repeatable. Ask for any of these and I'll run it for your business."]
-    for p in P.all_prompts(): L.append(f"- **{p['title']}** (`{p['ref']}`): {p['purpose']}")
+    try:
+        from . import attribution as _at
+        _member = _at.hide_lessons(user)
+    except Exception: _member = True
+    for p in P.all_prompts():   # 15 Dec next round: a member reads the plain name; the internal reference ("sop.from_transcript@1") is for the owner
+        if _member: L.append(f"- **{re.sub(r'SOP', 'Step-by-step guide', p['title'])}**: {p['purpose']}")
+        else: L.append(f"- **{p['title']}** (`{p['ref']}`): {p['purpose']}")
     L += ["", "## What to ask in your first 90 days"]
     for ph in P.guide_90(): L += [f"**{ph['phase']}**"] + [f"- {q}" for q in ph["ask"]]
     md = "\n".join(L) + "\n"
@@ -723,6 +730,7 @@ def t_strategist(turn, sid, c, user):
         return {"tool": "strategist", "final": True, "stopped": True}
     if not st or R["strategist"].search(t):
         flow = c.get("flow") or ("webinar" if re.search(r"webinar", t, re.I) else "offer" if re.search(r"\boffer\b", t, re.I) and not re.search(r"\bads?\b", t, re.I) else "ad_launch")
+        if flow not in PP.FLOWS: flow = "ad_launch" if "ad_launch" in PP.FLOWS else next(iter(PP.FLOWS))   # 15 Dec: a flow name the planner made up
         st = {"flow": flow, "answers": {}, "started": int(time.time()), "tid": getattr(turn, "tid", None)}; ans = None
     else: ans = t
     answers, pending, problem = PP.strat_step(st["flow"], st["answers"], ans)

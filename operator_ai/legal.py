@@ -15,6 +15,7 @@ Business details come from the server environment, never invented:
 Until they're set every page shows the visible placeholder ({COMPANY_LEGAL_NAME}, {REGISTERED_ADDRESS}, {COMPANY_NUMBER}, {VAT_NUMBER})
 and a DRAFT banner, and readiness() fails while any placeholder remains."""
 from __future__ import annotations
+from . import plurals as _pl
 import base64, hashlib, hmac, html, json, os, re, secrets, time, urllib.parse
 from fastapi import APIRouter, Body, Depends, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -658,8 +659,8 @@ async def meta_data_deletion(request: Request):
     _init(); code = _code(); n = _erase_meta_user(uid)
     subj = hashlib.sha256(uid.encode()).hexdigest()[:16]   # don't keep the raw Facebook id after deletion
     with db.use(db.DB):
-        db.x("INSERT INTO data_deletion_requests VALUES(?,?,?,?,?,?,?)", (code, "meta_callback", subj, "deleted", f"{n} workspace(s) cleared", time.time(), time.time()))
-        db.audit("meta", "data_deletion_request", code, f"{n} workspace(s)")
+        db.x("INSERT INTO data_deletion_requests VALUES(?,?,?,?,?,?,?)", (code, "meta_callback", subj, "deleted", f"{_pl.n(n, 'workspace')} cleared", time.time(), time.time()))
+        db.audit("meta", "data_deletion_request", code, f"{_pl.n(n, 'workspace')}")
     base = (details()["OPERATOR_PUBLIC_URL"] or str(request.base_url)).rstrip("/")
     return {"url": f"{base}/data-deletion/status?code={code}", "confirmation_code": code}
 

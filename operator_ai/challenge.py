@@ -37,6 +37,7 @@ and plan into an input/output/event-state manifest whose stages are:
 Everything that would reach a person or spend money is a draft/proposal carrying outgoing=True and approval_required=True.
 Nothing in this module sends, charges, refunds, publishes or calls a provider. Evidence level for all of it: CONTROLLED."""
 from __future__ import annotations
+from . import plurals as _pl
 
 import ast
 import contextlib
@@ -221,7 +222,7 @@ def validate_topic(topic: dict) -> dict:
     ev = [e for e in (t.get("demand_evidence") or []) if (_num((e or {}).get("count")) or 0) > 0 and (e or {}).get("source")]
     if not ev: missing.append("demand evidence from your own data (survey answers, buyer questions, past sales, waitlist) with a count and source")
     if missing: return _stage("needs_input", reasons, missing=missing)
-    return _stage("ready_for_review", [f"Validated by {len(ev)} owner-supplied evidence item(s)."], topic=name, mini_outcome=mini, evidence=ev)
+    return _stage("ready_for_review", [f"Validated by {_pl.n(len(ev), 'owner-supplied evidence item')}."], topic=name, mini_outcome=mini, evidence=ev)
 
 # ================================================================================================================ pricing
 def _d(s) -> dt.date: return s if isinstance(s, dt.date) else dt.date.fromisoformat(str(s))
@@ -598,7 +599,7 @@ def offer_stack(offers: dict) -> dict:
         drafted = (main.get("summary") or "").strip()
         if drafted:
             fixed, rep = MG.preserve(main["terms"], drafted, hold=True)
-            if rep["restored"]: reasons.append("The offer summary dropped term(s) that were put back: " + "; ".join(rep["restored"]))
+            if rep["restored"]: reasons.append("The offer summary dropped terms that were put back: " + "; ".join(rep["restored"]))
             main = dict(main); main["summary"] = fixed
     st = "needs_input" if missing else "ready_for_review"
     return _stage(st, reasons, missing=missing, deposit_split=split, main=main,
