@@ -153,6 +153,7 @@ def scan(t, reg, now=None):
         goals = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM goal_runs GROUP BY status")}
         dlv = {r["skill"] or "build": r["n"] for r in oc._q(c, "SELECT skill, COUNT(*) n FROM deliverables GROUP BY skill")}
         calls = oc._n(c, "SELECT COUNT(*) FROM calls WHERE COALESCE(demo,0)=0") if oc._has(c, "calls") else 0
+        first_made = oc._n(c, "SELECT MIN(created) FROM deliverables") or None   # upgrade round F: time from sign-up to the first build
         queue = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM queue WHERE COALESCE(demo,0)=0 GROUP BY status")}
         ex = {r["status"] or "unknown": r["n"] for r in oc._q(c, "SELECT status, COUNT(*) n FROM ex_actions GROUP BY status")} if oc._has(c, "ex_actions") else {}
         wallet = oc.wallet_view(c, t.get("kind"), now)
@@ -171,7 +172,7 @@ def scan(t, reg, now=None):
          "jobs": jobs, "job_kinds": job_kinds, "jobs_total": sum(jobs.values()), "jobs_done": jobs.get("done", 0) + jobs.get("succeeded", 0),
          "runs": runs, "run_agents": run_agents, "runs_total": sum(runs.values()), "runs_done": runs.get("done", 0) + runs.get("finished", 0) + runs.get("ok", 0),
          "goals": goals, "goals_done": goals.get("done", 0) + goals.get("succeeded", 0), "deliverables": sum(dlv.values()), "deliverable_skills": dlv,
-         "call_reviews": calls, "queue": queue, "ex_actions": ex,
+         "call_reviews": calls, "first_made": first_made, "queue": queue, "ex_actions": ex,
          "connectors": sorted(k for k, v in conns.items() if v["on"]), "connectors_detail": conns,
          "orders": [{"credits": o["credits"] or 0, "price_minor": o["price_minor"] or 0, "currency": (o["currency"] or "gbp").lower(), "mode": o["mode"] or "", "paid": o["paid"]} for o in orders]}
     s["test_why"] = test_reason(t, users, email); s["test"] = bool(s["test_why"])
@@ -355,6 +356,15 @@ def _rev_src_by_tid(rows):
     return d
 
 
+def _retention(keep, now):
+    """Upgrade round F: day-1/7/30 return, time to the first build and members per feature. Left out (the dashboard is as before) if it fails or is off."""
+    try:
+        from . import member_momentum
+        return {"retention": member_momentum.owner(keep, now)} if member_momentum.enabled() else {}
+    except Exception:
+        return {}
+
+
 def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
     now = now or time.time()
     keep = [s for s in all_scans if include_test or not s.get("test")]
@@ -438,6 +448,7 @@ def summary(all_scans, ai, rev, now=None, include_test=False, mode="setup"):
                               "total": dict(total_by_cur), "whop_notes": dict(whop_notes),
                               "whop_note": _whop_note()},
         "gaps": GAPS,
+        **_retention(keep, now),
     }
 
 
