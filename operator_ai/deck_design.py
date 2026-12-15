@@ -65,7 +65,7 @@ def _fit(t, w, hmax, sizes, bold, font):
 
 class _Slide:
     """Shapes of one slide. Text boxes carry the colour behind them so contrast can be checked."""
-    def __init__(self, theme, bg): self.t = theme; self.bg = bg; self.p = [{"k": "rect", "x": 0, "y": 0, "w": W, "h": H, "fill": bg, "role": "bg"}]
+    def __init__(self, theme, bg, w=W, h=H): self.t = theme; self.bg = bg; self.w = w; self.h = h; self.p = [{"k": "rect", "x": 0, "y": 0, "w": w, "h": h, "fill": bg, "role": "bg"}]
     def rect(self, x, y, w, h, fill, r=0, line=None, role="shape"): self.p.append({"k": "rect", "x": x, "y": y, "w": w, "h": h, "fill": fill, "r": r, "line": line, "role": role})
     def oval(self, x, y, w, h, fill): self.p.append({"k": "oval", "x": x, "y": y, "w": w, "h": h, "fill": fill, "role": "shape"})
     def image(self, x, y, w, h, path, bg, contain=False): self.p.append({"k": "image", "x": x, "y": y, "w": w, "h": h, "path": str(path), "bg": bg, "contain": contain, "role": "image"})
@@ -316,6 +316,7 @@ def check(scenes):
     """Design problems in a laid-out deck: [{slide, code, msg}]. Empty means every slide passed. Slides are numbered from 1."""
     out = []; add = lambda i, code, msg: out.append({"slide": i + 1, "code": code, "msg": msg})
     for i, sc in enumerate(scenes):
+        W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"])   # a scene can be any size (ad creatives, mockups); decks are 960 x 540
         texts = [p for p in sc["p"] if p["k"] == "text"]
         if not any(p["role"] == "title" and p["t"] for p in texts): add(i, "empty", "This slide has no headline.")
         if sum(1 for p in texts if p["role"] == "bullet") > 8: add(i, "dense", "Too many points on one slide.")
@@ -326,7 +327,7 @@ def check(scenes):
             if p["x"] < 0 or p["y"] < 0 or p["x"] + p["w"] > W + 0.5 or p["y"] + p["h"] > H + 0.5: add(i, "off_slide", f"Text runs off the slide: {p['t'][:40]}")
             if p.get("hmax") and p["h"] > p["hmax"] + 0.5: add(i, "overflow", f"Text is too long for its space: {p['t'][:40]}")
             if any(_width(x, p["size"], p["bold"], p["font"]) > p["w"] + 1 for x in p["lines"]): add(i, "overflow", f"A line is wider than its box: {p['t'][:40]}")
-            if p["size"] < (9 if p["role"] == "foot" else 10 if p["role"] in ("eyebrow", "num") else 12): add(i, "tiny", f"Type is too small to read: {p['t'][:40]}")
+            if p["size"] < (5.5 if p["role"] == "mini" else 9 if p["role"] == "foot" else 10 if p["role"] in ("eyebrow", "num") else 12): add(i, "tiny", f"Type is too small to read: {p['t'][:40]}")
             bg = under(sc, p)
             if bg is None: add(i, "contrast", f"Text sits on top of a picture: {p['t'][:40]}")
             elif not _lum_ok(p["colour"], bg, p["size"], p["bold"]): add(i, "contrast", f"Text is hard to read against its background: {p['t'][:40]}")
@@ -443,11 +444,14 @@ def to_pptx(deck, footer=""):
     from pptx.util import Pt, Emu
     from pptx.dml.color import RGBColor
     from pptx.enum.shapes import MSO_SHAPE
-    from pptx.enum.text import PP_ALIGN
+    from pptx.enum.text import PP_ALIGN, MSO_ANCHOR, MSO_AUTO_SIZE
     E = lambda v: Emu(int(round(v * 12700))); rgb = lambda h: RGBColor.from_string(h.lstrip("#").upper())
-    prs = Presentation(); prs.slide_width, prs.slide_height = E(W), E(H)
+    first = (deck["scenes"] or [{}])[0]
+    prs = Presentation(); prs.slide_width, prs.slide_height = E(first.get("w", W)), E(first.get("h", H))
     for sc in _pics(deck["scenes"]):
-        sl = prs.slides.add_slide(prs.slide_layouts[6]); bg = sl.background.fill; bg.solid(); bg.fore_color.rgb = rgb(sc["bg"])
+        # "Title Only" layout: the headline goes in the slide's real title, so the deck has an outline and screen readers can name each slide
+        sl = prs.slides.add_slide(prs.slide_layouts[5]); bg = sl.background.fill; bg.solid(); bg.fore_color.rgb = rgb(sc["bg"])
+        title = sl.shapes.title; tree = sl.shapes._spTree
         for p in sc["p"]:
             if p.get("role") == "bg": continue
             if p["k"] in ("rect", "oval"):
@@ -462,10 +466,15 @@ def to_pptx(deck, footer=""):
             elif p["k"] == "image" and p.get("_pic"):
                 sl.shapes.add_picture(io.BytesIO(p["_pic"][0]), E(p["x"]), E(p["y"]), E(p["w"]), E(p["h"]))
             elif p["k"] == "text":
-                tb = sl.shapes.add_textbox(E(p["x"]), E(p["y"]), E(p["w"] + 2), E(p["h"])); tf = tb.text_frame; tf.word_wrap = True
+                if p.get("role") == "title" and title is not None:
+                    tb, title = title, None; tb.left, tb.top, tb.width, tb.height = E(p["x"]), E(p["y"]), E(p["w"] + 2), E(p["h"])
+                    tree.remove(tb._element); tree.append(tb._element)             # drawn in order, like every other shape
+                else: tb = sl.shapes.add_textbox(E(p["x"]), E(p["y"]), E(p["w"] + 2), E(p["h"]))
+                tf = tb.text_frame; tf.word_wrap = True; tf.auto_size = MSO_AUTO_SIZE.NONE; tf.vertical_anchor = MSO_ANCHOR.TOP
                 for m in ("margin_left", "margin_right", "margin_top", "margin_bottom"): setattr(tf, m, 0)
                 para = tf.paragraphs[0]; para.line_spacing = Pt(p["size"] * LH); para.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER, "r": PP_ALIGN.RIGHT}[p["align"]]
                 r = para.add_run(); r.text = p["t"]; f = r.font; f.size = Pt(p["size"]); f.bold = bool(p["bold"]); f.color.rgb = rgb(p["colour"]); f.name = p["font"]
+        if title is not None: tree.remove(title._element)                          # no headline on this slide: no empty placeholder left behind
         notes = "\n\n".join(x for x in (sc.get("notes"), footer) if x)
         if notes: sl.notes_slide.notes_text_frame.text = notes
     b = io.BytesIO(); prs.save(b); return b.getvalue()
@@ -482,7 +491,7 @@ def _path_round(x, y, w, h, r):
 def to_pdf(deck):
     pages, images = [], []
     for sc in _pics(deck["scenes"]):
-        ops = []; used = []
+        ops = []; used = []; W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"])
         for p in sc["p"]:
             y = H - p["y"] - p["h"]   # PDF origin is bottom-left
             if p["k"] == "rect":
@@ -502,18 +511,18 @@ def to_pdf(deck):
                     x = p["x"] if p["align"] == "l" else p["x"] + (p["w"] - lw) / (2 if p["align"] == "c" else 1)
                     base = H - (p["y"] + p["size"] * 0.93 + j * p["size"] * LH)
                     ops.append(b"BT " + _c(p["colour"]) + b" rg /" + fn + b" %.1f Tf %.2f %.2f Td (" % (p["size"], x, base) + pdfout._esc(ln) + b") Tj ET")
-        pages.append((ops, sorted(set(used))))
+        pages.append((ops, sorted(set(used)), W, H))
     objs = [None, b"<< /Type /Catalog /Pages 2 0 R >>", None] + [b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>" % f for f in (b"Helvetica", b"Helvetica-Bold", b"Times-Roman", b"Times-Bold")]
     im_obj = []
     for data, w, h in images:
         objs.append(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length %d >>\nstream\n" % (w, h, len(data)) + data + b"\nendstream")
         im_obj.append(len(objs) - 1)
     kids = []
-    for ops, used in pages:
+    for ops, used, W, H in pages:
         raw = zlib.compress(b"\n".join(ops))
         objs.append(b"<< /Length %d /Filter /FlateDecode >>\nstream\n" % len(raw) + raw + b"\nendstream"); content = len(objs) - 1
         xo = b" /XObject << " + b" ".join(b"/Im%d %d 0 R" % (k, im_obj[k]) for k in used) + b" >>" if used else b""
-        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R >>" % (W, H, xo, content))
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %.2f %.2f] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>%s >> /Contents %d 0 R >>" % (W, H, xo, content))
         kids.append(len(objs) - 1)
     objs[2] = b"<< /Type /Pages /Kids [" + b" ".join(b"%d 0 R" % k for k in kids) + b"] /Count %d >>" % len(kids)
     out = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"); offs = [0]
@@ -528,7 +537,14 @@ def to_pdf(deck):
 # ------------------------------------------------------------------ browser deck / previews (SVG of the same shapes)
 def _e(s): return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 _CSS_FONT = {"Georgia": "Georgia,'Times New Roman',serif", "Arial": "Arial,Helvetica,sans-serif", "Trebuchet MS": "'Trebuchet MS',Arial,sans-serif"}
-def slide_svg(sc, pictures=True):
+def slide_svg(sc, pictures=True, fonts=None):
+    """fonts: {scene font name: css font-family} to draw with other faces (the PNG renderer embeds its own). Every line carries its
+    measured width (textLength), so whatever typeface the viewer has, a line can never run past the box the check approved."""
+    W, H = sc.get("w", globals()["W"]), sc.get("h", globals()["H"]); css = dict(_CSS_FONT, **(fonts or {}))
+    def span(p, x, j, ln):
+        lw = _width(ln, p["size"], p["bold"], p["font"])
+        fit = f' textLength="{lw:.1f}" lengthAdjust="spacingAndGlyphs"' if lw >= 4 and len(ln) > 1 else ""
+        return f'<tspan x="{x:.1f}" y="{p["y"] + p["size"] * 0.93 + j * p["size"] * LH:.1f}"{fit}>{_e(ln)}</tspan>'
     o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W:g} {H:g}" role="img">']
     for p in sc["p"]:
         if p["k"] == "rect":
@@ -542,9 +558,65 @@ def slide_svg(sc, pictures=True):
             else: o.append(f'<rect x="{p["x"]:.1f}" y="{p["y"]:.1f}" width="{p["w"]:.1f}" height="{p["h"]:.1f}" fill="{p["bg"]}"/>')
         elif p["k"] == "text":
             anchor = {"l": "start", "c": "middle", "r": "end"}[p["align"]]; x = p["x"] + (0 if p["align"] == "l" else p["w"] / 2 if p["align"] == "c" else p["w"])
-            o.append(f'<text font-family="{_CSS_FONT.get(p["font"], _CSS_FONT["Arial"])}" font-size="{p["size"]:g}" font-weight="{700 if p["bold"] else 400}" fill="{p["colour"]}" text-anchor="{anchor}">'
-                     + "".join(f'<tspan x="{x:.1f}" y="{p["y"] + p["size"] * 0.93 + j * p["size"] * LH:.1f}">{_e(ln)}</tspan>' for j, ln in enumerate(p["lines"])) + "</text>")
+            o.append(f'<text font-family="{css.get(p["font"], css["Arial"])}" font-size="{p["size"]:g}" font-weight="{700 if p["bold"] else 400}" fill="{p["colour"]}" text-anchor="{anchor}">'
+                     + "".join(span(p, x, j, ln) for j, ln in enumerate(p["lines"])) + "</text>")
     return "".join(o) + "</svg>"
+
+
+# ------------------------------------------------------------------ PNG (ad creatives, mockups): the same shapes as a picture
+_PNG_FONTS = {"Arial": ("inter", "mbsans"), "Trebuchet MS": ("inter", "mbsans"), "Georgia": ("sourceserif", "mbserif")}   # self-hosted faces, so a picture looks the same on every machine
+
+def _png_browser(scenes, scale):
+    from playwright.sync_api import sync_playwright
+    from . import inhouse_ad as I
+    faces = "".join(f"@font-face{{font-family:{fam};src:url({D._font_uri(fid)}) format('woff2');font-weight:100 900}}" for fid, fam in sorted(set(_PNG_FONTS.values())) if D._font_uri(fid))
+    fonts = {k: f"{fam},Arial,Helvetica,sans-serif" for k, (fid, fam) in _PNG_FONTS.items()}
+    out = []
+    with sync_playwright() as pw:
+        br = I._browser(pw)
+        try:
+            for sc in scenes:
+                w, h = int(round(sc.get("w", W) * scale)), int(round(sc.get("h", H) * scale))
+                pg = br.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+                pg.set_content(f"<!doctype html><html><head><style>{faces}html,body{{margin:0;background:#fff}}svg{{display:block;width:{w}px;height:{h}px}}</style></head><body>{slide_svg(sc, fonts=fonts)}</body></html>", wait_until="load")
+                pg.evaluate("async () => { await document.fonts.ready; }")
+                out.append(pg.screenshot(type="png", clip={"x": 0, "y": 0, "width": w, "height": h})); pg.close()
+        finally: br.close()
+    return out
+
+def _png_plain(sc, scale):
+    """No browser on this machine: draw the same shapes with the imaging library's built-in typeface. Plainer letters, same layout."""
+    from PIL import Image, ImageDraw, ImageFont
+    rgb = lambda hx: tuple(round(v * 255) for v in D._rgb(hx))
+    w, h = int(round(sc.get("w", W) * scale)), int(round(sc.get("h", H) * scale))
+    im = Image.new("RGB", (w, h), rgb(sc.get("bg") or "#ffffff")); dr = ImageDraw.Draw(im); S = lambda v: v * scale
+    for p in sc["p"]:
+        box = [S(p["x"]), S(p["y"]), S(p["x"] + p["w"]), S(p["y"] + p["h"])]
+        if p["k"] == "rect":
+            if p["w"] <= 0 or p["h"] <= 0: continue
+            dr.rounded_rectangle(box, radius=S(min(p.get("r") or 0, p["w"] / 2, p["h"] / 2)), fill=rgb(p["fill"]) if p.get("fill") else None, outline=rgb(p["line"]) if p.get("line") else None, width=max(1, round(S(1.25))))
+        elif p["k"] == "oval": dr.ellipse(box, fill=rgb(p["fill"]))
+        elif p["k"] == "image" and p.get("_pic"):
+            pic = Image.open(io.BytesIO(p["_pic"][0])).resize((max(1, round(S(p["w"]))), max(1, round(S(p["h"])))))
+            im.paste(pic, (round(S(p["x"])), round(S(p["y"]))))
+        elif p["k"] == "text":
+            for j, ln in enumerate(p["lines"]):
+                size = S(p["size"]); f = ImageFont.load_default(size=size); want = S(_width(ln, p["size"], p["bold"], p["font"])); got = f.getlength(ln) or 1
+                if got > want: f = ImageFont.load_default(size=max(4, size * want / got)); got = f.getlength(ln)
+                x = S(p["x"]) if p["align"] == "l" else S(p["x"]) + (S(p["w"]) - got) / (2 if p["align"] == "c" else 1)
+                dr.text((x, S(p["y"] + j * p["size"] * LH + p["size"] * 0.08)), ln, font=f, fill=rgb(p["colour"]), stroke_width=1 if p["bold"] and size >= 14 else 0, stroke_fill=rgb(p["colour"]))
+    b = io.BytesIO(); im.save(b, "PNG", optimize=True); return b.getvalue()
+
+def to_pngs(scenes, scale=2.0, browser=True):
+    """One PNG per scene. Returns (list of PNG bytes, how: "browser" | "plain")."""
+    scenes = _pics(scenes)
+    if browser:
+        try:
+            from . import inhouse_ad as I
+            if I.chrome_ok(): return _png_browser(scenes, scale), "browser"
+        except Exception as e:
+            from . import swallowed; swallowed.note("deck_design.png_browser", e)
+    return [_png_plain(sc, scale) for sc in scenes], "plain"
 
 def to_html(deck, footer=""):
     scenes = _pics(deck["scenes"]); n = len(scenes); t = _e(deck["title"])
