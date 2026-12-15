@@ -91,6 +91,7 @@ def coach_question(text):
 
 
 BUILD_TOOLS = frozenset({"build", "prospect_find", "find_leads", "simplify", "followup_system", "growth_task", "strategist", "run_playbook", "site_build", "launch",
+                         "ideation",   # 15 Dec sweep: "what are some hook ideas for my reel?" saved a ranked-ideas report; a question gets the answer
                          # 14 Dec real-user round: "what is a weekly report" set a recurring report up, "how often should I do a loom video" made
                          # a video, "what would you change about a typical content calendar?" filed a calendar. A question about a thing gets the answer.
                          "schedule", "creative", "ops_content_calendar", "ops_creative_brief", "ops_referrals", "ops_lead_magnets"})

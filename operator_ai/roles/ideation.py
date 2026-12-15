@@ -1,6 +1,36 @@
 """IDEATION role: campaign / offer / angle / hook ideas from the course material + the member's own profile and memory, ranked with reasoning."""
 from __future__ import annotations
+import re
 from . import core
+
+# 15 Dec sweep (seen live): one idea came back four times and another row's text was only "Fitness coach:". A row is kept only when
+# its idea and its reason are whole sentences, and the same idea is never listed twice.
+_DANGLING = re.compile(r"(?:[:;,(/&\u2013\u2014-]|\b(?:and|or|the|a|an|to|for|of|with|in|on|at|by|from|your|my|their|that|which|vs))\s*$", re.I)
+
+def whole(text, min_words=3):
+    """The text when it reads as finished, else ''. Cut-off text ("Fitness coach:", "7-day reel series for the") is not finished."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip().strip("\"'\u201c\u201d\u2018\u2019 ").strip()
+    if len(t.split()) < min_words or len(re.sub(r"[^A-Za-z]", "", t)) < 4 * min(min_words, 2) or _DANGLING.search(t): return ""
+    return t
+
+def same_key(text):
+    """Two ideas are the same when their words match, whatever the case, punctuation or numbering."""
+    return " ".join(re.findall(r"[a-z0-9]+", re.sub(r"^\s*(?:idea\s+)?\d{1,2}\s*[.):]\s+", "", str(text or "").lower())))
+
+def unique(rows, at=1):
+    """Rows in their order with repeats of the same idea (column `at`) left out."""
+    seen, out = set(), []
+    for r in rows:
+        k = same_key(r[at])
+        if not k or k in seen: continue
+        seen.add(k); out.append(r)
+    return out
+
+def short(text, cap):
+    """At most `cap` characters, ending on a whole word (never mid-word)."""
+    t = str(text or "").strip()
+    if len(t) <= cap: return t
+    return t[:cap].rsplit(" ", 1)[0].rstrip(" ,;:-")
 
 def ideas(request, user, n=None):
     n = n or core.count(request, "idea", 8, lo=3, hi=12)   # perfect-v1: '5 ideas' gives 5
@@ -28,15 +58,16 @@ def ideas(request, user, n=None):
     got = []
     for x in (ai or {}).get("ideas") or []:
         try:
-            idea = core.scrub(str(x["idea"]))[:140]
-            if "[claim removed" in idea or "[PROOF" in idea: continue
-            got.append((str(x.get("type") or "Idea")[:14], idea, *(max(1, min(5, int(x[k]))) for k in ("impact", "confidence", "ease")), core.scrub(str(x.get("why") or ""))[:120]))
+            idea = whole(short(core.scrub(str(x["idea"])), 140)); why = whole(short(core.scrub(str(x.get("why") or "")), 120), min_words=1)
+            if not idea or not why or "[claim removed" in idea + why or "[PROOF" in idea + why or "placeholder" in idea: continue
+            got.append((str(x.get("type") or "Idea").strip()[:14] or "Idea", idea, *(max(1, min(5, int(x[k]))) for k in ("impact", "confidence", "ease")), why))
         except Exception: continue
+    got = unique(got)
     ai_ok = len(got) >= min(5, n)
     if ai_ok: base = got   # t211: AI ideas for this business only; the staples below are the labelled fallback
     if mem:
         base.append(("From your memory", f"Build around what you told me: {mem[0][:90]}", 5, 4, 4, "Uses your saved goals/preferences"))
-    scored = sorted(base, key=lambda x: -(x[2] * 0.45 + x[3] * 0.35 + x[4] * 0.2))[:n]
+    scored = sorted(unique(base), key=lambda x: -(x[2] * 0.45 + x[3] * 0.35 + x[4] * 0.2))[:n]
     rows = [(i + 1, t, idea, imp, conf, ease, round(imp * 0.45 + conf * 0.35 + ease * 0.2, 2), why) for i, (t, idea, imp, conf, ease, why) in enumerate(scored)]
     md = ("" if ai_ok else core.FALLBACK_NOTE) + (f"# Ranked ideas for {f['offer']} ({f['niche']})\n\nScored ICE-style: impact 45%, confidence 35%, ease 20%.\n\n" +
           core.table(rows, ["#", "Type", "Idea", "Impact", "Confidence", "Ease", "Score", "Why"]) +
