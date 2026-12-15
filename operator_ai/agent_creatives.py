@@ -1,0 +1,104 @@
+"""Creative sets in chat (upgrade round, phase C). The engine is creative_sets.py.
+
+What reaches this tool:
+  - "make me ad creatives" / "3 ad variations" / "a creative set" / "my ad in all sizes": several ad designs, each in three sizes,
+    plus two mockups;
+  - "make a mockup of my offer" / "a workbook cover" / "a webinar registration page mockup" / "a thumbnail": the set, led by that.
+What does NOT (the paths that were already there keep them): one ad ("make me an image ad"), video ads, carousels on their own, ad
+copy or scripts, questions about ads or mockups, anything with a link or an attached file.
+
+The pictures are drawn in-house from the member's own ad copy; nothing is posted, sent or uploaded and no ad account is touched."""
+from __future__ import annotations
+import re
+
+from . import creative_sets as CS
+
+_VERB = r"(?:make|create|design|build|generate|produce|draw|mock\s?up|give\s+me|get\s+me|do\s+me|i\s+need|i\s+want|i'?d\s+like|can\s+you\s+(?:make|create|design|do)|could\s+you\s+(?:make|create|design|do)|let'?s\s+(?:make|do))"
+_SET = (r"(?:\b(?:ad|static|image|social)\s+creatives\b|\bcreatives\s+for\s+my\b|\bcreative\s+(?:set|pack)\b|\bad\s+(?:pack|variations?|designs)\b"
+        r"|\b(?:\d|three|four|five|a\s+few|several|multiple)\s+(?:different\s+)?(?:ad\s+|static\s+|image\s+)?(?:creatives|variations|ad\s+designs|ad\s+versions|ad\s+options)\b"
+        r"|\bads?\s+in\s+(?:all|every|three|3|different|multiple)\s+(?:the\s+)?sizes\b|\bvariations\s+of\s+(?:my|the|an?)\s+ad\b)")
+_MOCK = r"(?:\bmock-?ups?\b|\b(?:e-?book|book|workbook|guide|lead\s+magnet)\s+cover\b|\b(?:youtube\s+|video\s+)?thumbnails?\b)"
+ASK = re.compile(rf"\b{_VERB}\b[^.?!\n]{{0,80}}(?:{_SET}|{_MOCK})|^\s*(?:{_SET}|{_MOCK})", re.I)
+NOT = re.compile(r"\bvideo\s+ads?\b|\breels?\b(?!\s+cover)|\bscripts?\b|\bcopy\b|\bcaptions?\b|\bwhat\s+(?:is|are|makes|should)\b|\bhow\s+(?:do|does|should|can|to|many|much)\b|\bwhy\b|\bshould\s+i\b|\bexplain\b|\bcheck\b|\breview\b"
+                 r"|\bscore\b|\bcritique\b|\bidea(?:s)?\b|\bbrief\b|\bplan\b|\bstrategy\b|\bwrite\b|\bwireframe\b|\bapp\s+mock|\bwebsite\s+mock|\bui\s+mock|\blogo\b", re.I)
+URL = re.compile(r"https?://|www\.", re.I)
+
+
+def _uname(user): return (user or {}).get("username") if isinstance(user, dict) else str(user or "")
+
+
+def fast(text, tid, user):
+    """The plan for a creative-set ask, or None. Called from agent.plan."""
+    if not CS.enabled(): return None
+    t = (text or "").strip()
+    if not t or len(t) > 320 or "[Attached " in t or URL.search(t) or not _uname(user): return None
+    if not ASK.search(t) or NOT.search(t): return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "creative_set", "prompt": t}]}, "fast"
+
+
+def _copy(username, ask):
+    """The words for the set: the member's own ad copy, written the same way and under the same rules as a single ad."""
+    from . import inhouse_ad as I, member_context
+    prof, ctx = {}, ""
+    try: prof = dict(member_context.profile(username or "-") or {})
+    except Exception: prof = {}
+    try:
+        from . import mbang; ctx = mbang._context(username or "-")
+    except Exception: ctx = ""
+    try:
+        from . import business_fit; niche = str(prof.get("niche") or business_fit.audience(prof, default="business owners"))
+    except Exception: niche = str(prof.get("niche") or "business owners")
+    offer = str(prof.get("offer") or "the programme")
+    c, ai = I.write_copy("image", ask, ctx, offer, niche)
+    return c, ai, niche
+
+
+def t_creative_set(turn, sid, c, user):
+    A = _agent(); un = _uname(user); ask = str(c.get("prompt") or "")
+    turn.step(sid, label="Writing the hooks", status="running")
+    try: copy, ai, niche = _copy(un, ask)
+    except Exception:
+        from . import inhouse_ad as I
+        copy, ai, niche = I.default_copy(), False, "business owners"
+    turn.step(sid, label="Drawing and checking each design", status="running", detail="three sizes each, plus mockups")
+    want = CS.plan(ask)
+    title = "Ad creatives" + ("" if CS._GENERIC.match(str(copy.get("offer") or "")) else f": {copy.get('offer')}")
+    try: rec = CS.make(un, copy, title=title, request=ask, want=want, topic=niche)
+    except CS.CreativeError as e:
+        turn.step(sid, label="The designs didn't pass the check", status="done")
+        turn.say(str(e)); return {"tool": "creative_set", "status": "failed", "final": True}
+    except Exception as e:   # the new path failed: the single in-house ad that was here before still works
+        try:
+            from . import swallowed; swallowed.note("creative_set.make", e)
+        except Exception: pass
+        old = A.TOOLS.get("creative")
+        if old:
+            turn.step(sid, label="Making one ad instead", status="running")
+            return old(turn, sid, {"tool": "creative", "kind": "image", "prompt": ask}, user)
+        turn.say("I couldn't draw the set just now. Nothing was charged for it. Ask again in a moment."); return {"tool": "creative_set", "status": "failed", "final": True}
+    n = rec["counts"]; turn.step(sid, label=f"{n['ads']} ad designs in {n['sizes']} sizes, {n['previews']} mockups", status="done")
+    turn.emit({"t": "card", "kind": "creative_set", "id": rec["id"], "title": rec["title"]})
+    names = [it["name"].lower() for it in rec["items"] if it["kind"] == "mockup"]
+    extra = ("" if not n["carousel"] else f" There is also a {n['carousel']}-slide carousel.") + ("" if not n["thumbnail"] else " And a thumbnail.")
+    turn.say(f"Done. Your creative set is ready: **{n['ads']} ad designs**, each with a different hook and a different look, in three sizes (feed 4:5, story 9:16, square 1:1), "
+             f"plus **{n['previews']} mockups**: {A.safe(', '.join(names))}.{extra}\n\n"
+             "Every picture downloads as a PNG. Each size also comes as an editable PowerPoint with a matching PDF, and there is one zip of everything. "
+             "Each design passed the design check before I showed it (no cut-off text, readable contrast, nothing overlapping). "
+             "Nothing has been posted or sent anywhere, and no ad account was touched.\n\n"
+             "Want other words on them? Tell me the hook or the offer line to change and I'll redraw the set.")
+    return {"tool": "creative_set", "id": rec["id"], "ads": n["ads"], "previews": n["previews"], "ai": bool(ai), "final": True}
+
+
+def _agent():
+    from . import agent
+    return agent
+
+
+def register():
+    A = _agent()
+    A.TOOLS["creative_set"] = t_creative_set
+    A.LABELS["creative_set"] = "Ad creatives"
+
+
+try: register()
+except Exception: pass

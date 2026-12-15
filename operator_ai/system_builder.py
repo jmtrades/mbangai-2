@@ -74,11 +74,17 @@ def code_run_on() -> bool:
     return build_runner.netns_ok()
 
 # ------------------------------------------------------------------ routing
+_COVER = re.compile(r"\b(?:e-?book|book|workbook|guide|lead\s+magnet)\s+cover\b|\bcover\s+(?:for|of)\s+(?:my|the|an?)\s+(?:e-?book|book|workbook|guide)\b", re.I)
 def kind_of(text: str):
     """'webapp' | 'code' | 'pptx' | 'xlsx' | 'docx' | None, using the member computer's own detectors so both engines claim the same asks."""
     from .agentpc import chat as A
     t = (text or "").strip()
     if not t or len(t) > 8000: return None
+    if _COVER.search(t):   # upgrade round C: "a workbook cover" / "an ebook cover mockup" is a picture (creative_sets), not a spreadsheet or a PDF to write
+        try:
+            from . import creative_sets as _cs
+            if _cs.enabled(): return None
+        except Exception: pass
     if A.WEBAPP.search(t) and not A.WEBAPP_NOT.search(t): return "webapp"
     if A.CODEJOB.search(t) or CODE_RX.search(t): return "code"
     if (A.OFFICE.search(t) or FILE_ASK.search(t)) and not DATA_NOT.search(t):   # wider than the computer's OFFICE_NOT: "a deck for my offer" is a build

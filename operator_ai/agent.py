@@ -1624,6 +1624,12 @@ def plan(text, tid, user):
         if bk:
             _abk.register(); return bk
     except Exception: traceback.print_exc()
+    try:   # upgrade round C: "make me ad creatives" / "3 ad variations" / "a mockup of my offer": several designs in three sizes plus mockups
+        from . import agent_creatives as _acs
+        cz = _acs.fast(t0, tid, user)
+        if cz:
+            _acs.register(); return cz
+    except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
         from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own
         dr = _adr.fast(t0, tid, user)
@@ -3919,6 +3925,8 @@ def _register_plus():
     try:
         from . import agent_brand   # upgrade round A: the member's brand kit
         agent_brand.register()
+        from . import agent_creatives   # upgrade round C: creative sets
+        agent_creatives.register()
     except ImportError: pass
     try:
         from . import agent_design   # upgrade round B: restyle a deck from chat
