@@ -36,6 +36,8 @@ async function uploadFile(f: File, role: string, client: string): Promise<Asset>
   return j.asset;
 }
 
+import { CreativeSets } from "@/components/CreativeSet";
+
 export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
   const [client, setClient] = React.useState("");
   const q = client ? `?client=${encodeURIComponent(client)}` : "";
@@ -202,6 +204,7 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
           </ul>
         )}
       </Card>
+      <CreativeSets />
     </>
   );
 }
