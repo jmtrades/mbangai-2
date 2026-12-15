@@ -649,6 +649,68 @@ def _remember(username, key, sig):
         _recent_file(username).write_text(json.dumps(rows[-8:]), encoding="utf-8")
     except Exception: pass
 
+# ------------------------------------------------------------------ decks made for different members must not look alike
+# Evening round 15 Dec, item 9: of 12 decks made for 12 different DEMO members, 10 of the 66 pairs scored over 0.6 on similarity().
+# Each member's look was picked from their own inputs alone, and with 8 deck styles 12 members must share some. The fix: the LOOK of
+# the last decks made on the platform (style, colour angle, typeface, light / dark; never a word of content, never who made it) is
+# kept in one short list, and a new deck takes the first of its own candidate looks that stays clear of all of them.
+LOOKS_KEPT = 16                            # how many recent looks a new deck is kept apart from
+APART_MAX = 0.55                           # a candidate must score at or under this against each (layout mix counted as identical)
+APART_NONCES = 6                           # how many of the member's alternative palettes are tried
+_LOOKS_READY = False
+
+def _looks_table():
+    global _LOOKS_READY
+    from . import tenancy
+    if not _LOOKS_READY:
+        tenancy.reg_exec("CREATE TABLE IF NOT EXISTS deck_looks(id INTEGER PRIMARY KEY AUTOINCREMENT, ts REAL, sig TEXT)", write=True); _LOOKS_READY = True
+    return tenancy
+
+def looks(n=LOOKS_KEPT):
+    """The looks of the last n first-version decks made on this platform, oldest first. [] when the list can't be read."""
+    try:
+        rows = _looks_table().reg_exec("SELECT sig FROM deck_looks ORDER BY id DESC LIMIT ?", (int(n),))
+        out = [json.loads(r["sig"]) for r in rows]
+        return [x for x in reversed(out) if isinstance(x, dict) and "style" in x and "hue" in x]
+    except Exception: return []
+
+def look_add(sig):
+    try:
+        t = _looks_table()
+        keep = {k: sig.get(k) for k in ("style", "mode", "hue", "sat", "head", "mix")}
+        t.reg_exec("INSERT INTO deck_looks(ts, sig) VALUES(?,?)", (time.time(), json.dumps(keep)), write=True)
+        t.reg_exec("DELETE FROM deck_looks WHERE id <= (SELECT MAX(id) FROM deck_looks) - ?", (LOOKS_KEPT * 4,), write=True)
+    except Exception: pass
+
+def _theme_sig(th):
+    h, l, s = colorsys.rgb_to_hls(*D._rgb(th["P"]["accent"]))
+    return {"style": th["style"], "mode": th["mode"], "hue": round(h * 360), "sat": round(s, 2), "head": th["head_font"], "mix": {}}
+
+def _closest(sig, others):
+    """The highest similarity of this look to any of the others, with the layout mix counted as identical (it is, for two decks of one kind)."""
+    return max((similarity({**sig, "mix": o.get("mix") or {}}, o) for o in others), default=0.0)
+
+def apart(title, username, avoid=(), others=None):
+    """(style, nonce) for a new deck: the member's own default look when it is clear of the recent decks, else the first of their
+    alternatives that is, else the one furthest from them. (None, 0) = the default look."""
+    others = looks() if others is None else list(others)
+    if not others: return None, 0
+    try:
+        base = theme(title, "", username, avoid=avoid)
+        if _closest(_theme_sig(base), others) <= APART_MAX: return None, 0
+        best = (_closest(_theme_sig(base), others), None, 0)
+        for nonce in range(APART_NONCES):
+            first = theme(title, "", username, nonce=nonce, avoid=avoid)["style"]
+            order = [first] + [s for s in sorted(STYLES, key=lambda s: _seed(title, username, nonce, s)) if s != first and s not in set(avoid)]
+            for s in order:
+                c = _closest(_theme_sig(theme(title, "", username, style=s, nonce=nonce)), others)
+                if c <= APART_MAX: return s, nonce
+                if c < best[0]: best = (c, s, nonce)
+        return best[1], best[2]
+    except Exception:
+        return None, 0
+
+
 def _state(d):
     try: return json.loads((Path(d) / "design.json").read_text(encoding="utf-8"))
     except Exception: return None
@@ -670,11 +732,13 @@ def write(d, slides, title, footer="", username=None, key=""):
     pass its own check, so the caller can fall back to the plain renderer."""
     username = username or MEMBER.get()
     avoid = [x["sig"]["style"] for x in recent(username)[-5:] if isinstance(x.get("sig"), dict)]
-    deck = build(slides, title, username, avoid=avoid)
+    style, nonce = apart(title, username, avoid)
+    deck = build(slides, title, username, style=style, nonce=nonce, avoid=avoid)
+    if deck["issues"] and (style or nonce): deck = build(slides, title, username, avoid=avoid)   # the look picked for distance does not fit these slides: the member's default look
     if deck["issues"]: raise ValueError("deck design check failed: " + "; ".join(f"{x['slide']}:{x['code']}" for x in deck["issues"][:6]))
     st = {"versions": [], "slides": slides, "source_title": title}
     n, sig = _save_version(d, deck, footer, username, st)
-    _remember(username, key or Path(d).name, sig)
+    _remember(username, key or Path(d).name, sig); look_add(sig)
     return {"pptx": "deck.pptx", "pdf": "deck.pdf", "html": "deck.html", "style": deck["theme"]["style"], "style_name": STYLES[deck["theme"]["style"]][0], "slides": len(deck["scenes"]),
             "checked": True, "fixed": len(deck["fixed"]), "version": n, "design": True}
 
