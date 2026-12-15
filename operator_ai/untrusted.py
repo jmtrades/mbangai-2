@@ -56,7 +56,7 @@ def for_prompt(results):
 
 # ---------------------------------------------------------------- what a model may pick after a page was read
 FETCH_TOOLS = {"browse", "research", "review_work", "prospect_find", "ad_research", "research_ads", "replicate_ad", "video_review"}
-READ_ONLY = {"browse", "research", "coach", "quick_answer", "answer", "review_work", "ads_check", "numbers_summary", "schedules", "assistants",
+READ_ONLY = {"browse", "research", "coach", "quick_answer", "answer", "short_list", "review_work", "ads_check", "numbers_summary", "schedules", "assistants",
              "funnel_math", "meta_perf", "gads_perf", "ad_check", "hooks", "headlines", "market_stage", "digest", "spar", "capacity", "comment_dm",
              "offer_ladder", "simplify", "ad_research", "research_ads", "replicate_ad"}
 # a write the member can ask for in their own words; anything else that isn't read-only is dropped after a fetch

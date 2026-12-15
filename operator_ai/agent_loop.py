@@ -20,7 +20,7 @@ MAX_STEPS = 10
 CAP_SHARE = 0.8          # no new planner round once the turn has used this share of its credit cap
 # when no model is available to re-plan: the fallback for a tool that errored (same job, another way)
 # addendum c87a9f85 P0-5: a lead search never falls back to web research (that opened a metered browser session for nothing)
-FALLBACK = {"research": "coach", "ad_research": "research", "research_ads": "research", "quick_answer": "coach", "answer": "coach",
+FALLBACK = {"research": "coach", "ad_research": "research", "research_ads": "research", "quick_answer": "coach", "answer": "coach", "short_list": "coach",
             "run_playbook": "coach"}
 
 LEAD_TOOLS = ("prospect_find", "find_leads")
