@@ -187,7 +187,7 @@
   {
    "id": "sop.from_transcript",
    "version": 1,
-   "title": "SOP from a walkthrough",
+   "title": "Step-by-step guide from a walkthrough",
    "area": "systems",
    "purpose": "Turn a recorded walkthrough or notes into a standard operating procedure.",
    "role": "You are an operations lead who writes clear SOPs a new hire can follow.",

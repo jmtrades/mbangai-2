@@ -129,12 +129,23 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
-    return _member_fill(_no_stack_trace(t))
+    return _member_fill(_no_sop(_no_stack_trace(t)))
 
 # 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
 # A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
 _TRACE = re.compile(r"(?:^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?)?(?:^[ \t>]*File \"[^\"\n]+\", line \d+[^\n]*\n?(?:^[ \t]{2,}\S[^\n]*\n?)?)+"
                     r"(?:^[ \t>]*[A-Za-z_.]*(?:Error|Exception)\b[^\n]*\n?)?|^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?", re.M)
+def _no_sop(t):
+    """15 Dec next round: a model answer said "See the SOP in the structure library" to a member. In a member workspace the word is
+    written out in plain words, unless the member used it themselves ("write me an SOP for onboarding")."""
+    if not isinstance(t, str) or "SOP" not in t: return t
+    try:
+        from . import attribution as _at, story_guard as _sg
+        if not _at.hide_lessons() or re.search(r"\bsops?\b", _sg.MEMBER_TEXT.get() or "", re.I): return t
+    except Exception: return t
+    t = re.sub(r"\bSOPs\b", "step-by-step guides", t)
+    return re.sub(r"\b(an?)\s+SOP\b", lambda m: ("A" if m.group(1)[0] == "A" else "a") + " step-by-step guide", re.sub(r"\bSOP\b(?=\s+(?:from|for|on|in|to)\b|[\s.,;:!?)]|$)", "step-by-step guide", t).replace("an step-by-step", "a step-by-step").replace("An step-by-step", "A step-by-step"))
+
 def _no_stack_trace(t):
     if not isinstance(t, str) or ('", line ' not in t and "Traceback (most recent" not in t): return t
     try:

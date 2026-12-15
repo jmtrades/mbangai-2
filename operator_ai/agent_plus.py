@@ -215,7 +215,7 @@ def t_numbers_summary(turn, sid, c, user):
     n = numbers(user)
     turn.step(sid, label="Pulled this week's numbers", status="done", detail="Last 7 days in this workspace" + (" (DEMO data)" if n["demo"] else "") + (f", {n['excluded']} test or scheduled chat{'s' if n['excluded'] != 1 else ''} left out" if n["excluded"] else ""))
     tiles = [{"label": "Built", "value": n["built"], "hint": "documents"}, {"label": "Creatives", "value": n["creatives"], "hint": "ad cuts and renders"},
-             {"label": "Answers", "value": n["answered"], "hint": "sourced from the lessons"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
+             {"label": "Answers", "value": n["answered"], "hint": "from your programme material"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
     kp = n["kpi"]
     if kp:
         fmt = (lambda v: f"£{v:,.0f}") if kp["unit"] == "£" else (lambda v: f"{v:g}%") if kp["unit"] == "%" else (lambda v: f"{v:g}")

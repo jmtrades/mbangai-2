@@ -484,3 +484,22 @@ def test_add_my_client_list_is_not_a_client_called_list():
 def test_a_keyword_question_is_answered_when_the_ai_is_off(env, q):
     out = _chat(env, [q], stub=True, model="off")
     assert "build" not in out[0]["tools"], out[0]["tools"]
+
+
+def test_member_workspace_reply_never_says_sop_unless_the_member_did(monkeypatch):
+    from operator_ai import agent, attribution, story_guard
+    monkeypatch.setattr(attribution, "hide_lessons", lambda user=None: True)
+    out = agent.safe("Set this up once. See the SOP for onboarding, then write an SOP for sales. Keep your SOPs short.")
+    assert "SOP" not in out and "step-by-step guide" in out and "an step" not in out, out
+    tok = story_guard.MEMBER_TEXT.set("write me an SOP for onboarding")
+    try: assert "SOP" in agent.safe("Here is your SOP for onboarding.")
+    finally: story_guard.MEMBER_TEXT.reset(tok)
+
+
+def test_member_visible_labels_do_not_say_sop_or_lessons():
+    from operator_ai import build_kit
+    import json, pathlib, operator_ai
+    root = pathlib.Path(operator_ai.__file__).parent
+    labels = [l for _, l in build_kit.DOCS + build_kit.TOOL_DOCS] + [p["title"] for p in json.loads((root / "prompt_library" / "prompts.json").read_text(encoding="utf-8")).get("prompts", [])]
+    assert labels and not [l for l in labels if re.search(r"\bSOPs?\b|\blessons?\b|\bmodules?\b", l)], labels
+    for f, bad in (("agent_methodlab.py", 'label="Writing the SOP"'), ("agent_plus.py", "sourced from the lessons")): assert bad not in (root / f).read_text(encoding="utf-8")

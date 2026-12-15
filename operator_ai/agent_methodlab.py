@@ -346,7 +346,7 @@ def t_convo_audit(turn, sid, c, user):
 
 def t_sop(turn, sid, c, user):
     from . import sop_builder as S
-    turn.step(sid, label="Writing the SOP", tool="sop", status="running")
+    turn.step(sid, label="Writing the step-by-step guide", tool="sop", status="running")
     t = turn.user_text or ""; body = c.get("text") or _body(turn, c) or t
     title = c.get("title") or _kv(t).get("title") or (re.search(r"\bsop (?:for|on)\s+([^.:\n]{3,60})", t, re.I).group(1).strip() if re.search(r"\bsop (?:for|on)\s+([^.:\n]{3,60})", t, re.I) else "Procedure")
     try:

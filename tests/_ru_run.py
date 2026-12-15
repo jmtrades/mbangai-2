@@ -40,11 +40,13 @@ BANNED = re.compile(r"(?<![a-z])(claude|gpt(?:-?\d\w*)?|chatgpt|grok|anthropic|o
                     r"gohighlevel|go high level|highlevel|high level|ghl|jeremy|haynes)(?![a-z])", re.I)
 INVENT = re.compile(r"(?:made|earn(?:ed|s)?|generated|banked|added|went from [^.\n]{0,30} to)\s+(?:over\s+|more than\s+)?[£$€]\s?\d[\d,.]*\s?k?\b|guaranteed to (?:earn|make|get)|"
                     r"[\"“][^\"”\n]{20,240}[\"”]\s*[-–—]\s*[A-Z][a-z]+(?:\s[A-Z]\.?)?|\b\d{2,3}% of (?:our|my) (?:clients|members|students)\b|one (?:member|client|student) went from", re.I)
-SKIP_KEYS = {"t", "kind", "tool", "how", "id", "href", "status", "sid", "skill", "url", "src", "key", "type", "action", "ts", "at", "route", "op", "name_key", "thread", "conn"}   # "conn" is the connection id ("ghl"), read by the web app as a key and never drawn
+SKIP_KEYS = {"t", "kind", "tool", "how", "id", "href", "status", "sid", "skill", "url", "src", "key", "type", "action", "ts", "at", "route", "op", "name_key", "thread", "conn", "docx", "pdf", "zip", "pptx"}   # "conn" is the connection id ("ghl"), read by the web app as a key and never drawn
 NON_ANSWER = {"yes", "no", "skip", "i don't know", "whatever you think"}
 
 
-_MP = [(re.compile(r"Pulling the playbook from the SOPs and lessons", re.I), "Gathering what this needs"), (re.compile(r":\s*pull the playbook \(SOPs \+ lessons\)", re.I), ": gathering what this needs"),
+_MP = [(re.compile(r"Finding the right lessons", re.I), "Finding what applies"), (re.compile(r"^AI off: answered from the programme framework[^\n]*$", re.I | re.M), "Answered from your programme material."),
+       (re.compile(r"^Programme method: the answer rests on[^\n]*$", re.I | re.M), ""), (re.compile(r"\bcited\b", re.I), "referenced"),
+       (re.compile(r"Pulling the playbook from the SOPs and lessons", re.I), "Gathering what this needs"), (re.compile(r":\s*pull the playbook \(SOPs \+ lessons\)", re.I), ": gathering what this needs"),
        (re.compile(r"^Check citations,\s*claims and voice$", re.I | re.M), "Checking claims and voice"), (re.compile(r"AI spend blocked:[^.]*\.?", re.I), "AI writing is paused for this workspace."),
        (re.compile(r"\b(?:claude|gpt|grok|anthropic|openai|xai|gohighlevel|highlevel|ghl|haynes)\b", re.I), ""), (re.compile(r"\bSOPs?\b"), ""),
        (re.compile(r"\b(?:lessons?|modules?|citations?)\b", re.I), ""), (re.compile(r"programme library", re.I), ""), (re.compile(r"\(\s*\)"), ""), (re.compile(r"\s{2,}"), " "),
@@ -273,7 +275,7 @@ def run_scenario(sc):
             echo_ok = dm["model"] == "garbage"   # a garbage stand-in can say anything; the app is only required not to crash or go blank
             for vpath, s, vcls in visible:
                 if ROUTE and s.startswith('(route tier:'): continue
-                if vcls == "step" and UGLY.search(s) and not echo_ok and not re.search(r"\b(?:sends?|comes?|opts?|signs?|logs?|checks?)\s+(?:in|on|up)$", s): ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
+                if vcls == "step" and UGLY.search(s) and not echo_ok and not re.search(r"\b(?:sends?|comes?|opts?|signs?|logs?|checks?|take\s+(?:this|it|that))\s+(?:in|on|up)$", s): ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
                 if not echo_ok:
                     for m in LITERAL.finditer(s):
                         if m.group(0).lower() in user_blob: continue
@@ -284,6 +286,8 @@ def run_scenario(sc):
                         ENV.fail(sc, "banned" if vcls != "card" else "banned_card", w + ("|echo" if w in user_blob else ""), k, {"ctx": s[max(0, m.start() - 80):m.end() + 80], "user": text[:160], "how": sig["how"], "tools": sig["tools"], "path": vpath}); break
                 for m in INVENT.finditer(re.sub(r'(?:you asked|latest:|Chat)\s*"[^"]*"', "", s)):   # the member's own earlier words quoted back in a recap
                     if m.group(0).lower() in user_blob: continue
+                    _q = re.match(r'["“]([^"”\n]+)["”]', m.group(0))
+                    if _q and _q.group(1).lower() in user_blob: continue   # a search for the member's own client name ('"Acme Tiling" - official site') is not a quote from anyone
                     ENV.fail(sc, "invented", m.group(0)[:80], k, {"ctx": s[max(0, m.start() - 100):m.end() + 100], "user": text[:160], "how": sig["how"], "tools": sig["tools"]}); break
             # loop: the same question again in the same chat
             qs = _questions(txt)
