@@ -83,6 +83,33 @@ def asset_role(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"asset": m}
 
 
+# ---- research runs (research_agent.py): the member's own runs. Reading one that was interrupted picks it up again.
+RRP = "/api/mbang/research-runs"
+
+def _rr():
+    from . import research_agent as RA
+    if not RA.enabled(): raise HTTPException(404, "not found")
+    return RA
+
+
+@router.get(RRP)
+def research_runs(u=Depends(R("mbang"))):
+    return {"runs": _rr().recent(u["username"])}
+
+
+@router.get(RRP + "/{rid}")
+def research_run(rid: str, u=Depends(R("mbang"))):
+    RA = _rr(); run = RA.get(u["username"], rid)
+    if not run: raise HTTPException(404, "not found")
+    return RA.view(run)
+
+
+@router.delete(RRP + "/{rid}")
+def research_run_delete(rid: str, u=Depends(R("mbang"))):
+    if not _rr().delete(u["username"], rid): raise HTTPException(404, "not found")
+    return {"deleted": rid}
+
+
 # ---- creative sets (creative_sets.py): the member's own ad designs and mockups. Another member's set id is "not found".
 CSP = "/api/mbang/creative-sets"
 
