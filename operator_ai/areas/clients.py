@@ -4,7 +4,7 @@ import re
 from .. import client_memory as CM
 
 URL = r"(?P<url>https?://\S+|(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}(?:/\S*)?)"
-R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:can you\s+)?(?:add|save|create|onboard|set up)\s+(?:a\s+)?(?:new\s+)?client\s*(?:called|named|:|-)?\s+(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
+R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:(?:can|could)\s+(?:you|u)\s+(?:please\s+)?)?(?:add|save|create|onboard|set up)\s+(?:a\s+|my\s+|our\s+)?(?:new\s+)?client\s*(?:called|named|:|-)?\s+(?!(?:list|lists|details|data|notes?|info|base)\b)(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
          re.compile(r"^\s*(?:please\s+)?(?:add|save|onboard)\s+(?P<name>.+?)\s+as\s+(?:a\s+)?(?:new\s+)?client(?:\s*(?:,|\(|-|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
          re.compile(r"^\s*new client\s*[:\-]\s*(?P<name>.+?)(?:\s*(?:,|\(|\s-\s)\s*" + URL + r"\)?)?\s*$", re.I)]
 R_REMOVE = [re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?:the\s+)?(?:client\s+)(?P<name>.+?)\s*[.!]?\s*$", re.I),

@@ -992,6 +992,10 @@ def plan_rules(text, tid, owner):
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
     if ks and _coachq(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks and (HOWTO_Q.search(tn) or COACH_Q.search(tn)) and not ASK_DO.search(tn) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t985u: "hw do i get more clients" is a question, not a build
+    if ks and ks != ["optimise"] and _LOOK_FIRST.match(tn) and (not _MAKE.search(tn) or re.match(r"^\W*show\s+me\s+how\b", tn, re.I)):   # 15 Dec next round: "check my emails" / "read my ads" looks at something; it never builds a new one
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and ks != ["optimise"] and "?" in t and not (_MAKE.search(tn) or ASK_DO.search(tn) or BUILD_IMP.search(tn) or DO_IT.search(tn)):   # "pricing help? where do I click" is a question
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
     if QUESTIONY.search(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
@@ -1362,6 +1366,9 @@ WORK_NOUN = r"(?:ads?|ad\s+copy|ad\s+script|creative|email(?:\s+sequence)?|email
 WORK_REVIEW_ASK = re.compile(
     r"^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?(?:review|critique|score|rate|grade|audit|roast|tear\s+down|feedback\s+on|give\s+(?:me\s+)?feedback\s+on|check\s+(?:this|over)|look\s+over|assess|evaluate|mark)\s+"
     r"(?:my|this|the|our|that|his|her|their|these|those)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
+    # 15 Dec next round: "review vsl" / "check my vsl" (no "my", or "check") built a brand new VSL script instead of reviewing theirs
+    r"|^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?(?:review|critique|roast|score)\s+(?:[\w'-]+\s+){0,1}?" + WORK_NOUN + r"(?:\s+(?:pls|please|for\s+me|quick(?:ly)?))*\W*$"
+    r"|^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?check\s+(?:my|this|the|our)\s+(?:vsl(?:\s+script)?|loom(?:\s+video|\s+script)?|video\s+script|webinar\s+script|script|ad\s+copy|page\s+copy|copy|headlines?|hooks?|landing\s+page|sales?\s+page)(?:\s+(?:pls|please|for\s+me|out|over))*\W*$"
     r"|^\W*(?:is|are)\s+(?:this|these|my|the|his|her|their)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\s+(?:any\s+good|good|ok(?:ay)?|decent|strong|bad|weak|gonna\s+work|going\s+to\s+work|converting)\b"
     r"|^\W*(?:is|was)\s+(?:this|that|my)\s+(?:a|an)?\s*(?:good|decent|strong|solid|bad|weak|ok(?:ay)?)\s+(?:[\w'-]+\s+){0,1}?" + WORK_NOUN + r"\b"
     r"|^\W*what'?s\s+wrong\s+with\s+(?:my|this|the)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
@@ -1418,6 +1425,8 @@ def link_route(text):
         return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
     return None
 
+_MAKE = re.compile(r"\b(?:make|build|write|create|draft|generate|render|fix|put\s+together|redo|rewrite)\b", re.I)
+_LOOK_FIRST = re.compile(r"^\W*(?:(?:can|could|would)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:check|read|look\s+(?:at|over|through)|find|show)\b", re.I)
 _DO = re.compile(r"\b(?:scan|check|audit|review|look\s+(?:at|over|through)|open|read|pull(?:\s+up)?|make|build|write|create|draft|generate|render|find|research|diagnose|fix|go\s+through)\b", re.I)
 
 
@@ -1431,6 +1440,7 @@ def direct_action(text, owner=False):
         return None
     if _for_my_client(raw) or launch_ask(raw):
         return None
+    if re.match(r"^\W*(?:(?:can|could)\s+(?:you|u)\s+)?(?:show|teach|tell)\s+me\s+how\b", t, re.I): return None   # a how-to, however it names the thing
     actionish = bool(_DO.search(t))
     if not actionish:
         return None
@@ -1464,7 +1474,9 @@ def direct_action(text, owner=False):
     if re.search(r"\b(?:research|look up)\b", t, re.I) and not url:
         return {"action": "tools", "say": "Researching that now.", "calls": [{"tool": "research", "query": raw}]}
     ks = mbang.route_rules(t)[0]
-    if ks and _DO.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
+    # 15 Dec next round: "check my emails" built sales copy and "check my vsl" built a new VSL script. Looking at something is not an
+    # ask to make it: only a making verb builds here; a looking verb goes on to the review routes and the planner.
+    if ks and _MAKE.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
         return {"action": "tools", "say": f"On it. Building your {_say_name(mbang.BY[ks[0]]['title'])} now.",
                 "calls": [{"tool": "build", "skill": ks[0], "request": raw}]}
     return None

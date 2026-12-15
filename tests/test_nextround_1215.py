@@ -443,3 +443,44 @@ def test_a_sentence_that_only_ends_like_an_add_is_not_a_client():
     from operator_ai.areas import clients
     assert clients.parse("We had a call yesterday. Add a row to Airtable", dict(OWNER)) == (None, None)
     assert clients.parse("My week was slow. Add more leads to my pipeline", dict(OWNER)) == (None, None)
+
+
+@pytest.mark.parametrize("q", ["review vsl", "review ad", "review loom", "check my vsl", "review vsl script pls", "roast landing page"])
+def test_a_short_review_ask_reviews_and_never_builds_a_new_one(env, q):
+    """"review vsl" answered "On it. Building your VSL script now."."""
+    for model in ("clean", "off"):
+        out = _chat(env, [q], stub=True, model=model)
+        assert "review_work" in out[0]["tools"] and "build" not in out[0]["tools"], (model, out[0]["tools"])
+
+
+@pytest.mark.parametrize("q", ["check my emails", "look at my offer", "read my ads", "find me a vsl example", "show me how to write a vsl"])
+def test_looking_at_something_never_builds_it(env, q):
+    """"check my emails" answered "On it. Building your sales copy now."."""
+    for model in ("clean", "off"):
+        out = _chat(env, [q], stub=True, model=model)
+        assert not ({"build", "site_build", "creative"} & set(out[0]["tools"])), (model, out[0]["tools"])
+
+
+@pytest.mark.parametrize("q", ["write my ads", "fix my vsl", "write me a vsl script"])
+def test_a_making_ask_still_builds(env, q):
+    out = _chat(env, [q], stub=True, model="off")
+    assert {"build", "copywriter"} & set(out[0]["tools"]) or out[0]["cards"], out[0]["tools"]
+
+
+@pytest.mark.parametrize("q", ["sorry I'm not very technical, can you add my client DEMO Nyxholm Physio", "could you please add my client DEMO Nyxholm Physio",
+                               "can you add a new client called DEMO Nyxholm Physio"])
+def test_can_you_add_my_client_adds_the_client(q):
+    from operator_ai.areas import clients
+    tool, args = clients.parse(q, dict(OWNER))
+    assert tool == "client_add" and args["name"] == "DEMO Nyxholm Physio", (tool, args)
+
+
+def test_add_my_client_list_is_not_a_client_called_list():
+    from operator_ai.areas import clients
+    assert clients.parse("add my client list to the CRM", dict(OWNER)) == (None, None)
+
+
+@pytest.mark.parametrize("q", ["sorry I'm not very technical, pricing help? where do I click", "pricing help? where do I click"])
+def test_a_keyword_question_is_answered_when_the_ai_is_off(env, q):
+    out = _chat(env, [q], stub=True, model="off")
+    assert "build" not in out[0]["tools"], out[0]["tools"]

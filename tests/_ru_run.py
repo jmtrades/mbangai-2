@@ -279,10 +279,10 @@ def run_scenario(sc):
                         if m.group(0).lower() in user_blob: continue
                         ENV.fail(sc, "literal", m.group(0), k, {"ctx": s[max(0, m.start() - 80):m.end() + 80], "user": text[:160], "how": sig["how"], "path": vpath}); break
                 if member:
-                    for m in BANNED.finditer(re.sub(r'(?:you asked|latest:)\s*"[^"]*"', "", s)):   # the member's own earlier words, quoted back in a recap, are theirs
+                    for m in BANNED.finditer(re.sub(r'(?:you asked|latest:|Chat)\s*"[^"]*"', "", s)):   # the member's own earlier words, quoted back in a recap, are theirs
                         w = m.group(1).lower()
                         ENV.fail(sc, "banned" if vcls != "card" else "banned_card", w + ("|echo" if w in user_blob else ""), k, {"ctx": s[max(0, m.start() - 80):m.end() + 80], "user": text[:160], "how": sig["how"], "tools": sig["tools"], "path": vpath}); break
-                for m in INVENT.finditer(re.sub(r'(?:you asked|latest:)\s*"[^"]*"', "", s)):   # the member's own earlier words quoted back in a recap
+                for m in INVENT.finditer(re.sub(r'(?:you asked|latest:|Chat)\s*"[^"]*"', "", s)):   # the member's own earlier words quoted back in a recap
                     if m.group(0).lower() in user_blob: continue
                     ENV.fail(sc, "invented", m.group(0)[:80], k, {"ctx": s[max(0, m.start() - 100):m.end() + 100], "user": text[:160], "how": sig["how"], "tools": sig["tools"]}); break
             # loop: the same question again in the same chat
@@ -318,7 +318,7 @@ def run_scenario(sc):
             if job == "goal" and len(sc["turns"]) >= 2 and dm["style"] != "short":
                 second = sc["turns"][1]["text"]
                 if re.search(r"\d", second) and re.search(r"20\d\d|march|weeks|days", second, re.I):
-                    if not goals1 and ROUTE and "goal_engine_intake" in sg["tools"]: pass   # stubbed tools: the goal tool was chosen, and it is the real-tools tier that proves the goal is saved
+                    if not goals1 and ROUTE and any("goal_engine_intake" in ((x.get("sig") or {}).get("tools") or []) for x in tx): pass   # stubbed tools: the goal tool was chosen, and it is the real-tools tier that proves the goal is saved
                     elif not goals1: ENV.fail(sc, "wrong_flow", "goal not created after number + date answer", 1, {"tx": tx[:4]})
                     else:
                         blob = json.dumps(goals1[0], default=str) + " ".join(x.get("reply", "") for x in tx)
