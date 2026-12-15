@@ -3,6 +3,7 @@
 import * as React from "react";
 import { BadgeCheck, Clock, ExternalLink, Layers, Search, ShieldCheck, Sparkles, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { count } from "@/lib/format";
 
 type Ev = { t: string; [k: string]: unknown };
 type Src = { source: string; status: string; detail: string; url: string };
@@ -100,7 +101,7 @@ export function AdResearchCard({ c }: { c: Ev }) {
         <ul className="mt-2 grid gap-1 text-[12.5px] leading-[1.5]">{pr.map((p, i) => <li key={i}>· {p.text} <span className="text-muted-foreground">({p.source})</span></li>)}</ul></div>}
       {cs.length > 0 && <div><p className="mb-2 flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><Sparkles size={13} className="text-signal" /> Fresh concepts in the winners' structure (your offer, none of their words)</p>
         <ol className="grid gap-3 md:grid-cols-2">{cs.map((x, i) => <ConceptCard key={i} c={x} i={i} />)}</ol></div>}
-      {blocked.length > 0 && <p className="text-[12px] text-warn">{blocked.length} concept(s) dropped by the claims guard: {blocked.map((b) => b.reasons.join(", ")).join("; ")}</p>}
+      {blocked.length > 0 && <p className="text-[12px] text-warn">{count(blocked.length, "concept")} dropped by the claims guard: {blocked.map((b) => b.reasons.join(", ")).join("; ")}</p>}
     </div>
   );
 }

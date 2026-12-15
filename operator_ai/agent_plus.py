@@ -148,6 +148,10 @@ def t_schedule(turn, sid, c, user):
         turn.step(sid, label="Not scheduled", status="done", detail=p["error"][:160])
         turn.say(p["error"])
         return {"tool": "schedule", "final": True}
+    if not isinstance(p, dict):   # 15 Dec: the planner picked "schedule" for a message with no day or time in it
+        turn.step(sid, label="Need the time first", status="done")
+        turn.say("Tell me what to do and when, for example: \"every Monday at 9am, summarise my numbers\". I'll set it up from there.")
+        return {"tool": "schedule", "final": True}
     s = AS.create(user, p, turn.tid)
     from . import db
     try: db.x("UPDATE threads SET title=? WHERE id=?", (f"Scheduled: {s['title']}"[:80], turn.tid))

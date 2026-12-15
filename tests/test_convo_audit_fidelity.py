@@ -116,7 +116,7 @@ def test_explicit_decline_suppresses_follow_up(no):
 def test_messages_after_the_no_are_a_finding():
     a = CA.audit(DECLINE)
     assert a["opted_out"] and a["messages_after_opt_out"] == 2
-    assert any("sent 2 more message(s) after it" in f and "Not interested thanks, please stop messaging me" in f for f in a["fixes"])
+    assert any("sent 2 more messages after it" in f and "Not interested thanks, please stop messaging me" in f for f in a["fixes"])
     assert a["score"] < CA.audit(STOPPED)["score"]
     assert a["next_message_kind"] == "polite_close"
 

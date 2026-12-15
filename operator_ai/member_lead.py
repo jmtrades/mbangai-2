@@ -4,6 +4,7 @@ business, not with the owner's agency outreach house style ('Let me help your pr
   * reply: written in the member's voice, answers what the lead actually asked using ONLY the member's saved offer and price; no results,
     guarantees or testimonials. Shown in chat AND queued as a draft (this app never sends to leads; approved = ready to send yourself).
   * booking: the time the member asked for ('book them a call for Thursday at 3pm'), else two proposed slots for warm/hot leads."""
+from . import plurals as _pl
 import json, re
 from . import db
 
@@ -271,7 +272,7 @@ def t_member_lead(turn, sid, lead):
          f"Here's the reply I've drafted in your voice:\n\n> " + "\n> ".join((out.get("reply") or "").splitlines()) + "\n\n"
          f"{call} Two short follow-ups ({fdays}) are drafted in case they go quiet.\n\n"
          "Everything is in your approval queue and nothing has been sent. This app doesn't message leads itself: once you approve, send the reply from your own inbox or DMs."
-         + (f"\n\n{len(blocked)} item(s) were held by the safety check; open them in the queue to edit." if blocked else "")
+         + (f"\n\n{_pl.n(len(blocked), 'item')} {_pl.verb(len(blocked), 'was', 'were')} held by the safety check; open them in the queue to edit." if blocked else "")
          + (f"\n\nMixed signals to clear up before you treat them as ready: {'; '.join(contra)}." if contra else "")
          + (f"\n\nWorth asking them: {', '.join(sc.get('missing'))}." if sc.get("missing") else "")
          + (f"\n\nYour qualifying questions for them: {' '.join(out.get('questions') or [])}" if out.get("questions") else ""))

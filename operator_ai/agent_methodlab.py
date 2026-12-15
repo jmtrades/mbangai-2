@@ -12,6 +12,7 @@ digest / grade / spar / capacity / offer_ladder / simplify / strategist - the pa
 prompts       - the versioned prompt library and the 90-day 'what to ask' guide; export any prompt or playbook as a skill file.
 insights      - (owner) what members ask, where there was no lesson to cite, content ideas.
 Every output is saved as a deliverable. Nothing is sent, posted or changed on any ad account."""
+from . import plurals as _pl
 import json, re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, db
@@ -353,7 +354,7 @@ def t_sop(turn, sid, c, user):
             old = t[t.index("#"):] if "#" in t else t
             parts = re.split(r"\n\s*(?:new notes?|changes?|update)\s*:\s*\n?", old, maxsplit=1, flags=re.I)
             if len(parts) < 2: return _ask(turn, sid, "sop", "Paste the current SOP, then a line 'New notes:' followed by what changed, and I'll merge them.")
-            s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {s['changes']['steps_added']} new step(s), {s['changes']['rules_added']} new rule(s); {s['changes']['kept']} existing steps kept._\n"
+            s = S.update(parts[0], parts[1], c.get("title")); note = f"\n_Updated: {_pl.n(s['changes']['steps_added'], 'new step')}, {_pl.n(s['changes']['rules_added'], 'new rule')}; {s['changes']['kept']} existing steps kept._\n"
         else:
             s = S.build(title, body); note = ""
             if title == "Procedure" and s.get("purpose"):
@@ -723,6 +724,7 @@ def t_strategist(turn, sid, c, user):
         return {"tool": "strategist", "final": True, "stopped": True}
     if not st or R["strategist"].search(t):
         flow = c.get("flow") or ("webinar" if re.search(r"webinar", t, re.I) else "offer" if re.search(r"\boffer\b", t, re.I) and not re.search(r"\bads?\b", t, re.I) else "ad_launch")
+        if flow not in PP.FLOWS: flow = "ad_launch" if "ad_launch" in PP.FLOWS else next(iter(PP.FLOWS))   # 15 Dec: a flow name the planner made up
         st = {"flow": flow, "answers": {}, "started": int(time.time()), "tid": getattr(turn, "tid", None)}; ans = None
     else: ans = t
     answers, pending, problem = PP.strat_step(st["flow"], st["answers"], ans)

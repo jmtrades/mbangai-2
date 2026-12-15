@@ -597,7 +597,9 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
         _b = {"model": model, "temperature": temperature, "max_tokens": max_tokens,
               "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], **({"response_format": {"type": "json_object"}} if json_mode else {})}
         ck = _cache_get(_b)
-        if ck is not None: return (json.loads(ck) if json_mode else ck), 0.0
+        if ck is not None:
+            _cj = json.loads(ck) if json_mode else ck
+            if not json_mode or isinstance(_cj, dict): return _cj, 0.0   # a cached non-object answer is asked again, never handed to a caller
     with _stl:
         if not _probe and _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
             raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
@@ -634,7 +636,10 @@ def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if not _probe: _cache_put(body, text if not json_mode else (re.search(r"\{.*\}", text, re.S) or [text])[0])
     if json_mode:
         m = re.search(r"\{.*\}", text, re.S)
-        try: return json.loads(m.group(0) if m else text), round(time.time() - t, 1)
+        try:
+            _j = json.loads(m.group(0) if m else text)
+            if not isinstance(_j, dict): raise ValueError("not an object")   # 15 Dec: a bare list / string / number is not the object every caller reads with .get()
+            return _j, round(time.time() - t, 1)
         except Exception:   # system-builder: the (billed) text rides on the error, so a caller can still read a truncated answer
             _er = LLMError("model returned invalid JSON"); _er.raw = text[:8000]; raise _er from None
     return text, round(time.time() - t, 1)

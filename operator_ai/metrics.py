@@ -1,6 +1,7 @@
 """ent-v1 request metrics + owner system health (in-app only: nothing is ever sent anywhere).
 Each app worker keeps a 5-minute window of (time, ms, 5xx) and writes a small snapshot to DATA_DIR/run/metrics-<pid>.json at
 most every 10s; the owner command centre aggregates every fresh snapshot, so error rate / p95 cover all worker processes."""
+from . import plurals as _pl
 import hashlib, json, os, re, threading, time
 from collections import OrderedDict, deque
 from pathlib import Path
@@ -222,7 +223,7 @@ def system(sysm):
     _ov = bud.get("overrun")   # round on 53d72055, C-9: a call that cost more than was held for it is the owner's to know about
     if _ov and _ov.get("count"):
         _l = _ov.get("last") or {}
-        al("red", "ai_overrun", f"An AI call cost more than was reserved for it ({_ov['count']} time(s); last: held ${float(_l.get('held_usd') or 0):.4f}, cost ${float(_l.get('cost_usd') or 0):.4f}). "
+        al("red", "ai_overrun", f"An AI call cost more than was reserved for it ({_pl.n(_ov['count'], 'time')}; last: held ${float(_l.get('held_usd') or 0):.4f}, cost ${float(_l.get('cost_usd') or 0):.4f}). "
                                f"The true cost is recorded and every later call now holds {float(_ov['ratio']):.2f}x its worst case, so the cap is respected. "
                                "Check the price table against the provider's prices: your decision.")
     if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown)." + _why)
@@ -231,7 +232,7 @@ def system(sysm):
     pe = provider_error()   # live fix 7: a failing provider is named plainly, with what members get meanwhile
     if pe: al("red", "ai_provider", pe["label"] + ". Members get the built-in (no AI) versions until it recovers." + (" Top up or check the key with the provider: your decision." if pe["kind"] in ("credits", "auth") else ""))
     tiles["ai_provider_error"] = pe
-    if bud.get("unknown_count"): al("amber", "ai_unknown", f"{bud['unknown_count']} AI call(s) with an unknown outcome are held against the budget until reconciled: python -m operator_ai.ai_ledger pending")
+    if bud.get("unknown_count"): al("amber", "ai_unknown", f"{_pl.n(bud['unknown_count'], 'AI call')} with an unknown outcome are held against the budget until reconciled: python -m operator_ai.ai_ledger pending")
     tiles["config_digest"] = config_digest()["digest"]
     status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
     return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time(), "freshness": freshness(tiles, a, kd, ks, rd)}

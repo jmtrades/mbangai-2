@@ -24,7 +24,7 @@ def hiring_need(numbers, as_of=None):
     finding = need["need"]
     ramp = _num(numbers.get("ramp_days")) if isinstance(numbers, dict) else None
     lead = _num(numbers.get("hiring_lead_time_days")) if isinstance(numbers, dict) else None
-    rec = {"hiring_need": "hire: draft a scorecard for the short role(s) below; the owner decides",
+    rec = {"hiring_need": "hire: draft a scorecard for the short roles below; the owner decides",
            "enablement": "no hire; enablement: more output from the people you have (calendar fill, training, activity) before adding anyone",
            "demand": "no hire; lead volume is the constraint, not the team",
            "none": "no hire; the current team covers the desired volume",

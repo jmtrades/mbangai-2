@@ -51,12 +51,33 @@ _WANTS_WORK = re.compile(r"\b(?:(?:can|could|would|will)\s+(?:you|u)\b|(?:write|
                          r"(?<!to\s)(?<!\bi\s)(?<!we\s)(?:build|write|make|create|draft|do|fix|rewrite|review|score|rate|audit|roast|check)\s+(?:it|this|that|these|them|one|my|mine|the)\b|just\s+(?:build|write|make|do|draft)\b|"
                          r"do\s+it\b|go\s+ahead\b)", re.I)
 _APP = re.compile(r"\b(?:connect\w*|disconnect\w*|cancel\w*|subscription|credits?|top[\s-]?up|password|log\s*in|sign\s*in|2fa|account|refund\w*|invoice|billing|plan\s+(?:am|do)\s+i|"
-                  r"autopilot|upload\w*|export\w*|download\w*|delete\w*|settings|this\s+app|the\s+app|mbang|dashboard|integrat\w+|api\s+key|invite|team\s+member|workspace|"
+                  r"autopilot|upload\w*|export\w*|download\w*|delete\w*|settings|this\s+app|the\s+app|mbang|(?:my|the|this|your|our)\s+dashboard|dashboard\s+(?:page|tab|screen|view)|integrat\w+|api\s+key|invite|team\s+member|workspace|"
                   r"queue|approv\w+|deliverables?|my\s+(?:files|drafts|leads\s+page|pipeline|crm|memory|playbooks?|schedule|goals?)|you\s+(?:made|built|wrote|did|know|remember|saved))\b|"
                   r"\bwhat(?:'?s|\s+is|\s+was)\s+my\s+(?:business|niche|offer|name|goal|price)\b|\b(?:again|remind\s+me)\s*\??\s*$", re.I)
 _OWN_DATA = re.compile(r"\b(?:attended|registered|signed\s+up|showed\s+up\s+(?:last|yesterday|today)|came\s+(?:last|yesterday)|booked\s+(?:this|last)\s+(?:week|month)|"
                        r"(?:this|last)\s+(?:week|month)'?s?\s+(?:numbers|leads|sales|calls))\b", re.I)
 _PASTED = re.compile(r"https?://|www\.|\n.*\n|\"[^\"]{80,}\"", re.I | re.S)
+
+
+# 15 Dec round: "what is a pipeline" opened the member's pipeline, "what makes a good cold DM?" opened the social inbox and "can you
+# explain what a dashboard is" built one. A question about a thing in general (what one is, what makes a good one, what theirs should
+# say, which kind is best) is answered; it never opens a screen of the member's own data and never starts a build.
+_GENERAL = re.compile(
+    r"^\W*(?:(?:can|could|would|will)\s+(?:you|u)\s+(?:please\s+|pls\s+)?)?(?:(?:explain|clarify|tell\s+me|help\s+me\s+understand)\s+)?(?:"
+    r"what(?:'?s|\s+is|\s+are|\s+was)\s+an?\s|what\s+(?:does|do)\s+(?:(?:an?|the)\s+)?[\w&'/-]+(?:\s+[\w&'/-]+){0,3}\s+(?:mean|stand\s+for)\b|"
+    r"what(?:'?s|\s+is)\s+meant\s+by\b|what\s+makes\s+(?:for\s+)?an?\s|"
+    r"what\s+(?:should|would|could)\s+(?:my|our|an?|the)\s+(?:[\w'-]+\s+){1,4}(?:be|say|include|look\s+like|contain|cover)\b|"
+    r"(?:is|are)\s+an?\s|how\s+(?:does|do|would|should|can|could)\s+an?\s|which\s+[\w'-]+(?:\s+[\w'-]+){0,2}\s+(?:is|are|works?)\s+(?:the\s+)?best\b|"
+    r"how\s+(?:long|short|often|many)\s+should\b|what(?:'?s|\s+is)\s+the\s+difference\s+between\b)", re.I)
+
+
+def general_question(text):
+    """True for a question about a thing in general ("what is a pipeline", "what makes a good cold DM?", "what should my cold DM be"),
+    never for one about the member's own stored data ("what's in my pipeline", "any new DMs?")."""
+    t = strip_fill(text or "").strip()
+    if not t or len(t) > 300 or "[Attached " in t or _PASTED.search(t): return False
+    for rx, rp in _Q_TYPOS: t = rx.sub(rp, t)
+    return bool(_GENERAL.search(t))
 
 
 def coach_question(text):

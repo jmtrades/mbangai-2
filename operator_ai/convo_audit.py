@@ -20,6 +20,7 @@ Package 34 fidelity rules (convo_audit@2):
 - Everything here is deterministic ("basis": "rules"); no model judgment is mixed into these findings.
 Programme rules applied: run DMs as a structured conversation that uncovers situation, problem and goals before any call ask; never
 book an unqualified call just to hit volume; no pressure lines."""
+from . import plurals as _pl
 import re, statistics
 from datetime import datetime
 
@@ -249,12 +250,12 @@ def audit(text, rep=None, member=None):
     if opted_out:
         if after_optout:
             score -= 15
-            fixes.append(f"They said no at message {optout_at + 1} (\"{Q(optout_at, 80)}\") and you sent {len(after_optout)} more message(s) after it. Stop at the first clear no: one polite close at most, then leave it.")
+            fixes.append(f"They said no at message {optout_at + 1} (\"{Q(optout_at, 80)}\") and you sent {_pl.n(len(after_optout), 'more message')} after it. Stop at the first clear no: one polite close at most, then leave it.")
         else: good.append("You stopped when they said no.")
     else:
         if 2 <= ghost["follow_ups_after"] <= 3 and ghost["went_quiet_after"] is not None: fixes.append("They went quiet. Send one or two value-first follow-ups over the next week, not 'just checking in'.")
         if ghost["follow_ups_after"] >= 4: score -= 6; fixes.append(f"{ghost['follow_ups_after']} follow-ups with no reply. Stop chasing; send one last useful message and park it.")
-    if walls: score -= min(10, 4 * len(walls)); fixes.append(f"{len(walls)} wall-of-text message(s). Keep DMs short: two or three lines.")
+    if walls: score -= min(10, 4 * len(walls)); fixes.append(f"{_pl.n(len(walls), 'wall-of-text message')}. Keep DMs short: two or three lines.")
     if pressure: score -= 15; fixes.append("Pressure lines found. Remove fake urgency; it breaks trust and platform rules.")
     if med is not None and med > 240: score -= 5; fixes.append(f"Median reply time {med:.0f} min. Faster replies (under an hour in working hours) keep conversations alive.")
     stage = "closed_no" if opted_out else ("qualified" if core_ok and not miss_more else ("discovering" if covered else "opening"))

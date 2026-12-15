@@ -182,6 +182,8 @@ def scrub_req(req): return core.scrub(str(req or "").strip())[:1900]
 
 def t_growth_task(turn, sid, c, user):
     req = c.get("request") or turn.user_text; key = c.get("key") or EX.match(req) or "offer"
+    if key not in EX.TASKS: key = EX.match(req) or "offer"   # 15 Dec: a task name the planner made up
+    if key not in EX.TASKS: key = next(iter(EX.TASKS))
     from .. import agent as _ag   # t980u: a sales call script needs the offer; ask for it like a build does (never write it for "your programme")
     _sk = _ag.GATED_TASKS.get(key)
     q = _ag._needs_fact(turn, _sk, scrub_req(req), user, c) if _sk else None

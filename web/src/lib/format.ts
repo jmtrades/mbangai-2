@@ -1,4 +1,10 @@
 export const n = (x: number | undefined | null) => (Number(x) || 0).toLocaleString("en-GB");
+// "1 draft", "2 drafts", "1 enquiry", "3 enquiries": a count with the right form of the noun, never "draft(s)"
+export const count = (x: number | string | undefined | null, one: string, many?: string) => {
+  const v = Number(x) || 0;
+  const pl = many ?? (/[^aeiou]y$/i.test(one) ? one.slice(0, -1) + "ies" : /(?:s|x|z|ch|sh)$/i.test(one) ? one + "es" : one + "s");
+  return `${v.toLocaleString("en-GB")} ${v === 1 ? one : pl}`;
+};
 export const pct = (x: number, dp = 0) => `${(x * 100).toFixed(dp)}%`;
 /** Unix seconds -> "21 Oct, 11:20" in the viewer's zone (box and team are on UK time). */
 export const when = (ts: number) => new Date(ts * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });

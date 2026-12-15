@@ -5,6 +5,7 @@ policy and the guardrails > STAGE it with provenance=source_unconfirmed and lice
 index: promoting them is the owner's decision (one queue item per sync, internal, never sent anywhere).
 Real adapter: read-only Drive v3 GETs with the token from the encrypted vault (drive.readonly). Without the key it raises
 NeedsLogin with the exact login. The pitch demo uses MockDrive (fictional files); the real owner never sees mock files."""
+from . import plurals as _pl
 import hashlib, json, time
 from . import db, connections, content_policy, guardrails
 from .connectors import NeedsLogin
@@ -106,8 +107,8 @@ def sync(by, folder_id=None, ad=None):
               "source_unconfirmed", "licence_pending", text if status == "staged" else "", time.time(), int(demo)))
         res[status] += 1
     if res["staged"]:
-        db.enqueue(None, "studio", "kb-source review", "internal", "owner", f"Drive sync: {res['staged']} file(s) staged for the knowledge base",
-                   f"{res['staged']} file(s) passed the content policy and guardrails and are staged (source_unconfirmed, licence_pending). "
+        db.enqueue(None, "studio", "kb-source review", "internal", "owner", f"Drive sync: {_pl.n(res['staged'], 'file')} staged for the knowledge base",
+                   f"{_pl.n(res['staged'], 'file')} passed the content policy and guardrails and are staged (source_unconfirmed, licence_pending). "
                    f"{res['held']} held. Approve to promote them into the knowledge base at the next rebuild. Nothing is sent anywhere.", meta={"drive_sync": res}, demo=demo)
     db.audit(by, "drive_sync", f"drive:{ad.name}", json.dumps({k: v for k, v in res.items() if k != "skipped"}))
     return {**res, "adapter": ad.name}

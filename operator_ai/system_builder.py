@@ -14,6 +14,7 @@ the asks the computer would have taken (agentpc.chat OFFICE / CODEJOB / WEBAPP p
 What it never does: publish, send, post or spend. A "working web app with a database" goes to the web app builder (/api/mbang/webapps/studio):
 the chat answer points there; building, preview and download work; publishing is Beta."""
 from __future__ import annotations
+from . import plurals as _pl
 import html, io, json, re, secrets, time, traceback
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
@@ -523,7 +524,7 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
     step("planned: " + {"xlsx": "spreadsheet", "docx": "document", "pptx": "slide deck", "code": "calculation"}[kind])
     if kind == "code": return _build_code(user, text, ground, step)
     if kind == "xlsx":
-        spec = _guard(sheet_spec(text, ground)); step(f"{len(spec['sheets'])} sheet(s)")
+        spec = _guard(sheet_spec(text, ground)); step(f"{_pl.n(len(spec['sheets']), 'sheet')}")
         fn = _slug(spec["title"])
         files = {f"{fn}.xlsx": xlsx_bytes(spec), f"{fn}.csv": csv_bytes(spec["sheets"][0])}
         m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})

@@ -1,6 +1,7 @@
 """Stripe payment links and invoices with a restricted key (form-encoded REST, Bearer auth, Idempotency-Key per action).
 Ungated: create a product+price and a payment link (nobody is charged until they choose to pay), read recent payments.
 Gated ("send"): create, finalise and email an invoice to a customer; refund a charge for an owner-approved refund case (refund_executor.py)."""
+from .. import plurals as _pl
 import re, time
 from .. import connections, exec_hub as hub
 
@@ -258,7 +259,7 @@ def chat(X):
         rows = a["result"]["rows"]
         X.table_card(turn, "stripe_pay", "Recent Stripe payments", [["when", "When"], ["amount", "Amount"], ["status", "Status"], ["who", "Customer"], ["what", "For"]], rows, X.mode_line("stripe_pay"))
         ok = [r for r in rows if r["status"] == "succeeded"]
-        turn.step(sid, label=f"{len(rows)} recent payments", status="done"); turn.say(f"{len(ok)} successful payment(s) of the last {len(rows)}. {X.mode_line('stripe_pay')}")
+        turn.step(sid, label=f"{len(rows)} recent payments", status="done"); turn.say(f"{_pl.n(len(ok), 'successful payment')} of the last {len(rows)}. {X.mode_line('stripe_pay')}")
         return {"tool": "stripe_payments", "final": True}
 
     def fast(t, tid, user):

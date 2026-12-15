@@ -517,7 +517,7 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
     ws = (res.get("winners") or [])[:n]
     base = default_copy(offer, niche)
     if not ws:   # no public winners: build from principles, clearly said so
-        st = {"hook_type": "call-out", "length": "medium (80 words)", "angle": "pain / problem", "format": "image", "cta": "Learn more"}
+        st = {"hook_type": "call-out", "length": "medium (80 words)", "angle": "pain / problem", "format": "image", "cta": "Learn more", "offer": "", "hook": ""}   # 15 Dec: with no winners found the adapt step read st['offer'] and crashed
         ws = [{"advertiser": "", "structure": st, "url": "", "library_id": ""}]
     out = []
     for i, w in enumerate(ws):
@@ -530,8 +530,8 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
                     "\"primary_text\": \"the ad body in the same length band and rhythm\", \"eyebrow\": \"max 5 words\", \"sub\": \"max 16 words\", "
                     "\"bullets\": [\"3 items, max 6 words\"], \"cta\": \"max 4 words\", \"hook_lines\": [\"5-6 lines, max 6 words each, last is the CTA\"], "
                     "\"vo\": \"max 32 words\", \"changed\": \"one sentence on what you changed\"}")
-            src = f"HOOK TYPE: {st['hook_type']}\nANGLE: {st['angle']}\nLENGTH: {st['length']}\nOFFER TYPE: {st['offer']}\nCTA: {st['cta']}\nFORMAT: {st['format']}\n" \
-                  f"SOURCE OPENING (structure only, do not copy): {st['hook'][:160]}"
+            src = f"HOOK TYPE: {st['hook_type']}\nANGLE: {st['angle']}\nLENGTH: {st['length']}\nOFFER TYPE: {st.get('offer') or 'not stated'}\nCTA: {st['cta']}\nFORMAT: {st['format']}\n" \
+                  f"SOURCE OPENING (structure only, do not copy): {str(st.get('hook') or '')[:160]}"
             pr = "\n".join(p["text"] for p in (principles_ or []))[:600]
             try:
                 o, _ = llm.chat(sysm, f"{src}\n\nOUR OFFER: {offer}\nOUR AUDIENCE: {niche}\nOUR PROFILE: {str(profile_ctx)[:900]}\nAD PRINCIPLES: {pr}",

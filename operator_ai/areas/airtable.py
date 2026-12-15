@@ -8,6 +8,7 @@
   create_table    add a table to a base (write gate; needs schema.bases:write)
   create_field    add a field to a table (write gate; needs schema.bases:write)
 Practice never calls Airtable."""
+from .. import plurals as _pl
 import urllib.parse
 from .. import connections, exec_hub as hub
 
@@ -70,7 +71,7 @@ def run_records(h, p, ctx):
     t = str(p.get("table") or "")
     what = f" matching \"{q}\"" if q else ""
     more = bool(j.get("offset")) or len(recs) > lim
-    if rows: say = f"{len(rows)}{'+' if more else ''} row(s) in Airtable table {t}{what}."
+    if rows: say = f"{len(rows)}{'+' if more else ''} {_pl.word(len(rows) + (1 if more else 0), 'row')} in Airtable table {t}{what}."
     else: say = f"No rows in Airtable table {t}{what}" + (" in the first 100 rows." if q and j.get("offset") else ".")
     return {"rows": rows, "more": more, "say": say}
 
@@ -124,9 +125,9 @@ hub.area("airtable", "Airtable", "airtable", {
     "list_bases": {"gate": None, "run": run_bases, "describe": lambda p: "List the Airtable bases MBang AI can use (read only)"},
     "list_tables": {"gate": None, "run": run_tables, "describe": lambda p: "List the tables in an Airtable base (read only)"},
     "list_records": {"gate": None, "run": run_records, "describe": lambda p: f"Read rows from Airtable table {p.get('table') or ''}".rstrip() + " (read only)"},
-    "create_records": {"gate": "write", "run": run_create, "describe": lambda p: f"Add {len(p.get('records') or [1])} row(s) to Airtable table {p.get('table')}"},
-    "update_records": {"gate": "write", "run": run_update, "describe": lambda p: f"Update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')}"},
-    "upsert_records": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Add or update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')} (matched on {', '.join(p.get('merge_on') or [])})"},
+    "create_records": {"gate": "write", "run": run_create, "describe": lambda p: f"Add {_pl.n(len(p.get('records') or [1]), 'row')} to Airtable table {p.get('table')}"},
+    "update_records": {"gate": "write", "run": run_update, "describe": lambda p: f"Update {_pl.n(len(p.get('records') or []), 'row')} in Airtable table {p.get('table')}"},
+    "upsert_records": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Add or update {_pl.n(len(p.get('records') or []), 'row')} in Airtable table {p.get('table')} (matched on {', '.join(p.get('merge_on') or [])})"},
     "create_table": {"gate": "write", "run": run_table, "describe": lambda p: f"Create Airtable table '{p.get('name')}'"},
     "create_field": {"gate": "write", "run": run_field, "describe": lambda p: f"Add field '{(p.get('field') or {}).get('name')}' to Airtable table {p.get('table')}"},
 }, practice, live_note="Writes only to bases you granted MBang AI. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

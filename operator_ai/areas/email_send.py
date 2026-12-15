@@ -3,6 +3,7 @@ refresh token) or plain SMTP (STARTTLS 587 / SSL 465). Every send is one-tap app
 a sequence is approved once for all its steps and recipients, then the scheduler sends each step when it is due.
 Every email carries the AI disclosure, the sender's postal address and an unsubscribe line (+ List-Unsubscribe header).
 Replies of 'unsubscribe' / anyone on the suppression list are skipped forever. Max 50 recipients per action, each sent individually."""
+from .. import plurals as _pl
 from .. import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import base64, imaplib, json, re, smtplib, time, uuid
 from email.message import EmailMessage
@@ -267,7 +268,7 @@ def tick(now):
             db.x("UPDATE ex_email_seq SET status=?, error=? WHERE id=? AND status='sending'", (st, e.kind, r["id"]))
     if n: db.audit("exec_hub", "email_seq_sent", "email_send", f"{n} step emails")
     st = stuck(now)
-    if st: db.audit("exec_hub", "email_seq_stuck", "email_send", f"{len(st)} step(s) claimed but never finished; not resent: ids {[s['id'] for s in st][:20]}")
+    if st: db.audit("exec_hub", "email_seq_stuck", "email_send", f"{_pl.n(len(st), 'step')} claimed but never finished; not resent: ids {[s['id'] for s in st][:20]}")
     return n
 
 def _addrs(text): return {a.lower() for a in re.findall(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+", text or "")}
@@ -358,10 +359,10 @@ def practice(method, url, body):
     return {}
 
 hub.area("email_send", "Email", "email_send", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {len(p.get('to', []))} recipient(s), one by one",
+    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {_pl.n(len(p.get('to', [])), 'recipient')}, one by one",
              "card_note": lambda p: "Under the body each email also carries the AI disclosure, your postal address and the unsubscribe line."},   # S2: the card says what is added
     "sequence": {"gate": "send", "run": run_sequence,
-                 "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {len(p.get('to', []))} recipient(s) (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
+                 "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {_pl.n(len(p.get('to', [])), 'recipient')} (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
     "replies": {"gate": None, "run": run_replies, "describe": lambda p: "Check for unsubscribe replies and bounces; add them to the do-not-email list"},
     "suppress": {"gate": None, "run": run_suppress, "describe": lambda p: f"Never email {', '.join(p.get('emails', [])[:3])} again"},
 }, practice, live_note="SendGrid, Gmail and SMTP have no send sandbox: practice mode sends nothing. Test live with your own address first.", test=_t_email)

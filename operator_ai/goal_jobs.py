@@ -16,6 +16,7 @@ reporting) that reached intake was planned and run on the qualification template
 Handlers take goal_engine.Ctx and are registered by goal_engine (HANDLERS / VERIFY / META) so they run through the same step wrapper:
 prerequisites, account drift, plan approval, verification, effect ledger."""
 from __future__ import annotations
+from . import plurals as _pl
 from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import json, re
 from . import db, goals
@@ -319,11 +320,11 @@ def h_ads_make(ctx):
     member's own offer (in-house render: free, nothing leaves the app). Never blocks: 'Collect creatives' is still the gate."""
     if _platform(ctx) == "google":   # S10c: a Search ad is copy and keywords, written here from the member's own offer
         spec = _g_spec(ctx); n = len(spec.get("headlines") or [])
-        return {"made": n, "found": 0, "jobs": [], "note": f"Wrote the Google Search ad: {n} headline(s), {len(spec.get('descriptions') or [])} description(s) and {len(spec.get('keywords') or [])} keyword(s). Drafts only."}
+        return {"made": n, "found": 0, "jobs": [], "note": f"Wrote the Google Search ad: {_pl.n(n, 'headline')}, {_pl.n(len(spec.get('descriptions') or []), 'description')} and {_pl.n(len(spec.get('keywords') or []), 'keyword')}. Drafts only."}
     from . import agent_meta as AM, ads_thread as AT, member_context
     ids = (ctx.intake.get("resources") or {}).get("creative_jobs")
     have = AM.creative_inputs(None, _user(ctx), job_ids=list(ids) if isinstance(ids, list) and ids else None)
-    if have: return {"made": 0, "found": len(have), "jobs": [], "note": f"You already have {len(have)} finished ad creative(s), so none was made."}
+    if have: return {"made": 0, "found": len(have), "jobs": [], "note": f"You already have {_pl.n(len(have), 'finished ad creative')}, so none was made."}
     try: prof = dict(member_context.profile(_member(ctx)))
     except Exception: prof = {}
     if not str(prof.get("offer") or "").strip():   # B-06a (system-builder): the offer the goal already read from the business record
@@ -333,7 +334,7 @@ def h_ads_make(ctx):
     made = AT.make_for_goal(_user(ctx), _text(ctx.intake), prof)
     _GE()._put(ctx.gid, "ads:made", "ads", {"jobs": made})
     return {"made": len(made), "found": 0, "jobs": made,
-            "note": (f"Made {len(made)} ad creative(s) from your offer (designed in-house, no spend). They are drafts until you approve the launch card." if made
+            "note": (f"Made {_pl.n(len(made), 'ad creative')} from your offer (designed in-house, no spend). They are drafts until you approve the launch card." if made
                      else "No ad creative could be made: your profile has no offer to build one from. Add your offer, or say 'make me ads' in chat.")}
 
 def v_ads_make(ctx, out): return {"ok": True, "findings": [] if (out.get("made") or out.get("found")) else ["no creative was made"]}
@@ -361,7 +362,7 @@ def h_ads_creatives(ctx):
         ctx.emit("blocker", f"Collect creatives: stopped, {why}. Nothing was built or proposed.", "nocreative")
         raise goals.Blocked({"blocked": why, "creatives": 0, "next_step": {"offer": "make_ads", "say": "Make me ads", "where": "chat", "then": "ask for a fresh plan"}}, why)
     _GE()._put(ctx.gid, "ads:creatives", "ads", crs)
-    return {"creatives": len(crs), "jobs": [c.get("job") for c in crs], "note": f"Found {len(crs)} finished ad creative(s) of yours."}
+    return {"creatives": len(crs), "jobs": [c.get("job") for c in crs], "note": f"Found {_pl.n(len(crs), 'finished ad creative')} of yours."}
 
 def v_ads_creatives(ctx, out): return {"ok": int(out.get("creatives") or 0) > 0, "findings": [] if out.get("creatives") else ["no creative"]}
 
@@ -499,7 +500,7 @@ def h_ads_follow(ctx):
     if st == "done":
         camps = [{"campaign_id": c.get("campaign_id"), "status": c.get("status")} for c in (MA.campaigns() or [])]
         return {"action_id": aid, "action_status": "done", "launched": True, "decided_by": a.get("decided_by"), "auto": bool(a.get("auto")), "mode": a["mode"], "campaigns": camps,
-                "note": f"You approved the card; the launch ran ({a['mode'].upper()}) and {len(camps)} campaign(s) were read back from the ad account."}
+                "note": f"You approved the card; the launch ran ({a['mode'].upper()}) and {_pl.n(len(camps), 'campaign')} {_pl.verb(len(camps), 'was', 'were')} read back from the ad account."}
     if st in ("awaiting", "approved", "running") and not (st == "awaiting" and dl and GE.now() >= float(dl)):
         raise goals.Wait({"waiting": True, "needs": "your decision on the spend-approval card" if st == "awaiting" else "the launch to finish", "action_status": st}, GE.now() + 60)
     return {"action_id": aid, "action_status": st, "launched": False, "mode": a["mode"], "campaigns": [],
@@ -519,7 +520,7 @@ def _qrows(ids):
 def h_fu_leads(ctx):
     from . import lead_followups as LF, followup_cadence as FC
     n = len(LF.open_leads() or []); cad = list(FC.days())
-    return {"open_leads": n, "cadence_days": cad, "note": f"{n} open lead(s) on record; follow-up cadence is day {', '.join(str(d) for d in cad)} after first contact."}
+    return {"open_leads": n, "cadence_days": cad, "note": f"{_pl.n(n, 'open lead')} on record; follow-up cadence is day {', '.join(str(d) for d in cad)} after first contact."}
 
 def h_fu_sweep(ctx):
     from . import lead_followups as LF
@@ -531,7 +532,7 @@ def h_fu_sweep(ctx):
     ids = sorted(set(prev.get("queue_ids") or []) | set(r.get("queue_ids") or []))
     data = {"checked": r["checked"], "drafted": len(ids), "queue_ids": ids, "skipped": r.get("skipped") or {}, "held": r.get("held") or [], "n_days": nd}
     GE._put(ctx.gid, "fu:sweep", "followups", data)
-    return {**data, "note": f"Checked {r['checked']} open lead(s): {len(ids)} follow-up draft(s) waiting for your approval, {len(data['held'])} held with a reason. Nothing was sent."}
+    return {**data, "note": f"Checked {_pl.n(r['checked'], 'open lead')}: {_pl.n(len(ids), 'follow-up draft')} waiting for your approval, {len(data['held'])} held with a reason. Nothing was sent."}
 
 def v_fu_sweep(ctx, out):
     bad = [r for r in _qrows(out.get("queue_ids")) if r["status"] in ("sent", "delivered")]
@@ -546,7 +547,7 @@ def h_fu_readback(ctx):
 
 def v_fu_readback(ctx, out):
     f = []
-    if out.get("missing"): f.append(f"{out['missing']} drafted row(s) could not be read back")
+    if out.get("missing"): f.append(f"{_pl.n(out['missing'], 'drafted row')} could not be read back")
     return {"ok": not f, "findings": f}
 
 
@@ -555,7 +556,7 @@ def h_ob_intake(ctx):
     from . import member_onboard as MO
     rm = MO.roadmap(_member(ctx)); miss = list(rm.get("missing") or [])
     return {"missing": miss, "answered": bool(MO.answers(_member(ctx))),
-            "note": ("Your intake is complete." if not miss else f"{len(miss)} required intake answer(s) are missing: {', '.join(miss)[:160]}. The roadmap is built from what is there.")}
+            "note": ("Your intake is complete." if not miss else f"{_pl.n(len(miss), 'required intake answer')} {_pl.verb(len(miss), 'is', 'are')} missing: {', '.join(miss)[:160]}. The roadmap is built from what is there.")}
 
 def _roadmap_md(rm):
     out = ["# Onboarding roadmap", "", rm.get("note") or "", ""]
@@ -635,7 +636,7 @@ def h_ful_plan(ctx):
     if not rows: rows = FS.plan_client(c, u); created = True
     src = sorted({t.get("source") or "member" for t in rows})
     return {"client": c, "tasks": len(rows), "created": created, "sources": src,
-            "note": f"{len(rows)} fulfilment task(s) for {c}" + (" created from the default plan (labelled as an assumption, not a client result)." if created and "default" in src else " already on record.")}
+            "note": f"{_pl.n(len(rows), 'fulfilment task')} for {c}" + (" created from the default plan (labelled as an assumption, not a client result)." if created and "default" in src else " already on record.")}
 
 def v_ful_plan(ctx, out):
     from . import fulfilment_state as FS
@@ -666,7 +667,7 @@ def h_rep_numbers(ctx):
     nums = WR.numbers(_member(ctx), _GE().now())
     nr = [x["name"] for x in nums if x["value"] == WR.NO_RECORD]
     return {"numbers": len(nums), "no_record": nr, "unsourced": [x["name"] for x in nums if not x.get("source")],
-            "note": f"{len(nums)} number(s) read from your workspace; {len(nr)} have no record this week (shown as 'no record', not 0)."}
+            "note": f"{_pl.n(len(nums), 'number')} read from your workspace; {len(nr)} have no record this week (shown as 'no record', not 0)."}
 
 def v_rep_numbers(ctx, out):
     f = [f"{n} has no source" for n in out.get("unsourced") or []]
@@ -730,27 +731,27 @@ def evaluate(outcome, plan, st, out):
         R("d_card", ok("ads_card"), f"card {st.get('ads_card')}" + (f" (action {o('ads_card').get('action_id')})" if o("ads_card").get("action_id") else ""))
         R("d_tap", ok("ads_follow") and f.get("launched") and f.get("decided_by") and not f.get("auto"),
           (f"approved by {f.get('decided_by')}" if f.get("launched") else f"not launched (card {f.get('action_status') or 'never queued'})"))
-        R("d_readback", ok("ads_follow") and f.get("launched") and f.get("campaigns"), f"{len(f.get('campaigns') or [])} campaign(s) read back")
+        R("d_readback", ok("ads_follow") and f.get("launched") and f.get("campaigns"), f"{_pl.n(len(f.get('campaigns') or []), 'campaign')} read back")
         if not ok("ads_creatives"): todo.append("next step: have me make the ads (say 'make me ads' in chat), then ask for a fresh plan so this job picks them up")
         elif not f.get("launched"): todo.append("no ad was launched and nothing was spent" + ("" if st.get("ads_card") != "done" else ": the launch card was not approved"))
         else: todo.append("watch the first results; pausing or changing budget is its own approval card")
     elif outcome == "followup_lifecycle":
         sw = o("fu_sweep"); rb = o("fu_readback"); sk = sw.get("skipped") or {}
         counts = {"open_leads": o("fu_leads").get("open_leads", 0), "checked": sw.get("checked", 0), "drafted": sw.get("drafted", 0), "held": len(sw.get("held") or []), "skipped": sk, "sent": rb.get("sent", 0)}
-        R("d_leads", ok("fu_leads") and counts["open_leads"] > 0, f"{counts['open_leads']} open lead(s) on record")
+        R("d_leads", ok("fu_leads") and counts["open_leads"] > 0, f"{_pl.n(counts['open_leads'], 'open lead')} on record")
         new = len(set(sw.get("queue_ids") or []))
         R("d_accounted", ok("fu_sweep") and counts["checked"] > 0, f"checked {counts['checked']}: {new} drafted, skipped/held {json.dumps(sk, sort_keys=True)}")
         pend = (rb.get("by_status") or {})
-        R("d_pending", ok("fu_readback") and rb.get("sent", 1) == 0, f"read back {rb.get('rows', 0)} draft(s): {json.dumps(pend, sort_keys=True)}; sent {rb.get('sent', 0)}")
+        R("d_pending", ok("fu_readback") and rb.get("sent", 1) == 0, f"read back {_pl.n(rb.get('rows', 0), 'draft')}: {json.dumps(pend, sort_keys=True)}; sent {rb.get('sent', 0)}")
         if counts["open_leads"] == 0: todo.append("no open leads are on record, so there was nothing to follow up")
-        if counts["drafted"]: todo.append(f"approve or edit {counts['drafted']} follow-up draft(s) in your approval queue")
-        if counts["held"]: todo.append(f"{counts['held']} lead(s) were held: " + ", ".join(sorted({str(h.get('reason')) for h in sw.get('held') or []}))[:160])
+        if counts["drafted"]: todo.append(f"approve or edit {_pl.n(counts['drafted'], 'follow-up draft')} in your approval queue")
+        if counts["held"]: todo.append(f"{_pl.n(counts['held'], 'lead')} {_pl.verb(counts['held'], 'was', 'were')} held: " + ", ".join(sorted({str(h.get('reason')) for h in sw.get('held') or []}))[:160])
     elif outcome == "onboarding_roadmap":
         r = o("ob_roadmap"); miss = r.get("missing") if "missing" in r else o("ob_intake").get("missing")
         counts = {"phases": len(r.get("phases") or []), "blocked": len(r.get("blocked") or []), "missing_intake": len(miss or [])}
         R("d_roadmap", ok("ob_roadmap") and ok("ob_readback"), f"roadmap {st.get('ob_roadmap')}, read-back {st.get('ob_readback')}")
         R("d_intake", ok("ob_intake") and not miss, "intake complete" if not miss else "missing: " + ", ".join(miss or [])[:200])
-        R("d_blocked", ok("ob_roadmap"), f"{counts['blocked']} blocked phase(s), each with its reason")
+        R("d_blocked", ok("ob_roadmap"), f"{_pl.n(counts['blocked'], 'blocked phase')}, each with its reason")
         if miss: todo.append("finish the intake: " + ", ".join(miss)[:200])
         todo += [f"unblock '{b['phase']}': {b['reason']}"[:200] for b in (r.get("blocked") or [])[:3]]
         if r.get("first_phase"): todo.append(f"start the first phase: {r['first_phase']}")
@@ -766,17 +767,17 @@ def evaluate(outcome, plan, st, out):
     elif outcome == "fulfilment":
         s = o("ful_state"); by = s.get("by_state") or {}
         counts = {"client": s.get("client") or o("ful_plan").get("client"), "tasks": s.get("tasks", 0), "by_state": by}
-        R("d_planned", ok("ful_plan") and ok("ful_order"), f"{o('ful_plan').get('tasks', 0)} task(s), order {st.get('ful_order')}")
+        R("d_planned", ok("ful_plan") and ok("ful_order"), f"{_pl.n(o('ful_plan').get('tasks', 0), 'task')}, order {st.get('ful_order')}")
         R("d_done_rule", ok("ful_state"), "no task is done without evidence" if ok("ful_state") else "state check " + str(st.get("ful_state")))
         R("d_all_done", ok("ful_state") and s.get("tasks", 0) > 0 and by.get("done", 0) == s.get("tasks"), s.get("label") or "no state read")
-        if s.get("plan_only"): todo.append(f"{len(s['plan_only'])} task(s) are still plan: each needs its output artifact and a read-back before it can be done")
+        if s.get("plan_only"): todo.append(f"{_pl.n(len(s['plan_only']), 'task')} {_pl.verb(len(s['plan_only']), 'is', 'are')} still plan: each needs its output artifact and a read-back before it can be done")
         todo += [f"unblock {b['key']}: {b['reason']}"[:200] for b in (s.get("blocked") or [])[:3]]
         if s.get("assumptions"): todo.append("the default plan is an assumption: replace it with this client's real tasks when you have them")
     else:
         d = o("rep_deliver"); rb = o("rep_readback"); n = o("rep_numbers")
         counts = {"numbers": n.get("numbers", 0), "no_record": len(n.get("no_record") or []), "deliverable_id": d.get("deliverable_id"), "email_copy": rb.get("email_copy")}
         R("d_saved", ok("rep_deliver") and ok("rep_readback"), f"deliverable {d.get('deliverable_id')} read back" if rb.get("saved") else "not saved")
-        R("d_provenance", ok("rep_numbers") and ok("rep_readback"), f"{n.get('numbers', 0)} number(s), all sourced; {len(n.get('no_record') or [])} read 'no record'")
+        R("d_provenance", ok("rep_numbers") and ok("rep_readback"), f"{_pl.n(n.get('numbers', 0), 'number')}, all sourced; {len(n.get('no_record') or [])} read 'no record'")
         R("d_no_send", ok("rep_readback") and rb.get("sent", 1) == 0, f"email copy: {rb.get('email_copy') or 'none'}; sent 0")
         if rb.get("email_copy") == "pending": todo.append("approve the email copy only if you want it emailed; the report is already in Deliverables")
         if n.get("no_record"): todo.append("log your weekly check-in so these have a record next time: " + ", ".join(n["no_record"])[:160])
@@ -962,7 +963,7 @@ def attach_citations(steps_):
         if not info["cites"] and not _DIAG["errors"]:
             if not _licensed_roots(): why = "every licensed source is switched off"
             elif _DIAG["searched"] and _DIAG["unlicensed"] == _DIAG["searched"]:
-                why = (f"{_DIAG['searched']} passage(s) matched but none is under a licensed source path "
+                why = (f"{_pl.n(_DIAG['searched'], 'passage')} matched but none is under a licensed source path "
                        f"(a pack path looks like '...{_DIAG.get('sample_path', '')}'; licensed paths are matched after 'views/<view>/')")
             else: why = "no passage in this pack matched the step topics"
             info["why_uncited"] = why; info["note"] = f"no method citations: {why}. The plan is not grounded in the pack."

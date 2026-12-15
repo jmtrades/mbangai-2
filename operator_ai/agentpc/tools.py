@@ -4,6 +4,7 @@ page fetches run host-side through the guarded browser_service (public sites onl
 the guarded egress proxy; MBang AI tools run through the normal agent tool table, so their approval rules apply unchanged.
 Nothing here sends, posts, spends or deploys: outgoing items only ever land in the approval queue."""
 from __future__ import annotations
+from .. import plurals as _pl
 import json, os, re, time
 from pathlib import Path
 from . import sandbox as sb
@@ -314,7 +315,7 @@ def queue_for_approval(ctx, a):
                    str(it.get("body") or "")[:8000], meta={"source": "member computer", "task": ctx.task_id, "member": ctx.key, "demo": bool(it.get("demo")), "from_web": bool(getattr(ctx, "tainted", False))}, demo=bool(it.get("demo")))
         n += 1
     ctx.queued += n
-    return f"{n} draft(s) put in the approval queue. Nothing was sent." + (f" {skipped} skipped: on the never-contact list." if skipped else "")
+    return f"{_pl.n(n, 'draft')} put in the approval queue. Nothing was sent." + (f" {skipped} skipped: on the never-contact list." if skipped else "")
 
 PREVIEW_EXT = re.compile(r"\.(?:html?|css|js|mjs|json|svg|png|jpe?g|gif|webp|ico|txt|md|woff2?|map)$", re.I)
 PREVIEW_MAX = 10 * 1048576

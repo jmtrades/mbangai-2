@@ -2,6 +2,7 @@
 Rules only at AI budget 0: every number is counted from Junior's own files or the app's real tables, every flag is a stated rule.
 Anything that would need a model is marked "needs AI budget". Guardrails run on every text output; prospect-facing drafts keep the
 no-price rule; drafts land in the approval queue only (nothing is sent or posted). Prospects appear as anonymous ids only."""
+from . import plurals as _pl
 import base64, datetime as dt, hashlib, json, math, re, subprocess, tempfile, time
 from pathlib import Path
 from . import db, guardrails, live_data as L, live_ops
@@ -334,8 +335,8 @@ def goal_calc(monthly_goal, deal_value, working_days=20, min_sample=10):
     per_day = round(need["sends"] / working_days, 1); cap = 5; senders = max(1, len([s for s in L.setter_audit().get("counts", []) if s["name"] != "unrecorded"]))
     return {"goal": goal, "deal_value": val, "need_per_month": need, "sends_per_day": per_day, "rates": used, "senders": senders,
             "cap_per_sender_per_day": cap, "feasible": per_day <= cap * senders,
-            "verdict": (f"{per_day} sends a day fits {senders} sender(s) at {cap}/day." if per_day <= cap * senders else
-                        f"{per_day} sends a day is over {senders} sender(s) x {cap}/day. Lift a rate (the lowest is '{min(r, key=r.get)}') or add senders, don't break the cap."),
+            "verdict": (f"{per_day} sends a day fits {_pl.n(senders, 'sender')} at {cap}/day." if per_day <= cap * senders else
+                        f"{per_day} sends a day is over {_pl.n(senders, 'sender')} x {cap}/day. Lift a rate (the lowest is '{min(r, key=r.get)}') or add senders, don't break the cap."),
             "note": "A projection from your rates, not a promise. Deal value is yours and stays on this screen; it never goes into outreach."}
 
 # =============================================================== 8. close and objection drill bank

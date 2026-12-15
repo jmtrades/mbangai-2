@@ -31,6 +31,7 @@ consent checkbox on a form is consent, not legal clearance.
 Rights / fees / qualifier sentences survive the spam-word style filter: flagged words are softened in place, sentences are never
 dropped, and meaning_guard.preserve restores anything an outer filter removed.
 """
+from . import plurals as _pl
 import json, os, re, threading, time
 from datetime import datetime, timedelta
 from . import db, settings
@@ -189,14 +190,14 @@ def segment(contact):
         opens = ev.get("opened", 0) + ev.get("clicked", 0) + ev.get("replied", 0)
         put("engagement", "avid" if opens >= 3 else ("warm" if opens else "skimmer"), f"{opens} open/click/reply events")
     pur = c.get("purchases") or ([] if not ev.get("purchased") else [{"sku": "unknown"}])
-    if pur: put("purchases", ",".join(str(p.get("sku") or "item") for p in pur[:3]), f"{len(pur)} purchase record(s)")
+    if pur: put("purchases", ",".join(str(p.get("sku") or "item") for p in pur[:3]), f"{_pl.n(len(pur), 'purchase record')}")
     stage = _rl(c.get("stage"))
     if stage: put("funnel_stage", stage, "pipeline stage")
     elif ev.get("purchased"): put("funnel_stage", "customer", "purchased event")
     elif ev.get("booked"): put("funnel_stage", "booked", "booked event")
     elif c.get("source"): put("funnel_stage", "new_lead", "lead source present, no stage")
     if len(pur) >= 3 or "vip" in {_rl(t) for t in (c.get("tags") or [])}: put("loyalty", "vip", "3+ purchases or VIP tag")
-    elif pur: put("loyalty", "repeat" if len(pur) > 1 else "first_buyer", f"{len(pur)} purchase(s)")
+    elif pur: put("loyalty", "repeat" if len(pur) > 1 else "first_buyer", f"{_pl.n(len(pur), 'purchase')}")
     if ev.get("cart_abandoned") and not ev.get("purchased"): put("abandoned_cart", "yes", "cart_abandoned event without purchase")
     cad = _rl(c.get("cadence") or preferences(c.get("email") or c.get("phone") or "").get("frequency"))
     if cad: put("cadence", cad, "stated cadence preference")
@@ -385,7 +386,7 @@ def enroll(member, contact, planned, approved_by, now=None, member_id=None):
                    (sid, member_id or (member or {}).get("id") or (member or {}).get("business") or "member", rec, s["channel"], i, due, note, s.get("kind", "marketing"),
                     s.get("topic"), s.get("subject"), s.get("body"), "queued", now))
         out.append({"id": rid, "step": i, "due": due, "due_note": note, "channel": s["channel"], "kind": s.get("kind", "marketing")})
-    db.audit(str(approved_by), "lc_enrolled", f"lc_seq:{sid}", f"{len(out)} step(s) for {recipient} ({planned['kind']})")
+    db.audit(str(approved_by), "lc_enrolled", f"lc_seq:{sid}", f"{_pl.n(len(out), 'step')} for {recipient} ({planned['kind']})")
     return {"seq_id": sid, "recipient": recipient, "timezone": tz, "steps": out}
 
 def cancel(seq_id, why="cancelled", by="owner"):
@@ -393,7 +394,7 @@ def cancel(seq_id, why="cancelled", by="owner"):
     _init(); now = time.time()
     db.x("UPDATE lc_sequences SET status='cancelled', cancelled_at=?, cancel_why=? WHERE id=?", (now, why, seq_id))
     n = db.xn("UPDATE lc_steps SET status='cancelled', error=? WHERE seq_id=? AND status='queued'", (why, seq_id))
-    db.audit(by, "lc_cancelled", f"lc_seq:{seq_id}", f"{n} step(s): {why}"); return n
+    db.audit(by, "lc_cancelled", f"lc_seq:{seq_id}", f"{_pl.n(n, 'step')}: {why}"); return n
 
 def _frequency_block(row, now):
     """Marketing cap from the recipient's stated frequency: one marketing step per FREQ_DAYS window counting released steps."""
@@ -401,7 +402,7 @@ def _frequency_block(row, now):
     if not f or f not in FREQ_DAYS: return None
     since = now - FREQ_DAYS[f] * 86400
     n = db.q("SELECT COUNT(*) n FROM lc_steps WHERE recipient=? AND kind!='transactional' AND status IN ('drafted','sent') AND released_at>=?", (row["recipient"], since), one=True)["n"]
-    return f"frequency cap: '{f}' preference, {n} marketing message(s) already in the last {FREQ_DAYS[f]} day(s)" if n >= 1 else None
+    return f"frequency cap: '{f}' preference, {_pl.n(n, 'marketing message')} already in the last {_pl.n(FREQ_DAYS[f], 'day')}" if n >= 1 else None
 
 def step_block(row, now=None):
     """Why a claimed step must NOT be released right now, re-checked at claim time (never trusted from enrol time):
@@ -448,8 +449,8 @@ def tick(now=None, limit=200):
                          meta={"lc_seq": r["seq_id"], "lc_step": r["id"], "topic": r.get("topic"), "transactional": r.get("kind") == "transactional", "softened": rep["softened"]})
         db.x("UPDATE lc_steps SET status='drafted', queue_id=?, released_at=? WHERE id=? AND status='releasing'", (qid, now, r["id"])); out["drafted"] += 1
     st = stuck(now)
-    if st: db.audit("lifecycle", "lc_stuck", "lifecycle", f"{len(st)} step(s) claimed but never finished; not re-released: ids {[s['id'] for s in st][:20]}")
-    if out["drafted"]: db.audit("lifecycle", "lc_drafted", "lifecycle", f"{out['drafted']} step draft(s) in the approval queue")
+    if st: db.audit("lifecycle", "lc_stuck", "lifecycle", f"{_pl.n(len(st), 'step')} claimed but never finished; not re-released: ids {[s['id'] for s in st][:20]}")
+    if out["drafted"]: db.audit("lifecycle", "lc_drafted", "lifecycle", f"{_pl.n(out['drafted'], 'step draft')} in the approval queue")
     return out
 
 def stuck(now=None):

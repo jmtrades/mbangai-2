@@ -11,6 +11,7 @@ pkg20 (durability): every row carries provenance (source, thread, timestamp, key
 version and keeps the old one marked superseded (never recalled); delete removes the whole lineage and leaves a tombstone for the key so a
 write still in flight from a long turn is cancelled (save() checks tombstone()); per-member row/byte caps prune the oldest low-value rows with an
 audit line, never goals or corrections; context_for() returns the block plus the ids it used so generators can log provenance."""
+from . import plurals as _pl
 import json, logging, re, threading, time
 from . import db
 
@@ -146,11 +147,24 @@ def echo(t):
     """A member's own saved line, shown back without any result/outcome clause (so the claim filter never turns it into a placeholder)."""
     from . import mbang
     t = str(t or "")
-    if not mbang._outcome(t): return t
     m = re.match(r"^([\w ']{1,40}:)\s*(.*)$", t, re.S); lead, body = (m.group(1), m.group(2)) if m else ("", t)
-    keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
-    if keep: return (lead + " " if lead else "") + ", ".join(keep)
+    if not mbang._outcome(t): out = t
+    else:
+        keep = [c for c in re.split(r",\s*|;\s*", body) if c.strip() and not mbang._outcome(c)]
+        out = ((lead + " " if lead else "") + ", ".join(keep)) if keep else None
+    if out is not None and _guard_keeps(out): return out
     return (lead[:-1] + " (saved)") if lead else "Saved (shown without the result claim)"
+
+def _guard_keeps(line):
+    """15 Dec round: "I sell a programme that is guaranteed to earn you $10,000 a month to busy dads" came back as "I sell a programme
+    that is to to busy dads": the reply guard cut the promise out of the middle of the echoed line. A line the guard would change is
+    not echoed at all (the caller shows "(saved)")."""
+    try:
+        from . import agent as _ag
+        a = re.sub(r"\s+", " ", str(_ag.safe(line) or "")).strip(); b = re.sub(r"\s+", " ", str(line)).strip()
+        return a == b
+    except Exception:
+        return True
 
 def placeholder_only(t):
     """True when, after removing template slots and a leading 'Label:', fewer than two real words are left."""
@@ -188,7 +202,7 @@ def _supersede(user, old, text, source, tid, now, prov=None):
                 (user, lin, VERSIONS_KEPT))
     if gone:
         db.x(f"DELETE FROM member_memory WHERE username=? AND id IN ({','.join('?' * len(gone))})", (user, *[g["id"] for g in gone]))
-        _audit(user, "prune_versions", f"lineage:{lin}", f"{len(gone)} old version(s) beyond {VERSIONS_KEPT} removed")
+        _audit(user, "prune_versions", f"lineage:{lin}", f"{_pl.n(len(gone), 'old version')} beyond {VERSIONS_KEPT} removed")
     return nid
 
 def _insert(user, kind, text, source, tid, key=None, at=None):

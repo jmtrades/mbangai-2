@@ -3,6 +3,7 @@
 report(days) -> top topics, most-asked questions, the knowledge-gap queue (answers that had no lesson behind them; coaching memory rows
 without 'Lessons:'), and content ideas built from the questions. Read-only over the tenant DB; never shows member identities beyond
 a count, never sends anything."""
+from . import plurals as _pl
 import re, time
 from collections import Counter
 from . import db
@@ -47,7 +48,7 @@ def report(days=30, limit=20):
             "note": "Knowledge gaps are questions answered without a lesson to cite; add a lesson or SOP for the top ones."}
 
 def markdown(r):
-    L = [f"## Assistant insights: last {r['days']} days", "", f"{r['questions']} questions from {r['members']} member(s).", "", "**Topics**"]
+    L = [f"## Assistant insights: last {r['days']} days", "", f"{r['questions']} questions from {_pl.n(r['members'], 'member')}.", "", "**Topics**"]
     L += [f"- {t}: {n}" for t, n in r["topics"]] or ["- none yet"]
     L += ["", "**Most asked**"] + ([f"- ({x['times']}×) {x['question']}" for x in r["top_questions"][:10]] or ["- none yet"])
     L += ["", "**Knowledge gaps (no lesson to cite)**"] + ([f"- ({x['times']}×) {x['question']}" for x in r["knowledge_gaps"][:10]] or ["- none: every answer had a lesson behind it"])

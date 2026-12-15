@@ -446,9 +446,25 @@ OBJ = re.compile(r"\bobjection\s+(?:tracker|log|sheet|tracking)\b", re.I)
 CAL = re.compile(r"\bcontent\s+calendar\b|\b(?:posting|social|content)\s+(?:schedule|plan)\b[^.?!\n]{0,40}\bschedul", re.I)
 SURVEY = re.compile(r"\b(?:build|make|create|set up|give me|write)\b[^.?!\n]{0,40}\b(?:feedback\s+)?(?:survey|feedback form|questionnaire|nps)\b", re.I)
 
+# 15 Dec next round: "analyse mes publicités" + a pasted ad that says "one follow up sequence" built a follow-up system and switched it on, and
+# "what should my follow up cadence be - no wait don't do that. Actually yes do it. No don't." did the same. Only the member's own ask
+# decides (a short first line above a pasted block is the ask; the block is material), and an ask whose last word is "don't" builds nothing.
+_CALLED_OFF = re.compile(r"\b(?:no,?\s+(?:wait,?\s+)?(?:don'?t|do\s+not)|(?:don'?t|do\s+not)\s+(?:do\s+)?(?:that|it|this|bother)|never\s?mind|forget\s+(?:it|that)|cancel\s+that|scrap\s+that|ignore\s+that)\b", re.I)
+_GO_ON = re.compile(r"\b(?:actually,?\s+(?:yes|do)|yes,?\s+do\s+it|go\s+ahead|do\s+it\s+anyway|on\s+second\s+thoughts?,?\s+(?:yes|do))\b", re.I)
+
+def _ask_part(t):
+    head, sep, rest = (t or "").partition("\n\n")
+    return head if sep and head.strip() and len(head) <= 200 and len(rest.strip()) >= 80 else (t or "")
+
+def called_off(t):
+    off = [m.start() for m in _CALLED_OFF.finditer(t or "")]
+    return bool(off) and off[-1] > max([m.start() for m in _GO_ON.finditer(t or "")] or [-1])
+
 def wants(text):
     t = text or ""
     if len(t) > 800: return None
+    t = _ask_part(t)
+    if called_off(t): return None
     from . import job_noun   # audit 596 item 9: "write a 3-email nurture sequence" is writing, "add Jane Smith to my CRM workflow" is one CRM card: neither builds a system
     if job_noun.claims(t): return None
     for k, rx in (("followup", FU_ASK), ("crm", CRM_ASK), ("hook_url", HOOK_URL), ("referral", REFERRAL), ("portal", PORTAL), ("objection", OBJ), ("calendar", CAL), ("survey", SURVEY), ("link", LINK_ASK)):

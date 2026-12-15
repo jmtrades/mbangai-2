@@ -8,6 +8,7 @@ Loop per user message (background thread, events streamed over SSE and persisted
 Hard rules kept here: nothing is sent from chat (outward drafts only go to the approval queue; an approved email draft is delivered by delivery_bridge), call review needs every party's consent,
 no invented proof / income / scarcity in anything the agent says, buyer tenants never see the owner's or source authors' names,
 the AI disclosure is always on, budgets are read and never changed."""
+from . import plurals as _pl
 from . import mbang_method as _mm
 import os
 import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
@@ -128,7 +129,20 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
-    return _member_fill(t)
+    return _member_fill(_no_stack_trace(t))
+
+# 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
+# A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
+_TRACE = re.compile(r"(?:^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?)?(?:^[ \t>]*File \"[^\"\n]+\", line \d+[^\n]*\n?(?:^[ \t]{2,}\S[^\n]*\n?)?)+"
+                    r"(?:^[ \t>]*[A-Za-z_.]*(?:Error|Exception)\b[^\n]*\n?)?|^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?", re.M)
+def _no_stack_trace(t):
+    if not isinstance(t, str) or ('", line ' not in t and "Traceback (most recent" not in t): return t
+    try:
+        from . import story_guard as _sg
+        own = _sg.MEMBER_TEXT.get() or ""
+    except Exception: own = ""
+    if "Traceback (most recent" in own or re.search(r'File "[^"\n]+", line \d+', own): return t
+    return _TRACE.sub("", t).strip()
 
 _LEAD_END = "Each has a fix under What to change."
 def _review_lead_safe(s):
@@ -1634,6 +1648,11 @@ def plan(text, tid, user):
         if er:
             TOOLS.update(_ge.TOOLS_CHAT); LABELS.update(_ge.LABELS_CHAT)
             return er
+        # 15 Dec next round: the app asked "which step is stuck: not enough leads, leads not booking, ...?" and the answer "not enough leads,
+        # about 5 a week" ran a lead search ("Lead search isn't connected yet"). The answer to that question is a diagnosis for the coach.
+        if len(t0) <= 300 and "\n" not in t0 and "[Attached " not in t0 and not URL.search(t0) and not ASK_DO.search(t0) and not BUILD_IMP.search(t0) \
+                and _ge._vague_ask_before(tid, text, only_free=True):
+            return {"action": "tools", "calls": [{"tool": "coach", "question": "What is stuck in my business right now: " + t0.rstrip(".") + ". What do I fix first, and how?"}]}, "rules"
     except ImportError: pass
     _gh, _, _grest = (text or "").partition("\n"); _gtext = _gh if len(_grest.split()) >= 15 else text   # t988u live 300: an ad pasted under the ask ("…books 15+ a month on autopilot") never starts a team goal
     gr = _goals.route_chat(_gtext, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
@@ -1713,7 +1732,8 @@ def plan(text, tid, user):
                           json_mode=True, max_tokens=700, temperature=0.2)
         out = _normalise_plan(out)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
-        calls = [c for c in (out.get("calls") or []) if isinstance(c, dict) and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
+        from . import call_args as _ca   # 15 Dec, item 7: the model's arguments are coerced before anything reads them (a dict as "skill" crashed the plan)
+        calls = [c for c in (_ca.coerce(x) for x in (out.get("calls") if isinstance(out.get("calls"), list) else [])) if c and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
@@ -4017,9 +4037,11 @@ def _run_turn(tid, mid, user, text):
     except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
-        _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"] + [r.get("text") or "" for r in _mmm.list_(user, limit=200)]
-        _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])
-    except Exception: pass
+        _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
+        _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
+        _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
+        if _un: _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, limit=200)])[:200000])
+    except Exception: traceback.print_exc()
     try:
         if client():
             from . import output_guard as _ogt; _ogt.use_profile((user or {}).get("username", ""))   # A2: the guard knows this member's own prices
@@ -4094,9 +4116,13 @@ def _run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
         from . import operator_brain as _obq, lead_lookup as _ll596
+        try:   # 15 Dec round: "I need more sales" states an outcome: goal setup takes it (plan() below), not the general plan or the area question
+            from . import goal_engine as _gebw
+            _bare_want = (not getattr(turn, "att_kinds", None)) and (user or {}).get("role") in ("owner", "coach") and _gebw.bare_want(text) and not _gebw.chat_pending(tid, user)
+        except Exception: traceback.print_exc(); _bare_want = False
         if not getattr(turn, "att_kinds", None) and _ll596.chat_turn(turn, tid, user, text): return turn.finish()   # audit 596beae5 item 5: a named stored lead is looked up (booking, qualifying), never asked for
         try:   # t983u: "how many calls do I need a week for 40 members a month" is arithmetic from their own figures; "how many clients if I run ads" is advice. Free, no model, never a goal intake or a launch
-            if not getattr(turn, "att_kinds", None) and (user or {}).get("username"):
+            if not getattr(turn, "att_kinds", None) and (user or {}).get("username") and not _bare_want:
                 from . import coach_followup as _cfhm, advice_math as _amhm
                 _fg = _amhm.figures(user["username"], text); _hm = _cfhm.howmany_reply(text, _fg) or _cfhm.goal_reply(text, _fg)
                 if _hm:
@@ -4111,7 +4137,7 @@ def _run_turn(tid, mid, user, text):
             if _sa984:
                 turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_sa984); return turn.finish()
         except Exception: traceback.print_exc()
-        if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
+        if not getattr(turn, "att_kinds", None) and not _bare_want and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
             turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
             return turn.finish()
         from . import reply_fixes as _rfx   # audit 596beae5 items 12 and 35: app name / platform / teacher from config, "what did you make today" from app state (free, no model)
@@ -4631,7 +4657,7 @@ def _wrap(turn, results, locked=None):
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)
-        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" Every piece runs on {_names_said(locked)}." if locked and locked.get("mechanism") else "") + (f" {q} draft(s) in your approval queue, nothing sent." if q else ""))
+        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" Every piece runs on {_names_said(locked)}." if locked and locked.get("mechanism") else "") + (f" {_pl.n(q, 'draft')} in your approval queue, nothing sent." if q else ""))
     else:
         for r in built:
             if r.get("ai") is False:   # rules-only workspace (no AI spend approved): an honest outline, never presented as a finished build
@@ -4653,14 +4679,14 @@ def _wrap(turn, results, locked=None):
                               "tell me what to change, or switch AI on and ask again for copy in your words.")
                 continue
             if r.get("inline"):
-                fb.append(r["inline"] + (f"\n\n{r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else "")); continue
-            fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
+                fb.append(r["inline"] + (f"\n\n{_pl.n(r['queued'], 'draft')} {_pl.verb(r['queued'], 'is', 'are')} in your approval queue, nothing sent." if r.get("queued") else "")); continue
+            fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {_pl.n(r['queued'], 'draft')} {_pl.verb(r['queued'], 'is', 'are')} in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
         if r.get("tool") == "edit" and r.get("site") and not r.get("inline"): fb.append(r["site"])
         if r.get("tool") == "edit" and r.get("inline"): fb.append(r["inline"])
-        elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
+        elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {_pl.n(len(r['changes']), 'line')}. The new version is below; the original is untouched.")
         if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse" and str(r.get("reason") or "").startswith("xai_video"):
             fb.append(f"{_why(r)}, so I made this one as the free in-house motion ad instead: a {r.get('secs') or 12:g}-second 9:16 ad with captions burned in, and the script is on the card.")
         elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
@@ -5009,6 +5035,8 @@ def _call_tool(turn, sid, c, user):
     """S2 (sandbox wiring run): a tool that builds an outbound payload (every executor-area tool: CRM, ads, email, SMS, bookings,
     publishing) parses what the member actually typed. The white-label filter is for the assistant's own prose; run over the request
     first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
+    from . import call_args as _ca
+    c = _ca.coerce(c)   # 15 Dec, item 7: every tool gets arguments of the type it reads, whoever made the call
     fn = TOOLS[c["tool"]]
     typed = getattr(turn, "typed_text", None)
     import sys as _sys

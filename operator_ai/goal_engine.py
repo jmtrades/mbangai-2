@@ -37,6 +37,7 @@ FOLLOW-THROUGH authenticated events (HMAC-signed, replay window, deduplicated by
 Everything is scoped to the bound workspace (tenant column + the workspace database) and, for non-owners, to the member who made the
 goal. Nothing here sends, publishes, books, charges or calls a paid provider. Money is Decimal with explicit currency and rounding."""
 from __future__ import annotations
+from . import plurals as _pl
 from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
 import contextvars, hashlib, hmac, html as _html, json, re, secrets, threading, time
 import datetime as dt
@@ -772,8 +773,8 @@ def control(user, gid, action):
         _status(gid, "cancelled", f"cancelled by {_who(user)}")
         eff = effects(gid)
         sub = [e for e in eff if e["state"] in ("submitted", "unknown")]; ok = [e for e in eff if e["state"] in ("completed", "accepted")]
-        _emit(g, "canceled", f"Goal cancelled by {_who(user)}. Nothing more runs; {len(ok)} change(s) already made stay recorded, {len(sub)} with an unknown outcome to check"
-              + (f"; {undone} prepared draft(s) withdrawn." if undone else "."), "cancel", actor=_who(user), final=True)
+        _emit(g, "canceled", f"Goal cancelled by {_who(user)}. Nothing more runs; {_pl.n(len(ok), 'change')} already made stay recorded, {len(sub)} with an unknown outcome to check"
+              + (f"; {_pl.n(undone, 'prepared draft')} withdrawn." if undone else "."), "cancel", actor=_who(user), final=True)
     return view(user, gid)
 
 def _cancel_internal(g, user):
@@ -1083,7 +1084,7 @@ def h_crm_field(ctx):
         ctx.emit("blocker", why[0].upper() + why[1:], "crm_unavailable", phase="blocked")
         raise goals.Blocked({"blocked": "crm_unavailable", "missing": sorted(missing), "why": st.get("why")}, why)
     if pend:
-        _item_approval(ctx, "crm_fields", f"create CRM field(s) {', '.join(sorted(missing))}",
+        _item_approval(ctx, "crm_fields", f"create CRM {_pl.word(len(missing), 'field')} {', '.join(sorted(missing))}",
                        f"The qualification flow needs these fields in your CRM ({acct}): {', '.join(sorted(missing))}. Approving creates exactly these fields on this account; nothing else changes.",
                        payload)
     for f, key in pend:
@@ -1481,8 +1482,8 @@ def h_follow_updates(ctx):
     send_approved_offers(ctx.g, ctx.plan, ctx.a); write_qualified_answers(ctx.g, ctx.a, ctx.run); settle_booking_actions(ctx.g)
     c = _a_counts(ctx.g)
     _put(ctx.gid, "counts", "counts", c)
-    if n or u: ctx.emit("observation", f"Processed {n} update(s): {c['qualified']} qualified, {c['not_qualified']} not ready, {c['person']} with a person, {c['awaiting']} awaiting an answer, "
-                        f"{c['booked_confirmed']} booking(s) with the calendar provider's signed confirmation, {c['pending_claims']} booking claim(s) still unverified.", f"ev{int(now())}")
+    if n or u: ctx.emit("observation", f"Processed {_pl.n(n, 'update')}: {c['qualified']} qualified, {c['not_qualified']} not ready, {c['person']} with a person, {c['awaiting']} awaiting an answer, "
+                        f"{_pl.n(c['booked_confirmed'], 'booking')} with the calendar provider's signed confirmation, {_pl.n(c['pending_claims'], 'booking claim')} still unverified.", f"ev{int(now())}")
     dl = ctx.g.get("deadline") or ctx.g.get("expires")
     if _criteria_met_a(ctx.g, ctx.plan, c): return {"counts": c, "ended": "criteria met"}
     if dl and now() >= float(dl): return {"counts": c, "ended": "deadline reached"}
@@ -1928,7 +1929,7 @@ def h_validate_artifacts(ctx):
     eid = (_item(ctx.gid, "event") or {}).get("eid")
     f = validate_artifacts(ctx.gid, eid, ctx.g.get("deadline"))
     return {"findings": f, "checked": ["forms", "consent", "links", "noindex", "live/scarcity/broadcast wording", "slides", "ICS times", "timing"],
-            "note": "Validated the prepared pages: " + ("all checks pass." if not f else f"{len(f)} problem(s).")}
+            "note": "Validated the prepared pages: " + ("all checks pass." if not f else f"{_pl.n(len(f), 'problem')}.")}
 
 def v_validate_artifacts(ctx, out): return {"ok": not out["findings"], "findings": out["findings"]}
 
@@ -2086,10 +2087,10 @@ def h_evaluate(ctx):
     obligations = []
     if ctx.plan["outcome"] == "inbound_qualification":
         if out_.get("await_go_live", {}).get("flow_state") != "active": obligations.append("review, publish and switch on the qualification flow in Flows")
-        if counts.get("offers_drafted"): obligations.append(f"approve or edit {counts['offers_drafted']} slot-offer draft(s) in your approval queue")
-        if counts.get("owner_callbacks"): obligations.append(f"call back {counts['owner_callbacks']} qualified person(s) (no calendar connected)")
-        if counts.get("person"): obligations.append(f"reply to {counts['person']} enquiry(ies) handed to a person")
-        if counts.get("pending_claims"): obligations.append(f"{counts['pending_claims']} booking claim(s) are unconfirmed until the calendar confirms them")
+        if counts.get("offers_drafted"): obligations.append(f"approve or edit {_pl.n(counts['offers_drafted'], 'slot-offer draft')} in your approval queue")
+        if counts.get("owner_callbacks"): obligations.append(f"call back {_pl.n(counts['owner_callbacks'], 'qualified person')} (no calendar connected)")
+        if counts.get("person"): obligations.append(f"reply to {_pl.n(counts['person'], 'enquiry')} handed to a person")
+        if counts.get("pending_claims"): obligations.append(f"{_pl.n(counts['pending_claims'], 'booking claim')} {_pl.verb(counts['pending_claims'], 'is', 'are')} unconfirmed until the calendar confirms them")
     elif ctx.plan["outcome"] in GJ.OUTCOMES:
         obligations += job_todo
     else:
@@ -2202,7 +2203,7 @@ def settle(gid):
         # card) left the goal "waiting" as if it were waiting on the outside world. With a card open it is awaiting YOUR approval.
         cards = _open_cards(p["run_id"])
         to = "awaiting_approval" if cards else "waiting"
-        if g["status"] != to: _status(gid, to, f"waiting on your approval of {len(cards)} card(s)" if cards else "waiting on an approval or an update")
+        if g["status"] != to: _status(gid, to, f"waiting on your approval of {_pl.n(len(cards), 'card')}" if cards else "waiting on an approval or an update")
     return _goal(gid)["status"]
 
 def _open_cards(run_id):
@@ -2588,6 +2589,26 @@ _BUILD_THING = re.compile(r"\b(?:build|make|write|create|draft|design|put togeth
                           r"sequences?|landing pages?|sales pages?|funnels?|scripts?|hooks?|headlines?|posts?|captions?|carousels?|lead magnets?|offers?|proposals?|"
                           r"onboarding (?:plan|pack)|content (?:plan|calendar))\b", re.I)
 
+# 15 Dec round: "I need more sales" got a general three-channel plan and no goal, while "Can you get me more clients?" started goal setup.
+# A member who says they need or want more of an outcome (sales, clients, bookings ...) is stating the outcome: goal setup asks for the
+# number and the date. A how-to, a question and a build request keep their own routes.
+_BARE_WANT = re.compile(r"^\W*(?:(?:hey|hi|hello|ok(?:ay)?|so|right|honestly|basically|urgent)\W+)*(?:i|we)(?:\s+(?:really|just|badly|still|only|desperately))?\s+"
+                        r"(?:need|want|would\s+like|'?d\s+like)\s+(?:to\s+(?:get|have|make|win|land|book|see)\s+)?(?:more|new|extra)\s+"
+                        r"(?:(?:qualified|booked|confirmed|paying|discovery|sales)\s+){0,2}" + _NOUN + r"\b[^?\n]{0,70}$", re.I)
+
+def bare_want(text):
+    """True for "I need more sales" / "we want more bookings for the clinic": an outcome the member wants, with no question and no build in it."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or len(t.split()) > 14 or "?" in t or not _BARE_WANT.search(t): return False
+    if re.search(r"\bhow\s+(?:do|can|should|would|to)\b|\b(?:build|write|make|create|draft|design|review|check|fix|show|tell|explain)\b", t, re.I): return False
+    return True
+
+def _want_as_outcome(t):
+    """'I need more sales' is recorded as 'Get more sales' (the member's words, without 'I need')."""
+    s = re.sub(r"^\W*(?:(?:hey|hi|hello|ok(?:ay)?|so|right|honestly|basically|urgent)\W+)*(?:i|we)(?:\s+(?:really|just|badly|still|only|desperately))?\s+"
+               r"(?:need|want|would\s+like|'?d\s+like)\s+(?:to\s+(?:get|have|make|win|land|book|see)\s+)?", "", str(t or ""), flags=re.I).strip(" .!")
+    return ("Get " + s) if s else str(t or "").strip()
+
 def build_not_goal(text):
     """True when the member asks for a piece of work to be made, with no target and date of their own in the same message."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
@@ -2650,6 +2671,10 @@ def route_chat(text, tid, user):
         nm = R_CHAT_NOUN.search(t)
         noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "results").lower()
         p = {"outcome": _ask_as_outcome(t)[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}
+    if not p and not pend and bare_want(t):   # "I need more sales": the outcome is stated; setup asks for the number and the date
+        nm = R_CHAT_NOUN.search(t)
+        noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "results").lower()
+        p = {"outcome": _want_as_outcome(t)[:500], "criteria": [], "deadline": None, "scope": [s.strip() for s in R_CHAT_SCOPE.findall(t)][:5], "noun": noun, "complete": False}
     if pend and not (p and p.get("complete")):
         merged = _chat_merge(pend, t)
         if merged != pend: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
@@ -2659,8 +2684,33 @@ def route_chat(text, tid, user):
         if not pend and R_CHAT_METRIC.search(t) and chat_deadline(t) and len(t) <= 160:
             gid = _recent_chat_goal(tid, user)
             if gid: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "existing": gid}]}, "fast"
+            # 15 Dec next round: "get me more clients" got the one free question, and the answer "in 6 weeks, 20 new clients." was coached
+            # instead of recorded. A number and a date right after a vague goal ask are that goal's target and deadline.
+            prev = _vague_ask_before(tid, t)
+            if prev:
+                nm = R_CHAT_NOUN.search(t) or R_CHAT_NOUN.search(prev)
+                noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "results").lower()
+                out0 = (_want_as_outcome(prev) if bare_want(prev) else _ask_as_outcome(prev)).strip()
+                if len(out0.split()) < 2: out0 = (out0 + " my business").strip()   # "help me grow" -> "grow my business", never a one-word goal
+                merged = _chat_merge({"outcome": out0[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}, t)
+                if merged.get("complete"): return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
         return None
     return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": p}]}, "fast"
+
+def _vague_ask_before(tid, current, only_free=False):
+    """The member's previous message in this chat when it was a vague goal ask ("get me more clients", "I need more sales"), else None."""
+    if tid in (None, ""): return None
+    try:
+        from . import agent, operator_brain
+        hist = [(h.get("role"), str(h.get("text") or "").strip()) for h in agent._hist(tid, 8)]
+        while hist and hist[-1][0] != "user" and not hist[-1][1]: hist = hist[:-1]   # the reply being written now is an empty row
+        if hist and hist[-1][0] == "user" and re.sub(r"\s+", " ", hist[-1][1]) == re.sub(r"\s+", " ", str(current or "").strip()): hist = hist[:-1]
+        if len(hist) < 2 or hist[-1][0] != "assistant" or hist[-2][0] != "user": return None
+        asked, prev = hist[-1][1], hist[-2][1]
+        free_q = asked.startswith(agent.VAGUE_REPLY[:60]) or str(getattr(operator_brain, "CHAT_GOAL_FREE", "\x00"))[:60] in asked
+        if prev and len(prev) <= 200 and "\n" not in prev and (free_q or bare_want(prev)): return prev if not only_free or free_q else None
+    except Exception: pass
+    return None
 
 def _recent_chat_goal(tid, user, within=CHAT_PENDING_S):
     """The id of an open goal this member recorded from THIS chat in the last hour, or None."""

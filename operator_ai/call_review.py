@@ -7,6 +7,7 @@ names every party, says each one consented, when, and how (verbal on the recordi
 consent -> nothing is processed or stored, and the refusal is audited. Withdrawing consent deletes the stored transcript.
 Beyond a plain review: the single biggest leak in the call (earliest weak stage, with the lines where it happened), per-rep
 trends across calls, and every objection the prospect raised turned into a coaching drill for that rep."""
+from . import plurals as _pl
 from . import mbang_method as _mm
 import base64, json, os, re, statistics, subprocess, tempfile, time
 from pathlib import Path
@@ -376,7 +377,7 @@ def score(transcript, rep=None):
         why = {"discovery": "The rep pitched before learning the prospect's situation and what they'd tried, so nothing later is tied to them.",
                "qualification": "No read on what matters to the prospect (time or money) or what would make them certain, so the close has nothing to aim at.",
                "value": "Their numbers never turned into the cost of not fixing it, so the price is judged on its own.",
-               "objections": f"{len(unisolated)} objection(s) answered without isolating the real one first." if unisolated else "Objections weren't handled.",
+               "objections": f"{_pl.n(len(unisolated), 'objection')} answered without isolating the real one first." if unisolated else "Objections weren't handled.",
                "close": "No clear ask, or no explanation of what happens next.", "talk_share": f"The rep spoke {talk}% of the words."}.get(leak["key"])
     overall = round(statistics.mean(s["score"] for s in stages), 1)
     return {"stages": stages, "overall": overall, "talk_share_pct": talk, "objections": objections,
