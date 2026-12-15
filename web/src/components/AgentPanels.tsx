@@ -2,7 +2,7 @@
  * Each now opens a real view: the list, its state, and the safe actions (pause / resume, use in chat).
  * Nothing here sends a chat message: the buttons that hand over to the chat pre-fill the box and the member sends. */
 import * as React from "react";
-import { api, send, timeLimit, when } from "@/lib/api";
+import { api, send, timeLimit } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Button, Empty, ErrorBox } from "@/components/ui";
 
@@ -47,6 +47,8 @@ const Loading = ({ label }: { label: string }) => <p role="status" className="ro
 const Failed = ({ error, retry }: { error: unknown; retry: () => void }) => (
   <div className="grid gap-3" data-testid="panel-error"><ErrorBox error={error} /><div><Button size="sm" onClick={retry} data-testid="panel-retry">Retry</Button></div></div>
 );
+/** Schedules are set in UK time ("Every Monday at 08:00 (UK time)"), so run times read in UK time too, whatever the device is set to. */
+export const ukWhen = (t?: number | null) => (t ? `${new Date(t * 1000).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })} UK time` : "");
 const runWord = (s: string) => (s === "running" ? "working" : s === "failed" || s === "error" ? "didn't finish" : s === "stopped" ? "stopped" : "done");
 
 export function SchedulesView({ onAsk, onManage, open }: { onAsk: (t: string) => void; onManage: () => void; open: (id: number) => void }) {
@@ -80,12 +82,12 @@ export function SchedulesView({ onAsk, onManage, open }: { onAsk: (t: string) =>
                   <span className={s.active ? "rounded-full bg-primary-soft px-2.5 py-0.5 text-[11.5px] font-medium" : "rounded-full bg-muted px-2.5 py-0.5 text-[11.5px] text-muted-foreground"}>{s.active ? "On" : "Paused"}</span>
                 </div>
                 <p className="mt-2 text-[12.5px] text-muted-foreground">
-                  {s.active && s.next_run ? `Next run ${when(s.next_run)}` : "No run planned while paused"}
-                  {last ? ` · Last run ${when(last.at)} (${runWord(last.status)})` : " · Not run yet"}
+                  {s.active && s.next_run ? `Next run ${ukWhen(s.next_run)}` : s.active ? "Next run not set yet" : "No run planned while paused"}
+                  {last ? ` · Last run ${ukWhen(last.at)} (${runWord(last.status)})` : " · Not run yet"}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" disabled={busy === s.id} onClick={() => void toggle(s)}>{busy === s.id ? "Saving…" : s.active ? "Pause" : "Resume"}</Button>
-                  {chat ? <Button size="sm" onClick={() => open(Number(chat))}>Open the last run</Button> : null}
+                  {chat ? <Button size="sm" onClick={() => open(Number(chat))}>{last ? "Open the last run" : "Open its chat"}</Button> : null}
                 </div>
               </div>
             );

@@ -14,7 +14,7 @@ SCHED = re.compile(r"/api/assistant/agent/schedules(?:/[\w-]+)?(?:\?.*)?$")
 ASST = re.compile(r"/api/assistant/agent/assistants(?:\?.*)?$")
 SEND = re.compile(r"/api/assistant/agent/threads(?:/\d+/messages)?(?:\?.*)?$")
 ONE = {"id": "s1", "title": "DEMO weekly numbers summary", "kind": "prompt", "prompt": "My numbers summary", "label": "Every Monday at 08:00", "active": True,
-       "next_run": 1797800000, "thread_id": None, "runs": [], "delivery": "in-app", "paused": [], "version": 1}
+       "next_run": 1797840780, "thread_id": None, "runs": [], "delivery": "in-app", "paused": [], "version": 1}
 HELPER = {"id": "a1", "name": "Hooky", "job": "You write DEMO reel hooks, short and punchy.", "instructions": "", "starters": ["3 hooks for my offer"], "created": 1797000000, "uses": 0, "chats": 0}
 
 
@@ -114,7 +114,8 @@ def test_schedules_shortcut_opens_a_real_view_and_sends_nothing(server):
             pg.goto(server.base + "/#/agent?sched=1"); pg.reload()
             pg.wait_for_selector("[data-testid=sched-row]", timeout=30000)
             t = _main(pg)
-            assert "DEMO weekly numbers summary" in t and "Every Monday at 08:00" in t and "Next run" in t and "Not run yet" in t, t[:700]
+            assert "DEMO weekly numbers summary" in t and "Every Monday at 08:00" in t and "Not run yet" in t, t[:700]
+            assert "Next run Mon 21 Dec, 08:13 UK time" in t, t[:700]          # 1797840780 = Mon 21 Dec 2026 08:13 in London, whatever the device clock zone
             pg.get_by_role("button", name="Pause", exact=True).click()
             pg.get_by_role("button", name="Resume", exact=True).wait_for(timeout=20000)
             assert patched == [{"active": False}] and "Paused" in _main(pg)
