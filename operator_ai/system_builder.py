@@ -196,7 +196,7 @@ def _ai(system, prompt, max_tokens=3000):
 def _clip(s, n=400): return re.sub(r"\s+", " ", str(s or "")).strip()[:n]
 _LEAD = re.compile(r"^\W*(?:(?:please|can you|could you|i need|i want)\s+)*(?:make|create|build|generate|give|draft|write|put together|prepare|produce|run|use)\b(?:\s+(?:me|us))?\s+"
                    r"(?:an?\s+|the\s+|my\s+|some\s+)?(?:(?:simple|quick|short|basic|clean|one[- ]page|single[- ]page|printable|editable)\s+)*(?:(?:\d+|five|six|seven|eight|ten)[- ]slides?\s+)?(?:word (?:doc|document|file)|\.?docx|power ?point|\.?pptx|slide ?deck|deck|"
-                   r"excel(?: spreadsheet| sheet| workbook)?|\.?xlsx|spreadsheet|workbook|google sheet|python|code|script)?\s*(?:of|for|with|to|that|on|about)?\s*", re.I)
+                   r"excel(?: spreadsheet| sheet| workbook)?|\.?xlsx|spreadsheet|workbook|google sheet|python|code|script)?\s*(?:(?:of|for|with|to|that|on|about)\b(?!-)\s*)?", re.I)   # sweep 15 Dec: whole words only ("offer document" was titled "Fer document")
 def _title_from(text, kind):
     t = re.sub(r"```.*?(?:```|$)", " ", text or "", flags=re.S).strip()
     base = {"xlsx": "Tracker", "docx": "Document", "pptx": "Slide deck", "code": "Calculation"}[kind]

@@ -13,6 +13,13 @@ LEAD_Q = re.compile(r"\b(?:qualify|score|assess)\b[^.\n]{0,40}\b(?:lead|prospect
 REVIEW_PASTE = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+)?(?:review|critique|rate|score|audit|check|give me feedback on)\s+(?:my|this|our)\s+"
                           r"(?P<what>vsl(?: script)?|video sales letter|funnel(?: page)?|landing page|sales page|opt-?in(?: page)?|webinar(?: script)?|ad(?: copy)?|ads|email|script)\b", re.I)
 KIND = {"vsl": "vsl", "video": "vsl", "funnel": "landing", "landing": "landing", "sales": "landing", "opt": "landing", "optin": "landing", "webinar": "webinar", "ad": "ad", "ads": "ad", "email": "email", "script": "vsl"}
+# Sweep 15 Dec: "How do I qualify a lead quickly?" was scored as a lead called "How" (cold, 0/100) with a reply drafted to "Hi How,".
+# A short how / what / should question with no lead details in it is a question for the coach, not a lead to score.
+_HOWTO_Q = re.compile(r"^\s*(?:(?:so|ok(?:ay)?|hey|hi|quick(?:\s+(?:one|question))?)[,:]?\s+)*(?:how|what|what's|whats|why|when|which|should|is|are|do|does|can\s+i|could\s+i|any\s+tips)\b", re.I)
+def howto_question(text):
+    t = str(text or "").strip()
+    return bool(t.endswith("?") and len(t) <= 200 and "\n" not in t and ":" not in t and "@" not in t and not re.search(r"\d{5,}|https?://", t) and _HOWTO_Q.search(t))
+
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
 def review_kind(text):

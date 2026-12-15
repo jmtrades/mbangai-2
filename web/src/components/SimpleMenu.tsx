@@ -21,9 +21,9 @@ export function videoCallOk(me: { user: { demo: number }; tenant?: { programme?:
   return !me.user.demo && (!me.tenant || (!!me.tenant.programme && !me.tenant.sample));
 }
 
-export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk, speak, className, videoCall }: {
+export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSchedules, onAssistants, speak, className, videoCall }: {
   can: (k: string) => boolean; videoCall?: boolean; name: string; onLogout?: () => void; place?: "up" | "down";
-  onLibrary?: () => void; onAsk?: (t: string) => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
+  onLibrary?: () => void; onSchedules?: () => void; onAssistants?: () => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
 }) {
   const [open, setOpen] = React.useState(false);
   const [find, setFind] = React.useState(false);
@@ -36,16 +36,16 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onAsk
     return () => { removeEventListener("mousedown", down); removeEventListener("keydown", key); };
   }, [open]);
   const nav = (k: string) => { setOpen(false); location.hash = `#/${k}`; };
-  // QA audit D13: these rows put the words in the message box (no allowAsk, so the chat does not send on arrival); the member sends.
-  const ask = (t: string) => { setOpen(false); if (onAsk) onAsk(t); else location.hash = `#/agent?ask=${encodeURIComponent(t)}`; };
+  // QA audit D13: no row here sends a chat message.
   const work: Item[] = [
     { key: "_lib", label: "Everything I've made", icon: Library, onClick: () => { setOpen(false); if (onLibrary) onLibrary(); else location.hash = "#/agent?lib=1"; } },
     { key: "my-clients", label: "Clients", icon: Users, hint: "Who you work with, and the research on each" },   // 14 Dec: the menu had no Clients entry
     { key: "brand", label: "Brand kit", icon: Palette, hint: "Your colours, fonts, logo and photos" },
     { key: "memory", label: "Memory", icon: Brain, hint: "What is remembered about you: view, edit, delete" },   // upgrade round D   // upgrade round A
     { key: "queue", label: "Approvals", icon: Inbox, hint: "Drafts waiting for your OK" },
-    { key: "_sched", label: "Schedules and reports", icon: Gauge, onClick: () => ask("Show my schedules") },
-    { key: "_asst", label: "My assistants", icon: Bot, onClick: () => ask("Show my assistants") },
+    // sweep 15 Dec: each opens its own view (the list, next run, pause / resume); it used to only put words in the chat box
+    { key: "_sched", label: "Schedules and reports", icon: Gauge, hint: "What runs on a timer, and when", onClick: () => { setOpen(false); if (onSchedules) onSchedules(); else location.hash = "#/agent?sched=1"; } },
+    { key: "_asst", label: "My assistants", icon: Bot, hint: "The helpers you made", onClick: () => { setOpen(false); if (onAssistants) onAssistants(); else location.hash = "#/agent?asst=1"; } },
   ];
   const account: Item[] = [
     // t990u: the working row (not greyed): opens /video-call, which has a video and a voice-only mode
