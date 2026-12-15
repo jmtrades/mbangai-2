@@ -601,27 +601,9 @@ def _png_browser(scenes, scale):
     return out
 
 def _png_plain(sc, scale):
-    """No browser on this machine: draw the same shapes with the imaging library's built-in typeface. Plainer letters, same layout."""
-    from PIL import Image, ImageDraw, ImageFont
-    rgb = lambda hx: tuple(round(v * 255) for v in D._rgb(hx))
-    w, h = int(round(sc.get("w", W) * scale)), int(round(sc.get("h", H) * scale))
-    im = Image.new("RGB", (w, h), rgb(sc.get("bg") or "#ffffff")); dr = ImageDraw.Draw(im); S = lambda v: v * scale
-    for p in sc["p"]:
-        box = [S(p["x"]), S(p["y"]), S(p["x"] + p["w"]), S(p["y"] + p["h"])]
-        if p["k"] == "rect":
-            if p["w"] <= 0 or p["h"] <= 0: continue
-            dr.rounded_rectangle(box, radius=S(min(p.get("r") or 0, p["w"] / 2, p["h"] / 2)), fill=rgb(p["fill"]) if p.get("fill") else None, outline=rgb(p["line"]) if p.get("line") else None, width=max(1, round(S(1.25))))
-        elif p["k"] == "oval": dr.ellipse(box, fill=rgb(p["fill"]))
-        elif p["k"] == "image" and p.get("_pic"):
-            pic = Image.open(io.BytesIO(p["_pic"][0])).resize((max(1, round(S(p["w"]))), max(1, round(S(p["h"])))))
-            im.paste(pic, (round(S(p["x"])), round(S(p["y"]))))
-        elif p["k"] == "text":
-            for j, ln in enumerate(p["lines"]):
-                size = S(p["size"]); f = ImageFont.load_default(size=size); want = S(_width(ln, p["size"], p["bold"], p["font"])); got = f.getlength(ln) or 1
-                if got > want: f = ImageFont.load_default(size=max(4, size * want / got)); got = f.getlength(ln)
-                x = S(p["x"]) if p["align"] == "l" else S(p["x"]) + (S(p["w"]) - got) / (2 if p["align"] == "c" else 1)
-                dr.text((x, S(p["y"] + j * p["size"] * LH + p["size"] * 0.08)), ln, font=f, fill=rgb(p["colour"]), stroke_width=1 if p["bold"] and size >= 14 else 0, stroke_fill=rgb(p["colour"]))
-    b = io.BytesIO(); im.save(b, "PNG", optimize=True); return b.getvalue()
+    """No browser on this machine: the same shapes drawn by the plain layout renderer. Plainer letters, same layout."""
+    from . import inhouse_basic
+    return inhouse_basic.scene_png(sc, scale, rgb=D._rgb, measure=_width, lh=LH, w0=W, h0=H)
 
 def to_pngs(scenes, scale=2.0, browser=True):
     """One PNG per scene. Returns (list of PNG bytes, how: "browser" | "plain")."""

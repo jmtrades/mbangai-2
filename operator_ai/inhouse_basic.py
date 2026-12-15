@@ -148,3 +148,28 @@ def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24, seed=
         return mp4, srt
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def scene_png(sc, scale, rgb, measure, lh, w0, h0):
+    """Upgrade round B: a laid-out scene (rectangles, ovals, the member's own pictures and text lines) as a PNG, for a machine with no
+    browser. A layout renderer like card() above: it places what it is given and generates no imagery."""
+    import io
+    _rgb = rgb; rgb = lambda hx: tuple(round(v * 255) for v in _rgb(hx))
+    w, h = int(round(sc.get("w", w0) * scale)), int(round(sc.get("h", h0) * scale))
+    im = Image.new("RGB", (w, h), rgb(sc.get("bg") or "#ffffff")); dr = ImageDraw.Draw(im); S = lambda v: v * scale
+    for p in sc["p"]:
+        box = [S(p["x"]), S(p["y"]), S(p["x"] + p["w"]), S(p["y"] + p["h"])]
+        if p["k"] == "rect":
+            if p["w"] <= 0 or p["h"] <= 0: continue
+            dr.rounded_rectangle(box, radius=S(min(p.get("r") or 0, p["w"] / 2, p["h"] / 2)), fill=rgb(p["fill"]) if p.get("fill") else None, outline=rgb(p["line"]) if p.get("line") else None, width=max(1, round(S(1.25))))
+        elif p["k"] == "oval": dr.ellipse(box, fill=rgb(p["fill"]))
+        elif p["k"] == "image" and p.get("_pic"):
+            pic = Image.open(io.BytesIO(p["_pic"][0])).resize((max(1, round(S(p["w"]))), max(1, round(S(p["h"])))))
+            im.paste(pic, (round(S(p["x"])), round(S(p["y"]))))
+        elif p["k"] == "text":
+            for j, ln in enumerate(p["lines"]):
+                size = S(p["size"]); f = ImageFont.load_default(size=size); want = S(measure(ln, p["size"], p["bold"], p["font"])); got = f.getlength(ln) or 1
+                if got > want: f = ImageFont.load_default(size=max(4, size * want / got)); got = f.getlength(ln)
+                x = S(p["x"]) if p["align"] == "l" else S(p["x"]) + (S(p["w"]) - got) / (2 if p["align"] == "c" else 1)
+                dr.text((x, S(p["y"] + j * p["size"] * lh + p["size"] * 0.08)), ln, font=f, fill=rgb(p["colour"]), stroke_width=1 if p["bold"] and size >= 14 else 0, stroke_fill=rgb(p["colour"]))
+    b = io.BytesIO(); im.save(b, "PNG", optimize=True); return b.getvalue()
