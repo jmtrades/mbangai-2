@@ -1271,8 +1271,8 @@ def _client_no_cover_body(question):
     if ks and ks[0] in mbang.BY:
         s = mbang.BY[ks[0]]
         return (f"{head} What I can do right now is build your **{s['title'].lower()}** ({s['makes'][:120].rstrip('.')}). "
-                f"Say 'build my {s['title'].lower()}' and I'll make it from your profile. To get cited answers on this, add a doc on it under Your knowledge.")
-    return (f"{head} Add a doc on it under Your knowledge and ask again for a cited answer, or tell me what to build "
+                f"Say 'build my {s['title'].lower()}' and I'll make it from your profile. To get answers drawn from your own material on this, add a doc on it under Your knowledge.")
+    return (f"{head} Add a doc on it under Your knowledge and ask again for an answer drawn from it, or tell me what to build "
             "(for example 'build my offer', 'write me 10 hooks' or 'plan my webinar') and I'll make it from your profile.")
 
 _SRC_Q = re.compile(r"\b(?:which|what)\s+(?:part|section|lesson|module|bit|page)\b[^?\n]{0,40}\b(?:training|course|lessons?|programme|program|material|docs?)\b|"

@@ -167,6 +167,8 @@ def _profile(user):
 P2B = (("offer", "topic"), ("niche", "topic"), ("avatar", "audience"), ("audience", "audience"), ("ideal_client", "audience"),
        ("result", "outcome"), ("outcome", "outcome"), ("pain", "problem"), ("problem", "problem"), ("tone", "tone"), ("mechanism", "mechanism"))
 
+_SELF_REF = re.compile(r"^(?:main\s+|new\s+|current\s+)?(?:offer|business|product|service|program(?:me)?|course|brand|company|thing|stuff|this|that|it|me|us)s?(?:\s+(?:please|pls|plz|thanks|thx|ty))?$", re.I)
+
 def _brief(turn, c, user):
     t = turn.user_text or ""
     b = {k: v for k, v in (c or {}).items() if isinstance(v, str) and v.strip() and k not in ("tool",)}
@@ -174,7 +176,7 @@ def _brief(turn, c, user):
     m = re.search(r"\bhooks?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting|to)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I) or \
         re.search(r"\bheadlines?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I)
     if m:
-        b.setdefault("topic", m.group(1).strip()[:80])
+        if not _SELF_REF.match(m.group(1).strip()): b.setdefault("topic", m.group(1).strip()[:80])   # "hooks for my offer": the saved offer is the topic, not the word "offer"
         if m.group(2): b.setdefault("audience", m.group(2).strip())
     p = _profile(user)
     for src, dst in P2B:
