@@ -1630,6 +1630,12 @@ def plan(text, tid, user):
         if cz:
             _acs.register(); return cz
     except Exception: traceback.print_exc()
+    try:   # upgrade round E: a comparison or a "research this across several sites" ask becomes a planned, checked, resumable research run
+        from . import agent_research as _arr
+        rr = _arr.fast(t0, tid, user)
+        if rr:
+            _arr.register(); return rr
+    except Exception: traceback.print_exc()
     try:   # deep-research (t877u-t880u): the web is built in. A client/brand research ask runs the deep research job; anything that needs
         from . import agent_deep_research as _adr   # current, named or outside-the-training facts goes to live web research on its own
         dr = _adr.fast(t0, tid, user)
@@ -3927,6 +3933,8 @@ def _register_plus():
         agent_brand.register()
         from . import agent_creatives   # upgrade round C: creative sets
         agent_creatives.register()
+        from . import agent_research   # upgrade round E: research runs
+        agent_research.register()
     except ImportError: pass
     try:
         from . import agent_design   # upgrade round B: restyle a deck from chat

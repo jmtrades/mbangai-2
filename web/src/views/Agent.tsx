@@ -23,6 +23,7 @@ import { AdResearchCard } from "@/components/AdResearchCard";
 import { DeckDesign } from "@/components/DeckDesign";
 import { BrandKitCard } from "@/components/BrandKitCard";
 import { CreativeSet } from "@/components/CreativeSet";
+import { ResearchRun } from "@/components/ResearchRun";
 import { StillStrip } from "@/components/sources";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
@@ -956,6 +957,7 @@ function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   if (c.kind === "brand_kit") return <BrandKitCard c={c} />;
   if (c.kind === "deck_design" && c.id) return <DeckDesign id={String(c.id)} startOpen />;
   if (c.kind === "creative_set" && c.id) return <CreativeSet id={String(c.id)} />;
+  if (c.kind === "research_run" && c.id) return <ResearchRun id={String(c.id)} />;
   if (c.kind === "crm") return <CrmCard c={c} />;
   if (c.kind === "plan") return <PlanCard c={c} />;
   if (c.kind === "approvals") return <ApprovalsCard c={c} />;
