@@ -103,3 +103,50 @@ def test_a_question_about_brand_colours_is_not_taken_as_a_change(chat):
     from operator_ai import agent_brand as AB
     for t in ("what brand colours should I use for a navy logo?", "how do I change my brand colours", "why are brand colours important"):
         got = AB.fast(t, 1, dict(OWNER)); assert not got or got[0]["calls"][0].get("mode") != "answer", t
+
+
+# ------------------------------------------------------------------ found by the 2,748-ask run (12 DEMO profiles)
+def test_replay_hooks_for_my_offer_are_about_the_saved_offer_not_the_word_offer(chat):
+    r = chat(chat.new(), "write me 3 hooks for my offer")
+    t = r["text"].lower()
+    assert "pilates" in t, r["text"]                                                       # the saved offer is the topic
+    assert "getting offer wrong" not in t and "system for offer" not in t and "hurting your offer" not in t, r["text"]
+    r2 = chat(chat.new(), "write me 3 hooks for cold plunges")                             # a named topic still wins
+    assert "cold plunge" in r2["text"].lower(), r2["text"]
+
+@pytest.mark.parametrize("ask", ["hey so um add a client called DEMO Zed Co??", "what is the airspeed of an unladen swallow?", "how do zebras sleep"])
+def test_replay_the_nothing_on_file_reply_never_uses_a_banned_word(chat, ask):
+    r = chat(chat.new(), ask)
+    assert r["text"].strip() and not BANNED.search(r["text"]), r["text"]
+
+def test_the_built_in_fallback_wording_has_no_banned_word():
+    import inspect
+    from operator_ai.agents import coach
+    src = inspect.getsource(coach)
+    assert "ask again for a cited answer" not in src and "To get cited answers" not in src
+
+
+def test_replay_built_in_ad_sets_lead_with_the_members_own_offer_and_differ_between_members(monkeypatch):
+    """With AI writing unavailable all 12 DEMO members got the same three hooks ("One clear plan, built around your week.")."""
+    from operator_ai import agent_creatives as AC, creative_sets as CS, member_context
+    profs = {"a": {"offer": "a 6-week pilates reset for new mums", "avatar": "new mums", "niche": "postnatal pilates"},
+             "b": {"offer": "pricing audits for B2B software companies", "avatar": "SaaS founders", "niche": "B2B SaaS consulting"},
+             "c": {"offer": "", "avatar": "", "niche": ""}}
+    monkeypatch.setattr(member_context, "profile", lambda u: profs[u])
+    a, ai, _ = AC._copy("a", "make me 3 ad creatives"); b, _, _ = AC._copy("b", "make me 3 ad creatives"); c, _, _ = AC._copy("c", "make me 3 ad creatives")
+    assert ai is False
+    ha, hb = CS.hooks(a), CS.hooks(b)
+    assert ha["promise"] == "A 6-week pilates reset for new mums." and hb["promise"] == "Pricing audits for B2B software companies."
+    assert ha["callout"] == "New mums: this one is for you." and hb["callout"] == "SaaS founders: this one is for you."
+    assert not ({ha[k] for k in ("promise", "callout", "steps", "note")} & {hb[k] for k in ("promise", "callout", "steps", "note")})
+    assert CS.hooks(c)["promise"] == "One clear plan, built around your week."            # nothing saved: the neutral set, nothing invented
+    for copy in (a, b):                                                                    # no promise, no banned word
+        text = " ".join(str(v) for v in copy.values())
+        assert not BANNED.search(text) and not re.search(r"\bguarantee|\b\d+\s*%|\bresults?\b", text, re.I), text
+
+def test_built_in_ad_words_never_carry_a_health_or_outcome_claim_from_the_profile(monkeypatch):
+    from operator_ai import agent_creatives as AC, member_context
+    monkeypatch.setattr(member_context, "profile", lambda u: {"offer": "lose 10kg in 6 weeks", "avatar": "busy dads", "niche": "fitness"})
+    c, _, _ = AC._copy("x", "make me 3 ad creatives")
+    assert c["headline"] == "One clear plan, built around your week." and c["hook_lines"][1] == "There's a simpler way."   # the neutral lines stay
+    assert "lose" not in (c["pain"] + c["hook_lines"][2]).lower()
