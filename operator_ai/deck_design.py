@@ -117,12 +117,27 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
 
 
 # ------------------------------------------------------------------ slides in, layout kinds
+# Leftovers that are never the member's words: markdown stars, template slots, filler text, a bare "None". The check flags them; norm() removes them.
+JUNK = re.compile(r"\*{2,}|\blorem\s+ipsum\b|\{\{[^{}]*\}\}|\[(?:your|insert|add|enter|placeholder|todo|tbd)\b[^\[\]]{0,60}\]|\[object Object\]"
+                  r"|^\s*(?:none|null|undefined|nan|n/a|tbd|todo)\s*[.!]?\s*$", re.I)
+def tidy(t):
+    """The text without those leftovers. Real words are never changed."""
+    t = re.sub(r"\s+", " ", str(t if t is not None else "")).strip()
+    if not JUNK.search(t): return t
+    t = re.sub(r"\*{2,}", "", t)
+    t = re.sub(r"\blorem\s+ipsum\b[^.!?]*[.!?]?", "", t, flags=re.I)
+    t = re.sub(r"\{\{[^{}]*\}\}|\[(?:your|insert|add|enter|placeholder|todo|tbd)\b[^\[\]]{0,60}\]|\[object Object\]", "", t, flags=re.I)
+    t = re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s+", " ", t)).strip(" -:;,")
+    return "" if JUNK.search(t) or not re.search(r"\w", t) else t
+
 def norm(slides):
     out = []
     for s in slides or []:
         if not isinstance(s, dict): continue
-        head = re.sub(r"\s+", " ", str(s.get("headline") or s.get("title") or "")).strip()
-        body = [re.sub(r"\s+", " ", str(b)).strip() for b in (s.get("body") or s.get("bullets") or []) if str(b).strip()]
+        head = tidy(s.get("headline") or s.get("title") or s.get("head") or "")
+        body = [x for x in (tidy(b) for b in (s.get("body") or s.get("bullets") or []) if b is not None and str(b).strip()) if x]
+        if not head and body: head, body = body[0], body[1:]      # a slide whose headline was only filler keeps its first real point as the headline
+        if not head: continue                                      # nothing real on it: no blank slide
         out.append({"beat": re.sub(r"\s+", " ", str(s.get("beat") or s.get("segment") or "")).strip()[:60], "head": head, "body": body, "notes": str(s.get("notes") or "").strip()})
     return out
 
@@ -327,6 +342,7 @@ def check(scenes):
             if p["x"] < 0 or p["y"] < 0 or p["x"] + p["w"] > W + 0.5 or p["y"] + p["h"] > H + 0.5: add(i, "off_slide", f"Text runs off the slide: {p['t'][:40]}")
             if p.get("hmax") and p["h"] > p["hmax"] + 0.5: add(i, "overflow", f"Text is too long for its space: {p['t'][:40]}")
             if any(_width(x, p["size"], p["bold"], p["font"]) > p["w"] + 1 for x in p["lines"]): add(i, "overflow", f"A line is wider than its box: {p['t'][:40]}")
+            if JUNK.search(p["t"]): add(i, "junk", f"Leftover filler text: {p['t'][:40]}")
             if p["size"] < (5.5 if p["role"] == "mini" else 9 if p["role"] == "foot" else 10 if p["role"] in ("eyebrow", "num") else 12): add(i, "tiny", f"Type is too small to read: {p['t'][:40]}")
             bg = under(sc, p)
             if bg is None: add(i, "contrast", f"Text sits on top of a picture: {p['t'][:40]}")
