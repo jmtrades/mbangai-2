@@ -19,12 +19,12 @@ Nothing here calls a model, reads the database or raises."""
 import math, re
 
 TEXT_MAX = 20000
-TEXT = frozenset("""request query url skill kind question instruction prompt piece text title target playbook offer audience price keyword key headline flow part
+TEXT = frozenset("""request query url skill kind question instruction prompt piece text title target playbook offer audience price keyword key headline flow
 job name area capability rep export temperature tag who workflow role label cta mode op action slot email company first_name aid sub which why how metric
 optin_head employment client href value topic niche location city country language tone style platform channel subject body message note notes
 angle hook goal brand product competitor""".split())
 IDS = frozenset("id client_id deliverable_id existing ref thread_id lead_id".split())
-NUMBERS = {"days": (1, 366), "pb_score": (-1e6, 1e6), "max_tokens": (1, 8000), "at": (0, 1e11), "daily": (0, 1e7), "concepts": (1, 12), "count": (0, 1000), "limit": (1, 1000)}
+NUMBERS = {"days": (1, 366), "pb_score": (-1e6, 1e6), "max_tokens": (1, 8000), "at": (0, 1e11), "daily": (0, 1e7), "concepts": (1, 12), "count": (0, 1000), "limit": (1, 1000), "part": (-1000, 1000)}   # part: which item inside a piece (thread_followups), an int
 LISTS = frozenset("lines asked platforms faq parties calls ids urls steps items".split())
 DICTS = frozenset("plan locked gens parsed parent answers".split())
 FLAGS = frozenset("launch answered confirmed consent_confirmed consent_answer keeps_approval sensitive submit video score blocked filled auto_send consent_marketing final".split())

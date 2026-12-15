@@ -4070,7 +4070,7 @@ def _run_turn(tid, mid, user, text):
         _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
         _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
         _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
-        if _un: _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, limit=200)])[:200000])
+        if _un: _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
     except Exception: traceback.print_exc()
     try:
         if client():

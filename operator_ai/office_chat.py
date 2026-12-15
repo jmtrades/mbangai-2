@@ -512,9 +512,9 @@ BIZ_SYS = ("Extract the user's business profile from their message. Return JSON 
            "name = business or brand name if given, else a short plain descriptor of the business (e.g. 'Busy Dad Fitness Coaching'); offer = what they sell and the result, one sentence; "
            "icp = who it's for; price = the price as written (e.g. '£497'), '' if none; goal = their stated goal, '' if none. Use only what the message says.")
 
-_BIZ_RULE = re.compile(r"(?:my business\s*:\s*)?(?:(?P<name>[^.\n]{2,80})\.\s+)?(?:i|we)\s+(?:sell|offer|coach|run|do|provide)\s+(?!(?:not|n't|most|all|this|that|it|everything|nothing)\b)(?P<offer>.{3,300}?)\s+(?:to|for)\s+(?P<icp>.{3,200}?)(?:\s+(?:at|for|priced at)\s+(?P<price>[£$€]\s?\d[\d,]*(?:\.\d+)?(?![\d,.]|\s?[km]\b)(?:\s*/\s*\w+)?))?\s*(?:[.,;]|$)", re.I)
+_BIZ_RULE = re.compile(r"(?:my business\s*:\s*)?(?:(?P<name>[^.\n]{2,80})\.\s+)?(?:i|we)\s+(?:sell|offer|coach|run|do|provide)\s+(?!(?:not|n't|most|all|this|that|it|everything|nothing)\b)(?P<offer>.{3,300}?)\s+(?:to|for)\s+(?P<icp>.{3,200}?)(?:\s+(?:at|for|priced at)\s+(?P<price>[£$€]\s?\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s?[km]\b)(?:\s*/\s*\w+)?))?\s*(?:[.,;]|$)", re.I)
 
-_PRICE_AS_WRITTEN = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?![\d,.]|\s?[km]\b)", re.I)   # "£497"; never the "£10" of "£10k a month"
+_PRICE_AS_WRITTEN = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s?[km]\b)", re.I)   # "£497"; never the "£10" of "£10k a month"
 
 
 _NOT_A_PRICE = re.compile(r"\b(?:earn\w*|ma[dk]e|makes|making|guarantee\w*|revenue|income|turnover|profit\w*|generat\w+|worth|sav(?:e|ed|ing)|bank\w*|budget|spend\w*|spent)\b[^.;,\n]{0,25}$", re.I)

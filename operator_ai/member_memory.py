@@ -28,6 +28,7 @@ LIMITS = {"fact": 300, "preference": 100, "goal": 50, "progress": 200, "coaching
 ROW_CAP, BYTE_CAP, VERSIONS_KEPT = 2000, 600_000, 5
 VALUE = {"conversation": 0, "coaching": 1, "deliverable": 2, "progress": 3, "fact": 4, "preference": 4, "recommendation": 5, "goal": 6}
 PROTECTED_KINDS = ("goal",)
+MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from the member's own words; the rest (chat recaps, coaching, deliverables, advice) quote what the assistant wrote
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
 EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()

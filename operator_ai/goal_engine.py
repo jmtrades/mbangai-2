@@ -2720,7 +2720,7 @@ def _vague_ask_before(tid, current, only_free=False):
         asked, prev = hist[-1][1], hist[-2][1]
         free_q = asked.startswith(agent.VAGUE_REPLY[:60]) or str(getattr(operator_brain, "CHAT_GOAL_FREE", "\x00"))[:60] in asked
         if prev and len(prev) <= 200 and "\n" not in prev and (free_q or bare_want(prev)): return prev if not only_free or free_q else None
-    except Exception: pass
+    except Exception: _sw.note("goal_engine._vague_ask_before")
     return None
 
 def _recent_chat_goal(tid, user, within=CHAT_PENDING_S, same=None):

@@ -598,3 +598,20 @@ def test_vague_ask_after_a_long_preamble_is_coached_with_the_ai_off(env):
            "should raise my prices. ")
     out = _chat(env, [pre + "get me more clients"], stub=True, model="off")
     assert "build" not in out[0]["tools"], out[0]["tools"]
+
+
+def test_what_the_assistant_said_is_never_counted_as_the_members_own_words(env):
+    """The full suite caught it: once the member's saved memory was read into "what the member told us", chat recaps came with it,
+    and a recap quotes the assistant's reply. A claim the assistant made earlier would then pass as the member's own."""
+    from operator_ai import member_memory as MM, story_guard, tenancy
+    U = dict(OWNER); t = env.tenant("coach", True)
+    with tenancy.use(t):
+        MM.save(U["username"], "conversation", 'Chat "x" (1 message from you): you asked "hi"; I answered: we have solved it for hundreds of patients', "auto")
+        MM.save(U["username"], "fact", "My clinic is in Leeds", "auto")
+    _chat(env, ["what should I post this week?"], stub=True)
+    with tenancy.use(t):
+        said = [r["text"] for r in MM.list_(U["username"], kinds=MM.MEMBER_SAID)]
+    assert any("Leeds" in x for x in said) and not any("hundreds of patients" in x for x in said)
+    import pathlib
+    src = (pathlib.Path(MM.__file__).parent / "agent.py").read_text(encoding="utf-8")
+    assert "kinds=_mmm.MEMBER_SAID" in src and story_guard.MEMBER_TEXT is not None
