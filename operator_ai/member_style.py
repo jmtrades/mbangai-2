@@ -35,7 +35,8 @@ R_NO_EXCLAIM = re.compile(rf"\b{_NEG}\b[^.!?\n]{{0,25}}\bexclamation (?:marks?|p
 R_NO_HYPE = re.compile(rf"\b{_NEG}\b[^.!?\n]{{0,15}}\b(?:hype|hypey|salesy|pushy|cheesy|clickbait)\b|\bno[- ]hype\b", re.I)
 # "never say 'crush it'", "don't use the word hustle", "stop saying game-changer", "I hate the word 'journey'"
 R_AVOID = re.compile(r"\b(?:never|don't|do not|stop|avoid|please don't|hate|can't stand)\s+(?:ever\s+)?(?:say(?:ing)?|us(?:e|ing)|writ(?:e|ing)|call(?:ing)? (?:it|them|me))?\s*(?:the\s+)?(?:words?|phrases?|term)?\s*"
-                     r"[\"'“‘]([^\"'”’\n]{2,40})[\"'”’]|\b(?:never|don't|do not|stop|avoid)\s+(?:ever\s+)?(?:say(?:ing)?|us(?:e|ing))\s+the\s+(?:word|phrase|term)\s+([A-Za-z][\w'-]{1,30}(?:\s+[A-Za-z][\w'-]{1,20})?)", re.I)
+                     r"[\"'“‘]([^\"'”’\n]{2,40})[\"'”’]|\b(?:never|don't|do not|stop|avoid)\s+(?:ever\s+)?(?:say(?:ing)?|us(?:e|ing))\s+the\s+(?:word|phrase|term)\s+([A-Za-z][\w'-]{1,30}(?:\s+[A-Za-z][\w'-]{1,20})?)"
+                     r"|\b(?:never|don't|do not|stop)\s+(?:ever\s+)?say(?:ing)?\s+([A-Za-z][\w'-]{2,30})\s*[.!]?\s*$", re.I)   # "Never say hustle." (one bare word, end of the sentence)
 R_SPELL_UK = re.compile(r"\b(?:british|uk|english \(uk\))\s+(?:english|spelling)\b", re.I)
 R_SPELL_US = re.compile(r"\b(?:american|us|u\.s\.)\s+(?:english|spelling)\b", re.I)
 TONES = [("direct", r"\b(?:blunt|direct|no[- ]nonsense|straight[- ]talk\w*|straight|tough|bold|punchy|to the point)\b"),
@@ -83,7 +84,7 @@ def read(texts, tones=()):
         if R_SPELL_UK.search(t): put("spelling", "UK", src)
         elif R_SPELL_US.search(t): put("spelling", "US", src)
         for m in R_AVOID.finditer(t):
-            w = re.sub(r"\s+", " ", (m.group(1) or m.group(2) or "")).strip(" .,;:!?").lower()
+            w = re.sub(r"\s+", " ", (m.group(1) or m.group(2) or m.group(3) or "")).strip(" .,;:!?").lower()
             if w and w not in ("emoji", "emojis", "it", "that", "this") and len(w) >= 3 and w not in r["avoid"] and len(r["avoid"]) < 12:
                 r["avoid"].append(w); r["why"]["avoid:" + w] = src
         for name, rx in TONES:
