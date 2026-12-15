@@ -8,12 +8,13 @@ def _t(): return tenant("asana", {"token": "as_secret"}, live=True, area="asana"
 
 
 def test_create_task_waits_then_posts(net):
+    net.on("GET", "app.asana.com/api/1.0/tasks/55", {"data": {"gid": "55", "permalink_url": "https://app.asana.com/0/1/55"}})   # Phase H: read back before "done"
     net.on("POST", "app.asana.com/api/1.0/tasks", {"data": {"gid": "55", "permalink_url": "https://app.asana.com/0/1/55"}})
     with tenancy.use(_t()):
         a = hub.propose("asana", "create_task", {"project_id": "1201", "name": "Send proposal", "notes": "For Sam", "due_on": "2026-11-20"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["task_id"] == "55"
+    assert d["status"] == "done" and d["result"]["task_id"] == "55" and d["result"]["confirmed"] is True and d["result"]["link"] == "https://app.asana.com/0/1/55"
     c = net.calls[0]
     assert c["url"] == "https://app.asana.com/api/1.0/tasks" and c["headers"]["Authorization"] == "Bearer as_secret"
     assert c["json"] == {"data": {"name": "Send proposal", "projects": ["1201"], "notes": "For Sam", "due_on": "2026-11-20"}}

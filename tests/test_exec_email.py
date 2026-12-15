@@ -66,9 +66,11 @@ def test_sendgrid_auth_error_and_suppression(net):
         d = hub.decide(hub.propose("email_send", "send", MAIL, OWNER)["id"], "approved", OWNER)
         assert d["status"] == "failed" and d["error"]["kind"] == "auth"
         assert hub.propose("email_send", "suppress", {"emails": ["sam@example.com"]}, OWNER)["status"] == "done"   # ungated
-        net.routes.clear(); net.on("POST", "/v3/mail/send", Resp(202, None)); n0 = len(net.calls)
+        net.routes.clear(); net.on("POST", "/v3/mail/send", Resp(202, None)); net.on("GET", "/v3/scopes", {"scopes": ["mail.send"]}); n0 = len(net.calls)
         d = hub.decide(hub.propose("email_send", "send", {**MAIL, "subject": "Another"}, OWNER)["id"], "approved", OWNER)
-        assert d["result"]["sent"] == 1 and d["result"]["skipped_unsubscribed"] == 1 and len(net.calls) == n0 + 1
+        # Phase H: after the rejected key, the next job first re-checks the connection (one read); it passes, so exactly one send follows
+        assert d["result"]["sent"] == 1 and d["result"]["skipped_unsubscribed"] == 1
+        assert [c["method"] for c in net.calls[n0:]] == ["GET", "POST"] and net.calls[n0]["url"].endswith("/v3/scopes")
 
 def test_sequence_one_approval_then_tick(net):
     net.on("POST", "/v3/mail/send", Resp(202, None)); t = tenant("email_send", SG, live=True)

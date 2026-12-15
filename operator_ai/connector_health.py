@@ -135,9 +135,12 @@ def note_failure(cid, kind=None, code=None, message="", by="exec_hub"):
     except Exception: return None
     return st
 
+_rechecked = {}
+RECHECK_GAP_S = 60
 def preflight(aid):
-    """Before a job uses a connector: None when it may go ahead, else {message, fix, kind} in plain words. Uses the stored health only
-    (no network call here); a provider-side blip never blocks, a known-bad login or permission does."""
+    """Before a job uses a connector: None when it may go ahead, else {message, fix, kind} in plain words. A healthy or untested
+    connection costs no call here. One already known to be bad gets ONE fresh read-only check (at most once a minute) so a login that
+    works again is never left blocked; if it is still bad the job stops here with the fix. A provider-side blip never blocks."""
     if not on(): return None
     try:
         from . import exec_hub as hub
@@ -146,9 +149,22 @@ def preflight(aid):
     if not cid or not connections.has(cid): return None
     h = health(cid)
     if h["state"] not in ("needs_reconnect", "missing_permission", "needs_setup") or h.get("source") == "scopes": return None
+    key = (_ws_key(), connections.canon(cid), connections.generation(cid))
+    if connections._flag(cid) not in ("refresh_failed", "revoked") and time.time() - _rechecked.get(key, 0) >= RECHECK_GAP_S:
+        _rechecked[key] = time.time()
+        try:
+            connections.test(cid, "health-check"); h = health(cid)
+        except Exception: pass
+        if h["state"] not in ("needs_reconnect", "missing_permission", "needs_setup"): return None
     lab = a["label"]
     return {"message": f"{lab} needs attention before I can use it, so nothing ran and nothing was sent. {h['text']}".strip(),
             "fix": f"Open Connections and press {h['fix']['label']} on {lab}, then ask again.", "kind": "reconnect", "state": h["state"]}
+
+def _ws_key():
+    try:
+        from . import tenancy
+        return (tenancy.current() or {}).get("id") or "_owner"
+    except Exception: return "_owner"
 
 _last_sweep = {}
 def sweep(now=None, force=False):

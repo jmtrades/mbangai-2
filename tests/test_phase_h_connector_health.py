@@ -104,10 +104,14 @@ def test_revoked_login_mid_job_marks_needs_reconnecting_once_and_stops_the_next_
         assert connections.badge("clickup")["state"] == "reconnect"
         n1 = len(connections.notices("clickup"))
         assert n1 == 1
+        net.on("GET", "api.clickup.com/api/v2/user", Resp(401, {"err": "Token invalid", "ECODE": "OAUTH_025"}))
         calls = len(net.calls)
         b = hub.propose("clickup", "create_task", {"list_id": "9", "name": "DEMO task two"}, OWNER)
         assert b["status"] == "failed" and b["error"]["kind"] == "reconnect" and "Reconnect" in b["error"]["fix"]
-        assert "nothing ran" in b["error"]["message"] and len(net.calls) == calls            # told up front; no call left the box
+        assert "nothing ran" in b["error"]["message"]
+        assert [c["method"] for c in net.calls[calls:]] == ["GET"]                            # one fresh read-only check, then told up front; no write
+        c3 = hub.propose("clickup", "create_task", {"list_id": "9", "name": "DEMO task three"}, OWNER)
+        assert c3["status"] == "failed" and len(net.calls) == calls + 1                       # asked again within a minute: no second check
         assert ch.note_failure("clickup", "auth", 401) == "needs_reconnect" and len(connections.notices("clickup")) == n1   # never a loop
 
 
@@ -120,6 +124,14 @@ def test_busy_provider_does_not_flip_a_healthy_connection(net):
         assert d["status"] in ("failed", "unknown")
         assert len([c for c in net.calls if c["method"] == "POST"]) == 4          # retried with backoff
         assert ch.health("clickup")["state"] == "working" and ch.preflight("clickup") is None
+
+
+def test_login_that_works_again_is_not_left_blocked(net):
+    with tenancy.use(_clickup()):
+        _mark_tested("clickup")
+        assert ch.note_failure("clickup", "auth", 401) == "needs_reconnect"
+        net.on("GET", "api.clickup.com/api/v2/user", {"user": {"id": 1, "username": "demo"}})
+        assert ch.preflight("clickup") is None and ch.health("clickup")["state"] == "working"
 
 
 # ------------------------------------------------------------------ never "done" without the provider's confirmation

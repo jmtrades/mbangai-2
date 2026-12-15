@@ -8,12 +8,13 @@ def _t(): return tenant("clickup", {"token": "pk_secret"}, live=True, area="clic
 
 
 def test_create_task_waits_then_posts(net):
+    net.on("GET", "api.clickup.com/api/v2/task/t1", {"id": "t1", "url": "https://app.clickup.com/t/t1"})   # Phase H: read back before "done"
     net.on("POST", "api.clickup.com/api/v2/list/901/task", {"id": "t1", "url": "https://app.clickup.com/t/t1"})
     with tenancy.use(_t()):
         a = hub.propose("clickup", "create_task", {"list_id": "901", "name": "Call Sam back", "description": "Re: proposal", "priority": 2}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["task_id"] == "t1"
+    assert d["status"] == "done" and d["result"]["task_id"] == "t1" and d["result"]["confirmed"] is True and d["result"]["link"] == "https://app.clickup.com/t/t1"
     c = net.calls[0]
     assert c["method"] == "POST" and c["url"] == "https://api.clickup.com/api/v2/list/901/task" and c["headers"]["Authorization"] == "Bearer pk_secret"
     assert c["json"] == {"name": "Call Sam back", "markdown_description": "Re: proposal", "priority": 2}

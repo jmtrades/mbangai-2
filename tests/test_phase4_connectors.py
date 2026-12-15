@@ -48,6 +48,7 @@ def test_keyed_connector_connects_shows_connected_and_disconnects(app, net, cred
     monkeypatch.setitem(MF.FEATURES, "connect.calendly", {"visible": True})
     c, tid = owner(app)
     assert c.get("/api/mbang/exec/areas/calendly").json()["connector"]["status"] == "available"
+    net.on("GET", "api.calendly.com/users/me", {"resource": {"name": "Demo Owner", "uri": "https://api.calendly.com/users/U1"}})   # Phase H: Connected only after this check passes
     net.on("POST", "auth.calendly.com/oauth/token", {"access_token": "cal_a1", "refresh_token": "cal_r1", "expires_in": 7200, "owner": "https://api.calendly.com/users/U1"})
     _, q = _go(c, "calendly", "calendly"); _cb(c, "calendly", q)
     st = c.get("/api/mbang/exec/areas/calendly").json()

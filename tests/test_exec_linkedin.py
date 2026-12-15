@@ -12,12 +12,13 @@ def _ads(): return tenant("linkedin_ads", {"token": "li_ads", "ad_account_id": "
 
 
 def test_member_post_waits_then_posts_as_the_member(net):
-    net.on("POST", "api.linkedin.com/rest/posts", {})
+    from tests.exec_fakes import Resp
+    net.on("POST", "api.linkedin.com/rest/posts", Resp(201, {}, {"X-RestLi-Id": "urn:li:share:7001"}))   # LinkedIn names the new post in this header
     with tenancy.use(_li()):
         a = hub.propose("linkedin", "post", {"text": "Free class Thursday."}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["author"] == URN
+    assert d["status"] == "done" and d["result"]["author"] == URN and d["result"]["post_id"] == "urn:li:share:7001"
     c = net.calls[0]
     assert c["json"]["author"] == URN and c["json"]["commentary"] == "Free class Thursday." and c["json"]["visibility"] == "PUBLIC"
     assert c["headers"]["Authorization"] == "Bearer li_secret" and c["headers"]["LinkedIn-Version"] and c["headers"]["X-Restli-Protocol-Version"] == "2.0.0"

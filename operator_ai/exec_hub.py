@@ -678,7 +678,7 @@ def propose(aid, op, payload, user, thread_id=None):
             return _refuse(ExError(f"Reconnect {a['label']} to allow this: it was connected before MBang AI asked for permission to do it "
                                    f"({', '.join(x.rsplit('/', 1)[-1] for x in _miss)[:160]}).",
                                    f"Open Connections, press Reconnect on {a['label']} and approve the new access, then ask again.", "reconnect", 409), "ex_refused_reconnect")
-    if m == "live":   # Phase H: a connection already known to be unhealthy is said up front, with the one fix, instead of failing halfway
+    if m == "live" and (aid, op) not in UNGATED_WRITES:   # Phase H: a connection already known to be unhealthy is said up front, with the one fix, instead of failing halfway
         try:
             from . import connector_health as _ch
             _pf = _ch.preflight(aid)

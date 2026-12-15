@@ -562,8 +562,6 @@ def badge(cid, have=None, tested=None):
     except Exception: _h = None
     if _h and _h["state"] in ("needs_reconnect", "missing_permission"):
         return {"state": "reconnect", "tone": "warn", "text": f"{_h['label']}: {_h['text']}"}
-    if _h and _h["state"] == "provider_problem":
-        return {"state": "error", "tone": "warn", "text": f"{_h['label']} · {_hhmm(tested)}".strip(" ·")}
     if tested.get("ok"):
         return {"state": "connected", "tone": "ok", "text": f"Connected · tested {_hhmm(tested)}".strip()}
     return {"state": "error", "tone": "warn", "text": f"Error: {tested.get('message') or 'the test failed'} · {_hhmm(tested)}".strip(" ·")}

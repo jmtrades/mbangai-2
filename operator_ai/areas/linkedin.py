@@ -67,7 +67,7 @@ def run_post(h, p, ctx):
     body = {"author": author, "commentary": text, "visibility": "PUBLIC", "lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": False,
             "distribution": {"feedDistribution": "MAIN_FEED", "targetEntities": [], "thirdPartyDistributionChannels": []}}
     h.req("POST", f"{REST}/posts", headers=_H(ctx, "linkedin"), json_body=body)
-    return {"post_id": (h.last.get("headers") or {}).get("x-restli-id") or None, "author": author}
+    return {"post_id": h.header("x-restli-id") or None, "author": author}   # Phase H: header names are matched case-insensitively
 
 
 def _acct(ctx):
