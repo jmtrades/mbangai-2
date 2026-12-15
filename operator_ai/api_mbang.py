@@ -281,6 +281,41 @@ def deck_html(did: int, u=Depends(R("mbang"))):
     except KeyError: raise HTTPException(404, "deck not built")
     return HTMLResponse(p.read_text())
 
+# Upgrade round B: "Customise design" for a deck (operator_ai/deck_design.py). The words stay; the look changes; every version is kept.
+def _deck_dir(did, u):
+    from . import deck_design
+    if not deck_design.enabled(): raise HTTPException(404, "not found")
+    d = _get(did, u)
+    try: p = full_build.file_path(_fkey(d, "deck"), "design.json")
+    except KeyError: raise HTTPException(404, "This deck was made before designs could be changed. Build it again to pick a design.")
+    return deck_design, p.parent
+
+@router.get("/api/mbang/deliverables/{did}/deck/design")
+def deck_design_options(did: int, u=Depends(R("mbang"))):
+    dd, folder = _deck_dir(did, u)
+    out = dd.options(folder)
+    if not out: raise HTTPException(404, "This deck was made before designs could be changed. Build it again to pick a design.")
+    return out
+
+@router.post("/api/mbang/deliverables/{did}/deck/design")
+def deck_design_pick(did: int, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    dd, folder = _deck_dir(did, u)
+    style = p.get("style") if isinstance(p, dict) else None
+    if style is not None and style not in dd.STYLES: raise HTTPException(400, "Pick one of the designs shown.")
+    try: got = dd.restyle(folder, style)
+    except KeyError: raise HTTPException(404, "not found")
+    except ValueError: raise HTTPException(409, "That design doesn't fit this deck's longest slides. Pick another one.")
+    return {**got, **(dd.options(folder) or {})}
+
+@router.post("/api/mbang/deliverables/{did}/deck/design/restore")
+def deck_design_restore(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    dd, folder = _deck_dir(did, u)
+    try: n = int(p.get("version"))
+    except Exception: raise HTTPException(400, "Which version?")
+    try: got = dd.restore(folder, n)
+    except KeyError: raise HTTPException(404, "That version isn't saved any more.")
+    return {**got, **(dd.options(folder) or {})}
+
 @router.get("/api/mbang/deliverables/{did}/ads")
 def ad_pkg(did: int, u=Depends(R("mbang"))):
     d = _get(did, u)

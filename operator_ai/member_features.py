@@ -24,6 +24,10 @@ FEATURES = {
     # Upgrade round, phase A: the brand kit (colours, fonts, logo, photos, tone, niche from public pages or the member) and the member's
     # own image uploads. Off = the routes answer 404, chat never offers it and every older path behaves as before.
     "brand.kit": {"visible": True, "test": "tests/test_brand_kit.py"},
+    # Upgrade round, phase B: decks drawn by the design engine (operator_ai/deck_design.py): the member's palette and fonts, 8 deck styles,
+    # layouts picked per slide, a self-check before saving, and "Customise design" with version history. Off = every deck is drawn by its
+    # old plain renderer, exactly as before; a deck that fails its own check also falls back to it.
+    "design.decks": {"visible": True, "test": "tests/test_deck_design.py"},
 }
 _HIDDEN_CONN = {"google": "google", "google_ads": "google", "google_calendar": "google", "sheets": "google", "drive": "google",
                 "email_send": "google", "calendly": "calendly", "ghl": "ghl", "crm": "ghl", "highlevel": "ghl", "leadconnector": "ghl", "ghl_full": "ghl",

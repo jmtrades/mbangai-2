@@ -378,6 +378,13 @@ def deck_pptx(ev):
     from pptx.enum.shapes import MSO_SHAPE
     from pptx.enum.text import MSO_ANCHOR
     rgb = lambda h: RGBColor.from_string(h.lstrip("#").upper())
+    try:   # upgrade round B: the design engine draws it in the member's look when every slide passes its check; else the deck below
+        from . import deck_design as _dd
+        if _dd.enabled():
+            _pl = ev["plan"]
+            _deck = _dd.build([{"beat": s.get("segment"), "headline": s["title"], "body": s["bullets"], "notes": s["notes"]} for s in _pl["slides"]], _pl["title"], ev.get("username") or _dd.MEMBER.get(), topic=str(_pl.get("promise") or ""))
+            if not _deck["issues"] and len(_deck["scenes"]) == len(_pl["slides"]): return _dd.to_pptx(_deck, DISCLOSE)
+    except Exception: pass
     p = ev["plan"]; prs = Presentation(); prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5); W, H = prs.slide_width, prs.slide_height; n = len(p["slides"])
     def box(sl, x, y, w, h, fill=None, line=None, shape=MSO_SHAPE.RECTANGLE):
         sh = sl.shapes.add_shape(shape, x, y, w, h)
