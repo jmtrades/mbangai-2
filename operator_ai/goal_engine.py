@@ -2703,6 +2703,9 @@ def route_chat(text, tid, user):
                 if merged.get("complete") or ((merged.get("deadline") or merged.get("criteria")) and len(t) <= 80):   # one of the two facts: setup asks for the other
                     return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
         return None
+    if p.get("complete") and not pend:   # 15 Dec next round: the same goal ask sent twice (a double click, a resend) made two goals
+        gid = _recent_chat_goal(tid, user, same=p)
+        if gid: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "existing": gid}]}, "fast"
     return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": p}]}, "fast"
 
 def _vague_ask_before(tid, current, only_free=False):
@@ -2720,8 +2723,9 @@ def _vague_ask_before(tid, current, only_free=False):
     except Exception: pass
     return None
 
-def _recent_chat_goal(tid, user, within=CHAT_PENDING_S):
-    """The id of an open goal this member recorded from THIS chat in the last hour, or None."""
+def _recent_chat_goal(tid, user, within=CHAT_PENDING_S, same=None):
+    """The id of an open goal this member recorded from THIS chat in the last hour, or None. `same`: only a goal with this outcome and
+    these success criteria (the same ask sent twice)."""
     if tid in (None, ""): return None
     try:
         init()
@@ -2730,7 +2734,12 @@ def _recent_chat_goal(tid, user, within=CHAT_PENDING_S):
     except Exception:
         _sw.note("goal_engine._recent_chat_goal"); return None
     for r in rows:
-        if str((_j(r["intake"]).get("business_context") or {}).get("thread")) == str(tid): return r["id"]
+        it = _j(r["intake"])
+        if str((it.get("business_context") or {}).get("thread")) != str(tid): continue
+        if same is not None:
+            n = lambda s: re.sub(r"\W+", " ", str(s or "").lower()).strip()
+            if n(it.get("outcome")) != n(same.get("outcome")) or [n(c) for c in it.get("success_criteria") or []] != [n(c) for c in same.get("criteria") or []]: continue
+        return r["id"]
     return None
 
 def _chat_card(turn, v):

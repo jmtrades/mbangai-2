@@ -51,6 +51,10 @@ def markdown(r):
     L = [f"## Assistant insights: last {r['days']} days", "", f"{r['questions']} questions from {_pl.n(r['members'], 'member')}.", "", "**Topics**"]
     L += [f"- {t}: {n}" for t, n in r["topics"]] or ["- none yet"]
     L += ["", "**Most asked**"] + ([f"- ({x['times']}×) {x['question']}" for x in r["top_questions"][:10]] or ["- none yet"])
-    L += ["", "**Knowledge gaps (no lesson to cite)**"] + ([f"- ({x['times']}×) {x['question']}" for x in r["knowledge_gaps"][:10]] or ["- none: every answer had a lesson behind it"])
+    try:
+        from . import attribution as _at
+        _member = _at.hide_lessons()
+    except Exception: _member = True
+    L += ["", "**Questions without a full answer yet**" if _member else "**Knowledge gaps (no lesson to cite)**"] + ([f"- ({x['times']}×) {x['question']}" for x in r["knowledge_gaps"][:10]] or ["- none: every answer was covered" if _member else "- none: every answer had a lesson behind it"])
     L += ["", "**Content ideas**"] + ([f"- {i['hook']} ({i['format']})" for i in r["content_ideas"]] or ["- none yet"])
     return "\n".join(L) + "\n"

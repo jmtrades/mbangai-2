@@ -972,7 +972,8 @@ NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
 def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
-    if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
+    _last = re.split(r"(?<=[.!?])\s+", t.strip())[-1] if len(t) > 240 and "\n" not in t.strip() else ""   # background first, the vague ask last
+    if VAGUE_FIRST.search(tn) or _vague(t) or (_last and len(_last) <= 80 and _vague(_last)): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
     if LAUNCH_INTENT.search(t) and not _for_my_client(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or re.search(r"\bscan\b", t, re.I) or len(re.sub(URL, "", t).split()) < 6):

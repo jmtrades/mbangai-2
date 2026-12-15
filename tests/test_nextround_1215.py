@@ -563,3 +563,38 @@ def test_home_card_a_student_reads_never_says_lesson():
     src = (pathlib.Path(__file__).resolve().parent.parent / "web" / "src" / "views" / "Home.tsx").read_text(encoding="utf-8")
     line = next(l for l in src.splitlines() if 'k: "coach"' in l)
     assert not re.search(r"\blessons?\b|\bmodules?\b", line, re.I), line
+
+
+def test_the_same_goal_ask_sent_twice_makes_one_goal(env):
+    """A double click / resend of "help me get 20 new clients in 6 weeks" made two goals."""
+    from operator_ai import goal_engine as GE, tenancy
+    U = dict(OWNER); t = env.tenant("coach", True)
+    with tenancy.use(t): before = {g["id"] for g in GE.list_goals(U)}
+    out = _chat(env, ["help me get 20 new clients in 6 weeks", "help me get 20 new clients in 6 weeks"])
+    assert "goal_engine" in out[0]["cards"] and "goal_engine" in out[1]["cards"], [o["cards"] for o in out]
+    with tenancy.use(t): assert len([g for g in GE.list_goals(U) if g["id"] not in before]) == 1
+
+
+def test_a_different_goal_in_the_same_chat_is_still_a_new_goal(env):
+    from operator_ai import goal_engine as GE, tenancy
+    U = dict(OWNER); t = env.tenant("coach", True)
+    with tenancy.use(t): before = {g["id"] for g in GE.list_goals(U)}
+    _chat(env, ["help me get 20 new clients in 6 weeks", "help me get 40 new clients in 12 weeks"])
+    with tenancy.use(t): assert len([g for g in GE.list_goals(U) if g["id"] not in before]) == 2
+
+
+def test_member_workspace_insights_and_assistant_lines_do_not_say_lesson(monkeypatch):
+    from operator_ai import assistant_insights as AI, attribution
+    import pathlib, operator_ai
+    monkeypatch.setattr(attribution, "hide_lessons", lambda user=None: True)
+    md = AI.markdown({"days": 30, "questions": 1, "members": 1, "topics": [], "top_questions": [], "knowledge_gaps": [], "content_ideas": []})
+    assert not re.search(r"\blessons?\b", md, re.I), md
+    assert "profile and the lessons" not in (pathlib.Path(operator_ai.__file__).parent / "agent_plus.py").read_text(encoding="utf-8")
+
+
+def test_vague_ask_after_a_long_preamble_is_coached_with_the_ai_off(env):
+    pre = ("So a bit of background. I started this about two years ago after leaving my old job and it has been up and down since. Some months are good "
+           "and some are really quiet and I never know why. I have tried posting more, I tried a few ads that a friend set up, and my partner thinks I "
+           "should raise my prices. ")
+    out = _chat(env, [pre + "get me more clients"], stub=True, model="off")
+    assert "build" not in out[0]["tools"], out[0]["tools"]

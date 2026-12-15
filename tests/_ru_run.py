@@ -275,7 +275,7 @@ def run_scenario(sc):
             echo_ok = dm["model"] == "garbage"   # a garbage stand-in can say anything; the app is only required not to crash or go blank
             for vpath, s, vcls in visible:
                 if ROUTE and s.startswith('(route tier:'): continue
-                if vcls == "step" and UGLY.search(s) and not echo_ok and not re.search(r"\b(?:sends?|comes?|opts?|signs?|logs?|checks?|take\s+(?:this|it|that))\s+(?:in|on|up)$", s): ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
+                if vcls == "step" and s.strip() and UGLY.search(s) and not echo_ok and not re.search(r"\b(?:sends?|comes?|opts?|signs?|logs?|checks?|take\s+(?:this|it|that))\s+(?:in|on|up)$", s): ENV.fail(sc, "ugly_step", s[:90], k, {"ctx": s[:300], "user": text[:160], "how": sig["how"], "path": vpath, "tools": sig["tools"]})
                 if not echo_ok:
                     for m in LITERAL.finditer(s):
                         if m.group(0).lower() in user_blob: continue
