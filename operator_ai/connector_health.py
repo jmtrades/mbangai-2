@@ -148,14 +148,14 @@ def preflight(aid):
     except Exception: return None
     if not cid or not connections.has(cid): return None
     h = health(cid)
-    if h["state"] not in ("needs_reconnect", "missing_permission", "needs_setup") or h.get("source") == "scopes": return None
+    if h["state"] not in ("needs_reconnect", "missing_permission") or h.get("source") == "scopes": return None
     key = (_ws_key(), connections.canon(cid), connections.generation(cid))
     if connections._flag(cid) not in ("refresh_failed", "revoked") and time.time() - _rechecked.get(key, 0) >= RECHECK_GAP_S:
         _rechecked[key] = time.time()
         try:
             connections.test(cid, "health-check"); h = health(cid)
         except Exception: pass
-        if h["state"] not in ("needs_reconnect", "missing_permission", "needs_setup"): return None
+        if h["state"] not in ("needs_reconnect", "missing_permission"): return None
     lab = a["label"]
     return {"message": f"{lab} needs attention before I can use it, so nothing ran and nothing was sent. {h['text']}".strip(),
             "fix": f"Open Connections and press {h['fix']['label']} on {lab}, then ask again.", "kind": "reconnect", "state": h["state"]}

@@ -332,7 +332,8 @@ def _health(cid):
     try:
         from . import connector_health
         return connector_health.health(cid)
-    except Exception: return None
+    except Exception:
+        _sw.note("exec_hub.health"); return None
 
 def _note_conn_failure(aid, e):
     """Phase H: a live action stopped on the login or a permission: the card says so once (Needs reconnecting / Missing permission)."""
