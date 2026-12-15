@@ -146,7 +146,9 @@ def _no_sop(t):
     t = re.sub(r"\bSOPs\b", "step-by-step guides", t)
     return re.sub(r"\b(an?)\s+SOP\b", lambda m: ("A" if m.group(1)[0] == "A" else "a") + " step-by-step guide", re.sub(r"\bSOP\b(?=\s+(?:from|for|on|in|to)\b|[\s.,;:!?)]|$)", "step-by-step guide", t).replace("an step-by-step", "a step-by-step").replace("An step-by-step", "A step-by-step"))
 
+_JUNK_ONLY = re.compile(r"^\s*(?:undefined|null|NaN|None|\[object Object\]|\*{3,})\s*$")
 def _no_stack_trace(t):
+    if isinstance(t, str) and len(t) < 24 and _JUNK_ONLY.match(t): return ""   # "undefined" from the model is no answer; the empty-answer path takes over
     if not isinstance(t, str) or ('", line ' not in t and "Traceback (most recent" not in t): return t
     try:
         from . import story_guard as _sg
@@ -2616,6 +2618,10 @@ def _member_step_text(s):
     s = re.sub(r"Checking the programme's lessons(?: more deeply)?", "Thinking it through", s, flags=re.I)
     s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
     s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
+    s = re.sub(r"(?i)Finding the right lessons", "Finding what applies", s)   # 15 Dec next round: taking the word out left "Finding the right"
+    s = re.sub(r"(?im)^AI off: answered from the programme framework[^\n]*$", "Answered from your programme material.", s)
+    s = re.sub(r"(?im)^Programme method: the answer rests on[^\n]*$", "", s)
+    s = re.sub(r"(?i)\bcited\b", "referenced", s)
     s = re.sub(r"(?i)Pulling the playbook from the SOPs and lessons", "Gathering what this needs", s)
     s = re.sub(r"(?i):\s*pull the playbook \(SOPs \+ lessons\)", ": gathering what this needs", s)
     s = re.sub(r"(?i)^Check citations,\s*claims and voice$", "Checking claims and voice", s)

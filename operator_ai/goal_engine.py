@@ -2655,6 +2655,12 @@ def route_chat(text, tid, user):
     """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
     and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if len(t) > 240 and "\n" not in str(text or "").strip() and "[Attached " not in t:
+        # 15 Dec next round: two paragraphs of background, then "Can you get me more clients?": the ask is the last sentence
+        last = re.split(r"(?<=[.!?])\s+", t)[-1].strip()
+        if last != t and 8 <= len(last) <= 200 and (bare_want(last) or (last.endswith("?") and _DO_REQUEST.search(last)) or parse_chat_goal(last)):
+            r = route_chat(last, tid, user)
+            if r: return r
     if not t or len(t) > 600 or (user or {}).get("role") not in ("owner", "coach"): return None
     if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
     if re.search(r"\bhow\s+(?:do|can|should|would|to)\s+i\b", t, re.I): return None   # t963u: a how-to (even after a preface) is answered, never taken on as a goal
@@ -2684,6 +2690,7 @@ def route_chat(text, tid, user):
         if not pend and R_CHAT_METRIC.search(t) and chat_deadline(t) and len(t) <= 160:
             gid = _recent_chat_goal(tid, user)
             if gid: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "existing": gid}]}, "fast"
+        if not pend and (R_CHAT_METRIC.search(t) or chat_deadline(t)) and len(t) <= 160:
             # 15 Dec next round: "get me more clients" got the one free question, and the answer "in 6 weeks, 20 new clients." was coached
             # instead of recorded. A number and a date right after a vague goal ask are that goal's target and deadline.
             prev = _vague_ask_before(tid, t)
@@ -2693,7 +2700,8 @@ def route_chat(text, tid, user):
                 out0 = (_want_as_outcome(prev) if bare_want(prev) else _ask_as_outcome(prev)).strip()
                 if len(out0.split()) < 2: out0 = (out0 + " my business").strip()   # "help me grow" -> "grow my business", never a one-word goal
                 merged = _chat_merge({"outcome": out0[:500], "criteria": [], "deadline": None, "scope": [], "noun": noun, "complete": False}, t)
-                if merged.get("complete"): return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
+                if merged.get("complete") or ((merged.get("deadline") or merged.get("criteria")) and len(t) <= 80):   # one of the two facts: setup asks for the other
+                    return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
         return None
     return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": p}]}, "fast"
 

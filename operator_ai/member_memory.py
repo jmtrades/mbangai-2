@@ -402,7 +402,7 @@ def _summary(turn):
     d = time.strftime("%d %b %Y", time.localtime())
     s = f"Chat \"{_clean(title, 60)}\" ({d}, {len(us)} message{'s' if len(us) != 1 else ''} from you): you asked \"{first}\""
     if last and last != first: s += f"; latest: \"{last}\""
-    if reply: s += f"; I answered: {reply}"
+    if reply and not re.match(r"^\W*(?:undefined|null|NaN|None|\[object Object\])?\W*$", reply): s += f"; I answered: {reply}"
     return s
 
 def after_turn(turn, status="done"):

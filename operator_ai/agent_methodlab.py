@@ -380,7 +380,13 @@ def t_prompts(turn, sid, c, user):
         did = _save(turn, user, f"Skill file: {x['filename']}", md, {"skill_export": x.get("prompt") or x.get("playbook")})
         turn.step(sid, status="done", detail=x["filename"]); turn.say(md); return {"tool": "prompts", "final": True, "id": did}
     L = ["## Your prompt library", "", "Each prompt is versioned, so results stay repeatable. Ask for any of these and I'll run it for your business."]
-    for p in P.all_prompts(): L.append(f"- **{p['title']}** (`{p['ref']}`): {p['purpose']}")
+    try:
+        from . import attribution as _at
+        _member = _at.hide_lessons(user)
+    except Exception: _member = True
+    for p in P.all_prompts():   # 15 Dec next round: a member reads the plain name; the internal reference ("sop.from_transcript@1") is for the owner
+        if _member: L.append(f"- **{re.sub(r'SOP', 'Step-by-step guide', p['title'])}**: {p['purpose']}")
+        else: L.append(f"- **{p['title']}** (`{p['ref']}`): {p['purpose']}")
     L += ["", "## What to ask in your first 90 days"]
     for ph in P.guide_90(): L += [f"**{ph['phase']}**"] + [f"- {q}" for q in ph["ask"]]
     md = "\n".join(L) + "\n"

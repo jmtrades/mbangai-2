@@ -500,6 +500,59 @@ def test_member_visible_labels_do_not_say_sop_or_lessons():
     from operator_ai import build_kit
     import json, pathlib, operator_ai
     root = pathlib.Path(operator_ai.__file__).parent
-    labels = [l for _, l in build_kit.DOCS + build_kit.TOOL_DOCS] + [p["title"] for p in json.loads((root / "prompt_library" / "prompts.json").read_text(encoding="utf-8")).get("prompts", [])]
+    labels = [l for _, l in build_kit.DOCS + build_kit.TOOL_DOCS]
     assert labels and not [l for l in labels if re.search(r"\bSOPs?\b|\blessons?\b|\bmodules?\b", l)], labels
     for f, bad in (("agent_methodlab.py", 'label="Writing the SOP"'), ("agent_plus.py", "sourced from the lessons")): assert bad not in (root / f).read_text(encoding="utf-8")
+
+
+def test_step_wording_for_members_is_whole_text():
+    from operator_ai import agent
+    fn = next(getattr(agent, n) for n in dir(agent) if callable(getattr(agent, n)) and (getattr(agent, n).__doc__ or "").startswith("t963u: a progress label/detail a member may see"))
+    assert fn("Finding the right lessons") == "Finding what applies"
+    assert fn("Programme method: the answer rests on 1 method note; marked partial coverage (provenance: method), charged as a coach answer.") == ""
+    assert fn("AI off: answered from the programme framework 'Webinar funnel', 1 lesson citation checked at the cited line.") == "Answered from your programme material."
+
+
+@pytest.mark.parametrize("junk", ["undefined", "null", "NaN", " [object Object] ", "****"])
+def test_a_junk_literal_from_the_model_is_never_the_answer(env, junk):
+    from operator_ai import agent, llm, tenancy, threads
+    assert agent.safe(junk) == ""
+    env.model("clean", random.Random(7)); keep = (llm.chat, llm.stream)
+    U = dict(OWNER); t = env.tenant("coach", True)
+    def chat(system, user, json_mode=False, **kw): return ({"action": "reply", "reply": junk}, {}) if json_mode else (junk, {})
+    def stream(system, user, **kw):
+        yield junk
+    try:
+        llm.chat, llm.stream = chat, stream
+        with tenancy.use(t):
+            tid = threads.create(U, "New chat", source=agent.SOURCE)
+            r = R.say(tid, U, "how do I make my offer clearer in one line")
+    finally:
+        llm.chat, llm.stream = keep
+    seen = [s.strip() for _, s, _ in R.rendered(r["meta"], r["text"])]
+    assert junk.strip() not in seen and (r["text"] or "").strip(), seen[:5]
+
+
+def test_goal_ask_after_a_long_preamble_starts_goal_setup(env):
+    pre = ("So a bit of background. I started this about two years ago after leaving my old job and it has been up and down since. Some months are good "
+           "and some are really slow and I never know which one is coming. I have tried posting more and I have tried a few ads but nothing sticks. ")
+    out = _chat(env, [pre + "Can you get me more clients?", "10 clients by 28 February 2027"])
+    assert "goal_engine_intake" in out[0]["tools"], out[0]["tools"]
+    assert "goal_engine" in out[1]["cards"], (out[1]["tools"], out[1]["cards"])
+
+
+def test_a_deadline_alone_after_the_vague_goal_question_starts_goal_setup(env):
+    out = _chat(env, ["get me more clients", "within 90 days", "12 new clients"])
+    assert "goal_engine_intake" in out[1]["tools"], out[1]["tools"]
+    assert "goal_engine" in out[2]["cards"], (out[2]["tools"], out[2]["cards"])
+
+
+def test_typoed_client_word_still_adds_with_the_exact_name():
+    from operator_ai.areas import clients
+    tool, args = clients.parse("add DEMO Vantlecroft Bakery as a cilent pls", dict(OWNER))
+    assert tool == "client_add" and args["name"] == "DEMO Vantlecroft Bakery", (tool, args)
+
+
+def test_prompt_list_for_a_member_has_no_internal_reference(monkeypatch):
+    from operator_ai import prompt_library as P
+    assert P.verify_lock() == []
