@@ -164,6 +164,9 @@ def short_niche(n):
     n = re.split(r"\.\s|;|\s+who\s+|\s+that\s+|\s+-\s+|,", (n or "").strip(), maxsplit=1)[0].strip(" .")
     return (n[:1].lower() + n[1:] if n[:2] != n[:2].upper() else n)[:60] or "your ideal clients"
 
+# 15 Dec evening, item 5: the long pieces need more room than a short one, or the answer is cut off and nothing is saved
+ROOM = {"vsl": 3000, "landing": 2400, "email": 2400}
+
 def write(request, user, kind=None):
     kind = kind or kind_of(request); title, qs, _ = ASSETS[kind]; f = core.facts(user["username"], request)
     n = how_many(kind, request); spec = _spec(kind, n)
@@ -174,7 +177,7 @@ def write(request, user, kind=None):
     prompt = (f"ASSET: {spec}\n" + (EMAIL_RULES + "\n" if kind == "email" else "") +
               f"BUSINESS: {f.get('business') or '-'}; offer={_given(f, 'offer')}; niche={_given(f, 'niche')}; promise={_given(f, 'promise')}; price={_given(f, 'price')}\n"
               f"MEMBER MEMORY: {'; '.join(mem) or '-'}\nREQUEST: {request[:800]}\n{ctx}")
-    out = core.ai_json(SYS, prompt)
+    out = core.ai_json(SYS, prompt, max_tokens=ROOM.get(kind, 1400))
     _md = lambda o: (o or {}).get("markdown") if isinstance((o or {}).get("markdown"), str) and len((o or {}).get("markdown")) > 200 else None
     md = _md(out)
     kn = known(request, user, f, mem)
@@ -182,7 +185,7 @@ def write(request, user, kind=None):
         bad = gen_guard.problems(md, kn, kind, f["price"])
         if bad:
             try:
-                out2 = core.ai_json(SYS, prompt + "\n\nYOUR FIRST DRAFT HAD THESE PROBLEMS. Write it again in full and fix every one:\n- " + "\n- ".join(bad)[:1500])
+                out2 = core.ai_json(SYS, prompt + "\n\nYOUR FIRST DRAFT HAD THESE PROBLEMS. Write it again in full and fix every one:\n- " + "\n- ".join(bad)[:1500], max_tokens=ROOM.get(kind, 1400))
                 md2 = _md(out2)
                 if md2 and len(gen_guard.problems(md2, kn, kind, f["price"])) < len(bad): md, out = md2, out2
             except Exception: pass

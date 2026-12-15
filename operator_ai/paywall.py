@@ -61,8 +61,18 @@ def _public_preview_shell(path):
     return bool(door_gate.anon_may_load(rel))
 
 
+def _dot_segments(path):
+    """True when the path (already percent-decoded by the server) holds a "." or ".." segment, a backslash or an empty segment.
+    The allow-list is matched on the text of the path, so a path that a proxy or a file lookup could read as a different one is
+    refused for an unpaid member instead of being matched by its prefix."""
+    if "\\" in path or "%" in path and any(x in path.lower() for x in ("%2e", "%2f", "%5c")): return True
+    segs = path.split("/")[1:]
+    return any(s in (".", "..") for s in segs) or any(s == "" for s in segs[:-1])
+
+
 def member_may(path, method="GET"):
     """True when a member WITHOUT a paid plan may open this path."""
+    if not isinstance(path, str) or _dot_segments(path): return False   # 15 Dec: "/api/auth/../x" or "/api/credits/resume/.." is never an allowed path
     p = path if path == "/" else path.rstrip("/")
     if p in UNPAID_EXACT or path in UNPAID_EXACT: return True
     if p in UNPAID_GET_ONLY and method in ("GET", "HEAD"): return True

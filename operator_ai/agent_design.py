@@ -24,6 +24,12 @@ WORDS = re.compile(r"\b(?:rewrite|reword|shorten|longer|shorter|add\s+a\s+slide|
 OTHER = re.compile(r"\b(?:website|site|landing\s+page|funnel|page|ad|ads|creative|logo|email|brand\s+kit)\b", re.I)
 
 
+NO_DECK = ("You don't have a slide deck here yet, so there's nothing to restyle. Want me to make one? I can build your webinar deck "
+           "(browser slides, PowerPoint and PDF): tap below or tell me what the deck is for. Once it's built, say \"customise the deck\" "
+           "and pick from three designs.")
+NO_DECK_OPTIONS = ("Build my webinar deck",)   # a chip is sent as the member's own words: only asks the builders take by rule belong here
+
+
 def _uname(user): return (user or {}).get("username") if isinstance(user, dict) else str(user or "")
 
 def _latest(user):
@@ -58,7 +64,12 @@ def fast(text, tid, user):
         if OTHER.search(t) and not re.search(THING, t, re.I): return None       # "a different design for my landing page" is not a deck
         m = BACK.search(t)
         if not (m or OPTIONS.search(t) or CHANGE.search(t) or (_named(t) and re.search(rf"\b(?:use|try|switch|change|make|want|go\s+with|pick)\b", t, re.I))): return None
-    if not _latest(user): return None                                            # no designed deck yet: the old paths answer
+    if not _latest(user):
+        # Evening 15 Dec, item 6: "Customise the deck" with no deck went to the general planner and got an unrelated question.
+        # When the message names a deck, say there is none yet and offer to make one. "customise this" (no deck named) may be
+        # about a page or an ad, so the old paths still answer it.
+        if not re.search(rf"\b{THING}\b", t, re.I): return None
+        return {"action": "clarify", "question": NO_DECK, "options": list(NO_DECK_OPTIONS), "exact": True}, "fast"   # exact: a true answer, said again if asked again
     if not bare:
         m = BACK.search(t)
         if m: return call("back", version=int(m.group(1)) if m.group(1) else 0)

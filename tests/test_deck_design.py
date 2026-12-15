@@ -364,7 +364,15 @@ def test_wording_asks_and_other_things_are_left_to_the_old_paths(ws, monkeypatch
 @pytest.mark.parametrize("t", ROUTED[:6])
 def test_with_no_designed_deck_nothing_is_caught(ws, t):
     from operator_ai import agent_design
-    assert agent_design.fast(t, 1, dict(OWNER)) is None
+    r = agent_design.fast(t, 1, dict(OWNER))
+    # Evening round 15 Dec, item 6 (Junior: "'Customise the deck' with no deck gets an unrelated question. It should offer to make a
+    # deck or pick one."): an ask that NAMES a deck is now answered with the no-deck offer instead of being left to the general
+    # planner. What this test protects is unchanged: with no designed deck the design tool is never called.
+    if re.search(rf"\b{agent_design.THING}\b", t, re.I):
+        assert r == ({"action": "clarify", "question": agent_design.NO_DECK, "options": list(agent_design.NO_DECK_OPTIONS), "exact": True}, "fast"), t
+    else:
+        assert r is None, t
+    assert not (r and r[0].get("calls")), t
 
 
 # ------------------------------------------------------------------ replay through the real chat path

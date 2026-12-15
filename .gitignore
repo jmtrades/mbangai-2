@@ -12,3 +12,4 @@ screens/
 data/llm_cache/
 deploy/.env
 docs/launch/_private/
+test_member.env

@@ -2609,6 +2609,15 @@ def _want_as_outcome(t):
                r"(?:need|want|would\s+like|'?d\s+like)\s+(?:to\s+(?:get|have|make|win|land|book|see)\s+)?", "", str(t or ""), flags=re.I).strip(" .!")
     return ("Get " + s) if s else str(t or "").strip()
 
+def _new_piece(t):
+    """True when the message asks for a piece of work to be made ("Write 3 posts for this week") and is not itself a goal with a
+    target and a date ("Get me 10 booked calls a month by March" stays a goal)."""
+    if not _BUILD_THING.search(t): return False
+    try: return not parse_chat_goal(t)
+    except Exception as e:
+        from . import swallowed as _sw
+        _sw.note("goal_engine._new_piece", e); return True
+
 def build_not_goal(text):
     """True when the member asks for a piece of work to be made, with no target and date of their own in the same message."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
@@ -2668,6 +2677,10 @@ def route_chat(text, tid, user):
     try: _pending_now = chat_pending(tid, user)
     except Exception: _pending_now = None
     if not _pending_now and build_not_goal(t): return None   # "Can you build me a webinar?" goes to the builder, never to goal setup
+    # Evening 15 Dec, item 7: goal setup had asked "By when do you want this?" and the member's next message, "Write 3 posts for this
+    # week", was taken as the deadline ("this week"). A request to make a piece of work is a new request for the builders, also while
+    # a goal question is open. The open question stays open: a later "by 31 March" still answers it.
+    if _pending_now and _new_piece(t): return None
     if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
     if _REVIEW_COPY.search(t): return None   # t919u: "Here's my VSL opening: 'Get 30 booked calls...'. Score it and rewrite it." is a review, not a goal
     try: pend = chat_pending(tid, user)
@@ -2690,7 +2703,7 @@ def route_chat(text, tid, user):
         if not pend and R_CHAT_METRIC.search(t) and chat_deadline(t) and len(t) <= 160:
             gid = _recent_chat_goal(tid, user)
             if gid: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "existing": gid}]}, "fast"
-        if not pend and (R_CHAT_METRIC.search(t) or chat_deadline(t)) and len(t) <= 160:
+        if not pend and (R_CHAT_METRIC.search(t) or chat_deadline(t)) and len(t) <= 160 and not _new_piece(t):
             # 15 Dec next round: "get me more clients" got the one free question, and the answer "in 6 weeks, 20 new clients." was coached
             # instead of recorded. A number and a date right after a vague goal ask are that goal's target and deadline.
             prev = _vague_ask_before(tid, t)
