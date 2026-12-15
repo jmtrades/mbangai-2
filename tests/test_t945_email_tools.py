@@ -27,33 +27,39 @@ def test_gates():
 def test_mailchimp_tag_runs_now_and_automation_start_waits(net):
     h = hashlib.md5(b"sam@example.com").hexdigest()
     net.on("POST", f"/lists/abc123/members/{h}/tags", {})
+    net.on("GET", f"/lists/abc123/members/{h}/tags", {"tags": [{"id": 1, "name": "vip"}]})   # Phase H: read back before "done"
     with tenancy.use(_mc()):
         t = hub.propose("mailchimp", "tag_member", {"list_id": "abc123", "email": "Sam@example.com", "tags": ["vip"], "remove_tags": ["cold"]}, OWNER)
         s = hub.propose("mailchimp", "start_automation", {"workflow_id": "wf1"}, OWNER)
         q = hub.propose("mailchimp", "add_to_automation", {"workflow_id": "wf1", "email_id": "em1", "email": "sam@example.com"}, OWNER)
-    assert t["status"] == "done" and t["result"]["added"] == ["vip"]
-    assert [c["json"] for c in net.calls] == [{"tags": [{"name": "vip", "status": "active"}, {"name": "cold", "status": "inactive"}]}]
-    assert s["status"] == "awaiting" and q["status"] == "awaiting" and len(net.calls) == 1
+    assert t["status"] == "done" and t["result"]["added"] == ["vip"] and t["result"]["confirmed"] is True
+    assert [c["json"] for c in net.calls if c["method"] != "GET"] == [{"tags": [{"name": "vip", "status": "active"}, {"name": "cold", "status": "inactive"}]}]
+    assert [(c["method"], c["url"]) for c in net.calls] == [("POST", f"{MC}/lists/abc123/members/{h}/tags"), ("GET", f"{MC}/lists/abc123/members/{h}/tags")]
+    assert s["status"] == "awaiting" and q["status"] == "awaiting" and len(net.calls) == 2   # the one write and its one read-back; the two sends made no call
 
 
 def test_mailchimp_pause_automation_and_list(net):
     net.on("POST", "/automations/wf1/actions/pause-all-emails", {})
+    net.on("GET", "/automations/wf1", {"id": "wf1", "status": "paused"})   # Phase H: read back before "done" (registered before the broader list route)
     net.on("GET", "/automations", {"automations": [{"id": "wf1", "status": "sending", "settings": {"title": "Welcome"}, "emails_sent": 4, "recipients": {"list_id": "abc123"}}]})
     with tenancy.use(_mc()):
         p = hub.propose("mailchimp", "pause_automation", {"workflow_id": "wf1"}, OWNER)
         l = hub.propose("mailchimp", "list_automations", {}, OWNER)
     assert p["status"] == "done" and net.calls[0]["url"] == MC + "/automations/wf1/actions/pause-all-emails"
+    assert p["result"]["confirmed"] is True and (net.calls[1]["method"], net.calls[1]["url"]) == ("GET", MC + "/automations/wf1")
     assert l["result"]["automations"][0] == {"id": "wf1", "title": "Welcome", "status": "sending", "emails_sent": 4, "list_id": "abc123"}
 
 
 def test_klaviyo_flow_pause_now_live_waits(net):
     net.on("PATCH", "/api/flows/FLOW1/", {"data": {"id": "FLOW1", "attributes": {"status": "draft"}}})
+    net.on("GET", "/api/flows/FLOW1/", {"data": {"id": "FLOW1", "attributes": {"status": "draft"}}})   # Phase H: read back before "done"
     with tenancy.use(_kv()):
         p = hub.propose("klaviyo", "pause_flow", {"flow_id": "FLOW1"}, OWNER)
         g = hub.propose("klaviyo", "set_flow_live", {"flow_id": "FLOW1"}, OWNER)
         bad = hub.propose("klaviyo", "pause_flow", {"flow_id": "FLOW1", "status": "live"}, OWNER)
     assert p["status"] == "done" and net.calls[0]["json"] == {"data": {"type": "flow", "id": "FLOW1", "attributes": {"status": "draft"}}}
-    assert g["status"] == "awaiting" and bad["status"] == "failed" and len(net.calls) == 1
+    assert p["result"]["confirmed"] is True and [(c["method"], c["url"]) for c in net.calls] == [("PATCH", "https://a.klaviyo.com/api/flows/FLOW1/"), ("GET", "https://a.klaviyo.com/api/flows/FLOW1/")]
+    assert g["status"] == "awaiting" and bad["status"] == "failed" and len(net.calls) == 2   # the one write and its one read-back; nothing else went out
 
 
 def test_kit_tag_create_untag_and_sequence(net):

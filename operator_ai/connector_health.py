@@ -197,6 +197,108 @@ def sweep(now=None, force=False):
         except Exception: pass
     return n
 
+# ------------------------------------------------------------------ the nightly check (Phase H, part 2)
+NIGHT_FROM, NIGHT_TO = 2, 5     # UK clock hours: the nightly pass starts on the first scheduler tick in this window
+NIGHT_MAX = 40                  # connections checked per workspace per night (every one a single read-only call)
+NIGHT_KEY = "_nightly"          # reserved vault key: {"day": "YYYY-MM-DD", "at": ts, "checked": n, "flags": {cid: state}}
+FLAG_STATES = ("needs_reconnect", "missing_permission", "provider_problem")
+
+def _uk(now):
+    import datetime as _dt
+    from zoneinfo import ZoneInfo
+    return _dt.datetime.fromtimestamp(now, ZoneInfo("Europe/London"))
+
+def _ws_name():
+    try:
+        from . import tenancy
+        cur = tenancy.current() or {}
+        return str(cur.get("name") or cur.get("id") or "Owner workspace")[:60]
+    except Exception: return "Owner workspace"
+
+def nightly(now=None, force=False):
+    """Once a night per workspace: ONE read-only check of every connected connector, then flag the ones that are not working.
+      - the workspace owner gets one notice per connector when it turns bad (never one a night for the same problem);
+      - the platform owner gets one alert per bad connector through the ops alert sink (when one is set up), cleared when it works again;
+      - the result is kept (names and states only) for the owner's health page: last_nightly().
+    A busy provider is only flagged when it was also unreachable the night before. Nothing is written to any provider. Returns how many
+    connections were checked. On its own this runs only on the hosted server, in the night window; force=True runs it now, anywhere."""
+    if not on(): return 0
+    if not force and (not os.environ.get("RENDER") or os.environ.get("PYTEST_CURRENT_TEST")): return 0
+    now = now or time.time(); t = _uk(now); day = t.strftime("%Y-%m-%d")
+    if not force and not (NIGHT_FROM <= t.hour < NIGHT_TO): return 0
+    try: v = connections._load()
+    except Exception: return 0
+    prev = v.get(NIGHT_KEY) if isinstance(v.get(NIGHT_KEY), dict) else {}
+    if not force and prev.get("day") == day: return 0
+    v[NIGHT_KEY] = {**prev, "day": day, "at": now}   # claimed first: a slow provider can never make the same night run twice
+    try: connections._save(v)
+    except Exception: return 0
+    before = prev.get("flags") if isinstance(prev.get("flags"), dict) else {}
+    flags, n, ws = {}, 0, _ws_name()
+    for cid, c in list(connections.CONN.items()):
+        if not c.get("test") or not connections.has(cid): continue
+        if connections._flag(cid) not in ("refresh_failed", "revoked") and n < NIGHT_MAX:   # one already marked for reconnecting is not asked again
+            try: connections.test(cid, "nightly-check"); n += 1
+            except Exception: pass
+        st = health(cid)["state"]
+        if st not in FLAG_STATES: continue
+        if st == "provider_problem" and before.get(cid) not in FLAG_STATES and before.get(f"~{cid}") != "provider_problem":
+            flags[f"~{cid}"] = "provider_problem"; continue   # first night unreachable: remembered, not flagged yet
+        flags[cid] = st
+    for cid, st in flags.items():
+        if cid.startswith("~"): continue
+        lab = connections.CONN[cid]["label"]
+        if before.get(cid) != st:   # turned bad (or changed kind) since last night: tell the workspace owner once
+            try: connections.add_notice(cid, st, f"{lab}: {LABEL[st].lower()}. {TEXT[st]}", "nightly-check")
+            except Exception: pass
+        _owner_alert(f"connector:{ws}:{cid}", f"Nightly connector check: {lab} in '{ws}' is '{LABEL[st]}'. {TEXT[st]}")
+    for cid in before:
+        if not cid.startswith("~") and cid not in flags: _owner_clear(f"connector:{ws}:{cid}")
+    try:
+        v = connections._load(); v[NIGHT_KEY] = {"day": day, "at": now, "checked": n, "flags": flags}; connections._save(v)
+    except Exception: pass
+    try: db.audit("nightly-check", "connector_nightly", f"workspace:{ws}", f"checked={n} flagged={sum(1 for k in flags if not k.startswith('~'))}")
+    except Exception: pass
+    return n
+
+def _owner_alert(key, text):
+    try:
+        from . import ops_alerts
+        return ops_alerts.alert(key, text)
+    except Exception: return None
+
+def _owner_clear(key):
+    try:
+        from . import ops_alerts
+        return ops_alerts.clear(key)
+    except Exception: return None
+
+def last_nightly():
+    """This workspace's last nightly check: {day, checked_at, checked, flagged: [{id, connector, state, status, fix}]}. Names and states only."""
+    try: v = connections._load(); r = v.get(NIGHT_KEY)
+    except Exception: v, r = {}, None
+    if not isinstance(r, dict) or not r.get("day"): return {"day": None, "checked_at": None, "checked": 0, "flagged": []}
+    kept = lambda cid: bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))   # a connection the member has since removed is not still flagged
+    fl = [{"id": cid, "connector": connections.CONN[cid]["label"], "state": st, "status": LABEL[st], "fix": (FIX[st] or {}).get("label")}
+          for cid, st in sorted((r.get("flags") or {}).items()) if not cid.startswith("~") and cid in connections.CONN and st in LABEL and kept(cid)]
+    return {"day": r.get("day"), "checked_at": r.get("at"), "checked": int(r.get("checked") or 0), "flagged": fl}
+
+def nightly_overview():
+    """Owner view of the last nightly check in every workspace (a member: their own only): [{workspace, day, checked, flagged}]."""
+    rows = []
+    def _here(ws): rows.append({"workspace": ws, **last_nightly()})
+    try:
+        from . import tenancy
+        cur = tenancy.current()
+        if cur and cur.get("kind") == "client": _here(cur.get("name") or cur.get("id") or "This workspace"); return rows
+        _here("Owner workspace")
+        for t in tenancy.all_tenants() or []:
+            try:
+                with tenancy.use(t["id"]): _here(t.get("name") or t["id"])
+            except Exception: continue
+    except Exception: _here("This workspace")
+    return rows
+
 def overview():
     """Owner dashboard: one row per connected connector per workspace: {workspace, id, label, state, label_text, checked_at}. Names only."""
     rows = []

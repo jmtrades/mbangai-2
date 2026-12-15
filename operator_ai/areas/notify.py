@@ -93,6 +93,16 @@ def run_create_channel(h, p, ctx):
     ch = j.get("channel") or {}
     return {"id": ch.get("id"), "name": ch.get("name") or name, "private": bool(ch.get("is_private", p.get("private")))}
 
+def verify_create_channel(h, p, res, ctx):
+    """Phase H, part 2: read the new channel back from Slack before chat says it was created."""
+    cid = str(res.get("id") or "")
+    j = h.req("GET", "https://slack.com/api/conversations.info", headers=_slack_only(ctx), params={"channel": cid}) or {}
+    if not j.get("ok"):
+        if j.get("error") == "channel_not_found": raise hub.ExError("Slack doesn't show that channel.", "Check your Slack workspace.", "not_found")
+        raise hub.ExError("Slack couldn't be asked about that channel just now.", "Check your Slack workspace.", "provider", retry=True)
+    if str((j.get("channel") or {}).get("id") or "") != cid: raise hub.ExError("Slack doesn't show that channel.", "Check your Slack workspace.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if "conversations.list" in url: return {"ok": True, "channels": [{"id": "CPRACTICE1", "name": "general", "num_members": 3, "is_member": True}]}
     if "conversations.create" in url: return {"ok": True, "channel": {"id": hub.fake_id("C"), "name": (body or {}).get("name"), "is_private": bool((body or {}).get("is_private"))}}
@@ -101,9 +111,10 @@ def practice(method, url, body):
     return {"messages": [{"id": hub.fake_id("wamid")}]}
 
 hub.area("notify", "Notifications", "notify", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send to your {(p.get('channel') or 'notification channel').title() if p.get('channel') else 'notification channel'}: \"{str(p.get('text'))[:100]}\""},
+    "send": {"gate": "send", "run": run_send, "no_verify": "Slack, Telegram and WhatsApp give a message id on sending but no way to look a sent message up with the access this connection asks for.",
+             "describe": lambda p: f"Send to your {(p.get('channel') or 'notification channel').title() if p.get('channel') else 'notification channel'}: \"{str(p.get('text'))[:100]}\""},
     "list_channels": {"gate": None, "run": run_list_channels, "scopes": ["channels:read"], "describe": lambda p: "List your Slack channels (read only)"},
-    "create_channel": {"gate": "write", "run": run_create_channel, "scopes": ["channels:manage", "groups:write"],
+    "create_channel": {"gate": "write", "run": run_create_channel, "verify": verify_create_channel, "scopes": ["channels:manage", "groups:write"],
                        "describe": lambda p: f"Create the {'private ' if p.get('private') else ''}Slack channel #{channel_name(p.get('name'))} in your workspace"},
 }, practice, live_note="Messages go only to the one channel/chat/number on the setup card. Slack channels are created in your own workspace.", test=_t)
 

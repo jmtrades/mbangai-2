@@ -117,8 +117,25 @@ def run_bank(h, p, ctx):
     return {"bank_transaction_id": _one(j, "BankTransactions").get("BankTransactionID"), "type": kind}
 
 
+def _verify(path, key, idf, res_key, what):
+    """Phase H read-back: one GET by id in the same organisation; Xero answers a one-item list under `key`."""
+    def v(h, p, res, ctx):
+        oid = str(res.get(res_key) or "")
+        o = _one(h.req("GET", f"{API}/{path}/{oid}", headers=_H(h, ctx)) or {}, key) if oid else {}
+        if not oid or str(o.get(idf) or "").lower() != oid.lower(): raise hub.ExError(f"Xero doesn't show that {what}.", "Check it in Xero.", "not_found")
+        return {}
+    v.__doc__ = f"Phase H: read the {what} back from Xero before chat says it was recorded."
+    return v
+
+
+verify_contact = _verify("Contacts", "Contacts", "ContactID", "contact_id", "contact")
+verify_invoice = _verify("Invoices", "Invoices", "InvoiceID", "invoice_id", "invoice")
+verify_payment = _verify("Payments", "Payments", "PaymentID", "payment_id", "payment")
+verify_bank = _verify("BankTransactions", "BankTransactions", "BankTransactionID", "bank_transaction_id", "bank transaction")
+
+
 def practice(method, url, body):
-    z = "00000000-0000-0000-0000-0000000000"
+    z ="00000000-0000-0000-0000-0000000000"
     if url.endswith("/Contacts"): return {"Contacts": [{"ContactID": z + "0a"}]}
     if url.endswith("/Invoices"): return {"Invoices": [{"InvoiceID": z + "0b", "InvoiceNumber": "INV-0001", "Status": (body.get("Invoices") or [{}])[0].get("Status"), "Total": 0}]}
     if url.endswith("/Payments"): return {"Payments": [{"PaymentID": z + "0c"}]}
@@ -127,9 +144,9 @@ def practice(method, url, body):
 
 
 hub.area("xero", "Xero", "xero", {
-    "create_contact": {"gate": "write", "run": run_contact, "describe": lambda p: f"Add Xero contact {p.get('name')}"},
-    "create_invoice": {"gate": "write", "run": run_invoice, "describe": lambda p: f"Create {'an authorised' if p.get('authorise') else 'a draft'} Xero invoice for {p.get('amount')} (not emailed)"},
-    "email_invoice": {"gate": "send", "run": run_email, "describe": lambda p: f"Have Xero email invoice {p.get('invoice_id')} to the contact"},
-    "record_payment": {"gate": "write", "run": run_payment, "describe": lambda p: f"Record a {p.get('amount')} payment on Xero invoice {p.get('invoice_id')}"},
-    "create_bank_transaction": {"gate": "write", "run": run_bank, "describe": lambda p: f"Record a Xero bank {str(p.get('type') or 'SPEND').lower()} of {p.get('amount')}"},
+    "create_contact": {"gate": "write", "run": run_contact, "verify": verify_contact, "describe": lambda p: f"Add Xero contact {p.get('name')}"},
+    "create_invoice": {"gate": "write", "run": run_invoice, "verify": verify_invoice, "describe": lambda p: f"Create {'an authorised' if p.get('authorise') else 'a draft'} Xero invoice for {p.get('amount')} (not emailed)"},
+    "email_invoice": {"gate": "send", "run": run_email, "no_verify": "Xero has no read that shows an invoice email went out; reading the invoice would only show it exists.", "describe": lambda p: f"Have Xero email invoice {p.get('invoice_id')} to the contact"},
+    "record_payment": {"gate": "write", "run": run_payment, "verify": verify_payment, "describe": lambda p: f"Record a {p.get('amount')} payment on Xero invoice {p.get('invoice_id')}"},
+    "create_bank_transaction": {"gate": "write", "run": run_bank, "verify": verify_bank, "describe": lambda p: f"Record a Xero bank {str(p.get('type') or 'SPEND').lower()} of {p.get('amount')}"},
 }, practice, live_note="Every change waits for your approval. Invoices are drafts unless you ask to authorise them.", test=_t)

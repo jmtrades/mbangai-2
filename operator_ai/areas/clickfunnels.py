@@ -59,6 +59,22 @@ def run_tag(h, p, ctx):
     j = h.req("POST", f"{_base(ctx)}/contacts/{cid}/applied_tags", headers=_H(ctx), json_body={"contacts_applied_tag": {"tag_id": int(tid)}}) or {}
     return {"applied_tag_id": j.get("id"), "contact_id": cid}
 
+def verify_contact(h, p, res, ctx):
+    """Phase H: read the contact back from ClickFunnels before chat says it was saved."""
+    cid = str(res.get("contact_id") or "")
+    j = h.req("GET", f"{_base(ctx)}/contacts/{cid}", headers=_H(ctx)) or {}
+    if not isinstance(j, dict) or str(j.get("id") or "") != cid: raise hub.ExError("ClickFunnels doesn't show that contact.", "Check Contacts in ClickFunnels.", "not_found")
+    return {}
+
+def verify_tag(h, p, res, ctx):
+    """Phase H: read the contact's applied tags back (the same path the tag was posted to) and look for the one just made."""
+    aid, cid = str(res.get("applied_tag_id") or ""), str(res.get("contact_id") or "")
+    j = h.req("GET", f"{_base(ctx)}/contacts/{cid}/applied_tags", headers=_H(ctx)) or []
+    rows = j if isinstance(j, list) else (j.get("data") or j.get("applied_tags") or [])
+    if not aid or not any(str(r.get("id") or "") == aid for r in rows if isinstance(r, dict)):
+        raise hub.ExError("ClickFunnels doesn't show that tag on the contact.", "Check the contact's tags in ClickFunnels.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/contacts"): return []
     if "/workspaces/" in url and method == "GET": return {"id": 1, "name": "Practice workspace"}
@@ -66,6 +82,6 @@ def practice(method, url, body):
 
 hub.area("clickfunnels", "ClickFunnels", "clickfunnels", {
     "list_contacts": {"gate": None, "run": run_list, "describe": lambda p: "List recent ClickFunnels contacts (read only)"},
-    "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update ClickFunnels contact {p.get('email')}"},
-    "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag ClickFunnels contact {p.get('contact_id')} with tag {p.get('tag_id')} (may start a workflow)"},
+    "upsert_contact": {"gate": "write", "run": run_upsert, "verify": verify_contact, "describe": lambda p: f"Create or update ClickFunnels contact {p.get('email')}"},
+    "apply_tag": {"gate": "send", "run": run_tag, "verify": verify_tag, "describe": lambda p: f"Tag ClickFunnels contact {p.get('contact_id')} with tag {p.get('tag_id')} (may start a workflow)"},
 }, practice, live_note="Funnels themselves are built in ClickFunnels. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

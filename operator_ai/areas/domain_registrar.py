@@ -36,6 +36,7 @@ def practice(method, url, body):
 
 hub.area("domain_registrar", "Domain purchase (real registrar)", "porkbun", {
     "register": {"gate": "spend", "always_ask": True, "run": run_register,
+                 "no_verify": "The registrar only answers requests sent as POST, and a read-back here may only read (GET), so the purchase is not looked up again. The registrar's own answer is what is reported.",
                  "money": lambda p: float(p.get("price") or 0),
                  "describe": lambda p: f"Buy {p.get('domain')} at Porkbun for {hub.fmt_money(p.get('price'), p.get('currency') or 'USD')} (first year"
                                        + (f", renews {hub.fmt_money(p.get('renewal'), p.get('currency') or 'USD')}/yr" if p.get("renewal") else "") + ")"},

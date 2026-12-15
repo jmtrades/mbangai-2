@@ -121,6 +121,44 @@ def run_trigger_journey(h, p, ctx):
     h.req("POST", f"{_base(ctx)}/customer-journeys/journeys/{jid}/steps/{sid}/actions/trigger", headers=_H(ctx), json_body={"email_address": _email(p)})
     return {"journey_id": jid, "step_id": sid, "triggered": _email(p)}
 
+# Phase H, part 2: read a write back from Mailchimp (one GET) before chat says it was done.
+def _gone(what, fix): return hub.ExError(f"Mailchimp doesn't show that {what}.", fix, "not_found")
+
+def verify_member(h, p, res, ctx):
+    mid = str(res.get("id") or "")
+    j = h.req("GET", f"{_base(ctx)}/lists/{_list(p)}/members/{mid}", headers=_H(ctx), params={"fields": "id,status"}) or {}
+    if not mid or str(j.get("id") or "") != mid: raise _gone("contact", "Check the audience in Mailchimp.")
+    return {}
+
+def _campaign(h, ctx, cid):
+    j = h.req("GET", f"{_base(ctx)}/campaigns/{cid}", headers=_H(ctx), params={"fields": "id,status"}) or {}
+    if not cid or str(j.get("id") or "") != cid: raise _gone("campaign", "Check your campaigns in Mailchimp.")
+    return j
+
+def verify_campaign(h, p, res, ctx):
+    _campaign(h, ctx, str(res.get("campaign_id") or "")); return {}
+
+def verify_send(h, p, res, ctx):
+    j = _campaign(h, ctx, str(res.get("campaign_id") or ""))
+    if str(j.get("status") or "").lower() not in ("sending", "sent"):   # the right campaign, status not flipped yet: Mailchimp may lag, so this is "accepted, not double-checked", never "not found"
+        raise hub.ExError("Mailchimp shows the campaign but not yet as sending.", "Check the campaign in Mailchimp.", "provider", retry=True)
+    return {}
+
+def verify_tags(h, p, res, ctx):
+    j = h.req("GET", f"{_base(ctx)}/lists/{_list(p)}/members/{_hash(_email(p))}/tags", headers=_H(ctx), params={"count": 1000, "fields": "tags.name"}) or {}
+    have = {str(t.get("name") or "").strip().lower() for t in j.get("tags") or [] if isinstance(t, dict)}
+    if any(str(t).strip().lower() not in have for t in res.get("added") or []) or any(str(t).strip().lower() in have for t in res.get("removed") or []):
+        raise hub.ExError("Mailchimp doesn't show that tag change on the contact.", "Check the contact's tags in Mailchimp.", "not_found")
+    return {}
+
+def verify_automation(h, p, res, ctx):
+    wid = str(res.get("workflow_id") or "")
+    j = h.req("GET", f"{_base(ctx)}/automations/{wid}", headers=_H(ctx), params={"fields": "id,status"}) or {}
+    if not wid or str(j.get("id") or "") != wid: raise _gone("automation", "Check your automations in Mailchimp.")
+    if str(j.get("status") or "").lower() != str(res.get("status") or "").lower():
+        raise hub.ExError(f"Mailchimp shows the automation but not yet as {res.get('status')}.", "Check the automation in Mailchimp.", "provider", retry=True)
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/tag-search"): return {"tags": [{"id": 1, "name": "practice-tag"}]}
     if url.endswith("/automations"): return {"automations": [{"id": "practiceaut1", "status": "paused", "settings": {"title": "Practice welcome series"}, "emails_sent": 0, "recipients": {"list_id": "practice01"}}]}
@@ -131,15 +169,16 @@ def practice(method, url, body):
 
 hub.area("mailchimp", "Mailchimp", "mailchimp", {
     "list_audiences": {"gate": None, "run": run_lists, "describe": lambda p: "List your Mailchimp audiences (read only)"},
-    "upsert_member": {"gate": "write", "run": run_member, "describe": lambda p: f"Add or update {p.get('email')} in Mailchimp audience {p.get('list_id')}"},
-    "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Mailchimp campaign '{p.get('subject')}' to audience {p.get('list_id')}"},
-    "send_campaign": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Mailchimp campaign {p.get('campaign_id')} to its whole audience now"},
+    "upsert_member": {"gate": "write", "run": run_member, "verify": verify_member, "describe": lambda p: f"Add or update {p.get('email')} in Mailchimp audience {p.get('list_id')}"},
+    "create_campaign": {"gate": "write", "run": run_campaign, "verify": verify_campaign, "describe": lambda p: f"Draft Mailchimp campaign '{p.get('subject')}' to audience {p.get('list_id')}"},
+    "send_campaign": {"gate": "send", "run": run_send, "verify": verify_send, "describe": lambda p: f"Send Mailchimp campaign {p.get('campaign_id')} to its whole audience now"},
     "list_tags": {"gate": None, "run": run_list_tags, "describe": lambda p: f"List the tags in Mailchimp audience {p.get('list_id')} (read only)"},
-    "tag_member": {"gate": "write", "run": run_tag_member, "describe": lambda p: f"Tag {p.get('email')} in Mailchimp: add {', '.join(map(str, p.get('tags') or ([p['tag']] if p.get('tag') else []))) or '-'}"
+    "tag_member": {"gate": "write", "run": run_tag_member, "verify": verify_tags, "describe": lambda p: f"Tag {p.get('email')} in Mailchimp: add {', '.join(map(str, p.get('tags') or ([p['tag']] if p.get('tag') else []))) or '-'}"
                    + (f"; remove {', '.join(map(str, p['remove_tags']))}" if p.get("remove_tags") else "")},
     "list_automations": {"gate": None, "run": run_automations, "describe": lambda p: "List your Mailchimp automations (read only)"},
-    "pause_automation": {"gate": "write", "run": run_pause_automation, "describe": lambda p: f"Pause every email in Mailchimp automation {p.get('workflow_id')}"},
-    "start_automation": {"gate": "send", "run": run_start_automation, "describe": lambda p: f"Start Mailchimp automation {p.get('workflow_id')}: it begins emailing its audience"},
-    "add_to_automation": {"gate": "send", "run": run_add_to_automation, "describe": lambda p: f"Add {p.get('email')} to Mailchimp automation {p.get('workflow_id')} (email {p.get('email_id')}): they'll get its emails"},
-    "trigger_journey": {"gate": "send", "run": run_trigger_journey, "describe": lambda p: f"Trigger Mailchimp journey {p.get('journey_id')} step {p.get('step_id')} for {p.get('email')}: they'll get its emails"},
+    "pause_automation": {"gate": "write", "run": run_pause_automation, "verify": verify_automation, "describe": lambda p: f"Pause every email in Mailchimp automation {p.get('workflow_id')}"},
+    "start_automation": {"gate": "send", "run": run_start_automation, "verify": verify_automation, "describe": lambda p: f"Start Mailchimp automation {p.get('workflow_id')}: it begins emailing its audience"},
+    "add_to_automation": {"gate": "send", "run": run_add_to_automation, "no_verify": "A contact leaves Mailchimp's queue as soon as the email goes out, so a read can't tell a sent email from one never queued.",
+                          "describe": lambda p: f"Add {p.get('email')} to Mailchimp automation {p.get('workflow_id')} (email {p.get('email_id')}): they'll get its emails"},
+    "trigger_journey": {"gate": "send", "run": run_trigger_journey, "no_verify": "Mailchimp gives nothing back for a journey trigger and has no read for it.", "describe": lambda p: f"Trigger Mailchimp journey {p.get('journey_id')} step {p.get('step_id')} for {p.get('email')}: they'll get its emails"},
 }, practice, live_note="Sending needs a verified sending domain in your Mailchimp account. Consent and compliance stay yours.", test=_t)

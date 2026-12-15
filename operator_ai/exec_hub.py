@@ -914,6 +914,17 @@ def _run(xid):
     settle_message(xid)
 
 CONFIRM_FLAG = "OPERATOR_CONNECTOR_READBACK"
+NO_CHECK = object()   # a verify returns this when the op changed nothing at the provider, so there is nothing to read back
+
+def readback_cover():
+    """Phase H, part 2: every action that needs approval, and how its result is checked. -> [{area, op, gate, check: 'verify'|'none', why}]
+    'verify' = read back from the provider before chat says done; 'none' = the op's own `no_verify` reason (no read exists)."""
+    load_areas(); out = []
+    for aid, a in sorted(AREAS.items()):
+        for op, o in a["ops"].items():
+            if not o.get("gate"): continue
+            out.append({"area": aid, "op": op, "gate": o["gate"], "check": "verify" if callable(o.get("verify")) else "none", "why": str(o.get("no_verify") or "")})
+    return out
 def _confirm_on(): return (os.environ.get(CONFIRM_FLAG) or "1").strip().lower() not in ("0", "off", "false", "no")
 _ID_KEY = re.compile(r"(?:^|_)(?:id|ids|url|link)$")
 def _confirm(aid, op, h, payload, res, ctx):
@@ -937,6 +948,7 @@ def _confirm(aid, op, h, payload, res, ctx):
         return {**res, "confirmed": False}   # the read-back itself couldn't run (busy provider): say it was accepted, never claim it was checked
     except Exception:
         _sw.note("exec_hub._confirm"); return {**res, "confirmed": False}
+    if got is NO_CHECK: return res   # the op did nothing at the provider (e.g. a skipped send): nothing to confirm, nothing claimed
     out = {**res, "confirmed": True}
     if isinstance(got, dict) and got.get("link") and str(got["link"]).startswith("https://"): out["link"] = str(got["link"])[:500]
     return out
@@ -978,7 +990,10 @@ def _spend_sweep(now):
 def _health_sweep(now):
     from . import connector_health
     return connector_health.sweep(now)
-TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def _health_nightly(now):
+    from . import connector_health
+    return connector_health.nightly(now)
+TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

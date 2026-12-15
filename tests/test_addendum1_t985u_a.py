@@ -210,6 +210,7 @@ def test_a_read_is_free_and_never_an_approved_send(net, monkeypatch):
     monkeypatch.setattr(oc, "_secret_file", lambda: {}); monkeypatch.delenv("OPERATOR_WHOP_MODE", raising=False)
     net.on("GET", "/memberships", {"data": [{"id": "mem_1", "status": "active", "product": {"title": "Club"}, "user": {"email": "a@example.invalid"}}]})
     net.on("POST", "checkout_configurations", {"id": "ch_abc123456", "purchase_url": "https://whop.com/checkout/ch_abc123456/", "plan": {"id": "plan_x1"}})
+    net.on("GET", "checkout_configurations/ch_abc123456", {"id": "ch_abc123456", "purchase_url": "https://whop.com/checkout/ch_abc123456/"})   # Phase H: the write's read-back before "done"
     with tenancy.use(_whop()):
         assert credits._charged()
         before = credits.balance()
@@ -223,6 +224,7 @@ def test_a_read_is_free_and_never_an_approved_send(net, monkeypatch):
         # an approved write is still what it was: one send, charged
         d = hub.decide(hub.propose("whop", "create_checkout", {"product_id": "prod_course01", "price": 97}, OWNER)["id"], "approved", OWNER)
         assert d["status"] == "done" and len(_events("send")) == 1 and len(_events(hub.READ_KIND)) == 1
+        assert d["result"]["confirmed"] is True and net.calls[-1]["method"] == "GET" and net.calls[-1]["url"].endswith("/checkout_configurations/ch_abc123456")   # the read-back is not billed as a read either (count above stays 1)
     assert credits.ROW_LABEL[hub.READ_KIND] == "Connected-app read (free)" and credits.ROW_LABEL["send"] == "Approved send"
     assert credits.cost(hub.READ_KIND) == 0
 

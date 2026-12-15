@@ -88,6 +88,21 @@ def run_no_show(h, p, ctx):
     h.req("POST", f"{API}/invitee_no_shows", headers=_H(ctx), json_body={"invitee": inv[0]["uri"]})
     return {"no_show": email, "event": uri}
 
+# Phase H, part 2: read a booking change back from Calendly (one GET) before chat says it was done.
+def verify_cancel(h, p, res, ctx):
+    uri = str(res.get("cancelled") or "")
+    r = ((h.req("GET", f"{API}/scheduled_events/{_uuid(uri)}", headers=_H(ctx)) or {}).get("resource") or {}) if uri else {}
+    if not uri or _uuid(r.get("uri") or "") != _uuid(uri): raise hub.ExError("Calendly doesn't show that booking.", "Check the booking in Calendly.", "not_found")
+    if str(r.get("status") or "").lower() != "canceled": raise hub.ExError("Calendly doesn't show that booking as cancelled.", "Check the booking in Calendly before cancelling again.", "not_found")
+    return {}
+
+def verify_no_show(h, p, res, ctx):
+    uri, email = str(res.get("event") or ""), str(res.get("no_show") or "").lower()
+    j = (h.req("GET", f"{API}/scheduled_events/{_uuid(uri)}/invitees", headers=_H(ctx), params={"email": email, "count": 10}) or {}) if uri and email else {}
+    if not any(str(i.get("email") or "").lower() == email and (i.get("no_show") or {}).get("uri") for i in j.get("collection") or [] if isinstance(i, dict)):
+        raise hub.ExError("Calendly doesn't show that guest as a no-show.", "Check the booking in Calendly.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/cancellation"): return {"resource": {"canceler_type": "host"}}
     if url.endswith("/invitee_no_shows"): return {"resource": {"uri": "https://api.calendly.com/invitee_no_shows/PRACTICE"}}
@@ -105,8 +120,8 @@ hub.area("calendly", "Calendly", "calendly", {
     "link": {"gate": None, "run": run_link,
              "describe": lambda p: f"Get {'a single-use' if p.get('single_use') else 'the'} Calendly booking link" + (f" for '{p['event']}'" if p.get("event") else "")},
     "find_booking": {"gate": None, "run": run_find, "describe": lambda p: f"Read back {p.get('email') or 'a guest'}'s scheduled Calendly events (read only)"},
-    "cancel_booking": {"gate": "send", "run": run_cancel, "describe": lambda p: f"Cancel {p.get('email') or 'the guest'}'s Calendly booking (Calendly emails them)" + (f": \"{str(p['reason'])[:80]}\"" if p.get("reason") else "")},
-    "mark_no_show": {"gate": "write", "run": run_no_show, "describe": lambda p: f"Mark {p.get('email') or 'the guest'} as a no-show in Calendly"},
+    "cancel_booking": {"gate": "send", "run": run_cancel, "verify": verify_cancel, "describe": lambda p: f"Cancel {p.get('email') or 'the guest'}'s Calendly booking (Calendly emails them)" + (f": \"{str(p['reason'])[:80]}\"" if p.get("reason") else "")},
+    "mark_no_show": {"gate": "write", "run": run_no_show, "verify": verify_no_show, "describe": lambda p: f"Mark {p.get('email') or 'the guest'} as a no-show in Calendly"},
 }, practice, live_note="Reads your event types, makes booking links and marks no-shows; cancelling a booking emails the guest, so it waits for your tap.", test=_t)
 
 # ------------------------------------------------------------------ chat

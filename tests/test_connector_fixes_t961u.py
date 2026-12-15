@@ -169,6 +169,7 @@ def test_agent_safe_pipeline_keeps_the_members_names_in_a_client_workspace():
 def test_whop_create_product_args_are_stored_and_sent_unchanged(net):
     from tests.test_whop_company_t947u import _live, BIZ1
     net.on("POST", "/api/v1/products", {"id": "prod_abcdef123", "title": "ZZ-MBANG-TEST product (delete me)"})
+    net.on("GET", "/api/v1/products/prod_abcdef123", {"id": "prod_abcdef123", "title": "ZZ-MBANG-TEST product (delete me)"})   # Phase H: read back before "done"
     title = "ZZ-MBANG-TEST product (delete me)"
     with tenancy.use(_live()):
         a = hub.propose("whop", "create_product", {"title": title, "description": "ZZ-MBANG-TEST product"}, OWNER)
@@ -178,6 +179,7 @@ def test_whop_create_product_args_are_stored_and_sent_unchanged(net):
     assert sent["json"]["title"] == title and sent["json"]["description"] == "ZZ-MBANG-TEST product" and sent["json"]["account_id"] == BIZ1   # t967u: product create uses the pinned API (account_id) and is hidden by default
     assert sent["json"]["visibility"] == "hidden"
     assert d["status"] == "done"
+    assert d["result"]["confirmed"] is True and [(c["method"], c["url"].split("/api/v1/")[1]) for c in net.calls] == [("POST", "products"), ("GET", "products/prod_abcdef123")]
 
 
 def _stream_events(body): return [json.loads(l[6:]) for l in body.splitlines() if l.startswith("data: ")]

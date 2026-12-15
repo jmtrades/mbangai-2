@@ -74,6 +74,28 @@ def run_delete(h, p, ctx):
     vid = _vid(p); h.req("DELETE", f"{API}/videos/{vid}", headers=_H(ctx)); return {"video_id": vid, "deleted": True}
 
 
+def _tail(j): return str((j or {}).get("uri") or "").rsplit("/", 1)[-1]
+
+
+def verify_video(h, p, res, ctx):
+    """Phase H: read the video back from Vimeo. A wrong or missing id is "not there". For publish_video (its result says 'anybody') the
+    right video that is not shown as public yet is only "not double-checked", never "not there"."""
+    vid = str(res.get("video_id") or "")
+    j = h.req("GET", f"{API}/videos/{vid}", headers=_H(ctx), params={"fields": "uri,link,privacy.view"}) or {}
+    if not vid or _tail(j) != vid: raise hub.ExError("Vimeo doesn't show that video.", "Check your Vimeo library.", "not_found")
+    if res.get("privacy") == "anybody" and (j.get("privacy") or {}).get("view") != "anybody":
+        raise hub.ExError("Vimeo shows the video, but not as public.", "Check the video's privacy in Vimeo.", "provider", retry=True)
+    return {"link": j.get("link") or res.get("link")}
+
+
+def verify_folder(h, p, res, ctx):
+    """Phase H: read the folder back from Vimeo before chat says it was created."""
+    fid = str(res.get("folder_id") or "")
+    j = h.req("GET", f"{API}/me/projects/{fid}", headers=_H(ctx), params={"fields": "uri,link"}) or {}
+    if not fid or _tail(j) != fid: raise hub.ExError("Vimeo doesn't show that folder.", "Check your Vimeo library.", "not_found")
+    return {"link": j.get("link")}
+
+
 def practice(method, url, body):
     if url.endswith("/me/videos") and method == "GET": return {"data": [{"uri": "/videos/1001", "name": "Practice video", "privacy": {"view": "nobody"}, "status": "available"}]}
     if url.endswith("/me/videos"): return {"uri": "/videos/1001", "link": "https://vimeo.com/1001", "upload": {"status": "in_progress"}}
@@ -83,9 +105,9 @@ def practice(method, url, body):
 
 hub.area("vimeo", "Vimeo", "vimeo", {
     "list_videos": {"gate": None, "run": run_list, "describe": lambda p: "Read your Vimeo videos (read only)"},
-    "upload_video": {"gate": "write", "run": run_upload, "describe": lambda p: f"Upload \"{p.get('title') or 'Untitled'}\" to Vimeo as a private video"},
-    "edit_video": {"gate": "write", "run": run_edit, "describe": lambda p: f"Edit Vimeo video {p.get('video_id')}"},
-    "publish_video": {"gate": "send", "run": run_publish, "describe": lambda p: f"Make Vimeo video {p.get('video_id')} public"},
-    "create_folder": {"gate": "write", "run": run_folder, "describe": lambda p: f"Create the Vimeo folder \"{p.get('name')}\""},
-    "delete_video": {"gate": "change", "run": run_delete, "describe": lambda p: f"Delete Vimeo video {p.get('video_id')} (can't be undone)"},
+    "upload_video": {"gate": "write", "run": run_upload, "verify": verify_video, "describe": lambda p: f"Upload \"{p.get('title') or 'Untitled'}\" to Vimeo as a private video"},
+    "edit_video": {"gate": "write", "run": run_edit, "verify": verify_video, "describe": lambda p: f"Edit Vimeo video {p.get('video_id')}"},
+    "publish_video": {"gate": "send", "run": run_publish, "verify": verify_video, "describe": lambda p: f"Make Vimeo video {p.get('video_id')} public"},
+    "create_folder": {"gate": "write", "run": run_folder, "verify": verify_folder, "describe": lambda p: f"Create the Vimeo folder \"{p.get('name')}\""},
+    "delete_video": {"gate": "change", "run": run_delete, "no_verify": "The video is deleted, so there is nothing left to read back.", "describe": lambda p: f"Delete Vimeo video {p.get('video_id')} (can't be undone)"},
 }, practice, live_note="Uploads start private. Making a video public waits for your approval.", test=_t)

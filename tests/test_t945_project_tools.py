@@ -20,7 +20,9 @@ def _cal(): return tenant("calendly", {"token": "cal_secret"}, live=True, area="
 
 def _calendly_routes(net):
     net.on("GET", "/users/me", {"resource": {"uri": CAL + "/users/U1", "name": "Sam"}})
-    net.on("GET", "/scheduled_events/EV1/invitees", {"collection": [{"uri": EV + "/invitees/I1", "email": "lee@example.com"}]})
+    net.on("GET", "/scheduled_events/EV1/invitees", {"collection": [{"uri": EV + "/invitees/I1", "email": "lee@example.com"}]},
+           {"collection": [{"uri": EV + "/invitees/I1", "email": "lee@example.com", "no_show": {"uri": CAL + "/invitee_no_shows/NS1"}}]})   # Phase H: the read-back after the mark shows the no-show
+    net.on("GET", "/scheduled_events/EV1", {"resource": {"uri": EV, "status": "canceled"}})   # Phase H: the read-back after a cancel (registered before the broader list route)
     net.on("GET", "/scheduled_events", {"collection": [{"uri": EV, "status": "active", "name": "Strategy Call", "start_time": "2026-12-08T10:00:00Z"}]})
 
 
@@ -35,11 +37,13 @@ def test_calendly_no_show_runs_now_cancel_waits(net):
         n = hub.propose("calendly", "mark_no_show", {"email": "Lee@example.com"}, OWNER)
         c = hub.propose("calendly", "cancel_booking", {"email": "lee@example.com", "reason": "ill"}, OWNER)
         assert n["status"] == "done" and c["status"] == "awaiting"
+        assert n["result"]["confirmed"] is True   # Phase H: read back from Calendly before "done"
         assert not any(x["url"].endswith("/cancellation") for x in net.calls)
         d = hub.decide(c["id"], "approved", OWNER)
     posts = [x for x in net.calls if x["method"] == "POST"]
     assert posts[0]["json"] == {"invitee": EV + "/invitees/I1"}
     assert d["status"] == "done" and posts[-1]["url"] == EV + "/cancellation" and posts[-1]["json"] == {"reason": "ill"}
+    assert d["result"]["confirmed"] is True and net.calls[-1]["method"] == "GET" and net.calls[-1]["url"] == EV
     assert "cal_secret" not in str(d)
 
 

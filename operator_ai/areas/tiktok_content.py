@@ -83,9 +83,11 @@ def practice(method, url, body):
     return ok
 
 
+# Phase H: TikTok reports on a publish id only through post/publish/status/fetch/, which is a POST, so a read-back (GETs only) cannot be made.
+NO_VERIFY = "TikTok only reports on a publish through a POST status request, and a read-back may only send GETs."
 hub.area("tiktok_content", "TikTok posting", "tiktok_content", {
     "list_videos": {"gate": None, "run": run_list, "describe": lambda p: "Read your recent TikTok videos (read only)"},
-    "send_to_inbox": {"gate": "send", "run": run_inbox, "describe": lambda p: f"Send {p.get('video_url')} to your TikTok inbox as a draft"},
-    "direct_post": {"gate": "send", "run": run_direct, "describe": lambda p: f"Post to TikTok ({str(p.get('privacy') or 'SELF_ONLY').upper()}): {str(p.get('caption') or '')[:80]}"},
-    "post_status": {"gate": None, "run": run_status, "describe": lambda p: f"Check TikTok post {p.get('publish_id')}"},
+    "send_to_inbox": {"gate": "send", "run": run_inbox, "no_verify": NO_VERIFY, "describe": lambda p: f"Send {p.get('video_url')} to your TikTok inbox as a draft"},
+    "direct_post": {"gate": "send", "run": run_direct, "no_verify": NO_VERIFY, "describe": lambda p: f"Post to TikTok ({str(p.get('privacy') or 'SELF_ONLY').upper()}): {str(p.get('caption') or '')[:80]}"},
+    "post_status": {"gate": None, "run": run_status,"describe": lambda p: f"Check TikTok post {p.get('publish_id')}"},
 }, practice, live_note="Organic posting, not ads. Until TikTok approves the app, posts can only be private (SELF_ONLY).", test=_t)

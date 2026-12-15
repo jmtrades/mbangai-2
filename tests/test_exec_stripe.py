@@ -9,13 +9,16 @@ CONN = {"secret_key": "rk_test_secret"}
 def test_payment_link_live_waits_for_tap_then_shapes(net):
     """Package 17/41: a live payment link is a write to the Stripe account, so it waits for the owner's tap (was: ran at once)."""
     net.on("POST", "/v1/prices", {"id": "price_1"}); net.on("POST", "/v1/payment_links", {"id": "plink_1", "url": "https://buy.stripe.com/x"})
+    net.on("GET", "/v1/payment_links/plink_1", {"id": "plink_1", "url": "https://buy.stripe.com/x"})   # Phase H: read back before "done"
     t = tenant("stripe_pay", CONN, live=True)
     with tenancy.use(t):
         a = hub.propose("stripe_pay", "payment_link", {"name": "Coaching Call", "amount": 150, "currency": "gbp"}, OWNER)
         assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []   # nothing reached Stripe before the tap
         a = hub.decide(a["id"], "approved", OWNER)
     assert a["status"] == "done" and a["result"]["url"] == "https://buy.stripe.com/x" and a["result"]["amount"] == "GBP 150.00"
-    p, l = net.calls
+    assert a["result"]["confirmed"] is True and a["result"]["link"] == "https://buy.stripe.com/x"
+    p, l, rb = net.calls   # the two writes, then exactly one read-back
+    assert (p["method"], l["method"], rb["method"]) == ("POST", "POST", "GET") and rb["url"] == "https://api.stripe.com/v1/payment_links/plink_1" and "Idempotency-Key" not in rb["headers"]
     assert p["data"] == {"currency": "gbp", "unit_amount": 15000, "product_data[name]": "Coaching Call"} and p["headers"]["Authorization"] == "Bearer rk_test_secret"
     assert p["headers"]["Idempotency-Key"].endswith("-price") and l["data"] == {"line_items[0][price]": "price_1", "line_items[0][quantity]": 1}
     assert "rk_test_secret" not in json.dumps(a)
@@ -31,14 +34,17 @@ def test_recurring_and_limits(net):
 def test_invoice_gated_full_flow_reuses_customer(net):
     net.on("GET", "/v1/customers", {"data": [{"id": "cus_9"}]}); net.on("POST", "/v1/invoices/in_1/finalize", {"hosted_invoice_url": "https://invoice.stripe.com/i/1"})
     net.on("POST", "/v1/invoices/in_1/send", {"id": "in_1"}); net.on("POST", "/v1/invoiceitems", {"id": "ii"}); net.on("POST", "/v1/invoices", {"id": "in_1"})
+    net.on("GET", "/v1/invoices/in_1", {"id": "in_1", "status": "open", "hosted_invoice_url": "https://invoice.stripe.com/i/1"})   # Phase H: read back before "done"
     t = tenant("stripe_pay", CONN, live=True)
     with tenancy.use(t):
         a = hub.propose("stripe_pay", "invoice", {"email": "sam@example.com", "amount": 500, "currency": "gbp", "description": "March coaching"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["status"] == "done" and d["result"]["url"] == "https://invoice.stripe.com/i/1"
+    assert d["result"]["confirmed"] is True and d["result"]["link"] == "https://invoice.stripe.com/i/1"
     seq = [(c["method"], c["url"].split("/v1")[1]) for c in net.calls]
-    assert seq == [("GET", "/customers"), ("POST", "/invoices"), ("POST", "/invoiceitems"), ("POST", "/invoices/in_1/finalize"), ("POST", "/invoices/in_1/send")]
+    assert seq == [("GET", "/customers"), ("POST", "/invoices"), ("POST", "/invoiceitems"), ("POST", "/invoices/in_1/finalize"), ("POST", "/invoices/in_1/send"),
+                   ("GET", "/invoices/in_1")]   # the original flow, then one read-back
     assert net.calls[1]["data"]["collection_method"] == "send_invoice" and net.calls[2]["data"]["amount"] == 50000 and net.calls[2]["data"]["invoice"] == "in_1"
 
 def test_card_error_maps_and_coach_cannot_approve(net):

@@ -93,10 +93,11 @@ def practice(method, url, body):
 
 # Package 31/41: appending to the live sheet is a write to a connected Google account, so it waits for the owner's tap (gate "write");
 # in labelled PRACTICE it runs at once on the simulator. Only the owner may ask for it on the live account.
+_NO_READ = "Reading it back needs a fresh Google access token, and getting one takes a POST request, which the read-back check never sends."
 hub.area("sheets", "Google Sheets", "sheets", {
-    "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{_pl.n(len(v), 'row')} to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
-    "create_doc": {"gate": "write", "owner_only": True, "run": run_create_doc, "describe": lambda p: f"Create the Google Doc '{str(p.get('name'))[:80]}' in your Drive"},
-    "create_folder": {"gate": "write", "owner_only": True, "run": run_create_folder, "describe": lambda p: f"Create the Drive folder '{str(p.get('name'))[:80]}'"},
+    "report": {"gate": "write", "owner_only": True, "run": run_report, "no_verify": _NO_READ, "describe": lambda p: "Append " + ", ".join(f"{_pl.n(len(v), 'row')} to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
+    "create_doc": {"gate": "write", "owner_only": True, "run": run_create_doc, "no_verify": _NO_READ, "describe": lambda p: f"Create the Google Doc '{str(p.get('name'))[:80]}' in your Drive"},
+    "create_folder": {"gate": "write", "owner_only": True, "run": run_create_folder, "no_verify": _NO_READ, "describe": lambda p: f"Create the Drive folder '{str(p.get('name'))[:80]}'"},
     "list_files": {"gate": None, "owner_only": True, "run": run_list_files, "describe": lambda p: "List the Drive files MBang AI made for you (read only)"},
 }, practice, live_note="Only touches files MBang AI made in your Drive (your report sheet, and Docs and folders it creates); it can't open your other files.", test=_t)
 

@@ -79,6 +79,16 @@ def run_post(h, p, ctx):
     mid = g(h, c, "POST", f"{ig}/media_publish", body={"creation_id": cid}).get("id")
     return {"network": "instagram", "media_id": mid}
 
+def verify_post(h, p, res, ctx):
+    """Phase H: read the post back from Meta before chat says it was published (or scheduled). One GET by the id Meta returned.
+    A Page post id is '<page>_<post>' and has a permalink; a photo id alone is only checked for being there."""
+    ig = res.get("network") == "instagram"; oid = str(res.get("media_id" if ig else "post_id") or "")
+    fields = "id,permalink" if ig else ("id,permalink_url" if "_" in oid else "id")
+    j = g(h, ctx["conn"], "GET", oid, params={"fields": fields}) if oid else {}
+    if not oid or str(j.get("id") or "").split("_")[-1] != oid.split("_")[-1]:
+        raise hub.ExError(f"{'Instagram' if ig else 'Facebook'} doesn't show that post.", "Check the account before posting it again.", "not_found")
+    return {"link": j.get("permalink") or j.get("permalink_url")}
+
 def run_inbox(h, p, ctx):
     out = []
     for plat in ("messenger", "instagram"):
@@ -120,9 +130,9 @@ def practice(method, url, body):
     return {"id": f"p_{uuid.uuid4().hex[:8]}", "post_id": f"100000000000001_{uuid.uuid4().hex[:8]}"}
 
 hub.area("social_meta", "Instagram + Facebook", "social_meta", {
-    "post": {"gate": "post", "run": run_post, "describe": lambda p: f"Publish to {p.get('network', 'facebook').title()}: \"{str(p.get('caption') or p.get('message') or '')[:80]}\"" + (" (scheduled)" if p.get("publish_at") else "")},
-    "inbox": {"gate": None, "run": run_inbox, "describe": lambda p: "Read unanswered Messenger + Instagram DMs"},
-    "reply": {"gate": "send", "run": run_reply, "describe": lambda p: f"Reply to {_pl.n(len(p.get('replies', [])), 'DM')}: " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
+    "post": {"gate": "post", "run": run_post, "verify": verify_post, "describe": lambda p: f"Publish to {p.get('network', 'facebook').title()}: \"{str(p.get('caption') or p.get('message') or '')[:80]}\"" + (" (scheduled)" if p.get("publish_at") else "")},
+    "inbox": {"gate": None, "run": run_inbox,"describe": lambda p: "Read unanswered Messenger + Instagram DMs"},
+    "reply": {"gate": "send", "run": run_reply, "no_verify": "One approval can send several replies, and Meta has no single read that shows them all; each would need its own lookup by message id.", "describe": lambda p: f"Reply to {_pl.n(len(p.get('replies', [])), 'DM')}: " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
 }, practice, live_note="Meta has no posting sandbox: use a test Page you own first. Practice mode publishes nothing.", test=_t)
 
 # ------------------------------------------------------------------ chat

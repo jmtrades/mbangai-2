@@ -61,6 +61,23 @@ def verify_task(h, p, res, ctx):
     if str(j.get("gid") or "") != tid: raise hub.ExError("Asana doesn't show that task.", "Check the project.", "not_found")
     return {"link": j.get("permalink_url") or res.get("url")}
 
+def verify_update(h, p, res, ctx):
+    """Phase H: read the task back from Asana. A wrong or missing id is "not there"; the right task that does not show the new
+    completion yet is only "not double-checked" (a rule may change it straight after the write)."""
+    tid = str(res.get("task_id") or "")
+    j = (h.req("GET", f"{API}/tasks/{tid}", headers=_H(ctx), params={"opt_fields": "gid,permalink_url,completed"}) or {}).get("data") or {}
+    if str(j.get("gid") or "") != tid: raise hub.ExError("Asana doesn't show that task.", "Check the project.", "not_found")
+    if "completed" in p and bool(j.get("completed")) != bool(p["completed"]):
+        raise hub.ExError("Asana shows the task, but not with that change.", "Check the task in Asana.", "provider", retry=True)
+    return {"link": j.get("permalink_url")}
+
+def verify_project(h, p, res, ctx):
+    """Phase H: read the project back from Asana before chat says it was created."""
+    pid = str(res.get("project_id") or "")
+    j = (h.req("GET", f"{API}/projects/{pid}", headers=_H(ctx), params={"opt_fields": "gid,permalink_url"}) or {}).get("data") or {}
+    if str(j.get("gid") or "") != pid: raise hub.ExError("Asana doesn't show that project.", "Check the workspace.", "not_found")
+    return {"link": j.get("permalink_url") or res.get("url")}
+
 def run_project(h, p, ctx):
     name = str(p.get("name") or "").strip()
     if not name: raise hub.ExError("A project needs a name.", "Give the project a short name.", "invalid")
@@ -83,7 +100,7 @@ def practice(method, url, body):
 hub.area("asana", "Asana", "asana", {
     "list_workspaces": {"gate": None, "run": run_ws, "describe": lambda p: "List the Asana workspaces MBang AI can use (read only)"},
     "create_task": {"gate": "write", "run": run_task, "verify": verify_task, "describe": lambda p: f"Create Asana task '{p.get('name')}'"},
-    "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on Asana task {p.get('task_id')}"},
-    "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Asana task {p.get('task_id')}"},
-    "create_project": {"gate": "write", "run": run_project, "describe": lambda p: f"Create Asana project '{p.get('name')}'"},
+    "comment": {"gate": "write", "run": run_comment, "no_verify": "Reading a comment back needs Asana's stories:read permission, which Connect does not ask for.", "describe": lambda p: f"Comment on Asana task {p.get('task_id')}"},
+    "update_task": {"gate": "write", "run": run_update, "verify": verify_update, "describe": lambda p: f"Update Asana task {p.get('task_id')}"},
+    "create_project": {"gate": "write", "run": run_project, "verify": verify_project, "describe": lambda p: f"Create Asana project '{p.get('name')}'"},
 }, practice, live_note="Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

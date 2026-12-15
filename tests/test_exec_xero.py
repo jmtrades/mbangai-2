@@ -20,11 +20,14 @@ def _t(): return tenant("xero", {"token": "xe_user", "tenant_id": XT}, live=True
 
 def test_invoice_draft_with_tenant_header(net):
     net.on("POST", "api.xero.com/api.xro/2.0/Invoices", {"Invoices": [{"InvoiceID": INV, "InvoiceNumber": "INV-0042", "Status": "DRAFT", "Total": 120.0}]})
+    net.on("GET", f"api.xero.com/api.xro/2.0/Invoices/{INV}", {"Invoices": [{"InvoiceID": INV, "Status": "DRAFT"}]})   # Phase H: read back before "done"
     with tenancy.use(_t()):
         a = hub.propose("xero", "create_invoice", {"contact_id": CONTACT, "amount": 120, "account_code": "200", "due_date": "2026-12-01"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"] == {"invoice_id": INV, "number": "INV-0042", "status": "DRAFT", "total": 120.0}
+    assert d["status"] == "done" and d["result"] == {"invoice_id": INV, "number": "INV-0042", "status": "DRAFT", "total": 120.0, "confirmed": True}
+    assert [(x["method"], x["url"].split("/2.0/")[1]) for x in net.calls] == [("POST", "Invoices"), ("GET", f"Invoices/{INV}")]
+    rb = net.calls[1]["headers"]; assert rb["Xero-tenant-id"] == XT and "Idempotency-Key" not in rb   # the read-back is a plain read in the same organisation
     c = net.calls[0]
     assert c["headers"]["Xero-tenant-id"] == XT and c["headers"]["Authorization"] == "Bearer xe_user" and c["headers"]["Idempotency-Key"].startswith("mbang-")
     i = c["json"]["Invoices"][0]

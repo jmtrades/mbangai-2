@@ -94,6 +94,20 @@ def run_domain(h, p, ctx):
         sites.set_domain(m["slug"], {"name": dom, "mode": "netlify", "target": sub, "records": domains.records(dom, "netlify", sub), "status": "pending", "since": time.time()})
     return {"site_id": sid, "domain": dom, "dns": dns_for(dom, sub), "note": "Add these at your domain registrar. HTTPS is issued automatically once DNS resolves (can take up to 24h)."}
 
+def verify_deploy(h, p, res, ctx):
+    """Phase H, part 2: read the deploy back from Netlify before chat says the pages are published."""
+    sid, did = str(res.get("site_id") or ""), str(res.get("deploy_id") or "")
+    j = h.req("GET", f"{API}/sites/{sid}/deploys/{did}", headers=_H(ctx["conn"], ctx)) or {}
+    if str(j.get("id") or "") != did or str(j.get("state") or "") == "error": raise hub.ExError("Netlify doesn't show that publish.", "Check the site in your Netlify dashboard.", "not_found")
+    return {"link": j.get("ssl_url") or j.get("deploy_ssl_url") or res.get("url")}
+
+def verify_domain(h, p, res, ctx):
+    """Phase H, part 2: read the site back from Netlify and check the domain is set on it."""
+    sid, dom = str(res.get("site_id") or ""), str(res.get("domain") or "")
+    j = h.req("GET", f"{API}/sites/{sid}", headers=_H(ctx["conn"], ctx)) or {}
+    if str(j.get("custom_domain") or "").lower() != dom.lower(): raise hub.ExError("Netlify doesn't show that domain on the site.", "Check Domain management in your Netlify dashboard.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if method == "POST" and url.endswith("/sites"): return {"id": hub.fake_id("site"), "name": body.get("name") or "practice-site", "ssl_url": "https://practice-site.netlify.app"}
     if "/deploys" in url: return {"id": hub.fake_id("deploy"), "state": "uploaded", "ssl_url": "https://practice-site.netlify.app (practice, not published)"}
@@ -101,9 +115,9 @@ def practice(method, url, body):
     return {}
 
 hub.area("publish_site", "Netlify publishing", "netlify", {
-    "publish": {"gate": "post", "run": run_publish, "describe": lambda p: f"Publish '{p.get('title') or 'your funnel'}' publicly on Netlify"},
-    "publish_files": {"gate": "post", "run": run_publish_files, "describe": lambda p: f"Publish the approved goal pages (content {str(p.get('content_hash'))[:12]}) publicly on Netlify"},
-    "domain": {"gate": "post", "run": run_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your funnel'}' on Netlify"},
+    "publish": {"gate": "post", "run": run_publish, "verify": verify_deploy, "describe": lambda p: f"Publish '{p.get('title') or 'your funnel'}' publicly on Netlify"},
+    "publish_files": {"gate": "post", "run": run_publish_files, "verify": verify_deploy, "describe": lambda p: f"Publish the approved goal pages (content {str(p.get('content_hash'))[:12]}) publicly on Netlify"},
+    "domain": {"gate": "post", "run": run_domain, "verify": verify_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your funnel'}' on Netlify"},
 }, practice, live_note="Publishes only to your Netlify account; DNS changes are yours to make at the registrar.", test=_t)
 
 # ------------------------------------------------------------------ hosted pages: the one gate (audit 596beae5 item 1)
@@ -169,12 +183,12 @@ def run_hosted_domain(h, p, ctx):
 
 def _what(p): return "; ".join(str(x) for x in (p.get("what") or []))[:200] or "the change you asked for"
 hub.area("hosted_site", "Public link", None, {
-    "publish": {"gate": "post", "run": run_hosted_publish, "describe": lambda p: f"Publish '{p.get('title') or 'your page'}' on your public link (anyone with the link can open it)"},
-    "edit": {"gate": "post", "run": run_hosted_edit, "describe": lambda p: f"Change the LIVE page '{p.get('title') or 'your page'}': {_what(p)}"},
-    "customise": {"gate": "post", "run": run_hosted_customise, "describe": lambda p: f"Rewrite the copy on the LIVE page '{p.get('title') or 'your page'}': {str(p.get('instruction') or p.get('mode') or '')[:160]}"},
-    "restore": {"gate": "post", "run": run_hosted_restore, "describe": lambda p: f"Put an earlier copy version back on the LIVE page '{p.get('title') or 'your page'}'"},
-    "when": {"gate": "post", "run": run_hosted_when, "describe": lambda p: f"Change the date on the LIVE page '{p.get('title') or 'your page'}' to {(p.get('when') or {}).get('label') or 'the new time'}"},
-    "domain": {"gate": "post", "run": run_hosted_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your page'}' and put the page on your public link"},
+    "publish": {"gate": "post", "run": run_hosted_publish, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Publish '{p.get('title') or 'your page'}' on your public link (anyone with the link can open it)"},
+    "edit": {"gate": "post", "run": run_hosted_edit, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Change the LIVE page '{p.get('title') or 'your page'}': {_what(p)}"},
+    "customise": {"gate": "post", "run": run_hosted_customise, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Rewrite the copy on the LIVE page '{p.get('title') or 'your page'}': {str(p.get('instruction') or p.get('mode') or '')[:160]}"},
+    "restore": {"gate": "post", "run": run_hosted_restore, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Put an earlier copy version back on the LIVE page '{p.get('title') or 'your page'}'"},
+    "when": {"gate": "post", "run": run_hosted_when, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Change the date on the LIVE page '{p.get('title') or 'your page'}' to {(p.get('when') or {}).get('label') or 'the new time'}"},
+    "domain": {"gate": "post", "run": run_hosted_domain, "no_verify": "This runs on MBang AI's own hosting, not at an outside provider: the page is saved and served from here, so there is no provider to read back from.", "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your page'}' and put the page on your public link"},
 }, lambda method, url, body: {}, live_note="Runs only after the workspace owner taps Approve. Nothing is emailed.", mode_fn=lambda: "live", hidden=True)
 
 # ------------------------------------------------------------------ own-domain auto-verification (scheduler tick)

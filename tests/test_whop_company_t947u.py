@@ -216,12 +216,15 @@ def test_missing_read_scope_asks_for_reconnect_not_a_confusing_error(net):
 # ------------------------------------------------------------------ approval and wording
 def test_create_product_waits_for_a_tap_and_the_card_reads_cleanly(net):
     net.on("POST", "/api/v1/products", {"id": "prod_new000001", "title": "Coaching Starter", "visibility": "hidden"})
+    net.on("GET", "/api/v1/products/prod_new000001", {"id": "prod_new000001", "title": "Coaching Starter", "visibility": "hidden"})   # Phase H: read back before "done"
     with tenancy.use(_live()):
         a = hub.propose("whop", "create_product", {"title": "Coaching Starter"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls and "Coaching Starter" in a["summary"]["text"]
         assert "hidden" in a["summary"]["text"]
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["product_id"] == "prod_new000001"
+    assert d["status"] == "done" and d["result"]["product_id"] == "prod_new000001" and d["result"]["confirmed"] is True
+    assert [(x["method"], x["url"].split("/api/v1/")[1]) for x in net.calls] == [("POST", "products"), ("GET", "products/prod_new000001")]
+    assert net.calls[1]["headers"]["Api-Version-Date"] == oc.WHOP_API_VERSION and "Idempotency-Key" not in net.calls[1]["headers"]   # the read-back is a plain pinned-version read
     c = net.calls[0]
     assert c["json"] == {"account_id": BIZ1, "title": "Coaching Starter", "visibility": "hidden"}
     assert "company_id" not in c["json"]
@@ -231,9 +234,11 @@ def test_create_product_waits_for_a_tap_and_the_card_reads_cleanly(net):
 
 def test_create_product_honours_visible(net):
     net.on("POST", "/api/v1/products", {"id": "prod_pub000001", "title": "Public Course", "visibility": "visible"})
+    net.on("GET", "/api/v1/products/prod_pub000001", {"id": "prod_pub000001", "title": "Public Course", "visibility": "visible"})   # Phase H: read back before "done"
     with tenancy.use(_live()):
         d = hub.decide(hub.propose("whop", "create_product", {"title": "Public Course", "visibility": "visible"}, OWNER)["id"], "approved", OWNER)
     assert d["status"] == "done" and d["result"]["visibility"] == "visible"
+    assert d["result"]["confirmed"] is True and net.calls[-1]["method"] == "GET" and net.calls[-1]["url"].endswith("/api/v1/products/prod_pub000001")
     assert net.calls[0]["json"]["visibility"] == "visible" and net.calls[0]["json"]["account_id"] == BIZ1
 
 

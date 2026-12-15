@@ -27,6 +27,25 @@ New endpoints (signed in; names and states only):
 Tests: `tests/test_phase_h_connector_health.py` (22 tests, recorded provider answers: success, expired token, missing permission,
 rate limit, 500, odd data shape, bot removed, 2xx with no id, read-back not found).
 
+## Part 2 (15 Dec 2026, evening)
+
+| Area | Before | Now |
+|---|---|---|
+| Read-back before "done" | Discord, ClickUp task, Asana task only | Every connector write that the provider lets us read back is read back first (GET only, same login, same host). Each remaining write carries a written reason why it cannot be checked (`no_verify` in the op table); those replies say the provider accepted it, not that it was checked. A test fails if any write has neither |
+| Read-back shows the item but not the new state yet | n/a | Reported as accepted, not double-checked. Never "unknown" just because the provider lags, never re-sent |
+| Nightly check | Rolling re-check only | Once a night (02:00 to 05:00 UK, hosted server only) one read-only call per connection. A connection that needs reconnecting, misses a permission or has a step left raises one owner alert and one workspace notice per change, cleared when it passes again. A provider-side problem is flagged only if it is still there the second night |
+| Disconnect | Said "revoked" whenever the call was sent | Says "revoked" only when the provider confirmed it; otherwise says it was cleared here and to remove the app at the provider. Pipedrive, Kit, Airtable and Notion now get a revoke call. Nothing of the sign-in stays in the vault, the health record or the nightly list |
+| Storage and refresh | Not covered by one test | One audit test per refreshing provider: the saved token is not readable on disk, a refresh keeps the connection, a refused refresh marks it once |
+
+New endpoints (signed in; names and states only):
+- `GET /api/mbang/exec/readback`: every write with how it is checked, or why it is not.
+- `GET /api/mbang/exec/health` now also returns `nightly`: the last night's date, how many were checked, and what is flagged.
+
+Tests: `tests/test_phase_h2_readback_core.py`, `_crm.py`, `_marketing.py`, `_tasks.py`, `_ads_pay.py` (one shared contract in `tests/_readback_contract.py`: found, not found, rate limit, 500, 2xx with no id), `tests/test_phase_h2_nightly.py`, `tests/test_phase_h2_disconnect_audit.py`.
+Older connector tests that approve a live write gained a recorded read-back answer; no assertion was removed.
+
+Not checked against the live providers (from the providers' documents as remembered, no sandbox yet): every read-back address added in part 2, and the four new revoke addresses. A wrong address shows as "unknown" on the first live write, never as a false "done".
+
 ## Inventory (from `operator_ai/oauth_connect.py`)
 
 "Member button" is what a member sees today: **Connect** only for the nine sign-ins in `LIVE_OAUTH` (web/src/components/OAuthReturn.tsx);
@@ -87,7 +106,7 @@ Scope notes worth a decision:
    - Typeform: admin.typeform.com > Developer apps. Redirect `https://mbangai.com/oauth/typeform/callback`. `OPERATOR_TYPEFORM_CLIENT_ID`, `OPERATOR_TYPEFORM_CLIENT_SECRET`.
    After each fix, `GET /api/oauth/creds-check` and `POST /api/oauth/probe` (owner sign-in) say whether the provider now accepts the app.
 3. **Sandbox and test accounts**, so the end-to-end test can run: a Meta test Page and Business; a Google Ads test manager account; a CRM sandbox sub-account; test workspaces for Airtable, Discord (a server with a `#test` channel), ClickUp, Asana and Canva.
-4. **A test member login on this machine.** The next-round prompt names `C:\Users\ramse\mbangai\test_member.env`; that file is not there, so no signed-in live check could run from here.
+4. **A test member login on this machine.** `C:\Users\ramse\mbangai\test_member.env` with two lines, `EMAIL=...` and `PASSWORD=...`. Still not there on 15 Dec evening, so no signed-in live check and no connector live test could run.
 5. **Meta and Google app verification**, if the consent screen still shows an unverified-app warning.
 6. **Deploy** the Phase H merge when it is pushed, then tell Claude so the live checks run.
 
@@ -97,5 +116,6 @@ Scope notes worth a decision:
 - iPhone Safari and Mac Safari were not driven by hand. What is proven offline: no connect flow in the web app opens a new window, and the CRM authorize link carries the same-tab request.
 - `loginWindowOpenMode=self` on the CRM authorize link: the provider's current OAuth page does not document it, so whether it removes their pop-up warning is unknown until Junior tries Connect once on a phone. If the warning still shows, the fallback is the provider's own "continue in this tab" link; the member help text now says so.
 - Whether each env name is set on the live server was not checked (owner sign-in needed).
-- Read-back confirmation exists for Discord, ClickUp and Asana. Every other connector's writes use the general rule only (a 2xx with no id is never "done"); their replies say the provider accepted it, not that it was checked.
-- The nightly call to each provider's real "me" endpoint waits for the sandbox accounts.
+- Read-back: see Part 2. Proven against recorded answers only; each connector's first live write is the real test.
+- The nightly check is proven against recorded answers only; its first real run waits for the deploy and a connected sandbox account.
+- Every connector not passed live stays Coming soon.

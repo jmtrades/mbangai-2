@@ -15,6 +15,7 @@ INVOICE = {"email": "sam@example.com", "amount": 500, "currency": "gbp", "descri
 
 def _stripe_ok(net):
     net.on("POST", "/v1/prices", {"id": "price_1"}); net.on("POST", "/v1/payment_links", {"id": "plink_1", "url": "https://buy.stripe.com/x"})
+    net.on("GET", "/v1/payment_links/plink_1", {"id": "plink_1", "url": "https://buy.stripe.com/x"})   # Phase H: read back before "done"
 
 # ------------------------------------------------------------------ 1. live writes from chat wait for the tap (default rule "ask")
 def test_live_stripe_link_from_chat_awaits_tap_not_done(net):
@@ -29,7 +30,8 @@ def test_live_stripe_link_from_chat_awaits_tap_not_done(net):
         assert net.calls == []                                   # no API write before permission
         assert db.q("SELECT status FROM queue WHERE kind='ex-stripe_pay'", one=True)["status"] == "pending"   # also in the approval queue
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["url"] == "https://buy.stripe.com/x" and len(net.calls) == 2
+    assert d["status"] == "done" and d["result"]["url"] == "https://buy.stripe.com/x" and d["result"]["confirmed"] is True
+    assert [c["method"] for c in net.calls] == ["POST", "POST", "GET"] and net.calls[-1]["url"].endswith("/v1/payment_links/plink_1")   # the two writes, then the one read-back
 
 def test_live_sheets_report_from_chat_awaits_tap_not_done(net):
     from operator_ai import agent_exec as X
@@ -215,8 +217,10 @@ def test_invoice_states_come_from_stripe_not_assumed(net):
         assert all(c["method"] == "GET" for c in net.calls) and len(net.calls) == 3
         net.routes.clear(); net.on("GET", "/v1/customers", {"data": [{"id": "cus_9"}]}); net.on("POST", "/v1/invoices", {"id": "in_2"}); net.on("POST", "/v1/invoiceitems", {})
         net.on("POST", "/v1/invoices/in_2/finalize", {"hosted_invoice_url": "u"}); net.on("POST", "/v1/invoices/in_2/send", {"id": "in_2", "status": "open"})
+        net.on("GET", "/v1/invoices/in_2", {"id": "in_2", "status": "open", "hosted_invoice_url": "u"})   # Phase H: read back before "done"
         d = hub.decide(hub.propose("stripe_pay", "invoice", INVOICE, OWNER)["id"], "approved", OWNER)
         assert d["result"]["state"] == "sent" and d["result"]["receipt"] == "provider"   # a freshly sent invoice is never reported as paid
+        assert d["status"] == "done" and d["result"]["confirmed"] is True and net.calls[-1]["method"] == "GET" and net.calls[-1]["url"].endswith("/v1/invoices/in_2")
         t2 = tenant()
     with tenancy.use(t2):
         p = hub.propose("stripe_pay", "payments", {}, OWNER); assert p["status"] == "done" and p["result"]["invoices"] == [] and len(p["result"]["rows"]) == 2

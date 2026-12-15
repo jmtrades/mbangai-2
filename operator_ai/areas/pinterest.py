@@ -73,6 +73,22 @@ def run_pin(h, p, ctx):
     return {"pin_id": j.get("id")}
 
 
+def verify_board(h, p, res, ctx):
+    """Phase H: read the board back from Pinterest before chat says it was created."""
+    bid = str(res.get("board_id") or "")
+    j = h.req("GET", f"{API}/boards/{bid}", headers=_H(ctx)) or {}
+    if not bid or str(j.get("id") or "") != bid: raise hub.ExError("Pinterest doesn't show that board.", "Check your boards on Pinterest.", "not_found")
+    return {}
+
+
+def verify_pin(h, p, res, ctx):
+    """Phase H: read the pin back from Pinterest before chat says it was published."""
+    pid = str(res.get("pin_id") or "")
+    j = h.req("GET", f"{API}/pins/{pid}", headers=_H(ctx)) or {}
+    if not pid or str(j.get("id") or "") != pid: raise hub.ExError("Pinterest doesn't show that pin.", "Check the board on Pinterest.", "not_found")
+    return {}
+
+
 def _acct(ctx):
     a = str(ctx["conn"].get("ad_account_id") or "").strip() if ctx["mode"] == "live" else "549755885175"
     if not re.fullmatch(r"\d{1,24}", a): raise hub.ExError("The Pinterest ad account id isn't set.", "Paste it on the Pinterest Ads card.", "setup")
@@ -100,6 +116,29 @@ def run_cap(h, p, ctx):
     return {"campaign_id": cid, "daily_cap": cap, "ok": bool(j.get("items"))}
 
 
+def _campaign(h, res, ctx):
+    """Phase H read-back: the campaign as Pinterest shows it now (one GET by id in the same ad account)."""
+    cid = str(res.get("campaign_id") or "")
+    j = h.req("GET", f"{API}/ad_accounts/{_acct(ctx)}/campaigns/{cid}", headers=_H(ctx)) or {}
+    if not cid or str(j.get("id") or "") != cid: raise hub.ExError("Pinterest doesn't show that campaign.", "Check it in Pinterest Ads Manager.", "not_found")
+    return j
+
+
+def verify_pause(h, p, res, ctx):
+    """Phase H: read the campaign back from Pinterest before chat says it was paused."""
+    if _campaign(h, res, ctx).get("status") not in (None, "PAUSED"): raise hub.ExError("Pinterest doesn't show that campaign as paused.", "Check it in Pinterest Ads Manager.", "not_found")
+    return {}
+
+
+def verify_cap(h, p, res, ctx):
+    """Phase H: read the campaign back from Pinterest and compare its daily cap (micro-currency) with the one just set."""
+    cap = _campaign(h, res, ctx).get("daily_spend_cap")
+    try: same = cap is None or int(cap) == int(float(res.get("daily_cap")) * 1_000_000)
+    except (TypeError, ValueError): same = True
+    if not same: raise hub.ExError("Pinterest doesn't show the new daily cap on that campaign.", "Check it in Pinterest Ads Manager.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     if url.endswith("/boards") and method == "GET": return {"items": [{"id": "1001", "name": "Practice board", "privacy": "PUBLIC"}]}
     if url.endswith("/campaigns") and method == "GET": return {"items": [{"id": "2001", "name": "Practice campaign", "status": "ACTIVE", "daily_spend_cap": 20_000_000}]}
@@ -108,9 +147,9 @@ def practice(method, url, body):
 
 
 hub.area("pinterest", "Pinterest", "pinterest", {
-    "list_boards": {"gate": None, "run": run_boards, "describe": lambda p: "List your Pinterest boards (read only)"},
-    "create_board": {"gate": "write", "run": run_board, "describe": lambda p: f"Create Pinterest board '{p.get('name')}'"},
-    "create_pin": {"gate": "send", "run": run_pin, "describe": lambda p: f"Publish a pin to board {p.get('board_id')}: {str(p.get('title') or '')[:60]} -> {p.get('link') or 'no link'}"},
+    "list_boards": {"gate": None, "run": run_boards,"describe": lambda p: "List your Pinterest boards (read only)"},
+    "create_board": {"gate": "write", "run": run_board, "verify": verify_board, "describe": lambda p: f"Create Pinterest board '{p.get('name')}'"},
+    "create_pin": {"gate": "send", "run": run_pin, "verify": verify_pin, "describe": lambda p: f"Publish a pin to board {p.get('board_id')}: {str(p.get('title') or '')[:60]} -> {p.get('link') or 'no link'}"},
 }, practice, live_note="Pins are public as soon as they are published, so each one waits for your approval.", test=_t)
 
 
@@ -120,8 +159,8 @@ def _more(p):
 
 
 hub.area("pinterest_ads", "Pinterest Ads", "pinterest_ads", {
-    "list_campaigns": {"gate": None, "run": run_campaigns, "describe": lambda p: "Read your Pinterest campaigns (read only)"},
-    "pause_campaign": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause Pinterest campaign {p.get('campaign_id')}"},
-    "set_daily_cap": {"gate": "spend", "run": run_cap, "money": _more,
+    "list_campaigns": {"gate": None, "run": run_campaigns,"describe": lambda p: "Read your Pinterest campaigns (read only)"},
+    "pause_campaign": {"gate": "change", "run": run_pause, "verify": verify_pause, "describe": lambda p: f"Pause Pinterest campaign {p.get('campaign_id')}"},
+    "set_daily_cap": {"gate": "spend", "run": run_cap, "verify": verify_cap, "money": _more,
                       "describe": lambda p: f"Set Pinterest campaign {p.get('campaign_id')} daily cap {hub.fmt_money(p.get('was'))} -> {hub.fmt_money(p.get('daily_cap'))}"},
 }, practice, spend=True, live_note="Budget changes are spend: each one waits for your approval at the exact amount shown.", test=_t_ads)

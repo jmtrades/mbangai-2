@@ -200,16 +200,19 @@ def _cur(v):
     """S10d / audit 18: amounts on the card carry the currency symbol (two decimals, always)."""
     try: return f"£{float(v):,.2f}"
     except (TypeError, ValueError): return str(v)
+# Phase H: Google Ads has no GET for a campaign, budget or ad (reads are a googleAds:searchStream POST) and every call first POSTs for a
+# fresh login, so a read-back, which may only send GETs, cannot be made.
+NO_VERIFY = "Google Ads only reads through a search request and a fresh login, which are both POSTs, and a read-back may only send GETs."
 hub.area("google_ads", "Google Ads", "google_ads", {
-    "launch": {"gate": "spend", "run": run_launch, "money": _money, "card_note": lambda p: PAUSED_NOTE,
+    "launch": {"gate": "spend", "run": run_launch, "no_verify": NO_VERIFY, "money": _money, "card_note": lambda p: PAUSED_NOTE,
                "describe": lambda p: f"Create Search campaign '{p.get('name')}' PAUSED, budgeted at {_cur(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
                                      f"(most it could spend once switched on: {_cur(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), {len(p.get('keywords', []))} keywords, to {p.get('final_url')}"},
-    "switch_on": {"gate": "spend", "run": run_switch_on, "money": _money, "always_ask": True,
+    "switch_on": {"gate": "spend", "run": run_switch_on, "no_verify": NO_VERIFY, "money": _money, "always_ask": True,
                   "card_note": lambda p: "This is the step that starts spending. It never runs without your tap on this card.",
                   "describe": lambda p: f"Switch ON Search campaign '{p.get('name') or p.get('campaign')}': it starts spending up to {_cur(p.get('daily_budget'))}/day"
                                         + (f" for {p.get('days')} days (most it can spend: {_cur(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))})" if p.get("days") else "")},
-    "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
+    "budget": {"gate": "spend", "run": run_budget, "no_verify": NO_VERIFY, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change daily budget {_cur(p.get('was'))} → {_cur(p.get('daily_budget'))} (max +20%/day)"},
-    "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day campaign results"},
-    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'campaign')}"},
+    "perf": {"gate": None, "run": run_perf,"describe": lambda p: "Read last-7-day campaign results"},
+    "pause": {"gate": "change", "run": run_pause, "no_verify": NO_VERIFY, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'campaign')}"},
 }, practice, live_note="Google test accounts never serve ads, so there is no true sandbox: practice mode is the simulator.", spend=True, test=_t_gads)

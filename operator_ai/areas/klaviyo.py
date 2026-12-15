@@ -120,6 +120,27 @@ def run_pause_flow(h, p, ctx):
 def run_flow_live(h, p, ctx):
     return _flow_status(h, ctx, _id(p, "flow_id", "flow"), "live")
 
+# Phase H, part 2: read a write back from Klaviyo (one GET by id) before chat says it was done.
+def _shown(h, ctx, path, rid, what, fix):
+    d = ((h.req("GET", f"{API}/{path}/{rid}/", headers=_H(ctx)) or {}).get("data") or {}) if rid else {}
+    if not rid or str(d.get("id") or "") != rid: raise hub.ExError(f"Klaviyo doesn't show that {what}.", fix, "not_found")
+    return d
+
+def verify_profile(h, p, res, ctx):
+    _shown(h, ctx, "profiles", str(res.get("profile_id") or ""), "profile", "Check the profile in Klaviyo."); return {}
+
+def verify_campaign(h, p, res, ctx):
+    _shown(h, ctx, "campaigns", str(res.get("campaign_id") or ""), "campaign", "Check your campaigns in Klaviyo."); return {}
+
+def verify_send(h, p, res, ctx):
+    _shown(h, ctx, "campaign-send-jobs", str(res.get("campaign_id") or ""), "campaign send", "Check the campaign in Klaviyo before sending again."); return {}
+
+def verify_flow(h, p, res, ctx):
+    d = _shown(h, ctx, "flows", str(res.get("flow_id") or ""), "flow", "Check the flow in Klaviyo.")
+    if str((d.get("attributes") or {}).get("status") or "").lower() != str(res.get("status") or "").lower():
+        raise hub.ExError("Klaviyo doesn't show that flow with the new status.", "Check the flow's status in Klaviyo.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/flows/"): return {"data": [{"id": "PRACTICEFLOW", "attributes": {"name": "Practice welcome flow", "status": "draft", "trigger_type": "Added to List"}}]}
     if "/flows/" in url and method == "PATCH": return {"data": {"id": url.rstrip("/").rsplit("/", 1)[-1], "attributes": {"status": ((body or {}).get("data") or {}).get("attributes", {}).get("status")}}}
@@ -130,14 +151,17 @@ def practice(method, url, body):
 
 hub.area("klaviyo", "Klaviyo", "klaviyo", {
     "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List your Klaviyo lists (read only)"},
-    "upsert_profile": {"gate": "write", "run": run_profile, "describe": lambda p: f"Create or update Klaviyo profile {p.get('email')}"},
-    "add_to_list": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {_pl.n(len(p.get('profile_ids') or []), 'profile')} to Klaviyo list {p.get('list_id')}"},
-    "subscribe": {"gate": "write", "run": run_subscribe, "describe": lambda p: f"Subscribe {p.get('email')} (opted in) to Klaviyo list {p.get('list_id')}"},
-    "unsubscribe": {"gate": "write", "run": run_unsubscribe, "describe": lambda p: f"Unsubscribe {p.get('email')} from Klaviyo list {p.get('list_id')}"},
-    "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Klaviyo campaign '{p.get('name')}' to list {p.get('list_id')}"},
-    "send_campaign": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Klaviyo campaign {p.get('campaign_id')} now"},
+    "upsert_profile": {"gate": "write", "run": run_profile, "verify": verify_profile, "describe": lambda p: f"Create or update Klaviyo profile {p.get('email')}"},
+    "add_to_list": {"gate": "write", "run": run_add, "no_verify": "Klaviyo gives no id back for a list add, and checking it would take one read per profile.",
+                    "describe": lambda p: f"Add {_pl.n(len(p.get('profile_ids') or []), 'profile')} to Klaviyo list {p.get('list_id')}"},
+    "subscribe": {"gate": "write", "run": run_subscribe, "no_verify": "Klaviyo queues a consent change as a background job and gives no id to look up.",
+                  "describe": lambda p: f"Subscribe {p.get('email')} (opted in) to Klaviyo list {p.get('list_id')}"},
+    "unsubscribe": {"gate": "write", "run": run_unsubscribe, "no_verify": "Klaviyo queues a consent change as a background job and gives no id to look up.",
+                    "describe": lambda p: f"Unsubscribe {p.get('email')} from Klaviyo list {p.get('list_id')}"},
+    "create_campaign": {"gate": "write", "run": run_campaign, "verify": verify_campaign, "describe": lambda p: f"Draft Klaviyo campaign '{p.get('name')}' to list {p.get('list_id')}"},
+    "send_campaign": {"gate": "send", "run": run_send, "verify": verify_send, "describe": lambda p: f"Send Klaviyo campaign {p.get('campaign_id')} now"},
     "list_flows": {"gate": None, "run": run_flows, "describe": lambda p: "List your Klaviyo flows (read only)"},
-    "pause_flow": {"gate": "write", "run": run_pause_flow, "describe": lambda p: f"Set Klaviyo flow {p.get('flow_id')} to {p.get('status') or 'draft'} (stops its emails)"},
-    "set_flow_live": {"gate": "send", "run": run_flow_live, "describe": lambda p: f"Switch Klaviyo flow {p.get('flow_id')} live: it starts emailing people who trigger it"},
-    "trigger_flow_event": {"gate": "send", "run": run_event, "describe": lambda p: f"Record '{p.get('metric')}' for {p.get('email')} (may start an existing Klaviyo flow)"},
+    "pause_flow": {"gate": "write", "run": run_pause_flow, "verify": verify_flow, "describe": lambda p: f"Set Klaviyo flow {p.get('flow_id')} to {p.get('status') or 'draft'} (stops its emails)"},
+    "set_flow_live": {"gate": "send", "run": run_flow_live, "verify": verify_flow, "describe": lambda p: f"Switch Klaviyo flow {p.get('flow_id')} live: it starts emailing people who trigger it"},
+    "trigger_flow_event": {"gate": "send", "run": run_event, "no_verify": "Klaviyo accepts an event without giving back an id, so there is nothing to look up.", "describe": lambda p: f"Record '{p.get('metric')}' for {p.get('email')} (may start an existing Klaviyo flow)"},
 }, practice, live_note="Consent and compliance stay yours. MBang AI runs, pauses and triggers your existing flows; new flows are designed in Klaviyo.", test=_t)

@@ -103,6 +103,36 @@ def run_budget(h, p, ctx):
     call(h, ctx["conn"], "POST", "adgroup/budget/update/", {"advertiser_id": _adv(ctx), "budget": [{"adgroup_id": p["adgroup_id"], "budget": new}]})
     return {"adgroup_id": p["adgroup_id"], "was": was, "now": new}
 
+# ---- Phase H read-backs: campaign/get/, adgroup/get/ and ad/get/ are GETs filtered to the ids just written
+def rows(h, c, adv, path, key, ids):
+    """One GET of `path` filtered to `ids` (key = campaign_ids | adgroup_ids | ad_ids): {id: row} for what TikTok shows."""
+    d = call(h, c, "GET", path, params={"advertiser_id": adv, "filtering": json.dumps({key: [str(x) for x in ids]}), "page_size": 100})
+    return {str(r.get(key[:-1])): r for r in d.get("list") or []}
+
+def _shown(h, ctx, ids, want=None):
+    ids = [str(x) for x in ids or [] if x]; got = rows(h, ctx["conn"], _adv(ctx), "campaign/get/", "campaign_ids", ids) if ids else {}
+    if not ids or any(i not in got for i in ids): raise hub.ExError("TikTok doesn't show that campaign.", "Check it in TikTok Ads Manager.", "not_found")
+    if want and any(got[i].get("operation_status") not in (None, want) for i in ids):
+        raise hub.ExError("TikTok still shows that campaign as switched on.", "Check it in TikTok Ads Manager.", "not_found")
+    return {}
+
+def verify_campaign(h, p, res, ctx):
+    """Phase H: read the new campaign back from TikTok before chat says it was launched."""
+    return _shown(h, ctx, [res.get("campaign_id")])
+
+def verify_pause(h, p, res, ctx):
+    """Phase H: read the paused campaigns back from TikTok; every one must be there and switched off."""
+    return _shown(h, ctx, res.get("paused"), "DISABLE")
+
+def verify_budget(h, p, res, ctx):
+    """Phase H: read the ad group back from TikTok and compare its budget with the one just set."""
+    gid = str(res.get("adgroup_id") or ""); r = rows(h, ctx["conn"], _adv(ctx), "adgroup/get/", "adgroup_ids", [gid]).get(gid) if gid else None
+    if not r: raise hub.ExError("TikTok doesn't show that ad group.", "Check it in TikTok Ads Manager.", "not_found")
+    try: same = r.get("budget") is None or abs(float(r["budget"]) - float(res.get("now"))) < 0.005
+    except (TypeError, ValueError): same = True
+    if not same: raise hub.ExError("TikTok doesn't show the new budget on that ad group.", "Check it in TikTok Ads Manager.", "not_found")
+    return {}
+
 # ---- A/B hook test from the video pipeline: one ad group per hook (same audience + budget), all DISABLED until everything exists
 def validate_hook_test(p):
     errs = []
@@ -173,16 +203,16 @@ def practice(method, url, body):
 
 def _money(p): return float(p.get("daily_budget") or 0)
 hub.area("tiktok_ads", "TikTok Ads", "tiktok_ads", {
-    "launch": {"gate": "spend", "run": run_launch, "money": _money,
+    "launch": {"gate": "spend", "run": run_launch, "verify": verify_campaign, "money": _money,
                "describe": lambda p: f"Launch TikTok traffic campaign '{p.get('name')}' at {hub.fmt_money(p.get('daily_budget'))}/day for {p.get('days', 7)} days "
                                      f"(most it can spend: {hub.fmt_money(float(p.get('daily_budget') or 0) * int(p.get('days') or 7))}), 1 video ad, to {p.get('landing_url')}"},
-    "hook_test": {"gate": "spend", "always_ask": True, "run": run_hook_test, "money": lambda p: float(p.get("per_adgroup") or 0) * len(p.get("ads") or []),
+    "hook_test": {"gate": "spend", "always_ask": True, "run": run_hook_test, "verify": verify_campaign, "money": lambda p: float(p.get("per_adgroup") or 0) * len(p.get("ads") or []),
                   "describe": lambda p: f"A/B hook test on TikTok: {len(p.get('ads') or [])} ad groups (one per hook) at {hub.fmt_money(p.get('per_adgroup'))}/day each for "
                                         f"{p.get('days', 7)} days (most it can spend: {hub.fmt_money(float(p.get('per_adgroup') or 0) * len(p.get('ads') or []) * int(p.get('days') or 7))}), to {p.get('landing_url')}"},
-    "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
+    "budget": {"gate": "spend", "run": run_budget, "verify": verify_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change ad group budget {hub.fmt_money(p.get('was'))} → {hub.fmt_money(p.get('daily_budget'))} (max +20%/day)"},
-    "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day TikTok results"},
-    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'TikTok campaign')}"},
+    "perf": {"gate": None, "run": run_perf,"describe": lambda p: "Read last-7-day TikTok results"},
+    "pause": {"gate": "change", "run": run_pause, "verify": verify_pause, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'TikTok campaign')}"},
 }, practice, live_note="TikTok has a sandbox advertiser (real API, no delivery): set Sandbox to yes to test there before going live.", spend=True, test=_t_tt)
 
 # ------------------------------------------------------------------ chat

@@ -16,24 +16,33 @@ def test_practice_post_gated_offline(net):
 
 def test_fb_feed_and_photo_shapes(net):
     net.on("POST", "/555/feed", {"id": "555_1"}); net.on("POST", "/555/photos", {"id": "9", "post_id": "555_2"})
+    net.on("GET", "/555_1", {"id": "555_1", "permalink_url": "https://www.facebook.com/555/posts/1"}); net.on("GET", "/555_2", {"id": "555_2", "permalink_url": "https://www.facebook.com/555/posts/2"})   # Phase H: read back before "done"
     t = tenant("social_meta", CONN, live=True)
     with tenancy.use(t):
         d1 = hub.decide(hub.propose("social_meta", "post", {"network": "facebook", "message": "Open day Saturday.", "link": "https://acme.example"}, OWNER)["id"], "approved", OWNER)
         d2 = hub.decide(hub.propose("social_meta", "post", {"network": "facebook", "message": "New studio photo", "image_url": "https://cdn.example/s.jpg"}, OWNER)["id"], "approved", OWNER)
     assert d1["result"]["post_id"] == "555_1" and d2["result"]["post_id"] == "555_2"
-    assert net.calls[0]["url"] == f"https://graph.facebook.com/{connections.GRAPH_VERSION}/555/feed" and net.calls[0]["data"] == {"message": "Open day Saturday.", "link": "https://acme.example", "access_token": "EAAG-secret"}
-    assert net.calls[1]["data"]["url"] == "https://cdn.example/s.jpg" and net.calls[1]["data"]["caption"] == "New studio photo"
+    assert d1["status"] == d2["status"] == "done" and d1["result"]["confirmed"] is True and d2["result"]["confirmed"] is True
+    assert d1["result"]["link"] == "https://www.facebook.com/555/posts/1" and d2["result"]["link"] == "https://www.facebook.com/555/posts/2"
+    G = f"https://graph.facebook.com/{connections.GRAPH_VERSION}"
+    assert [(c["method"], c["url"]) for c in net.calls] == [("POST", f"{G}/555/feed"), ("GET", f"{G}/555_1"), ("POST", f"{G}/555/photos"), ("GET", f"{G}/555_2")]   # each write, then its read-back
+    w = [c for c in net.calls if c["method"] == "POST"]
+    assert w[0]["url"] == f"https://graph.facebook.com/{connections.GRAPH_VERSION}/555/feed" and w[0]["data"] == {"message": "Open day Saturday.", "link": "https://acme.example", "access_token": "EAAG-secret"}
+    assert w[1]["data"]["url"] == "https://cdn.example/s.jpg" and w[1]["data"]["caption"] == "New studio photo"
     assert "EAAG-secret" not in json.dumps(d1) + json.dumps(d2)
 
 def test_ig_container_status_publish(net):
     net.on("GET", "/555", {"instagram_business_account": {"id": "1784"}}); net.on("POST", "/1784/media_publish", {"id": "M1"})
     net.on("POST", "/1784/media", {"id": "C1"}); net.on("GET", "/C1", {"status_code": "IN_PROGRESS"}, {"status_code": "FINISHED"})
+    net.on("GET", "/M1", {"id": "M1", "permalink": "https://www.instagram.com/p/M1/"})   # Phase H: read back before "done"
     t = tenant("social_meta", CONN, live=True)
     with tenancy.use(t): d = hub.decide(hub.propose("social_meta", "post", IG_POST, OWNER)["id"], "approved", OWNER)
     assert d["status"] == "done" and d["result"]["media_id"] == "M1", d
+    assert d["result"]["confirmed"] is True and d["result"]["link"] == "https://www.instagram.com/p/M1/"
     u = [c["url"].rsplit(f"/{connections.GRAPH_VERSION}/", 1)[1] for c in net.calls]
-    assert u == ["555", "1784/media", "C1", "C1", "1784/media_publish"]
-    assert net.calls[1]["data"]["image_url"] == IG_POST["image_url"] and net.calls[-1]["data"]["creation_id"] == "C1"
+    assert u == ["555", "1784/media", "C1", "C1", "1784/media_publish", "M1"]   # the publish flow, then one read-back
+    assert net.calls[-1]["method"] == "GET" and net.calls[-1]["params"]["fields"] == "id,permalink"
+    assert net.calls[1]["data"]["image_url"] == IG_POST["image_url"] and net.calls[-2]["data"]["creation_id"] == "C1"
 
 def test_validation():
     assert any("photo" in e for e in SM.validate_post({"network": "instagram", "caption": "x"}))

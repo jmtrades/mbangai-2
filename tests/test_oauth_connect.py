@@ -443,6 +443,7 @@ def test_mailchimp_exchange_stores_dc_and_writes_hit_it(app, net, creds):
     c, tid = owner(app)
     net.on("POST", "login.mailchimp.com/oauth2/token", {"access_token": "mc_tok1", "expires_in": 0, "scope": None})
     net.on("GET", "login.mailchimp.com/oauth2/metadata", {"dc": "us6", "user_id": 1, "accountname": "Boss Co", "login": {"email": "boss@example.com"}})
+    net.on("GET", "us6.api.mailchimp.com/3.0/lists/abc123/members/m1", {"id": "m1", "status": "pending"})   # Phase H: the write's read-back (before the broader account route)
     net.on("GET", "us6.api.mailchimp.com/3.0/", {"account_id": "a1", "account_name": "Boss Co"})
     net.on("PUT", "us6.api.mailchimp.com/3.0/lists/abc123/members/", {"id": "m1", "status": "pending"})
     u, q = _go(c, "mailchimp", "mailchimp")
@@ -455,6 +456,8 @@ def test_mailchimp_exchange_stores_dc_and_writes_hit_it(app, net, creds):
         a = hub.propose("mailchimp", "upsert_member", {"list_id": "abc123", "email": "sam@example.com"}, OWNER)
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["status"] == "done" and net.calls[-1]["url"].startswith("https://us6.api.mailchimp.com/3.0/lists/abc123/members/")
+    assert net.calls[-2]["method"] == "PUT" and net.calls[-2]["url"].startswith("https://us6.api.mailchimp.com/3.0/lists/abc123/members/")   # the write went to the stored data centre
+    assert d["result"]["confirmed"] is True and (net.calls[-1]["method"], net.calls[-1]["url"]) == ("GET", "https://us6.api.mailchimp.com/3.0/lists/abc123/members/m1")
     st = c.get("/api/mbang/exec/areas/mailchimp").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("mc_tok1", "mcsec"))
 

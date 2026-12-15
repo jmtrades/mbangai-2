@@ -107,10 +107,10 @@ def tick(now):
     return n
 
 hub.area("social_schedule", "Scheduled posts", "social_meta", {
-    "plan": {"gate": "post", "run": run_plan, "describe": lambda p: f"Schedule {_pl.n(len(p.get('posts', [])), 'post')} on {', '.join(sorted({x.get('network', '?').title() for x in p.get('posts', [])}))}"
+    "plan": {"gate": "post", "run": run_plan, "no_verify": "Approving a plan only queues the posts in our own system; nothing is sent to Instagram or Facebook until each one is due.", "describe": lambda p: f"Schedule {_pl.n(len(p.get('posts', [])), 'post')} on {', '.join(sorted({x.get('network', '?').title() for x in p.get('posts', [])}))}"
              + (f", {_when(min(float(x['at']) for x in p['posts']))} → {_when(max(float(x['at']) for x in p['posts']))}" if p.get("posts") else "")},
-    "queue": {"gate": None, "run": run_queue, "describe": lambda p: "List scheduled posts"},
-    "cancel": {"gate": None, "run": run_cancel, "describe": lambda p: "Cancel all scheduled posts that haven't gone out"},
+    "queue": {"gate": None, "run": run_queue,"describe": lambda p: "List scheduled posts"},
+    "cancel": {"gate": None, "run": run_cancel,"describe": lambda p: "Cancel all scheduled posts that haven't gone out"},
 }, social_meta.practice, live_note="Uses your Instagram + Facebook connection. One approval covers the whole plan; each post goes out on time.", test=social_meta._t)
 if tick not in hub.TICKS: hub.TICKS.append(tick)
 

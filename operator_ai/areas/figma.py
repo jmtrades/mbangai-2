@@ -80,6 +80,24 @@ def run_dev(h, p, ctx):
     return {"dev_resource_id": (made[0] or {}).get("id") if made else None, "node_id": res["node_id"]}
 
 
+def verify_comment(h, p, res, ctx):
+    """Phase H: the file's comments must hold the new comment before chat says it was posted."""
+    cid = str(res.get("comment_id") or "")
+    j = h.req("GET", f"{API}/files/{_key(p)}/comments", headers=_H(ctx)) or {}
+    if not cid or not any(str(c.get("id") or "") == cid for c in j.get("comments") or [] if isinstance(c, dict)):
+        raise hub.ExError("Figma doesn't show that comment.", "Open the file and check its comments.", "not_found")
+    return {}
+
+
+def verify_dev(h, p, res, ctx):
+    """Phase H: the node's dev resources must hold the new link before chat says it was attached."""
+    rid = str(res.get("dev_resource_id") or "")
+    j = h.req("GET", f"{API}/files/{_key(p)}/dev_resources", headers=_H(ctx), params={"node_ids": str(res.get("node_id") or "")}) or {}
+    if not rid or not any(str(d.get("id") or "") == rid for d in j.get("dev_resources") or [] if isinstance(d, dict)):
+        raise hub.ExError("Figma doesn't show that dev resource.", "Open the node in Dev Mode and check its links.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     if "/images/" in url: return {"images": {"1:2": "https://figma-alpha-api.s3.amazonaws.com/images/practice.png"}}
     if url.endswith("/comments"): return {"id": "9001"}
@@ -91,6 +109,6 @@ def practice(method, url, body):
 hub.area("figma", "Figma", "figma", {
     "get_file": {"gate": None, "run": run_file, "describe": lambda p: f"Read Figma file {p.get('file_key')} (read only)"},
     "export_nodes": {"gate": None, "run": run_export, "describe": lambda p: f"Export Figma nodes as {str(p.get('format') or 'png').upper()} (read only)"},
-    "post_comment": {"gate": "send", "run": run_comment, "describe": lambda p: f"Comment on Figma file {p.get('file_key')}: {str(p.get('message') or '')[:80]}"},
-    "add_dev_resource": {"gate": "write", "run": run_dev, "describe": lambda p: f"Attach {p.get('url')} to Figma node {p.get('node_id')}"},
+    "post_comment": {"gate": "send", "run": run_comment, "verify": verify_comment, "describe": lambda p: f"Comment on Figma file {p.get('file_key')}: {str(p.get('message') or '')[:80]}"},
+    "add_dev_resource": {"gate": "write", "run": run_dev, "verify": verify_dev, "describe": lambda p: f"Attach {p.get('url')} to Figma node {p.get('node_id')}"},
 }, practice, live_note="Figma's API can read, export, comment and attach dev links; it can't draw designs.", test=_t)

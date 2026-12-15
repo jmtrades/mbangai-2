@@ -12,6 +12,7 @@ def _wire(net):
     net.on("POST", "campaign/create/", ok({"campaign_id": "C1"})); net.on("POST", "adgroup/create/", ok({"adgroup_id": "G1"}))
     net.on("POST", "file/video/ad/upload/", ok([{"video_id": "V1"}])); net.on("POST", "file/image/ad/upload/", ok({"image_id": "I1"}))
     net.on("POST", "ad/create/", ok({"ad_ids": ["A1"]})); net.on("POST", "status/update/", ok({}))
+    net.on("GET", "campaign/get/", ok({"list": [{"campaign_id": "C1", "operation_status": "ENABLE"}]}))   # Phase H: read back before "done"
     return net
 
 def test_practice_default_gated_and_offline(net):
@@ -27,16 +28,19 @@ def test_live_real_shapes_order_and_header(net):
     _wire(net); t = tenant("tiktok_ads", CONN, live=True)
     with tenancy.use(t):
         d = hub.decide(hub.propose("tiktok_ads", "launch", LAUNCH, OWNER)["id"], "approved", OWNER)
-    assert d["status"] == "done", d
+    assert d["status"] == "done" and d["result"]["confirmed"] is True, d
     paths = [c["url"].split("/v1.3/")[1] for c in net.calls]
-    assert paths == ["campaign/create/", "adgroup/create/", "file/video/ad/upload/", "file/image/ad/upload/", "ad/create/", "adgroup/status/update/", "campaign/status/update/"]
+    assert paths == ["campaign/create/", "adgroup/create/", "file/video/ad/upload/", "file/image/ad/upload/", "ad/create/", "adgroup/status/update/", "campaign/status/update/",
+                     "campaign/get/"]   # Phase H: the writes, in order, then one read-back
+    assert [c["method"] for c in net.calls] == ["POST"] * 7 + ["GET"]
+    rb = net.calls[-1]["params"]; assert rb["advertiser_id"] == "7001" and json.loads(rb["filtering"]) == {"campaign_ids": ["C1"]}
     assert all(c["url"].startswith("https://business-api.tiktok.com/open_api/v1.3/") and c["headers"]["Access-Token"] == "ttok-secret" for c in net.calls)
     camp, ag, ad = net.calls[0]["json"], net.calls[1]["json"], net.calls[4]["json"]
     assert camp["operation_status"] == "DISABLE" and camp["objective_type"] == "TRAFFIC" and camp["advertiser_id"] == "7001"
     assert ag["operation_status"] == "DISABLE" and ag["budget_mode"] == "BUDGET_MODE_DAY" and ag["budget"] == 30 and ag["location_ids"] == ["2635167", "2963597"]
     assert ag["campaign_id"] == "C1" and ag["schedule_type"] == "SCHEDULE_START_END"
     cr = ad["creatives"][0]; assert ad["adgroup_id"] == "G1" and cr["video_id"] == "V1" and cr["image_ids"] == ["I1"] and cr["landing_page_url"] == LAUNCH["landing_url"]
-    assert net.calls[-1]["json"] == {"advertiser_id": "7001", "campaign_ids": ["C1"], "operation_status": "ENABLE"}
+    assert net.calls[-2]["json"] == {"advertiser_id": "7001", "campaign_ids": ["C1"], "operation_status": "ENABLE"}   # the last write (the read-back follows it)
 
 def test_sandbox_switch(net):
     _wire(net); t = tenant("tiktok_ads", {**CONN, "sandbox": "yes"}, live=True)
@@ -81,10 +85,13 @@ def test_perf_report_params_and_verdicts(net):
 
 def test_pause_ungated_and_budget_cap(net):
     net.on("POST", "campaign/status/update/", ok({})); t = tenant("tiktok_ads", CONN, live=True)
+    net.on("GET", "campaign/get/", ok({"list": [{"campaign_id": "C2", "operation_status": "DISABLE"}]}))   # Phase H: read back before "done"
     with tenancy.use(t):
         p = hub.propose("tiktok_ads", "pause", {"campaigns": ["C2"]}, OWNER); assert p["status"] == "awaiting" and not net.calls
-        assert hub.decide(p["id"], "approved", OWNER)["status"] == "done"
-        assert net.calls[-1]["json"]["operation_status"] == "DISABLE"
+        d = hub.decide(p["id"], "approved", OWNER)
+        assert d["status"] == "done" and d["result"]["confirmed"] is True
+        assert [c["method"] for c in net.calls] == ["POST", "GET"] and net.calls[0]["json"]["operation_status"] == "DISABLE"
+        assert json.loads(net.calls[-1]["params"]["filtering"]) == {"campaign_ids": ["C2"]}
         b = hub.decide(hub.propose("tiktok_ads", "budget", {"adgroup_id": "G1", "was": 30, "daily_budget": 50}, OWNER)["id"], "approved", OWNER)
         assert b["status"] == "failed" and "+20%" in b["error"]["message"]
 

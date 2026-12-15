@@ -10,12 +10,15 @@ def _t(): return tenant("notion", {"token": "ntn_secret"}, live=True, area="noti
 
 
 def test_create_page_waits_then_posts_pages(net):
+    net.on("GET", "api.notion.com/v1/pages/P1", {"object": "page", "id": "P1", "url": "https://www.notion.so/p1"})   # Phase H: read back before "done"
     net.on("POST", "api.notion.com/v1/pages", {"id": "P1", "url": "https://www.notion.so/p1"})
     with tenancy.use(_t()):
         a = hub.propose("notion", "create_page", {"page_id": "Plan-" + PAGE, "title": "Week 1 plan", "text": "Goal one\n\nGoal two"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"]["page_id"] == "P1"
+    assert d["status"] == "done" and d["result"]["page_id"] == "P1" and d["result"]["confirmed"] is True and d["result"]["link"] == "https://www.notion.so/p1"
+    assert [(x["method"], x["url"]) for x in net.calls] == [("POST", "https://api.notion.com/v1/pages"), ("GET", "https://api.notion.com/v1/pages/P1")]
+    assert net.calls[-1]["headers"]["Notion-Version"]
     c = [x for x in net.calls if x["url"].endswith("/v1/pages")][0]
     assert c["headers"]["Authorization"] == "Bearer ntn_secret" and c["headers"]["Notion-Version"]
     assert c["json"]["parent"] == {"page_id": PAGE} and c["json"]["properties"]["title"]["title"][0]["text"]["content"] == "Week 1 plan"
@@ -24,6 +27,7 @@ def test_create_page_waits_then_posts_pages(net):
 
 
 def test_database_row_and_query(net):
+    net.on("GET", "api.notion.com/v1/pages/R1", {"object": "page", "id": "R1"})   # Phase H: read back before "done"
     net.on("POST", "api.notion.com/v1/pages", {"id": "R1"})
     net.on("POST", f"/v1/databases/{PAGE}/query", {"results": [{"id": "R1", "url": "u"}], "has_more": False})
     with tenancy.use(_t()):
@@ -31,6 +35,7 @@ def test_database_row_and_query(net):
                                                              "properties": {"Stage": {"select": {"name": "New"}}}}, OWNER)["id"], "approved", OWNER)
         q = hub.propose("notion", "query_database", {"database_id": PAGE}, OWNER)
     assert d["status"] == "done" and q["status"] == "done" and q["result"]["rows"] == [{"id": "R1", "url": "u"}]
+    assert d["result"]["confirmed"] is True and net.urls("GET") == ["https://api.notion.com/v1/pages/R1"]
     body = [x for x in net.calls if x["url"].endswith("/v1/pages")][0]["json"]
     assert body["parent"] == {"database_id": PAGE} and body["properties"]["Lead"]["title"][0]["text"]["content"] == "Sam Lee"
     assert body["properties"]["Stage"] == {"select": {"name": "New"}}

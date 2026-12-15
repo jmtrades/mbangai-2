@@ -95,7 +95,14 @@ def health(u=Depends(R("ads"))):
     """Every connected connector with its proven state: Connected and working / Needs reconnecting / Missing permission / Provider
     problem, try later. The owner sees every workspace; a member sees their own."""
     from . import connector_health as ch
-    return {"connectors": ch.overview(), "on": ch.on()}
+    return {"connectors": ch.overview(), "on": ch.on(), "nightly": ch.nightly_overview()}
+
+@router.get(P + "/readback")
+def readback(u=Depends(R("ads"))):
+    """Phase H, part 2: every action that needs approval and how its result is checked: read back from the provider, or the plain
+    reason no read-back exists. Names only."""
+    rows = hub.readback_cover()
+    return {"actions": rows, "read_back": sum(r["check"] == "verify" for r in rows), "no_read_back": sum(r["check"] == "none" for r in rows)}
 
 @router.post(P + "/areas/{aid}/check")
 def check(aid: str, u=Depends(R("ads"))):

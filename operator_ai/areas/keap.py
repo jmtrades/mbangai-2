@@ -90,6 +90,25 @@ def run_note(h, p, ctx):
     j = h.req("POST", f"{API}/notes", headers=_H(ctx), json_body=body) or {}
     return {"note_id": j.get("id")}
 
+def _verify(path, key, what):
+    """Phase H: one GET by id on the same Keap resource the write used."""
+    def v(h, p, res, ctx):
+        rid = str(res.get(key) or "")
+        j = (h.req("GET", f"{API}/{path}/{rid}", headers=_H(ctx)) or {}) if rid else {}
+        if not rid or not isinstance(j, dict) or str(j.get("id") or "") != rid: raise hub.ExError(f"Keap doesn't show that {what}.", "Check the contact's record in Keap.", "not_found")
+        return {}
+    return v
+
+def verify_tag(h, p, res, ctx):
+    """Phase H: read one contact's applied tags back and look for the tag. Keap has no single read for a batch, so for a batch of
+    several contacts nothing is looked up and nothing is claimed (never called checked on the strength of one contact)."""
+    ids = [str(i).strip() for i in (p.get("contact_ids") or [])]; tid = str(p.get("tag_id") or "").strip()
+    if len(ids) != 1: return hub.NO_CHECK
+    rows = (h.req("GET", f"{API}/contacts/{ids[0]}/tags", headers=_H(ctx)) or {}).get("tags") or []
+    if not any(str(((r or {}).get("tag") or {}).get("id") or "") == tid for r in rows if isinstance(r, dict)):
+        raise hub.ExError("Keap doesn't show that tag on the contact.", "Check the contact's tags in Keap.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/userinfo"): return {"sub": "1", "email": "practice@example.invalid"}
     if url.endswith("/contacts") and method == "GET": return {"contacts": []}
@@ -97,10 +116,10 @@ def practice(method, url, body):
 
 hub.area("keap", "Keap", "keap", {
     "find_contacts": {"gate": None, "run": run_find, "describe": lambda p: f"Find Keap contacts with email {p.get('email')} (read only)"},
-    "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update Keap contact {p.get('email')}"},
-    "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag {_pl.n(len(p.get('contact_ids') or []), 'Keap contact')} with tag {p.get('tag_id')} (may start a campaign)"},
-    "create_order": {"gate": "write", "run": run_order, "describe": lambda p: f"Record a Keap order for contact {p.get('contact_id')} (no card is charged)"},
-    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add Keap task '{p.get('title')}' for contact {p.get('contact_id')}"},
-    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: f"Add a note on Keap contact {p.get('contact_id')}"},
-    "create_appointment": {"gate": "write", "run": run_appt, "describe": lambda p: f"Add Keap appointment '{p.get('title')}' for contact {p.get('contact_id')}"},
+    "upsert_contact": {"gate": "write", "run": run_upsert, "verify": _verify("contacts", "contact_id", "contact"), "describe": lambda p: f"Create or update Keap contact {p.get('email')}"},
+    "apply_tag": {"gate": "send", "run": run_tag, "verify": verify_tag, "describe": lambda p: f"Tag {_pl.n(len(p.get('contact_ids') or []), 'Keap contact')} with tag {p.get('tag_id')} (may start a campaign)"},
+    "create_order": {"gate": "write", "run": run_order, "verify": _verify("orders", "order_id", "order"), "describe": lambda p: f"Record a Keap order for contact {p.get('contact_id')} (no card is charged)"},
+    "add_task": {"gate": "write", "run": run_task, "verify": _verify("tasks", "task_id", "task"), "describe": lambda p: f"Add Keap task '{p.get('title')}' for contact {p.get('contact_id')}"},
+    "add_note": {"gate": "write", "run": run_note, "verify": _verify("notes", "note_id", "note"), "describe": lambda p: f"Add a note on Keap contact {p.get('contact_id')}"},
+    "create_appointment": {"gate": "write", "run": run_appt, "verify": _verify("appointments", "appointment_id", "appointment"), "describe": lambda p: f"Add Keap appointment '{p.get('title')}' for contact {p.get('contact_id')}"},
 }, practice, live_note="Tags can start Keap campaigns, so tagging waits for approval like a send.", test=_t)

@@ -9,11 +9,14 @@ def _t(): return tenant("close", {"token": "cl_secret"}, live=True, area="close"
 
 def test_create_lead_waits_then_posts(net):
     net.on("POST", "api.close.com/api/v1/lead/", {"id": "lead_abc123", "contacts": [{"id": "cont_abc123"}]})
+    net.on("GET", "api.close.com/api/v1/lead/lead_abc123/", {"id": "lead_abc123", "name": "Sam's Bakery"})   # Phase H: read back before "done"
     with tenancy.use(_t()):
         a = hub.propose("close", "create_lead", {"name": "Sam's Bakery", "contact": {"name": "Sam", "email": "sam@example.com", "phone": "+15551234567"}}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"] == {"lead_id": "lead_abc123", "contact_ids": ["cont_abc123"]}
+    assert d["status"] == "done" and d["result"] == {"lead_id": "lead_abc123", "contact_ids": ["cont_abc123"], "confirmed": True, "link": "https://app.close.com/lead/lead_abc123/"}
+    assert d["result"]["confirmed"] is True
+    assert [(x["method"], x["url"]) for x in net.calls] == [("POST", "https://api.close.com/api/v1/lead/"), ("GET", "https://api.close.com/api/v1/lead/lead_abc123/")]
     c = net.calls[0]
     assert c["url"] == "https://api.close.com/api/v1/lead/" and c["headers"]["Authorization"] == "Bearer cl_secret"
     assert c["json"] == {"name": "Sam's Bakery", "contacts": [{"name": "Sam", "emails": [{"email": "sam@example.com", "type": "office"}], "phones": [{"phone": "+15551234567", "type": "office"}]}]}
@@ -24,6 +27,9 @@ def test_email_sms_are_send_gated_opportunity_in_cents(net):
     net.on("POST", "/api/v1/activity/email/", {"id": "acti_e1", "status": "outbox"})
     net.on("POST", "/api/v1/activity/sms/", {"id": "acti_s1", "status": "outbox"})
     net.on("POST", "/api/v1/opportunity/", {"id": "oppo_1abcdef"})
+    net.on("GET", "/api/v1/activity/email/acti_e1/", {"id": "acti_e1", "lead_id": "lead_abc123", "status": "outbox"})   # Phase H: read back before "done"
+    net.on("GET", "/api/v1/activity/sms/acti_s1/", {"id": "acti_s1", "lead_id": "lead_abc123", "status": "outbox"})
+    net.on("GET", "/api/v1/opportunity/oppo_1abcdef/", {"id": "oppo_1abcdef", "lead_id": "lead_abc123"})
     with tenancy.use(_t()):
         e = hub.propose("close", "send_email", {"lead_id": "lead_abc123", "to": ["sam@example.com"], "subject": "Hi", "body": "Following up"}, OWNER)
         assert e["status"] == "awaiting"
@@ -37,6 +43,10 @@ def test_email_sms_are_send_gated_opportunity_in_cents(net):
     sm = [x for x in net.calls if x["url"].endswith("/activity/sms/")][0]["json"]; assert sm == {"lead_id": "lead_abc123", "remote_phone": "+15551234567", "local_phone": "+15557654321", "text": "Hi Sam", "status": "outbox"}
     op = [x for x in net.calls if x["url"].endswith("/opportunity/")][0]["json"]; assert op["value"] == 150050 and op["confidence"] == 70
     assert od["result"]["opportunity_id"] == "oppo_1abcdef"
+    assert ed["result"]["confirmed"] is True and sd["result"]["confirmed"] is True and od["status"] == "done" and od["result"]["confirmed"] is True
+    assert all(r["result"]["link"] == "https://app.close.com/lead/lead_abc123/" for r in (ed, sd, od))
+    assert [(x["method"], x["url"].split("/api/v1")[1]) for x in net.calls] == [("POST", "/activity/email/"), ("GET", "/activity/email/acti_e1/"), ("POST", "/activity/sms/"),
+        ("GET", "/activity/sms/acti_s1/"), ("POST", "/opportunity/"), ("GET", "/opportunity/oppo_1abcdef/")]   # each send goes out once, followed by one read
 
 
 def test_practice_stays_offline(net):

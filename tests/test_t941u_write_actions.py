@@ -17,10 +17,13 @@ def _keap(): return tenant("keap", {"token": "kp_secret"}, live=True, area="keap
 
 def test_internal_setup_runs_now_without_a_tap(net):
     net.on("POST", "api.close.com/api/v1/lead/", {"id": "lead_abc123", "contacts": []})
+    net.on("GET", "api.close.com/api/v1/lead/lead_abc123/", {"id": "lead_abc123", "name": "Sam's Bakery"})   # Phase H: read back before "done"
     with tenancy.use(_close()):
         a = hub.propose("close", "create_lead", {"name": "Sam's Bakery"}, OWNER)
     assert a["status"] == "done" and a["summary"]["setup"] is True and a["summary"]["gate"] is None
     assert net.urls("POST") == ["https://api.close.com/api/v1/lead/"]
+    assert a["result"]["confirmed"] is True and a["result"]["link"] == "https://app.close.com/lead/lead_abc123/"
+    assert [(c["method"], c["url"]) for c in net.calls] == [("POST", "https://api.close.com/api/v1/lead/"), ("GET", "https://api.close.com/api/v1/lead/lead_abc123/")]
 
 
 def test_sends_still_wait_for_the_tap(net):
@@ -56,6 +59,7 @@ def test_highlevel_note_and_task_are_internal_enrol_and_message_reach_people():
 
 def test_close_task_and_note_shapes(net):
     net.on("POST", "/api/v1/task/", {"id": "task_1"}); net.on("POST", "/api/v1/activity/note/", {"id": "acti_n1"})
+    net.on("GET", "/api/v1/task/task_1/", {"id": "task_1", "lead_id": "lead_abc123"}); net.on("GET", "/api/v1/activity/note/acti_n1/", {"id": "acti_n1", "lead_id": "lead_abc123"})   # Phase H: read back before "done"
     with tenancy.use(_close()):
         t = hub.propose("close", "add_task", {"lead_id": "lead_abc123", "text": "Call Sam back", "due_date": "2026-12-08"}, OWNER)
         n = hub.propose("close", "add_note", {"lead_id": "lead_abc123", "note": "Asked for pricing"}, OWNER)
@@ -64,11 +68,14 @@ def test_close_task_and_note_shapes(net):
     assert [c["json"] for c in net.calls if c["url"].endswith("/task/")] == [{"lead_id": "lead_abc123", "text": "Call Sam back", "date": "2026-12-08"}]
     assert n["status"] == "done" and [c["json"] for c in net.calls if c["url"].endswith("/activity/note/")] == [{"lead_id": "lead_abc123", "note": "Asked for pricing"}]
     assert bad["status"] == "failed"
+    assert t["result"]["confirmed"] is True and n["result"]["confirmed"] is True and n["result"]["link"] == "https://app.close.com/lead/lead_abc123/"
+    assert [(c["method"], c["url"].split("/api/v1")[1]) for c in net.calls] == [("POST", "/task/"), ("GET", "/task/task_1/"), ("POST", "/activity/note/"), ("GET", "/activity/note/acti_n1/")]
 
 
 def test_pipedrive_task_note_and_stages(net):
     net.on("POST", "acme.pipedrive.com/api/v1/activities", {"data": {"id": 7}}); net.on("POST", "acme.pipedrive.com/api/v1/notes", {"data": {"id": 8}})
     net.on("GET", "/api/v1/pipelines", {"data": [{"id": 1, "name": "Sales"}]}); net.on("GET", "/api/v1/stages", {"data": [{"id": 11, "name": "Proposal", "pipeline_id": 1}]})
+    net.on("GET", "/api/v1/activities/7", {"data": {"id": 7, "subject": "Send proposal"}}); net.on("GET", "/api/v1/notes/8", {"data": {"id": 8}})   # Phase H: read back before "done"
     with tenancy.use(_pd()):
         t = hub.propose("pipedrive", "add_task", {"subject": "Send proposal", "deal_id": 42, "due_date": "2026-12-09"}, OWNER)
         n = hub.propose("pipedrive", "add_note", {"content": "Budget £5k", "deal_id": 42}, OWNER)
@@ -77,15 +84,23 @@ def test_pipedrive_task_note_and_stages(net):
     assert t["status"] == "done" and act == {"subject": "Send proposal", "type": "task", "due_date": "2026-12-09", "deal_id": 42}
     assert n["status"] == "done" and [c for c in net.calls if c["url"].endswith("/notes")][0]["json"] == {"content": "Budget £5k", "deal_id": 42}
     assert s["result"]["stages"] == [{"id": 11, "name": "Proposal", "pipeline": "Sales"}]
+    assert t["result"] == {"kind": "activity", "id": 7, "confirmed": True} and n["result"] == {"kind": "note", "id": 8, "confirmed": True} and "confirmed" not in s["result"]
+    assert t["result"]["confirmed"] is True and n["result"]["confirmed"] is True
+    assert [(c["method"], c["url"].split("/api/v1")[1]) for c in net.calls] == [("POST", "/activities"), ("GET", "/activities/7"), ("POST", "/notes"), ("GET", "/notes/8"),
+                                                                              ("GET", "/pipelines"), ("GET", "/stages")]
 
 
 def test_keap_task_and_note_shapes(net):
     net.on("POST", "/crm/rest/v1/tasks", {"id": 31}); net.on("POST", "/crm/rest/v1/notes", {"id": 32})
+    net.on("GET", "/crm/rest/v1/tasks/31", {"id": 31, "title": "Book onboarding"}); net.on("GET", "/crm/rest/v1/notes/32", {"id": 32})   # Phase H: read back before "done"
     with tenancy.use(_keap()):
         t = hub.propose("keap", "add_task", {"contact_id": "12", "title": "Book onboarding", "due_date": "2026-12-10T09:00:00Z"}, OWNER)
         n = hub.propose("keap", "add_note", {"contact_id": "12", "body": "Paid deposit"}, OWNER)
     assert t["status"] == "done" and [c for c in net.calls if c["url"].endswith("/tasks")][0]["json"] == {"title": "Book onboarding", "contact": {"id": 12}, "due_date": "2026-12-10T09:00:00Z"}
     assert n["status"] == "done" and [c for c in net.calls if c["url"].endswith("/notes")][0]["json"]["body"] == "Paid deposit"
+    assert t["result"] == {"task_id": 31, "confirmed": True} and n["result"] == {"note_id": 32, "confirmed": True}
+    assert t["result"]["confirmed"] is True and n["result"]["confirmed"] is True
+    assert [(c["method"], c["url"].split("/rest/v1")[1]) for c in net.calls] == [("POST", "/tasks"), ("GET", "/tasks/31"), ("POST", "/notes"), ("GET", "/notes/32")]
 
 
 def test_highlevel_task_in_practice_never_calls_out(net):
@@ -157,6 +172,7 @@ def test_chat_general_path_finds_the_lead_then_adds_the_task_without_a_tap(net, 
     from operator_ai import agent_integrations as AI
     net.on("GET", "api.close.com/api/v1/lead/", {"data": [{"id": "lead_acme01", "display_name": "Acme Ltd", "status_label": "Potential"}]})
     net.on("POST", "/api/v1/task/", {"id": "task_9"})
+    net.on("GET", "/api/v1/task/task_9/", {"id": "task_9", "lead_id": "lead_acme01"})   # Phase H: read back before "done"
     monkeypatch.setattr(OP, "plan", lambda aid, text, chat=None: {"op": "add_task", "payload": {"text": "Call Acme back"}, "question": None,
                                                                   "lookup": {"op": "find_leads", "payload": {"query": "Acme"}, "field": "lead_id", "match": "Acme"}})
     said, steps = [], []
@@ -172,3 +188,5 @@ def test_chat_general_path_finds_the_lead_then_adds_the_task_without_a_tap(net, 
     task = [c for c in net.calls if c["url"].endswith("/task/")]
     assert r["status"] == "done" and task and task[0]["json"] == {"lead_id": "lead_acme01", "text": "Call Acme back"}
     assert any("done" in s and "app.close.com/lead/lead_acme01" in s for s in said), said
+    assert len(task) == 1 and net.urls("POST") == ["https://api.close.com/api/v1/task/"]   # the task is created once
+    assert net.calls[-1]["method"] == "GET" and net.calls[-1]["url"] == "https://api.close.com/api/v1/task/task_9/"   # and then read back

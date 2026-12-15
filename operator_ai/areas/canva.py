@@ -101,6 +101,24 @@ def run_job(h, p, ctx):
     return out
 
 
+def verify_design(h, p, res, ctx):
+    """Phase H: read the design back from Canva before chat says it was created."""
+    did = str(res.get("design_id") or "")
+    d = (h.req("GET", f"{API}/designs/{did}", headers=_H(ctx)) or {}).get("design") or {}
+    if str(d.get("id") or "") != did: raise hub.ExError("Canva doesn't show that design.", "Check your Canva projects.", "not_found")
+    return {"link": (d.get("urls") or {}).get("edit_url") or res.get("edit_url")}
+
+
+def _verify_job(kind):
+    def verify(h, p, res, ctx):
+        """Phase H: read the job back from Canva; a job Canva lists as failed is not something that went through."""
+        jid = str(res.get("job_id") or "")
+        job = (h.req("GET", f"{API}/{JOBS[kind]}/{jid}", headers=_H(ctx)) or {}).get("job") or {}
+        if str(job.get("id") or "") != jid or job.get("status") == "failed": raise hub.ExError(f"Canva doesn't show that {kind} as started.", "Check your Canva account.", "not_found")
+        return {}
+    return verify
+
+
 def practice(method, url, body):
     if url.endswith("/brand-templates"): return {"items": [{"id": "DAPracticeTpl", "title": "Practice template"}]}
     if url.endswith("/designs"): return {"design": {"id": "DAPracticeDsg", "title": body.get("title"), "urls": {"edit_url": "https://www.canva.com/design/DAPracticeDsg/edit"}}}
@@ -110,9 +128,9 @@ def practice(method, url, body):
 
 hub.area("canva", "Canva", "canva", {
     "list_brand_templates": {"gate": None, "run": _enterprise(run_templates), "describe": lambda p: "Read your Canva brand templates (read only)"},
-    "create_design": {"gate": "write", "run": run_design, "describe": lambda p: f"Create a Canva {p.get('type') or 'presentation'} \"{p.get('title') or 'MBang AI design'}\""},
-    "autofill_template": {"gate": "write", "run": _enterprise(run_autofill), "describe": lambda p: f"Fill Canva brand template {p.get('template_id')} with {_pl.n(len(p.get('fields') or {}), 'field')}"},
-    "upload_asset_from_url": {"gate": "write", "run": run_upload, "describe": lambda p: f"Upload {p.get('url')} to your Canva uploads"},
-    "export_design": {"gate": "write", "run": run_export, "describe": lambda p: f"Export Canva design {p.get('design_id')} as {str(p.get('format') or 'pdf').upper()}"},
+    "create_design": {"gate": "write", "run": run_design, "verify": verify_design, "describe": lambda p: f"Create a Canva {p.get('type') or 'presentation'} \"{p.get('title') or 'MBang AI design'}\""},
+    "autofill_template": {"gate": "write", "run": _enterprise(run_autofill), "verify": _verify_job("autofill"), "describe": lambda p: f"Fill Canva brand template {p.get('template_id')} with {_pl.n(len(p.get('fields') or {}), 'field')}"},
+    "upload_asset_from_url": {"gate": "write", "run": run_upload, "verify": _verify_job("upload"), "describe": lambda p: f"Upload {p.get('url')} to your Canva uploads"},
+    "export_design": {"gate": "write", "run": run_export, "verify": _verify_job("export"), "describe": lambda p: f"Export Canva design {p.get('design_id')} as {str(p.get('format') or 'pdf').upper()}"},
     "job_status": {"gate": None, "run": run_job, "describe": lambda p: f"Check Canva {p.get('kind')} job {p.get('job_id')}"},
 }, practice, live_note="Designs stay private in your Canva account. Brand templates and autofill need Canva Enterprise.", test=_t)
