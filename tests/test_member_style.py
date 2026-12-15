@@ -1,7 +1,7 @@
 """Upgrade round, phase D: the member's own writing rules (member_style.py), from what they said once, used by every feature.
 
 Offline, no AI. Members and businesses are made up (DEMO ...)."""
-import contextlib, json, re
+import contextlib, json
 import pytest
 
 from exec_fakes import tenant, OWNER
@@ -168,7 +168,7 @@ def test_replay_a_preference_told_in_one_chat_is_used_by_another_feature_in_a_ne
     before = set_words(chat(chat.new("ads"), "make me ad creatives"))
     assert MS.EMOJI.search(before)                                                      # nothing said yet: the words as written
 
-    r = chat(chat.new("a chat about something else"), "Just so you know, I hate emojis and never say 'crush it'. Keep it short.")
+    chat(chat.new("a chat about something else"), "Just so you know, I hate emojis and never say 'crush it'. Keep it short.")
     prefs = [m for m in MM.list_(un, kinds=("preference",))]
     assert any("emoji" in m["text"].lower() for m in prefs), [m["text"] for m in prefs]  # the chat saved it as a preference
     assert [x["text"] for x in MS.view(un)["rules"]][:2] == ["No emojis", "Keep it short"]
