@@ -498,7 +498,7 @@ def test_member_workspace_reply_never_says_sop_unless_the_member_did(monkeypatch
 
 def test_member_visible_labels_do_not_say_sop_or_lessons():
     from operator_ai import build_kit
-    import json, pathlib, operator_ai
+    import pathlib, operator_ai
     root = pathlib.Path(operator_ai.__file__).parent
     labels = [l for _, l in build_kit.DOCS + build_kit.TOOL_DOCS]
     assert labels and not [l for l in labels if re.search(r"\bSOPs?\b|\blessons?\b|\bmodules?\b", l)], labels
@@ -556,3 +556,10 @@ def test_typoed_client_word_still_adds_with_the_exact_name():
 def test_prompt_list_for_a_member_has_no_internal_reference(monkeypatch):
     from operator_ai import prompt_library as P
     assert P.verify_lock() == []
+
+
+def test_home_card_a_student_reads_never_says_lesson():
+    import pathlib
+    src = (pathlib.Path(__file__).resolve().parent.parent / "web" / "src" / "views" / "Home.tsx").read_text(encoding="utf-8")
+    line = next(l for l in src.splitlines() if 'k: "coach"' in l)
+    assert not re.search(r"\blessons?\b|\bmodules?\b", line, re.I), line
