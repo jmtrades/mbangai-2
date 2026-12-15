@@ -62,6 +62,13 @@ def t_creative_set(turn, sid, c, user):
         copy, ai, niche = I.default_copy(), False, "business owners"
     turn.step(sid, label="Drawing and checking each design", status="running", detail="three sizes each, plus mockups")
     want = CS.plan(ask)
+    try:   # upgrade round D: the member's own writing rules hold on every picture (no emojis, words they never use, short when they asked for short)
+        from . import member_style as MS
+        _r = MS.rules(un)
+        if MS.any_rule(_r):
+            copy = MS.apply_all(copy, _r)
+            if isinstance(copy.get("bullets"), list): copy["bullets"] = MS.trim(copy["bullets"], _r)
+    except Exception: pass
     title = "Ad creatives" + ("" if CS._GENERIC.match(str(copy.get("offer") or "")) else f": {copy.get('offer')}")
     try: rec = CS.make(un, copy, title=title, request=ask, want=want, topic=niche)
     except CS.CreativeError as e:

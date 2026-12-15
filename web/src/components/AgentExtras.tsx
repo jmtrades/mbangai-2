@@ -270,17 +270,17 @@ export function MemoryCard({ c }: { c: Ev }) {
 interface MemItem { id: number; kind: string; text: string; created: number }
 const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
-export function MemoryManager() {
-  const [open, setOpen] = React.useState(false);
+export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
+  const [open, setOpen] = React.useState(startOpen);
   const [items, setItems] = React.useState<MemItem[] | null>(null);
   const [edit, setEdit] = React.useState<{ id: number; text: string } | null>(null);
   const [err, setErr] = React.useState("");
   const load = React.useCallback(async () => { try { const r = await api<{ items: MemItem[] }>(`${A}/memory/all`); setItems(r.items); setErr(""); } catch (e) { setErr(String((e as Error).message || e)); } }, []);
   React.useEffect(() => { if (open && items === null) void load(); }, [open, items, load]);
-  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); } catch (e) { setErr(String((e as Error).message || e)); } };
+  const act = async (fn: () => Promise<unknown>) => { try { await fn(); await load(); onChange?.(); } catch (e) { setErr(String((e as Error).message || e)); } };
   const groups = Object.keys(KIND_LABEL).map((k) => [k, (items ?? []).filter((x) => x.kind === k)] as const).filter(([, v]) => v.length);
   return (
-    <details className="mt-2" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+    <details className="mt-2" data-testid="memory-manager" open={startOpen || undefined} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer text-[12px] font-medium text-signal">Manage everything I remember</summary>
       {err && <p className="mt-1 text-[12px] text-destructive">{err}</p>}
       {items === null ? <p className="mt-1.5 text-muted-foreground"><Loader2 size={12} className="inline animate-spin" /> Loading…</p> : !groups.length ? <p className="mt-1.5 text-muted-foreground">Nothing saved yet.</p> :
