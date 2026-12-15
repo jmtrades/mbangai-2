@@ -119,7 +119,7 @@ def test_three_steps_across_several_sites_finish_with_the_right_answer_and_sourc
     for line in a.split("\n"):
         if line.strip() and not line.startswith("**"): assert line.rstrip().endswith("]"), line        # every sentence carries its source number
     assert {int(n) for n in RA._MARK.findall(a)} <= {s["n"] for s in run["sources"]}
-    assert run["removed"] == 0 and "backed by the page" in run["steps"][2]["note"] and run["couldnt"] == []
+    assert run["removed"] == 0 and "backed by the page it came from" in run["steps"][2]["note"] and "cite" not in json.dumps(RA.view(run)).lower() and run["couldnt"] == []
     assert [n["ask"] for n in run["next"]][:1] == [f"make a slide deck about {Q}"]                      # and a next step
 
 

@@ -296,7 +296,7 @@ def advance(username, rid, about=""):
             except Exception: traceback.print_exc()
         text, removed = check(draft, texts) if draft else ("", 0)
         if len(text) < 80: text, r2 = check(write(run, texts), texts); removed += r2 if not draft else 0     # the writer's answer did not survive the check: quote the pages instead
-        chk["status"] = "done"; chk["note"] = (f"Removed {removed} sentence{'s' if removed != 1 else ''} the sources did not back up." if removed else "Every sentence is backed by the page it cites.")
+        chk["status"] = "done"; chk["note"] = (f"Removed {removed} sentence{'s' if removed != 1 else ''} the sources did not back up." if removed else "Every sentence is backed by the page it came from.")
         ans["status"] = "done"
         run.update(status="done", answer=text, removed=removed, couldnt=_couldnt(run), next=next_steps(run, about))
         _save(username, run, texts)
