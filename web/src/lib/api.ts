@@ -155,6 +155,15 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   return out;
 }
 
+/** 15 Dec sweep (Clients page stuck on loading): a read that has not answered after `ms` ends in a plain error the page shows with
+ *  a Retry button. The page stops waiting; nothing is cancelled on the server and nothing is sent twice. */
+export function timeLimit<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((yes, no) => {
+    const t = setTimeout(() => no(new ApiError(0, message)), ms);
+    p.then((v) => { clearTimeout(t); yes(v); }, (e) => { clearTimeout(t); no(e); });
+  });
+}
+
 /** hardening3: a fresh id for one chat send (the server dedupes on it). */
 export function newClientId(): string {
   const c = (globalThis as { crypto?: Crypto }).crypto;

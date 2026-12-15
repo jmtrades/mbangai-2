@@ -1550,6 +1550,11 @@ def plan(text, tid, user):
         rp = _rp.fast(t0, tid, user)
         if rp: return rp
     except Exception: traceback.print_exc()
+    try:   # 15 Dec sweep (seen live): "give me 3 hook ideas for ..." built and saved a ranked-ideas report. A short list is answered in the chat
+        from . import short_list as _sl0
+        sl = _sl0.route(t0, tid, user)
+        if sl: return sl
+    except Exception: traceback.print_exc()
     try:   # R1 (real-model review of b789e869): "…never send without approval" is a constraint on the job, so the JOB is what gets routed
         from . import agent_exec as _axr
         job = _axr.task_without_approval_rule(t0)
@@ -3977,6 +3982,10 @@ def _register_plus():
         agent_methodlab.register()
     except ImportError: pass
     try:
+        from . import short_list   # 15 Dec sweep: a short list of ideas / examples / tips is a chat answer, never a build
+        short_list.register()
+    except ImportError: pass
+    try:
         from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
         roles.register()
     except ImportError: pass
@@ -5398,7 +5407,7 @@ def _nothing_made(turn):
 
 # RESUME_f630ce8f LB-04 (F-26 generic): tools that never build a page, script or plan. If a turn only ran these and a builder deliverable
 # still appeared, the request went to the wrong tool: the member is not charged (a 0-credit "No charge" row says why) and the owner is told.
-NON_BUILD_TOOLS = {"schedule", "schedules", "quick_answer", "coach", "review_work", "ads_analyse", "assistants", "assistant_create", "numbers_summary"}
+NON_BUILD_TOOLS = {"schedule", "schedules", "quick_answer", "coach", "review_work", "ads_analyse", "assistants", "assistant_create", "numbers_summary", "short_list"}
 
 def _wrong_tool_guard(turn, text):
     try:
