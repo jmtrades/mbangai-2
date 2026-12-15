@@ -23,6 +23,7 @@ import { AdResearchCard } from "@/components/AdResearchCard";
 import { DeckDesign } from "@/components/DeckDesign";
 import { BrandKitCard } from "@/components/BrandKitCard";
 import { CreativeSet } from "@/components/CreativeSet";
+import { HomeMomentum } from "@/components/HomeMomentum";
 import { ResearchRun } from "@/components/ResearchRun";
 import { StillStrip } from "@/components/sources";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
@@ -437,6 +438,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
         <div className="mt-8">{composer}</div>
         {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
         {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
+        {hello && <HomeMomentum onPick={onPick} />}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {STARTERS.filter((s) => SIMPLE_STARTERS.includes(s.title)).map((s) => (
             <button key={s.title} type="button" data-testid={s.title === "Replicate a winning ad" ? "replicate-winning-ad" : undefined} onClick={() => onPick(s.text)} title={s.hint} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] text-foreground/85 transition hover:border-foreground/25 hover:text-foreground">
@@ -468,6 +470,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
           </p>
         )}
         {hello && !(p.business_name && p.offer) && <QuickWin onPick={onPick} />}
+        {hello && <HomeMomentum onPick={onPick} />}
         <Checklist onPick={onPick} />
         <AssistantChips onPick={onPick} />
         <ScalingWelcome onPick={onPick} />

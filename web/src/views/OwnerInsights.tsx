@@ -21,6 +21,9 @@ interface Summary {
   revenue: { stripe_mode: string; test_mode: boolean; label: string; collected_by_kind: Record<string, Money>; mrr: Money; mrr_means: string; credits_sold: number; credit_pack_sales: Money };
   revenue_by_source?: { stripe: Record<string, Money>; whop_estimated: Record<string, Money>; total: Money; whop_notes: Record<string, number>; whop_note: string };
   gaps: string[];
+  retention?: { cohort: number; returns: { day: number; label: string; eligible: number; returned: number; pct: number }[];
+    first_build: { members: number; of: number; pct: number; within_first_hour: number; median_hours: number | null };
+    feature_members: { name: string; members: number }[]; means: string };
 }
 interface Row {
   id: string; name: string; email: string; username: string; workspace: string; plan: string; source: string; code_hint: string; signed_up?: number; last_active?: number;
@@ -287,6 +290,24 @@ function Overview({ d }: { d: Summary }) {
           <p className="text-[12px] text-muted-foreground">Activated means {f.activated_means}.</p>
         </div>
       </Card>
+      {d.retention && (
+        <Card>
+          <CardHeader title="Do they come back" subtitle={`${n(d.retention.cohort)} members signed up in the last 60 days.`} />
+          <div className="grid grid-cols-2 gap-6 sm:grid-cols-4" data-testid="insights-retention">
+            {d.retention.returns.map((r) => <Stat key={r.day} label={`${r.label} return (${n(r.returned)} of ${n(r.eligible)})`} value={r.eligible ? `${r.pct}%` : "no one yet"} />)}
+            <Stat label={`Made a first build (${n(d.retention.first_build.members)} of ${n(d.retention.first_build.of)})`} value={`${d.retention.first_build.pct}%`} />
+          </div>
+          <p className="mt-4 text-[13px] text-muted-foreground" data-testid="insights-first-build">
+            {d.retention.first_build.median_hours === null ? "No first builds in this group yet." : `Typical time from sign-up to the first build: ${d.retention.first_build.median_hours} hours. ${n(d.retention.first_build.within_first_hour)} did it within their first hour.`}
+          </p>
+          {d.retention.feature_members.length > 0 && (
+            <div className="mt-4 grid gap-1 text-[13px] sm:grid-cols-2" data-testid="insights-feature-members">
+              {d.retention.feature_members.map((f) => <div key={f.name} className="flex justify-between gap-3"><span className="min-w-0 truncate">{f.name.replace(/_/g, " ")}</span><span className="shrink-0 tabular-nums text-muted-foreground">{n(f.members)} {f.members === 1 ? "member" : "members"}</span></div>)}
+            </div>
+          )}
+          <p className="mt-4 text-[12px] text-muted-foreground">{d.retention.means}</p>
+        </Card>
+      )}
       <Card>
         <CardHeader title="How much it's used" />
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">

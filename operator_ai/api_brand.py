@@ -83,6 +83,41 @@ def asset_role(aid: str, p: dict = Body(...), u=Depends(R("mbang"))):
     return {"asset": m}
 
 
+# ---- the home panel (member_momentum.py): next steps, pick-up, progress, momentum, milestones, weekly check-in. In the app only.
+HP = "/api/mbang/home"
+
+def _mm():
+    from . import member_momentum as MM
+    if not MM.enabled(): raise HTTPException(404, "not found")
+    return MM
+
+
+@router.get(HP)
+def home_panel(u=Depends(R("mbang"))):
+    return _mm().home(u["username"])
+
+
+@router.post(HP + "/seen")
+def home_seen(p: dict = Body(...), u=Depends(R("mbang"))):
+    ids = (p or {}).get("ids")
+    if not isinstance(ids, list): raise HTTPException(422, "ids must be a list")
+    return {"seen": _mm().mark_seen(u["username"], ids[:20])}
+
+
+@router.post(HP + "/dismiss")
+def home_dismiss(p: dict = Body(...), u=Depends(R("mbang"))):
+    MM = _mm()
+    try: return {"dismissed": MM.dismiss(u["username"], (p or {}).get("id"))}
+    except MM.RetentionError as e: raise HTTPException(400, str(e))
+
+
+@router.post(HP + "/checkin")
+def home_checkin(p: dict = Body(...), u=Depends(R("mbang"))):
+    MM = _mm()
+    try: return MM.answer_checkin(u["username"], str((p or {}).get("answer") or ""))
+    except MM.RetentionError as e: raise HTTPException(400, str(e))
+
+
 # ---- research runs (research_agent.py): the member's own runs. Reading one that was interrupted picks it up again.
 RRP = "/api/mbang/research-runs"
 
