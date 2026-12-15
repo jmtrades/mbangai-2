@@ -356,7 +356,13 @@ def member_view(cid, v=None, connected=None):
     registered, waiting on provider review). Env names and redirect URIs are never part of this."""
     ls = launch_state(cid, v); s = ls["state"]
     if s == "connected" or connected:   # connected = the area's own "ready" flag (what the card shows), when the caller has it
-        return {"status": "connected", "label": "Connected", "text": ""}
+        try:   # Phase H: "Connected" is only said for a connection proven working; otherwise the one thing that is missing
+            from . import connector_health as _ch
+            h = _ch.health(cid, v)
+            if h["state"] not in ("working", "not_connected"):
+                return {"status": "connected", "label": h["label"], "text": h["text"], "health": h["state"], "fix": h["fix"]}
+        except Exception: pass
+        return {"status": "connected", "label": "Connected", "text": "", "health": "working", "fix": None}
     gated = False
     try:   # sweep t981u: the chat card agrees with the Connections page and the start gate (a Connect that would answer 404 is never shown)
         from . import connections as C

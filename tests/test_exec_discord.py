@@ -20,13 +20,16 @@ def _t(gid=GID): return tenant("discord", {"access_token": "dc_user", "guild_id"
 
 
 def test_post_waits_for_approval_then_posts_as_the_bot(net):
+    net.on("GET", f"/api/v10/channels/{CH}/messages/333", {"id": "333", "channel_id": CH})   # Phase H: the post is read back before "done"
     net.on("GET", f"/api/v10/channels/{CH}", {"id": CH, "guild_id": GID})
     net.on("POST", f"/api/v10/channels/{CH}/messages", {"id": "333"})
     with tenancy.use(_t()):
         a = hub.propose("community_discord", "post_message", {"channel_id": CH, "content": "Welcome in!"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"] == {"message_id": "333", "channel_id": CH}
+    assert d["status"] == "done" and d["result"] == {"message_id": "333", "channel_id": CH, "confirmed": True,
+                                                    "link": f"https://discord.com/channels/{GID}/{CH}/333"}
+    assert [x["url"] for x in net.calls if x["method"] == "GET"][-1].endswith(f"/channels/{CH}/messages/333")
     post = [x for x in net.calls if x["method"] == "POST"][0]
     assert post["headers"]["Authorization"] == f"Bot {BOT}" and post["json"]["content"] == "Welcome in!"
     assert post["json"]["allowed_mentions"] == {"parse": []} and BOT not in json.dumps(d) and "dc_user" not in json.dumps(d)
@@ -50,6 +53,7 @@ def test_missing_bot_token_is_a_setup_error_with_no_call(net, monkeypatch):
 
 def test_create_channel_is_write_gated_and_list_is_read_only(net):
     net.on("POST", f"/api/v10/guilds/{GID}/channels", {"id": "444", "name": "wins"})
+    net.on("GET", "/api/v10/channels/444", {"id": "444", "guild_id": GID})   # Phase H: the new channel is read back before "done"
     net.on("GET", f"/api/v10/guilds/{GID}/channels", [{"id": CH, "name": "general", "type": 0}, {"id": "5", "name": "Voice", "type": 2}])
     with tenancy.use(_t()):
         l = hub.propose("community_discord", "list_channels", {}, OWNER)
@@ -57,6 +61,7 @@ def test_create_channel_is_write_gated_and_list_is_read_only(net):
         a = hub.propose("community_discord", "create_text_channel", {"name": "Wins This Week!"}, OWNER); assert a["status"] == "awaiting"
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["status"] == "done" and [x for x in net.calls if x["method"] == "POST"][0]["json"] == {"name": "wins-this-week", "type": 0}
+    assert d["result"]["confirmed"] is True and d["result"]["link"] == f"https://discord.com/channels/{GID}/444"
 
 
 def test_no_guild_and_bad_ids_fail_before_any_call(net):

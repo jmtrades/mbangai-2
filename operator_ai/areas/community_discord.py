@@ -89,6 +89,21 @@ def run_create(h, p, ctx):
     return {"channel_id": j.get("id"), "name": j.get("name") or name}
 
 
+def verify_post(h, p, res, ctx):
+    """Phase H: read the message back from Discord before chat says it was posted; the link opens it in the member's server."""
+    cid, mid = str(res.get("channel_id") or ""), str(res.get("message_id") or "")
+    j = h.req("GET", f"{API}/channels/{cid}/messages/{mid}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != mid: raise hub.ExError("Discord doesn't show that message.", "Check the channel.", "not_found")
+    return {"link": f"https://discord.com/channels/{_guild(ctx)}/{cid}/{mid}"}
+
+
+def verify_create(h, p, res, ctx):
+    cid = str(res.get("channel_id") or "")
+    j = h.req("GET", f"{API}/channels/{cid}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != cid or str(j.get("guild_id") or "") != _guild(ctx): raise hub.ExError("Discord doesn't show that channel.", "Check the server.", "not_found")
+    return {"link": f"https://discord.com/channels/{_guild(ctx)}/{cid}"}
+
+
 def practice(method, url, body):
     if url.endswith("/channels") and method == "GET": return [{"id": "100000000000000002", "name": "general", "type": 0}]
     if "/channels/" in url and method == "GET": return {"id": url.rsplit("/", 1)[-1], "guild_id": "100000000000000001"}
@@ -98,6 +113,6 @@ def practice(method, url, body):
 
 hub.area("community_discord", "Discord", "discord", {
     "list_channels": {"gate": None, "run": run_channels, "describe": lambda p: "List the text channels in your Discord server (read only)"},
-    "post_message": {"gate": "send", "run": run_post, "describe": lambda p: f"Post to Discord channel {p.get('channel_id')}: {str(p.get('content') or '')[:80]}"},
-    "create_text_channel": {"gate": "write", "run": run_create, "describe": lambda p: f"Create Discord text channel #{p.get('name')}"},
+    "post_message": {"gate": "send", "run": run_post, "verify": verify_post, "describe": lambda p: f"Post to Discord channel {p.get('channel_id')}: {str(p.get('content') or '')[:80]}"},
+    "create_text_channel": {"gate": "write", "run": run_create, "verify": verify_create, "describe": lambda p: f"Create Discord text channel #{p.get('name')}"},
 }, practice, live_note="Posts go out as the MBang AI bot in your server, only after you approve each one.", test=_t)

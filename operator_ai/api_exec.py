@@ -88,3 +88,25 @@ def decide(xid: str, p: dict = Body(...), u=Depends(R("ads"))):
         with SG.human_tap(u, "card", f"ex:{xid}"):   # this request IS the person's tap on this one card
             return {**hub.decide(xid, d, u), "can_approve": hub.can_approve(u)}
     except Exception as e: _err(e)
+
+# ---- Phase H (15 Dec): connector health. Names and states only; no values, tokens or raw provider errors.
+@router.get(P + "/health")
+def health(u=Depends(R("ads"))):
+    """Every connected connector with its proven state: Connected and working / Needs reconnecting / Missing permission / Provider
+    problem, try later. The owner sees every workspace; a member sees their own."""
+    from . import connector_health as ch
+    return {"connectors": ch.overview(), "on": ch.on()}
+
+@router.post(P + "/areas/{aid}/check")
+def check(aid: str, u=Depends(R("ads"))):
+    """One read-only call to the provider now; the answer is the connection's health."""
+    _owner(u); cid = hub.AREAS[_area(aid)]["conn"]
+    if cid is None: return {**hub.area_status(aid), "check": None}
+    from . import connector_health as ch
+    return {**hub.area_status(aid), "check": ch.check(cid, u["username"])}
+
+@router.get(P + "/capabilities")
+def capabilities(area: str = "", u=Depends(R("ads"))):
+    """What chat can really do through each connector (from the op table itself): reads and writes."""
+    from . import connector_health as ch
+    return {"capabilities": ch.capabilities(_area(area) if area else None)}

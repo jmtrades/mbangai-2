@@ -105,6 +105,7 @@ PROV = {
                   auth="https://auth.calendly.com/oauth/authorize", token="https://auth.calendly.com/oauth/token"),
  "leadconnector": dict(label="HighLevel", env=("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"),
              auth="https://marketplace.gohighlevel.com/v2/oauth/chooselocation", token=_GHL_TOKEN_URL, sep=" ",
+             extra={"loginWindowOpenMode": "self"},   # Phase H: the provider's own sign-in opens in this tab, not a pop-up a phone browser blocks
              scopes=["contacts.readonly", "contacts.write", "opportunities.readonly", "opportunities.write", "workflows.readonly",
                      "conversations.readonly", "conversations.write", "conversations/message.write", "calendars.readonly", "calendars/events.write", "locations.readonly"]),
  "slack": dict(label="Slack", env=("OPERATOR_SLACK_CLIENT_ID", "OPERATOR_SLACK_CLIENT_SECRET"),
@@ -311,7 +312,8 @@ def _envn(p):
     return d["env_live"] if d.get("env_live") and live and live() else d["env"]
 def creds(p):
     i, s = (env(n) for n in _envn(p)); return i, s
-def missing(p): return [n for n in _envn(p) if not env(n)]
+ALSO_NEEDS = {"discord": ("OPERATOR_DISCORD_BOT_TOKEN",)}   # Phase H: Discord acts as the platform bot; without its token a sign-in "connects" and nothing works
+def missing(p): return [n for n in tuple(_envn(p)) + ALSO_NEEDS.get(p, ()) if not env(n)]
 
 def public_base(request=None):
     b = env("OPERATOR_PUBLIC_URL").rstrip("/")

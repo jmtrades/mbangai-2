@@ -147,6 +147,10 @@ How to read the tables:
 | `OPERATOR_SUPPLIER_RECHECK_S` | `30` | Minimum seconds between on-demand key checks after a failure. |
 | `OPERATOR_SUPPLIER_RECHECK_MIN_S` | `1` | Shortest wait, in seconds, before chat retries the AI supplier after one failed call (so one hiccup never pauses AI writing for minutes). |
 | `OPERATOR_CONNECTION_TEST_DEADLINE_S` | `20` | A connector's Test button gives up after this many seconds and shows a plain "timed out" reason instead of hanging. |
+| `OPERATOR_CONNECTOR_HEALTH` | `1` | Phase H switch. `1`: a connector card says Connected only after a real read-only call passed, a known-bad login stops a job up front, and connections are re-checked on a schedule. `0`: behaves as before Phase H. |
+| `OPERATOR_CONNECTOR_RECHECK_S` | `21600` | Seconds between scheduled read-only checks of a healthy connection (hosted server only). |
+| `OPERATOR_CONNECTOR_RETRY_S` | `1800` | Seconds before a connection that hit a provider-side problem is checked again. |
+| `OPERATOR_CONNECTOR_READBACK` | `1` | Phase H switch. `1`: after a live write the result is read back from the provider before chat says it is done (with a link); an answer with no id is held as unknown. `0`: old wording, no read-back. |
 | `OPERATOR_AI_DAILY_CAP_USD` | `1.00` | Ceiling in USD per UTC day for the standing member AI approval. |
 | `OPERATOR_AI_TENANT_DAILY_CAP_USD` | `0.25` | The same ceiling for one workspace. |
 | `OPERATOR_AI_STANDING_LIFETIME_USD` | `` (built-in maximum) | Lifetime ceiling in USD. Standing approvals use it (default $5, typo-guarded at $2,000). The activation path keeps its $40 ceiling unless this is a higher amount (`70`, `500`, `2000`) or `unlimited` / `none`. |

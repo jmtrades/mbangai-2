@@ -21,7 +21,9 @@ interface Field { id: string; label: string; secret: boolean; required: boolean;
 interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
   login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; setup_ops?: string[]; reconnect?: { needed: boolean; text: string } | null; conn_label: string; setup_note?: string; pick?: PickT | null;
   oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null; rolling_out?: boolean; alternative?: string } | null;
-  connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string } }
+  connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string };
+  /** Phase H: proven-working state of the connection behind this area (a real read-only call passed), or what is missing. */
+  health?: { state: string; label: string; text: string; ok: boolean; fix?: { action: string; label: string } | null } | null }
 interface Action { id: string; area: string; op: string; status: string; mode: string; summary: { text: string; money?: number | null; gate?: string | null; area_label: string; mode_label: string };
   result: Any | null; error: { message?: string; fix?: string } | null; calls: { method: string; url: string }[]; auto?: boolean }
 
@@ -55,7 +57,7 @@ export function ExConnectCard({ c }: { c: Any }) {
     <div className={shell} data-testid="ex-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect · {a.label}</p><ModeTag mode={a.mode} /></div>
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
+        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected && a.health && !a.health.ok && a.health.state !== "not_connected" ? <span className="text-warn" data-testid="ex-health">{a.health.label}{a.health.text ? `: ${a.health.text}` : ""}</span> : a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
         <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}

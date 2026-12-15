@@ -28,7 +28,7 @@ function soonBroken(c: { id: string; label: string; title?: string; ready: boole
   return SOON_IDS.test(c.id) || SOON_IDS.test(k.provider ?? "") || SOON_LABEL.test(c.label) || SOON_LABEL.test(c.title ?? "") || SOON_LABEL.test(k.provider_label ?? "");
 }
 interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; preview?: string; fields: CField[]; ready: boolean;
-  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
+  last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; health?: { state: string; label: string; text: string; ok: boolean; fix?: { action: string; label: string } | null } | null; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
 /* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
    with what it unlocks; each area keeps its own Connect (its own OAuth scopes), shown as a line inside that one row. */
 interface ProviderT { key: string; group: string; title: string; ids: string[]; unlocks: string[] }
@@ -130,7 +130,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   let action: React.ReactNode;
   const soon = soonBroken(c, k) || (oauth && !c.ready && !k.available);
   if (soonBroken(c, k)) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
-  else if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  else if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
   else if (oauth) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;

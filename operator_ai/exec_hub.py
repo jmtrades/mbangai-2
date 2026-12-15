@@ -8,7 +8,7 @@ Every call is audited (names, never secret values), retried with backoff on 429/
 op proposed again within 15 minutes returns the first action instead of running twice (idempotency)."""
 from __future__ import annotations
 from . import swallowed as _sw   # audit 596beae5 item 31: swallowed exceptions on outbound paths are logged
-import contextvars, hashlib, json, re, secrets, threading, time
+import contextvars, hashlib, json, os, re, secrets, threading, time
 from . import connections, db, settings
 from . import spend_guard as SG
 
@@ -323,8 +323,23 @@ def area_status(aid):
             "setup_ops": sorted(k for k, o in a["ops"].items() if setup_op(aid, k, o)),
             "reconnect": (lambda m: {"needed": True, "text": f"Reconnect {a['label']} to allow MBang AI to do more here (new access: "
                                      f"{', '.join(x.rsplit('/', 1)[-1] for x in m)[:160]})."} if m else None)(missing_scopes(aid) if st["ready"] else []),
-            "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"]),
+            "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"]), "health": _health(a["conn"]),
             "setup_note": st.get("setup_note") or "", "pick": st.get("pick")}
+
+def _health(cid):
+    """Phase H: proven-working state of the area's connection (None for areas the app runs itself)."""
+    if cid is None: return None
+    try:
+        from . import connector_health
+        return connector_health.health(cid)
+    except Exception: return None
+
+def _note_conn_failure(aid, e):
+    """Phase H: a live action stopped on the login or a permission: the card says so once (Needs reconnecting / Missing permission)."""
+    try:
+        from . import connector_health
+        connector_health.note_failure(AREAS[aid]["conn"], getattr(e, "kind", None), getattr(e, "code", None))
+    except Exception: _sw.note("exec_hub.note_conn_failure")
 
 def _member_view(cid, connected=None):
     try:
@@ -663,6 +678,12 @@ def propose(aid, op, payload, user, thread_id=None):
             return _refuse(ExError(f"Reconnect {a['label']} to allow this: it was connected before MBang AI asked for permission to do it "
                                    f"({', '.join(x.rsplit('/', 1)[-1] for x in _miss)[:160]}).",
                                    f"Open Connections, press Reconnect on {a['label']} and approve the new access, then ask again.", "reconnect", 409), "ex_refused_reconnect")
+    if m == "live":   # Phase H: a connection already known to be unhealthy is said up front, with the one fix, instead of failing halfway
+        try:
+            from . import connector_health as _ch
+            _pf = _ch.preflight(aid)
+        except Exception: _pf = None
+        if _pf: return _refuse(ExError(_pf["message"], _pf["fix"], _pf["kind"], 409), "ex_refused_unhealthy")
     if m == "setup":   # real workspace, area not connected: say so, never simulate
         xid = "ex_" + secrets.token_hex(5)
         db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -863,6 +884,8 @@ def _run(xid):
                         res = AREAS[aid]["ops"][op]["run"](h, _payload, ctx)
             except _um.OutOfCredits as e:
                 raise ExError(str(e), e.fix, "credits", 402)
+        if r["mode"] == "live" and not is_read(aid, op, _payload):   # Phase H: never "done" on the provider's word alone when it can be read back
+            res = _confirm(aid, op, h, _payload, res, ctx)
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
     except ExError as e:
@@ -876,6 +899,7 @@ def _run(xid):
         else:
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
+            if r["mode"] == "live": _note_conn_failure(aid, e)
     except SG.Duplicate:
         _sw.note("exec_hub._run")
         return   # already ran / running elsewhere: change nothing
@@ -888,6 +912,44 @@ def _run(xid):
         db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {type(e).__name__}")
     settle_message(xid)
 
+CONFIRM_FLAG = "OPERATOR_CONNECTOR_READBACK"
+def _confirm_on(): return (os.environ.get(CONFIRM_FLAG) or "1").strip().lower() not in ("0", "off", "false", "no")
+_ID_KEY = re.compile(r"(?:^|_)(?:id|ids|url|link)$")
+def _confirm(aid, op, h, payload, res, ctx):
+    """Phase H: after a live write, read the result back from the provider (the op's own "verify": fn(h, payload, res, ctx) ->
+    {"link": url} | None). The result gains confirmed=True (+ link) when the provider shows it. When the provider cannot show it, or its
+    answer carried no id at all, the action is held as 'unknown' (never reported done, never retried): ExError kind 'unknown'."""
+    if not _confirm_on() or not isinstance(res, dict): return res
+    lab = AREAS[aid]["label"]; o = AREAS[aid]["ops"][op]
+    ids = [k for k in res if _ID_KEY.search(str(k))]
+    if ids and not any(res.get(k) for k in ids):   # the provider answered 2xx but gave back nothing to point at: that is not a confirmation
+        raise ExError(f"{lab} accepted the request but didn't confirm anything was created, so it's unknown whether this went through.",
+                      f"Check {lab} before asking again, so nothing is sent or created twice.", "unknown")
+    v = o.get("verify")
+    if not v: return res
+    try:
+        got = v(Http(aid, "live", h.action, read_only=True, bound=h.bound), payload, res, ctx)
+    except ExError as e:
+        if e.kind in ("not_found", "invalid"):
+            raise ExError(f"{lab} accepted the request, but when I looked for it there it wasn't found, so it's unknown whether this went through.",
+                          f"Check {lab} before asking again, so nothing is sent or created twice.", "unknown") from None
+        return {**res, "confirmed": False}   # the read-back itself couldn't run (busy provider): say it was accepted, never claim it was checked
+    except Exception:
+        _sw.note("exec_hub._confirm"); return {**res, "confirmed": False}
+    out = {**res, "confirmed": True}
+    if isinstance(got, dict) and got.get("link") and str(got["link"]).startswith("https://"): out["link"] = str(got["link"])[:500]
+    return out
+
+def _done_say(a):
+    """What chat says for a finished action: 'done' is only claimed with the provider's confirmation (a read-back), with a link when there is one."""
+    res = a.get("result") if isinstance(a.get("result"), dict) else {}
+    if a.get("mode") != "live" or not _confirm_on(): return "Approved and done."
+    lab = (a.get("summary") or {}).get("area_label") or "the provider"
+    link = res.get("link") or (res.get("url") if str(res.get("url") or "").startswith("https://") else "")
+    if res.get("confirmed") is True: return f"Approved and done. I checked {lab} and it's there{': ' + link if link else '.'}"
+    if res.get("confirmed") is False: return f"Approved and sent. {lab} accepted it, but I couldn't read it back to double-check{': ' + link if link else '.'}"
+    return f"Approved and done. {lab} accepted it{': ' + link if link else '.'}"
+
 PENDING_SAY = re.compile(r"(?:Tap Approve|The workspace owner needs to tap Approve \(it's also in the approval queue\)) and I'll do it\. Nothing has been sent or spent yet\.")
 def settle_message(xid):
     """After the tap, rewrite the chat reply under the card so it says what actually happened (the card alone updated before)."""
@@ -898,7 +960,7 @@ def settle_message(xid):
         from . import threads
         threads.messages(tid)            # materialise any lazily-stored reply text first
         e = a.get("error") if isinstance(a.get("error"), dict) else {"message": a.get("error") or "It stopped."}
-        now = {"done": "Approved and done.", "rejected": "Not approved, so nothing was done.",
+        now = {"done": _done_say(a), "rejected": "Not approved, so nothing was done.",
                "unknown": f"Approved, but {e.get('message', 'the provider did not answer in time, so it is unknown whether it went through.')} It was not retried. {e.get('fix', '')}".strip(),
                "failed": f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()}[a["status"]]
         for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (tid, f"%{xid}%")):
@@ -912,7 +974,10 @@ def _meta_expire(now):
     return meta_ads.expire_stale(now)
 def _spend_sweep(now):
     return SG.sweep(now)
-TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def _health_sweep(now):
+    from . import connector_health
+    return connector_health.sweep(now)
+TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

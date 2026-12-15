@@ -54,6 +54,13 @@ def run_update(h, p, ctx):
     j = (h.req("PUT", f"{API}/tasks/{_gid(p.get('task_id'), 'task')}", headers=_H(ctx), json_body={"data": d}) or {}).get("data") or {}
     return {"task_id": j.get("gid"), "completed": j.get("completed")}
 
+def verify_task(h, p, res, ctx):
+    """Phase H: read the task back from Asana before chat says it was created."""
+    tid = str(res.get("task_id") or "")
+    j = (h.req("GET", f"{API}/tasks/{tid}", headers=_H(ctx), params={"opt_fields": "gid,permalink_url"}) or {}).get("data") or {}
+    if str(j.get("gid") or "") != tid: raise hub.ExError("Asana doesn't show that task.", "Check the project.", "not_found")
+    return {"link": j.get("permalink_url") or res.get("url")}
+
 def run_project(h, p, ctx):
     name = str(p.get("name") or "").strip()
     if not name: raise hub.ExError("A project needs a name.", "Give the project a short name.", "invalid")
@@ -75,7 +82,7 @@ def practice(method, url, body):
 
 hub.area("asana", "Asana", "asana", {
     "list_workspaces": {"gate": None, "run": run_ws, "describe": lambda p: "List the Asana workspaces MBang AI can use (read only)"},
-    "create_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Create Asana task '{p.get('name')}'"},
+    "create_task": {"gate": "write", "run": run_task, "verify": verify_task, "describe": lambda p: f"Create Asana task '{p.get('name')}'"},
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on Asana task {p.get('task_id')}"},
     "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Asana task {p.get('task_id')}"},
     "create_project": {"gate": "write", "run": run_project, "describe": lambda p: f"Create Asana project '{p.get('name')}'"},

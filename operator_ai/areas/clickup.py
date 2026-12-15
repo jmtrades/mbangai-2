@@ -41,6 +41,13 @@ def run_task(h, p, ctx):
     j = h.req("POST", f"{API}/list/{_id(p, 'list_id', 'list')}/task", headers=_H(ctx), json_body=body) or {}
     return {"task_id": j.get("id"), "url": j.get("url")}
 
+def verify_task(h, p, res, ctx):
+    """Phase H: read the task back from ClickUp before chat says it was created."""
+    tid = str(res.get("task_id") or "")
+    j = h.req("GET", f"{API}/task/{tid}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != tid: raise hub.ExError("ClickUp doesn't show that task.", "Check the list.", "not_found")
+    return {"link": j.get("url") or res.get("url")}
+
 def run_comment(h, p, ctx):
     text = str(p.get("text") or "").strip()
     if not text: raise hub.ExError("The comment is empty.", "Write what to say on the task.", "invalid")
@@ -95,7 +102,7 @@ def practice(method, url, body):
 hub.area("clickup", "ClickUp", "clickup", {
     "list_workspaces": {"gate": None, "run": run_teams, "describe": lambda p: "List the ClickUp workspaces MBang AI can use (read only)"},
     "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List the ClickUp lists MBang AI can use (read only)"},
-    "create_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Create ClickUp task '{p.get('name')}' in list {p.get('list_id')}"},
+    "create_task": {"gate": "write", "run": run_task, "verify": verify_task, "describe": lambda p: f"Create ClickUp task '{p.get('name')}' in list {p.get('list_id')}"},
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on ClickUp task {p.get('task_id')}"},
     "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update ClickUp task {p.get('task_id')}"},
     "create_list": {"gate": "write", "run": run_list, "describe": lambda p: f"Create ClickUp list '{p.get('name')}'"},

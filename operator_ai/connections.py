@@ -326,6 +326,13 @@ CONN = {
                  fields=[F("public_base_url", "Public https:// URL", False)], test=_t_hosting),
 }
 
+def _health(cid, v=None):
+    """Phase H: the connection's health record for its card (state, label, text, the one fix button). Never raises."""
+    try:
+        from . import connector_health as _ch
+        return _ch.health(cid, v)
+    except Exception: return None
+
 def needs(cid):
     """'needs <exact login>' text for empty states."""
     c = CONN[canon(cid)]; return f"needs {c['login']}"
@@ -358,7 +365,7 @@ def status(cid=None, *, for_member=False):
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
                     **_pending(k),
-                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "vault_blocked": key_blocked(), "areas": _areas_for(k),
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": key_blocked(), "areas": _areas_for(k),
                     "connect": connect_info(k, wiring.get(k), member, v)})
     return out
 
@@ -549,6 +556,14 @@ def badge(cid, have=None, tested=None):
         return {"state": "reconnect", "tone": "warn", "text": "Sign-in expired: reconnect this account"}
     if not tested:
         return {"state": "untested", "tone": "neutral", "text": "Saved, not tested yet"}
+    try:   # Phase H: one of Connected and working / Needs reconnecting / Missing permission / Provider problem, try later
+        from . import connector_health as _ch
+        _h = _ch.health(cid) if _ch.on() else None
+    except Exception: _h = None
+    if _h and _h["state"] in ("needs_reconnect", "missing_permission"):
+        return {"state": "reconnect", "tone": "warn", "text": f"{_h['label']}: {_h['text']}"}
+    if _h and _h["state"] == "provider_problem":
+        return {"state": "error", "tone": "warn", "text": f"{_h['label']} · {_hhmm(tested)}".strip(" ·")}
     if tested.get("ok"):
         return {"state": "connected", "tone": "ok", "text": f"Connected · tested {_hhmm(tested)}".strip()}
     return {"state": "error", "tone": "warn", "text": f"Error: {tested.get('message') or 'the test failed'} · {_hhmm(tested)}".strip(" ·")}
@@ -659,6 +674,12 @@ def clear(cid, by):
     _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
     return status(cid)[0]
 
+def _health_kind(ok, message="", kind=None, code=None):
+    try:
+        from . import connector_health as _ch
+        return _ch.kind_of(ok, message, kind, code)
+    except Exception: return "working" if ok else "needs_setup"
+
 def test(cid, by):
     """Runs the read-only connection test, only when every required field is set. K-4: it answers within TEST_DEADLINE_S, and
     K-3: the message is always a plain sentence (never a bare exception name, never a stored value)."""
@@ -672,15 +693,19 @@ def test(cid, by):
     import concurrent.futures as _cf, contextvars as _cv
     ex = _cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"conn-test-{cid}")
     fut = ex.submit(_cv.copy_context().run, CONN[cid]["test"], vals)
+    _hk = None   # Phase H: the health state this outcome maps to (working / needs_reconnect / missing_permission / provider_problem / needs_setup)
     try:
-        ok, msg = fut.result(timeout=TEST_DEADLINE_S); msg = plain_test_message(cid, ok, msg, values=vals)
+        ok, msg = fut.result(timeout=TEST_DEADLINE_S); _raw = msg; msg = plain_test_message(cid, ok, msg, values=vals)
+        _hk = _health_kind(ok, f"{_raw or ''} {msg or ''}")
     except _cf.TimeoutError:
+        _hk = "provider_problem"
         ok, msg = False, f"No answer from {provider_name(cid)} in {int(TEST_DEADLINE_S)} s. Try the test again; if it keeps happening, {provider_name(cid)} may be down."
     except Exception as e:
         ok, msg = False, plain_test_message(cid, False, None, exc=e, values=vals)
+        _hk = _health_kind(False, msg, getattr(e, "kind", None), getattr(e, "code", None))
     finally:
         ex.shutdown(wait=False)
-    v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": msg,
+    v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": msg, "health": _hk or ("working" if ok else "needs_setup"),
                                                    "gen": int((v.get(GEN_KEY) or {}).get(cid) or 0)}; _save(v)   # readiness binds a pass to this time and generation
     db.audit(by, "connection_test", f"connection:{cid}", "ok" if ok else "failed")
     return {"ok": bool(ok), "ran": True, "message": msg, "badge": badge(cid)}
