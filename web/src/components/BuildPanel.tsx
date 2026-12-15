@@ -10,6 +10,7 @@ import { Badge, Button, Card, CardHeader, WorkspaceContext } from "@/components/
 import { Md, NeedsInput } from "@/components/agent";
 import type { Deliverable } from "@/lib/ask";
 import { Customise, FallbackNotice } from "@/components/Customise";
+import { DeckDesign } from "@/components/DeckDesign";
 
 interface RunD { id: number; status: string; started: number; finished?: number; trace: { plan: { step: string; status: string }[]; notes: string[] } | null;
   output: { deliverables?: { id: number; title: string }[]; error?: string } | null }
@@ -78,6 +79,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" href={`${ASK_API}/deliverables/${doc.id}/docx`}><Download size={13} />Word</a>
           <a className="inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 ring-1 ring-border" target="_blank" rel="noreferrer" href={`${ASK_API}/deliverables/${doc.id}/print`}>Print / PDF</a>
         </div>
+        {m.deck?.design && <div className="mb-4"><DeckDesign id={doc.id} /></div>}
         {doc.site && <div className="mb-4"><SiteCard site={doc.site} /></div>}
         <div className="mb-4 grid gap-3"><FallbackNotice d={doc} /><Customise d={doc} onNew={(nd) => { setDoc(nd); onDone?.(nd); }} /></div>
         {extra?.(doc)}
