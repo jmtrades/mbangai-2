@@ -381,6 +381,7 @@ def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
     if not text or len(text) > 4000: return out
+    style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
         for kind, rx in (("goal", R_GOAL), ("progress", R_PROG), ("preference", R_PREF), ("fact", R_MY), ("fact", R_IAM)):
@@ -391,6 +392,15 @@ def extract(text):
             if kind == "fact" and rx is R_MY: key = "my " + re.sub(r"\s+", " ", m.group(1).lower())
             if kind == "goal": key = "goal"
             out.append((kind, frag[0].upper() + frag[1:], key)); break
+        else:
+            # upgrade round D: a standing writing rule said plainly ("Keep it short.", "No emojis please.") in a message that asks for nothing.
+            # In a message that also asks for something ("write a post. keep it short") it is an instruction for that one piece, not a rule for ever.
+            if style_only is None:
+                try:
+                    from . import member_style as _ms
+                    style_only = _ms.enabled() and not any(x.endswith("?") or _Q.match(x) or _QMID.search(x) for x in _sentences(text))
+                except Exception: style_only = False
+            if style_only and _ms.is_rule(s): out.append(("preference", _clean(s.rstrip(" .,;:!"), 240), None))
     return out[:6]
 
 def _summary(turn):
@@ -444,6 +454,11 @@ def after_turn(turn, status="done"):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
                 _auto(u, "deliverable", f"{s.get('kind') or 'Page'}: {_clean(s.get('title') or s.get('name') or s.get('slug') or 'funnel page', 80)} {link}".strip(), "auto", turn.tid,
                      key="site:" + str(s.get("slug") or link))
+            elif e.get("kind") in ("creative_set", "deck_design") and e.get("id"):   # upgrade round D: the new builders write to memory too
+                what = "Ad creative set" if e["kind"] == "creative_set" else "Slide deck design"
+                _auto(u, "deliverable", f"{what}: {_clean(e.get('title') or what, 90)}", "auto", turn.tid, key=f"{e['kind']}:{e['id']}")
+            elif e.get("kind") == "brand_kit":
+                _auto(u, "deliverable", "Brand kit saved" + (f" for {_clean(e.get('client'), 60)}" if e.get("client") else "") + " (colours, fonts, logo, voice)", "auto", turn.tid, key="brand_kit:" + str(e.get("client") or "me"))
             elif e.get("kind") == "review":
                 _auto(u, "deliverable", f"Review of your {e.get('type_label') or 'work'}: " + (f"score {e.get('score')}/100" if e.get("score") is not None else "no score (too little shown to check)") + f". {_clean(e.get('summary'), 160)}", "auto", turn.tid)
         _auto(u, "conversation", _summary(turn), PASTED_SOURCE if pasted else "auto", turn.tid, key=f"thread:{turn.tid}")

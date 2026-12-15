@@ -617,6 +617,11 @@ class Turn:
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
         self.text = safe(self.text)   # whole-text re-check (the stream was already guarded segment by segment)
+        try:   # upgrade round D: the member's own writing rules ("no emojis", a word they never want) hold in every saved reply
+            from . import member_style as _mst
+            _un = (getattr(self, "user", None) or {}).get("username")
+            if _un: self.text = _mst.apply(self.text, _mst.rules(_un))
+        except Exception: pass
         if _member_facing(getattr(self, "user", None)):   # live-fixes-4: ...and not in the saved reply either
             from . import attribution as _at; self.text = _at.no_lessons_text(self.text)
         if status == "done":

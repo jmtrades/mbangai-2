@@ -320,6 +320,11 @@ def _context(subject):
         _rs = [t[:160] for t in _mc.limits(subject, 6)]
         if _rs: mem = (mem + "; " if mem else "") + "their standing rules (never break these; never suggest anything they rule out): " + " | ".join(_rs)
     except Exception: pass
+    try:   # upgrade round D: how this member wants things written ("no emojis", "keep it short"), always in, never cut off by the memory budget
+        from . import member_style as _ms
+        _sl = _ms.line(subject)
+        if _sl: mem = (mem + "; " if mem else "") + _sl
+    except Exception: pass
     try:   # fix5i: the cost-per-client worked out in chat is the one number every later piece uses (no re-derived £332 vs £300)
         from . import advice_math as _am
         _fm = _am._recall(subject, "funnel_math")

@@ -367,6 +367,11 @@ def _split(s):
 def build(slides, title, username=None, style=None, nonce=0, avoid=(), topic=""):
     """Lay the deck out and repair it. Returns {scenes, theme, slides (as drawn), issues (what is left), fixed (what was repaired)}."""
     S = norm(slides); title = re.sub(r"\s+", " ", str(title or "")).strip() or "Slides"
+    try:   # upgrade round D: the member's own writing rules (no emojis, words they never use) hold on slides too
+        from . import member_style as _ms
+        _r = _ms.rules(username) if username else None
+        if _r and _ms.any_rule(_r): S = norm([dict(s, head=_ms.apply(s["head"], _r), body=[_ms.apply(x, _r) for x in s["body"]]) for s in S]); title = _ms.apply(title, _r) or title
+    except Exception: pass
     th = theme(title, topic or " ".join(x["head"] for x in S[:3]), username, style, nonce, avoid)
     fixed = []
     capped = []   # no layout draws more than a handful of points, so a longer slide continues on the next one: nothing is ever left off

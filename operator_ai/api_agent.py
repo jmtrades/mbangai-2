@@ -291,6 +291,12 @@ def shot(name: str, u=Depends(R("mbang"))):
 def memory_get(u=Depends(R("mbang"))):
     return {"items": agent_memory.items(u["username"])}
 
+@router.get("/api/mbang/agent/memory/style")
+def memory_style(u=Depends(R("mbang"))):
+    """Upgrade round D: the writing rules worked out from what this member has said, each with the saved memory it came from."""
+    from . import member_style
+    return member_style.view(u["username"])
+
 @router.post("/api/mbang/agent/memory")
 def memory_add(p: dict = Body(...), u=Depends(R("mbang"))):
     try: agent_memory.add(u["username"], V.s(p, "fact", maxlen=300))
