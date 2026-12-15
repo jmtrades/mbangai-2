@@ -2615,12 +2615,17 @@ def build_not_goal(text):
     if not t or not _BUILD_THING.search(t): return False
     return not (R_CHAT_METRIC.search(t) and chat_deadline(t))
 
+# Sweep 15 Dec: "Could my leads get an email about the new class from you?" asks whether the assistant can send. It opened goal setup
+# ("By when do you want this?") because of "get an". Someone else receiving a message is not the member asking for an outcome.
+_THEY_RECEIVE = re.compile(r"\b(?:my|our|the|their|these|those|all)\s+(?:[\w'-]+\s+){0,3}?(?:get|receive)\s+(?:an?|the|my|our|some|any)\s+(?:[\w-]+\s+){0,2}?"
+                           r"(?:e-?mails?|messages?|texts?|sms|dms?|reminders?|newsletters?|notifications?|repl(?:y|ies)|follow-?ups?)\b", re.I)
+
 def advice_not_goal(text):
     """True for a question or a request for advice. A goal starts only when the member asks for something to be done or built.
     A statement that already names a count and a deadline stays a goal, even if it opens with 'What'."""
     t = re.sub(r"\s+", " ", str(text or "")).strip()
     if not t: return False
-    if t.endswith("?") and _DO_REQUEST.search(t):
+    if t.endswith("?") and _DO_REQUEST.search(_THEY_RECEIVE.sub(" ", t)):
         # 14 Dec (live hunt): "What should I post every day to get more enquiries?" asks what the MEMBER should do. It opened goal
         # setup ("By when do you want this?") because of "get more". A question that opens with what / how / should is advice,
         # unless it already names a count and a deadline. "Can you get me more clients?" still starts a goal.

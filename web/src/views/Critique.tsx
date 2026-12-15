@@ -3,7 +3,7 @@ import { Check, Info, X } from "lucide-react";
 import { api, type Me } from "@/lib/api";
 import { neutral } from "@/lib/scrub";
 import { cn } from "@/lib/utils";
-import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useIsDemo, useStaffSources } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useIsDemo, useStaffSources } from "@/components/ui";
 import { SourceList, type Source } from "@/components/sources";
 import { LineFixes, type Fix } from "@/views/Coaching";
 
@@ -62,7 +62,8 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
         </Card>
         <div className="grid min-w-0 gap-4">
           {err !== undefined && <ErrorBox error={err} />}
-          {!res ? <Card aria-busy={busy}>{busy && <p role="status" className="mb-3 text-[13px] text-muted-foreground">Checking…</p>}<Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card> : (
+          {!res ? (busy ? <Card aria-busy={busy}><p role="status" className="mb-3 text-[13px] text-muted-foreground">Checking…</p><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="h-28" /></Card>
+            : <Empty title="Your score shows here" hint="Paste a draft and press Check." />) : (
             <div className={cn("grid gap-4 transition-opacity", busy && "opacity-60")}>
               <Card>
                 <div className="flex flex-wrap items-start justify-between gap-3">

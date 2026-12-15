@@ -1,4 +1,5 @@
 import { ov, ASK_API, brandFor, AI_LINE } from "@/lib/brand";
+import { AssistantsView, SchedulesView, panelFromHash, type AgentPanel } from "@/components/AgentPanels";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
 import * as React from "react";
@@ -149,6 +150,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [note, setNote] = React.useState<string | null>(null);
   const [outCr, setOutCr] = React.useState<{ message?: string; button?: OutButton } | null>(null);   // F-002: 402 out_of_credits
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
+  const [panel, setPanel] = React.useState<AgentPanel>(() => panelFromHash(location.hash));   // sweep 15 Dec: Schedules / My assistants are real views
+  const openPanel = (k: AgentPanel) => { setPanel(k); setShowLib(false); setShare(null); setDrawer(false); history.replaceState(null, "", `#/agent?${k}=1`); };
   const [share, setShare] = React.useState<string | null>(shareTok);
   const [q, setQ] = React.useState("");
   const [folder, setFolder] = React.useState("");
@@ -201,11 +204,11 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
   React.useEffect(() => { document.title = brand; }, [brand]);
-  React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setShowLib(false); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
-  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setShowLib(false); setPanel(""); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
+  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); setPanel(panelFromHash(location.hash)); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
-  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setShare(null); pinned.current = true; };
+  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
   const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
   const regen = async (mid: number) => {
     if (!cur || th.running || sending) return;
@@ -264,7 +267,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       if (!location.hash.startsWith("#/agent")) return;
       const a = new URLSearchParams(location.hash.split("?")[1] ?? "").get("ask");
       if (!a) return;
-      history.replaceState(null, "", "#/agent"); setCur(null); setShowLib(false);
+      history.replaceState(null, "", "#/agent"); setCur(null); setShowLib(false); setPanel("");
       if (takeAsk(a)) setTimeout(() => submitRef.current(a), 0);   // started by a click in this app: send it
       else setDraft(a);                                            // arrived in a link: show it, the member decides whether to send
     };
@@ -323,9 +326,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="grid gap-px border-t border-sidebar-border px-3 py-3">
         <a href="#/start" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LayoutGrid size={15} className="text-sidebar-muted" /> Quick start <ChevronRight size={14} className="ml-auto text-sidebar-muted" /></a>
-        <button onClick={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
-        <button onClick={() => { open(null); setQ(""); setFolder(""); setDrawer(false); setDraft("Show my schedules"); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Gauge size={15} className="text-sidebar-muted" /> Schedules &amp; reports</button>
-        <button onClick={() => { open(null); setQ(""); setFolder(""); setDrawer(false); setDraft("Show my assistants"); }} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Bot size={15} className="text-sidebar-muted" /> My assistants</button>
+        <button onClick={() => { setShowLib(true); setPanel(""); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} className={cn("flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]", showLib && "bg-sidebar-hover")}><Library size={15} className="text-sidebar-muted" /> Everything I've made</button>
+        <button data-testid="open-schedules" onClick={() => openPanel("sched")} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Gauge size={15} className="text-sidebar-muted" /> Schedules &amp; reports</button>
+        <button data-testid="open-assistants" onClick={() => openPanel("asst")} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Bot size={15} className="text-sidebar-muted" /> My assistants</button>
         <a href="#/help" onClick={() => setDrawer(false)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LifeBuoy size={15} className="text-sidebar-muted" /> Help &amp; guides</a>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
         <button type="button" onClick={() => setSimple(true)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Sparkles size={15} className="text-sidebar-muted" /> Simple layout</button>
@@ -361,7 +364,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
         <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
-          onLibrary={() => { setShowLib(true); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={(t) => { setDrawer(false); askFromMenu(t); }} />
+          onLibrary={() => { setShowLib(true); setPanel(""); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }}
+          onSchedules={() => openPanel("sched")} onAssistants={() => openPanel("asst")} />
       </div>
     </div>
   );
@@ -378,21 +382,25 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <main id="main" className="flex h-dvh min-h-0 min-w-0 flex-col">
         <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-3 bg-background/85 px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
-          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
 {!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
-          {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
+          {cur && !showLib && !panel && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
           {(!simple || browserOpen || !!browser.session) && <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />}
           {metered && <CreditsChip credits={credits.credits} onOpen={() => { location.hash = "#/credits"; }} />}{/* P1-7 (A20): the same pill as every other page */}
           {simple && <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto"
-            onLibrary={() => { setShowLib(true); history.replaceState(null, "", "#/agent?lib=1"); }} onAsk={askFromMenu} />}{/* hotfix: the same menu from the top bar, next to Browser and credits */}
+            onLibrary={() => { setShowLib(true); setPanel(""); history.replaceState(null, "", "#/agent?lib=1"); }}
+            onSchedules={() => openPanel("sched")} onAssistants={() => openPanel("asst")} />}{/* hotfix: the same menu from the top bar, next to Browser and credits */}
           {!simple && <><NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" aria-label="Quick start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} aria-hidden /> <span className="hidden sm:inline">Quick start</span></a></>}
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
-          {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
+          {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} />
+            // the chat can also rename and delete: "Manage in chat" puts the words in the box, the member sends (QA audit D13)
+            : panel === "sched" ? <SchedulesView open={open} onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my schedules"); }} />
+            : panel === "asst" ? <AssistantsView onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my assistants"); }} /> : empty ? (
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
             <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
           ) : (
@@ -405,7 +413,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           )}
         </div>
 
-        {!empty && !showLib && !share && (
+        {!empty && !showLib && !panel && !share && (
           <div className="shrink-0 bg-background px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
               {outCr && <OutOfCredits className="mb-2" message={outCr.message} button={outCr.button} />}

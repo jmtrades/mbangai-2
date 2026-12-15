@@ -77,7 +77,8 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
         </Card>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           {err !== undefined && <ErrorBox error={err} />}
-          {!res ? (busy || !err ? <Card><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="mb-2 h-20" /><Skeleton className="h-20" /></Card> : null)
+          {!res ? (busy ? <Card aria-busy><Skeleton className="mb-3 h-8 w-40" /><Skeleton className="mb-2 h-20" /><Skeleton className="h-20" /></Card>
+            : err === undefined ? <Empty title="Your fixes show here" hint="Paste a draft and press Get fixes." /> : null)
             : <ResultView r={res} demo={isDemo} busy={busy} />}
         </div>
       </div>
