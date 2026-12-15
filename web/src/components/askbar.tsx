@@ -1,6 +1,7 @@
 /* Ask the assistant: the command bar (top bar on every screen + home hero) and the deliverable document renderer. */
 import * as React from "react";
 import { Customise, FallbackNotice } from "@/components/Customise";
+import { DeckDesign } from "@/components/DeckDesign";
 import { ASK_API } from "@/lib/brand";
 import { ArrowUp, BookMarked, Check, Copy, CornerDownLeft, Download, FileDown, Sparkles, Trash2 } from "lucide-react";
 import { askAI, loadCaps, type Deliverable } from "@/lib/ask";
@@ -143,6 +144,14 @@ export function DeliverableDoc({ d, onDelete, go, onNew }: { d: Deliverable; onD
         </div>
       </header>
       {d.site && <section aria-label="Built pages and download pack" className="mt-6"><SiteCard site={d.site} /></section>}
+      {d.meta.deck?.design && <section aria-label="Slides" className="mt-6 grid gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {d.meta.deck.pptx && <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/deck.pptx`}><Download size={13} aria-hidden />Slides (PowerPoint)</a>}
+          {d.meta.deck.pdf && <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/deck.pdf`}><FileDown size={13} aria-hidden />Slides (PDF)</a>}
+          {d.meta.deck.html && <a className="inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ring-1 ring-[color-mix(in_oklab,var(--foreground)_16%,transparent)] hover:bg-[color-mix(in_oklab,var(--foreground)_5%,transparent)]" href={`${ASK_API}/deliverables/${d.id}/deck.html`} target="_blank" rel="noopener">Open slides</a>}
+        </div>
+        <DeckDesign id={d.id} />
+      </section>}
       <div className="grid gap-3 pt-6"><FallbackNotice d={d} />{onNew && <Customise d={d} onNew={onNew} />}</div>
       <div className={cn("grid gap-10 pt-8", showSources && "lg:grid-cols-[minmax(0,1fr)_280px]")}>
         <div className="grid min-w-0 gap-9">

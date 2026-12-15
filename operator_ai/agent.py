@@ -1612,6 +1612,12 @@ def plan(text, tid, user):
         aq = _ls.avatar_question(t0)   # t990u: "can I video call MBang" gets the product fact (the avatar call works), not a coach "no"
         if aq: return aq, "fast"
     except Exception: traceback.print_exc()
+    try:   # upgrade round B: "customise this" / "a different design" for a deck the member already has (words kept, look changed, no AI)
+        from . import agent_design as _ads
+        dz = _ads.fast(t0, tid, user)
+        if dz:
+            _ads.register(); return dz
+    except Exception: traceback.print_exc()
     try:   # upgrade round A: "build my brand kit from @handle", a logo attached "for my brand", the reply to the kit's two questions
         from . import agent_brand as _abk
         bk = _abk.fast(t0, tid, user)
@@ -1827,7 +1833,7 @@ def _tail(turn, sid, label, fn, *a, **kw):
 def _dl(did, owner_filter):
     d = mbang.deliverable(did, owner_filter); m = d.get("meta") or {}
     return {"id": d["id"], "skill": d["skill"], "skill_title": d.get("skill_title", d["skill"]), "title": d["title"], "stage": d.get("stage", ""),
-            "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")), "deck_pdf": bool((m.get("deck") or {}).get("pdf")),
+            "deck": bool((m.get("deck") or {}).get("pptx")), "deck_slides": (m.get("deck") or {}).get("slides"), "deck_html": bool((m.get("deck") or {}).get("html")), "deck_design": bool((m.get("deck") or {}).get("design")), "deck_pdf": bool((m.get("deck") or {}).get("pdf")),
             "ads": bool(m.get("ad_package") or m.get("ads")), "seconds": m.get("seconds"), "queued": mbang.queued_count(m.get("queued")),
             "full_build": bool(m.get("full_build")), "practice": bool(m.get("practice_build")), "edited_from": m.get("edited_from") or m.get("parent"),
             "version": m.get("version"), "ai": bool(m.get("ai")),
@@ -3915,6 +3921,10 @@ def _register_plus():
         agent_brand.register()
     except ImportError: pass
     try:
+        from . import agent_design   # upgrade round B: restyle a deck from chat
+        agent_design.register()
+    except ImportError: pass
+    try:
         from . import site_ask   # live-fixes-2 (#10): website / booking page builds
         site_ask.register()
     except Exception: traceback.print_exc()
@@ -4331,7 +4341,11 @@ def _run_turn(tid, mid, user, text):
                 if _rw: turn.say(_ll.NOTE); text = _rw; turn.user_text = _rw
         except Exception: traceback.print_exc()
         from . import nav_intent   # fix3 #2: "take me to my funnels" / "open settings" navigates instead of building or coaching
-        nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) else False
+        _dz_ask = None
+        try:   # upgrade round B: "go back to version 1" / "use the Poster design" about the member's deck is not a screen to open
+            from . import agent_design as _adn; _dz_ask = _adn.fast(text, tid, user)
+        except Exception: _dz_ask = None
+        nv = nav_intent.turn(turn, text, user) if not getattr(turn, "att_kinds", None) and not _dz_ask else False
         if nv is True: return turn.finish()
         do_here = False
         if isinstance(nv, str):   # t210u: no screen for it -> do the job here instead of a dead end

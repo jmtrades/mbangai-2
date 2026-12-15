@@ -1211,6 +1211,9 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
     init()
+    try:   # decks built in this run are drawn in this member's own look (deck_design)
+        from . import deck_design as _ddm; _ddm.MEMBER.set(user.get("username") or None)
+    except Exception: pass
     demo = bool(db.is_demo_db()) if hasattr(db, "is_demo_db") else False
     r = Run("mbang_ai", (lambda c: c if len(c) <= 72 else c[:71].rsplit(" ", 1)[0] + "…")(clean_request(text)), {"request": clean_request(text)}, subject=user.get("username", ""))
     if _started: _started(r.id)

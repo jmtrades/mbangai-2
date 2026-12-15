@@ -193,6 +193,15 @@ def deck_files(slides, title, key, footer=None):
     title = re.sub(r"[*_`#]+", "", str(title or "")).strip()
     if not re.search(r"[A-Za-z0-9]", title): title = "Webinar slides"   # 14 Dec (live): a deck was titled "****"
     d = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)); d.mkdir(parents=True, exist_ok=True)
+    try:   # upgrade round B: the designed deck (the member's own look, checked before it is saved). Any problem -> the plain deck below.
+        from . import deck_design as _dd
+        if _dd.enabled():
+            got = _dd.write(d, slides, title, footer or "", key=d.name); got["dir"] = d.name
+            return got
+    except Exception as _e:
+        try:
+            from . import swallowed as _sw; _sw.note("deck_design.write", _e)
+        except Exception: pass
     out = {}
     try:
         from pptx import Presentation
@@ -334,7 +343,7 @@ def ad_package(key):
     except (KeyError, OSError, ValueError): return []
 
 def file_path(key, name):
-    if name not in ("deck.pptx", "deck.html", "deck.pdf", "ads.json"): raise KeyError(name)
+    if name not in ("deck.pptx", "deck.html", "deck.pdf", "ads.json", "design.json"): raise KeyError(name)
     p = FILES / re.sub(r"[^A-Za-z0-9_-]", "", str(key)) / name
     if not p.is_file(): raise KeyError(name)
     return p
