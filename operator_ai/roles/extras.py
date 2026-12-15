@@ -161,6 +161,17 @@ SPECS = {   # what the AI writes for each growth-ops job (t211: no canned answer
     "teardown": "",
 }
 
+ROOM = {"calendar": 2600}   # 15 Dec evening, item 5: a content plan is a long table; the default room cut it off
+
+_DAYS = re.compile(r"\b(\d{1,2})[- ]?days?\b|\b(one|two|three|four|1|2|3|4)[- ]?weeks?\b", re.I)
+def length_asked(key, req):
+    """'give me a 7 day content plan' gets 7 days, not the standard two weeks. '' when no length is named."""
+    if key != "calendar": return ""
+    m = _DAYS.search(str(req or ""))
+    if not m: return ""
+    n = int(m.group(1)) if m.group(1) else 7 * {"one": 1, "two": 2, "three": 3, "four": 4}.get(m.group(2).lower(), int(m.group(2)) if m.group(2).isdigit() else 2)
+    return f" The member asked for {n} days: write exactly {n} rows, one per day." if 1 <= n <= 31 else ""
+
 def run(key, req, user, guide=""):
     """t211: AI writes the artifact for THIS business, grounded in the method; the rules template is a clearly labelled fallback only.
     Returns (title, markdown, evidence, ai)."""
@@ -168,6 +179,6 @@ def run(key, req, user, guide=""):
     ev = core.ground(req, [title.lower(), f.get("niche") or ""])
     if key == "teardown": return title, fn(f, req), ev, True   # live public-library research (its own labelled template when blocked)
     data = fn(f, req) if key in ("deliverability", "utm", "testing_tracker", "unit_economics") else ""   # computed facts the AI must keep
-    md = core.ai_artifact(title, SPECS[key] + (guide or ""), f, req, ev, data_md=data)   # guide: capmap playbook block (prompt only)
+    md = core.ai_artifact(title, SPECS[key] + length_asked(key, req) + (guide or ""), f, req, ev, data_md=data, max_tokens=ROOM.get(key, 1800))   # guide: capmap playbook block (prompt only)
     if md: return title, md if md.lstrip().startswith("#") else f"# {title}\n\n{md}", ev, True
     return title, core.FALLBACK_NOTE + (data or fn(f, req)), ev, False

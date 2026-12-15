@@ -175,11 +175,26 @@ def scrub(t):
 def ai_json(system, prompt, max_tokens=1400):
     """One JSON-mode call; None when AI is off/over budget so callers fall back to the rules template (the stub in staging)."""
     if not (llm.available() or llm._proxied()): return None
-    try:
-        out, _ = llm.chat(system, prompt, json_mode=True, max_tokens=max_tokens, temperature=0.4)
-        if isinstance(out, str): out = json.loads(out)
-        return out if isinstance(out, dict) else None
-    except Exception: return None
+    for room in (max_tokens, more_room(max_tokens)):
+        try:
+            out, _ = llm.chat(system, prompt, json_mode=True, max_tokens=room, temperature=0.4)
+            if isinstance(out, str): out = json.loads(out)
+            return out if isinstance(out, dict) else None
+        except Exception as e:
+            # 15 Dec evening, item 5: a long piece (a VSL script, a content plan) ran out of room, so its JSON came back cut off and the
+            # member got "That didn't finish". A cut-off answer is asked once more with more room; any other failure is not retried.
+            if room != max_tokens or not cut_off(e, room): return None
+    return None
+
+ROOM_MAX = 4000
+def more_room(max_tokens): return min(ROOM_MAX, int(max_tokens * 1.6) + 1)
+
+def cut_off(e, max_tokens):
+    """True when this error is a JSON answer that stopped at the token cap (about 4 characters a token): long, and never closed."""
+    raw = getattr(e, "raw", None)
+    if not isinstance(raw, str) or max_tokens >= ROOM_MAX: return False
+    t = raw.strip()
+    return len(t) >= 0.6 * 4 * max(1, int(max_tokens)) and not t.endswith("}")
 
 FALLBACK_NOTE = ("> **Template fallback (AI unavailable).** The AI couldn't write this one just now, so it was assembled from the template material "
                  "with your business details. Press **Customise with AI** (or ask again) to get a version written for you.\n\n")
