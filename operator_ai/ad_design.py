@@ -107,6 +107,17 @@ def assets(user):
     """The newest logo / headshot / photo the person uploaded themselves (data URIs). Empty dict if none."""
     out = {}
     if not user: return out
+    try:   # upgrade round A: files the member put in their brand kit (and said what they are) come before the guess from chat uploads
+        from . import brand_kit as BK
+        if BK.enabled():
+            for a in BK.images(user if isinstance(user, str) else (user or {}).get("username"), "me"):
+                role = "logo" if a["role"] == "logo" else "headshot" if a["role"] == "headshot" else "photo" if a["role"] in ("photo", "product") else None
+                if role and role not in out and a.get("source") == "upload" and (a.get("bytes") or 0) <= 6_000_000:
+                    fp = BK.asset_path(user if isinstance(user, str) else (user or {}).get("username"), a["id"])
+                    if fp:
+                        out[role] = _uri(fp)
+                        if role == "logo": out["logo_tone"] = logo_tone(fp)
+    except Exception: pass
     try:
         from . import uploads as U
         d = U._dir(user); metas = []

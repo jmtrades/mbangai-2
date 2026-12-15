@@ -60,7 +60,8 @@ const ToolsView = lazyR(() => import("@/views/Office").then((m) => ({ default: m
 const BoardPackView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.BoardPack })));
 const DirectoryView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Directory })));
 const ProfileView = lazyR(() => import("@/views/Profile"));
-const MyClients = lazyR(() => import("@/views/MyClients"));   // P9 #15
+const MyClients = lazyR(() => import("@/views/MyClients"));
+const BrandKit = lazyR(() => import("@/views/BrandKit"));   // upgrade round A: the look everything is designed in   // P9 #15
 const Workers = lazyR(() => import("@/views/Workers"));
 const Calls = lazyR(() => import("@/views/Calls"));
 const Deck = lazyR(() => import("@/views/Deck"));
@@ -149,7 +150,8 @@ export const SCREENS: Screen[] = [
   { key: "workspace", label: "Agent workspace", feature: "workspace", group: "Overview", el: Workspace },
   { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
-  { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },   // P9 #15: build for a client
+  { key: "my-clients", label: "My clients", feature: "profile", group: "Strategy", el: MyClients },
+  { key: "brand", label: "Brand kit", feature: "profile", group: "Strategy", el: BrandKit },   // upgrade round A   // P9 #15: build for a client
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
   { key: "my-practice", label: "My practice", feature: "ops_member", group: "Strategy", el: OpsMine },
   { key: "practice-calls", label: "Practice calls", feature: "practice", group: "Strategy", el: Practice },
