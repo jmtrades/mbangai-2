@@ -9,12 +9,15 @@ import { CheckCircle2 } from "lucide-react";
 import { OwnerHelpDock, StatusBanner, SupportDock, showsSupport } from "@/components/support";
 import { Finder, MobileUser, Sidebar, ThemeSwitch, TopBar, UserBlock, useFinderHotkey, useTheme } from "@/components/shell";
 // After a new build is deployed, an open tab still points at the old chunk names: reload once (instead of a blank screen) to pick up the new build.
+export const CHUNK_RELOAD_GUARD_MS = 5 * 60 * 1000;
 function lazyR<T extends React.ComponentType<any>>(f: () => Promise<{ default: T }>) {   // eslint-disable-line @typescript-eslint/no-explicit-any
   // t985u: a chunk request that never answers left "Loading your dashboard…" up forever. After 25 seconds treat it like a failed load.
   const timed = () => Promise.race([f(), new Promise<{ default: T }>((_, no) => setTimeout(() => no(new Error("This page took too long to load. Check your connection and try again.")), 25000))]);
   return React.lazy(() => timed().catch((e) => {
     const k = "opai-chunk-reload", last = Number(sessionStorage.getItem(k) || 0);
-    if (Date.now() - last > 30000) { sessionStorage.setItem(k, String(Date.now())); window.location.reload(); return new Promise<{ default: T }>(() => {}); }
+    // 15 Dec sweep: the guard was 30 s, the time limit above is 25 s, so on a slow connection the second failure landed after the guard
+    // and the page reloaded again, for ever ("Loading your dashboard…" with nothing under it). One reload in 5 minutes, then the error card.
+    if (Date.now() - last > CHUNK_RELOAD_GUARD_MS) { sessionStorage.setItem(k, String(Date.now())); window.location.reload(); return new Promise<{ default: T }>(() => {}); }
     throw e;
   }));
 }

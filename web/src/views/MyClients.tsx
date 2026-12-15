@@ -2,9 +2,9 @@
    "build an ad for Harbour Dental" uses the client's facts, not the member's. Pick the client in chat with "For:". Research reads
    public pages only; anything it finds is marked unverified until you confirm it. Removed clients are never used. */
 import * as React from "react";
-import { api, send, type Me } from "@/lib/api";
+import { api, send, timeLimit, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, LoadingOrSlow, PageHeader } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { Md } from "@/components/agent";
 
@@ -23,14 +23,50 @@ export const researchState = (s?: string | null) => RESEARCH[String(s || "none")
 const host = (u?: string) => String(u || "").replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
 interface BoardTask { id: string; key: string; title: string; state: string; blocked_reason?: string | null; deliverable?: string | null }
 
-const webText = (w?: Sec["web"]) => (typeof w === "string" ? w : w?.summary || "");
-const val = (s?: Sec | string) => (typeof s === "string" ? s : s?.user || webText(s?.web) || "");
-const fromWeb = (s?: Sec | string) => typeof s === "object" && !!webText(s?.web) && !s?.user;
+const txt = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
+const webText = (w?: Sec["web"]) => (typeof w === "string" ? w : txt(w?.summary));
+const val = (s?: Sec | string | null) => (typeof s === "string" ? s : txt(s?.user) || webText(s?.web) || "");
+const fromWeb = (s?: Sec | string | null) => !!s && typeof s === "object" && !!webText(s.web) && !txt(s.user);
+
+/** 15 Dec sweep: how long the list may take before the page stops waiting and shows Retry. */
+export const CLIENTS_TIMEOUT_MS = 20000;
+export const CLIENTS_SLOW = "Your clients took too long to load. Nothing was lost. Check your connection and try again.";
+/** An old or half-saved record (no name, a profile that is not an object, text saved as a number) still shows as a card; a row with
+ *  no id cannot be opened or saved, so it is left out. Anything that is not a list is an empty list. */
+export function cleanClients(raw: unknown): Client[] {
+  const rows = raw && typeof raw === "object" && Array.isArray((raw as { clients?: unknown }).clients) ? (raw as { clients: unknown[] }).clients : [];
+  const out: Client[] = [];
+  for (const r of rows) {
+    if (!r || typeof r !== "object") continue;
+    const c = r as Record<string, unknown>;
+    const id = txt(c.id).trim();
+    if (!id) continue;
+    const p = c.profile && typeof c.profile === "object" && !Array.isArray(c.profile) ? (c.profile as NonNullable<Client["profile"]>) : {};
+    out.push({ id, name: txt(c.name).trim() || "Unnamed client", website: txt(c.website) || undefined, status: txt(c.status) || "active",
+      research_status: txt(c.research_status) || "none", dossier: txt(c.dossier) || undefined, sources: typeof c.sources === "number" ? c.sources : undefined,
+      profile: { offer: p.offer, audience: p.audience } });
+  }
+  return out;
+}
 const plainReason = (r: string) => r.replace(/\s*\([A-Za-z]*(?:Error|Exception)\)/g, "");
 const STATE: Record<string, string> = { planned: "Not started", in_progress: "In progress", blocked: "Blocked", done: "Done" };
 
 export default function MyClients(_: { me: Me; go: (k: string) => void }) {
-  const list = useAsync(() => api<{ clients: Client[] }>(`${ASK_API}/clients`), []);
+  // The list keeps what it last showed: a failed background refresh never blanks the page, and a first load that fails or never
+  // answers ends in an error with Retry (it used to sit on a grey block for as long as the request hung).
+  const [st, setSt] = React.useState<{ clients?: Client[]; error?: unknown; loading: boolean }>({ loading: true });
+  const seq = React.useRef(0);
+  const load = React.useCallback((quiet = false) => {
+    const mine = ++seq.current;
+    if (!quiet) setSt((s) => ({ clients: s.clients, loading: true }));
+    timeLimit(api<unknown>(`${ASK_API}/clients`), CLIENTS_TIMEOUT_MS, CLIENTS_SLOW).then(
+      (d) => { if (mine === seq.current) setSt({ clients: cleanClients(d), loading: false }); },
+      (error) => { if (mine === seq.current) setSt((s) => (quiet && s.clients ? { ...s, loading: false } : { clients: s.clients, error, loading: false })); },
+    );
+  }, []);
+  React.useEffect(() => { load(); return () => { seq.current++; }; }, [load]);
+  const list = { data: st.clients ? { clients: st.clients } : undefined, error: st.error, reload: () => load(true) };
+  const nameRef = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState(""); const [site, setSite] = React.useState("");
   const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
   const add = async () => {
@@ -45,8 +81,6 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
     const t = window.setInterval(() => list.reload(), 4000);
     return () => window.clearInterval(t);
   }, [running]); // eslint-disable-line
-  if (list.error) return <ErrorBox error={list.error} />;
-  if (!list.data) return <Skeleton className="h-64" />;
   return (
     <>
       <PageHeader title="Clients" subtitle="The businesses you work with or build for, with the research on each. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
@@ -55,12 +89,19 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
       <Card className="mb-4">
         <CardHeader title="Add a client" />
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Client name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
+          <Field label="Client name"><Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
           <Field label="Website (optional, public pages only)"><Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
           <Button onClick={add} disabled={name.trim().length < 2}>Add client</Button>
         </div>
       </Card>
-      {list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile." /> :
+      {st.error !== undefined && (
+        <div data-testid="clients-error" className="mb-4 grid gap-3">
+          <ErrorBox error={st.error} />
+          <div><Button data-testid="clients-retry" onClick={() => load()}>Retry</Button></div>
+        </div>)}
+      {!list.data ? (st.error === undefined && <LoadingOrSlow label="Loading your clients…" className="h-40" onRetry={() => load()} />) :
+        list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile."
+          action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Add a client</Button>} /> :
         <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} onChange={list.reload} />)}</div>}
     </>
   );
