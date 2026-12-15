@@ -553,7 +553,7 @@ def build(user, text, kind, turn=None, sid=None) -> dict:
                 _uname = user.get("username") if isinstance(user, dict) else str(user or "")
                 _deck = _dd.build(spec["slides"], spec["title"], _uname or None, avoid=[x["sig"]["style"] for x in _dd.recent(_uname)[-5:] if isinstance(x.get("sig"), dict)])
                 if not _deck["issues"]:
-                    files = {f"{fn}.pptx": _dd.to_pptx(_deck), f"{fn}.pdf": _dd.to_pdf(_deck), f"{fn}.html": _dd.to_html(_deck)}
+                    files = {f"{fn}.pptx": _dd.to_pptx(_deck), f"{fn}.pdf": _dd.to_pdf(_deck), f"{fn}.html": _dd.to_html(_deck).encode("utf-8")}
                     _dd._remember(_uname, f"doc-{fn}-{int(time.time())}", _dd.signature(_deck))
         except Exception: traceback.print_exc()
         m = save(user, kind, spec["title"], files, {"ai": spec["ai"], "cites": [c for f in ground for c in f["cites"]]})

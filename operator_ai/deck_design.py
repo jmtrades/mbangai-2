@@ -252,8 +252,8 @@ def _draw(th, s, i, n, title, k):
     a = _chrome(S, th, i, n, s, title); mark = len(S.p); y = _eyebrow(S, th, a, s); b = s["body"]
     if k == "statement":
         if a["panel"]: y = _title(S, th, a, s, y); S.text(a["x"], 190, a["w"], b[0] if b else s["head"], (30, 26, 22, 19), a["ink"], a["bg"], False, True, hmax=250, role="bullet"); return S
-        y = max(y, 150.0)
-        y = S.text(a["x"], y, a["w"], s["head"], (46, 40, 35, 30, 26, 22), a["ink"], a["bg"], True, True, hmax=220, role="title") + 16
+        y = max(y, 185.0 if len(s["head"]) <= 90 else 150.0)
+        y = S.text(a["x"], y, a["w"], s["head"], (48, 42, 36, 31, 26, 22), a["ink"], a["bg"], True, True, hmax=220, role="title") + 16
         S.rect(a["x"], y, 72, 5, P["band_accent"] if st == "poster" else P["accent"]); y += 24
         if b: S.text(a["x"], y, min(a["w"], 720), b[0], (26, 23, 20, 18, 16), a["muted"], a["bg"], hmax=max(40.0, a["b"] - y), role="bullet")
         return S
