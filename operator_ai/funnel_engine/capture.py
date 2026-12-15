@@ -96,7 +96,7 @@ def _public(url):
 def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, max_pages=3, launch=None, allow_private=False):
     """-> {"url", "dir", "pages": [{role, url, html, shots, inventory, modal, countdown, tracking}], "blocked": [non-GET requests aborted]}"""
     p = urlparse(url)
-    if p.scheme not in ("http", "https") or not p.hostname: raise CaptureRefused("Only public http(s) pages can be captured.")
+    if p.scheme not in ("http", "https") or not p.hostname: raise CaptureRefused("Only public web pages (http or https) can be captured.")
     if BLOCKED_HOSTS.search(p.hostname): raise CaptureRefused("Ad Library and social pages aren't captured; paste the advertiser's own landing page instead.")
     if not allow_private and not _public(url): raise CaptureRefused("Only public web addresses can be captured.")
     if not robots_allows(url, robots_fetch): raise CaptureRefused("The site's robots.txt doesn't allow our research bot on this page.")

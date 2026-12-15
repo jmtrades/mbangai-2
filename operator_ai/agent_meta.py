@@ -2,6 +2,7 @@
 scale winners by at most 20% a day, the daily optimisation check and its schedule, and 'make me ads and run them'.
 All Graph work is in meta_ads/meta_graph. Without a connected, switched-on live account everything runs on the labelled
 PRACTICE Meta account (simulated, no real money). Nothing spends without the owner's approval unless the owner set a standing cap."""
+from . import plurals as _pl
 import re, time, json, subprocess, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from . import agent, db
@@ -180,7 +181,7 @@ def _propose_launch(turn, sid, user, text, crs):
         return {"tool": "meta_launch", "status": "needs_fix", "problems": spec["problems"], "final": True}
     pub, _same = _AT.card_for(ma, turn.tid, spec, summ, user)   # same launch still waiting: that card again; anything changed: old card cancelled, a NEW one
     turn.step(sid, label=f"Launch plan ready: {summ['daily_txt']}, {summ['days']} days, most it can spend {summ['max_total_txt']}", status="done",
-              detail=f"{summ['adsets']} ad set(s), one ad each · ends {summ['end_txt']}")
+              detail=f"{_pl.n(summ['adsets'], 'ad set')}, one ad each · ends {summ['end_txt']}")
     turn.emit({"t": "card", "kind": "meta_preview", "action": pub, "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
     turn.say(f"Here's the launch: {summ['adsets']} ad set{'s' if summ['adsets'] != 1 else ''} at {summ['per_adset_txt']} each, {summ['daily_txt']} in total, "
@@ -261,7 +262,7 @@ def t_meta_perf(turn, sid, c, user):
         return {"tool": "meta_perf", "rows": 0, "final": True}
     t = p["totals"]; cur = p["currency"]
     from .meta_graph import money
-    turn.step(sid, label=f"{len(p['rows'])} ad set(s): {money(t['spend'], cur)} spent, {_res(t['results'], p['rows'][0]['result_label'])}", status="done",
+    turn.step(sid, label=f"{_pl.n(len(p['rows']), 'ad set')}: {money(t['spend'], cur)} spent, {_res(t['results'], p['rows'][0]['result_label'])}", status="done",
               detail=f"Cost per result {money(t['cpr'], cur) if t['cpr'] else 'n/a'} · target {money(p['target'], cur)}")
     _perf_card(turn, ma, p, user)
     v = {}
@@ -298,7 +299,7 @@ def t_meta_pause(turn, sid, c, user):
         elif PAUSE_ALL.search(turn.user_text or ""):
             rows = [r for r in p["rows"] if r["status"] == "ACTIVE"]
             act = ma.request_pause(rows, user, "owner asked to pause everything", p["mode"], turn.tid); n = len(rows) if act else 0
-            label = f"Pause for all {n} active ad set(s) is ready for your approval"
+            label = f"Pause for all {_pl.n(n, 'active ad set')} is ready for your approval"
         else:
             out = ma.pause_losers(user, p, thread_id=turn.tid); act = out["action"]; n = len(out["proposed"]) if act else 0
             label = f"Pause for {n} loser{'s' if n != 1 else ''} is ready for your approval" if n else "No losers to pause yet"
@@ -346,15 +347,15 @@ def t_meta_daily(turn, sid, c, user):
         turn.step(sid, label="Nothing running yet", status="done"); turn.say("Daily check: nothing is running from here yet, so there's nothing to optimise.")
         return {"tool": "meta_daily", "rows": 0, "final": True}
     losers = [r for r in p["rows"] if r["verdict"] == "loser"]
-    turn.step(sid, label=f"Checked {len(p['rows'])} ad set(s)", status="done",
+    turn.step(sid, label=f"Checked {_pl.n(len(p['rows']), 'ad set')}", status="done",
               detail=("Auto mode (standing cap on)" if out["auto"] else "Proposals only: auto-optimise is off"))
     _perf_card(turn, ma, p, user, note="daily")
     sc = out.get("scale") or {}
     if sc.get("status") == "approval": turn.emit({"t": "card", "kind": "meta_preview", "action": sc["action"], "problems": [], "can_approve": ma.can_approve(user), "status": ma.status()})
     if sc.get("status") == "auto": turn.emit({"t": "card", "kind": "meta_status", "action": sc["action"], "status": ma.status()})
     msg = []
-    if out["paused"]: msg.append(f"paused {len(out['paused'])} loser(s) automatically")
-    elif losers: msg.append(f"{len(losers)} loser(s) to pause: tap 'Pause losers' and approve the card")
+    if out["paused"]: msg.append(f"paused {_pl.n(len(out['paused']), 'loser')} automatically")
+    elif losers: msg.append(f"{_pl.n(len(losers), 'loser')} to pause: tap 'Pause losers' and approve the card")
     if sc.get("status") == "approval": msg.append("a winner is ready to scale by up to 20%, waiting for your approval")
     elif sc.get("status") == "auto": msg.append("scaled the winner within your standing cap")
     turn.say("Daily check: " + ("; ".join(msg) if msg else "nothing to change today, everything is learning or on track") + ".")

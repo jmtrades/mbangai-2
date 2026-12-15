@@ -4,8 +4,8 @@ import re
 from .. import client_memory as CM
 
 URL = r"(?P<url>https?://\S+|(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}(?:/\S*)?)"
-R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:can you\s+)?(?:add|save|create|onboard|set up)\s+(?:a\s+)?(?:new\s+)?client\s*(?:called|named|:|-)?\s+(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
-         re.compile(r"^\s*(?:please\s+)?(?:add|save|onboard)\s+(?P<name>.+?)\s+as\s+(?:a\s+)?(?:new\s+)?client(?:\s*(?:,|\(|-|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
+R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:(?:can|could)\s+(?:you|u)\s+(?:please\s+)?)?(?:add|save|create|onboard|set up)\s+(?:a\s+|my\s+|our\s+)?(?:new\s+)?client\s*(?:called|named|:|-)?\s+(?!(?:list|lists|details|data|notes?|info|base)\b)(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
+         re.compile(r"^\s*(?:please\s+)?(?:add|save|onboard)\s+(?P<name>.+?)\s+as\s+(?:a\s+)?(?:new\s+)?(?:client|cilent|clinet|cleint|clent)(?:\s+(?:pls|please|thanks|ty))?(?:\s*(?:,|\(|-|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
          re.compile(r"^\s*new client\s*[:\-]\s*(?P<name>.+?)(?:\s*(?:,|\(|\s-\s)\s*" + URL + r"\)?)?\s*$", re.I)]
 R_REMOVE = [re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?:the\s+)?(?:client\s+)(?P<name>.+?)\s*[.!]?\s*$", re.I),
             re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?P<name>.+?)\s+(?:as\s+a\s+client|from\s+(?:my|our|the)\s+clients?(?:\s+list)?)\s*[.!]?\s*$", re.I),
@@ -48,12 +48,24 @@ def _entity_add(t):
     if len(name.split()) < 2: return None
     return {"name": name, "website": None if ent.get("no_website") else (ent.get("site") or None)}
 
+# 15 Dec next round: "is this where I type? ok so new client: Acme Roofing - is that right?" was answered as a question and no client was
+# added. An unsure member's lead-in and "is that right?" tail are not part of the instruction (adding only; removing stays strict).
+_UNSURE_LEAD = re.compile(r"^\s*(?:(?:sorry\b[^,.!?\n]{0,40}[,.]\s*)|(?:i\s+do?n'?t\s+(?:really\s+)?(?:get|understand|know)\b[^,.!?\n]{0,40}\bbut\s+)|"
+                          r"(?:is\s+this\s+(?:where|how)\s+i\s+[^?\n]{0,30}\?\s*)|(?:ok(?:ay)?\s+so\s+|so\s+|ok(?:ay)?[,\s]+))+", re.I)
+_UNSURE_TAIL = re.compile(r"\s*[-\u2013\u2014,.]?\s*(?:is\s+that\s+(?:right|ok(?:ay)?|correct)|did\s+i\s+do\s+that\s+right|where\s+do\s+i\s+click)\s*\??\s*$", re.I)
+_EMOJI_EDGE = re.compile("^[\\s\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]+|[\\s\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]+$")   # emoji around the instruction are not part of a name
+
 def parse(text, user):
     """-> (tool, args) or (None, None). Profile/note/field/research only fire for a client the user actually has."""
     t = (text or "").strip()
+    if t and "[Attached " not in t and (len(t) > 600 or not any(rx.match(t) for rx in R_ADD)):
+        # a long preamble, then the instruction as the last sentence: "...it has been up and down since. Add Acme Roofing as a client"
+        last = re.split(r"(?<=[.!?])\s+|\n+", t)[-1].strip()
+        if last != t and 8 <= len(last) <= 200 and re.match(r"^(?:please\s+)?(?:add|new client\b|save|onboard)", last, re.I) and any(rx.match(last) for rx in R_ADD): t = last
     if not t or len(t) > 600: return None, None
+    t_add = _EMOJI_EDGE.sub("", _UNSURE_TAIL.sub("", _EMOJI_EDGE.sub("", _UNSURE_LEAD.sub("", t, count=1)), count=1)).strip() or t
     for rx in R_ADD:
-        m = rx.match(t)
+        m = rx.match(t) or (rx.match(t_add) if t_add != t else None)
         if m:   # "Add a new client called Sam Patel. He prefers morning calls." -> name Sam Patel + that sentence kept as a note
             nm, note = m.group("name"), None
             try:
@@ -65,7 +77,8 @@ def parse(text, user):
                 rest = None if not rest or re.match(r"^(?:and\s+)?(?:please\s+)?(?:research|look\s+(?:up|into)|add|save)\b", rest, re.I) else rest
                 return "client_add", {"name": qn, "website": m.groupdict().get("url"), **({"note": rest} if rest else {})}
             sp = re.match(r"^(.{2,80}?)(?:\.\s+|\s*[;:]\s+|,\s+(?:who|he|she|they)\b\s*|,\s+(?=(?:\S+\s+){2,}\S))(.+)$", nm)
-            if sp: nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
+            # "Acme Co. Ltd" / "Smith & Co. Building Services" is one name: what follows the full stop is a note only when it reads as a sentence
+            if sp and not (re.search(r"\.\s+$", nm[:sp.start(2)]) and not re.search(r"(?:^|\s)[a-z]", sp.group(2))): nm, note = sp.group(1).strip(), sp.group(2).strip().rstrip(".") or None
             return "client_add", {"name": nm, "website": m.groupdict().get("url"), **({"note": note} if note else {})}
     added = _entity_add(t)
     if added: return "client_add", added

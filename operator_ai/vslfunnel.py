@@ -25,6 +25,7 @@ normaliser (operator_ai.agents.sales), unknowns stored as unknown (lead.qual). f
 VSL, then book) where not watching is never a reason to reject. mobile_a11y(): static 360px / label / focus-order checks. Indexing
 metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
+from . import plurals as _pl
 from . import member_context   # P9 #13: the one member-context contract
 import csv, datetime as dt, hashlib, io, json, re, secrets, threading, time, zipfile
 from pathlib import Path
@@ -845,7 +846,7 @@ def _proof_block(m, ctx, kind="strip"):
                f'<p class="fine2" style="margin-top:12px">Individual results, shared with permission. Your results will vary.</p></div></section>'
     if m.get("published") or ctx.get("download"): return ""   # live page: no placeholder, nothing invented
     if ps and not c.get("proof_confirmed"):   # Package 27: member-supplied but not yet confirmed as real: shown nowhere until they tick it
-        return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>[Proof: waiting for your confirmation]</b> You added {len(ps)} result(s). '
+        return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>[Proof: waiting for your confirmation]</b> You added {_pl.n(len(ps), 'result')}. '
                 'Tick "these are real results, shared with permission" to show them. Until then nothing shows on your live page.</div></div></section>')
     what ="a home-run result, an average result and a less-than-ideal one" if kind == "range" else "name, what changed and how long it took, with their permission"
     return f'<section><div class="wrap"><div class="ph" data-proof="empty"><b>[Proof placeholder]</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'

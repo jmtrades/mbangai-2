@@ -47,7 +47,7 @@ export default function KbImport({ me, go }: { me: Me; go: (k: string) => void }
         <Card>
           <CardHeader title="How it stays safe" />
           <ul className="grid gap-1.5 text-[13px] text-muted-foreground">
-            <li>Only public http(s) pages. Internal addresses, raw IPs and odd ports are refused, and every redirect is re-checked.</li>
+            <li>Only public web pages (http or https). Internal addresses, raw IPs and odd ports are refused, and every redirect is re-checked.</li>
             <li>Income claims, guarantees, banned names and policy breaches are held, not staged.</li>
             <li>Duplicates and very short pages are skipped.</li>
             <li>Staged items are marked source unconfirmed and licence pending, and wait for your approval.</li>

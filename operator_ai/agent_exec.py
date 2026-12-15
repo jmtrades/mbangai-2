@@ -85,6 +85,9 @@ def area_from_text(t):
 
 def t_ex_connect(turn, sid, c, user):
     aid = (c.get("area") or area_from_text(turn.user_text) or "google_ads")
+    hub.load_areas()
+    if aid not in hub.AREAS: aid = area_from_text(turn.user_text) or "google_ads"   # 15 Dec: an area the planner made up is never looked up
+    if aid not in hub.AREAS: aid = "google_ads"
     st = connect_card(turn, aid, user)
     turn.step(sid, label=f"{st['label']} connection", status="done", detail="LIVE" if st["mode"] == "live" else st.get("mode_label") or st["practice_label"])
     if not st["connected"]: turn.say(f"Here's exactly what {st['label']} needs ({st['login']}). Paste it on the card; it's stored encrypted in this workspace only and never shown again. "
@@ -97,6 +100,9 @@ def t_ex_connect(turn, sid, c, user):
 def t_ex_permission(turn, sid, c, user):
     from . import automation as _au
     aid = c.get("area") or area_from_text(turn.user_text)
+    hub.load_areas()
+    if aid and aid not in hub.AREAS: aid = area_from_text(turn.user_text)   # 15 Dec: an area the planner made up is never looked up
+    if aid and aid not in hub.AREAS: aid = None
     if c.get("keeps_approval"):   # "never send without approval" on its own: that is already the rule, so say yes, not "No."
         turn.step(sid, label="Sending stays on your approval", status="done", detail="locked: sends, posts, bookings, ad spend and money")
         turn.say("Yes, and that is already how it works: anything that sends to a person, posts, publishes, books, or touches ad spend or money waits for your tap in the "

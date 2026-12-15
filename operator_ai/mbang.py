@@ -6,6 +6,7 @@ labels anything the material doesn't cover as "Not from the lessons — best pra
 Deliverables library (copy / markdown / print-to-PDF). Outward items (outreach messages, client emails) only ever go to the approval
 queue. Media buying builds a PRACTICE campaign on the mock ad account (PAUSED, fictional money); live Meta is never touched here.
 The SKILLS registry below is the single source of truth for docs/GROWTH_CYCLE_MAP.md (scripts/cycle_map.py renders it)."""
+from . import plurals as _pl
 from . import mbang_method as _mm
 import json
 from .config import brand as _brand
@@ -1227,7 +1228,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
     r.trace["plan"] = [{"step": member_step(p), "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
     ctx_line = _context(user.get("username", ""))
     if ctx_line: r.note("Using your business profile for context.")
-    if _RULES.get(): r.note(f"Member rules: {len(_RULES.get())} standing rule(s) from your memory are kept in everything this writes.")
+    if _RULES.get(): r.note(f"Member rules: {_pl.n(len(_RULES.get()), 'standing rule')} from your memory are kept in everything this writes.")
     pb = None
     if playbook:   # capmap-v1: the course playbook this request names (agent.t_build / capmap.route)
         from . import capmap
@@ -1312,12 +1313,12 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             from . import business_fit as _bf
             if k in ("onboarding", "fulfilment"):
                 md, _ho = _bf.agency_handover(md, _bf.identity(ctx_line, clean_request(text)))
-                if _ho: meta["business_fit"] = {"agency_handover_removed": _ho}; r.note(f"Business fit: {_ho} agency hand-over line(s) (logins, list size, contract) removed; this business serves the public.")
+                if _ho: meta["business_fit"] = {"agency_handover_removed": _ho}; r.note(f"Business fit: {_pl.n(_ho, 'agency hand-over line')} (logins, list size, contract) removed; this business serves the public.")
             if k in ("vsl", "webinar", "ads", "copy", "funnel"):
                 md, _fp = _bf.first_person(md, f"{_member_words(text)}\n{ctx_line or ''}")
-                if _fp: meta["first_person_fixed"] = _fp; r.note(f"First person: {_fp} experience claim(s) you never gave me were reworded or left as a slot for your own line.")
+                if _fp: meta["first_person_fixed"] = _fp; r.note(f"First person: {_pl.n(_fp, 'experience claim')} you never gave me were reworded or left as a slot for your own line.")
                 md, _aw = _bf.audience_words(md, _bf.identity(ctx_line, clean_request(text)), f"{_member_words(text)}\n{ctx_line or ''}")   # item 8
-                if _aw: meta["audience_fixed"] = _aw; r.note(f"Audience: {_aw} mention(s) of 'business owners' reworded; this offer is for the public, not for businesses.")
+                if _aw: meta["audience_fixed"] = _aw; r.note(f"Audience: {_pl.n(_aw, 'mention')} of 'business owners' reworded; this offer is for the public, not for businesses.")
         except Exception:
             from . import swallowed as _sw
             _sw.note("mbang.business_fit")
@@ -1374,7 +1375,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
             md, _slots = _cc.check(md, _fb_prof(user), _member_words(text), mode="build")
             if _slots:
                 meta["claims_flagged"] = _slots
-                r.note(f"Claim check: {len(_slots)} kind(s) of claim I can't stand behind became marked slots for you to fill.")
+                r.note(f"Claim check: {_pl.n(len(_slots), 'kind')} of claim I can't stand behind became marked slots for you to fill.")
                 if not tenancy.is_client(): meta["needs_input"] = list(dict.fromkeys(list(meta.get("needs_input") or []) + _slots)); meta["status"] = "needs_input"
         if tenancy.is_client():   # P9 addendum L1: pages and funnels built from md get the member's values too, not brackets.
             from . import fallback as _fb   # Outbound queue drafts are NOT filled: CONTENT_HOLE must still hold a draft with a hole back.
@@ -1478,7 +1479,7 @@ def _build_real(text, user, results, ids, r):
         site = sites.public(sites._meta(site["slug"]))
         k = site.get("kit") or {}
         live = (site.get("published") or {}).get("url")
-        r.note((f"Your funnel is live: {live}" if live else f"Built {len(site.get('pages') or [])} real page(s) for {site['title']} as a draft preview only you can open from the card. "
+        r.note((f"Your funnel is live: {live}" if live else f"Built {_pl.n(len(site.get('pages') or []), 'real page')} for {site['title']} as a draft preview only you can open from the card. "
                 + ("Publishing is waiting on its approval card: it goes live when the workspace owner taps Approve" if _pend else "Say 'publish it' when you want it live"))
                + (". A copy can be downloaded too (optional)." if k else ".")
                + (" The page copy is built from your business profile; edit any line before it goes live." if k.get("fallback") else ""))

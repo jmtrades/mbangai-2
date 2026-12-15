@@ -10,6 +10,7 @@ aspect, blank/corrupt, ffprobe for video; retry ladder up to max_retries, then a
   them through the user-Higgsfield connector and imports them with scripts/creatives_import.py (which runs the same gate).
 - SHOW: section() lists finished files under the ads deliverable; /api/mbang/creatives serves them to signed-in users.
 Rules on every prompt: no income claims beyond the headline range, no testimonials, no real people's likeness, no named people."""
+from . import plurals as _pl
 import json
 import re
 import time
@@ -133,5 +134,5 @@ def section(limit=6):
         tag = "quality-gated" if (j.get("gate") or {}).get("ok") else "draft made before the quality lock, not ad-ready"
         md.append(f"- **{j.get('title') or j['kind']}** ({j['kind']}, {j.get('aspect','')}, {j.get('model','')}, {tag}): `/api/assistant/creatives/{j['file']}`")
     q = pending()
-    if q: md += ["", f"_{len(q)} more creative job(s) queued for the box-side runner._"]
+    if q: md += ["", f"_{_pl.n(len(q), 'more creative job')} queued for the box-side runner._"]
     return "\n".join(md) + "\n"

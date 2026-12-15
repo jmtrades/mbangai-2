@@ -86,7 +86,7 @@ def login(tid: str, request: Request, resp: Response, p: dict = Body(...)):
     ip, key = client_ip(request), f"{tid}:{username}"
     dev = request.cookies.get(f"{auth.DEVICE_COOKIE}_{tid}")
     wait = auth.throttled(ip, key, dev)
-    if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
+    if wait: raise HTTPException(429, auth.locked_msg(wait), headers={"Retry-After": str(wait)})
     with tenancy.use(_tenant(tid)):
         from . import mfa
         code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
@@ -214,7 +214,7 @@ def conn_save(tid: str, cid: str, request: Request, p: dict = Body(...)):
         vals = p.get("values")
         if not isinstance(vals, dict) or set(p) - {"values"}: raise HTTPException(400, "body must be {\"values\": {field: value}}")
         bad = set(vals) - {f["id"] for f in connections.CONN[cid]["fields"]}
-        if bad: raise HTTPException(400, f"unknown field(s) for {cid}: {sorted(bad)} (live switches are changed only on the box)")
+        if bad: raise HTTPException(400, f"unknown fields for {cid}: {sorted(bad)} (live switches are changed only on the box)")
         connections.save(cid, vals, u["username"]); return connections.status(cid)[0]
 @router.get("/{tid}/ads/insights")
 def ads_insights(tid: str, request: Request, account: str = "", level: str = "adset"):

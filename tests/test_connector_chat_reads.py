@@ -139,7 +139,7 @@ def test_airtable_rows_of_a_named_table(net):
     assert any("/appMBANGTEST0001/Leads?" in u for u in net.urls("GET")), net.urls()
     rows = ts.cards("ex_table")[0]["rows"]
     assert [x["Name"] for x in rows] == ["John Smith", "Ada Jones"] and rows[0]["Tags"] == "warm, uk"
-    assert "2 row(s)" in ts.said[-1] and "Nothing was changed" in ts.said[-1]
+    assert "2 rows" in ts.said[-1] and "Nothing was changed" in ts.said[-1]
     _only_reads(net)
 
 

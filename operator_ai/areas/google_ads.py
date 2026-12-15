@@ -4,6 +4,7 @@ Needs: an OAuth client + refresh token with the adwords scope for a Google login
 id, and the manager (MCC) id only if access goes through one. Google retired developer tokens on 9 Sep 2026: API access now belongs to
 the Google Cloud project that owns the OAuth client (Test -> Explorer, 2,880 production ops/day -> Basic after brand verification), so
 the token is optional and only sent if one is saved. There is no Google sandbox for real serving: test accounts never serve ads, so practice mode is the simulator."""
+from .. import plurals as _pl
 import datetime as dt, random
 from .. import connections, exec_hub as hub
 
@@ -210,5 +211,5 @@ hub.area("google_ads", "Google Ads", "google_ads", {
     "budget": {"gate": "spend", "run": run_budget, "money": lambda p: float(p["daily_budget"]) - float(p["was"]),
                "describe": lambda p: f"Change daily budget {_cur(p.get('was'))} → {_cur(p.get('daily_budget'))} (max +20%/day)"},
     "perf": {"gate": None, "run": run_perf, "describe": lambda p: "Read last-7-day campaign results"},
-    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {len(p.get('campaigns', []))} campaign(s)"},
+    "pause": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause {_pl.n(len(p.get('campaigns', [])), 'campaign')}"},
 }, practice, live_note="Google test accounts never serve ads, so there is no true sandbox: practice mode is the simulator.", spend=True, test=_t_gads)

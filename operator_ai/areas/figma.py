@@ -32,7 +32,7 @@ def _nodes(p):
     ids = [ids] if isinstance(ids, str) else list(ids)
     ids = [str(i).strip().replace("-", ":") for i in ids if str(i).strip()][:50]
     if not ids or not all(re.fullmatch(r"[0-9]+:[0-9]+(;[0-9]+:[0-9]+)*", i) for i in ids):
-        raise hub.ExError("Give the node id(s), like 12:34.", "It's in the link after node-id=.", "invalid")
+        raise hub.ExError("Give the node ids, like 12:34.", "It's in the link after node-id=.", "invalid")
     return ids
 
 
@@ -90,7 +90,7 @@ def practice(method, url, body):
 
 hub.area("figma", "Figma", "figma", {
     "get_file": {"gate": None, "run": run_file, "describe": lambda p: f"Read Figma file {p.get('file_key')} (read only)"},
-    "export_nodes": {"gate": None, "run": run_export, "describe": lambda p: f"Export Figma node(s) as {str(p.get('format') or 'png').upper()} (read only)"},
+    "export_nodes": {"gate": None, "run": run_export, "describe": lambda p: f"Export Figma nodes as {str(p.get('format') or 'png').upper()} (read only)"},
     "post_comment": {"gate": "send", "run": run_comment, "describe": lambda p: f"Comment on Figma file {p.get('file_key')}: {str(p.get('message') or '')[:80]}"},
     "add_dev_resource": {"gate": "write", "run": run_dev, "describe": lambda p: f"Attach {p.get('url')} to Figma node {p.get('node_id')}"},
 }, practice, live_note="Figma's API can read, export, comment and attach dev links; it can't draw designs.", test=_t)

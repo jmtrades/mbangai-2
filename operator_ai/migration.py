@@ -280,7 +280,7 @@ def _map_form(it, plan, ctx):
     if plan["form_rules"]["require_consent_field"] and not has_consent:
         notes.append(f"form {it.get('id')}: no explicit consent checkbox; destination form gets consent_default='{plan['form_rules']['consent_default']}' (never opt-in by default)")
     if bad and not plan["form_rules"]["allow_partial_forms"]:
-        return "unsupported", f"form {it.get('id')} has unsupported field(s): " + ", ".join(f"{f.get('name')}:{f.get('type')}" for f in bad), None, notes
+        return "unsupported", f"form {it.get('id')} has unsupported fields: " + ", ".join(f"{f.get('name')}:{f.get('type')}" for f in bad), None, notes
     payload = {"name": it.get("name"), "fields": [f for f in (it.get("fields") or []) if f.get("type") in SUPPORTED_FORM_FIELDS],
                "dropped_fields": [f.get("name") for f in bad], "consent_default": plan["form_rules"]["consent_default"],
                "externalId": f"{plan['binding']['source_platform']}:{it.get('id')}"}
@@ -299,7 +299,7 @@ def _map_page(it, plan, ctx):
     missing = [m for m in (it.get("media") or []) if ctx["disposition"].get(("media", m)) != "mapped"]
     if missing: return "skipped", f"page {it.get('id')} depends on unavailable media {missing}", None, []
     badforms = [f for f in (it.get("forms") or []) if ctx["disposition"].get(("form", f)) != "mapped"]
-    if badforms: return "skipped", f"page {it.get('id')} embeds form(s) {badforms} that are not mapped", None, []
+    if badforms: return "skipped", f"page {it.get('id')} embeds forms {badforms} that are not mapped", None, []
     payload = {"name": it.get("name"), "source_url": it.get("url"), "published": False, "publication": "disabled until independent review",
                "source_stays_live": plan["links"]["keep_source_live"], "externalId": f"{plan['binding']['source_platform']}:{it.get('id')}"}
     return "mapped", None, payload, []
@@ -354,7 +354,7 @@ def _map_pixel(it, plan, ctx):
 
 def _map_workflow(it, plan, ctx):
     deps = [t for t in (it.get("templates") or []) if ctx["disposition"].get(("message_template", t)) != "mapped"]
-    if deps: return "skipped", f"workflow {it.get('id')} references unmapped template(s) {deps}", None, []
+    if deps: return "skipped", f"workflow {it.get('id')} references unmapped templates {deps}", None, []
     payload = {"name": it.get("name"), "triggers": [{**t, "enabled": False} for t in (it.get("triggers") or [])], "enabled": False,
                "activation": "disabled until independent review (workflows)", "suppression": "honours dnd / withdrawn consent at run time",
                "externalId": f"{plan['binding']['source_platform']}:{it.get('id')}"}

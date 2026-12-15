@@ -3,6 +3,7 @@ SSRF guard, screened by the same content policy + guardrails as Drive sync, and 
 ("kb-import-change") covers the batch; nothing enters the knowledge base until the owner approves, and even then it goes
 live at the next KB build (no rebuild is triggered here). In the demo workspace, approval is recorded but nothing is written.
 Live URL fetches need live_web_read_enabled (OFF by default); the DEMO pages on demo.operator.local work without network."""
+from . import plurals as _pl
 import hashlib, json, time
 from pathlib import Path
 from . import db, drive_sync, workspace, settings
@@ -56,7 +57,7 @@ def import_batch(by, urls=(), docs=()):
         rows.append({"id": rid, "src": src, "title": title, "words": len((text or "").split()), "status": status, "reason": reason})
     n = sum(r["status"] == "staged" for r in rows); qid = None
     if n:
-        qid = db.enqueue(None, "kb_import", "kb-import-change", "internal", "owner", f"Bulk import: {n} item(s) staged for the knowledge base",
+        qid = db.enqueue(None, "kb_import", "kb-import-change", "internal", "owner", f"Bulk import: {_pl.n(n, 'item')} staged for the knowledge base",
                          "\n".join(f"- {r['title']} ({r['words']} words)" for r in rows if r["status"] == "staged") +
                          "\n\nApprove to add them to the owner notes collection (source unconfirmed, licence pending). They go live at the next "
                          "knowledge-base build. Held items stay out. Nothing is sent anywhere.", meta={"kb_import_batch": batch}, demo=demo)
@@ -71,12 +72,12 @@ def apply(queue_row):
     rows = db.q("SELECT * FROM kb_import WHERE batch=? AND status='staged'", (batch,))
     if _demo():
         db.x("UPDATE kb_import SET status='approved', reason='DEMO: approval recorded; nothing written to the knowledge base' WHERE batch=? AND status='staged'", (batch,))
-        return f"DEMO: {len(rows)} item(s) approved; nothing written to the knowledge base"
+        return f"DEMO: {_pl.n(len(rows), 'item')} approved; nothing written to the knowledge base"
     from . import console
     for r in rows:
         console.add_owner_doc(r["title"], r["text"], "owner")
         db.x("UPDATE kb_import SET status='approved', reason='added to owner notes; live at the next KB build' WHERE id=?", (r["id"],))
-    return f"{len(rows)} item(s) added to owner notes; live at the next knowledge-base build"
+    return f"{_pl.n(len(rows), 'item')} added to owner notes; live at the next knowledge-base build"
 
 def recent(limit=100):
     init()

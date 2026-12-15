@@ -45,10 +45,10 @@ def test_chat_routes_and_practice_incremental(net):
         t1 = T("export my numbers to google sheets"); X.TOOLS["sheets_report"](t1, 1, {}, OWNER)
         a1 = t1.cards("ex_action")[-1]["action"]   # Package 41: even in labelled PRACTICE the sheet write waits for the tap (was: done at once)
         assert a1["status"] == "awaiting" and "Nothing has been sent or spent yet" in t1.said[-1] and "PRACTICE" in t1.said[-1]
-        assert "1 row(s) to 'Agent actions'" in a1["summary"]["text"]
+        assert "1 row to 'Agent actions'" in a1["summary"]["text"]
         d1 = hub.decide(a1["id"], "approved", OWNER); assert d1["status"] == "done" and d1["result"]["created"] and d1["result"]["rows"]["Agent actions"] == 1
         t2 = T("update my report sheet"); X.TOOLS["sheets_report"](t2, 1, {}, OWNER)
-        a2 = t2.cards("ex_action")[-1]["action"]; assert a2["status"] == "awaiting" and "1 row(s) to 'Agent actions'" in a2["summary"]["text"]   # only the first export action itself is new
+        a2 = t2.cards("ex_action")[-1]["action"]; assert a2["status"] == "awaiting" and "1 row to 'Agent actions'" in a2["summary"]["text"]   # only the first export action itself is new
         d2 = hub.decide(a2["id"], "approved", OWNER); assert d2["status"] == "done" and not d2["result"]["created"] and d2["result"]["rows"]["Agent actions"] == 1
     assert net.calls == []
 

@@ -2,7 +2,7 @@
    Rules only at AI budget 0; anything that needs a model says "needs AI budget". Drafts go to the approval queue; nothing is sent. */
 import * as React from "react";
 import { api, fileToB64, when, type Me } from "@/lib/api";
-import { n } from "@/lib/format";
+import { count, n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Empty, ErrorBox, LiveBadge, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { Field, Input, Select, TextArea } from "@/components/form";
@@ -220,7 +220,7 @@ function Drills() {
   if (d.error) return <ErrorBox error={d.error} />; if (!d.data) return <Skeleton className="h-48" />;
   const c = d.data.due[0];
   const grade = async (gr: string) => { setErr(undefined); try { const r = await api<{ next_in_days: number; guard: { blocked: boolean } | null; rubric?: { score: number; max: number; next: string } }>(`/api/beyond/drills/${c.id}`, { grade: gr, answer: ans });
-    setMsg((r.guard?.blocked ? "Your answer broke a copy rule (price or claim), so it comes back today." : `Next time in ${r.next_in_days} day(s).`) + (r.rubric ? ` Sales-call score ${r.rubric.score}/${r.rubric.max}. Next: ${r.rubric.next}` : "")); setAns(""); d.reload(); } catch (e) { setErr(e); } };
+    setMsg((r.guard?.blocked ? "Your answer broke a copy rule (price or claim), so it comes back today." : `Next time in ${count(r.next_in_days, "day")}.`) + (r.rubric ? ` Sales-call score ${r.rubric.score}/${r.rubric.max}. Next: ${r.rubric.next}` : "")); setAns(""); d.reload(); } catch (e) { setErr(e); } };
   return (
     <Card><CardHeader title={`${n(d.data.due.length)} due · ${n(d.data.mastered)} of ${n(d.data.total)} mastered`} subtitle={d.data.scoring} />
       {!c ? <Empty title="Nothing due" hint="Come back tomorrow. Cards from your own reviewed calls join the deck automatically." /> : (

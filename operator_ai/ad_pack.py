@@ -13,6 +13,7 @@ pack(user, client_id=None) -> one draft pack, never launched:
 Saved as a draft deliverable for review. Nothing is sent to an ad account; launching is a separate, approval-gated step.
 Offline and deterministic: no AI call, no spend."""
 import re
+from . import plurals as _pl
 from . import member_context as MC
 from . import creative_brief as CB
 from . import hook_lab as HL
@@ -108,7 +109,7 @@ def pack(user, client_id=None, action="book_call"):
     br = CB.buying_reasons(member); reasons = br["reasons"][:MAX_REASONS]
     if len(reasons) < MIN_REASONS:
         need = [k for k in ("pain", "result", "mechanism", "avatar", "deliverables") if not p.get(k)]
-        return {"question": "I can only back " + str(len(reasons)) + " reason(s) to buy from what's on file. "
+        return {"question": "I can only back " + _pl.n(len(reasons), "reason") + " to buy from what's on file. "
                             "Tell me one of these and I'll build the pack: " + ", ".join(MC.PLAIN.get(k, k) for k in need[:3]) + ", or paste a real client quote.",
                 "missing": need, "built_from": ctx.get("built_from")}
     from . import ad_design as AD

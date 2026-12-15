@@ -1,5 +1,6 @@
 """Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
 skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
+from . import plurals as _pl
 import json, os, re, threading, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
@@ -656,7 +657,7 @@ def live_onb_queue(u=Depends(OWNER_REAL)):
     from . import live_ops, community_ops
     o = live_ops.onboarding(); body = o["welcome_draft"]
     pr = community_ops.promise_check(body)   # Package 59: a welcome that promises a live event is flagged for the owner to confirm before posting
-    qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,
+    qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {_pl.n(o['pending_welcome'], 'new member')}", body,
                      {"prospect_facing": False, "client_asset": True, "post_yourself": True, "promises_to_confirm": pr["unconfirmed"]}, False)
     db.audit(u["username"], "welcome_drafted", f"queue:{qid}"); return {"queue_id": qid, "promises_to_confirm": pr["unconfirmed"]}
 @router.get("/api/live/accountability")

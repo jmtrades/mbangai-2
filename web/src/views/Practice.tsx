@@ -5,7 +5,7 @@ import * as React from "react";
 import { api, newClientId, type Me } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { creditsChanged } from "@/lib/credits";
-import { n } from "@/lib/format";
+import { count, n } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
 import { Field, Input, Tabs, TextArea } from "@/components/form";
@@ -146,7 +146,7 @@ function Drills() {
     setErr(undefined);
     try {
       const r = await api<{ next_in_days: number; guard: { blocked: boolean } | null; rubric?: { score: number; max: number; next: string } }>(`/api/practice/drills/${c.id}`, { grade: gr, answer: ans });
-      setMsg((r.guard?.blocked ? "Your line broke a rule (a price, a promise or a claim), so this card comes back today." : `Next time in ${r.next_in_days} day(s).`) + (r.rubric ? ` Sales-call score ${r.rubric.score}/${r.rubric.max}. Next: ${r.rubric.next}` : ""));
+      setMsg((r.guard?.blocked ? "Your line broke a rule (a price, a promise or a claim), so this card comes back today." : `Next time in ${count(r.next_in_days, "day")}.`) + (r.rubric ? ` Sales-call score ${r.rubric.score}/${r.rubric.max}. Next: ${r.rubric.next}` : ""));
       setAns(""); d.reload?.();
     } catch (e) { setErr(e); }
   };

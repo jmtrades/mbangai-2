@@ -20,13 +20,16 @@ _MONEY = re.compile(r"[£$€]\s?\d")
 _ORPHAN = re.compile(r"(?<=[.!?:)\]])_+(?=\s|$)|^\s*_+\s*$|(?<=\s)_(?=\s)", re.M)
 
 
+_EARNED = re.compile(r"\b(?:earn\w*|ma[dk]e|makes|making|guarantee\w*|revenue|income|turnover|profit\w*|generat\w+|worth|sav(?:e|ed|ing)|bank\w*|budget|spend\w*|spent)\b[^.;,\n]{0,25}$", re.I)
+
+
 def own_price(text):
     """-> {"amount": 300.0, "symbol": "£", "per": "month"} when this message states the member's own price; else None."""
     t = text or ""
     m0 = _OWN.search(t)
     if not m0: return None
-    m = _AMT.search(t, max(0, m0.start() - 40))
-    if not m: return None
+    m = next((x for x in _AMT.finditer(t, max(0, m0.start() - 40)) if not _EARNED.search(t[max(0, x.start() - 60):x.start()])), None)
+    if not m: return None   # 15 Dec: "we sell X to people who made £120k last year, £180": the £120k is their client's income, not the price
     n = float(m.group("n").replace(",", "")) * (1000 if m.group("k") else 1)
     per = (m.group("per") or "").lower(); per = "month" if per == "mo" else per
     return {"amount": n, "symbol": m.group("sym"), "per": per, "code": _SYM.get(m.group("sym"), "")}

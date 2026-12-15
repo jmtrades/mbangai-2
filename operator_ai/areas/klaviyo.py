@@ -12,6 +12,7 @@ Every call sends the Klaviyo `revision` header (OPERATOR_KLAVIYO_REVISION, defau
   pause_flow         t945: set a flow to draft or manual (internal: stops its sends, no tap)
   set_flow_live      t945: switch a flow live (send gate: it starts emailing people)
 Practice never calls Klaviyo."""
+from .. import plurals as _pl
 import os
 from .. import connections, exec_hub as hub
 
@@ -130,7 +131,7 @@ def practice(method, url, body):
 hub.area("klaviyo", "Klaviyo", "klaviyo", {
     "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List your Klaviyo lists (read only)"},
     "upsert_profile": {"gate": "write", "run": run_profile, "describe": lambda p: f"Create or update Klaviyo profile {p.get('email')}"},
-    "add_to_list": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {len(p.get('profile_ids') or [])} profile(s) to Klaviyo list {p.get('list_id')}"},
+    "add_to_list": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {_pl.n(len(p.get('profile_ids') or []), 'profile')} to Klaviyo list {p.get('list_id')}"},
     "subscribe": {"gate": "write", "run": run_subscribe, "describe": lambda p: f"Subscribe {p.get('email')} (opted in) to Klaviyo list {p.get('list_id')}"},
     "unsubscribe": {"gate": "write", "run": run_unsubscribe, "describe": lambda p: f"Unsubscribe {p.get('email')} from Klaviyo list {p.get('list_id')}"},
     "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Klaviyo campaign '{p.get('name')}' to list {p.get('list_id')}"},

@@ -3,6 +3,7 @@
 Tools (agent.TOOLS): browse (upgraded), research (upgraded: cited summary), prospect_find, hire, screen_applicants.
 Routing: fast(text, tid, user) catches clear intents before the general planner. Everything is read-only on the web; prospects/CRM are
 real public data, labelled and not contacted; openers and job listings are DRAFTS in the approval queue and nothing is ever sent or posted from chat."""
+from . import plurals as _pl
 import re
 from . import browser_service as bs
 
@@ -106,7 +107,7 @@ def t_browse(turn, sid, c, user):
     pg["design"] = A.safe(design)[:1500]
     turn.emit({"t": "card", "kind": "page", "url": pg.get("final_url"), "title": A.safe(pg.get("title") or "")[:200], "shots": pg.get("shots"), "words": pg.get("words"),
                "videos": pg.get("videos"), "forms": pg.get("forms"), "design": pg["design"], "ms": pg.get("ms"),
-               "label": "Opened read-only in an isolated browser: no login, nothing clicked or submitted." + (f" Blocked {len(pg.get('blocked') or [])} private/internal request(s)." if pg.get("blocked") else "")})
+               "label": "Opened read-only in an isolated browser: no login, nothing clicked or submitted." + (f" Blocked {_pl.n(len(pg.get('blocked') or []), 'private/internal request')}." if pg.get("blocked") else "")})
     if pg.get("wall"):
         turn.step(sid, label=f"The page shows a {'login wall' if pg['wall'] == 'login_wall' else 'bot check'}", status="done", detail="Not bypassed. Paste the copy or a screenshot instead.")
     else:

@@ -6,6 +6,7 @@ before use.
   create_order        record an order for a contact; no card is charged (write gate)
   create_appointment  put an appointment on a contact's record (write gate)
 Practice never calls Keap."""
+from .. import plurals as _pl
 import re
 from .. import connections, exec_hub as hub
 
@@ -97,7 +98,7 @@ def practice(method, url, body):
 hub.area("keap", "Keap", "keap", {
     "find_contacts": {"gate": None, "run": run_find, "describe": lambda p: f"Find Keap contacts with email {p.get('email')} (read only)"},
     "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update Keap contact {p.get('email')}"},
-    "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag {len(p.get('contact_ids') or [])} Keap contact(s) with tag {p.get('tag_id')} (may start a campaign)"},
+    "apply_tag": {"gate": "send", "run": run_tag, "describe": lambda p: f"Tag {_pl.n(len(p.get('contact_ids') or []), 'Keap contact')} with tag {p.get('tag_id')} (may start a campaign)"},
     "create_order": {"gate": "write", "run": run_order, "describe": lambda p: f"Record a Keap order for contact {p.get('contact_id')} (no card is charged)"},
     "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add Keap task '{p.get('title')}' for contact {p.get('contact_id')}"},
     "add_note": {"gate": "write", "run": run_note, "describe": lambda p: f"Add a note on Keap contact {p.get('contact_id')}"},

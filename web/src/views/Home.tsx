@@ -28,7 +28,7 @@ export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   const first = greetName({ ...me, user: { ...me.user, display: neutral(me.user.display) || "" } });
   const last = mine.data?.checkins[0]; const f = focus(last);
   const actions = [
-    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight answer from your programme's material." : "A straight answer in the method, linked to the lesson behind it where one applies." },
+    { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight answer from your programme's material." : "A straight answer in the method, with its source where one applies." },
     { k: "reviewer", I: FileCheck2, t: "Get work reviewed", b: "Paste an ad, page or script; get the fixes that matter most." },
     { k: "checkin", I: CalendarCheck, t: "Weekly check-in", b: "Four numbers and one blocker. Two minutes." },
   ];

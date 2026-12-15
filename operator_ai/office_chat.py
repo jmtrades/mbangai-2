@@ -14,6 +14,14 @@ TZ = ZoneInfo("Europe/London")
 R_TOPUP = re.compile(r"\b(?:top[- ]?up|buy|purchase|get|add|more)\b[^.?!\n]{0,25}\bcredits?\b(?!\s*cards?)|\bcredits?\s+packs?\b|\b(?:running|run|ran|low|out)\s+(?:low\s+)?(?:on|of)\s+credits?\b|\btop[- ]?up\b", re.I)
 R_CREDITS = re.compile(r"\b(?:how many|how much|what(?:'s| is| are)?|show|check|see|my|any)\b[^.?!\n]{0,40}\bcredits?\b(?!\s*cards?)|\b(?:my|show|check)\s+(?:my\s+)?usage\b|\bwhat\s+(?:have|did)\s+i\s+(?:spent|spend|used|use)\b[^.?!\n]{0,30}\b(?:credits?|on)\b", re.I)
 R_WAITING = re.compile(r"\b(?:what(?:'s| is)?|anything|is there anything|show(?: me)?|list)\b[^.?!\n]{0,25}\b(?:waiting|pending|needs?\s+(?:my|me)|to approve|for (?:my )?approval|approvals?(?:\s+queue)?)\b|^\s*(?:my\s+)?approvals?(?:\s+queue)?\s*\??\s*$", re.I)
+def _general_q(t):
+    """15 Dec round: "what is a pipeline" / "what's a good deal size" asks about the thing; the member's own pipeline is not the answer."""
+    try:
+        from . import question_gate as _qg
+        return _qg.general_question(t)
+    except Exception: return False
+
+
 R_PIPE = re.compile(r"\b(?:pipeline|deals?|revenue|finances?|financials|mrr|cash ?flow|sales numbers|money coming in)\b", re.I)
 R_PIPE_ASK = re.compile(r"\b(?:summary|summari[sz]e|how(?:'s| is| are)|show|give|what(?:'s| is| are)|where|status|update|overview|report|look(?:ing)?)\b", re.I)
 R_BOARD = re.compile(r"\b(?:board\s*pack|board\s+(?:report|update|deck|meeting\s+pack)|investor\s+(?:update|report|letter|memo)|shareholder\s+(?:update|letter)|monthly\s+update\s+for\s+(?:my\s+)?(?:investors|board|shareholders|partners))\b", re.I)
@@ -78,7 +86,7 @@ def route(turn, text, user, tid=None):
     if R_TOPUP.search(t) and not re.search(r"\b(?:ads?|campaign|meta|facebook|budget)\b", t, re.I): return topup_turn(turn, user)
     if R_CREDITS.search(t): return credits_turn(turn, user)
     if R_WAITING.search(t) and not _bigger_ask(t): return waiting_turn(turn, user)
-    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I): return pipeline_turn(turn, user)
+    if R_PIPE.search(t) and R_PIPE_ASK.search(t) and not re.search(r"\b(?:build|make|create|write|design|template|how (?:do|should|can) i|ways? to|ideas?)\b", t, re.I) and not _general_q(t): return pipeline_turn(turn, user)
     return None
 
 # ------------------------------------------------------------------ credits
@@ -504,7 +512,68 @@ BIZ_SYS = ("Extract the user's business profile from their message. Return JSON 
            "name = business or brand name if given, else a short plain descriptor of the business (e.g. 'Busy Dad Fitness Coaching'); offer = what they sell and the result, one sentence; "
            "icp = who it's for; price = the price as written (e.g. '£497'), '' if none; goal = their stated goal, '' if none. Use only what the message says.")
 
-_BIZ_RULE = re.compile(r"(?:my business\s*:\s*)?(?:(?P<name>[^.\n]{2,80})\.\s+)?(?:i|we)\s+(?:sell|offer|coach|run|do|provide)\s+(?P<offer>.{3,300}?)\s+(?:to|for)\s+(?P<icp>.{3,200}?)(?:\s+(?:at|for|priced at)\s+(?P<price>[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s*/\s*\w+)?))?\s*(?:[.,;]|$)", re.I)
+_BIZ_RULE = re.compile(r"(?:my business\s*:\s*)?(?:(?P<name>[^.\n]{2,80})\.\s+)?(?:i|we)\s+(?:sell|offer|coach|run|do|provide)\s+(?!(?:not|n't|most|all|this|that|it|everything|nothing)\b)(?P<offer>.{3,300}?)\s+(?:to|for)\s+(?P<icp>.{3,200}?)(?:\s+(?:at|for|priced at)\s+(?P<price>[£$€]\s?\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s?[km]\b)(?:\s*/\s*\w+)?))?\s*(?:[.,;]|$)", re.I)
+
+_PRICE_AS_WRITTEN = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?!\d|[,.]\d|\s?[km]\b)", re.I)   # "£497"; never the "£10" of "£10k a month"
+
+
+_NOT_A_PRICE = re.compile(r"\b(?:earn\w*|ma[dk]e|makes|making|guarantee\w*|revenue|income|turnover|profit\w*|generat\w+|worth|sav(?:e|ed|ing)|bank\w*|budget|spend\w*|spent)\b[^.;,\n]{0,25}$", re.I)
+_IS_A_PRICE = re.compile(r"(?:\bat|\bcosts?|\bpriced\s+at|\bprice\s*(?:is|:)?|\bfor|\bcharg\w+|,)\s*$", re.I)
+
+
+def _price_in(t):
+    """The price the member wrote ("at £497", "costs £120", ", £180"). An amount inside an earnings line ("earn you $10,000 a month",
+    "made £120k last year") is never taken as their price. -> the amount as written, or ''."""
+    best = ""
+    for m in _PRICE_AS_WRITTEN.finditer(t or ""):
+        before = (t or "")[max(0, m.start() - 60):m.start()]
+        if _NOT_A_PRICE.search(before): continue
+        amt = m.group(0).replace(" ", "").rstrip(",")
+        if _IS_A_PRICE.search(before): return amt
+        best = best or amt
+    return best
+
+
+_ANY_AMOUNT = re.compile(r"[£$€]\s?(\d[\d,]*(?:\.\d+)?)\s?([km])?\b", re.I)
+
+
+def _num(digits, suffix=""):
+    try: return float(str(digits).replace(",", "")) * {"k": 1000, "m": 1000000}.get((suffix or "").lower(), 1)
+    except ValueError: return None
+
+
+def _member_price(text, model_price):
+    """The price to save. What the member wrote as a price wins ("at £497", ", £180"). The AI's reading is used only when the member's
+    message has no such amount, and never when that amount sits in an earnings line of theirs ("made £120k last year" is not a price)."""
+    own = _price_in(text)
+    if own: return own
+    mp = str(model_price or "").strip()
+    mm = _ANY_AMOUNT.search(mp) or re.search(r"(\d[\d,]*(?:\.\d+)?)\s?([km])?\b", mp, re.I)
+    if not mm: return ""
+    want = _num(mm.group(1), mm.group(2))
+    for m in _ANY_AMOUNT.finditer(text or ""):
+        if _num(m.group(1), m.group(2)) == want and _NOT_A_PRICE.search((text or "")[max(0, m.start() - 60):m.start()]): return ""
+    return mp
+
+
+def _show(v):
+    """15 Dec round: the saved-profile reply showed "** for ****" when the offer text held an earnings promise: the reply guard cut the
+    promise out and left the empty bold marks. A value is put in the reply only when it is one short line the guard leaves untouched;
+    otherwise the caller writes the plain words ("your offer") instead. -> the value to show, or None."""
+    s = re.sub(r"\s+", " ", str(v or "")).strip().strip("*").strip()
+    if not s or len(s) > 140 or re.search(r"[.!?]\s+\S", s) or "**" in s: return None
+    try:
+        from . import agent as _ag
+        g = re.sub(r"\s+", " ", str(_ag.safe(s) or "")).strip(" *,;:-")
+    except Exception: return None
+    if g == s: return s
+    # the guard trimmed the end ("Coaching busy dads to get fit in 6 weeks" -> "... to get fit"): show what it kept when that still reads as a phrase
+    if g and len(g.split()) >= 2 and s.startswith(g) and not _DANGLING.search(g): return g
+    return None
+
+
+_DANGLING = re.compile(r"\b(?:a|an|the|to|of|in|on|at|for|with|and|or|that|is|are|who|which|by|from|you|your|their|them|will|can)$", re.I)
+
 
 def _biz_rules(text):
     """No-AI parse of 'My business: Name. I sell X to Y at £P.' (the first-win form's exact shape) and plain 'I sell X to Y'."""
@@ -514,8 +583,8 @@ def _biz_rules(text):
         out = {"offer": f"Coaching {c.group('who').strip()} to {c.group('res').strip()}", "icp": c.group("who").strip()}
         f = re.search(r"(?i)\bfor\s+([^,.;]{3,160})", t[c.end():])
         if f: out["icp"] = f.group(1).strip()
-        pm = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?", t)
-        if pm: out["price"] = pm.group(0).replace(" ", "").rstrip(",")
+        pm = _price_in(t)
+        if pm: out["price"] = pm
         return out
     m = _BIZ_RULE.search(t)
     if not m: return {}
@@ -525,10 +594,21 @@ def _biz_rules(text):
     if re.search(r"(?i)\b(?:i|we)\s+(?:sell|offer|coach)\b", name) or len(name.split()) > 8: name = ""
     out = {"offer": m.group("offer").strip(" ."), "icp": m.group("icp").strip(" ."), "price": (m.group("price") or "").replace(" ", "").rstrip(",")}
     if not out["price"]:
-        pm = re.search(r"[£$€]\s?\d[\d,]*(?:\.\d+)?", t)
-        if pm: out["price"] = pm.group(0).replace(" ", "").rstrip(",")
+        pm = _price_in(t)
+        if pm: out["price"] = pm
     if name: out["name"] = name
     return {k: v for k, v in out.items() if v}
+
+def _row(v):
+    """A saved value for the profile card: the text the reply guard allows, on one line, or "-"."""
+    s = re.sub(r"\s+", " ", str(v or "")).strip()
+    if not s: return "-"
+    try:
+        from . import agent as _ag
+        s = re.sub(r"\s+", " ", str(_ag.safe(s) or "")).strip(" *")
+    except Exception: pass
+    return s or "-"
+
 
 def business_turn(turn, text, user):
     from . import llm, tenancy
@@ -540,6 +620,7 @@ def business_turn(turn, text, user):
     if not isinstance(out, dict): out = {}
     rb = _biz_rules(text)   # perfect-v1: the first-win form's own sentence must save even when the AI is busy or returns nothing usable
     out = {**rb, **{k: v for k, v in out.items() if isinstance(v, str) and v.strip()}}
+    out["price"] = _member_price(text, out.get("price"))   # 15 Dec: the AI read "made £120k last year" as the price
     from . import workers
     from .runtime import scrub
     prof = member_context.profile(user["username"])
@@ -564,10 +645,13 @@ def business_turn(turn, text, user):
     _safe(lambda: db.audit(user["username"], "setup_step", "setup:business", "from chat" + (" (workspace)" if tenant_wide else " (own profile)")))
     turn.step("bz", status="done", detail=biz["name"])
     turn.emit({"t": "card", "kind": "ex_table", "title": "Your business profile (saved)", "columns": ["Field", "Saved as"],
-               "rows": [[l, biz.get(k) or "-"] for k, l in (("name", "Business"), ("offer", "Offer"), ("icp", "Who it's for"), ("price", "Price"), ("goal", "Goal"))]})
-    price = biz.get("price") or "your price"
+               "rows": [[l, _row(biz.get(k))] for k, l in (("name", "Business"), ("offer", "Offer"), ("icp", "Who it's for"), ("price", "Price"), ("goal", "Goal"))]})
     win = first_win(turn, biz)
-    turn.say(f"Saved. Every answer, page and ad from now on is built around **{biz['offer']}** for **{biz.get('icp') or 'your client'}** at **{price}**. You can change it any time in Settings.\n\n"
+    _o, _i, _p = _show(biz.get("offer")), _show(biz.get("icp")), _show(biz.get("price"))
+    _held = any(str(biz.get(k) or "").strip() and len(str(biz.get(k))) <= 600 and _show(str(biz.get(k))[:140]) is None and _row(biz.get(k)) != re.sub(r"\s+", " ", str(biz.get(k))).strip() for k in ("offer", "icp"))
+    turn.say("Saved. Every answer, page and ad from now on is built around " + (f"**{_o}**" if _o else "your offer") + " for " + (f"**{_i}**" if _i else "your client")
+             + ((" at " + (f"**{_p}**" if _p else "your price")) if (_p or not biz.get("price")) else "") + ". You can change it any time in Settings.\n\n"
+             + ("One thing: part of what you wrote reads as a promised outcome. I leave lines like that out of everything I write for you.\n\n" if _held else "")
              + (win + "\n\n" if win else "") +
              "**Your next move:** get your offer in front of people today. Tap **Build my opt-in page** and I'll write and publish a live page for this offer in about a minute, "
              "then **Make my first ad** to send people to it. If you'd rather start with conversations, tap **Plan my first 3 clients**.")

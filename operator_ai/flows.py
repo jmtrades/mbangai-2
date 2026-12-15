@@ -207,7 +207,7 @@ def _node_support(n):
         if ch not in MSG_CHANNELS: return f"unknown channel {ch!r}"
     if t == "action" and n.get("action") == "crm_update":
         bad = [k for k in (n.get("changes") or {}) if k not in CRM_KEYS]
-        if bad: return f"CRM change type(s) not supported: {', '.join(bad)}"
+        if bad: return f"CRM change types not supported: {', '.join(bad)}"
     return None
 
 def _outgoing(edges):

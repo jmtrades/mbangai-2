@@ -5,6 +5,7 @@
   read_responses    latest responses to a form (read; answers stay in this workspace)
   register_webhook  send a form's new responses to an HTTPS URL (write gate)
 Practice never calls Typeform."""
+from .. import plurals as _pl
 import re
 from .. import connections, exec_hub as hub
 
@@ -85,8 +86,8 @@ def practice(method, url, body):
 
 hub.area("typeform", "Typeform", "typeform", {
     "list_forms": {"gate": None, "run": run_list, "describe": lambda p: "List your Typeform forms (read only)"},
-    "create_form": {"gate": "write", "run": run_create, "describe": lambda p: f"Create Typeform form '{p.get('title')}' with {len(p.get('fields') or [])} field(s)"},
-    "add_fields": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {len(p.get('fields') or [])} field(s) to Typeform form {p.get('form_id')}"},
+    "create_form": {"gate": "write", "run": run_create, "describe": lambda p: f"Create Typeform form '{p.get('title')}' with {_pl.n(len(p.get('fields') or []), 'field')}"},
+    "add_fields": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {_pl.n(len(p.get('fields') or []), 'field')} to Typeform form {p.get('form_id')}"},
     "read_responses": {"gate": None, "run": run_responses, "describe": lambda p: f"Read the latest responses to Typeform form {p.get('form_id')}"},
     "register_webhook": {"gate": "write", "run": run_webhook, "describe": lambda p: f"Send new responses of Typeform form {p.get('form_id')} to {p.get('url')}"},
 }, practice, live_note="Each change waits for your approval.", test=_t)

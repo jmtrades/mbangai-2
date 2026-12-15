@@ -96,7 +96,7 @@ def test_web_fenced_drafts_pending_never_contact(mk, monkeypatch):
     assert db.q("SELECT COUNT(*) n FROM queue WHERE id>? AND agent='computer'", (q0,), one=True)["n"] == 0   # nothing at all queued from that step
     assert db.q("SELECT COUNT(*) n FROM audit WHERE action='agentpc_refused' AND target=?", (f"agentpc:{c.task_id}",), one=True)["n"] == 1
     r2 = c.run("queue_for_approval", {"items": [{"recipient": "lead@example.org", "subject": "SAMPLE", "body": "DEMO", "demo": True}]})
-    assert "1 draft(s) put in the approval queue. Nothing was sent." in r2
+    assert "1 draft put in the approval queue. Nothing was sent." in r2
     rows = db.q("SELECT * FROM queue WHERE id>? AND agent='computer'", (q0,))
     assert len(rows) == 1 and rows[0]["status"] in ("pending", "blocked_guardrail")
     m = json.loads(rows[0]["meta"]); assert m["member"] == c.key and m["from_web"] is True

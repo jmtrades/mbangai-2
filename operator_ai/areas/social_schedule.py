@@ -1,6 +1,7 @@
 """Scheduled posting: plan N Instagram/Facebook posts over the coming days, approve the WHOLE plan with one tap (gated "post"), then the
 scheduler publishes each one when due through the Instagram + Facebook executor (same validation, same connection). Late by >12h = 'missed'
 (never posts stale); switching the area off stops the rest. Captions: one AI pass when budget allows, plain templates otherwise; no claims."""
+from .. import plurals as _pl
 import datetime as dt, json, re, time
 from zoneinfo import ZoneInfo
 from .. import db, llm, exec_hub as hub
@@ -106,7 +107,7 @@ def tick(now):
     return n
 
 hub.area("social_schedule", "Scheduled posts", "social_meta", {
-    "plan": {"gate": "post", "run": run_plan, "describe": lambda p: f"Schedule {len(p.get('posts', []))} post(s) on {', '.join(sorted({x.get('network', '?').title() for x in p.get('posts', [])}))}"
+    "plan": {"gate": "post", "run": run_plan, "describe": lambda p: f"Schedule {_pl.n(len(p.get('posts', [])), 'post')} on {', '.join(sorted({x.get('network', '?').title() for x in p.get('posts', [])}))}"
              + (f", {_when(min(float(x['at']) for x in p['posts']))} → {_when(max(float(x['at']) for x in p['posts']))}" if p.get("posts") else "")},
     "queue": {"gate": None, "run": run_queue, "describe": lambda p: "List scheduled posts"},
     "cancel": {"gate": None, "run": run_cancel, "describe": lambda p: "Cancel all scheduled posts that haven't gone out"},
@@ -183,7 +184,7 @@ def chat(X):
                 rows = [[p["when"], p["network"].title(), p["status"], p["caption"]] for p in r.get("posts", [])]
                 if rows: X.table_card(turn, "social_schedule", title, ["When", "Network", "Status", "Caption"], rows, X.mode_line("social_schedule"))
                 else: turn.say("No scheduled posts yet. Try 'schedule 5 facebook posts about my webinar, daily at 9am'.")
-            else: turn.say(f"Cancelled {r.get('cancelled', 0)} scheduled post(s). Anything already published stays up.")
+            else: turn.say(f"Cancelled {_pl.n(r.get('cancelled', 0), 'scheduled post')}. Anything already published stays up.")
             return {"tool": tool, "status": a["status"], "final": True}
         return f
 

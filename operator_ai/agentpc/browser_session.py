@@ -208,7 +208,7 @@ def guard(url):
     from .. import browser_service as bs
     raw = (url or "").strip()
     sch = urllib.parse.urlsplit(raw).scheme.lower()
-    if sch in BLOCKED_SCHEMES or sch not in ("http", "https"): raise BrowserError("blocked_url", "Only public http(s) web pages open in the member browser.", 400)
+    if sch in BLOCKED_SCHEMES or sch not in ("http", "https"): raise BrowserError("blocked_url", "Only public web pages (http or https) open in the member browser.", 400)
     try: bs.guard_url(raw)
     except bs.BrowseError as e: raise BrowserError("blocked_url", str(e), 400)
     return raw

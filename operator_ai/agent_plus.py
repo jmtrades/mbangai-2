@@ -148,6 +148,10 @@ def t_schedule(turn, sid, c, user):
         turn.step(sid, label="Not scheduled", status="done", detail=p["error"][:160])
         turn.say(p["error"])
         return {"tool": "schedule", "final": True}
+    if not isinstance(p, dict):   # 15 Dec: the planner picked "schedule" for a message with no day or time in it
+        turn.step(sid, label="Need the time first", status="done")
+        turn.say("Tell me what to do and when, for example: \"every Monday at 9am, summarise my numbers\". I'll set it up from there.")
+        return {"tool": "schedule", "final": True}
     s = AS.create(user, p, turn.tid)
     from . import db
     try: db.x("UPDATE threads SET title=? WHERE id=?", (f"Scheduled: {s['title']}"[:80], turn.tid))
@@ -211,7 +215,7 @@ def t_numbers_summary(turn, sid, c, user):
     n = numbers(user)
     turn.step(sid, label="Pulled this week's numbers", status="done", detail="Last 7 days in this workspace" + (" (DEMO data)" if n["demo"] else "") + (f", {n['excluded']} test or scheduled chat{'s' if n['excluded'] != 1 else ''} left out" if n["excluded"] else ""))
     tiles = [{"label": "Built", "value": n["built"], "hint": "documents"}, {"label": "Creatives", "value": n["creatives"], "hint": "ad cuts and renders"},
-             {"label": "Answers", "value": n["answered"], "hint": "sourced from the lessons"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
+             {"label": "Answers", "value": n["answered"], "hint": "from your programme material"}, {"label": "Waiting for you", "value": n["pending"], "hint": "in the approval queue"}]
     kp = n["kpi"]
     if kp:
         fmt = (lambda v: f"£{v:,.0f}") if kp["unit"] == "£" else (lambda v: f"{v:g}%") if kp["unit"] == "%" else (lambda v: f"{v:g}")
@@ -475,7 +479,7 @@ def t_assistant_create(turn, sid, c, user):
     if p["persona_refused"]: extra.append("I left out the part about being a real person: it's an AI and always says so if asked.")
     if p["outward"]: extra.append("It drafts the messages; anything going out waits in your approval queue for you to send.")
     if p["integrations"]: extra.append(f"Connecting {', '.join(x.title() for x in p['integrations'])} needs a key set up in Settings first; until then it works right here in the app.")
-    turn.say(f"Done. Meet **{a['name']}**: it {AA.you(a['job'])}. Start any message with **@{a['name']}** and it takes the job, using your business profile and the lessons. "
+    turn.say(f"Done. Meet **{a['name']}**: it {AA.you(a['job'])}. Start any message with **@{a['name']}** and it takes the job, using your business profile and your programme material. "
              "The chat stays with it after that. " + " ".join(extra))
     turn.emit({"t": "card", "kind": "assistant", "assistant": AA.public(a)})
     turn.emit({"t": "suggest", "items": [f"@{a['name']} {a['starters'][0]}".strip(), "Show my assistants", f"Every weekday at 8am @{a['name']} {a['starters'][0]}".strip()]})

@@ -14,6 +14,7 @@ media_check(plan)    -> read-only media rules review (brand vs direct-response b
                     one ad set, one priority conversion event per domain, fatigue: frequency/CTR). Recommendations only: any pause,
                     resume or budget change is a proposal for the owner's approval in the spend guard; nothing is changed here.
 Internal provenance: METHOD_CATALOG ids listed in SOURCES (catalogue only; member text never names a person or a course)."""
+from . import plurals as _pl
 import csv, io, re
 from . import ad_compliance as AC
 from . import hook_lab as HL
@@ -289,7 +290,7 @@ def media_check(p):
             "approval": "These are recommendations only. Nothing on your ad account is changed here; any pause, resume or budget change is sent to you for approval first."}
 
 def media_markdown(r):
-    L = [f"## Media rules check: {r['count']} thing(s) to look at", ""]
+    L = [f"## Media rules check: {_pl.n(r['count'], 'thing')} to look at", ""]
     for f in r["findings"]: L.append(f"- **{f['area']}** ({f['severity']}): {f['finding']} → {f['do']}")
     L += ["", f"_{r['approval']}_"]
     return "\n".join(L) + "\n"

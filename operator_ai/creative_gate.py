@@ -8,6 +8,7 @@ check(path, kind, aspect, job_status) -> {"ok": bool, "reasons": [...], "stats":
   decoded and gets the same not-blank test
 run_with_retries(generate, kind, aspect) wraps a generator callable with the locked retry ladder (creatives.HIGGSFIELD_QUALITY):
 up to max_retries more attempts with the stricter/alternate settings, then an honest failure, never a bad file."""
+from . import plurals as _pl
 import json, shutil, subprocess, tempfile
 from pathlib import Path
 from . import creatives as C
@@ -107,4 +108,4 @@ def run_with_retries(generate, kind, aspect=None, profile=None, base_extra=None,
         if g["ok"]: return {"ok": True, "path": str(path), "job_id": jid, "attempts": attempts}
         try: Path(path).unlink()
         except (OSError, TypeError): pass
-    return {"ok": False, "attempts": attempts, "message": f"{kind} failed the quality gate after {len(attempts)} attempt(s); nothing returned"}
+    return {"ok": False, "attempts": attempts, "message": f"{kind} failed the quality gate after {_pl.n(len(attempts), 'attempt')}; nothing returned"}

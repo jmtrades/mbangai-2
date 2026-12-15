@@ -7,6 +7,7 @@ route()     deterministic routing for explicit asks ("show my practice plan", "t
 doc()       the tool lines to append to agent.tool_doc() for the AI planner (same patch).
 Every tool has the agent signature f(turn, sid, call_args, user) and returns {"tool": name, ...}."""
 from __future__ import annotations
+from . import plurals as _pl
 import re
 from . import ops_features as F, ops_store as S
 
@@ -83,13 +84,13 @@ def _creative(c, u):
 
 def _referrals(c, u):
     out = F.ref_summary(u); s = out["summary"]
-    md = f"Your warm-introduction map: {len(out['contacts'])} contact(s). " + (s.get("text") if isinstance(s, dict) and s.get("text") else "")
+    md = f"Your warm-introduction map: {_pl.n(len(out['contacts']), 'contact')}. " + (s.get("text") if isinstance(s, dict) and s.get("text") else "")
     if not out["contacts"]: md += "\nList a few people you already know (name, how you know them) and I'll map them; every intro stays a draft for you to send."
     return md, {"contacts": len(out["contacts"])}
 
 def _content(c, u):
     cal = F.ce_calendar(u, {"days": int(c.get("days") or 14), "networks": c.get("networks") or ["instagram"], "queue": True})
-    md = f"Content calendar drafted: {len(cal['items'])} post draft(s), {len(cal['blocked'])} blocked (missing asset). {cal['queued']} draft(s) are in your approval queue; nothing is published.\n\n" + cal["markdown"][:5000]
+    md = f"Content calendar drafted: {_pl.n(len(cal['items']), 'post draft')}, {len(cal['blocked'])} blocked (missing asset). {_pl.n(cal['queued'], 'draft')} {_pl.verb(cal['queued'], 'is', 'are')} in your approval queue; nothing is published.\n\n" + cal["markdown"][:5000]
     return md, {"calendar": cal["calendar"], "queued": cal["queued"]}
 
 def _lead_magnets(c, u):

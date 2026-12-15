@@ -1,5 +1,6 @@
 """MBang AI web app (FastAPI; internal package name operator_ai). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
 the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
+from . import plurals as _pl
 import asyncio, json, os, socket, threading, time
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, Body, Depends, Request, Response
@@ -1151,7 +1152,7 @@ def login(request: Request, resp: Response, p: dict = Body(...)):
     ip = client_ip(request)   # the real visitor behind the public proxy, so one member's typos can't lock everyone out
     dev = request.cookies.get(auth.DEVICE_COOKIE)   # a device this account has signed in on before is not shut out by someone else's wrong guesses
     wait = auth.throttled(ip, username, dev)
-    if wait: raise HTTPException(429, auth.LOCKED_MSG.format(m=max(1, wait // 60)), headers={"Retry-After": str(wait)})
+    if wait: raise HTTPException(429, auth.locked_msg(wait), headers={"Retry-After": str(wait)})
     from . import tenancy, mfa
     code = p.get("code") if isinstance(p.get("code"), str) and len(p.get("code") or "") <= 40 else None
     ten = tenancy.login_tenant(username)   # a buyer (client workspace) account: sign in inside that workspace only
@@ -1179,7 +1180,7 @@ def revoke_other_sessions(request: Request):
     u = auth.current(request)
     if not u: raise HTTPException(401, "Sign in first")
     n = auth.end_other_sessions(u["id"], request.cookies.get("opai_session") or request.headers.get("x-session"))
-    db.audit(u["username"], "signed_out_other_devices", u["username"], f"{n} session(s) ended")
+    db.audit(u["username"], "signed_out_other_devices", u["username"], f"{_pl.n(n, 'session')} ended")
     return {"ok": True, "ended": n}
 @app.get("/api/me")
 def me(request: Request):

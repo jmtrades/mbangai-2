@@ -101,7 +101,7 @@ def run_note(h, p, ctx):
 def run_email(h, p, ctx):
     to = [str(x) for x in (p.get("to") or []) if "@" in str(x)]
     if not to or not str(p.get("subject") or "").strip() or not str(p.get("body") or "").strip():
-        raise hub.ExError("An email needs to, subject and body.", "Give the recipient(s), subject and text.", "invalid")
+        raise hub.ExError("An email needs to, subject and body.", "Give who it goes to, the subject and the text.", "invalid")
     body = {"lead_id": _cid(p, "lead_id", "lead", "lead"), "to": to, "subject": str(p["subject"]), "body_text": str(p["body"]), "status": "outbox"}
     if p.get("contact_id"): body["contact_id"] = _cid(p, "contact_id", "cont", "contact")
     j = h.req("POST", f"{API}/activity/email/", headers=_H(ctx), json_body=body) or {}

@@ -22,8 +22,8 @@ router = APIRouter()
 TOK_RX = re.compile(r"^k([a-z0-9]{12})$")
 FILE = {"optin": "index.html", "register": "index.html", "watch": "vsl.html", "replay": "replay.html", "apply": "apply.html", "confirm": "thank-you.html",
         "order": "order.html", "app": "index.html", "thanks": "thank-you.html"}
-DOCS = [("copy-doc", "Copy doc"), ("launch-sop", "Launch SOP"), ("launch-checklist", "Launch checklist")]
-TOOL_DOCS = [("copy-doc", "How-to-use guide"), ("launch-sop", "Launch SOP"), ("launch-checklist", "Launch checklist")]
+DOCS = [("copy-doc", "Copy doc"), ("launch-sop", "Launch plan"), ("launch-checklist", "Launch checklist")]
+TOOL_DOCS = [("copy-doc", "How-to-use guide"), ("launch-sop", "Launch plan"), ("launch-checklist", "Launch checklist")]
 KIT_JS = r"""/* Form handling for the downloaded pages. Works with no server: entries are kept in this browser and the visitor moves to the next
    page. To collect entries for real, paste your form endpoint (Zapier / Make / your CRM webhook) into assets/config.js. */
 (function () {
@@ -188,7 +188,7 @@ def _blocks(m, which):
         return B
     meth = _method(m)
     if which == "launch-sop":
-        B += [("h1", f"Launch SOP: {title}"), ("p", "Owner: you. Run it in order; tick each step in the checklist. Nothing here sends anything or spends money on its own.")]
+        B += [("h1", f"Launch plan: {title}"), ("p", "Owner: you. Run it in order; tick each step in the checklist. Nothing here sends anything or spends money on its own.")]
         steps = [("Check the copy", "Read every page against your offer. Remove anything you can't stand behind; no results, income figures or testimonials you can't evidence."),
                  ("Add your media", "Paste your video link (VSL or replay) in the workspace, or swap the player box in the HTML for your embed code."
                   if not tool else "Set the starting numbers or questions so they match your offer."),

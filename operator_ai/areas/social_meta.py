@@ -3,6 +3,7 @@ read the DM inbox (/conversations, Messenger + Instagram) and reply (/messages, 
 Posts and DM replies are one-tap approved (or covered by standing permission). DM replies carry a short AI-assistance note.
 Needs a Page access token (pages_manage_posts, pages_read_engagement, pages_messaging; instagram_basic, instagram_content_publish,
 instagram_manage_messages) and the Page id; the IG professional account id is read from the Page."""
+from .. import plurals as _pl
 import re, time, uuid
 from .. import connections, exec_hub as hub
 
@@ -121,7 +122,7 @@ def practice(method, url, body):
 hub.area("social_meta", "Instagram + Facebook", "social_meta", {
     "post": {"gate": "post", "run": run_post, "describe": lambda p: f"Publish to {p.get('network', 'facebook').title()}: \"{str(p.get('caption') or p.get('message') or '')[:80]}\"" + (" (scheduled)" if p.get("publish_at") else "")},
     "inbox": {"gate": None, "run": run_inbox, "describe": lambda p: "Read unanswered Messenger + Instagram DMs"},
-    "reply": {"gate": "send", "run": run_reply, "describe": lambda p: f"Reply to {len(p.get('replies', []))} DM(s): " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
+    "reply": {"gate": "send", "run": run_reply, "describe": lambda p: f"Reply to {_pl.n(len(p.get('replies', [])), 'DM')}: " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
 }, practice, live_note="Meta has no posting sandbox: use a test Page you own first. Practice mode publishes nothing.", test=_t)
 
 # ------------------------------------------------------------------ chat
@@ -182,7 +183,7 @@ def chat(X):
     def t_inbox(turn, sid, c, user):
         rows = _inbox(turn, sid, user)
         if rows is None: return {"tool": "social_inbox", "final": True}
-        turn.step(sid, label=f"{len(rows)} unanswered DM(s)", status="done")
+        turn.step(sid, label=f"{_pl.n(len(rows), 'unanswered DM')}", status="done")
         turn.say(f"{len(rows)} unanswered. Say 'reply to my DMs' and I'll draft answers for you to approve. {X.mode_line('social_meta')}" if rows else "No unanswered DMs.")
         return {"tool": "social_inbox", "final": True}
 
@@ -199,12 +200,18 @@ def chat(X):
         a = X.propose_and_report(turn, sid, user, "social_meta", "reply", {"replies": reps}, "DM replies", lambda a: f"Replied under your standing permission. {X.mode_line('social_meta')}")
         return {"tool": "social_reply", "status": a["status"], "final": True}
 
+    def _general_q(t):
+        try:
+            from .. import question_gate as _qg
+            return _qg.general_question(t)
+        except Exception: return False
+
     def fast(t, tid, user):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")
         if (R_POST.search(t) and not is_write(t) and not re.search(r"\b(?:schedule|every|next week|tomorrow at|ads?)\b", t, re.I)
                 and not re.search(r"^\s*(?:what|which|how|why|when|should|any|give me|ideas?)\b|\b(?:ideas?|what (?:should|do|can|to)|should i)\b", t, re.I)):   # "what should I post on Instagram?" is a content question, not a publish
             return go("social_post")
         if SOCIAL.search(t) and R_REPLY.search(t): return go("social_reply")
-        if SOCIAL.search(t) and R_INBOX.search(t): return go("social_inbox")
+        if SOCIAL.search(t) and R_INBOX.search(t) and not _general_q(t): return go("social_inbox")   # "what makes a good cold DM?" is a question, not "show my DMs"
     X.add_area_chat({"social_post": t_post, "social_inbox": t_inbox, "social_reply": t_reply}, "Instagram + Facebook", fast,
                     "- social_post: publish one Instagram/Facebook post now (one-tap). social_inbox: list unanswered IG/FB DMs. social_reply: draft replies to unanswered DMs for approval. args: none")

@@ -5,6 +5,7 @@
   microsoft_teams     post a channel message, post a chat message (send gate)
 Access tokens are refreshed before use (oauth_connect.fresh). Practice mode answers from the simulator below and never calls Graph.
 Work tenants may need an admin to consent first: https://login.microsoftonline.com/{tenant}/adminconsent?client_id=<app id>."""
+from .. import plurals as _pl
 import urllib.parse
 from .. import connections, exec_hub as hub
 
@@ -134,7 +135,7 @@ def practice(method, url, body):
 
 _NOTE = "Acts inside your own Microsoft 365 account with the access you granted. Sends and invitations wait for your approval."
 hub.area("microsoft_mail", "Outlook mail", "microsoft_mail", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' from Outlook to {len(p.get('to') or []) if not isinstance(p.get('to'), str) else 1} recipient(s)"},
+    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' from Outlook to {_pl.n(len(p.get('to') or []) if not isinstance(p.get('to'), str) else 1, 'recipient')}"},
     "draft": {"gate": "write", "run": run_draft, "describe": lambda p: f"Save an Outlook draft '{p.get('subject')}'"},
 }, practice, live_note=_NOTE, test=_test)
 hub.area("microsoft_calendar", "Outlook calendar", "microsoft_calendar", {

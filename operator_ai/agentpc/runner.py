@@ -4,6 +4,7 @@ With AI on, the model drives a JSON tool loop (tools.DOC). With AI off/stubbed/u
 for the request type does the same work with real code, real files and real pages; it never pretends a model wrote anything.
 Hard limits from the owner's settings: steps per task, wall-clock minutes per task, daily tasks and compute minutes per member."""
 from __future__ import annotations
+from .. import plurals as _pl
 import json, re, time, traceback
 from pathlib import Path
 from . import sandbox as sb, tools as T
@@ -348,8 +349,8 @@ def ai_loop(ctx):
             obs += "\n\nNOTE: that is the same result as your last two steps. The work is done: call finish now with your summary."
         left = ctx.cfg["agentpc_task_steps"] - ctx.n
         if 0 < left <= 3:
-            obs += (f"\n\nNOTE: only {left} step(s) left. Call publish_app on the app folder NOW, then finish with the link." if _app_task(ctx) and not getattr(ctx, "app_pub", None)
-                    else f"\n\nNOTE: only {left} step(s) left. Call finish now with a summary of what's done and anything still left to do.")
+            obs += (f"\n\nNOTE: only {_pl.n(left, 'step')} left. Call publish_app on the app folder NOW, then finish with the link." if _app_task(ctx) and not getattr(ctx, "app_pub", None)
+                    else f"\n\nNOTE: only {_pl.n(left, 'step')} left. Call finish now with a summary of what's done and anything still left to do.")
         hist.append({"n": ctx.n, "tool": tool, "args": args, "sig": sig, "obs": obs})
         if "limit for one task reached" in obs: break
     print(f"[agentpc] ai_loop ran out of steps ({ctx.n}): " + " ".join(f"{h['tool']}:{h['obs'][:60]!r}" for h in hist[-6:]), flush=True)
@@ -445,7 +446,7 @@ def run(turn, sid, user, text, atts=None, cfg=None):
                "approvals": ctx.approvals[:6], "blocked": ctx.blocked[:6], "refused": getattr(ctx, "refusals", [])[:6]})
     tail = []
     if ctx.links: tail.append("Live link: " + ", ".join(ctx.links[:3]))
-    if ctx.queued: tail.append(f"{ctx.queued} draft(s) are in your approval queue. Nothing was sent.")
+    if ctx.queued: tail.append(f"{_pl.n(ctx.queued, 'draft')} {_pl.verb(ctx.queued, 'is', 'are')} in your approval queue. Nothing was sent.")
     for _r in list(dict.fromkeys(getattr(ctx, "refusals", [])))[:3]: tail.append(_r)
     if ctx.web_failures and not ctx.sources: tail.append("I couldn't reach the web from here just now, so anything that needed live pages is marked as missing.")
     turn.say(agent.safe("\n\n".join([summary] + tail)))

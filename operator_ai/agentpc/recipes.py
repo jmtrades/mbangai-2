@@ -2,6 +2,7 @@
 Every recipe does real work through ctx.run (code in the sandbox, real pages, real files). Nothing is invented: reports only carry
 what the pages said (with links), plans built from the member's own profile are labelled as drafts, sample data is labelled SAMPLE."""
 from __future__ import annotations
+from .. import plurals as _pl
 import json, re, urllib.parse
 from . import tools as T
 
@@ -642,11 +643,11 @@ def email_named(ctx):
     queued = 0
     if ok:
         ctx.run("queue_for_approval", {"items": [{"channel": "email", "recipient": e, "subject": subj, "body": body, "kind": "follow-up", "demo": True} for e in ok]},
-                label=f"Queueing draft email for {len(ok)} lead(s)")
+                label=f"Queueing draft email for {_pl.n(len(ok), 'lead')}")
         queued = len(ok)
     parts = []
     if queued:
-        parts.append(f"Drafted one short follow-up for {queued} DEMO lead(s) and put {queued} item(s) in your approval queue. Nothing was sent.")
+        parts.append(f"Drafted one short follow-up for {_pl.n(queued, 'DEMO lead')} and put {_pl.n(queued, 'item')} in your approval queue. Nothing was sent.")
     if blocked:
         parts.append(f"Skipped never-contact address(es): {', '.join(blocked)}. Nothing was queued for them.")
     return " ".join(parts) or "Nothing to queue."

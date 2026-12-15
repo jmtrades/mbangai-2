@@ -15,6 +15,7 @@ Method (MBang's knowledge base): ABO "Thunder Dome" (one ad per ad set, budget o
 one target cost-per-result of spend before judging it, never switch off something profitable, CTR under 2% means rotate the
 creative within 72h, scale by at most 20% a day."""
 from __future__ import annotations
+from . import plurals as _pl
 import contextvars, datetime as dt, json, os, re, secrets, threading, time, urllib.parse
 from . import db, settings
 from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
@@ -623,7 +624,7 @@ def execute_launch(aid, spec, m):
     page, pixel = spec["page_id"], spec.get("pixel_id")
     made = []                                # (kind, id) for rollback
     try:
-        _progress(aid, f"Uploading {len(spec['creatives'])} creative(s) to the ad account")
+        _progress(aid, f"Uploading {_pl.n(len(spec['creatives']), 'creative')} to the ad account")
         assets_ = []
         for i, c in enumerate(spec["creatives"]):
             if c["kind"] == "video":
@@ -696,9 +697,9 @@ def execute_launch(aid, spec, m):
             except Exception:
                 try: g.update(oid, f"rollback_pause_{kind}", status="PAUSED")
                 except Exception: left.append((kind, oid))
-        if made and not left: _progress(aid, f"Rolled back: deleted the {len(made)} object(s) created before the error, so nothing is left running", "done")
+        if made and not left: _progress(aid, f"Rolled back: deleted the {_pl.n(len(made), 'object')} created before the error, so nothing is left running", "done")
         if left:
-            _progress(aid, f"I couldn't confirm the clean-up of {len(left)} of the {len(made)} object(s) created before the error", "failed", LEFT_FIX)
+            _progress(aid, f"I couldn't confirm the clean-up of {len(left)} of the {_pl.n(len(made), 'object')} created before the error", "failed", LEFT_FIX)
             db.audit("meta_ads", "meta_rollback_incomplete", aid, json.dumps(left)[:400])
             raise MetaError("The launch stopped part-way and I couldn't confirm everything was switched off.", fix=LEFT_FIX, kind="rollback_incomplete") from e
         if isinstance(e, MetaError): raise
@@ -839,7 +840,7 @@ def request_resume(rows, user, m, thread_id=None):
 
 def execute_pause(aid, spec, m):
     done = pause(spec["adset_ids"], "approved", spec.get("reason") or "owner approved", m)
-    _progress(aid, f"Paused {len(done)} ad set(s)"); return {"paused": done}
+    _progress(aid, f"Paused {_pl.n(len(done), 'ad set')}"); return {"paused": done}
 
 def _own_objects(m):
     """Every object id this workspace's own approved launches created in this mode. Clean-up can only ever name these."""
@@ -868,7 +869,7 @@ def execute_delete_test_objects(aid, spec, m):
         g.update(oid, "delete_test_object", status="DELETED")
         chk = g.get(oid, op="verify_deleted", fields="id,status")
         (gone if chk.get("status") == "DELETED" else left).append(oid)
-    _progress(aid, f"Deleted {len(gone)} test object(s); read back from Meta" + (" (practice account)" if m == "practice" else ""))
+    _progress(aid, f"Deleted {_pl.n(len(gone), 'test object')}; read back from Meta" + (" (practice account)" if m == "practice" else ""))
     if left: raise MetaError(f"Meta didn't confirm these were deleted: {', '.join(left)}.", fix="Check them in Ads Manager; nothing is retried automatically.", kind="readback")
     return {"deleted": gone, "readback": "status DELETED on each"}
 
@@ -946,7 +947,7 @@ def execute_scale(aid, spec, m):
 def execute_resume(aid, spec, m):
     g = graph(m)
     for a in spec["adset_ids"]: g.update(a, "resume_adset", status="ACTIVE")
-    _progress(aid, f"Resumed {len(spec['adset_ids'])} ad set(s)"); return {"resumed": spec["adset_ids"]}
+    _progress(aid, f"Resumed {_pl.n(len(spec['adset_ids']), 'ad set')}"); return {"resumed": spec["adset_ids"]}
 
 def daily_check(user, thread_id=None):
     """The scheduled optimisation pass: reports and proposes (scale approval card). hardening2: it never changes the account

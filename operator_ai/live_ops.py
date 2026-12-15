@@ -3,6 +3,7 @@
 Sources are Junior's own files, read-only, through live_data: lead tracker, send log, dossier Score lines, the Skool level log
 (numbers only; notes never read) and the offer/bio strategy doc. Prospects appear only as anonymous ids (live_data.pid); member
 counts only, no member names exist in any source. Zero AI: every number is counted, every flag is a stated rule."""
+from . import plurals as _pl
 import datetime as dt, re
 from pathlib import Path
 from . import db, live_data as L, settings
@@ -212,7 +213,7 @@ def accountability():
     if sk and (sk["engagement_pct"] or 0) < t["skool_engagement_pct"]: score += 15; flags.append(f"Skool engagement {sk['engagement_pct']:.0f}% (target {t['skool_engagement_pct']}%)")
     if L.paused(): flags.append("DM pause is ON: sends are expected to be 0 while it stays on"); score = max(0, score - 35)
     sa = L.setter_audit(); over = [d for d in sa.get("sends_per_day", []) if d["over_cap"]][-7:]
-    if over: flags.append(f"{len(over)} day(s) over the 5-a-day account-safety cap (latest {over[-1]['date']})"); score += 15
+    if over: flags.append(f"{_pl.n(len(over), 'day')} over the 5-a-day account-safety cap (latest {over[-1]['date']})"); score += 15
     level = "high" if score >= 50 else "medium" if score >= 25 else "low"
     return {"subject": "owner (your own numbers)", "week": now, "level": level, "risk": min(score, 100), "flags": flags, "weeks": w, "targets": t,
             "students": 0, "high_risk": int(level == "high"), "medium_risk": int(level == "medium"),
@@ -232,13 +233,13 @@ def alerts():
         if age >= 3: add("low", "stale", f"Skool log last updated {age} days ago", "Skool level log")
     ps = L.prospects()
     hot = [p for p in ps if p["stages"]["replied"] and not p["stages"]["link_sent"] and not p["stages"]["closed"] and p["outcome"] != "negative" and (p["days_quiet"] or 0) >= 2]
-    if hot: add("high", "reply_waiting", f"{len(hot)} prospect(s) replied and have waited 2+ days for a next step: " + ", ".join(p["id"] for p in hot[:8]), "lead tracker")
+    if hot: add("high", "reply_waiting", f"{_pl.n(len(hot), 'prospect')} replied and have waited 2+ days for a next step: " + ", ".join(p["id"] for p in hot[:8]), "lead tracker")
     nos = [p for p in ps if p["stages"]["booked"] and not p["stages"]["showed"] and not p["stages"]["closed"]]
-    if nos: add("high", "no_show", f"{len(nos)} booked call(s) without a show recorded: " + ", ".join(p["id"] for p in nos[:8]), "lead tracker")
+    if nos: add("high", "no_show", f"{_pl.n(len(nos), 'booked call')} without a show recorded: " + ", ".join(p["id"] for p in nos[:8]), "lead tracker")
     unclear = sum(p["unclear"] for p in ps)
-    if unclear: add("low", "data", f"{unclear} tracker row(s) have free text in a Y/N column; their stages are uncertain", "lead tracker")
+    if unclear: add("low", "data", f"{_pl.n(unclear, 'tracker row')} {_pl.verb(unclear, 'has', 'have')} free text in a Y/N column; their stages are uncertain", "lead tracker")
     sa = L.setter_audit()
-    if sa.get("warnings_logged"): add("medium", "send_warnings", f"{sa['warnings_logged']} send(s) logged with a platform warning", "send log")
+    if sa.get("warnings_logged"): add("medium", "send_warnings", f"{_pl.n(sa['warnings_logged'], 'send')} logged with a platform warning", "send log")
     if L.paused(): add("medium", "paused", "DM pause is ON (DM_PAUSE.flag present): nothing should be sent", "DM_PAUSE.flag")
     rank = {"high": 0, "medium": 1, "low": 2}; out.sort(key=lambda a: rank[a["severity"]])
     return {"alerts": out, "count": len(out), "combines": "Skool level log + lead tracker + send log (counts and anonymous ids only)", "live": True}

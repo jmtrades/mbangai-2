@@ -18,6 +18,7 @@ Honesty rules: a missed check-in is UNKNOWN, not zero performance; a consented p
 honoured and ends prompts; a plan nobody has touched for a while is flagged stale (asked about, never auto-revived); evidence the
 member withdraws leaves the review; one member's plan never carries another member's facts. A text-only path exists for every step.
 The originating teacher is internal provenance only and is never named to the member."""
+from . import plurals as _pl
 import re
 from datetime import date
 
@@ -460,7 +461,7 @@ def render(plan):
         return "\n".join(lines)
     s, r = plan["skill"], plan["rehearsal"]
     lines += [f"Skill you chose: {s['label']} ({s['dimension']}).", f"What counts as evidence: {s['observable']}.",
-              f"Rehearsal: {r['scenario']}", f"Bound: {r['minutes']} minutes, {r['sessions_week']} time(s) a week, only between {r['window_hours'][0]:02d}:00 and {r['window_hours'][1]:02d}:00.",
+              f"Rehearsal: {r['scenario']}", f"Bound: {r['minutes']} minutes, {_pl.n(r['sessions_week'], 'time')} a week, only between {r['window_hours'][0]:02d}:00 and {r['window_hours'][1]:02d}:00.",
               f"Text-only path: {r['text_only_path']}", r["stop_rule"],
               "Review happens only if you consent to it, and only on what you supplied; media you share is not watched here, your description of it is used.",
               "If you miss a check-in it is recorded as unknown, not as zero.", "If you withdraw something you shared, it leaves the review."]

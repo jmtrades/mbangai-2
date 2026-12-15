@@ -8,6 +8,7 @@ Loop per user message (background thread, events streamed over SSE and persisted
 Hard rules kept here: nothing is sent from chat (outward drafts only go to the approval queue; an approved email draft is delivered by delivery_bridge), call review needs every party's consent,
 no invented proof / income / scarcity in anything the agent says, buyer tenants never see the owner's or source authors' names,
 the AI disclosure is always on, budgets are read and never changed."""
+from . import plurals as _pl
 from . import mbang_method as _mm
 import os
 import contextvars, hashlib, urllib.parse, json, re, threading, time, traceback
@@ -128,7 +129,33 @@ def safe(text):
         t = _ps.scrub(t)
     except Exception:
         pass
-    return _member_fill(t)
+    return _member_fill(_no_sop(_no_stack_trace(t)))
+
+# 15 Dec next round: a model answer that carried a stack trace ('File "/app/x.py", line 1, in <module> KeyError: ...') was shown as it came.
+# A trace is never part of an answer; it stays only when the member pasted one themselves (they are asking about it).
+_TRACE = re.compile(r"(?:^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?)?(?:^[ \t>]*File \"[^\"\n]+\", line \d+[^\n]*\n?(?:^[ \t]{2,}\S[^\n]*\n?)?)+"
+                    r"(?:^[ \t>]*[A-Za-z_.]*(?:Error|Exception)\b[^\n]*\n?)?|^[ \t>]*Traceback \(most recent call last\):[^\n]*\n?", re.M)
+def _no_sop(t):
+    """15 Dec next round: a model answer said "See the SOP in the structure library" to a member. In a member workspace the word is
+    written out in plain words, unless the member used it themselves ("write me an SOP for onboarding")."""
+    if not isinstance(t, str) or "SOP" not in t: return t
+    try:
+        from . import attribution as _at, story_guard as _sg
+        if not _at.hide_lessons() or re.search(r"\bsops?\b", _sg.MEMBER_TEXT.get() or "", re.I): return t
+    except Exception: return t
+    t = re.sub(r"\bSOPs\b", "step-by-step guides", t)
+    return re.sub(r"\b(an?)\s+SOP\b", lambda m: ("A" if m.group(1)[0] == "A" else "a") + " step-by-step guide", re.sub(r"\bSOP\b(?=\s+(?:from|for|on|in|to)\b|[\s.,;:!?)]|$)", "step-by-step guide", t).replace("an step-by-step", "a step-by-step").replace("An step-by-step", "A step-by-step"))
+
+_JUNK_ONLY = re.compile(r"^\s*(?:undefined|null|NaN|None|\[object Object\]|\*{3,})\s*$")
+def _no_stack_trace(t):
+    if isinstance(t, str) and len(t) < 24 and _JUNK_ONLY.match(t): return ""   # "undefined" from the model is no answer; the empty-answer path takes over
+    if not isinstance(t, str) or ('", line ' not in t and "Traceback (most recent" not in t): return t
+    try:
+        from . import story_guard as _sg
+        own = _sg.MEMBER_TEXT.get() or ""
+    except Exception: own = ""
+    if "Traceback (most recent" in own or re.search(r'File "[^"\n]+", line \d+', own): return t
+    return _TRACE.sub("", t).strip()
 
 _LEAD_END = "Each has a fix under What to change."
 def _review_lead_safe(s):
@@ -945,7 +972,8 @@ NEW_PIECE = re.compile(r"\b(?:new|another|fresh|second|from scratch)\b", re.I)
 def plan_rules(text, tid, owner):
     t = text or ""
     tn = route_norm(t)   # t988u: the casual lead-in and typos never change the route
-    if VAGUE_FIRST.search(tn) or _vague(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
+    _last = re.split(r"(?<=[.!?])\s+", t.strip())[-1] if len(t) > 240 and "\n" not in t.strip() else ""   # background first, the vague ask last
+    if VAGUE_FIRST.search(tn) or _vague(t) or (_last and len(_last) <= 80 and _vague(_last)): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # "im stuck", "get me more clients": coached, never a random build
     if LAUNCH_INTENT.search(t) and not _for_my_client(t): return {"action": "tools", "calls": launch_calls(t), "launch": True}
     um = URL.search(t)
     if um and not REVIEW_INTENT.search(t) and (BROWSE_INTENT.search(t) or re.search(r"\bscan\b", t, re.I) or len(re.sub(URL, "", t).split()) < 6):
@@ -978,6 +1006,10 @@ def plan_rules(text, tid, owner):
     from .webinarrun import coaching_question as _coachq   # launch v2: "my show-up rate is 22%, how do I get it to 40%?" is coached, not built
     if ks and _coachq(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks and (HOWTO_Q.search(tn) or COACH_Q.search(tn)) and not ASK_DO.search(tn) and not BUILD_IMP.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t985u: "hw do i get more clients" is a question, not a build
+    if ks and ks != ["optimise"] and _LOOK_FIRST.match(tn) and (not _MAKE.search(tn) or re.match(r"^\W*show\s+me\s+how\b", tn, re.I)):   # 15 Dec next round: "check my emails" / "read my ads" looks at something; it never builds a new one
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
+    if ks and ks != ["optimise"] and "?" in t and not (_MAKE.search(tn) or ASK_DO.search(tn) or BUILD_IMP.search(tn) or DO_IT.search(tn)):   # "pricing help? where do I click" is a question
+        return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if ks: return {"action": "tools", "calls": [{"tool": "build", "skill": k, "request": t} for k in ks[:MAX_CALLS]]}
     if QUESTIONY.search(t) and not BUILD_IMP.search(tn) and not DO_IT.search(tn): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}
     if _VAGUE_COACH.search(t): return {"action": "tools", "calls": [{"tool": "coach", "question": t}]}   # t919u: typo'd/vague asks ("wat shud i charge", "idk where to start") are coached, not the dead-end menu
@@ -1348,6 +1380,9 @@ WORK_NOUN = r"(?:ads?|ad\s+copy|ad\s+script|creative|email(?:\s+sequence)?|email
 WORK_REVIEW_ASK = re.compile(
     r"^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?(?:review|critique|score|rate|grade|audit|roast|tear\s+down|feedback\s+on|give\s+(?:me\s+)?feedback\s+on|check\s+(?:this|over)|look\s+over|assess|evaluate|mark)\s+"
     r"(?:my|this|the|our|that|his|her|their|these|those)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
+    # 15 Dec next round: "review vsl" / "check my vsl" (no "my", or "check") built a brand new VSL script instead of reviewing theirs
+    r"|^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?(?:review|critique|roast|score)\s+(?:[\w'-]+\s+){0,1}?" + WORK_NOUN + r"(?:\s+(?:pls|please|for\s+me|quick(?:ly)?))*\W*$"
+    r"|^\W*(?:(?:can|could|would)\s+(?:you\s+|u\s+)?|pls\s+|please\s+)?check\s+(?:my|this|the|our)\s+(?:vsl(?:\s+script)?|loom(?:\s+video|\s+script)?|video\s+script|webinar\s+script|script|ad\s+copy|page\s+copy|copy|headlines?|hooks?|landing\s+page|sales?\s+page)(?:\s+(?:pls|please|for\s+me|out|over))*\W*$"
     r"|^\W*(?:is|are)\s+(?:this|these|my|the|his|her|their)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\s+(?:any\s+good|good|ok(?:ay)?|decent|strong|bad|weak|gonna\s+work|going\s+to\s+work|converting)\b"
     r"|^\W*(?:is|was)\s+(?:this|that|my)\s+(?:a|an)?\s*(?:good|decent|strong|solid|bad|weak|ok(?:ay)?)\s+(?:[\w'-]+\s+){0,1}?" + WORK_NOUN + r"\b"
     r"|^\W*what'?s\s+wrong\s+with\s+(?:my|this|the)\s+(?:[\w'-]+\s+){0,2}?" + WORK_NOUN + r"\b"
@@ -1404,6 +1439,8 @@ def link_route(text):
         return {"action": "tools", "calls": [{"tool": "browse", "url": url}]}
     return None
 
+_MAKE = re.compile(r"\b(?:make|build|write|create|draft|generate|render|fix|put\s+together|redo|rewrite)\b", re.I)
+_LOOK_FIRST = re.compile(r"^\W*(?:(?:can|could|would)\s+(?:you|u)\s+|pls\s+|please\s+)?(?:check|read|look\s+(?:at|over|through)|find|show)\b", re.I)
 _DO = re.compile(r"\b(?:scan|check|audit|review|look\s+(?:at|over|through)|open|read|pull(?:\s+up)?|make|build|write|create|draft|generate|render|find|research|diagnose|fix|go\s+through)\b", re.I)
 
 
@@ -1417,6 +1454,7 @@ def direct_action(text, owner=False):
         return None
     if _for_my_client(raw) or launch_ask(raw):
         return None
+    if re.match(r"^\W*(?:(?:can|could)\s+(?:you|u)\s+)?(?:show|teach|tell)\s+me\s+how\b", t, re.I): return None   # a how-to, however it names the thing
     actionish = bool(_DO.search(t))
     if not actionish:
         return None
@@ -1450,7 +1488,9 @@ def direct_action(text, owner=False):
     if re.search(r"\b(?:research|look up)\b", t, re.I) and not url:
         return {"action": "tools", "say": "Researching that now.", "calls": [{"tool": "research", "query": raw}]}
     ks = mbang.route_rules(t)[0]
-    if ks and _DO.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
+    # 15 Dec next round: "check my emails" built sales copy and "check my vsl" built a new VSL script. Looking at something is not an
+    # ask to make it: only a making verb builds here; a looking verb goes on to the review routes and the planner.
+    if ks and _MAKE.search(t) and ks[0] in ("funnel", "vsl", "webinar", "ads", "copy", "outreach", "offer"):
         return {"action": "tools", "say": f"On it. Building your {_say_name(mbang.BY[ks[0]]['title'])} now.",
                 "calls": [{"tool": "build", "skill": ks[0], "request": raw}]}
     return None
@@ -1634,6 +1674,11 @@ def plan(text, tid, user):
         if er:
             TOOLS.update(_ge.TOOLS_CHAT); LABELS.update(_ge.LABELS_CHAT)
             return er
+        # 15 Dec next round: the app asked "which step is stuck: not enough leads, leads not booking, ...?" and the answer "not enough leads,
+        # about 5 a week" ran a lead search ("Lead search isn't connected yet"). The answer to that question is a diagnosis for the coach.
+        if len(t0) <= 300 and "\n" not in t0 and "[Attached " not in t0 and not URL.search(t0) and not ASK_DO.search(t0) and not BUILD_IMP.search(t0) \
+                and _ge._vague_ask_before(tid, text, only_free=True):
+            return {"action": "tools", "calls": [{"tool": "coach", "question": "What is stuck in my business right now: " + t0.rstrip(".") + ". What do I fix first, and how?"}]}, "rules"
     except ImportError: pass
     _gh, _, _grest = (text or "").partition("\n"); _gtext = _gh if len(_grest.split()) >= 15 else text   # t988u live 300: an ad pasted under the ask ("…books 15+ a month on autopilot") never starts a team goal
     gr = _goals.route_chat(_gtext, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
@@ -1713,7 +1758,8 @@ def plan(text, tid, user):
                           json_mode=True, max_tokens=700, temperature=0.2)
         out = _normalise_plan(out)
         if not isinstance(out, dict) or out.get("action") not in ("tools", "clarify", "reply"): raise llm.LLMError("bad plan")
-        calls = [c for c in (out.get("calls") or []) if isinstance(c, dict) and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
+        from . import call_args as _ca   # 15 Dec, item 7: the model's arguments are coerced before anything reads them (a dict as "skill" crashed the plan)
+        calls = [c for c in (_ca.coerce(x) for x in (out.get("calls") if isinstance(out.get("calls"), list) else [])) if c and c.get("tool") in TOOLS and (owner or c.get("tool") != "find_leads")]
         for c in calls:
             if c["tool"] == "build" and c.get("skill") not in mbang.BY: c["skill"] = (mbang.route_rules(text)[0] or ["offer"])[0]
         out["calls"] = calls[:MAX_CALLS + (2 if any(c.get("tool") == "build" for c in calls) and LAUNCH_INTENT.search(text) else 0)]
@@ -2573,6 +2619,10 @@ def _member_step_text(s):
     s = re.sub(r"Checking the programme's lessons(?: more deeply)?", "Thinking it through", s, flags=re.I)
     s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
     s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
+    s = re.sub(r"(?i)Finding the right lessons", "Finding what applies", s)   # 15 Dec next round: taking the word out left "Finding the right"
+    s = re.sub(r"(?im)^AI off: answered from the programme framework[^\n]*$", "Answered from your programme material.", s)
+    s = re.sub(r"(?im)^Programme method: the answer rests on[^\n]*$", "", s)
+    s = re.sub(r"(?i)\bcited\b", "referenced", s)
     s = re.sub(r"(?i)Pulling the playbook from the SOPs and lessons", "Gathering what this needs", s)
     s = re.sub(r"(?i):\s*pull the playbook \(SOPs \+ lessons\)", ": gathering what this needs", s)
     s = re.sub(r"(?i)^Check citations,\s*claims and voice$", "Checking claims and voice", s)
@@ -4017,9 +4067,11 @@ def _run_turn(tid, mid, user, text):
     except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
-        _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"] + [r.get("text") or "" for r in _mmm.list_(user, limit=200)]
-        _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])
-    except Exception: pass
+        _own = [text or ""] + [h["text"] or "" for h in _hist(tid, 30) if h["role"] == "user"]
+        _sg.MEMBER_TEXT.set("\n".join(_own)[:200000])   # set first: a memory read that fails must not lose what the member typed
+        _un = (user or {}).get("username", "") if isinstance(user, dict) else str(user or "")   # nextround 15 Dec: list_ takes the username (the dict raised, so this was never set)
+        if _un: _sg.MEMBER_TEXT.set("\n".join(_own + [r.get("text") or "" for r in _mmm.list_(_un, kinds=_mmm.MEMBER_SAID, limit=200)])[:200000])   # only what the member told us: a chat recap quotes OUR reply
+    except Exception: traceback.print_exc()
     try:
         if client():
             from . import output_guard as _ogt; _ogt.use_profile((user or {}).get("username", ""))   # A2: the guard knows this member's own prices
@@ -4094,9 +4146,13 @@ def _run_turn(tid, mid, user, text):
         if not getattr(turn, "att_kinds", None) and _iq.MODEL_Q.search(_idq) and _iq.is_identity(_idq):
             turn.emit({"t": "plan", "how": "identity", "tools": []}); turn.say(_iq.answer()); return turn.finish()   # C-10 / N-1: free, no model
         from . import operator_brain as _obq, lead_lookup as _ll596
+        try:   # 15 Dec round: "I need more sales" states an outcome: goal setup takes it (plan() below), not the general plan or the area question
+            from . import goal_engine as _gebw
+            _bare_want = (not getattr(turn, "att_kinds", None)) and (user or {}).get("role") in ("owner", "coach") and _gebw.bare_want(text) and not _gebw.chat_pending(tid, user)
+        except Exception: traceback.print_exc(); _bare_want = False
         if not getattr(turn, "att_kinds", None) and _ll596.chat_turn(turn, tid, user, text): return turn.finish()   # audit 596beae5 item 5: a named stored lead is looked up (booking, qualifying), never asked for
         try:   # t983u: "how many calls do I need a week for 40 members a month" is arithmetic from their own figures; "how many clients if I run ads" is advice. Free, no model, never a goal intake or a launch
-            if not getattr(turn, "att_kinds", None) and (user or {}).get("username"):
+            if not getattr(turn, "att_kinds", None) and (user or {}).get("username") and not _bare_want:
                 from . import coach_followup as _cfhm, advice_math as _amhm
                 _fg = _amhm.figures(user["username"], text); _hm = _cfhm.howmany_reply(text, _fg) or _cfhm.goal_reply(text, _fg)
                 if _hm:
@@ -4111,7 +4167,7 @@ def _run_turn(tid, mid, user, text):
             if _sa984:
                 turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_sa984); return turn.finish()
         except Exception: traceback.print_exc()
-        if not getattr(turn, "att_kinds", None) and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
+        if not getattr(turn, "att_kinds", None) and not _bare_want and _obq.vague_goal(text):   # C-03 / B-3: one free question, never the Planner
             turn.emit({"t": "plan", "how": "question", "tools": []}); turn.say(_obq.chat_goal_question(text, (user or {}).get("username")))
             return turn.finish()
         from . import reply_fixes as _rfx   # audit 596beae5 items 12 and 35: app name / platform / teacher from config, "what did you make today" from app state (free, no model)
@@ -4631,7 +4687,7 @@ def _wrap(turn, results, locked=None):
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)
-        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" Every piece runs on {_names_said(locked)}." if locked and locked.get("mechanism") else "") + (f" {q} draft(s) in your approval queue, nothing sent." if q else ""))
+        fb.append(f"Built {len(names)} pieces: {', '.join(names[:-1])} and {names[-1]}. All below with the downloads." + (f" Every piece runs on {_names_said(locked)}." if locked and locked.get("mechanism") else "") + (f" {_pl.n(q, 'draft')} in your approval queue, nothing sent." if q else ""))
     else:
         for r in built:
             if r.get("ai") is False:   # rules-only workspace (no AI spend approved): an honest outline, never presented as a finished build
@@ -4653,14 +4709,14 @@ def _wrap(turn, results, locked=None):
                               "tell me what to change, or switch AI on and ask again for copy in your words.")
                 continue
             if r.get("inline"):
-                fb.append(r["inline"] + (f"\n\n{r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else "")); continue
-            fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {r['queued']} draft(s) are in your approval queue, nothing sent." if r.get("queued") else ""))
+                fb.append(r["inline"] + (f"\n\n{_pl.n(r['queued'], 'draft')} {_pl.verb(r['queued'], 'is', 'are')} in your approval queue, nothing sent." if r.get("queued") else "")); continue
+            fb.append(f"Done: {', '.join(d['title'] for d in r['deliverables'])}. It's below with the downloads." + (f" {_pl.n(r['queued'], 'draft')} {_pl.verb(r['queued'], 'is', 'are')} in your approval queue, nothing sent." if r.get("queued") else ""))
     for r in results:
         if r.get("tool") == "review_work" and r.get("score") is not None: fb.append(f"Scored {r['score']}/100. The fixes that matter most are at the top of the card.")
         if r.get("tool") == "review_call" and r.get("overall") is not None: fb.append(f"Call scored {r['overall']}/10. Biggest leak: {r.get('leak') or 'none flagged'}.")
         if r.get("tool") == "edit" and r.get("site") and not r.get("inline"): fb.append(r["site"])
         if r.get("tool") == "edit" and r.get("inline"): fb.append(r["inline"])
-        elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {len(r['changes'])} line(s). The new version is below; the original is untouched.")
+        elif r.get("tool") == "edit" and r.get("changes"): fb.append(f"Changed {_pl.n(len(r['changes']), 'line')}. The new version is below; the original is untouched.")
         if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse" and str(r.get("reason") or "").startswith("xai_video"):
             fb.append(f"{_why(r)}, so I made this one as the free in-house motion ad instead: a {r.get('secs') or 12:g}-second 9:16 ad with captions burned in, and the script is on the card.")
         elif r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse":
@@ -5009,6 +5065,8 @@ def _call_tool(turn, sid, c, user):
     """S2 (sandbox wiring run): a tool that builds an outbound payload (every executor-area tool: CRM, ads, email, SMS, bookings,
     publishing) parses what the member actually typed. The white-label filter is for the assistant's own prose; run over the request
     first it turned 'tagged MBANG-TEST' into a tag the CRM never got. Every other tool keeps the filtered text, as before."""
+    from . import call_args as _ca
+    c = _ca.coerce(c)   # 15 Dec, item 7: every tool gets arguments of the type it reads, whoever made the call
     fn = TOOLS[c["tool"]]
     typed = getattr(turn, "typed_text", None)
     import sys as _sys
