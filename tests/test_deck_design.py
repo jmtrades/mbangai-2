@@ -141,6 +141,25 @@ def test_self_check_catches_text_that_overflows_its_box():
     t["hmax"] = 20.0; t["lines"] = DD.wrap(LONG * 3, t["size"], t["w"], True, t["font"]); t["h"] = len(t["lines"]) * t["size"] * DD.LH
     assert "overflow" in _codes(d, 2)
 
+@pytest.mark.parametrize("junk", ["**Bold claim**", "Lorem ipsum dolor sit amet", "None", "Hello {{first_name}}", "[your offer here]", "[object Object]", "undefined"])
+def test_self_check_catches_leftover_filler_text(junk):
+    d = _good(); t = next(p for p in d["scenes"][1]["p"] if p["k"] == "text" and p["role"] == "bullet")
+    t["t"] = junk
+    assert "junk" in _codes(d, 2)
+
+def test_filler_text_is_removed_before_the_deck_is_drawn_and_real_words_are_kept():
+    slides = [{"headline": "**DEMO Zorblax Reset**", "body": ["A calmer plan"]},
+              {"headline": "None", "body": ["**Three** steps that fit a week", "lorem ipsum dolor sit amet.", "[insert proof here]", "None", "Costs 5 * 2 hours, not 20"]},
+              {"headline": "undefined", "body": ["None", "{{cta}}"]},
+              {"headline": "Start today", "body": ["Book a call"]}]
+    d = DD.build(slides, "DEMO", topic="pilates")
+    assert DD.norm(DD.norm(slides)) == DD.norm(slides)                         # safe to run twice
+    words = [p["t"] for sc in d["scenes"] for p in sc["p"] if p["k"] == "text"]
+    assert not any(DD.JUNK.search(w) for w in words) and not d["issues"]
+    assert "DEMO Zorblax Reset" in words and "Three steps that fit a week" in words and "Costs 5 * 2 hours, not 20" in words   # real words, single stars and all, untouched
+    assert len(d["scenes"]) == 3                                               # the slide that was only filler is gone, not shown blank
+    assert DD.tidy("A normal line.") == "A normal line." and DD.tidy("None of this is hard") == "None of this is hard" and DD.tidy("N/A") == ""
+
 def test_self_check_catches_a_line_wider_than_its_box():
     d = _good(); t = next(p for p in d["scenes"][1]["p"] if p["k"] == "text" and p["role"] == "bullet")
     t["lines"] = [LONG]
