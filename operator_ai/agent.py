@@ -1635,6 +1635,12 @@ def plan(text, tid, user):
         if cz:
             _acs.register(); return cz
     except Exception: traceback.print_exc()
+    try:   # upgrade round G: a stated writing rule or 90-day goal is acknowledged and kept, not met with "what do you want me to build?"
+        from . import agent_tellme as _atm
+        tm = _atm.fast(t0, tid, user)
+        if tm:
+            _atm.register(); return tm
+    except Exception: traceback.print_exc()
     try:   # upgrade round E: a comparison or a "research this across several sites" ask becomes a planned, checked, resumable research run
         from . import agent_research as _arr
         rr = _arr.fast(t0, tid, user)
@@ -3940,6 +3946,8 @@ def _register_plus():
         agent_creatives.register()
         from . import agent_research   # upgrade round E: research runs
         agent_research.register()
+        from . import agent_tellme     # upgrade round G
+        agent_tellme.register()
     except ImportError: pass
     try:
         from . import agent_design   # upgrade round B: restyle a deck from chat

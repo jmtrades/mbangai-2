@@ -50,7 +50,33 @@ def _copy(username, ask):
     except Exception: niche = str(prof.get("niche") or "business owners")
     offer = str(prof.get("offer") or "the programme")
     c, ai = I.write_copy("image", ask, ctx, offer, niche)
+    if not ai:
+        try: c = _own_words(c, prof)
+        except Exception: pass
     return c, ai, niche
+
+
+def _own_words(c, prof):
+    """Upgrade round G (the 12-member hunt): with AI writing unavailable every member got the same three hooks. The built-in set now
+    leads with the member's own offer and the people it is for, taken from their saved profile word for word. Nothing is promised and
+    nothing is invented: a line that reads as a health or outcome claim keeps the neutral wording."""
+    from . import inhouse_ad as I
+    off = I.clean(prof.get("offer"), 64); who = I.clean(prof.get("avatar"), 40)
+    if not off or CS._GENERIC.match(off): return c
+    cap = lambda s: s[:1].upper() + s[1:]
+    ok = lambda s: bool(s) and not I._health_flag(s)
+    c = dict(c); hl = [str(x) for x in (c.get("hook_lines") or [])]
+    while len(hl) < 3: hl.append("")
+    head = cap(off) + "."
+    if ok(head): c["headline"] = head; c["highlight"] = ""
+    if who and ok(who):
+        c["pain"] = f"{cap(who)}: this one is for you."
+        hl[2] = f"Made for {who}."
+        if who.lower() not in off.lower(): c["sub"] = f"{cap(off)}, made for {who}. One clear plan, step by step."
+    how = f"How {off} works"
+    if ok(how) and len(how) <= 70: hl[1] = how
+    c["hook_lines"] = hl
+    return c
 
 
 def t_creative_set(turn, sid, c, user):
