@@ -83,6 +83,12 @@ def _sims(text):
     except Exception:
         return None
 
+# Budget mismatch across the applicant pool is a screening problem. A single
+# prospect raising price on a call is still handled as an individual objection.
+_POOL = re.compile(r"\b(?:applicants|applications|leads|prospects|enquiries|inquiries)\b", re.I)
+_SCREEN = re.compile(r"\b(?:afford\w*|(?:no|low|insufficient|their) budgets?|underfunded|unqualified|disqualif\w*|screen(?:ing)?|wrong fit|poor fit)\b", re.I)
+
+
 def match(text, kind=None, k=3, _w=None):
     """Frameworks ranked for this request: trigger hits (a specific phrase outranks a single generic word), the caller's kind,
     word overlap with the framework, and semantic similarity (catches phrasings no trigger anticipates)."""
@@ -90,12 +96,15 @@ def match(text, kind=None, k=3, _w=None):
     w = SEM_W if _w is None else _w
     sims = _sims(text) if (w and text.strip()) else None
     scored = []
+    screen_pool = _POOL.search(text) and _SCREEN.search(text)
     for i, fw in enumerate(frameworks()):
         hits = set(m.group(0).lower() for m in fw["_rx"].finditer(text))
         s = sum(4.0 if (" " in h or len(h) > 9) else 3.0 for h in hits)
         # LP2-08 (N18): without the local embedding model, two single-word trigger hits tie ("Write ad copy": "ad" vs "copy"); the
         # framework whose own NAME carries the hit word is the more specific answer ("Direct-response ad structure" for an ad ask).
         if hits and set(re.findall(r"[a-z]+", " ".join(hits))) & set(re.findall(r"[a-z]+", fw["name"].lower())): s += 0.5
+        if screen_pool and fw["id"] == "qualification":
+            s += 4.0  # same weight as one multiword trigger
         if tag and tag in fw["applies_to"]: s += 2.0
         s += 0.4 * len(tw & _words(fw["name"] + " " + fw["summary"]))
         sem = w * max(0.0, sims[i] - SEM_FLOOR) if sims else 0.0

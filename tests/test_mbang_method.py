@@ -159,3 +159,11 @@ def test_source_docs_programme_only(monkeypatch):
     monkeypatch.delenv("OPERATOR_METHOD_RECALL")
     monkeypatch.setattr(mm, "audience", lambda: "buyer")
     assert mm.source_docs("my cost per purchase doubled after I raised the budget") == set()
+
+
+def test_screening_a_pool_is_distinct_from_one_price_objection():
+    for question in ("Most applicants are underfunded", "How should we screen leads for budget?",
+                     "Prospects say they can’t afford our course"):
+        assert any(f["id"] == "qualification" for f in mm.match(question, k=2, _w=0))
+    assert mm.match("My prospect said it's too expensive", k=1, _w=0)[0]["id"] == "real_objection"
+    assert not any(f["id"] == "qualification" for f in mm.match("Ad budget to generate leads", _w=0))
