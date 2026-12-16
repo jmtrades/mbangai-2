@@ -122,7 +122,7 @@ def message_get(tid: int, mid: int, u=Depends(R("mbang"))):
     _t(tid, u)
     m = next((m for m in agent.thread_messages(tid) if m["id"] == mid), None)
     if not m: raise HTTPException(404, "not found")
-    lv = agent.live(mid)
+    lv = agent.live_in(tid, mid)
     if lv and not lv.done: m = {**m, "text": lv.text, "meta": {**m["meta"], "events": [e for e in lv.events if e.get("t") != "delta"], "status": "running"}}
     return m
 
@@ -181,11 +181,11 @@ async def message_stream(tid: int, mid: int, request: Request, after: int = 0, u
         i, idle = max(0, after), 0
         loop, wake = asyncio.get_running_loop(), asyncio.Event()
         yield ": open\n\n"
-        lv0 = agent.live(mid); w = (loop, wake)
+        lv0 = agent.live_in(tid, mid); w = (loop, wake)
         if lv0 is not None: lv0._waiters.add(w)
         try:
             while True:
-                lv = agent.live(mid)
+                lv = agent.live_in(tid, mid)
                 if lv is not None and lv0 is None: lv0 = lv; lv._waiters.add(w)   # t936u (A): the turn joined the bus after this stream opened
                 if lv is None:   # finished before this server started (or restarted): replay the saved events once
                     m = next((m for m in await asyncio.to_thread(agent.thread_messages, tid) if m["id"] == mid), None)
@@ -493,7 +493,7 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
 def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):
-    _t(tid, u); return {"stopping": agent.stop(mid)}
+    _t(tid, u); return {"stopping": agent.stop(mid, tid)}
 
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/regenerate")
 def message_regen(tid: int, mid: int, u=Depends(R("mbang"))):

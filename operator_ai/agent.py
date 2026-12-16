@@ -760,6 +760,12 @@ def _reap_bus(now=None):
 def live(mid):
     with _BL: return _BUS.get(_bk(mid))
 
+def live_in(tid, mid):
+    """The turn on the bus for this message, only when it runs in THIS thread. Message ids count up, so without the thread check a
+    member could follow or stop another member's running turn by trying the next ids from a thread of their own."""
+    t = live(mid)
+    return t if t is not None and getattr(t, "tid", None) == tid else None
+
 def _live_for(tid, mid):
     """t936u: the running turn for this message, never a FINISHED one left on the bus (a fresh database restarts message ids, and a
     finished turn with the same id used to be reused, so its old reply came back for the new message)."""
@@ -775,9 +781,10 @@ def halt_all():
 from . import shutdown as _shutdown
 _shutdown.on_stop(halt_all)
 
-def stop(mid):
-    """Stop a running turn: it halts at its next event, keeps what it already wrote, and is marked stopped."""
-    t = live(mid)
+def stop(mid, tid=None):
+    """Stop a running turn: it halts at its next event, keeps what it already wrote, and is marked stopped.
+    tid: when given, the turn must be running in that thread (the route passes the thread it checked the caller owns)."""
+    t = live(mid) if tid is None else live_in(tid, mid)
     if not t or t.done: return False
     t.halt = True; return True
 

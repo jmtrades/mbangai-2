@@ -164,7 +164,8 @@ def run_worker(wid: int, p: dict = Body(default={}), u=Depends(R("workers"))):
         if not w: raise HTTPException(404)
         if u["role"] not in ("owner",): raise HTTPException(403, "Only the owner can read connector data")
         inp = {**_e(connectors.skill_input, w["skill"]), **inp}
-    return {"run_id": _e(lambda: launch(workers.run_worker, wid, u, inp, p.get("subject")))}
+    subject = p.get("subject") if u["role"] in ("owner", "coach") else None   # perf1216 s6: like /api/profile, only staff act for another member
+    return {"run_id": _e(lambda: launch(workers.run_worker, wid, u, inp, subject))}
 @router.post("/api/workers/tick")
 def tick(u=Depends(R("console"))): return {"ran": workers.tick()}
 
@@ -395,7 +396,8 @@ def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
         # t985u: ONE ledger row for the whole review (speaker labelling + the full AI review); a review that fails charges nothing.
         # The rules-only review costs nothing, so a workspace at 0 credits still gets it.
         with _us.one_charge("agent reviewer", label="Sales-call review", cap=1e12) as box:
-            out = call_review.review(p.get("consent_id"), p.get("rep") or u["username"], u["username"], transcript=p.get("transcript"),
+            rep = (p.get("rep") if u["role"] in ("owner", "coach") else None) or u["username"]   # perf1216 s6: only staff file a review under another rep's name
+            out = call_review.review(p.get("consent_id"), rep, u["username"], transcript=p.get("transcript"),
                                      audio_b64=blob, audio_name=name, demo=_pitch() and bool(p.get("demo", True)),
                                      _transcribe=(lambda data, nm: call_file_text(u["username"], nm, data)) if p.get("file_b64") else None)   # audio_b64: the older local-transcription path, unchanged
         out["cost_credits"] = (box or {}).get("credits") or 0
