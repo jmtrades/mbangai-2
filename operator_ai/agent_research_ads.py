@@ -29,7 +29,7 @@ def fast(text, tid, user):
 def _niche_offer(user, text):
     try: prof = member_context.profile(user["username"]) or {}
     except Exception: prof = {}
-    niche = str(prof.get("niche") or prof.get("audience") or "").strip()
+    niche = str(prof.get("niche") or prof.get("avatar") or prof.get("audience") or "").strip()
     m = re.search(r"\b(?:for|in|among)\s+(?:the\s+|my\s+)?([a-z][\w '&-]{2,40}?)(?:\s+(?:niche|market|space|industry))?(?:[?.!,;:]|\s+(?:and|then|on|in the|uk|us|before|after|so|that|to|with|who|which|because|first|please|right now|now)\b|$)", text or "", re.I)
     if m and not re.search(r"^(?:my|me|this|it|ads?|meta|facebook|tiktok|what)\b", m.group(1), re.I): niche = m.group(1).strip()
     offer = str(prof.get("offer") or prof.get("offer_name") or "").strip()
@@ -81,8 +81,8 @@ def _summary(res, concepts):
                 "Try a broader market word (e.g. 'business coach'), or say 'research winning ads again' later.")
     ht = ", ".join(f"{k} ({n})" for k, n in p.get("hook_types", [])); fm = ", ".join(f"{k} ({n})" for k, n in p.get("formats", []))
     md = p.get("median_days")
-    return (f"What's working for '{res['keyword']}' right now: hooks are mostly {ht}; formats {fm}" + (f"; the typical winner has been running {md} days" if md else "") +
-            f". I wrote {_pl.n(len([c for c in concepts if not c.get('blocked')]), 'fresh concept')} in those structures for your offer: same shape, none of their words, brand or claims. Each card links the ad it learned from.")
+    return (f"Public ads for '{res['keyword']}' mainly use {ht} hooks and {fm} formats" + (f". The typical example has been running {md} days" if md else "") +
+            f". Ad age alone cannot establish sales performance. I wrote {_pl.n(len([c for c in concepts if not c.get('blocked')]), 'fresh concept')} in those structures for your offer: same shape, none of their words, brand or claims. Each card links the ad it learned from.")
 
 def t_ad_research(turn, sid, c, user):
     try: res, concepts, pr, niche, offer = _run_research(turn, sid, user)
@@ -93,10 +93,6 @@ def t_ad_research(turn, sid, c, user):
     turn.say(_summary(res, concepts))
     turn.emit({"t": "suggest", "items": ["Make these ads and queue the launch", "Research winning ads again (fresh)"]})
     return {"tool": "ad_research", "status": "ok", "winners": len(res["winners"]), "concepts": len(concepts), "final": True}
-
-def _prompt(cp, niche, kind):
-    return (f"Premium paid-social ad background for {niche}: clean modern composition, natural light, real-looking workspace, generous empty space for headline text, "
-            f"no text, no logos, no people's faces, no brand marks. Mood: calm, confident, credible.")[:800]
 
 def t_research_ads(turn, sid, c, user):
     from . import agent_meta, creative_jobs
@@ -111,34 +107,67 @@ def t_research_ads(turn, sid, c, user):
         turn.say("Every concept failed the claims or originality check, so I stopped before making anything. Nothing was rendered or launched."); return {"tool": "research_ads", "status": "blocked", "final": True}
     turn.step(sid, label=f"Claims guard + originality check passed on {_pl.n(len(good), 'concept')}", status="done", detail="No income/results claims, testimonials, guarantees, scarcity or competitor wording")
     jobs = []
-    hf_ok = not agent.client()
-    for i, cp in enumerate(good):
-        kind = cp.get("kind") if cp.get("kind") in ("image", "video") else "image"
-        aspect = "9:16" if kind == "video" else "1:1"
-        hero = hf_ok and i == 0 and kind == "image"        # owner: one Higgsfield hero, falling back in-house; the rest in-house (free)
-        j = creative_jobs.start(kind, aspect, _prompt(cp, niche, kind), user=user["username"], copy=cp["copy"], fallback=True,
-                                ask=f"research-first ad: {cp['copy']['headline']}", inhouse=not hero)
-        if not j or j.get("status") in ("needs_key", "cap", "busy", "no_credits"):
-            j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp["copy"], inhouse=True, ask=f"research-first ad: {cp['copy']['headline']}")
-        card = {"t": "card", "kind": "creative", "job": j, "headline": agent.safe(cp["copy"]["headline"]), "angle": agent.safe(", ".join(cp["borrowed"][:2])),
-                "spec": "In-house studio" if j.get("source") == "inhouse" else "Higgsfield · GPT Image", "credits": creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
-        turn.emit(card); jobs.append((j["id"], card, cp))
-    turn.step(sid, label=f"Rendering {_pl.n(len(jobs), 'ad')} from the research", status="running", detail="In-house studio" + (" + one Higgsfield hero" if hf_ok else ""))
+    # One generated execution per request. Other concepts stay editable until explicitly selected.
+    from .api_mbang import _pro_on
+    member = agent.client()
+    pro = member and _pro_on()
+    video = bool(re.search(r"\b(?:video|reel|footage)\b", turn.user_text, re.I))
+    kind = "video" if video else "image"
+    cp = next((x for x in good if x.get("kind") == kind), good[0])
+    if member and not pro and not (creative_jobs._video_on() if video else creative_jobs.M.xai_image_on()):
+        turn.say("The concepts are ready for review. Generation is unavailable in this workspace. No render or launch started.")
+        return {"tool": "research_ads", "status": "not_available", "final": True}
+    aspect = "9:16" if video else "1:1"
+    copy = cp["copy"]
+    from .ad_direction import facts
+    saved = facts(user)
+    if member_context.FOR_CLIENT.get() and not (saved["offer"] and (saved["avatar"] or saved["niche"])):
+        turn.say("Confirm the offer and audience in My clients before rendering this ad. The research remains available.")
+        return {"tool": "research_ads", "status": "needs_brief", "final": True}
+    if offer == "the programme" or (not cp.get("ai") and not any(saved[x] for x in ("mechanism", "messaging", "pain", "deliverables"))):
+        turn.say("The research is ready. Before rendering, save the offer and one detail we can show, such as the method or what buyers receive.")
+        return {"tool": "research_ads", "status": "needs_brief", "final": True}
+    from . import usage
+    credits = agent._render_credits()
+    need = round(credits + usage.answer_cap(), 2) if credits else 0
+    if need and not usage.turn_reserve_or_extend(need, "render")[0]:
+        turn.say(f"The concepts are ready. The render needs up to {need:g} credits. No render started.")
+        return {"tool": "research_ads", "status": "no_credits", "final": True}
+    reason = saved.get(cp.get("angle")) or saved["mechanism"] or copy.get("sub")
+    direction = {"angle": cp.get("angle"), "reason": reason, "scene": cp.get("scene") or saved["messaging"] or saved["mechanism"],
+                 "pattern": ", ".join(cp.get("borrowed", [])[:2])}
+    brief = f"{niche}. Offer: {offer}. Visual direction: {saved['brand_style']}. Voice: {saved['tone']}."
+    j = creative_jobs.start(kind, aspect, brief, user=user["username"], copy=copy, fallback=False,
+                            ask=copy["headline"], inhouse=member and not pro, pro=pro, ai=True, direction=direction,
+                            turn={"mid": getattr(turn, "mid", None), "credits": need} if need else None)
+    if not j or not j.get("id") or j.get("status") not in (*agent.LIVE_JOB, "done"):
+        turn.say((j or {}).get("message") or "The concepts are ready. No file was generated or launched.")
+        return {"tool": "research_ads", "status": (j or {}).get("status") or "unavailable", "final": True}
+    card = {"t": "card", "kind": "creative", "job": j, "headline": agent.safe(copy["headline"]),
+            "angle": agent.safe(", ".join(cp["borrowed"][:2])), "spec": "AI video" if video else "AI image",
+            "credits": agent._render_credits() if member else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+    turn.emit(card); jobs.append((j["id"], card, cp))
+    turn.step(sid, label="Rendering one concept from the research", status="running", detail=card["spec"])
     t0 = time.time()
+    st = []
     while time.time() - t0 < 150:
         st = [(creative_jobs.get(jid) or {}).get("status") for jid, _, _ in jobs]
         if all(s not in agent.LIVE_JOB for s in st): break
         time.sleep(3)
     for jid, card, _ in jobs: turn.emit({**card, "job": creative_jobs.get(jid)})
+    if not st or any(s != "done" for s in st):
+        live = any(s in agent.LIVE_JOB for s in st)
+        turn.say("The file is still rendering. No launch was prepared." if live else "Generation stopped. No launch was prepared.")
+        return {"tool": "research_ads", "status": "rendering" if live else "failed", "final": True}
     crs = agent_meta.creative_inputs(turn.tid, user, job_ids=[jid for jid, _, _ in jobs], limit=3)
     by = {jid: cp for jid, _, cp in jobs}
     for x in crs:
         cp = by.get(x.get("job"))
         if cp and cp["copy"].get("primary_text"): x["text"] = agent.safe(cp["copy"]["primary_text"])[:1200]
     if not crs:
-        turn.step(sid, label="The ads are still rendering", status="blocked", detail="Say 'launch these ads' when they land and I'll put them on approval")
-        turn.say(_summary(res, concepts) + " The creatives are still rendering; say 'launch these ads' when they land. Nothing has been launched or spent.")
-        return {"tool": "research_ads", "status": "rendering", "final": True}
+        turn.step(sid, label="The generated file is unavailable for launch", status="blocked")
+        turn.say("The render finished but I couldn't prepare its file for approval. Nothing was launched.")
+        return {"tool": "research_ads", "status": "missing_file", "final": True}
     turn.say(_summary(res, concepts))
     return agent_meta._propose_launch(turn, sid, user, turn.user_text, crs)
 

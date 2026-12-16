@@ -6,7 +6,7 @@ import { Badge, Button, Card, CardHeader } from "@/components/ui";
 
 /** "Generate image ad" / "Generate video ad": every press starts a NEW Higgsfield job, polled until done.
  *  Never a blank or error page: missing key, busy, limit and failures all render a friendly message. */
-interface Job { id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string }
+interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string }
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
 const LIVE = ["queued", "generating", "checking"];
 
@@ -35,7 +35,8 @@ export default function AdGenerator() {
     if (pending || !brief.trim()) return;
     setPending(true); setNote(null);
     try {
-      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief, for_client: client || null });
+      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief, direction: {}, for_client: client || null });
+      if (!j.id) { setNote(j.message || FALLBACK); return; }
       setJobs((cur) => [j, ...cur].slice(0, 8));
     } catch (e) { setNote(e instanceof Error && e.message ? e.message : FALLBACK); } finally { setPending(false); }
   };
@@ -54,7 +55,7 @@ export default function AdGenerator() {
       </div>
       {note && <p className="mb-2 text-[13px] text-amber-700">{note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
-        {jobs.map((j) => (
+        {jobs.filter((j) => (j.for_client ?? "") === client).map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <div className="mb-1 flex items-center gap-2"><Badge tone={j.status === "done" ? "ok" : LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge><span className="text-muted-foreground">{LIVE.includes(j.status) ? "Generating…" : j.stage}</span></div>
             {LIVE.includes(j.status) && <><div className="h-1.5 w-full overflow-hidden rounded bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${Math.max(5, j.progress ?? 5)}%` }} /></div><p className="mt-1 text-muted-foreground">{j.stage ?? "Queued"}{j.kind === "video" ? " · videos take a few minutes" : ""}</p></>}

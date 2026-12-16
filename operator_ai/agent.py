@@ -2479,7 +2479,33 @@ def _ad_copy(item, prof):
     c = {"eyebrow": f"For {niche}"[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
-    return I.norm_copy(c, base)
+    out = I.norm_copy(c, base)
+    if item.get("primary_text"): out["primary_text"] = safe(str(item["primary_text"]))[:1500]
+    return out
+
+
+def _ad_set_prompt(item, cp, profile, kind):
+    """Render a real shot from this angle. The complete, longer script stays in the package."""
+    visual = item.get("opening_shot") or item.get("image_prompt") or profile.get("messaging") or profile.get("mechanism")
+    if isinstance(visual, str) and "[" in visual: visual = ""
+    if kind == "image" and visual:
+        return mbang._de_before_after(scrub(str(visual)))[:850]
+    action = item.get("cta") or "Learn more"
+    subject = profile.get("avatar") or profile.get("niche") or cp.get("eyebrow") or ""
+    scene = str(visual or cp.get("sub") or cp["headline"])[:320]
+    if kind == "video":
+        prompt = (f"Vertical direct response footage for {str(subject)[:75]}. Offer: {cp['offer']}. "
+                  f"Opening shot: {scene}. Begin in motion and show this step unfolding in one continuous take. "
+                  "Use real materials in the buyer's own environment, motivated camera movement and location sound. "
+                  f"Hook: {cp['headline']}. End on the deciding detail. Spoken action: {str(action)[:45]}. "
+                  "No text cards, generic office or stock montage.")
+    else:
+        prompt = (f"Editorial photograph for {str(subject)[:75]}. Offer: {cp['offer']}. "
+                  f"Demonstrate this reason to buy through a real physical detail: {scene}. "
+                  f"Directional daylight, strong focal point, high contrast. Set only this headline: {cp['headline']}. "
+                  f"One next step: {str(action)[:45]}.")
+    return mbang._de_before_after(scrub(prompt))[:850]
+
 
 def _render_credits():
     """F-145 (b), fix lane 15 Nov: credits one finished in-house/AI render really costs this workspace (held, and spent only when a file is
@@ -2570,7 +2596,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
             row = paused_builds.request_confirm("ad_set_render", user, {"did": did}, thread_id=getattr(turn, "tid", None), need=total)
             if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
             turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
-                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a 12 s motion ad' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
+                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
             return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
     _ncred = len(picks) + (1 if vid else 0)
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
@@ -2581,16 +2607,16 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         _detail = _cost + " Each creative uses the professional renderer when it's available, otherwise in-house."
     else:
         _detail = _cost
-    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
+    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
               detail=_detail)
     jobs = []
     for it in picks:
         cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
-        prompt = mbang._de_before_after(scrub(str(it.get("image_prompt") or it.get("hook") or "")))[:850] or None
+        prompt = _ad_set_prompt(it, cp, prof, "image")
         jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
     if vid:
         cp = _ad_copy(vid, prof)
-        jobs.append((_start_ad_creative(user, "video", "9:16", None, cp, str(vid.get("hook") or "")[:300]), cp, vid))
+        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, prof, "video"), cp, str(vid.get("hook") or "")[:300]), cp, vid))
     cards = []
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
@@ -2599,7 +2625,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
             _spec = "Designed in-house" if j.get("source") == "inhouse" else "Professional render"
         else:
             _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
-            _spec = "Professional render" if j.get("kind") == "video" else "GPT Image · max quality · 4K"
+            _spec = "Professional render" if j.get("kind") == "video" else "Generated image"
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
                 "spec": _spec, "credits": _cred}
         ev = turn.emit(card); cards.append((card, ev["at"]))
@@ -3624,7 +3650,9 @@ def _creative_brief(kind, req, user):
     sysm = (f"You write ONE prompt for a text-to-{kind} model that makes a paid-social ad creative. Rules: no real person's likeness; no logos or brand names; "
             "no income figures, results, testimonials, before/after or scarcity; nothing that implies a guarantee. "
             "An AI-generated presenter is allowed and must be described as clearly AI-generated. "
-            + ("IMAGE: describe composition, subject/metaphor, palette, lighting and style, and include ONE short headline (max 7 words, quoted) rendered as clean bold typography. "
+            + ("IMAGE: Choose one supported buying reason and show it through an actual object, step or tool from the buyer's environment. "
+               "Design a full-bleed editorial photograph, grounded in the offer's materials, palette and light. Avoid generic offices and stock metaphors. "
+               "Use one original short headline (max 7 words, quoted) and one accurate next step with legible hierarchy. "
                if kind == "image" else
                direction)
             + "Max 140 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")

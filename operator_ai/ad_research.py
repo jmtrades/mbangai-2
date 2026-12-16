@@ -273,6 +273,9 @@ def _dir():
     try:
         from .agent_memory import scope_dir; d = Path(scope_dir("ad_research"))
     except Exception: d = Path(config.DATA_DIR) / "ad_research"
+    from . import member_context
+    cid = member_context.FOR_CLIENT.get()
+    if cid: d = d / hashlib.sha256(cid.encode()).hexdigest()[:24]
     d.mkdir(parents=True, exist_ok=True); return d
 def _key(niche, country): return hashlib.sha1(f"v2|{(niche or '').lower().strip()}|{country}".encode()).hexdigest()[:16]   # v2: English-first ranking
 def cache_get(niche, country="GB", ttl=TTL):
@@ -491,24 +494,17 @@ def preflight(copy):
     return (not rs), rs
 
 def _template(st, offer, niche, i):
-    """Deterministic copy in the winner's structure (used when the LLM is off, or as the rewrite after a failed originality check)."""
-    o = offer or "the programme"; who = niche or "business owners"
-    ht = st.get("hook_type")
-    hooks = {"question": f"Why do good {who} still struggle to get booked?", "call-out": f"For {who} who are tired of guessing:",
-             "contrarian": f"Stop chasing more followers, {who}.", "how-to": f"How {who} turn one clear offer into booked calls",
-             "list": f"3 quiet mistakes keeping {who} invisible", "story": "I used to think more content was the answer. It wasn't.",
-             "curiosity": f"The overlooked step most {who} skip", "offer-led": f"New free training for {who}", "bold statement": f"Being good at the work isn't enough on its own."}
-    h = hooks.get(ht, hooks["bold statement"])
-    alt = ["Here's the step-by-step fix", "One offer, one message, one next step", "Watch the free walkthrough"]
-    body = {"short": f"{h} {o} shows you the plan, step by step. {alt[i % 3]}.",
-            "medium": f"{h}\nMost people in your spot work hard and still feel invisible. The problem usually isn't effort, it's a muddled offer and message.\n{o} walks you through fixing both, one step at a time.\n{alt[i % 3]} below.",
-            "long-form": f"{h}\nYou know your stuff. Clients who work with you are glad they did. But the right people aren't finding you often enough.\nThat's rarely about talent. It's usually three things: an offer that's hard to explain, a message that sounds like everyone else's, and no simple path from 'interested' to 'booked'.\n{o} takes you through each one in plain steps, so your next ad, post and conversation all point the same way.\n{alt[i % 3]} below and see if it fits."}
-    ln = (st.get("length") or "medium").split(" ")[0]
-    cta = {"Learn more": "Watch the free training", "Sign up": "Save your seat", "Book now": "Book a call", "Send WhatsApp message": "Message us"}.get(st.get("cta"), "Watch the free training")
-    return {"eyebrow": f"For {who}"[:48], "headline": h[:90], "sub": f"{o}: the offer, the message and the next step, made simple."[:150],
-            "bullets": ["A clear offer people get", "A message that stands out", "A simple path to a call"], "cta": cta, "offer": o,
-            "hook_lines": [h[:46], "Effort isn't the problem.", "Your message is.", "Here's the fix:", o[:46], cta],
-            "vo": f"{h} The problem isn't effort, it's your message. {o} shows you the fix, step by step. {cta}.", "primary_text": body.get(ln, body["medium"])}
+    """A reviewable concept using known offer terms. Avoid inventing a funnel, free class or client results."""
+    o, who = str(offer or "").strip(), str(niche or "").strip()
+    headline = [f"How does {o} work?", f"Inside {o}", f"Is {o} right for you?"][i % 3]
+    cta = "Learn more"
+    body = [f"Explore the approach behind {o} for {who}.", f"See what {o} includes for {who}.",
+            f"Compare {o} with what you need as {who}."][i % 3]
+    return {"eyebrow": f"For {who}"[:48], "headline": headline[:90], "sub": body[:150],
+            "bullets": [who[:52], o[:52], cta], "cta": cta, "offer": o,
+            "hook_lines": [headline[:46], who[:46], o[:46], cta],
+            "vo": f"{body} {cta}.", "primary_text": f"{headline} {body} {cta}."}
+
 
 def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
     """Borrow each top winner's structure for the user's offer. Returns concepts with copy, what was borrowed and what changed."""
@@ -522,19 +518,20 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
     out = []
     for i, w in enumerate(ws):
         st = w["structure"]; cp = None; ai = False
+        reason = ("a costly obstacle they already recognise", "how the offer works", "a specific objection to buying")[i % 3]
         if llm.available() or llm._proxied():
-            sysm = ("You adapt the STRUCTURE of a proven ad to a different business. Never reuse the source's wording (no run of 4+ identical words), "
+            sysm = ("Adapt the structure of a public ad. Longevity is not proof of performance. Use one in-market hook, one supported buying reason, a demonstration and one accurate next step. Never reuse the source's wording (no run of 4+ identical words), "
                     "brand, product names, people, numbers or claims. Keep: the hook TYPE, the angle, the length band, the offer type and the CTA style. "
                     "British spelling. Rules: no income figures or money amounts, no results or before/after, no testimonials or quotes from clients, "
                     "no guarantees, no scarcity, no real person's name, no emoji spam. Return JSON: {\"headline\": \"the hook, max 9 words\", "
                     "\"primary_text\": \"the ad body in the same length band and rhythm\", \"eyebrow\": \"max 5 words\", \"sub\": \"max 16 words\", "
                     "\"bullets\": [\"3 items, max 6 words\"], \"cta\": \"max 4 words\", \"hook_lines\": [\"5-6 lines, max 6 words each, last is the CTA\"], "
-                    "\"vo\": \"max 32 words\", \"changed\": \"one sentence on what you changed\"}")
+                    "\"vo\": \"max 32 words\", \"scene\": \"one filmable action showing the method in its actual setting, under 24 words\", \"changed\": \"one sentence on what you changed\"}")
             src = f"HOOK TYPE: {st['hook_type']}\nANGLE: {st['angle']}\nLENGTH: {st['length']}\nOFFER TYPE: {st.get('offer') or 'not stated'}\nCTA: {st['cta']}\nFORMAT: {st['format']}\n" \
                   f"SOURCE OPENING (structure only, do not copy): {str(st.get('hook') or '')[:160]}"
             pr = "\n".join(p["text"] for p in (principles_ or []))[:600]
             try:
-                o, _ = llm.chat(sysm, f"{src}\n\nOUR OFFER: {offer}\nOUR AUDIENCE: {niche}\nOUR PROFILE: {str(profile_ctx)[:900]}\nAD PRINCIPLES: {pr}",
+                o, _ = llm.chat(sysm, f"{src}\nTHIS REASON: {reason}. Prior angles to avoid repeating: {[v.get('copy', {}).get('sub') for v in out]}\n\nOUR OFFER: {offer}\nOUR AUDIENCE: {niche}\nOUR PROFILE: {str(profile_ctx)[:900]}\nAD PRINCIPLES: {pr}",
                                 json_mode=True, max_tokens=700, temperature=0.8)
                 if isinstance(o, dict) and o.get("headline"): cp = o; ai = True
             except Exception: cp = None
@@ -549,10 +546,12 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
             if probs2: continue
         ok, why_bad = preflight(full)
         if not ok:
-            t = _template(st, offer, niche, i); full = {**norm_copy(t, base), "primary_text": t["primary_text"]}
+            t = _template(st, offer, niche, i); full = {**norm_copy(t, base), "primary_text": t["primary_text"]}; ai = False
             ok, why_bad = preflight(full)
             if not ok: out.append({"blocked": True, "reasons": why_bad, "from": w.get("advertiser")}); continue
-        out.append({"copy": full, "ai": ai, "kind": "video" if w.get("video") else "image",
+        scene = _c(cp.get("scene"), 165) if ai and isinstance(cp.get("scene"), str) else ""
+        if scene and (originality(scene, res) or not preflight({"sub": scene})[0]): scene = ""
+        out.append({"copy": full, "ai": ai, "scene": scene, "angle": ("pain", "mechanism", "objections")[i % 3], "kind": "video" if w.get("video") else "image",
                     "from": {"advertiser": w.get("advertiser"), "url": w.get("url"), "library_id": w.get("library_id"), "days": w.get("days")},
                     "borrowed": [f"{st['hook_type']} hook", st["angle"], st["length"].split(" (")[0] + " body", f"CTA style: {st['cta'] or 'soft'}", st["format"].split(" ·")[0]],
                     "changed": str(cp.get("changed") or "New words, your offer and your audience; none of their brand, wording, people or claims.")[:200],

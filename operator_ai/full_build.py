@@ -120,7 +120,10 @@ NO_CAMPAIGN = ("\nNothing has been launched and no money has been spent: never w
                "budget went, or as if there are results. Talk only about the ads and what the member does next.")
 
 def _a_spine(request, ctx_line, ev):
-    sys = tools.persona("copy") + "\n\n" + RULES + "\nTASK: pick 3 distinct ad angles to test for this offer (angles, not wording tweaks). " + A_SPINE
+    sys = tools.persona("copy") + "\n\n" + RULES + "\nTASK: pick 3 distinct ad angles to test for this offer (angles, not wording tweaks). "
+    sys += ("Start with buyers already shopping for the outcome. For each angle choose a different supported reason to buy. "
+            "Changing a hook, setting, presenter or colour alone does not count. Tie each reason to evidence in the brief. "
+            "Use the course method: hook, reasons with a concrete demonstration, one specific next action. " + A_SPINE)
     return _call(sys, f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev[:6], 450)}", 600, 0.5)
 
 def _a_angle(i, angle, spine, request, ctx_line, ev):
@@ -129,8 +132,13 @@ def _a_angle(i, angle, spine, request, ctx_line, ev):
            "name, placement, aspect (1:1|4:5|9:16|1.91:1), hook (first line that stops the scroll), primary_text (full ad body, line breaks, 60-150 words, "
            "placeholders for proof), headline (max 40 chars), description (max 30 chars), cta (Meta button e.g. Learn More / Apply Now / Sign Up / Book Now), "
            "and creative_brief {format, first_3_seconds (video only; leave out for static/carousel), visual, on_screen_text, image_prompt: a self-contained prompt for an image model: scene, "
-           "style, lighting, composition, on-image headline text in quotes; no people's faces, no logos, no real people}. Then ONE short video ad "
-           "script for this angle: 20-40 seconds, a shot list with timings (shot, on-screen text, voiceover line) and a caption. "
+           "style, lighting, composition, on-image headline text in quotes; no people's faces, no logos, no real people}. "
+           "Anchor every placement in a scene this audience recognises, with a visible demonstration of this buying reason. "
+           "Use the same concrete next action throughout. No generic offices, text-only slides or imaginary proof. "
+           f"Then ONE {60 if i % 2 else 30}-second video script unless the user specified a duration. "
+           "Give a timed shot list (shot, on-screen text, voiceover line) and a caption. The first shot must stand alone as a "
+           "five-second clip: start on a physical detail in motion. Then show why it matters. In longer cuts address a real objection "
+           "in the buyer's words. End on the offer's one next step. Use at most two spoken words per second. "
            "Return JSON {\"ads\": [..3..], \"video\": {\"title\": .., \"length_s\": n, \"shots\": [{\"t\": \"0-3s\", \"shot\": .., \"on_screen\": .., \"vo\": ..}], \"caption\": ..}}")
     user = (f"{PLAN_LABEL}: {json.dumps(spine)[:1200]}\nTHIS ANGLE ({i}): {json.dumps(angle)[:500]}\nREQUEST: {request}\n"
             f"THEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 450)}")
@@ -453,11 +461,18 @@ def _a_assemble(spine, res, meta):
             cb = x.get("creative_brief") if isinstance(x.get("creative_brief"), dict) else {}
             pkg.append({"angle": str(a.get("name") or ""), "name": str(x.get("name") or ""), "placement": str(x.get("placement") or ""), "aspect": str(x.get("aspect") or "1:1"),
                         "hook": scrub(str(x.get("hook") or "")), "headline": scrub(str(x.get("headline") or "")), "cta": __import__("operator_ai.mbang", fromlist=["meta_cta"]).meta_cta(str(x.get("primary_text") or ""), str(x.get("cta") or "")),
+                        "primary_text": scrub(str(x.get("primary_text") or ""))[:1500],
                         "image_prompt": scrub(str(cb.get("image_prompt") or cb.get("visual") or ""))[:900]})
         v = o.get("video")
         if isinstance(v, dict):
+            shots = [x for x in v.get("shots") or [] if isinstance(x, dict)]
+            first = shots[0] if shots else {}
+            cta = next((x["cta"] for x in reversed(pkg) if x.get("angle") == str(a.get("name") or "") and x.get("cta")), "")
             pkg.append({"angle": str(a.get("name") or ""), "name": str(v.get("title") or "Video ad"), "placement": "Reels/Stories", "aspect": "9:16", "kind": "video",
-                        "hook": scrub(str(((v.get("shots") or [{}])[0] or {}).get("on_screen") or "")), "image_prompt": scrub("; ".join(str(s.get("shot")) for s in (v.get("shots") or [])[:3] if isinstance(s, dict)))[:900]})
+                        "hook": scrub(str(first.get("on_screen") or first.get("vo") or "")), "cta": cta,
+                        "primary_text": scrub(str(v.get("caption") or ""))[:1500],
+                        "opening_shot": scrub(str(first.get("shot") or ""))[:400],
+                        "image_prompt": scrub("; ".join(str(s["shot"]) for s in shots[:3] if s.get("shot")))[:900]})
     ex = res.get("extras") or {}
     ex = {**ex, **{k: _gg.clean_notes(ex[k]) for k in ("summary", "best_practice", "next_steps") if ex.get(k)}} if isinstance(ex, dict) else {}
     secs += [{"heading": str(s.get("heading")), "body": _gg.clean_notes(s["body"])} for s in _secs(ex)]

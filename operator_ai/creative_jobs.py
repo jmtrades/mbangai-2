@@ -91,7 +91,7 @@ def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
             "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides", "label", "ai_generated", "script",
-            "queue_position", "wait_label", "for_client", "preview")
+            "queue_position", "wait_label", "for_client", "preview", "direction")
     out = {k: j.get(k) for k in keep if k in j}
     if not out.get("queue_position"): out.pop("queue_position", None)
     if not out.get("wait_label"): out.pop("wait_label", None)
@@ -317,6 +317,12 @@ def _video_stop(jid, kind, j, why, err=None):
 
 
 def _give_up(jid, kind, reason, err=None):
+    if kind == "image" and "direction" in (_load().get(jid) or {}):
+        _release_failed_slot(jid, str(reason))
+        _fallback_log(jid, kind, reason, err)
+        _set(jid, status="failed", progress=100, stage="Stopped", fallback=False, charged=0,
+             message="Image generation failed. No substitute design was made.")
+        return
     if kind == "video":
         j = _load().get(jid) or {}
         if not j.get("allow_motion_fallback") and _video_stop(jid, kind, j, reason, err): return
@@ -406,7 +412,7 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
         return {**base, "status": "cap", "message": f"{_cap1(INHOUSE_WHY.get(code, LIMIT_TEXT))}. Nothing was charged."}
     jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"
     prm = MA.params("ugc") or {"mode": "std", "duration": 5, "sound": "on"}
-    j = {"id": jid, "kind": "presenter", "aspect": "9:16", "brief": presenter_prompt(line, look), "script": str(line).strip()[:PRESENTER_MAX_CHARS],
+    j = {"id": jid, "for_client": member_context.FOR_CLIENT.get(), "kind": "presenter", "aspect": "9:16", "brief": presenter_prompt(line, look), "script": str(line).strip()[:PRESENTER_MAX_CHARS],
          "look": look if look in PRESENTER_LOOKS else "friendly", "user": user, "created": time.time(), "updated": time.time(), "fallback": False,
          "status": "queued", "stage": "Queued", "message": "Making your AI presenter clip…", "progress": 5, "attempts_made": 0,
          "tenant": tid, "route": "member_pro" if tid else "owner", "source": "pro", "label": PRESENTER_LABEL, "ai_generated": True,
@@ -424,7 +430,7 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
 
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False):
+          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -454,7 +460,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if can: profile = "1080p" if kind == "video" else None   # the approved tier: 1080p std 5 s video, 2k image; never 4K
         else: inhouse = True
     member_pro = bool(pro and tid0 and not inhouse and ck != "carousel")
-    base = {"allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
+    directed = isinstance(direction, dict) and ck in ("image", "video") and not preview
+    base = {**({"direction": direction} if directed else {}), "allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": _inhouse_settings(want) if inhouse else
                         ({k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim" and not (member_pro and k == "model")}
@@ -475,12 +482,18 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             j = {**base, "status": "cap", "stage": "Daily limit reached", "message": FRIENDLY["cap"]}
         else:
             j = {**base, "status": "queued", "stage": "Queued", "message": "Generating…", "updated": time.time()}
-        if ai and ck == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
+        if directed and pro_code:
+            j = {**base, "status": "failed", "stage": "Stopped", "progress": 100, "charged": 0,
+                 "message": "The professional render limit was reached. No substitute file was made."}
+        elif ai and ck == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
             j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
         elif ai and kind == "video" and not preview and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
             j = {**base, "status": "queued", "source": "xai_video", "reason": "xai_video", "stage": "Queued for an AI video", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
+        elif directed and inhouse:
+            j = {**base, "status": "failed", "stage": "Stopped", "charged": 0, "progress": 100,
+                 "message": "The selected generator is unavailable. No substitute file was made."}
         elif inhouse and pro_code and kind == "video":
             j = {**base, "status": "failed", "stage": "Not charged", "message": VIDEO_HOLD, "progress": 100, "reason": pro_code}
         elif inhouse and pro_code:   # 26 Nov: a member asked for a professional render but a cap / the approval says no: honest in-house label
@@ -612,12 +625,21 @@ def run(jid):
     finally:
         _SLOT[slot].release()
 
+def _provider_prompt(job):
+    brief = job["brief"]
+    if "direction" in job:
+        from . import ad_direction
+        brief = ad_direction.direct(job["kind"], job["aspect"], brief, job["direction"], job.get("copy"))
+        brief = C._BANNED.sub("", brief)
+    return brief + C.SAFE
+
+
 def _run_hf(jid):
     j = _load()[jid]
     presenter = j["kind"] == "presenter"
     kind, aspect, n = ("video" if presenter else j["kind"]), j["aspect"], {"i": 0}
     pro = j.get("route") == "member_pro"
-    prompt = j["brief"] if presenter else j["brief"] + C.SAFE
+    prompt = j["brief"] if presenter else _provider_prompt(j)
     C.FILES.mkdir(parents=True, exist_ok=True)
     from .creative_gate import run_with_retries
 
@@ -749,7 +771,7 @@ def run_xai(jid):
     _set(jid, status="generating", stage="Generating the AI image", progress=20, attempts_made=1)
     aspect = j.get("want_aspect") or j.get("aspect") or "1:1"
     try:
-        out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1", member=j.get("tenant"))
+        out = M.xai_image(_provider_prompt(j), C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1", member=j.get("tenant"))
     except M.XaiCap as e:
         return _give_up(jid, "image", "xai_cap", e)
     except M.SpendBlocked as e:              # Package 42: the in-house fallback is labelled with the plain reason
@@ -791,7 +813,7 @@ def run_xai_video(jid):
     aspect = j.get("want_aspect") or j.get("aspect") or "9:16"
     if aspect not in V.ASPECTS: aspect = "9:16"
     try:
-        out = V.generate(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect,
+        out = V.generate(_provider_prompt(j), C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect,
                          wait_s=420, member=j.get("tenant") or "owner", check_output=_check_clip)
     except V.VideoCap as e:
         _set(jid, cap_note=str(e)[:200]); return _give_up(jid, "video", "xai_video_cap", e)

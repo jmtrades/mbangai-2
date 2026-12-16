@@ -232,3 +232,80 @@ def test_motion_previews_respect_creative_direction_and_contrast(workspace):
             docs.append(doc)
     assert "Northern Books" not in docs[1] and "Sound Loft" not in docs[0]
     assert studio._motion_kit({"accent": "pink; color:red"})["accent"].startswith("#")
+
+
+def test_direction_uses_client_specific_market_and_confirmed_reasons(workspace, monkeypatch):
+    import time
+    from operator_ai import ad_research as ar, ad_direction as art
+    first = create("Glaze Lab", niche="Pottery", mechanism="Compare coat thickness", pain="Glaze crawls")
+    second = create("Wheel Lab", niche="Pottery", deliverables="Two wheels")
+    with mc.for_saved_client(OWNER, first):
+        ar.cache_put({"niche": "Pottery", "at": time.time(), "country": "GB", "winners": [
+            {"advertiser": "Pottery class", "url": "https://example.org/lesson", "body": "Never send this",
+             "structure": {"hook_type": "question", "angle": "cost", "format": "photo"}}]})
+        a = art.plan(OWNER)
+        assert {r["reason"] for r in a["angles"]} == {"Compare coat thickness", "Glaze crawls"}
+        assert "question" in a["references"][0]["pattern"] and "Never send" not in str(a)
+    with mc.for_saved_client(OWNER, second):
+        assert not ar.latest()
+        b = art.plan(OWNER)
+        assert b["angles"][0]["reason"] == "Two wheels" and not b["references"]
+        def research(market, **kw):
+            assert market == "Ceramics" and kw["country"] == "US" and kw["buyer"] and "Wheel Lab" not in str(kw)
+            return {"sources": [{"source": "Meta", "status": "off"}]}
+        monkeypatch.setattr(ar, "research", research)
+        assert art.plan(OWNER, "Ceramics", "US")["sources"][0]["status"] == "off"
+
+
+def test_render_direction_survives_to_vendor_and_failure_never_substitutes_graphic(workspace, monkeypatch):
+    from operator_ai import api_mbang, credits, media_providers
+    monkeypatch.setattr(credits, "require", lambda *a: None)
+    monkeypatch.setattr(api_mbang, "_pro_on", lambda: False)
+    monkeypatch.setattr(media_providers, "configured", lambda: False)
+    monkeypatch.setattr(media_providers, "xai_image_on", lambda: True)
+    monkeypatch.setattr(jobs, "run_inhouse", lambda *a: pytest.fail("No graphic substitution"))
+    cid = create("Clay Class", mechanism="Test two coats")
+    d = {"angle": "mechanism", "hook": "Same glaze?", "reason": "Test two coats", "scene": "Glazed tiles in sunlight", "cta": "Book a seat"}
+    seen = []
+    def fail(prompt, *args, **kw):
+        seen.append(prompt)
+        raise RuntimeError("simulated rejection")
+    monkeypatch.setattr(media_providers, "xai_image", fail)
+    start = jobs.start
+    monkeypatch.setattr(jobs, "start", lambda *args, **kw: start(*args, sync=True, **kw))
+    result = api_mbang.creatives_generate({"kind": "image", "direction": d, "prompt": "A hands-on ceramic class", "for_client": cid}, OWNER)
+    assert result["status"] == "failed" and not result.get("url") and result["for_client"] == cid
+    assert len(seen) == 1 and all(s in seen[0] for s in ("Same glaze?", "in sunlight", "Test two coats", "Book a seat"))
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException):
+        api_mbang.creatives_generate({"direction": d, "kind": "image", "prompt": "class", "for_client": "invalid"}, OWNER)
+    assert len(seen) == 1
+
+
+def test_video_brief_preserves_the_specific_shot_and_one_action(workspace):
+    from operator_ai import media_providers
+    job = {"kind": "video", "aspect": "9:16", "brief": "A first tango class", "direction": {
+        "angle": "pain", "scene": "Black shoes beside the red tape", "cta": "Join the class", "hook": "Lost the beat?"}}
+    prompt = jobs._provider_prompt(job)
+    path, body = media_providers.body_for("video", {"duration": 5, "aspect_ratio": "9:16", "mode": "std"}, prompt)
+    assert "kling" in path and body["duration"] == 5
+    assert "Black shoes" in body["prompt"] and "Join the class" in body["prompt"] and "continuous" in body["prompt"]
+
+
+def test_ad_package_delivers_real_opening_shot_and_matching_action(workspace, tmp_path, monkeypatch):
+    from operator_ai import full_build
+    monkeypatch.setattr(full_build, "FILES", tmp_path)
+    meta = {"key": "testclip", "failed_parts": []}
+    full_build._a_assemble({"angles": [{"name": "Try it"}]}, {"angle0": {
+        "ads": [{"name": "Tile", "headline": "Two tiles", "hook": "One coat or two?", "cta": "Book Now",
+                 "primary_text": "Bring two tiles to our workshop."}],
+        "video": {"caption": "Join the glazing workshop.", "shots": [
+            {"shot": "Green glaze drips from the brush.", "on_screen": "One coat or two?", "vo": "Watch the brush."},
+            {"shot": "The kiln door opens."}]}}}, meta)
+    rows = full_build.ad_package("testclip")
+    video = next(x for x in rows if x.get("kind") == "video")
+    assert video["cta"] == rows[0]["cta"] and "two tiles" in rows[0]["primary_text"]
+    profile = {"offer": "Glazing workshop", "avatar": "Potters"}
+    copy = agent._ad_copy(video, profile)
+    prompt = agent._ad_set_prompt(video, copy, profile, "video")
+    assert "Green glaze drips" in prompt and "kiln door" not in prompt and video["cta"] in prompt

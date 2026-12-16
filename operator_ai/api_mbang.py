@@ -168,6 +168,27 @@ def creatives_live(u=Depends(R("mbang"))):
     return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8, own_workspace_only=not _staff(u)),
             "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
 
+@router.post("/api/mbang/creatives/direction")
+def creative_direction(body: dict, u=Depends(R("mbang"))):
+    """Opening the brief uses saved facts. Only an explicit market search reads external sources."""
+    if u.get("role") not in ("owner", "coach"): raise HTTPException(403, "Only owners and coaches can prepare ads.")
+    from . import ad_direction, member_context as mc
+    market = str(body.get("market") or "").strip()[:80]
+    country = str(body.get("country") or "GB").upper()
+    if not re.fullmatch("[A-Z]{2}", country): raise HTTPException(400, "Choose a market country.")
+    try:
+        with mc.for_saved_client(u, body.get("for_client") or None):
+            sample = str(body.get("sample") or "").strip()[:4000]
+            if sample:
+                from . import ad_research
+                if len(sample.split()) < 5: raise HTTPException(400, "Paste at least one full line of ad copy.")
+                # Only return categories from the classifier. Never echo the source hook, names or CTA wording.
+                structure = ad_research.structure({"body": sample})
+                return {"pattern": " · ".join((structure["hook_type"] + " hook", structure["angle"], structure["length"].split(" (")[0] + " copy"))}
+            return ad_direction.plan(u, market, country)
+    except LookupError as e: raise HTTPException(400, str(e))
+
+
 @router.post("/api/mbang/creatives/generate")
 def creatives_generate(body: dict, u=Depends(R("mbang"))):
     """Every press starts a NEW generation in the background. Returns the job; poll /creatives/jobs/{id}.
@@ -182,21 +203,41 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     if kind in ("static", "still"): kind = "image"
     if kind in ("presenter", "ai_presenter", "ugc_ai"):   # 26 Nov: AI UGC presenter ad (AI-generated person only, consent step, script rules)
         if not member: raise HTTPException(404, "AI presenter ads are made in member workspaces.")
-        return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"])
+        from . import member_context as mc
+        try:
+            with mc.for_saved_client(u, body.get("for_client") or None):
+                return creative_jobs.start_presenter(str(body.get("script") or body.get("prompt") or "")[:400], str(body.get("look") or "friendly"), user=u["username"])
+        except LookupError as e: raise HTTPException(400, str(e))
     if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
     pro = bool(member) and kind != "carousel" and _pro_on()   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json)
     from . import member_context as mc
     preview = kind == "video" and body.get("preview") is True
     ai_video = kind == "video" and not preview
+    graphic = kind == "image" and body.get("graphic") is True
+    if graphic: pro = False
+    directed = not graphic and isinstance(body.get("direction"), dict) and kind in ("image", "video") and not preview
+    options = {}
+    if directed:
+        from . import ad_research, creative_brief
+        d = {k: str(body["direction"].get(k) or "").strip()[:limit] for k, limit in
+             (("angle", 30), ("reason", 160), ("scene", 165), ("pattern", 130), ("hook", 90), ("cta", 48))}
+        if not str(body.get("prompt") or "").strip(): raise HTTPException(400, creative_jobs.NEED_BRIEF)
+        if not ad_research.preflight({"headline": d["hook"], "cta": d["cta"], "sub": d["scene"] + " " + d["reason"]})[0]:
+            raise HTTPException(400, "Review your hook, scene and next step for unsupported claims.")
+        if len(creative_brief.one_action_check(d["cta"])["actions"]) > 1:
+            raise HTTPException(400, "Choose one next step for this ad.")
+        if kind == "image" and not (pro or (not member and creative_jobs.M.configured()) or creative_jobs.M.xai_image_on()):
+            return {"kind": kind, "status": "not_available", "charged": 0, "message": "AI photography is unavailable. No render started."}
+        options["direction"] = d
     if ai_video and member and not pro and not creative_jobs._video_on():
         return {"kind": kind, "status": "not_available", "charged": 0,
                 "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
     try:
         with mc.for_saved_client(u, body.get("for_client") or None):
             return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
-                                       fallback=not ai_video and body.get("fallback", True) is not False, inhouse=member and not pro,
-                                       ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video,
+                                       fallback=not directed and not ai_video and body.get("fallback", True) is not False, inhouse=graphic or (member and not pro),
+                                       ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video or directed, **options,
                                        pro=pro, preview=preview, studio=body.get("studio"))
     except LookupError as e: raise HTTPException(400, str(e))
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
@@ -220,6 +261,7 @@ def creatives_limits(u=Depends(R("mbang"))):
     """26 Nov: today's professional renders used / left for this workspace, the price per render and when it resets."""
     from . import creative_jobs
     lim = _member_limits()
+    lim["image_available"] = bool(lim.get("on") or creative_jobs.M.xai_image_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
     lim["video_available"] = bool(lim.get("on") or creative_jobs._video_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,

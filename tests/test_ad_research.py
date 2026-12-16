@@ -200,6 +200,8 @@ def test_tool_ad_research_emits_cited_card(monkeypatch):
 
 def test_tool_research_ads_queues_launch_behind_approval(monkeypatch):
     from operator_ai import agent_meta, creative_jobs
+    monkeypatch.setattr(ARA.member_context, "profile", lambda *a, **kw: {
+        "offer": "Sales practice lab", "niche": "business coaches", "mechanism": "Rehearse a discovery call"})
     monkeypatch.setattr(AR, "_read", fake_reader()); monkeypatch.setattr("operator_ai.browse.search", lambda q, n=6: [])
     jobs = {}
     def start(kind, aspect=None, prompt=None, user="-", copy=None, inhouse=False, **k):
@@ -282,3 +284,13 @@ def test_off_niche_ads_dropped_when_enough_on_niche():
     ws = AR.winners(AR.parse_adlib(META["text"], datetime.date(2026, 10, 31)), "business coaches")
     assert len(ws) >= 3 and all(w["relevance"] > 0 for w in ws)
     assert ws[0]["relevance"] >= max(w["relevance"] for w in ws)
+
+
+def test_unconfirmed_generic_offer_stops_before_any_render(monkeypatch):
+    from operator_ai import creative_jobs
+    monkeypatch.setattr(ARA.member_context, "profile", lambda *a, **kw: {})
+    monkeypatch.setattr(AR, "_read", fake_reader())
+    monkeypatch.setattr("operator_ai.browse.search", lambda q, n=6: [])
+    monkeypatch.setattr(creative_jobs, "start", lambda *a, **kw: pytest.fail("no speculative render"))
+    result = ARA.t_research_ads(Turn("make ads based on what's working for business coaches"), "s1", {}, OWNER)
+    assert result["status"] == "needs_brief"
