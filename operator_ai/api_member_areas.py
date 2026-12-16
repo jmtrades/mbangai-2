@@ -14,6 +14,11 @@ from . import db
 from .auth import require as R
 
 router = APIRouter()
+
+def _lead_user(lid: int, u=Depends(R("leads"))):
+    """perf1216 s6: a lead reached by its number follows the same setter / closer routing as the list (app.lead_lane_ok)."""
+    from .app import lead_user
+    return lead_user(lid, u)
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}$")
 
 
@@ -49,13 +54,13 @@ def leads_suggested(u=Depends(R("leads"))):
 
 
 @router.post("/api/leads/{lid}/approve")
-def leads_approve(lid: int, u=Depends(R("leads"))):
+def leads_approve(lid: int, u=Depends(_lead_user)):
     from . import lead_search
     return lead_search.approve(lid, u["username"])
 
 
 @router.post("/api/leads/{lid}/dismiss")
-def leads_dismiss(lid: int, u=Depends(R("leads"))):
+def leads_dismiss(lid: int, u=Depends(_lead_user)):
     from . import lead_search
     return lead_search.dismiss(lid, u["username"])
 
@@ -142,7 +147,7 @@ CSV_MAX_ROWS, CSV_MAX_CHARS = 500, 200_000
 
 
 @router.patch("/api/leads/{lid}")
-def lead_update(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
+def lead_update(lid: int, p: dict = Body(...), u=Depends(_lead_user)):
     row = db.q("SELECT * FROM leads WHERE id=?", (lid,), one=True)
     if not row: raise HTTPException(404, "not found")
     if "do_not_contact" in p:
@@ -171,7 +176,7 @@ def qualify_questions(u=Depends(R("leads"))):
 
 
 @router.post("/api/leads/{lid}/qualify")
-def lead_qualify(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
+def lead_qualify(lid: int, p: dict = Body(...), u=Depends(_lead_user)):
     """A19: record the lead's answers to the qualifying questions and score them with the same transparent scorer every inbound path
     uses (agents.sales.score_lead). Status: qualified (hot/warm) / not_yet (unanswered core questions) / not_a_fit. Nothing is sent."""
     from .agents import sales
@@ -204,7 +209,7 @@ def _slot(v):
 
 
 @router.post("/api/leads/{lid}/propose-time")
-def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(R("leads"))):
+def lead_propose_time(lid: int, p: dict = Body(...), u=Depends(_lead_user)):
     """A19: "Propose a time". The member gives 1-3 slots (ISO time with an offset) from their own availability; one booking DRAFT goes to
     the approval queue carrying meta.booking (start, minutes, tz) so approving it books through the connected calendar (delivery_bridge,
     which says PRACTICE when none is connected). Addendum c87a9f85 E-05: the G22 follow-ups (day 3/7/14, the shared cadence) are drafted
@@ -277,7 +282,7 @@ def _propose_followups(lid, row, to, first, slot, fmt):
 
 
 @router.post("/api/leads/{lid}/outreach")
-def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
+def lead_outreach(lid: int, p: dict = Body(default={}), u=Depends(_lead_user)):
     """B13: a first message (and value-only follow-ups) for THIS lead, written with AI from the member's profile and only what is stored on
     the lead (outreach_loop.lead_drafts: the member-AI gate, one charge, the claim checker, the P9 #8 house rules). AI paused -> the
     built-in version, labelled as a template, 0 credits. Every draft waits in the approval queue; nothing is sent. A do-not-contact /
@@ -331,7 +336,7 @@ TEMPLATE_NOTE = "This is the built-in template, not an AI draft"
 
 
 @router.post("/api/leads/{lid}/follow-up")
-def lead_follow_up(lid: int, p: dict = Body(default={}), u=Depends(R("leads"))):
+def lead_follow_up(lid: int, p: dict = Body(default={}), u=Depends(_lead_user)):
     """P1-8 (fix-all 81b79317, R16): the Leads "Draft follow-up" button for a lead the member has already contacted. ONE follow-up draft
     on the G19 / II-4 follow-up path (the follow-up agent, else a plain next step), in the approval queue with meta.lead_id. Nothing is
     sent. A do-not-contact / STOP / unsubscribed person gets no draft."""

@@ -20,6 +20,19 @@ def cd_list(u=Depends(R("mbang"))):
             "netlify": {"available": CD.netlify_available(), "message": "" if CD.netlify_available() else CD.NETLIFY_SETUP_TEXT},
             "builtin": {"available": bool(CD.builtin_target())}}
 
+def _may(m, u):
+    """perf1216 s6: the member who built the page, the owner or a coach (the rule sites._own applies on every page route)."""
+    return u.get("role") in ("owner", "coach") or (m or {}).get("username") == u.get("username")
+
+def _domain_guard(domain, u):
+    """A domain that is already on a page in this workspace can be changed only by someone who may change that page."""
+    try: d = CD.get(domain)
+    except Exception: d = None
+    if not d or d.get("tenant") != sites._tid() or d.get("state") == "removed" or not d.get("slug"): return
+    try: m = sites._meta(d["slug"])
+    except Exception: m = None
+    if not _may(m, u): raise HTTPException(404, "I can't find that domain in this workspace.")
+
 NO_DOMAINS = "Your plan includes no own domains. A free MBang AI address is included; upgrade to connect your own domain."
 
 @router.post("/api/mbang/sites/{slug}/domain")
@@ -40,22 +53,26 @@ def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
                                         "choices": [{"slug": s["slug"], "title": s.get("title") or s["slug"]} for s in live[:20]]})
     try: m = sites._meta(slug)
     except Exception: m = None
-    if not m or m.get("tenant") != sites._tid(): raise HTTPException(404, "I can't find that funnel in this workspace.")
+    if not m or m.get("tenant") != sites._tid() or not _may(m, u): raise HTTPException(404, "I can't find that funnel in this workspace.")
+    _domain_guard(p.get("domain"), u)   # a domain already pointing at someone else's page is not theirs to re-point
     try: return CD.request(p.get("domain"), slug, p.get("path") or "builtin", u, p.get("primary") or "apex")
     except CD.DomainError as e: raise _err(e)
 
 @router.post("/api/mbang/custom-domains/{domain}/approve")
 def cd_approve(domain: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    _domain_guard(domain, u)
     try: return CD.approve(domain, u, str(p.get("hash") or ""), bool(p.get("yes", True)))
     except CD.DomainError as e: raise _err(e)
 
 @router.post("/api/mbang/custom-domains/{domain}/remove")
 def cd_remove(domain: str, u=Depends(R("mbang"))):
+    _domain_guard(domain, u)
     try: return CD.request_remove(domain, u)
     except CD.DomainError as e: raise _err(e)
 
 @router.post("/api/mbang/custom-domains/{domain}/retry")
 def cd_retry(domain: str, u=Depends(R("mbang"))):
+    _domain_guard(domain, u)
     try: return CD.retry(domain, u)
     except CD.DomainError as e: raise _err(e)
 
