@@ -28,33 +28,33 @@ def _num(v):
 
 EVIDENCE = {
     "onboarding": {
-        "agreement_signed": ("Signed agreement states what is done and on what terms", _true, "SOP onboarding 1"),
-        "onboarding_brief_sent": ("Onboarding instructions sent after signing", _true, "SOP onboarding 2"),
-        "assets_folder_received": ("Approved images/videos/testimonials folder received", _true, "SOP onboarding 3; revised sequence esbupucpql:545-615"),
-        "logins_received": ("All logins collected up front", _true, "SOP onboarding 4"),
-        "admin_access_granted": ("Admin on the ad channels / business manager", _true, "SOP onboarding 5"),
-        "launch_days_after_payment": ("Launched same day or the day after payment", _le(1), "SOP onboarding 9-10"),
+        "agreement_signed": ("Signed agreement states what is done and on what terms", _true, "Method: onboarding 1"),
+        "onboarding_brief_sent": ("Onboarding instructions sent after signing", _true, "Method: onboarding 2"),
+        "assets_folder_received": ("Approved images/videos/testimonials folder received", _true, "Method: onboarding 3; revised sequence esbupucpql:545-615"),
+        "logins_received": ("All logins collected up front", _true, "Method: onboarding 4"),
+        "admin_access_granted": ("Admin on the ad channels / business manager", _true, "Method: onboarding 5"),
+        "launch_days_after_payment": ("Launched same day or the day after payment", _le(1), "Method: onboarding 9-10"),
     },
     "communication": {
-        "channel": ("A real-time channel is agreed (not only scheduled calls)", lambda v: bool(str(v or "").strip()), "SOP communication 1"),
-        "days_since_last_update": ("An update went out in the last 7 days", _le(7), "SOP communication 2"),
-        "update_cadence_days": ("Updates at least weekly", _le(7), "SOP communication 2, 5"),
-        "open_disputes": ("No open data or scope dispute", lambda v: _num(v) == 0, "SOP communication 12"),
+        "channel": ("A real-time channel is agreed (not only scheduled calls)", lambda v: bool(str(v or "").strip()), "Method: communication 1"),
+        "days_since_last_update": ("An update went out in the last 7 days", _le(7), "Method: communication 2"),
+        "update_cadence_days": ("Updates at least weekly", _le(7), "Method: communication 2, 5"),
+        "open_disputes": ("No open data or scope dispute", lambda v: _num(v) == 0, "Method: communication 12"),
     },
     "results": {
-        "roi_pct_30d": ("Positive return over the last 30 days", lambda v: _num(v) is not None and _num(v) > 0, "SOP results 3 (taught bar: $1 into $2)"),
-        "months_positive": ("At least one positive month on record", _ge(1), "SOP results 3"),
-        "client_believes_results": ("The client believes the results (a positive ROI they do not believe does not count)", _true, "SOP results 2"),
+        "roi_pct_30d": ("Positive return over the last 30 days", lambda v: _num(v) is not None and _num(v) > 0, "Method: results 3 (taught bar: $1 into $2)"),
+        "months_positive": ("At least one positive month on record", _ge(1), "Method: results 3"),
+        "client_believes_results": ("The client believes the results (a positive ROI they do not believe does not count)", _true, "Method: results 2"),
     },
     "reporting": {
-        "shared_dashboard": ("One place the client can look at in real time", _true, "SOP reporting 2"),
-        "analytics_sources": ("More than one set of analytics", _ge(2), "SOP reporting 4"),
-        "numbers_agreed": ("Client and agency read the same numbers", _true, "SOP reporting 1, 8"),
-        "days_since_last_report": ("A report in the last 7 days", _le(7), "SOP reporting 5"),
+        "shared_dashboard": ("One place the client can look at in real time", _true, "Method: reporting 2"),
+        "analytics_sources": ("More than one set of analytics", _ge(2), "Method: reporting 4"),
+        "numbers_agreed": ("Client and agency read the same numbers", _true, "Method: reporting 1, 8"),
+        "days_since_last_report": ("A report in the last 7 days", _le(7), "Method: reporting 5"),
     },
     "value": {
-        "days_since_last_value_touch": ("A non-billable value touch in the last 90 days", _le(90), "SOP added value 1-7"),
-        "value_touches_90d": ("At least one value touch in 90 days", _ge(1), "SOP added value 2, 7"),
+        "days_since_last_value_touch": ("A non-billable value touch in the last 90 days", _le(90), "Method: added value 1-7"),
+        "value_touches_90d": ("At least one value touch in 90 days", _ge(1), "Method: added value 2, 7"),
     },
 }
 NOTES = {
@@ -223,5 +223,5 @@ def onboarding_sequence():
     return {"taught_revision": ["Send the ad hooks, body bullet points and CTA, and the login list", "Client finishes the VSL and films the ads",
                                 "Client fills the shared drive with images, testimonials and trust assets", "Then the invoice, then launch within hours"],
             "earlier_sequence": "invoice first, then wait weeks for the VSL and ads: the admitted failure in the teaching (esbupucpql:545-615), not a template",
-            "sop_timing": "everything needed collected within about an hour of charging; launch same day or day after (SOP onboarding 9-10)",
+            "sop_timing": "everything needed collected within about an hour of charging; launch same day or day after (method: onboarding 9-10)",
             "status": "option to adapt to your delivery, not a mandate"}
