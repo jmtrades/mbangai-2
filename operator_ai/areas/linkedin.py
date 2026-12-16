@@ -14,7 +14,7 @@ from .. import connections, exec_hub as hub, oauth_connect
 
 F = connections.F
 REST = "https://api.linkedin.com/rest"
-VERSION_DEFAULT = "202510"
+VERSION_DEFAULT = "202611"   # latest on learn.microsoft.com/en-us/linkedin/marketing/versioning (16 Nov 2026); a version is kept about a year, so 202510 has lapsed
 ORG_SCOPE = "w_organization_social"
 
 

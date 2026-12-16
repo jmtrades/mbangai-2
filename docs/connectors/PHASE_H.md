@@ -34,7 +34,7 @@ rate limit, 500, odd data shape, bot removed, 2xx with no id, read-back not foun
 | Read-back before "done" | Discord, ClickUp task, Asana task only | Every connector write that the provider lets us read back is read back first (GET only, same login, same host). Each remaining write carries a written reason why it cannot be checked (`no_verify` in the op table); those replies say the provider accepted it, not that it was checked. A test fails if any write has neither |
 | Read-back shows the item but not the new state yet | n/a | Reported as accepted, not double-checked. Never "unknown" just because the provider lags, never re-sent |
 | Nightly check | Rolling re-check only | Once a night (02:00 to 05:00 UK, hosted server only) one read-only call per connection. A connection that needs reconnecting, misses a permission or has a step left raises one owner alert and one workspace notice per change, cleared when it passes again. A provider-side problem is flagged only if it is still there the second night |
-| Disconnect | Said "revoked" whenever the call was sent | Says "revoked" only when the provider confirmed it; otherwise says it was cleared here and to remove the app at the provider. Pipedrive, Kit, Airtable and Notion now get a revoke call. Nothing of the sign-in stays in the vault, the health record or the nightly list |
+| Disconnect | Said "revoked" whenever the call was sent | Says "revoked" only when the provider confirmed it; otherwise says it was cleared here and to remove the app at the provider. Pipedrive, Kit and Notion now get a revoke call (Airtable's was removed on 16 Dec: it has no revoke API, see Part 3). Nothing of the sign-in stays in the vault, the health record or the nightly list |
 | Storage and refresh | Not covered by one test | One audit test per refreshing provider: the saved token is not readable on disk, a refresh keeps the connection, a refused refresh marks it once |
 
 New endpoints (signed in; names and states only):
@@ -45,6 +45,48 @@ Tests: `tests/test_phase_h2_readback_core.py`, `_crm.py`, `_marketing.py`, `_tas
 Older connector tests that approve a live write gained a recorded read-back answer; no assertion was removed.
 
 Not checked against the live providers (from the providers' documents as remembered, no sandbox yet): every read-back address added in part 2, and the four new revoke addresses. A wrong address shows as "unknown" on the first live write, never as a false "done".
+
+## Part 3 (16 Dec 2026): checked against the providers' own documents
+
+Part 2's read-back, revoke and health-check calls were written from memory. Every one was compared with the provider's current
+official API documentation on 15 to 16 Dec 2026 (pages read, nothing called at a provider). Most matched. The table lists what did
+not, what was done, and the page it was read on. "Fixed" means changed in code with a test; it does not mean proven live.
+
+### Fixed in this round
+
+| Provider | What was wrong | Now | Source |
+|---|---|---|---|
+| Kit | Revoke sent JSON without the client secret | Form body with `client_id`, `client_secret`, `token`, `token_type_hint` | developers.kit.com/api-reference/oauth-token-revocation |
+| Airtable | Revoke called an address that does not exist | No call. Disconnect says there is no revoke API and to remove the app in Airtable | airtable.com/developers/web/api/oauth-reference ; support.airtable.com/docs/third-party-integrations-via-oauth-overview |
+| Notion | Revoke lacked the required `Notion-Version` header | Header sent | developers.notion.com/reference/revoke-token |
+| Slack | "Revoked" was said on any HTTP 200; Slack answers 200 with `ok: false` when it refuses | Only `ok: true` and `revoked: true` counts | docs.slack.dev/reference/methods/auth.revoke |
+| TikTok for Business | Revoke lacked the `Access-Token` header; a 200 with a non-zero `code` was read as success | Header sent; only `code: 0` counts | business-api.tiktok.com/portal/docs (Revoke a long-term access token, v1.3). The page did not load on a second read: treat as unconfirmed until the first live disconnect |
+| Close | Code said Close has no revoke API | `POST https://api.close.com/oauth2/revoke/`, form body, refresh token | developer.close.com/api/overview/oauth-authentication |
+| LinkedIn | `LinkedIn-Version: 202510`; versions are kept about a year | `202611` (latest listed). Override: `OPERATOR_LINKEDIN_VERSION` | learn.microsoft.com/en-us/linkedin/marketing/versioning |
+| monday.com | No `API-Version` header; calls without it will be refused with HTTP 400 at a date to be announced | `API-Version: 2026-10` on every call. Override: `OPERATOR_MONDAY_VERSION` | developer.monday.com/api-reference/docs/api-versioning |
+
+### Found, not changed yet (each needs a sandbox call or a decision before it is safe to change)
+
+| Provider | Finding | Why not changed | Source |
+|---|---|---|---|
+| Pipedrive (member button: Connect) | Persons, organizations, deals and activities still use `/api/v1/`, out of support since 1 Aug 2026. v2: `GET/POST /api/v2/{kind}`, update is `PATCH`, person fields become `emails` / `phones` | The v2 response shape is not shown in the documents; needs one sandbox call before every write and read-back moves. **Highest priority of this list** | developers.pipedrive.com/changelog/post/deprecated-apiv1-endpoints-become-out-of-support ; pipedrive.readme.io/docs/pipedrive-api-v2-migration-guide |
+| Kit (Connect) | Authorize and token addresses in code are `app.kit.com/oauth/*` with a form body; documents give `api.kit.com/v4/oauth/*` with JSON | The current addresses work on live today; changing a working sign-in unproven could break it | developers.kit.com/api-reference/oauth-refresh-token-flow |
+| Whop (Connect) | List memberships sends `company_id`; documents say `account_id` plus the version header. Cancel read-back needs `member:email:read` unless the version header is sent | A code comment says the current form was exercised live; documents disagree | docs.whop.com/api-reference/memberships/list-memberships |
+| Calendly (Connect) | No scopes are requested; new OAuth apps get no access until scopes are requested and enabled on the app | Unknown whether the existing app predates the rule; asking for scopes the app has not enabled breaks sign-in | developer.calendly.com/scopes |
+| Stripe | Reconcile reads the invoice's `charge`, removed in API version `2025-03-31.basil` | Needs the account's API version; fix is `expand[]=payments` | docs.stripe.com/changelog/basil/2025-03-31/add-support-for-multiple-partial-payments-on-invoices |
+| Keap (Connect) | Published schemas for contact, task and appointment show no top-level `id`, which writes and read-backs rely on | Probably a documentation gap; one live call per resource settles it | developer.keap.com/docs/api/keap-v1 |
+| ClickFunnels | Tag read-back reads the first page (20, oldest first), so a contact with more than 20 tags reads "unknown"; a revoke address is published in the server metadata | Request body for revoke is not documented | developers.myclickfunnels.com/openapi/clickfunnels-api.json ; accounts.myclickfunnels.com/.well-known/oauth-authorization-server |
+| Meta | De-authorise exists (`DELETE /{user-id}/permissions`); card text omits `pages_show_list` | Own sign-in flow; change with the Meta sandbox test | developers.facebook.com/docs/facebook-login/guides/permissions/request-revoke |
+| Slack | Private-channel read-back needs `groups:read` | Scope change: every connected workspace must reconnect | docs.slack.dev/reference/methods/conversations.info |
+| Discord (Connect) | Creating a channel needs the Manage Channels permission, not in the invite | Permission change: the bot must be re-invited | docs.discord.com/developers/resources/channel |
+| Vimeo | Creating a folder needs the `create` scope | Scope change; do it with the `delete` narrowing already recommended below | developer.vimeo.com/api/reference/folders |
+| PayPal | Health check makes no call (a read exists); the reason given for no read-back is wrong (GET reads exist) | Response fields not read yet | developer.paypal.com/docs/api/identity/v1/ |
+| Domain registrar | Reason given for no read-back is out of date: `GET /api/json/v3/domain/get/{domain}` exists | Low risk; next pass | porkbun.com/api/json/v3/spec |
+| CRM (HighLevel), Notion, Square, Whop | Version pins are behind the current ones but still accepted (`2021-07-28` vs `v3`; `2022-06-28` vs `2026-12-01`; `2025-10-16` vs `2026-11-18`; `2026-12-04-3` vs `2026-12-16-1`) | Notion's newer version changes the search result shape the code depends on; each bump needs its own test | marketplace.gohighlevel.com/docs/Versioning ; developers.notion.com/reference/versioning ; developer.squareup.com/docs/changelog/connect |
+
+Not audited parameter by parameter: the token exchange and refresh calls. Checked and matching: Close reads, Salesforce,
+ActiveCampaign, Klaviyo, Mailchimp, Typeform, Twilio, Telegram, WhatsApp, Discord reads, Asana, ClickUp, Dropbox, Microsoft 365,
+Google, Figma, Canva, Vimeo reads, Square reads, QuickBooks, Xero, Netlify, Pinterest, TikTok reads, Google Ads.
 
 ## Inventory (from `operator_ai/oauth_connect.py`)
 

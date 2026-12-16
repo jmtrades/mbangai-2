@@ -725,7 +725,8 @@ def _monday(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["monday"]["token"], data={"code": code, "redirect_uri": ru, "client_id": cid, "client_secret": sec})
     if not j.get("access_token"): raise OAuthError("monday.com didn't return a token.")
     granted = _guard_scopes("monday", aid, j.get("scope"))
-    me = ((_get("https://api.monday.com/v2", {"Authorization": j["access_token"], "Content-Type": "application/json"}, method="POST",
+    me = ((_get("https://api.monday.com/v2", {"Authorization": j["access_token"], "Content-Type": "application/json",
+                                             "API-Version": env("OPERATOR_MONDAY_VERSION") or "2026-10"}, method="POST",
                 data=json.dumps({"query": "query { me { id name email } }"})) or {}).get("data") or {}).get("me") or {}
     acct = me.get("email") or me.get("name")
     connections.save("monday", {"token": j["access_token"]}, by)
@@ -1235,6 +1236,11 @@ def revoke(conn):
     seen = []   # the provider's answers: "revoked" is only said for a 2xx (Phase H, part 2: it used to be said whatever came back)
     def _rq(*a, **k):
         r = requests.request(*a, **k); seen.append(int(getattr(r, "status_code", 0) or 0)); return r
+    def _body_says(r, yes):
+        """For providers that answer HTTP 200 either way: anything but a clear yes in the body counts as not confirmed."""
+        try: ok = bool(yes(r.json() or {}))
+        except Exception: ok = False
+        if not ok: seen.append(0)
     try:
         cid, sec = creds(p)
         if p == "google":
@@ -1242,8 +1248,14 @@ def revoke(conn):
             if others: return "kept the Google grant (other Google areas still use it)"
             _rq("POST", "https://oauth2.googleapis.com/revoke", data={"token": c.get("refresh_token", "")}, timeout=15)
         elif p == "calendly": _rq("POST", "https://auth.calendly.com/oauth/revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
-        elif p == "slack": _rq("POST", "https://slack.com/api/auth.revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
-        elif p == "tiktok": _rq("POST", "https://business-api.tiktok.com/open_api/v1.3/oauth2/revoke_token/", json={"app_id": cid, "secret": sec, "access_token": c.get("access_token", "")}, timeout=15)
+        elif p == "slack":
+            # Slack answers HTTP 200 with {"ok": false, "error": ...} when it refuses; only ok + revoked counts (docs.slack.dev/reference/methods/auth.revoke)
+            _body_says(_rq("POST", "https://slack.com/api/auth.revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15),
+                       lambda j: j.get("ok") is True and j.get("revoked") is True)
+        elif p == "tiktok":
+            # The Business API answers HTTP 200 with a non-zero "code" when it refuses, and wants the token in the Access-Token header as on every other call
+            _body_says(_rq("POST", "https://business-api.tiktok.com/open_api/v1.3/oauth2/revoke_token/", headers={"Access-Token": c.get("access_token", "")},
+                           json={"app_id": cid, "secret": sec, "access_token": c.get("access_token", "")}, timeout=15), lambda j: j.get("code") == 0)
         elif p == "microsoft":
             # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
@@ -1261,9 +1273,16 @@ def revoke(conn):
         elif p == "dropbox": _rq("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": _rq("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         elif p == "pipedrive": _rq("POST", "https://oauth.pipedrive.com/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", ""), "token_type_hint": "refresh_token" if m.get("refresh_token") else "access_token"}, auth=(cid, sec), timeout=15)
-        elif p == "kit": _rq("POST", "https://api.kit.com/v4/oauth/revoke", json={"client_id": cid, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
-        elif p == "airtable": _rq("POST", "https://airtable.com/oauth2/v1/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
-        elif p == "notion": _rq("POST", "https://api.notion.com/v1/oauth/revoke", json={"token": c.get("token", "")}, auth=(cid, sec), timeout=15)
+        elif p == "kit":   # form-encoded, client secret required (developers.kit.com/api-reference/oauth-token-revocation)
+            _rq("POST", "https://api.kit.com/v4/oauth/revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", ""),
+                                                                      "token_type_hint": "refresh_token" if m.get("refresh_token") else "access_token"}, timeout=15)
+        # Airtable has no revoke endpoint (airtable.com/developers/web/api/oauth-reference lists authorize and token only; its support
+        # article says none is exposed), so it falls through to "no revoke API" below. The address used here before did not exist.
+        elif p == "notion":   # Notion-Version is a required header here too (developers.notion.com/reference/revoke-token)
+            _rq("POST", "https://api.notion.com/v1/oauth/revoke", json={"token": c.get("token", "")}, auth=(cid, sec),
+                headers={"Notion-Version": env("OPERATOR_NOTION_VERSION") or NOTION_VERSION_DEFAULT}, timeout=15)
+        elif p == "close":    # developer.close.com/api/overview/oauth-authentication: form body, the refresh token
+            _rq("POST", "https://api.close.com/oauth2/revoke/", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"
         if any(code >= 400 or not code for code in seen):
             return f"{PROV[p]['label']} didn't confirm the revoke; cleared here. To be sure, remove the app in {PROV[p]['label']} settings"
