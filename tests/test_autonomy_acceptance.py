@@ -545,16 +545,31 @@ def test_a_webinar_plan_launch_run_and_follow_through(ws, monkeypatch):
     assert not _queue(kind="webinar-publish") and not _queue(agent="webinar_system")
     assert "BEGIN:VCALENDAR" in visitor("get", f"/w/{eid}/event.ics").text                # ICS once live
 
-    toks = []
-    for i, nm in enumerate(("Ann Cole", "Bob Diaz", "Cat Eng")):
-        r = visitor("post", f"/s/{slug}/submit", data={"_page": "register", "name": nm, "email": f"{nm.split()[0].lower()}.{i}@dads-{i}.co.uk"},
-                    follow_redirects=False)
+    # Keep the real weekday parser. Set only the registration clock relative to that event.
+    # New registrants must not receive catch-up reminders due within 60 seconds or already past.
+    from types import SimpleNamespace
+    toks, expected = [], {}
+    event_start = ev["when"]["starts"]
+    for i, (nm, lead_time) in enumerate((("Ann Cole", 86461), ("Bob Diaz", 86460), ("Cat Eng", 3600))):
+        email = f"{nm.split()[0].lower()}.{i}@dads-{i}.co.uk"
+        registered = event_start - lead_time
+        expected[email] = {"confirm": registered, "at start": event_start}
+        if i == 0:
+            expected[email]["24h before"] = event_start - 86400
+        with monkeypatch.context() as clock:
+            clock.setattr(WS, "time", SimpleNamespace(time=lambda now=registered: now))
+            r = visitor("post", f"/s/{slug}/submit", data={"_page": "register", "name": nm, "email": email},
+                        follow_redirects=False)
         assert r.status_code == 303 and "r=" in r.headers["location"], r.headers.get("location")
         toks.append(r.headers["location"].split("r=", 1)[1].split("&", 1)[0])
     rem = _queue(agent="webinar_system")
     assert rem and all(q["status"] == "pending" and q["meta"].get("send_at") for q in rem)   # the ladder, queued with send_at
     assert {q["meta"]["when"] for q in rem} >= {"confirm", "24h before", "at start"} and len({q["recipient"] for q in rem}) == 3
     assert all(q["meta"]["send_at"] <= ev["when"]["starts"] for q in rem)
+    for email, times in expected.items():
+        actual = [q["meta"] for q in rem if q["recipient"] == email]
+        assert len(actual) == len(times)
+        assert {q["when"]: q["send_at"] for q in actual} == times
     leads = db.q("SELECT * FROM leads WHERE email LIKE '%@dads-%'")
     assert len(leads) == 3                                                               # each registrant is a CRM lead
 
