@@ -342,8 +342,13 @@ def route_role_fuzz(role, monkeypatch):
                 continue
             if resp.status_code not in OK or TRACE.search(resp.text or ""):
                 fails.append(f"{role} {method} {url} -> {resp.status_code} {(resp.text or '')[:160]}")
-            if role == "free_unpaid" and resp.status_code < 300 and not paywall.member_may(url.split("?", 1)[0], method):
-                breaches.append(f"{method} {url} -> {resp.status_code}")
+            # 16 Dec 2026: judge the path the client really sent. The test client folds "/x/.." away before sending, so
+            # "/api/credits/resume/.." arrives as "/api/credits" (a page an unpaid member may read) and the app never sees the
+            # dots. Checking the unsent text reported a breach that did not happen. A 2xx on any path the paywall does not allow
+            # is still a breach, and tests/test_perf1216_portable.py checks that a path that does arrive with dots is refused.
+            sent = resp.request.url.path
+            if role == "free_unpaid" and resp.status_code < 300 and not paywall.member_may(sent, method):
+                breaches.append(f"{method} {url} (sent as {sent}) -> {resp.status_code}")
             if len(fails) > 20:
                 break
         if len(fails) > 20:

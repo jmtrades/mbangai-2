@@ -73,3 +73,17 @@ def test_pdf_text_uses_the_plain_reader_only_when_the_program_is_missing(monkeyp
     def slow(*a, **k): raise bs.subprocess.TimeoutExpired("pdftotext", 30)
     monkeypatch.setattr(bs.subprocess, "run", slow)
     assert bs.pdf_text(_pdf(b"BT (Never from a timed-out run) Tj ET")) == ""
+
+
+# ---- the role sweep judges the path that was sent; a path that does arrive with dots is refused by the paywall itself
+def test_an_unpaid_member_is_refused_any_path_that_arrives_with_dot_segments():
+    from operator_ai import paywall
+    for path in ("/api/credits/resume/..", "/api/auth/../credits", "/api/credits/./", "/api/credits//x", "/api/credits/%2e%2e/x"):
+        assert paywall.member_may(path, "GET") is False, path
+    assert paywall.member_may("/api/credits/", "GET") is True and paywall.member_may("/api/credits", "GET") is True
+    assert paywall.member_may("/api/credits", "POST") is False
+
+
+def test_the_test_client_folds_dot_segments_before_sending():
+    import httpx
+    assert httpx.URL("http://testserver/api/credits/resume/..").path == "/api/credits"
