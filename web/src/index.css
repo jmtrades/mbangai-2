@@ -283,3 +283,17 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
 .dark .bg-red-50 { background-color: color-mix(in oklab, var(--bad) 9%, transparent); }
 .dark .border-red-200, .dark .border-red-300 { border-color: color-mix(in oklab, var(--bad) 32%, transparent); }
 .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: var(--bad); }
+
+/* Shared form surfaces. Keep explicit caller styles ahead of these defaults. */
+:where(.member-control) {
+  background-color: color-mix(in srgb, var(--background) 66%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--foreground) 26%, var(--border));
+  caret-color: var(--signal);
+}
+.member-control::placeholder { color: var(--muted-foreground); opacity: 1; }
+.member-control:hover:enabled { border-color: color-mix(in srgb, var(--signal) 58%, var(--border)); }
+.member-control:focus { border-color: var(--signal); box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 18%, transparent); }
+.member-control[aria-invalid="true"], .member-control:user-invalid { border-color: var(--bad); }
+@media (prefers-reduced-motion: no-preference) {
+  .member-control { transition: border-color .14s ease, box-shadow .14s ease; }
+}
