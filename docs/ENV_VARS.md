@@ -282,6 +282,7 @@ How to read the tables:
 | `OPERATOR_META_PRACTICE_SECS_PER_DAY` | `60` | Practice mode: real seconds that stand for one simulated day of ad delivery. |
 | `OPERATOR_GOOGLE_ADS_DEVELOPER_TOKEN` | unset | **secret**, optional. Google Ads developer token for accounts that still need one. |
 | `OPERATOR_LINKEDIN_VERSION` | unset (built-in) | LinkedIn API version header. |
+| `OPERATOR_MONDAY_VERSION` | unset (built-in) | monday.com `API-Version` header. |
 | `OPERATOR_LINKEDIN_ORG_SCOPES` | unset | `1` also asks for LinkedIn organisation scopes. |
 | `OPERATOR_MICROSOFT_TENANT` | unset (`common`) | Microsoft sign-in tenant. |
 | `OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT` | unset | Overrides the Microsoft authorize URL. |
