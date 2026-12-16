@@ -57,11 +57,12 @@ def test_a_draft_from_another_lane_cannot_be_reached_by_its_number(role, agent, 
     qid = _draft(agent, kind)
     before = db.q("SELECT status, body FROM queue WHERE id=?", (qid,), one=True)      # the house rules may hold a draft; either way it must not move
     assert qid not in [r["id"] for r in c.get("/api/queue").json()]
-    assert c.post(f"/api/queue/{qid}/decide", json={"decision": "approved", "body": "changed"}).status_code == 404
-    assert c.post(f"/api/queue/{qid}/decide", json={"decision": "rejected"}).status_code == 404
-    assert c.post(f"/api/queue/{qid}/revise", json={"instruction": "shorter"}).status_code == 404
-    assert c.post(f"/api/queue/{qid}/cancel-send").status_code == 404
-    assert c.post(f"/api/queue/{qid}/retry-delivery").status_code == 404
+    r = c.post(f"/api/queue/{qid}/decide", json={"decision": "approved", "body": "changed"})
+    assert r.status_code == 403 and "not in your queue" in r.json()["detail"] and "DEMO body" not in r.text
+    assert c.post(f"/api/queue/{qid}/decide", json={"decision": "rejected"}).status_code == 403
+    assert c.post(f"/api/queue/{qid}/revise", json={"instruction": "shorter"}).status_code == 403
+    assert c.post(f"/api/queue/{qid}/cancel-send").status_code == 403
+    assert c.post(f"/api/queue/{qid}/retry-delivery").status_code == 403
     assert db.q("SELECT status, body FROM queue WHERE id=?", (qid,), one=True) == before and before["body"] == "DEMO body, nothing is sent"
 
 

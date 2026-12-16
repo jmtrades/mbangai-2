@@ -1648,7 +1648,10 @@ def queue_lane_ok(row, role):
 
 def _queue_user(qid: int, u=Depends(R("queue"))):
     row = db.q("SELECT kind, agent FROM queue WHERE id=?", (qid,), one=True)
-    if row and not queue_lane_ok(row, u["role"]): raise HTTPException(404)
+    if row and not queue_lane_ok(row, u["role"]):
+        from . import spend_guard as _SG
+        if _SG.owner_only_kind(row["kind"]): return u          # the route's own owner-only refusal answers, with its own words
+        raise HTTPException(403, "This item is not in your queue. The workspace owner, or the role it belongs to, decides it.")
     return u
 
 def lead_lane_ok(row, role):
