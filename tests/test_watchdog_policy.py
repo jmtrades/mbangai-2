@@ -23,7 +23,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if os.path.exists(os.environ["SLOW_FLAG"] + ".hang"): time.sleep(30)    # wedged: no answer, no CPU (hardening3 fast path)
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
     def log_message(self, *a): pass
-http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+# With a wedged handler the next probe must sit in the listen queue. A threaded
+# server spends CPU dispatching that probe and can look busy to the supervisor.
+server = http.server.HTTPServer if os.environ.get("FAKE_IDLE_WORKER") == "1" else http.server.ThreadingHTTPServer
+server(("127.0.0.1", port), H).serve_forever()
 '''
 
 def _port():
@@ -78,7 +81,7 @@ def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
     """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
     d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
     env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
-           "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+           "FAKE_IDLE_WORKER": "1", "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
     log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
     wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
     try:
