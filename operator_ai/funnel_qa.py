@@ -321,6 +321,25 @@ JS_METRICS = r"""() => {
    lowcontrast: low.slice(0,12), h1_px: h1? parseFloat(getComputedStyle(h1).fontSize):0, body_px: parseFloat(getComputedStyle(document.body).fontSize), height: de.scrollHeight};
 }"""
 
+def render_offline(pg, html):
+    """Render the supplied page and bundled fonts in memory, without file URLs or network requests."""
+    from pathlib import Path
+    origin = "https://preview.invalid/"
+    fonts = {origin + "fx/fonts/" + f.name: f for f in (Path(__file__).parent / "static" / "fonts").glob("*.woff2")}
+
+    def respond(route):
+        url = route.request.url
+        if url == origin and route.request.resource_type == "document":
+            return route.fulfill(content_type="text/html; charset=utf-8", body=html)
+        if url in fonts:
+            return route.fulfill(content_type="font/woff2", path=fonts[url])
+        return route.abort()
+
+    pg.route("**/*", respond)
+    pg.goto(origin)
+    pg.evaluate("document.fonts.ready.then(() => true)")
+
+
 def render_shots(items, out_dir, chrome=None):
     """items: [(name, html, role)]. Writes <name>-mobile.png / <name>-desktop.png; returns {name: {'mobile': metrics, 'desktop': metrics, ...}}.
     One browser, one page at a time (keeps memory low). Caller runs this under capped.sh."""
@@ -338,8 +357,7 @@ def render_shots(items, out_dir, chrome=None):
                 res = {}
                 for vp, (w, hh) in (("mobile", (390, 844)), ("desktop", (1280, 860))):
                     pg = b.new_page(viewport={"width": w, "height": hh}, device_scale_factor=1)
-                    pg.route("**/*", lambda route: route.continue_() if route.request.url.startswith("file:") else route.abort())
-                    pg.goto(f.resolve().as_uri()); pg.wait_for_timeout(150)
+                    render_offline(pg, h)
                     res[vp] = pg.evaluate(JS_METRICS)
                     pg.screenshot(path=str(d / f"{name}-{vp}.png"), full_page=True)
                     pg.close()

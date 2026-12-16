@@ -255,7 +255,7 @@ def creatives_job(jid: str, u=Depends(R("mbang"))):
 
 @router.get("/api/mbang/creatives/{name}")
 def creative_file(name: str, u=Depends(R("mbang"))):
-    from . import creatives, creative_jobs
+    from . import creatives
     # Generated creatives live in one shared store; a member reads only the renders made in their own workspace (isolation, W6).
     p = None if _other_workspace(name, u) else creatives.path(name)
     if not p: raise HTTPException(404, "not found")

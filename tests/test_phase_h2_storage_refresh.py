@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from operator_ai import tenancy, connections, connector_health as ch, exec_hub as hub, oauth_connect as oc
+from operator_ai import tenancy, connections, exec_hub as hub, oauth_connect as oc
 from tests.exec_fakes import net, tenant, Resp  # noqa: F401
 from tests.test_oauth_connect import ENV
 

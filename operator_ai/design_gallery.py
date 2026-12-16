@@ -76,23 +76,20 @@ def measure(pages, out_dir):
     try:
         from playwright.sync_api import sync_playwright
         from .chrome_bin import path as chrome_path, quiet_args
-        from .funnel_qa import JS_METRICS
+        from .funnel_qa import JS_METRICS, render_offline
         chrome = chrome_path()
         if not chrome or not Path(chrome).exists(): return None
     except Exception:
         return None
-    fonts = (Path(__file__).parent / "static" / "fonts").resolve().as_uri() + "/"
     d = Path(out_dir); d.mkdir(parents=True, exist_ok=True); out = {}
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome, args=quiet_args(offline_proxy=True))
         try:
             for name, h in pages.items():
-                f = d / f"{name}.html"; f.write_bytes(h.replace('url("/fx/fonts/', 'url("' + fonts).encode("utf-8"))
                 rec = {"widths": {}, "bytes": _weight(h), "shots": [], "png": []}
                 for w, hh in WIDTHS:
                     pg = b.new_page(viewport={"width": w, "height": hh}, device_scale_factor=1)
-                    pg.route("**/*", lambda route: route.continue_() if route.request.url.startswith("file:") else route.abort())
-                    pg.goto(f.resolve().as_uri()); pg.wait_for_timeout(200)
+                    render_offline(pg, h)
                     m = pg.evaluate(JS_METRICS)
                     rec["widths"][str(w)] = {"hscroll": bool(m["hscroll"]), "lowcontrast": m["lowcontrast"], "cta_top": m["cta_top"],
                                              "min_body_px": m["min_body_px"], "small_taps": m["small_taps"], "h1_share": pg.evaluate(JS_H1)}
@@ -100,7 +97,6 @@ def measure(pages, out_dir):
                         png = pg.screenshot(full_page=False); (d / f"{name}-{w}.png").write_bytes(png)
                         rec["shots"].append(f"{name}-{w}.png"); rec["png"].append(png)
                     pg.close()
-                f.unlink()
                 out[name] = rec
         finally: b.close()
     return out
@@ -166,9 +162,9 @@ def page_html(res, base="/api/owner/design-gallery/file/"):
         w = pg.get("worst") or {}
         out.append(f"<h2>{e(pg['kind'])}: {e(pg['page'])} page <span class=\"{'ok' if pg['ok'] else 'bad'}\">closest pair {e(w.get('score'))}</span></h2><div class=\"row\">")
         for u, m in pg["members"].items():
-            def img(s):
+            def img(s, business=names.get(u, u), page=pg["page"]):
                 cls = ' class="m"' if s.endswith("-390.png") else ""; wide = s.rsplit("-", 1)[1][:-4]
-                return f'<img{cls} loading="lazy" src="{e(base + s)}" alt="{e(names.get(u, u))}, {e(pg["page"])} page at {e(wide)} pixels wide">'
+                return f'<img{cls} loading="lazy" src="{e(base + s)}" alt="{e(business)}, {e(page)} page at {e(wide)} pixels wide">'
             imgs = "".join(img(s) for s in m["shots"])
             probs = "".join(f"<div class=\"bad\">{e(x)}</div>" for x in m["problems"]) or "<div class=\"ok\">Width, contrast, first-screen button and weight pass</div>"
             out.append(f"<div class=\"c\"><b>{e(names.get(u, u))}</b>{imgs}<small>{m['bytes'] // 1000} KB with fonts</small>{probs}</div>")

@@ -139,11 +139,16 @@ def _image(png):
     return Image.open(io.BytesIO(png)).convert("RGB")
 
 
+def _pixels(im):
+    # Pillow 12.1+ returns a tuple. Older local installations still use getdata.
+    return im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()
+
+
 def dhash(png, size=16):
     """Difference hash: size*size bits, one per pixel, set when it is brighter than its right-hand neighbour. Structure, not colour."""
     try:
         im = _image(png).convert("L").resize((size + 1, size))
-        px = list(im.getdata()); w = size + 1
+        px = _pixels(im); w = size + 1
         return [1 if px[r * w + c] > px[r * w + c + 1] else 0 for r in range(size) for c in range(size)]
     except Exception:
         return None
@@ -153,7 +158,7 @@ def colour_hist(png, bins=6):
     """Share of the picture in each of bins^3 colour boxes (a coarse histogram), from a 64x64 thumbnail."""
     try:
         im = _image(png).resize((64, 64)); out = {}
-        for r, g, b in im.getdata():
+        for r, g, b in _pixels(im):
             k = (r * bins // 256, g * bins // 256, b * bins // 256); out[k] = out.get(k, 0) + 1
         n = float(64 * 64); return {k: v / n for k, v in out.items()}
     except Exception:
@@ -236,6 +241,7 @@ def shoot(pages, out_dir, sizes=SIZES):
     """{name: html} -> {name: [png bytes, one per size]}: the first screen of each page, fonts from the app's own font files,
     no network. Returns None when this machine has no browser to render with (the callers then score without pictures)."""
     from pathlib import Path
+    from .funnel_qa import render_offline
     try:
         from playwright.sync_api import sync_playwright
         from .chrome_bin import path as chrome_path, quiet_args
@@ -253,8 +259,7 @@ def shoot(pages, out_dir, sizes=SIZES):
                 out[name] = []
                 for w, hh in sizes:
                     pg = b.new_page(viewport={"width": w, "height": hh}, device_scale_factor=1)
-                    pg.route("**/*", lambda route: route.continue_() if route.request.url.startswith("file:") else route.abort())
-                    pg.goto(f.resolve().as_uri()); pg.wait_for_timeout(200)
+                    render_offline(pg, h)
                     png = pg.screenshot(full_page=False); (d / f"{name}-{w}.png").write_bytes(png); out[name].append(png); pg.close()
         finally: b.close()
     return out
