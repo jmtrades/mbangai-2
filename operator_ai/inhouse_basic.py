@@ -121,22 +121,23 @@ def render_images(copy, jobs, out_dir, kit=None, sizes=None, seed=0):
     return paths
 
 
-def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24, seed=0):
+def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24, seed=0, kit=None):
     """9:16 MP4 from still frames: one frame per hook line, then the end card; ffmpeg crossfades are skipped (cuts only)."""
     if not shutil.which("ffmpeg"): raise FileNotFoundError("ffmpeg")
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
     w, h = size; lines = [str(x) for x in (copy.get("hook_lines") or []) if str(x).strip()][:6] or [copy.get("headline") or ""]
+    bg, fg, accent = _palette(kit)
     end = 3.4; seg = max(0.8, (dur - end) / max(1, len(lines) - 1)) if len(lines) > 1 else dur - end
     tmp = Path(tempfile.mkdtemp(prefix="ihb_")); caps, t = [], 0.0
     try:
         listing = []
         for i, ln in enumerate(lines[:-1] if len(lines) > 1 else lines):
-            im = Image.new("RGB", (w, h), _tint(BG, (int(seed or 0) % 5) * 4)); d = ImageDraw.Draw(im)
+            im = Image.new("RGB", (w, h), _tint(bg, (int(seed or 0) % 5) * 4)); d = ImageDraw.Draw(im)
             f, ls, lh = _fit(d, ln.upper(), w - 160, int(h * 0.6), max(60, min(150, w // 7)))
             y = (h - lh * len(ls)) // 2
-            for l2 in ls: d.text((80, y), l2, font=f, fill=ACC if i % 2 else INK); y += lh
+            for l2 in ls: d.text((80, y), l2, font=f, fill=accent if i % 2 else fg); y += lh
             p = tmp / f"s{i:02d}.png"; im.save(p); listing.append((p, seg)); caps.append((t, t + seg, ln)); t += seg
-        p = tmp / "end.png"; card(copy, (w, h), seed=seed).save(p); listing.append((p, max(1.0, dur - t))); caps.append((t, dur, lines[-1]))
+        p = tmp / "end.png"; card(copy, (w, h), kit=kit, seed=seed).save(p); listing.append((p, max(1.0, dur - t))); caps.append((t, dur, lines[-1]))
         lst = tmp / "list.txt"
         lst.write_text("".join(f"file '{q.as_posix()}'\nduration {s:.3f}\n" for q, s in listing) + f"file '{listing[-1][0].as_posix()}'\n")
         mp4 = out_dir / f"{name}.mp4"

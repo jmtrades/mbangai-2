@@ -216,3 +216,19 @@ def test_presenter_uses_members_line_and_stops_before_polling_without_consent(wo
     result = agent.t_creative(turn, "s", opts, OWNER)
     assert result["status"] == "needs_consent" and result["credits"] == 0
     assert seen == ["Shape your first bowl with us."] and "Your ads" in messages[-1]
+
+
+def test_motion_previews_respect_creative_direction_and_contrast(workspace):
+    from operator_ai import ad_design as design, inhouse_ad as studio
+    docs = []
+    for name, look, style, font in (("Northern Books", "Editorial #126254", "editorial", "fraunces"),
+                                    ("Sound Loft", "High-energy #e35034", "bold-type", "archivo")):
+        with mc.for_saved_client(OWNER, create(name, brand_style=look)):
+            kit = studio._motion_kit(design.kit("boss"))
+            assert kit["style"] == style and kit["head_font"] == font
+            assert design.contrast(kit["ink"], kit["accent"]) >= 4.5
+            doc, captions = studio._video_html(studio.default_copy(), kit=kit)
+            assert name in doc and kit["accent"] in doc and captions[-1][1] == 12
+            docs.append(doc)
+    assert "Northern Books" not in docs[1] and "Sound Loft" not in docs[0]
+    assert studio._motion_kit({"accent": "pink; color:red"})["accent"].startswith("#")

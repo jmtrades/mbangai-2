@@ -361,7 +361,17 @@ def for_member(username, profile=None, brand="", website_kit=None, named_colour=
         client = mc.profile(username)
         kit = brand_kit.active_design(username, client)
         accent = (kit.get("colours") or {}).get("accent")
-        return generate(client, kit["name"], website_kit=website_kit, named_colour=named_colour or accent, logo=logo)
+        # Respect an explicit creative direction ahead of the seeded style choice.
+        direction = {
+            "editorial": {"ad_style": "editorial", "pair": "editorial"},
+            "high-energy": {"ad_style": "bold-type", "pair": "heavy"},
+            "minimal": {"ad_style": "minimal-frame"},
+            "luxury": {"ad_style": "editorial", "pair_kind": "serif"},
+            "bold": {"ad_style": "bold-type"},
+            "playful": {"ad_style": "sticker"},
+            "corporate": {"ad_style": "underline", "pair_kind": "sans"},
+        }.get(kit.get("vibe"))
+        return generate(client, kit["name"], website_kit=website_kit, named_colour=named_colour or accent, logo=logo, lock=direction)
     rec = load(username)
     if rec and rec.get("tokens", {}).get("v") == V:
         t = rec["tokens"]

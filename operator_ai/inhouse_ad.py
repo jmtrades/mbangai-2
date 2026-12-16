@@ -280,14 +280,34 @@ def render_images(copy, jobs, out_dir=None, kit=None):
     return paths
 
 # ---------------- motion ad ----------------
-def _video_html(c, w=1080, h=1920, dur=12.0):
+def _motion_kit(kit):
+    """Normalize both renderers to the same readable, client-specific palette."""
+    k = dict(kit or {})
+    for key in ("accent", "ink", "paper"):
+        value = str(k.get(key) or "")
+        k[key] = D._hex(D._rgb(value)) if D._HEX.fullmatch(value) else D.DEFAULT[key]
+    if D.contrast(k["ink"], k["paper"]) < 4.5:
+        k["paper"] = D.on(k["ink"], "#000000")
+    if D.contrast(k["ink"], k["accent"]) < 4.5:
+        tint = D.shade(k["accent"], l=.77 if D.lum(k["ink"]) < .18 else .22)
+        k["accent"] = tint if D.contrast(tint, k["ink"]) >= 4.5 else k["paper"]
+    return k
+
+
+def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
+    k = _motion_kit(kit)
+    bg, fg, accent_colour = k["ink"], k["paper"], k["accent"]
+    fonts = []
+    for family, field, default in (("Display", "head_font", "archivo"), ("Text", "body_font", "inter")):
+        uri = D._font_uri(k.get(field) or default)
+        if uri: fonts.append(f"@font-face{{font-family:{family};src:url({uri});font-weight:100 900}}")
     lines = (c.get("hook_lines") or [])[:6]
     n = len(lines)
     seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
     scenes, caps = [], []
     for i, ln in enumerate(lines[:-1]):
         t0 = i * seg
-        words = "".join(f"<span class='w' style='animation-delay:{t0 + 0.12 + k*0.11:.2f}s'>{E(wd)}</span> " for k, wd in enumerate(ln.split()))
+        words = "".join(f"<span class='w' style='animation-delay:{t0 + 0.08 + k*min(.11, max(0, seg-.65)/max(1, len(ln.split()))):.2f}s'>{E(wd)}</span> " for k, wd in enumerate(ln.split()))
         accent = " acc" if i % 2 else ""
         scenes.append(f"<div class='sc{accent}' style='animation:scene {seg:.2f}s linear {t0:.2f}s both'><div class='ln'>{words}</div></div>")
         caps.append((t0, t0 + seg, ln))
@@ -296,25 +316,25 @@ def _video_html(c, w=1080, h=1920, dur=12.0):
     caps.append((t_end, dur, lines[-1] if lines else c["cta"]))
     cap_html = "".join(f"<div class='cap' style='animation:cap {b-a:.2f}s linear {a:.2f}s both'>{E(t)}</div>" for a, b, t in caps)
     css = f"""
-*{{margin:0;padding:0;box-sizing:border-box}} html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0e0d0a}}
-body{{font-family:'Inter',sans-serif;color:#f6f3ea;-webkit-font-smoothing:antialiased}}
-.bg{{position:absolute;inset:-10%;background:radial-gradient(60% 40% at 80% 20%,rgba(228,82,27,.55),rgba(228,82,27,0) 70%),radial-gradient(60% 40% at 10% 90%,rgba(255,190,120,.18),rgba(0,0,0,0) 70%),#0e0d0a;animation:drift {dur}s linear 0s both}}
+*{{margin:0;padding:0;box-sizing:border-box}} html,body{{width:{w}px;height:{h}px;overflow:hidden;background:{bg}}}
+body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing:antialiased}}
+.bg{{position:absolute;inset:-10%;background:radial-gradient(60% 40% at 80% 20%,{accent_colour}33,transparent 70%),radial-gradient(60% 40% at 10% 90%,{accent_colour}20,transparent 70%),{bg};animation:drift {dur}s linear 0s both}}
 .grain{{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:6px 6px}}
-.prog{{position:absolute;left:60px;right:60px;top:70px;height:8px;border-radius:9px;background:rgba(246,243,234,.18);overflow:hidden}}
-.prog i{{display:block;height:100%;background:#ff6a2b;transform-origin:left;animation:prog {dur}s linear 0s both}}
-.brand{{position:absolute;top:110px;left:60px;font:600 26px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:rgba(246,243,234,.75)}}
+.prog{{position:absolute;left:60px;right:60px;top:70px;height:8px;border-radius:9px;background:{fg}44;overflow:hidden}}
+.prog i{{display:block;height:100%;background:{accent_colour};transform-origin:left;animation:prog {dur}s linear 0s both}}
+.brand{{position:absolute;top:110px;left:60px;font:600 26px 'Text',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:{fg}}}
 .sc{{position:absolute;inset:0;display:flex;align-items:center;padding:0 80px;opacity:0}}
-.ln{{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:168px;line-height:.98}}
-.acc .ln{{color:#ff6a2b}}
+.ln{{font-family:'Display',sans-serif;text-transform:uppercase;font-size:168px;line-height:.98}}
+.acc .ln{{color:{accent_colour}}}
 .w{{display:inline-block;opacity:0;transform:translateY(60px) scale(.92);animation:pop .42s cubic-bezier(.2,.9,.2,1.2) both}}
 .end{{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 80px;opacity:0;animation:fadein .5s ease-out {t_end:.2f}s both}}
-.end .ey{{font:600 28px 'Inter';letter-spacing:.16em;text-transform:uppercase;color:#ff6a2b}}
-.end .hl{{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:118px;line-height:1;margin-top:20px}} .end .hl em{{font-style:normal;color:#ff6a2b}}
+.end .ey{{font:600 28px 'Text',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:{accent_colour}}}
+.end .hl{{font-family:'Display',sans-serif;text-transform:uppercase;font-size:118px;line-height:1;margin-top:20px}} .end .hl em{{font-style:normal;color:{accent_colour}}}
 .end ul{{list-style:none;margin-top:46px}}
-.end li{{font:600 42px 'Inter';padding:16px 0;display:flex;gap:22px;align-items:center;opacity:0;animation:slide .45s ease-out both}}
-.end li b{{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:#ff6a2b;color:#0e0d0a;font-size:30px}}
-.cta{{margin-top:56px;align-self:flex-start;background:#f6f3ea;color:#0e0d0a;border-radius:999px;padding:34px 54px;font:800 44px 'Inter';opacity:0;animation:slide .5s ease-out {t_end+1.6:.2f}s both,pulse 1.2s ease-in-out {t_end+2.2:.2f}s 2}}
-.cap{{position:absolute;left:60px;right:60px;bottom:180px;text-align:center;font:700 44px/1.25 'Inter';padding:22px 30px;border-radius:20px;background:rgba(0,0,0,.62);opacity:0}}
+.end li{{font:600 42px 'Text',sans-serif;padding:16px 0;display:flex;gap:22px;align-items:center;opacity:0;animation:slide .45s ease-out both}}
+.end li b{{display:grid;place-items:center;width:56px;height:56px;border-radius:14px;background:{accent_colour};color:{bg};font-size:30px}}
+.cta{{margin-top:56px;align-self:flex-start;background:{fg};color:{bg};border-radius:999px;padding:34px 54px;font:800 44px 'Text',sans-serif;opacity:0;animation:slide .5s ease-out {t_end+1.6:.2f}s both,pulse 1.2s ease-in-out {t_end+2.2:.2f}s 2}}
+.cap{{position:absolute;left:60px;right:60px;bottom:180px;text-align:center;font:700 44px/1.25 'Text',sans-serif;padding:22px 30px;border-radius:20px;background:rgba(0,0,0,.62);opacity:0}}
 @keyframes scene{{0%{{opacity:0;transform:scale(1.04)}}6%{{opacity:1;transform:scale(1)}}88%{{opacity:1}}100%{{opacity:0;transform:scale(.97)}}}}
 @keyframes pop{{to{{opacity:1;transform:none}}}}
 @keyframes fadein{{to{{opacity:1}}}}
@@ -324,7 +344,30 @@ body{{font-family:'Inter',sans-serif;color:#f6f3ea;-webkit-font-smoothing:antial
 @keyframes prog{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}
 @keyframes drift{{from{{transform:translate(0,0) rotate(0)}}to{{transform:translate(-3%,2%) rotate(4deg)}}}}
 """
-    body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(c['offer'])}</div>{''.join(scenes)}"
+    css += "".join(fonts) + """
+.ln,.hl{font-weight:800;overflow-wrap:anywhere;letter-spacing:-.035em}
+.w{max-width:100%;overflow-wrap:anywhere}
+.cap{bottom:5%;color:white;overflow-wrap:anywhere;background:rgba(0,0,0,.8)}
+.sc,.end{top:18%;bottom:22%}
+.end li b{flex-shrink:0}
+.cta{max-width:96%;overflow-wrap:anywhere}
+.brand{right:60px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:1400px){
+ .prog{top:42px}.brand{top:76px}.end li{font-size:32px;padding:7px 0}
+ .end li b{width:42px;height:42px}.end ul{margin-top:22px}
+ .cta{margin-top:25px;padding:20px 32px;font-size:36px}
+ .cap{font-size:34px;padding:14px 20px}.end .hl{font-size:82px}
+}
+"""
+    css += {
+        "editorial": ".ln,.end .hl{text-transform:none;font-weight:500;line-height:1.08}.cta{border-radius:4px}.w{transform:translateY(25px)}",
+        "minimal-frame": ".grain{inset:26px;border:2px solid currentColor;background:none}.ln{text-align:center;width:100%;text-transform:none}",
+        "soft-round": ".ln{text-transform:none;text-align:center;width:100%}.sc{border-radius:90px;background:rgba(128,128,128,.1)}",
+        "sticker": ".ln{transform:rotate(-4deg)}.acc .w{background:" + accent_colour + ";color:" + bg + ";border-radius:.1em;padding:0 .08em}",
+        "underline": ".acc .ln{text-decoration:underline;text-underline-offset:.08em}.cta{border-radius:0}",
+        "bold-type": ".ln{font-weight:900;line-height:.94}.cta{border-radius:6px}.w{transform:translateX(-60px)}",
+    }.get(k.get("style"), "")
+    body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(k.get('name') or c['offer'])}</div>{''.join(scenes)}"
             f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
     return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
 
@@ -332,12 +375,12 @@ def _srt(caps):
     def ts(t): ms = int(round(t * 1000)); return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
     return "\n".join(f"{i}\n{ts(a)} --> {ts(b)}\n{t}\n" for i, (a, b, t) in enumerate(caps, 1))
 
-def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920)):
+def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), kit=None):
     """Kinetic-type 9:16 MP4 (H.264, yuv420p, faststart) + .srt captions. Returns (mp4_path, srt_path)."""
     from playwright.sync_api import sync_playwright
     out_dir = Path(out_dir or C.FILES); out_dir.mkdir(parents=True, exist_ok=True)
     w, h = size
-    doc, caps = _video_html(copy, w, h, dur)
+    doc, caps = _video_html(copy, w, h, dur, kit=kit)
     tmp = Path(tempfile.mkdtemp(prefix="ihv_"))
     try:
         with sync_playwright() as pw:
@@ -345,7 +388,22 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920)):
             try:
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 pg.set_content(doc, wait_until="load")
-                pg.evaluate("async () => { await document.fonts.ready; document.getAnimations().forEach(a => a.pause()); }")
+                pg.evaluate("""async () => {
+                    await document.fonts.ready;
+                    document.getAnimations().forEach(a => a.pause());
+                    for (const node of document.querySelectorAll('.ln,.hl')) {
+                        const parent = node.parentElement;
+                        let size = parseFloat(getComputedStyle(node).fontSize);
+                        const limit = parent.clientHeight * (node.matches('.hl') ? .36 : .84);
+                        while (size > 32 && (node.offsetHeight > limit || node.scrollWidth > node.clientWidth + 2)) {
+                            node.style.fontSize = (size -= 4) + 'px';
+                        }
+                    }
+                    const end = document.querySelector('.end');
+                    const height = [...end.children].reduce((sum, el) =>
+                        sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
+                    if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
+                }""")
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
@@ -482,13 +540,14 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     if kind == "video":
         dur = float(dur or 12.0)
+        motion_kit = _motion_kit(kit or D.kit(user))
         mp4 = srt = None
         vsize = VIDEO_SIZES.get(aspect, VIDEO_SIZES["9:16"])   # fix 13 Nov v2: a 1:1 video is 1:1, not the 9:16 cut
         if not why:
-            try: mp4, srt = render_video(copy, jid, dur=dur, size=vsize)
+            try: mp4, srt = render_video(copy, jid, dur=dur, size=vsize, kit=motion_kit)
             except Exception as e: why = explain(e)
         if mp4 is None:
-            try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur, size=vsize, seed=_seed(jid))
+            try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur, size=vsize, seed=_seed(jid), kit=motion_kit)
             except Exception as e:
                 code, text = explain(e)
                 raise RenderFailed(why[0] if why else code, (why[1] + " " if why else "") + "The simple video fallback failed too: " + text) from e
