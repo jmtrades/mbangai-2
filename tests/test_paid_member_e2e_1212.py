@@ -67,6 +67,9 @@ class Server:
 
 
 def _watch(page, bag):
+    # This local UI test checks our checkout page. A real checkout belongs in the provider sandbox.
+    from operator_ai.whop_billing import ELEMENTS_JS
+    page.route(ELEMENTS_JS, lambda route: route.fulfill(content_type="application/javascript", body="/* offline Whop fixture */"))
     page.on("pageerror", lambda e: bag.append(f"pageerror {e}"))
     page.on("console", lambda m: bag.append(f"console {m.type} {m.text}") if m.type == "error" else None)
     page.on("response", lambda r: bag.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
@@ -165,13 +168,19 @@ def test_desktop_and_iphone_paid_member_flow(server):
         page.goto(server.base + "/#/agent", wait_until="domcontentloaded")
         page.wait_for_selector("#onb-title", timeout=20000)
         assert "Your business" in page.inner_text("#onb-title")
-        page.get_by_label("Business name").fill("Northside Coaching")
-        page.get_by_label("What you sell").fill("A weekly coaching group for founders")
+        wizard = page.get_by_role("dialog", name="Your business")
+        wizard.get_by_role("textbox", name="Business name", exact=True).fill("Northside Coaching")
+        wizard.get_by_role("textbox", name="What you sell", exact=True).fill("A weekly coaching group for founders")
         page.get_by_role("button", name="Save and continue").click()
         page.wait_for_selector("text=Who you help", timeout=15000)
         page.get_by_role("textbox", name="Who you help").fill("Founders who sell a service")
         page.get_by_role("textbox", name="90-day goal").fill("Ten new clients")
-        page.get_by_role("button", name="Finish").click()
+        audience = page.get_by_role("dialog", name="Who you help")
+        audience.get_by_role("textbox", name="The result they get").fill("A working follow-up plan")
+        audience.get_by_role("textbox", name="Your niche, in your words").fill("Coaching for service founders")
+        audience.get_by_role("textbox", name="What they want to avoid").fill("Losing track of enquiries")
+        audience.get_by_role("button", name="Finish", exact=True).click()
+        audience.wait_for(state="hidden", timeout=15000)
         page.wait_for_selector("[data-testid=replicate-winning-ad]", timeout=20000)
         page.locator("[data-testid=replicate-winning-ad]").click()
         composer = page.locator("textarea").first
