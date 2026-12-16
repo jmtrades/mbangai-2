@@ -1638,6 +1638,36 @@ def api_jobs(u=Depends(R("dashboard"))):
             "batches": db.q("SELECT batch, COUNT(*) n, MIN(created) started FROM jobs GROUP BY batch ORDER BY started DESC LIMIT 10")}
 
 # ---- approval queue + actions ----
+def queue_lane_ok(row, role):
+    """perf1216 s6: the lane GET /api/queue shows each role, as one rule for the by-id routes too. A setter, closer or coach could
+    read, rewrite, approve or reject a draft from another lane by its number."""
+    kind, agent = str(row.get("kind") or ""), str(row.get("agent") or "")
+    if role == "setter": return agent == "sales" and (kind == "reply" or kind.startswith("follow-up"))
+    if role == "closer": return agent in ("sales", "webinar_ops") and (kind == "booking" or agent == "webinar_ops")
+    if role == "coach": return agent in ("onboarding", "accountability", "fulfilment")
+    return True
+
+def _queue_user(qid: int, u=Depends(R("queue"))):
+    row = db.q("SELECT kind, agent FROM queue WHERE id=?", (qid,), one=True)
+    if row and not queue_lane_ok(row, u["role"]):
+        from . import spend_guard as _SG
+        if _SG.owner_only_kind(row["kind"]): return u          # the route's own owner-only refusal answers, with its own words
+        raise HTTPException(403, "This item is not in your queue. The workspace owner, or the role it belongs to, decides it.")
+    return u
+
+def lead_lane_ok(row, role):
+    """The routing GET /api/leads applies: setters work new and setter-routed leads, closers work closer-routed leads."""
+    st = str(row.get("status") or "")
+    if st == "suggested": return True          # found-for-you prospects are listed apart from the routed leads, for every leads role
+    if role == "setter": return not st.startswith("routed:") or st.startswith("routed:setter")
+    if role == "closer": return st.startswith("routed:closer")
+    return True
+
+def lead_user(lid: int, u=Depends(R("leads"))):
+    row = db.q("SELECT status FROM leads WHERE id=?", (lid,), one=True)
+    if row and not lead_lane_ok(row, u["role"]): raise HTTPException(404, "not found")
+    return u
+
 @app.get("/api/queue")
 def queue(status: str = "", limit: int = 100, offset: int = 0, u=Depends(R("queue"))):
     kinds = {"setter": ("sales",), "closer": ("sales", "webinar_ops"), "coach": ("onboarding", "accountability", "fulfilment")}.get(u["role"])
@@ -1666,7 +1696,7 @@ QUEUE_REVISE_SYS = ("You revise one draft message or asset that is waiting for h
     "like {first name}. Never invent results, income figures, testimonials, guarantees, deadlines or scarcity; never claim to be a real named person; "
     "plain English, no hype. If the instruction asks for something the rules forbid, apply the rest and say so in summary.")
 @app.post("/api/queue/{qid}/revise")
-def queue_revise(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+def queue_revise(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     """Customise with AI (t208u): rewrite a pending draft from a free-text instruction. It stays a pending draft (approval-gated); the earlier text is kept."""
     _input_types.text_fields(p, "instruction")   # audit 596 item 21: a list / number here was turned into text by str(); it is a 422
     instr = str(p.get("instruction") or "").strip()[:800]
@@ -1737,7 +1767,7 @@ def _run_delivery(r, by):
     return r
 
 @app.post("/api/queue/{qid}/decide")
-def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
+def decide(qid: int, p: dict = Body(...), u=Depends(_queue_user)):
     from . import action_safety as _AS
     if p.get("decision") not in ("approved", "rejected"): raise HTTPException(400, "decision must be approved or rejected")
     item = db.q("SELECT kind FROM queue WHERE id=?", (qid,), one=True)
@@ -1773,7 +1803,7 @@ def decide(qid: int, p: dict = Body(...), u=Depends(R("queue"))):
     return r
 
 @app.post("/api/queue/{qid}/cancel-send")
-def cancel_send(qid: int, u=Depends(R("queue"))):
+def cancel_send(qid: int, u=Depends(_queue_user)):
     """Phase 1: cancel an approved email that is held until its send time (a 24 h / 1 h reminder). Nothing is sent after this."""
     from . import delivery_bridge
     if not db.q("SELECT id FROM queue WHERE id=?", (qid,), one=True): raise HTTPException(404)
@@ -1802,7 +1832,7 @@ def calendar_port_status(u=Depends(R("chat"))):
     return st
 
 @app.post("/api/queue/{qid}/retry-delivery")
-def retry_delivery(qid: int, u=Depends(R("queue"))):
+def retry_delivery(qid: int, u=Depends(_queue_user)):
     """Graceful recovery: one more delivery attempt for an APPROVED item whose delivery failed. Owner-only kinds stay owner-only.
     Never re-approves anything and never runs for pending/rejected items."""
     from . import action_safety as _AS, spend_guard as _SG

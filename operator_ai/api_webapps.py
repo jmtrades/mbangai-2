@@ -124,8 +124,17 @@ def wa_domains(u=Depends(R("mbang"))):
     return {"domains": [D.public(d) for d in D.for_tenant(_tid())], "target": D.target(), "tls": P.status()}
 
 
+def _wa_domain_guard(host, u):
+    """perf1216 s6: a domain that is already connected in this workspace is re-pointed or removed only by the owner or a coach
+    (the record does not say which member connected it, so no other role may change it)."""
+    try: cur = D.get(D.check_host(host))
+    except Exception: cur = None
+    if cur and cur.get("state") != "removed" and cur.get("tenant") == _tid() and u.get("role") not in ("owner", "coach"):
+        raise HTTPException(404, "That domain isn't connected here.")
+
 @router.post("/api/mbang/webapps/domains")
 def wa_domain_connect(p: dict = Body(...), u=Depends(R("mbang"))):
+    _wa_domain_guard((p or {}).get("host"), u)
     try: return D.connect(_tid(), (p or {}).get("host"), (p or {}).get("app"))
     except D.DomainError as e: raise _derr(e)
 
@@ -138,6 +147,7 @@ def wa_domain_verify(host: str, u=Depends(R("mbang"))):
 
 @router.post("/api/mbang/webapps/domains/{host}/remove")
 def wa_domain_remove(host: str, u=Depends(R("mbang"))):
+    _wa_domain_guard(host, u)
     try: return D.remove(_tid(), host)
     except D.DomainError as e: raise _derr(e)
 

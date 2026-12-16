@@ -146,6 +146,14 @@ def creatives_list(u=Depends(R("mbang"))):
         more_done, more_queued = _strip(more_done), _strip(more_queued)
     return {"label": "Your ad creatives", "done": done + more_done, "queued": queued + more_queued, "jobs": done, "render_credits": rc}
 
+def _staff(u): return u.get("role") in ("owner", "coach")
+def _other_workspace(name_or_jid, u):
+    """A render made in a workspace this user may not look into: a member sees their own workspace's; on the owner workspace only
+    the owner and coaches see the ones members made."""
+    from . import creative_jobs
+    if tenancy.is_client(): return not creative_jobs.owned_by_current(name_or_jid)
+    return not _staff(u) and creative_jobs.made_in_a_member_workspace(name_or_jid)
+
 @router.get("/api/mbang/creatives/live")
 def creatives_live(u=Depends(R("mbang"))):
     """Recent in-app Higgsfield jobs + whether the key is set (never the key itself)."""
@@ -155,7 +163,9 @@ def creatives_live(u=Depends(R("mbang"))):
         return {"configured": bool(lim.get("on")), "jobs": [], "locked": {}, "limits": lim,
                 "message": "Professional renders are on: up to {limit} a day for this workspace, {credits} credits each, resetting at 00:00 UTC.".format(
                     limit=lim.get("limit"), credits=lim.get("credits_per_render")) if lim.get("on") else "Professional renders aren't switched on; ads are made in-house."}
-    return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8),
+    # perf1216 s6: the job store is one file for the whole box. Only the owner and coaches see member workspaces' renders in it;
+    # every other role on this workspace sees this workspace's own.
+    return {"configured": media_providers.configured(), "key_name": "HIGGSFIELD_API_KEY", "jobs": creative_jobs.recent(8, own_workspace_only=not _staff(u)),
             "locked": {k: creative_jobs.C.HIGGSFIELD_QUALITY[k]["model"] for k in ("image", "video")}}
 
 @router.post("/api/mbang/creatives/generate")
@@ -239,7 +249,7 @@ async def higgsfield_webhook(request: __import__("fastapi").Request):
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs
-    j = None if (tenancy.is_client() and not creative_jobs.owned_by_current(jid)) else creative_jobs.get(jid)
+    j = None if _other_workspace(jid, u) else creative_jobs.get(jid)
     if not j: raise HTTPException(404, "not found")
     return j
 
@@ -247,7 +257,7 @@ def creatives_job(jid: str, u=Depends(R("mbang"))):
 def creative_file(name: str, u=Depends(R("mbang"))):
     from . import creatives, creative_jobs
     # Generated creatives live in one shared store; a member reads only the renders made in their own workspace (isolation, W6).
-    p = None if (tenancy.is_client() and not creative_jobs.owned_by_current(name)) else creatives.path(name)
+    p = None if _other_workspace(name, u) else creatives.path(name)
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p)
 

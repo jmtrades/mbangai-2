@@ -179,7 +179,7 @@ function Rehearsal() {
           {a.err !== undefined && <ErrorBox error={a.err} />}
         </div>
       </Card>
-      {!a.res ? <Card><Empty title="No rehearsal scored yet" hint="Checks the structure from the webinar SOP: promise, who it's for, story, framework, permission, offer, one CTA, Q&A." /></Card> : (
+      {!a.res ? <Card><Empty title="No rehearsal scored yet" hint="Checks the structure from the webinar method: promise, who it's for, story, framework, permission, offer, one CTA, Q&A." /></Card> : (
         <Card><CardHeader title={a.res.title} subtitle={`${n(a.res.words)} words · ${a.res.minutes} min · ${a.res.transcribed}`} actions={<Badge tone={a.res.score >= 75 ? "ok" : "warn"}>{a.res.score}/100</Badge>} />
           <div className="mb-3 grid grid-cols-3 gap-3"><Stat label={`Pace: ${a.res.pace}`} value={a.res.wpm ? `${a.res.wpm} wpm` : "–"} tone={a.res.pace.startsWith("in") ? "ok" : "warn"} /><Stat label="Fillers per 100 words" value={a.res.filler_rate_pct} tone={a.res.filler_rate_pct > 3 ? "warn" : "ok"} /><Stat label={`Offer at (target ~${a.res.offer_target_pct}%)`} value={a.res.offer_at_pct == null ? "–" : `${a.res.offer_at_pct}%`} /></div>
           <ul className="grid gap-1 text-[13px]">{a.res.checks.map((c) => <li key={c.key} className="flex items-center gap-2"><Badge tone={c.pass ? "ok" : "warn"}>{c.pass ? "Yes" : "Missing"}</Badge>{c.label}</li>)}</ul>

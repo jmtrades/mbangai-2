@@ -128,7 +128,18 @@ def owned_by_current(name_or_jid):
     from . import whitelabel as _wl
     cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1))); tid = _tenant_id()
     return bool(j and tid and j.get("tenant") == tid)
-def recent(limit=10): return [public(j) for j in sorted(_view().values(), key=lambda j: -j.get("created", 0))[:limit]]
+def recent(limit=10, own_workspace_only=False):
+    """own_workspace_only: leave out the renders made in member workspaces (the store is one file for the whole box)."""
+    js = [j for j in _view().values() if not (own_workspace_only and j.get("tenant"))]
+    return [public(j) for j in sorted(js, key=lambda j: -j.get("created", 0))[:limit]]
+
+def made_in_a_member_workspace(name_or_jid):
+    """True when this job or file belongs to a member workspace. Unknown names are False (the caller's own lookup then says not found)."""
+    m = re.match(r"(hf\d+|ad-\d+)", str(name_or_jid or ""))
+    if not m: return False
+    from . import whitelabel as _wl
+    cur = _load(); j = cur.get(m.group(1)) or cur.get(_wl.legacy_id(m.group(1)))
+    return bool(j and j.get("tenant"))
 
 NOT_OFFERED = {
     "mixed": "A mixed pack isn't one render. Ask for the image, the video and the carousel separately and each comes back as its own file.",

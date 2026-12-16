@@ -27,8 +27,14 @@ def _site_for(domain):
     return r, sites._meta(r["slug"])
 
 def _mine(domain, u):
+    """This workspace's domain, and (perf1216 s6) when it carries a funnel, only for the member who built that funnel or the
+    owner / a coach: sites._own, the same rule every /api/mbang/sites route uses."""
     r = da.get(domain)
     if not r or r.get("tenant") != sites._tid(): raise HTTPException(404, "not found")
+    if r.get("slug"):
+        try: sites._own(r["slug"], u)
+        except HTTPException: raise
+        except Exception: raise HTTPException(404, "not found")
     return r
 
 @router.post("/api/mbang/domains/auto")
@@ -67,8 +73,9 @@ def domains_netlify(domain: str, u=Depends(R("mbang"))):
     title = ((sites._meta(r["slug"]) or {}).get("title") or domain)[:80]   # the card names the real funnel, not 'your funnel'
     return hub.propose("publish_site", "publish", {"slug": r["slug"], "title": title}, u, None)
 
-def _serve(domain, page, base, e=""):
+def _serve(domain, page, base, e="", request=None):
     r, m = _site_for(domain)
+    sites.draft_gate(m, request)   # perf1216 s6: a draft, unpublished or archived funnel is not public on its domain either (as on /s/<slug>)
     if not page: return RedirectResponse(f"{base}/{m['pages'][0]}")
     alias = {"thanks": "confirm", "thank-you": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: page = alias
@@ -81,6 +88,7 @@ def _serve(domain, page, base, e=""):
 
 async def _submit(domain, request, base):
     r, m = _site_for(domain)
+    sites.draft_gate(m, request)
     resp = await sites.site_submit(r["slug"], request)
     loc = resp.headers.get("location", "")
     if loc.startswith(f"/s/{r['slug']}/"): resp.headers["location"] = f"{base}/" + loc[len(f"/s/{r['slug']}/"):]
@@ -88,9 +96,9 @@ async def _submit(domain, request, base):
 
 @router.get("/d/{domain}", include_in_schema=False)
 @router.get("/d/{domain}/", include_in_schema=False)
-def d_root(domain: str, request: Request): return _serve(domain, "", _base(domain, request))
+def d_root(domain: str, request: Request): return _serve(domain, "", _base(domain, request), request=request)
 @router.get("/d/{domain}/{page}", include_in_schema=False)
-def d_page(domain: str, page: str, request: Request, e: str = ""): return _serve(domain, page, _base(domain, request), e)
+def d_page(domain: str, page: str, request: Request, e: str = ""): return _serve(domain, page, _base(domain, request), e, request=request)
 @router.post("/d/{domain}/submit", include_in_schema=False)
 async def d_submit(domain: str, request: Request): return await _submit(domain, request, _base(domain, request))
 
