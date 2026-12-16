@@ -18,7 +18,7 @@ checked address, allowed or why not) kept in memory for the tests and the owner'
 import collections
 import ipaddress
 import os
-import select
+import selectors
 import socket
 import socketserver
 import threading
@@ -110,24 +110,28 @@ def connect_upstream(ip, port, timeout=20):
 
 
 def _relay(a, b):
-    """poll, not select: select() raises when a socket's fd is >= 1024, which a long run of Chrome sessions hits."""
-    poller = select.poll()
-    poller.register(a, select.POLLIN | select.POLLERR | select.POLLHUP)
-    poller.register(b, select.POLLIN | select.POLLERR | select.POLLHUP)
-    by_fd = {a.fileno(): a, b.fileno(): b}
+    """selectors, not a bare select(): on Linux the default selector is epoll (poll as the fallback), so a socket whose fd is
+    >= 1024 (a long run of Chrome sessions hits that) still works; on Windows, which has no poll(), it is select(), where the
+    fd number does not matter. A closed or failed socket shows as readable and the recv below ends the relay."""
     try:
+        sel = selectors.DefaultSelector()
+    except OSError:
+        return
+    try:
+        sel.register(a, selectors.EVENT_READ)
+        sel.register(b, selectors.EVENT_READ)
         while True:
-            events = poller.poll(int(IDLE_S * 1000))
+            events = sel.select(IDLE_S)
             if not events: return
-            for fd, ev in events:
-                s = by_fd.get(fd)
-                if s is None or (ev & (select.POLLERR | select.POLLHUP | select.POLLNVAL) and not (ev & select.POLLIN)):
-                    return
+            for key, _ev in events:
+                s = key.fileobj
                 data = s.recv(65536)
                 if not data: return
                 (b if s is a else a).sendall(data)
-    except OSError:
+    except (OSError, ValueError):
         return
+    finally:
+        sel.close()
 
 
 def _refuse(sock, why, pin="refused"):
