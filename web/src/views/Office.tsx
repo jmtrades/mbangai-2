@@ -101,7 +101,7 @@ export function Usage({ go }: P) {
           {d.charged ? <Stat label={`Credits left${d.plan_label ? ` · ${d.plan_label}` : ""}`} value={Math.round(d.balance ?? 0).toLocaleString()} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} /> : <Stat label="Workspace" value="Unmetered" />}
           <Stat label="Per day (7-day average)" value={d.forecast.daily_rate.toLocaleString()} />
           <Stat label={`Used, last ${d.days} days`} value={Math.round(d.total).toLocaleString()} />
-          <Stat label="Days left at this pace" value={d.forecast.too_early ? "Too early to say" : d.forecast.days_left == null ? "n/a" : d.forecast.days_left < 1 ? "Nearly out" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
+          <Stat label="Days left at this pace" value={d.forecast.too_early ? <span className="block font-sans text-base leading-5">Too early to say</span> : d.forecast.days_left == null ? "n/a" : d.forecast.days_left < 1 ? "Nearly out" : Math.floor(d.forecast.days_left)} tone={d.forecast.runs_out_before_renewal ? "warn" : undefined} />
         </div>
         {d.forecast.runs_out_before_renewal && <div role="note" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]"><span className="font-medium text-warn">Heads up.</span> {(d.forecast.days_left ?? 0) < 1 ? "You're nearly out of credits" : `At this pace you'll run out in about ${Math.floor(d.forecast.days_left ?? 0)} day${Math.floor(d.forecast.days_left ?? 0) === 1 ? "" : "s"}`}, before your renewal in {Math.ceil(d.forecast.days_to_renewal ?? 0)} days.</div>}
         <Card>

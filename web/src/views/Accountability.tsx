@@ -43,8 +43,8 @@ function MemberAccountability({ go }: { go: (k: string) => void }) {
       <div className="mb-4 grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <Card>
           <CardHeader title={`Week of ${wkDate(s.week)}`} subtitle={s.targets_label} actions={<Badge tone={ST_TONE[s.status.level]}>{s.status.label}</Badge>} />
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{MROWS.map(([k, l]) => (
-            <Card key={k} className="p-3"><Stat label={`${l}${s.targets[k] != null ? ` (target ${n(s.targets[k] as number)})` : ""}`} value={a ? n(a[k]) : "no record"} /></Card>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,128px),1fr))] gap-3">{MROWS.map(([k, l]) => (
+            <Card key={k} className="p-3"><Stat label={`${l}${s.targets[k] != null ? ` (target ${n(s.targets[k] as number)})` : ""}`} value={a ? n(a[k]) : <span className="block font-sans text-sm text-muted-foreground">No record</span>} /></Card>
           ))}</div>
           {a && <p className="mt-2 text-[12px] text-muted-foreground">Outreach = {a.messages} messages + {a.calls_made} calls made.</p>}
           {s.status.flags.length ? <ul className="mt-3 grid list-disc gap-0.5 pl-5 text-[13px]">{s.status.flags.map((x, i) => <li key={i}>{neutral(x)}</li>)}</ul> : null}

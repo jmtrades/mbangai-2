@@ -2,6 +2,7 @@ import { ov, ASK_API, brandFor, AI_LINE } from "@/lib/brand";
 import { AssistantsView, SchedulesView, panelFromHash, type AgentPanel } from "@/components/AgentPanels";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
+import { SetupReminder } from "@/components/Welcome";
 import * as React from "react";
 import {
   ArrowUp, Bot, LifeBuoy, Check, ChevronDown, ChevronRight, CircleAlert, Clapperboard, Copy, Download, ExternalLink, FileText, Flame, Gauge, LayoutGrid, Library,
@@ -316,6 +317,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     <>
       <AttachButton att={att} disabled={busyAll} />
       {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
+    </>
+  );
+  const composerFor = (big?: boolean) => (
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<>
       {(myClients.length > 0 || !!forClient) && (
         <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => {
           // Never carry another client's transcript or pending questions into a new brief.
@@ -324,17 +329,14 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           setNewClient(selected);
           history.replaceState(null, "", selected ? `#/agent?client=${encodeURIComponent(selected)}` : "#/agent");
         }} disabled={busyAll}
-          className="ml-1 h-8 max-w-[9rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
+          className="mx-3 mt-3 h-10 w-[calc(100%-1.5rem)] sm:w-auto sm:max-w-[calc(100%-1.5rem)] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
           <option value="">Your business</option>
           {forClient && !myClients.some((c) => c.id === forClient) && <option value={forClient}>Selected client</option>}
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
-    </>
-  );
-  const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
+      <AttachChips att={att} /></>}
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
@@ -410,7 +412,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         <aside className={cn(asideCls, "relative h-full w-[86%] max-w-[320px] shadow-2xl")}>{side}</aside></div>}
 
       <main id="main" className="flex h-dvh min-h-0 min-w-0 flex-col">
-        <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-3 bg-background/85 px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
+        <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-1 bg-background/85 px-2 sm:gap-3 sm:px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
 {!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
@@ -427,6 +429,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         </header>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
+          {empty && !share && !showLib && !panel && <div className="px-4 has-[div]:pt-3"><SetupReminder /></div>}
           {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} />
             // the chat can also rename and delete: "Manage in chat" puts the words in the box, the member sends (QA audit D13)
             : panel === "sched" ? <SchedulesView open={open} onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my schedules"); }} />
@@ -566,7 +569,7 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
         <span className="flex min-w-0 items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35] max-sm:line-clamp-2 sm:truncate" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :

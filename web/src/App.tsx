@@ -3,7 +3,7 @@ import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
 import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext, StaffSourcesContext } from "@/components/ui";
-import { OnboardGate } from "@/components/Welcome";
+import { OnboardGate, SetupReminder } from "@/components/Welcome";
 import { OfflineBanner, ScreenBoundary } from "@/components/Resilience";
 import { CheckCircle2 } from "lucide-react";
 import { OwnerHelpDock, StatusBanner, SupportDock, showsSupport } from "@/components/support";
@@ -462,7 +462,8 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);
   const page = (
         <main data-console={cur && (cur.feature === "usage_admin" || ["console", "insights", "client-credits", "members", "team"].includes(cur.key)) ? "" : undefined}
-          className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
+          className="mx-auto w-full max-w-[1200px] px-4 pt-5 sm:px-6 sm:pt-8 pb-16 lg:px-14 lg:pt-14 lg:pb-24">
+          <SetupReminder />
           {me.view_as && <div role="note" data-testid="view-as-banner" className="mb-6 flex flex-wrap items-center gap-3 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">Viewing as {me.view_as.name} (read-only).</span><span className="text-muted-foreground">Nothing can be changed from here.</span><button type="button" className="underline" onClick={async () => { await fetch("/api/owner/view-as/end", { method: "POST", credentials: "same-origin" }); location.hash = "#/members"; location.reload(); }}>End view</button></div>}
           {me.tenant?.sample && <div role="note" className="mb-8 border-l-2 border-warn py-1 pl-4 text-[13px]"><span className="font-medium text-warn">EXAMPLE DATA.</span> <span className="text-muted-foreground">This is a shared sample workspace for a made-up business. Every person, lead and number here is fictional; other visitors can see what you type. Settings, knowledge and team are read-only.</span></div>}
           {showsSupport(me) && <StatusBanner />}
@@ -473,7 +474,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   );
   if (simple) return (   // t858u: no second sidebar. A slim bar: back to the chat, this page's name, and the same one menu.
     <div className="min-h-screen bg-background" data-testid="simple-shell">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border/60 bg-background/90 px-4 backdrop-blur lg:px-8">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-border/60 bg-background/90 px-1 sm:gap-3 sm:px-4 backdrop-blur lg:px-8">
         <a href="#/agent" aria-label="Back to chat" className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowLeft size={15} aria-hidden /> <span className="max-[480px]:sr-only">Back to chat</span></a>
         <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur?.label}</p>
         {metered && <CreditsChip credits={cr.credits} onOpen={() => go("credits")} />}

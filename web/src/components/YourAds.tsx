@@ -77,7 +77,7 @@ export default function YourAds() {
   return (
     <Card className="mb-4">
       <CardHeader title="Your ads" subtitle="Ads for the selected business. Open, download or make another cut. Nothing is uploaded to any ad account." />
-      <div className="mb-3 grid gap-2 text-[13px]">
+      <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 text-[13px]">
         <AdClient value={client} onChange={(id, text) => { setClient(id); setNote(null); setErr(undefined); setBrief(text); setDirection({}); setScript(""); setConfirm(false); }} />
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Format" className="rounded border px-1 py-1" value={kind}

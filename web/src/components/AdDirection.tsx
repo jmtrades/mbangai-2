@@ -57,7 +57,7 @@ export function AdDirection({ client, value, onChange, video }: {
         className="rounded-md border px-3 py-2 aria-pressed:bg-foreground aria-pressed:text-background"
         onClick={() => onChange({ ...value, angle: a.id, reason: a.reason })}>{a.label}</button>)}
     </div>}
-    <div className="grid gap-3 md:grid-cols-2">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
       <label>Hook<input className={input} maxLength={90} placeholder="The question or detail that stops the scroll"
         value={value.hook ?? ""} onChange={(e) => onChange({ ...value, hook: e.target.value })} /></label>
       <label>Reason to buy<input className={input} maxLength={160} placeholder="A specific advantage you can demonstrate"

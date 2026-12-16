@@ -41,9 +41,9 @@ export function SupportAssistant({ endpoint = "/api/support/chat" }: { endpoint?
     catch (x) { setErr(x); } finally { setBusy(false); }
   };
   return (
-    <div data-testid="support-assistant" className="grid gap-2 rounded-[12px] border border-rule p-3">
+    <div data-testid="support-assistant" className="grid grid-cols-1 gap-2 rounded-[12px] border border-rule p-3">
       <p className="flex items-center gap-1.5 text-[13px] font-semibold"><Bot size={14} aria-hidden /> MBang AI Support Assistant</p>
-      <div className="grid max-h-[38vh] gap-2 overflow-y-auto" aria-live="polite">
+      <div className="grid max-h-[38vh] grid-cols-1 gap-2 overflow-y-auto" aria-live="polite">
         {turns.map((m, i) => <p key={i} className={m.role === "user" ? "ml-6 whitespace-pre-wrap break-words rounded-[10px] bg-foreground px-3 py-2 text-[13px] text-background" : "mr-6 whitespace-pre-wrap break-words rounded-[10px] bg-muted px-3 py-2 text-[13px]"}>{m.text}</p>)}
         {busy && <p className="mr-6 rounded-[10px] bg-muted px-3 py-2 text-[13px] text-muted-foreground">Thinking…</p>}
         <div ref={end} />

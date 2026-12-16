@@ -13,7 +13,7 @@ export function AdClient({ value, onChange }: { value: string; onChange: (id: st
   if (!clients.length) return null;
   return <label className="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
     Create for
-    <select className="max-w-full rounded border px-2 py-1" value={value} onChange={(e) => {
+    <select className="min-w-0 max-w-full flex-1 truncate rounded border px-2 py-1" value={value} onChange={(e) => {
       const id = e.target.value;
       const fields = clients.find((c) => c.id === id)?.profile;
       const labels = { offer: "Offer", audience: "Audience", pain: "Opening problem", mechanism: "Show this method", ads: "Scene",

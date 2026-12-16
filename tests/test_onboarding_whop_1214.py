@@ -78,10 +78,12 @@ def test_bug9_skipping_the_first_run_leaves_the_reminder_not_a_wall(app):  # noq
 
 def test_bug9_the_app_shows_the_reminder_with_its_own_later():
     src = (ROOT / "web/src/components/Welcome.tsx").read_text(encoding="utf-8")
-    assert 'data-testid="onboard-thin"' in src and "s.thin" in src and "key_missing" in src
+    assert 'data-testid={showThin ? "onboard-thin"' in src and "s.thin" in src and "key_missing" in src
     assert "onboard_thin_later:" in src                           # closing it is remembered on its own; it never covers the screen
-    i = src.index('data-testid="onboard-thin"'); block = src[i - 400:i + 900]
-    assert "fixed bottom-4" in block and "inset-0" not in block and ">Later<" in block
+    i = src.index('data-testid={showThin ? "onboard-thin"'); block = src[i - 400:i + 900]
+    assert "fixed" not in block and "inset-0" not in block and ">Later<" in block
+    for target in ["App.tsx", "views/Agent.tsx"]:
+        assert "<SetupReminder />" in (ROOT / "web/src" / target).read_text(encoding="utf-8")
 
 
 # ---- bug 10 ----

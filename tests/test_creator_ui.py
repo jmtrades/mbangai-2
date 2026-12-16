@@ -19,7 +19,7 @@ def test_setup_add_edit_and_reopen():
                                          env=s.env, text=True).strip().splitlines()[-1]
         with pw.sync_playwright() as p:
             b = p.chromium.launch(executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True))
-            ctx = b.new_context(viewport={"width": 390, "height": 844})
+            ctx = b.new_context(viewport={"width": 320, "height": 740})
             pg = ctx.new_page()
             pg.set_default_timeout(12000)
             errors = []
@@ -39,11 +39,11 @@ def test_setup_add_edit_and_reopen():
             dialog = pg.get_by_role("dialog").filter(has_text="is saved in My clients")
             dialog.get_by_text("Skip for now").click()
             pg.goto(s.base + "/#/my-clients")
-            pg.get_by_placeholder("e.g. Harbour Dental").fill("Demo Tango School")
+            pg.get_by_placeholder("e.g. Harbour Dental").fill("Demo Tango School and Community Social Dance Academy")
             pg.locator("main form input[type=checkbox]").first.uncheck()
             pg.get_by_role("button", name="Add client", exact=True).click()
             cards = pg.get_by_test_id("client-card")
-            tango = cards.filter(has_text="Demo Tango School")
+            tango = cards.filter(has_text="Demo Tango School and Community Social Dance Academy")
             tango.locator("textarea").first.fill("Private dance lessons")
             tango.locator("summary").click()
             tango.locator("textarea").nth(2).fill("Social dance")
@@ -56,7 +56,7 @@ def test_setup_add_edit_and_reopen():
             clients = pg.request.get(s.base + "/api/assistant/clients").json()["clients"]
             ids = {c["name"]: c["id"] for c in clients}
             assert len(ids) == 2 and all(c["research_status"] == "none" for c in clients)
-            a, z = ids["Demo Ridge Ceramics"], ids["Demo Tango School"]
+            a, z = ids["Demo Ridge Ceramics"], ids["Demo Tango School and Community Social Dance Academy"]
             tango.get_by_text("Start client chat").click()
             picker = pg.get_by_label("Who this chat is for").first
             pw.expect(picker).to_have_value(z, timeout=10000)

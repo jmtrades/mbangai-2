@@ -34,6 +34,13 @@ const writeLater = (LATER_KEY: string, v: boolean) => {
   try { sessionStorage.setItem(LATER_KEY, x); } catch { /* private mode */ }
 };
 
+// Keep reminders inside the active scroll area, clear of forms and the chat composer.
+const SetupNotice = React.createContext<React.ReactNode>(null);
+export function SetupReminder() {
+  const notice = React.useContext(SetupNotice);
+  return notice ? <div className="mx-auto mb-5 w-full max-w-[780px]">{notice}</div> : null;
+}
+
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
   const [s, setS] = React.useState<OnboardState | null>(null);
   const [hold, setHold] = React.useState(false);
@@ -70,19 +77,18 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
   const showBanner = !!(s && (s.banner || s.needed) && !showWelcome && !open && !hide && !money && left > 0);
   const km = s?.key_missing ?? [];
   const showThin = !!(s && s.thin && km.length > 0 && !showBanner && !showWelcome && !open && !thinHide && !money);
-  return <>{showThin && (
-      <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(460px,calc(100%-32px))] flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg sm:w-[min(460px,calc(100%-170px))] lg:left-[272px]" data-testid="onboard-thin">
-        <span className="min-w-0 flex-1 break-words">Add {km.length === 1 ? "one detail" : `${km.length} details`} so everything is written for your business: {km.map((x) => x.label.toLowerCase()).join(", ")}.</span>
-        <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>Add them</Button>
-        <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setThinHide(true)} aria-label="Hide for now">Later</button>
-      </div>)}
-    {showBanner && (
-      <div role="status" className="fixed bottom-4 left-4 z-30 flex w-[min(440px,calc(100%-170px))] items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-[13px] shadow-lg lg:left-[272px]" data-testid="onboard-banner">
-        <span className="flex-1">Complete your business profile: {left} short step{left === 1 ? "" : "s"} left. Everything already works.</span>
-        <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
-        <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
-      </div>)}
-    {children}{showWelcome && <Welcome canAddClient={["owner", "coach"].includes(me.user.role)} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
+  const notice = showThin || showBanner ? (
+    <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-[13px]"
+      data-testid={showThin ? "onboard-thin" : "onboard-banner"}>
+      <span className="min-w-0 grow basis-full break-words sm:basis-48">
+        {showThin ? <>Add {km.length === 1 ? "one detail" : `${km.length} details`} to personalize your work<span className="hidden sm:inline"> ({km.map((x) => x.label.toLowerCase()).join(", ")})</span>.</>
+          : <>Complete your business profile in {left} short step{left === 1 ? "" : "s"}.</>}
+      </span>
+      <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>{showThin ? "Add details" : "Continue"}</Button>
+      <button type="button" className="min-h-11 px-2 text-muted-foreground hover:text-foreground" onClick={() => showThin ? setThinHide(true) : setHide(true)} aria-label="Hide for now">Later</button>
+    </div>
+  ) : null;
+  return <><SetupNotice.Provider value={notice}>{children}</SetupNotice.Provider>{showWelcome && <Welcome canAddClient={["owner", "coach"].includes(me.user.role)} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
       api<OnboardState>("/api/tenant/onboard").then((r) => setS(reopen ? r : { ...r, needed: false, banner: false }), () => undefined); }} />}</>;
 }
 
