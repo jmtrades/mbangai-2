@@ -187,3 +187,38 @@ def test_client_drafts_and_followup_questions_only_use_the_selected_brief(monkey
         mine = MC.get(OWNER, "ad")
         assert mine["goals"]["goal_90d"] == own["goal_90d"] and mine["results"][0]["cash"] == 84762
         assert MC.question(mine, "offer")["suggestions"] == ["Agency pitch"]
+
+
+def test_activity_depends_on_the_method_and_uses_approved_visual_types():
+    common = {"offer": "Piano workshop", "who": "returning pianists"}
+    keys = dict(common, mechanism="Pairs of black keys")
+    rhythm = dict(common, mechanism="Tap the rhythm with a metronome")
+
+    def build(brief, slides=None):
+        web = W._merge_ai(W.rules_web(brief, "Night"), {"slides": slides or []}, brief)
+        return W.slides_for(brief, {"brand": "Night", "web": web})
+
+    a, b = build(keys), build(rhythm)
+    assert [s["layout"] for s in a] != [s["layout"] for s in b]
+    assert "black keys" in a[4]["say"] and "pulse" in b[4]["say"]
+    assert "black keys" not in b[4]["say"]
+    assert [s["at"] for s in a] == [s["at"] for s in b]
+    lesson = {"title": "Find the pulse", "bullets": ["On the beat", "Off the beat"], "say": "Compare both patterns."}
+    for layout, expected in (("compare", "compare"), ("invalid", "steps"), (["other"], "steps")):
+        out = build(rhythm, [None] * 4 + [{**lesson, "layout": layout}])
+        assert out[4]["layout"] == expected
+        assert out[4]["bullets"] == lesson["bullets"]
+    story = {"title": "My story", "say": "Quickly, about me. I had two young kids and a full-on office job. Here is the plan for tonight."}
+    out = build(keys, [lesson, story])
+    assert W.STORY_SLOT not in str(out) and "office job" not in str(out)
+
+
+def test_partial_ad_uses_its_own_lines_and_never_invents_a_business():
+    copy = I.norm_copy({"offer": "Portrait lighting", "headline": "Move one lamp", "sub": "Follow the shadow", "cta": "Watch now"})
+    assert copy["hook_lines"][:2] == ["Move one lamp", "Follow the shadow"]
+    html, cues = I._video_html(copy)
+    assert "figure light" in html and "Working hard" not in copy["vo"]
+    assert cues[-1][2] == copy["cta"]
+    assert "figure journey" in I._video_html(I.norm_copy({"headline": "Trace a signup", "offer": "Retention"}))[0]
+    assert "wheel rim" in jobs.motion_brief({"offer": "Pottery"})
+    assert "raised glass" not in jobs.motion_brief({"offer": "Film editing"})

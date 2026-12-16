@@ -88,8 +88,10 @@ def test_brand_kit_page_upload_save_and_layout(server, browser, size, tmp_path):
     with pg.expect_response(lambda r: "/brand/assets" in r.url and r.request.method == "POST") as up:
         pg.set_input_files('[data-testid="brand-file"]', str(photo))
     assert up.value.status == 200, up.value.text()[:300]
-    pg.wait_for_selector('[data-testid="brand-assets"] img', timeout=30000)
-    pg.wait_for_function("() => { const i = document.querySelector('[data-testid=\"brand-assets\"] img'); return i && i.complete && i.naturalWidth > 0; }", timeout=30000)
+    uploaded = pg.get_by_role("img", name=photo.name, exact=True)
+    uploaded.scroll_into_view_if_needed(timeout=30000)
+    uploaded.wait_for(state="visible", timeout=30000)
+    assert uploaded.evaluate("async i => { await i.decode(); return i.complete && i.naturalWidth > 0; }")
     assert "Main photo" in pg.inner_text('[data-testid="brand-assets"]')
     names = [a["name"] for a in saved()]
     assert len(names) == len(before) + 1 and names.count(photo.name) == 1, names   # saved once, not twice
