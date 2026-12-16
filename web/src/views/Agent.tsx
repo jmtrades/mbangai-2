@@ -351,7 +351,11 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   );
   const composerFor = (big?: boolean) => (
     <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={busyAll || mic.busy || mic.listening} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.state === "requesting" ? "Waiting for microphone access…" : mic.listening ? mic.msg || (handsFree && !draft.trim() && !att.items.length ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)}
+      priceSummary={metered && credits.credits?.chat_max && !mic.msg && !mic.busy && !mic.listening && mic.state !== "requesting"
+        ? `Up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search` : ""}`
+        : undefined}
+      status={mic.state === "requesting" ? "Waiting for microphone access…" : mic.listening ? mic.msg || (handsFree && !draft.trim() && !att.items.length ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
@@ -564,7 +568,7 @@ function QuickWin({ onPick }: { onPick: (t: string) => void }) {
 const STOP_RX = /^\s*(?:stop(?: all| it| now)?|unsubscribe|unsub|opt[ -]?out|end|quit|cancel)\s*[.!]*\s*$/i;
 const isStop = (t: string) => STOP_RX.test(t || "");
 
-function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
+function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status, priceSummary }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null; priceSummary?: string }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
@@ -583,7 +587,11 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       <div className="flex items-end justify-between gap-2 px-3 pt-1 pb-3 pl-3 sm:items-center">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "basis-full text-signal leading-[1.45]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
+          {priceSummary && status && <details className="ml-1 min-w-0 basis-full text-[12px] leading-[1.45] text-signal sm:hidden">
+            <summary className="cursor-pointer rounded py-1 focus-visible:outline-2"><span className="max-sm:line-clamp-2">{priceSummary} · Details</span></summary>
+            <span className="text-muted-foreground">{status}</span>
+          </details>}
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", priceSummary && "max-sm:hidden", status ? "basis-full text-signal leading-[1.45]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
