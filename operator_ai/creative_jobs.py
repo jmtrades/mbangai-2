@@ -62,8 +62,13 @@ def motion_brief(cp, aspect="9:16"):
     if not detail: return ""
     # Give the renderer a shot it can actually stage in a short clip.
     directions = (
-        (r"\b(piano|keyboard|chords?|guitar|violin)\b", "Overhead in a real practice room. Begin on the resting instrument. Follow one deliberate finger movement, then let the note decay in the same locked shot. Soft side light, no audience."),
-        (r"\b(filmmakers?|weddings?|film editing|videographers?)\b", "Open on a raised glass in warm reception light. Cut on the clink to a candid reaction across the table. Finish on the empty space between the two shots with shallow focus."),
+        (r"\b(portrait(s|ure)?|lighting|key light|photograph(y|ers?))\b", "A locked-off studio still life. A single soft light arcs around a ceramic form. Let the shadow shorten, cross the base and separate again. Hold the last composition."),
+        (r"\b(ceramics?|pottery|clay)\b", "A slow wheel in a working ceramics studio. Keep the wheel rim fixed in frame as wet clay is centred. End on the concentric ridges with side light catching the slip."),
+        (r"\b(print size|print sizing|wall mockup|framing)\b", "From a doorway, hold the wall in a wide shot. Two unmarked paper rectangles are pinned one over the other for scale. A chair stays in frame as the reference."),
+        (r"\b(gardens?|gardening|horticulture|balcony)\b", "Time-lapse from one fixed position over a planter. Follow a sharp shadow moving across the leaves and reveal where the sunlight lingers. No artificial growth."),
+        (r"\b(piano|chords?|guitar|violin)\b", "Overhead in a real practice room. Begin on the resting instrument. Follow one deliberate finger movement, then let the note decay in the same locked shot. Soft side light, no audience."),
+        (r"\b(weddings?|reception toast)\b", "Open on a raised glass in warm reception light. Cut on the clink to a candid reaction across the table. Finish on the empty space between the two shots with shallow focus."),
+        (r"\b(filmmakers?|film editing|video editing|videographers?)\b", "Use a match cut. Start close on a turning bicycle wheel and cut at the same point of rotation to a spinning studio reel. Keep motion direction and scale consistent."),
         (r"\b(audit|retention|churn|software|saas)\b", "Top-down tabletop reconstruction. A sequence of unmarked coloured cards stops at a missing step. Slide one contrasting card into the gap. Crisp shadows, controlled lateral camera move."),
         (r"\b(tutors?|speaking|spanish|french|language)\b", "Documentary close-up at a cafe counter. A pause over a menu, then a decisive gesture and an answering nod. Keep the menu facing away. Carry room sound across the cut."),
         (r"\b(cooking|baking|chef|recipe|pastry)\b", "Use a single overhead take at a prep bench. Show the critical change in texture under the tool. End with a macro view in raking daylight and the sound of the tool coming to rest."),

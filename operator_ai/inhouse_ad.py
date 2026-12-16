@@ -80,7 +80,19 @@ def norm_copy(c, base=None):
     bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x) and not SLOP.search(x)]
     out["bullets"] = (bl + b["bullets"])[:3]
     hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and not SLOP.search(x) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
-    out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
+    if len(hl) >= 4:
+        out["hook_lines"] = hl[:7]
+    else:
+        # A partial brief can still tell a coherent story. Use its approved lines before any stock copy.
+        parts = [*hl]
+        for key in ("headline", "sub", "eyebrow", "offer"):
+            if c.get(key) and out[key] == clean(c[key], len(out[key])) and not _health_flag(out[key]):
+                parts.append(clean(out[key], 46))
+        parts.extend(clean(x, 46) for x in bl)
+        beats = list(dict.fromkeys(x for x in parts if x and x != out["cta"]))
+        out["hook_lines"] = [*beats[:5], out["cta"]] if len(beats) >= 2 else b["hook_lines"]
+        if len(beats) >= 2 and not c.get("vo"):
+            out["vo"] = ". ".join(out["hook_lines"])
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
     ow = [clean(x, 40) for x in (c.get("old_way") or []) if clean(x, 40)]
@@ -294,6 +306,24 @@ def _motion_figure(copy, tint, end):
                 parts.append(f'<rect x="{k*45+30}" y="0" width="27" height="155" rx="4" fill="#121017"/>')
         parts.append('<circle cx="336" cy="217" r="8" fill="#211936"/>')
         motion = "keys"
+    elif re.search(r"\b(retention|churn|onboarding|activation|customer journey)\b", brief):
+        # Missing step in a process. Avoid charts implying any measured result.
+        motion = "journey"
+        parts = ['<path d="M72 137H873" stroke="white" stroke-opacity=".6" stroke-dasharray="6 12" stroke-width="4"/>']
+        for i in range(5):
+            x = 22 + 198*i
+            if i == 2:
+                parts.append(f'<rect x="{x}" y="62" width="108" height="150" rx="16" fill="none" stroke="{tint}" stroke-width="2" stroke-dasharray="6 5"/>')
+            extra = ' class="insert"' if i == 2 else ''
+            parts.append(f'<g{extra}><rect x="{x}" y="62" width="108" height="150" rx="16" fill="{tint if i == 2 else "#eee9dd"}"/>'
+                         f'<circle cx="{x+26}" cy="94" r="11" fill="#171719"/><path d="M{x+16} 145h76m-76 16h52m-52 16h64" stroke="#171719" stroke-width="6"/></g>')
+    elif re.search(r"\b(photograph(y|ers?)|key light|lighting|portrait(s|ure)?)\b", brief):
+        motion = "light"
+        parts = ['<path d="M220 10V230H730" stroke="white" fill="none" stroke-width="3"/>',
+                 f'<path d="M75 25L517 65V184L75 74Z" fill="{tint}" opacity=".22"/>',
+                 '<ellipse class="shadow" cx="629" cy="210" rx="136" ry="18" fill="#050506" opacity=".66"/>',
+                 f'<defs><radialGradient id="orb" cx=".18" cy=".2" r=".82"><stop stop-color="white"/><stop offset=".54" stop-color="{tint}"/><stop offset="1" stop-color="#211c26"/></radialGradient></defs>',
+                 '<circle cx="510" cy="124" r="104" fill="url(#orb)"/>']
     elif re.search(r"\b(filmmakers?|videographers?|video editing|edit room|film editing)\b", brief):
         motion = "timeline"
         parts = [f'<path d="M{k*15} 0v{20 if k%5==0 else 9}" stroke="#ffffff80" stroke-width="2"/>' for k in range(63)]
@@ -310,6 +340,10 @@ def _motion_figure(copy, tint, end):
 .figure{{position:absolute;left:8%;width:84%;bottom:24%;animation:art {end}s ease both}}
 .keys{{transform-origin:35% 50%}}
 .head{{animation:scan {end}s linear both}}
+.insert{{animation:insert-card {end}s ease-in-out both}}
+.shadow{{animation:cast {end}s ease-in-out both}}
+@keyframes insert-card{{0%,22%{{opacity:0;transform:translateY(-60px)}}48%,100%{{opacity:1;transform:translateY(0)}}}}
+@keyframes cast{{0%,100%{{transform:translateX(-60px)}}60%{{transform:translateX(48px)}}}}
 .sc{{padding-bottom:365px}}
 @keyframes scan{{from{{transform:translateX(10px)}}to{{transform:translateX(900px)}}}}
 @keyframes art{{0%{{opacity:0;transform:scale(.9)}}8%{{opacity:1}}92%{{opacity:1}}100%{{opacity:0;transform:scale(1.08)}}}}
