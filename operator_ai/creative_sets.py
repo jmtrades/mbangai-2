@@ -390,7 +390,7 @@ def plan(text=""):
     return {"n": max(3, min(5, n or 3)), "mockups": mocks[:4], "carousel": bool(re.search(r"\bcarousel", t)), "thumbnail": bool(re.search(r"\bthumbnail", t)),
             "word": "WORKBOOK" if "workbook" in t else "GUIDE"}
 
-def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
+def build(username, copy, title="", request="", nonce=0, want=None, topic="", *, previous_angles=()):
     """Lay out and check a whole set. Returns {theme, brand, ads: [{angle, hook, scenes: {size: scene}}], mockups: [{kind, scene}],
     carousel: [scene], thumbnail: scene|None, dropped: [what failed its check]}. Raises CreativeError when fewer than three ad designs pass."""
     want = want or plan(request); c = dict(copy or {})
@@ -406,6 +406,9 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
     order = sorted((a for a in DRAW if a != "photo"), key=lambda a: DD._seed(seed, a))
     order = [a for a in ("promise", "callout") if a in order] + [a for a in order if a not in ("promise", "callout")] if nonce == 0 else order
     if th.get("photo"): order.insert(1, "photo")
+    if previous_angles:
+        # Try unused ideas first, then a different lead. Keep the normal hook and scene checks.
+        order.sort(key=lambda angle: (angle in previous_angles, angle == previous_angles[0]))
     ads, dropped, seen = [], [], set()
     for a in order:
         if len(ads) >= want["n"]: break
@@ -535,8 +538,15 @@ def make(username, copy, title="", request="", want=None, topic=""):
     last = (recent(username, 1) or [None])[0]
     st = build(username, copy, title, request, 0, want, topic)
     if last and last.get("sig") and similarity(signature(st), last["sig"]) >= SIMILAR_MAX and [a["angle"] for a in st["ads"]] == last["sig"].get("angles"):
+        previous = last["sig"]["angles"]
         try:
-            alt = build(username, copy, title, request, int(time.time()) % 9973 + 1, want, topic)
-            if [a["angle"] for a in alt["ads"]] != last["sig"].get("angles"): st = alt
-        except CreativeError: pass
+            alt = build(username, copy, title, request, int(time.time()) % 9973 + 1, want, topic,
+                        previous_angles=previous)
+            if len(alt["ads"]) >= len(st["ads"]) and alt["ads"][0]["angle"] != previous[0]:
+                st = alt
+        except CreativeError:
+            pass
+        # A different theme can fail validation. Keep the full checked set in that case.
+        if st["ads"][0]["angle"] == previous[0]:
+            st["ads"] = st["ads"][1:] + st["ads"][:1]
     return save(username, st)
