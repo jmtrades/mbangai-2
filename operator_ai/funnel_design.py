@@ -5,7 +5,8 @@ This module turns those tokens into the CSS layer + section order that goes on e
 
 design_for(profile, brand, website_kit=None, named_colour=None) -> tokens (pure, deterministic; for_member() is the persisted one)
 css(tokens)   a CSS layer on top of sites.CSS / vslfunnel.XCSS: variables, self-hosted fonts, type scale, light/tinted/dark mode,
-              hero style (split | split-rev | centred | band | poster | editorial | offset), CTA style, section surfaces
+              hero style (split | split-rev | centred | band | poster | editorial | offset), backdrop (none | tint | band | accent |
+              grid | dots | panel | glow), CTA style, section surfaces
 apply(html, tokens)  injects the layer, sets body classes and reorders the movable sections (benefits / who / proof / questions /
               closing ask) to the member's archetype, so two members never get the same page skeleton. No JS, no third-party requests.
 Rules: MB-CPY-0059 (one accent + ink/paper), MB-WEB-0075 (white space), MB-WEB-0103 (mobile-first, fast), STANDARDS S-P5..S-P7, S-X1/S-X2.
@@ -53,11 +54,8 @@ def _hero_css(t, s):
     def sel(rest=""):
         r = rest or ""
         return f"body.v-{h} .hero{r},body.v-{h} .hero2{r}"
-    if h == "band":
-        return (f"{sel()}{{background:var(--band);color:var(--band-ink)}}{sel(' h1')},{sel(' .mark')}{{color:var(--band-ink)}}"
-                f"{sel(' .sub')},{sel(' .trust')}{{color:var(--band-muted)}}{sel(' .trust span::before')}{{color:var(--band-accent)}}"
-                f"{sel(' .pill')}{{background:transparent;border:1px solid var(--band-muted);color:var(--band-ink)}}{sel(' .pill i')}{{background:var(--band-accent)}}"
-                f"{sel(' h1 em')}{{color:var(--band-accent)}}{sel(' .card')}{{color:var(--ink)}}")
+    left = (f"{sel(' .center')}{{text-align:left;margin-left:0}}{sel(' .center .check')}{{margin-left:0}}{sel(' .center .sub')}{{margin-left:0!important}}")
+    if h == "band": return ""   # the dark band itself is the backdrop (_backdrop_css); the layout is the default split
     if h == "centred":
         return (f"{sel(' .grid')}{{grid-template-columns:1fr;max-width:760px;margin:0 auto;text-align:center}}{sel(' .sub')}{{margin:0 auto}}"
                 f"{sel(' .trust')}{{justify-content:center}}{sel(' .card')},{sel(' form')}{{text-align:left}}")
@@ -65,15 +63,52 @@ def _hero_css(t, s):
         return (f"@media(min-width:861px){{{sel(' .grid')}{{grid-template-columns:.85fr 1.15fr}}{sel(' .grid>:first-child')}{{order:2}}}}")
     if h == "poster":
         return (f"{sel(' .grid')}{{grid-template-columns:1fr;gap:40px}}{sel(' h1')}{{font-size:clamp(40px,7.4vw,{round(s['h1'] * 1.3)}px);line-height:.98;max-width:16ch}}"
-                f"{sel(' .sub')}{{max-width:680px}}{sel(' .grid>:nth-child(2)')}{{max-width:640px}}")
+                f"{sel(' .sub')}{{max-width:680px}}{sel(' .grid>:nth-child(2)')}{{max-width:640px}}" + left)
     if h == "editorial":
         return (f"{sel(' .wrap')}{{border-top:3px solid var(--ink);padding-top:36px}}{sel(' .grid')}{{grid-template-columns:1.4fr .6fr;gap:64px}}"
                 f"{sel(' .pill')}{{background:none;padding:0;color:var(--ink);letter-spacing:.14em}}{sel(' .pill i')}{{display:none}}"
-                f"{sel(' h1 em')}{{font-style:italic;color:var(--accent-t)}}{sel(' .sub')}{{border-left:3px solid var(--acc);padding-left:16px}}")
+                f"{sel(' h1 em')}{{font-style:italic;color:var(--accent-t)}}{sel(' .sub')}{{border-left:3px solid var(--acc);padding-left:16px}}" + left)
     if h == "offset":
         return (f"{sel()}{{background:var(--soft);border-radius:0 0 calc(var(--r) * 2 + 12px) calc(var(--r) * 2 + 12px);margin-bottom:24px}}"
                 f"@media(min-width:861px){{{sel(' .grid>:nth-child(2)')}{{transform:translateY(48px)}}}}"
                 f"{sel(' .card')}{{box-shadow:0 30px 60px -24px rgba(0,0,0,.35)}}")
+    return ""
+
+# Boxes that carry their own background: inside a coloured hero they keep the page's own text colours.
+_BOXES = (".card", ".tile", ".steps div", "input", "textarea", "select", ".chap div", ".proof", ".opts label", ".bo", ".checks div", ".res a")
+
+def _backdrop_css(t):
+    """What sits behind the top of the page (design_system.BACKDROPS). The two coloured ones (band, accent) re-point the colour
+    variables for everything inside the hero, so any text a template puts there is readable without a rule per element; boxes with
+    their own background get the page's variables back. Every pair used is one contrast_checks() verifies."""
+    b = DS.backdrop_of(t)
+    def sel(rest=""): return f"body.b-{b} .hero{rest},body.b-{b} .hero2{rest}"
+    def scope(bg, ink, muted, acc_t, acc, acc_ink):
+        line = f"color-mix(in srgb,{ink} 26%,{bg})"
+        boxes = ",".join(sel(" " + x) for x in _BOXES)
+        return (f"{sel()}{{--ink:{ink};--muted:{muted};--accent-t:{acc_t};--acc:{acc};--acc-ink:{acc_ink};--soft:{bg};--line:{line};background:{bg};color:{ink}}}"
+                f"{boxes}{{--ink:{t['ink']};--muted:{t['muted']};--accent-t:{t['accent_text']};--acc:{t['accent']};--acc-ink:{t['on_accent']};"
+                f"--soft:{t['soft']};--line:{t['line']}}}"
+                f"{sel(' .pill')}{{background:transparent;border:1px solid {line}}}{sel(' .check')}{{background:transparent;border:2px solid currentColor}}"
+                f"{sel(' .list div::before')}{{background-image:{_tick(acc_t)}}}")
+    if b == "band": return scope(t["band"], t["band_ink"], t["band_muted"], t["band_accent"], t["accent"], t["on_accent"])
+    if b == "accent": return scope(t["accent"], t["on_accent"], t["on_accent"], t["on_accent"], t["on_accent"], t["accent"])
+    if b == "tint": return f"{sel()}{{background:var(--soft)}}{sel(' .pill')},{sel(' .check')}{{background:var(--card)}}"
+    if b == "grid":
+        return (f"{sel()}{{background-image:linear-gradient(to bottom,transparent 35%,var(--bg)),linear-gradient(var(--line) 1px,transparent 1px),"
+                "linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px}")
+    if b == "dots":
+        return (f"{sel()}{{background-image:linear-gradient(to bottom,transparent 35%,var(--bg)),"
+                "radial-gradient(color-mix(in srgb,var(--ink) 18%,var(--bg)) 1.5px,transparent 1.7px);background-size:auto,22px 22px}")
+    if b == "panel":
+        two = "".join(f"body.b-panel.v-{h} .hero:has(.grid),body.b-panel.v-{h} .hero2:has(.grid){{background:linear-gradient(90deg,{g})}}"
+                      for h, g in (("split", "var(--bg) 0 60%,var(--soft) 60%"), ("editorial", "var(--bg) 0 66%,var(--soft) 66%"),
+                                   ("split-rev", "var(--soft) 0 40%,var(--bg) 40%")))
+        return (f"{sel()}{{background:linear-gradient(180deg,var(--soft) 0 46%,var(--bg) 46%);border-top:4px solid var(--acc)}}"
+                f"{sel(' .pill')},{sel(' .check')}{{background:var(--card)}}@media(min-width:861px){{{two}}}")
+    if b == "glow":
+        return (f"{sel()}{{background:radial-gradient(60% 90% at 100% 0%,var(--soft),transparent 72%),"
+                "radial-gradient(48% 70% at 0% 100%,var(--soft),transparent 72%),var(--bg)}")
     return ""
 
 def _cta_css(t):
@@ -125,12 +160,14 @@ def css(t, base=""):
             f".card .hint,.fine,details p,footer,.trust{{color:var(--muted)}}footer{{border-top-color:var(--line)}}details{{border-bottom-color:var(--line)}}"
             f".list div::before{{background-color:var(--soft);background-image:{_tick(t['accent_text'])}}}"
             f".steps div::before{{background:var(--acc);color:var(--acc-ink)}}.band{{background:var(--band);color:var(--band-ink)}}.band h2{{color:var(--band-ink)}}"
-            + _hero_css(t, s) + _cta_css(t) + _surface_css(t)
+            # boxes the VSL pages draw on white: in dark mode the page ink is light, so they take the card colours like .card does
+            f".chap div,.proof,.opts label,.bo,.checks div,.res a{{background:var(--card);color:var(--ink);border-color:var(--line)}}"
+            + _hero_css(t, s) + _backdrop_css(t) + _cta_css(t) + _surface_css(t)
             + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2),body.v-offset .hero2 .grid>:nth-child(2){transform:none}}")
 
 def body_class(t):
     t = _full(t)
-    return " ".join(x for x in (f"v-{t['hero']}", f"p-{t['pair']}", f"m-{t.get('mode', 'light')}", f"c-{t.get('cta', 'block')}",
+    return " ".join(x for x in (f"v-{t['hero']}", f"b-{DS.backdrop_of(t)}", f"p-{t['pair']}", f"m-{t.get('mode', 'light')}", f"c-{t.get('cta', 'block')}",
                                 f"s-{t.get('surface', 'lines')}", f"a-{t['archetype']}" if t.get("archetype") else "") if x)
 
 # ------------------------------------------------------------------ section order

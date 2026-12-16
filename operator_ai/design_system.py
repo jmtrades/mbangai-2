@@ -97,6 +97,9 @@ HEROES = {"split": "Copy left, form/card right", "split-rev": "Form/card left, c
 CTAS = {"block": "Full-width block button", "pill": "Rounded pill", "sharp": "Square, uppercase", "outline": "Outlined",
         "raised": "Raised with depth", "arrow": "Pill with arrow"}
 SURFACES = {"lines": "Hairline dividers", "alt": "Alternating tinted bands", "cards": "Sections as cards", "plain": "Airy, no dividers"}
+# What sits behind the top of the page. Every text colour on each one is a pair contrast_checks() verifies.
+BACKDROPS = {"none": "Plain page colour", "tint": "Soft tint", "band": "Dark band", "accent": "Solid brand colour", "grid": "Fine grid",
+             "dots": "Dot pattern", "panel": "Two-tone panel", "glow": "Soft corner glow"}
 AD_STYLES = {"bold-type": "Big uppercase type, square buttons", "editorial": "Light serif-style headline, outlined button",
              "minimal-frame": "Inset frame, quiet type", "sticker": "Highlighter emphasis, tilted tag", "soft-round": "Soft rounded shapes",
              "underline": "Underlined emphasis, text-link CTA"}
@@ -218,11 +221,12 @@ def _prefs(tone, fam):
 
 def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=None, nonce=0, lock=None):
     """Deterministic tokens for this member's inputs. nonce picks the n-th alternative (regenerate / collision avoidance).
-    lock: tweak dict that pins choices {'pair','pair_kind','accent','mode','archetype','hero','cta','surface','ad_style'}."""
+    lock: tweak dict that pins choices {'pair','pair_kind','accent','mode','archetype','hero','backdrop','cta','surface','ad_style'}."""
     p = profile or {}; lock = lock or {}
     fam = family(" ".join(str(p.get(k) or "") for k in ("niche", "offer", "avatar"))); tone = tone_of(p)
     seed = _seed(p, brand, f"n{nonce}" if nonce else "")
     bits = lambda shift, n: (seed >> shift) % n
+    seed2 = _h(f"{seed}|more")   # the first seed is 48 bits and is used up by bit 47; later choices draw on a second one
     # palette source
     named = lock.get("accent") or named_colour
     src = "niche"
@@ -247,15 +251,23 @@ def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=N
     hero = lock.get("hero") if lock.get("hero") in HEROES else list(HEROES)[bits(37, len(HEROES))]
     cta = lock.get("cta") if lock.get("cta") in CTAS else list(CTAS)[bits(41, len(CTAS))]
     surface = lock.get("surface") if lock.get("surface") in SURFACES else list(SURFACES)[bits(45, len(SURFACES))]
+    if lock.get("backdrop") in BACKDROPS: backdrop = lock["backdrop"]
+    elif hero == "band": backdrop = "band"      # the band hero is the dark band by definition
+    elif hero == "offset": backdrop = "tint"    # the offset hero sits on the soft tint
+    else: backdrop = list(BACKDROPS)[(seed2 + nonce) % len(BACKDROPS)]
     ad_style = lock.get("ad_style") if lock.get("ad_style") in AD_STYLES else list(AD_STYLES)[(bits(3, 6) + nonce) % 6]
     order = ARCH[arche][2]
     proof = "early" if order.index("proof") <= 1 else ("late" if order.index("proof") >= 4 else "mid")
     return {"v": V, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
             "pair": pair[0], "pair_label": pair[7], "head_font": pair[1], "head_kind": pair[2], "body_font": pair[3], "body_kind": pair[4],
-            "head_weight": pair[5], "tracking": pair[6], "ratio": ratio, "base": 17, "radius": radius, "space": 8 + bits(49, 3) - 1,
-            "archetype": arche, "order": ">".join(order), "proof": proof, "hero": hero, "cta": cta, "surface": surface, "ad_style": ad_style,
+            "head_weight": pair[5], "tracking": pair[6], "ratio": ratio, "base": 17, "radius": radius, "space": 7 + (seed2 >> 8) % 3,
+            "archetype": arche, "order": ">".join(order), "proof": proof, "hero": hero, "backdrop": backdrop, "cta": cta, "surface": surface, "ad_style": ad_style,
             "nonce": nonce}
 
+def backdrop_of(t):
+    """Tokens saved before backdrops existed keep the look they had: dark for the band hero, tint for offset, plain otherwise."""
+    b = t.get("backdrop")
+    return b if b in BACKDROPS else {"band": "band", "offset": "tint"}.get(t.get("hero"), "none")
 def layout_sig(t): return (t.get("archetype"), t.get("hero"), t.get("cta"), t.get("surface"))
 def signature(t): return (t.get("pair"), t.get("accent"), layout_sig(t))
 
@@ -266,19 +278,38 @@ def _clash(t, others):
         if o.get("pair") == t["pair"]: pen += 3
         if layout_sig(o) == layout_sig(t): pen += 4
         elif (o.get("archetype"), o.get("hero")) == (t["archetype"], t["hero"]): pen += 1
+        # the top of the page is what people see first: the same hero on the same backdrop reads as the same page
+        if o.get("hero") == t["hero"]: pen += 1.5
+        if backdrop_of(o) == backdrop_of(t): pen += 1.5
         d = delta(o.get("accent", "#000000"), t["accent"])
         if d < 15: pen += 3 if t["source"] == "niche" else 0.5   # a colour the member chose is theirs even if a neighbour is close
+        elif d < 28 and t["source"] == "niche": pen += 1.5       # two teals a shade apart still read as the same brand
+        # the same colour on the same page colour in the same mode is the same palette, whoever chose the colour
+        if d < 10 and o.get("mode") == t["mode"] and o.get("paper") == t["paper"]: pen += 8
         if signature(o) == signature(t): pen += 100
     return pen
 
 def allocate(profile, brand="", others=(), tries=48, **kw):
     """The best-fitting system that clashes least with the other members' (nonce 0 = best fit for the brand)."""
-    best = None
+    best = None; lock = kw.pop("lock", None) or {}
     for n in range(tries):
-        t = generate(profile, brand, nonce=n, **kw)
+        t = generate(profile, brand, nonce=n, lock=lock, **kw)
         pen = _clash(t, others) + n * 0.01
         if best is None or pen < best[0]: best = (pen, t)
         if pen < 0.5: break
+        # before walking further from the best-fitting fonts and colours, see if a different top of the page alone clears the
+        # clash: first another hero layout, then another backdrop behind it
+        here = (pen, t)
+        for key, pool in (("hero", HEROES), ("backdrop", BACKDROPS)):
+            if key in lock: continue
+            base = {**lock, **({"hero": here[1]["hero"]} if key == "backdrop" else {})}
+            for i, x in enumerate(pool):
+                if x == here[1][key] or (key == "backdrop" and here[1]["hero"] in ("band", "offset")): continue
+                t2 = generate(profile, brand, nonce=n, lock={**base, key: x}, **kw)
+                pen2 = _clash(t2, others) + n * 0.01 + (i + 1) * 0.001
+                if pen2 < here[0]: here = (pen2, t2)
+        if here[0] < best[0]: best = here
+        if best[0] < 0.5: break
     return best[1]
 
 # ------------------------------------------------------------------ persistence (one JSON per member, per workspace)
@@ -370,10 +401,11 @@ def regenerate(username, tweak=None, profile=None, brand=""):
         if not full and cur:   # a tweak keeps everything else exactly as it is
             for k in ("pair", "archetype", "hero", "cta", "surface", "ad_style", "mode"):
                 lock.setdefault(k, cur.get(k))
+            lock.setdefault("backdrop", backdrop_of(cur))
             if cur.get("source") in ("named",) and "accent" not in lock: lock["accent"] = cur.get("accent_in")
         for k, v in tweak.items():
             if k == "pair_kind": lock.pop("pair", None); lock["pair_kind"] = v
-            elif k == "layout": [lock.pop(x, None) for x in ("archetype", "hero", "cta", "surface")]
+            elif k == "layout": [lock.pop(x, None) for x in ("archetype", "hero", "backdrop", "cta", "surface")]
             elif k == "fonts": lock.pop("pair", None); lock.pop("pair_kind", None)
             elif k == "colours": lock.pop("accent", None)
             else: lock[k] = v
