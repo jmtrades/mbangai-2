@@ -160,3 +160,30 @@ def test_webinar_registration_card_keeps_its_own_palette_on_coloured_heroes():
             for var, key in (("ink", "ink"), ("muted", "muted"), ("acc", "accent"), ("acc-ink", "on_accent")):
                 assert f"--{var}:{tokens[key]}" in scope
             assert DS.contrast(tokens["ink"], tokens["card"]) >= 4.5
+
+
+def test_client_drafts_and_followup_questions_only_use_the_selected_brief(monkeypatch):
+    from operator_ai import member_journey as journey
+    with tenancy.use(tenant()):
+        workers.init()
+        c, _ = CM.add(OWNER, "Ali", research=False)
+        CM.add_note(OWNER, c["id"], "Prefer an evening workshop")
+        own = {"goal_90d": "Open agency office", "currency": "GBP", "business_name": "Parent Agency"}
+        monkeypatch.setattr(MC, "_own_profile", lambda *a, **kw: own.copy())
+        monkeypatch.setattr(journey, "history", lambda *a, **kw: [{"week": "week 11", "cash": 84762, "currency": "GBP", "outreach": 15, "conversations": 8, "booked": 6, "shown": 4, "closed": 2}])
+        def records(user, kinds, *args, **kwargs):
+            if "deliverable" in kinds:
+                return [{"id": 5, "text": "Quality ad for an unrelated brand"}]
+            if "preference" in kinds:
+                return [{"id": 6, "text": "Agency prefers urgency"}]
+            return []
+        monkeypatch.setattr(member_memory, "list_", records)
+        monkeypatch.setattr(member_memory, "relevant", lambda *a, **kw: [{"text": "Agency pitch"}])
+        ctx = MC.get(OWNER, "ad", client_id=c["id"])
+        assert ctx["profile"]["currency"] == "GBP" and ctx["client"]["name"] == "Ali"
+        assert not any(ctx[k] for k in ("results", "goals", "past_outputs", "feedback", "last_results"))
+        assert "84762" not in ctx["block"] and "Prefer an evening workshop" in ctx["block"]
+        assert MC.question(ctx, "offer")["suggestions"] == []
+        mine = MC.get(OWNER, "ad")
+        assert mine["goals"]["goal_90d"] == own["goal_90d"] and mine["results"][0]["cash"] == 84762
+        assert MC.question(mine, "offer")["suggestions"] == ["Agency pitch"]
