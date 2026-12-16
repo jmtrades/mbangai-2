@@ -17,7 +17,7 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
   if (o.error) return <ErrorBox error={o.error} />;
   if (!o.data) return <PageLoading eyebrow="Control" title="Client credits" />;
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 grid-cols-1 gap-6">
       <PageHeader eyebrow="Control" title="Client credits"
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
         actions={<><Demo title="Example workspaces (practice data)" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
@@ -100,7 +100,7 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
         actions={<><Button onClick={() => { setD(init()); setOk(false); }}>Reset</Button><Button variant="primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save settings"}</Button></>} />
       {ok && <p role="status" className="mb-4 border-l-2 border-ok py-1 pl-4 text-[13.5px]">Saved and audited.</p>}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
-      <div className="grid gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="Margin over provider cost" hint={`${Math.round(d.margin * 100)}%`}>{n(d.margin, (x, v) => { x.margin = v; }, "Margin")}</Field>
         <Field label="1 credit = USD of cost" hint="after margin">{n(d.credit_usd, (x, v) => { x.credit_usd = v; }, "Credit value")}</Field>
         <Field label="Low-balance warning" hint={`below ${Math.round(d.low_pct * 100)}% of the allowance`}>{n(d.low_pct, (x, v) => { x.low_pct = v; }, "Low balance share")}</Field>
@@ -108,30 +108,30 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
       </div>
       <Sub title="Plans (monthly allowance)">
         {Object.entries(d.plans).map(([id, p]) => (
-          <div key={id} className="grid grid-cols-[120px_1fr_1fr] items-center gap-3"><code className="text-[12px] text-muted-foreground">{id}</code>
-            <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.plans[id].label = e.target.value; })} />
-            {n(p.monthly_credits, (x, v) => { x.plans[id].monthly_credits = v; }, `${id} monthly credits`, "1")}</div>))}
+          <div key={id} className="grid min-w-0 grid-cols-1 items-end gap-3 border-t border-rule py-3 sm:grid-cols-[minmax(0,120px)_minmax(0,1fr)_minmax(0,1fr)]"><code className="self-center break-all text-[12px] text-muted-foreground">{id}</code>
+            <Field label="Label"><Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.plans[id].label = e.target.value; })} /></Field>
+            <Field label="Monthly credits">{n(p.monthly_credits, (x, v) => { x.plans[id].monthly_credits = v; }, `${id} monthly credits`, "1")}</Field></div>))}
       </Sub>
       <Sub title="Top-up packs">
         {Object.entries(d.packs).map(([id, p]) => (
-          <div key={id} className="grid grid-cols-2 items-center gap-3 sm:grid-cols-[120px_1fr_120px_120px_90px]"><code className="text-[12px] text-muted-foreground">{id}</code>
-            <Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.packs[id].label = e.target.value; })} />
-            {n(p.credits, (x, v) => { x.packs[id].credits = v; }, `${id} credits`, "1")}
-            {n((p.price_minor ?? 0) / 100, (x, v) => { x.packs[id].price_minor = Math.round(v * 100); }, `${id} price`, "0.01")}
+          <div key={id} className="grid min-w-0 grid-cols-2 items-end gap-3 border-t border-rule py-3 lg:grid-cols-[100px_minmax(0,1fr)_100px_100px_90px]"><code className="self-center break-all text-[12px] text-muted-foreground">{id}</code>
+            <Field label="Label"><Input aria-label={`${id} label`} className="h-9" value={p.label} onChange={(e) => up((x) => { x.packs[id].label = e.target.value; })} /></Field>
+            <Field label="Credits">{n(p.credits, (x, v) => { x.packs[id].credits = v; }, `${id} credits`, "1")}</Field>
+            <Field label="Price">{n((p.price_minor ?? 0) / 100, (x, v) => { x.packs[id].price_minor = Math.round(v * 100); }, `${id} price`, "0.01")}</Field>
             <span className="text-[12.5px] text-muted-foreground">{money(p.price_minor || 0, p.currency)}</span></div>))}
       </Sub>
       <Sub title="Rates (credits per action)">
         {Object.entries(d.rates).map(([k, r]) => (
-          <div key={k} className="grid grid-cols-[120px_1fr_1fr_140px] items-center gap-3"><code className="text-[12px] text-muted-foreground">{k}</code>
-            {"credits" in r ? <>{n(r.credits, (x, v) => { x.rates[k] = { credits: v }; }, `${k} flat credits`)}<span className="text-[12.5px] text-muted-foreground">flat credits</span></>
-              : <>{n(r.cost_usd, (x, v) => { x.rates[k].cost_usd = v; }, `${k} cost USD`)}{n(r.per, (x, v) => { x.rates[k].per = v; }, `${k} per units`, "1")}</>}
-            <span className="text-right text-[12.5px] tabular-nums text-muted-foreground">now {k === "tokens" ? `${fmt((cfg.rate_credits[k] ?? 0) * 1000)} cr per 1,000` : `${fmt(cfg.rate_credits[k])} cr each`}</span></div>))}
+          <div key={k} className="grid min-w-0 grid-cols-2 items-end gap-3 border-t border-rule py-3 md:grid-cols-[minmax(0,120px)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,140px)]"><code className="col-span-2 self-center break-all text-[12px] text-muted-foreground md:col-span-1">{k}</code>
+            {"credits" in r ? <><Field label="Flat credits">{n(r.credits, (x, v) => { x.rates[k] = { credits: v }; }, `${k} flat credits`)}</Field><span className="text-[12.5px] text-muted-foreground">flat credits</span></>
+              : <><Field label="Cost (USD)">{n(r.cost_usd, (x, v) => { x.rates[k].cost_usd = v; }, `${k} cost USD`)}</Field><Field label="Per units">{n(r.per, (x, v) => { x.rates[k].per = v; }, `${k} per units`, "1")}</Field></>}
+            <span className="col-span-2 self-center text-[12.5px] tabular-nums text-muted-foreground md:col-span-1 md:text-right">now {k === "tokens" ? `${fmt((cfg.rate_credits[k] ?? 0) * 1000)} cr per 1,000` : `${fmt(cfg.rate_credits[k])} cr each`}</span></div>))}
       </Sub>
       <Sub title="Stripe subscription prices → plan" hint="When a client's subscription renews or changes tier, the price id (or lookup key) decides their plan. Leave empty until the Stripe products exist.">
         {d.plan_prices.map(([price, plan], i) => (
-          <div key={i} className="grid grid-cols-[1fr_180px_90px] items-center gap-3">
-            <Input aria-label="Stripe price id or lookup key" className="h-9" placeholder="price_… or lookup key" value={price} onChange={(e) => up((x) => { x.plan_prices[i][0] = e.target.value.trim(); })} />
-            <Select aria-label="Plan" className="h-9" value={plan} onChange={(e) => up((x) => { x.plan_prices[i][1] = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select>
+          <div key={i} className="grid min-w-0 grid-cols-1 items-end gap-3 border-t border-rule py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,180px)_90px]">
+            <Field label="Price ID or lookup key"><Input aria-label="Stripe price id or lookup key" className="h-9" placeholder="price_… or lookup key" value={price} onChange={(e) => up((x) => { x.plan_prices[i][0] = e.target.value.trim(); })} /></Field>
+            <Field label="Plan"><Select aria-label="Plan" className="h-9" value={plan} onChange={(e) => up((x) => { x.plan_prices[i][1] = e.target.value; })}>{Object.entries(d.plans).map(([id, p]) => <option key={id} value={id}>{p.label}</option>)}</Select></Field>
             <Button size="sm" variant="ghost" onClick={() => up((x) => { x.plan_prices.splice(i, 1); })}>Remove</Button></div>))}
         <div><Button size="sm" onClick={() => up((x) => { x.plan_prices.push(["", x.default_plan]); })}>Add a price</Button></div>
       </Sub>
@@ -200,5 +200,5 @@ function RevShare() {
 }
 
 function Sub({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return <div className="mt-8 grid gap-2.5"><p className="text-[13px] font-medium">{title}</p>{hint && <p className="-mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">{hint}</p>}{children}</div>;
+  return <div className="mt-8 grid min-w-0 grid-cols-1 gap-2.5"><p className="text-[13px] font-medium">{title}</p>{hint && <p className="-mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">{hint}</p>}{children}</div>;
 }

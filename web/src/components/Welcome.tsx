@@ -4,6 +4,7 @@ import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Button, ErrorBox } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
+import { ASK_API } from "@/lib/brand";
 import { useDialog } from "@/lib/a11y";
 
 interface OField { id: string; label: string; kind: "text" | "number" | "area" | "long" | "choice" | "multi"; required: boolean; hint: string; max: number; options?: { value: string; label: string }[] }
@@ -81,11 +82,14 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
+    {children}{showWelcome && <Welcome allowCreator={me.features.includes("coach")} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
       api<OnboardState>("/api/tenant/onboard").then((r) => setS(reopen ? r : { ...r, needed: false, banner: false }), () => undefined); }} />}</>;
 }
 
-export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {
+export default function Welcome({ initial, onClose, reopen = false, allowCreator = false }: { allowCreator?: boolean; initial: OnboardState; onClose: () => void; reopen?: boolean }) {
+  const [creator, setCreator] = React.useState("");
+  const [website, setWebsite] = React.useState("");
+  const saved = React.useRef("");
   const [st, setSt] = React.useState(initial);
   const view = !reopen && initial.gate && initial.gate.length ? initial.gate : st.steps;
   // reopened by an existing member: start at step 1 so every step can be checked; saved answers are already filled in
@@ -100,6 +104,13 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
   const next = async () => {
     setErr(undefined); setBusy(true);
     try {
+      if (allowCreator && i === 0 && creator.trim() && creator.trim() !== saved.current) {
+        const { client } = await api<{ client: { id: string } }>(`${ASK_API}/clients`, {
+          name: creator.trim(), website: website.trim() || undefined, research: true,
+        });
+        saved.current = creator.trim();
+        window.dispatchEvent(new CustomEvent("client-added", { detail: client.id }));
+      }
       const saves = step.saves?.length ? step.saves : [{ step: step.id, fields: step.fields.map((x) => x.id) }];
       let r = st;
       for (const sv of saves) {
@@ -158,6 +169,15 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
               </Field>
             );
           })}
+          {allowCreator && i === 0 && <fieldset className="grid min-w-0 gap-3 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm font-medium">Working with a creator?</legend>
+            <Field label="Creator or client name (optional)" hint="Saving adds a separate client and starts public research. Review sources in Clients before using claims.">
+              <Input value={creator} disabled={busy} maxLength={80} className="text-base" onChange={(e) => setCreator(e.target.value)} placeholder="Name or public handle" />
+            </Field>
+            {creator.trim() && <Field label="Official website (optional)" hint="Helps distinguish people with the same name.">
+              <Input value={website} disabled={busy} inputMode="url" maxLength={300} className="text-base" onChange={(e) => setWebsite(e.target.value)} placeholder="example.com" />
+            </Field>}
+          </fieldset>}
         </div>
         {err ? <div className="mt-4"><ErrorBox error={err} /></div> : null}
         <p className="mt-4 text-[12px] text-muted-foreground">{st.note}</p>

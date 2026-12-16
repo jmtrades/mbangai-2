@@ -290,3 +290,52 @@ def test_replay_when_the_new_path_breaks_the_old_single_ad_still_answers(chat, m
     r = chat(chat.new(), "make me ad creatives")
     assert seen and seen[0]["kind"] == "image" and not any(c.get("kind") == "creative_set" for c in r["cards"])
     assert "Traceback" not in r["text"] and "RuntimeError" not in r["text"]
+
+
+def test_repeat_request_prefers_unused_angles_even_when_the_shuffle_collides(ws, monkeypatch):
+    from types import SimpleNamespace
+    c = I.default_copy("DEMO Offer", "DEMO owners")
+    previous = CS.build("boss", c, title="DEMO", request="ad creatives", topic="DEMO")
+    sig = CS.signature(previous)
+    monkeypatch.setattr(CS, "recent", lambda *args: [{"sig": sig}])
+    monkeypatch.setattr(CS, "save", lambda username, st: st)
+    # This timestamp used to repeat the same first three designs on the redraw.
+    monkeypatch.setattr(CS, "time", SimpleNamespace(time=lambda: 70))
+    replacement = CS.make("boss", c, title="DEMO", request="ad creatives", topic="DEMO")
+    angles = CS.signature(replacement)["angles"]
+    assert len(angles) == len(sig["angles"]) == 3
+    assert len(set(angles) - set(sig["angles"])) >= 1
+    assert DD.check(all_scenes(replacement)) == []
+
+
+def test_repeat_request_rearranges_a_full_set_when_every_angle_was_used(ws, monkeypatch):
+    c = I.default_copy("DEMO Offer", "DEMO owners")
+    previous = CS.build("boss", c, title="DEMO", request="5 ad creatives", topic="DEMO")
+    sig = CS.signature(previous)
+    assert len(sig["angles"]) == 5
+    monkeypatch.setattr(CS, "recent", lambda *args: [{"sig": sig}])
+    monkeypatch.setattr(CS, "save", lambda username, st: st)
+    replacement = CS.make("boss", c, title="DEMO", request="5 ad creatives", topic="DEMO")
+    angles = CS.signature(replacement)["angles"]
+    assert len(angles) == 5 and angles[0] != sig["angles"][0]
+    assert DD.check(all_scenes(replacement)) == []
+
+
+def test_repeat_request_keeps_all_checked_ads_if_new_theme_fails(ws, monkeypatch):
+    c = I.default_copy("DEMO Offer", "DEMO owners")
+    previous = CS.build("boss", c, title="DEMO", request="ad creatives", topic="DEMO")
+    sig = CS.signature(previous)
+    monkeypatch.setattr(CS, "recent", lambda *args: [{"sig": sig}])
+    monkeypatch.setattr(CS, "save", lambda username, st: st)
+    original = CS.build
+
+    def redraw(*args, **kwargs):
+        if kwargs.get("previous_angles"):
+            raise CS.CreativeError("Failed scene check")
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(CS, "build", redraw)
+    replacement = CS.make("boss", c, title="DEMO", request="ad creatives", topic="DEMO")
+    angles = CS.signature(replacement)["angles"]
+    assert sorted(angles) == sorted(sig["angles"]) and angles[0] != sig["angles"][0]
+    assert DD.check(all_scenes(replacement)) == []

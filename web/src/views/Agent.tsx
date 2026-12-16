@@ -86,7 +86,7 @@ function apply(m: Msg, e: Ev): Msg {
   return { ...m, meta: { ...m.meta, events: [...(m.meta.events ?? []), e] } };
 }
 
-function useThread(id: number | null, onTurnDone: () => void) {
+function useThread(id: number | null, onTurnDone: () => void, selectClient: (id: string) => void) {
   const [msgs, setMsgs] = React.useState<Msg[] | null>(id ? null : []);
   const [err, setErr] = React.useState<string | null>(null);
   const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number }>({});
@@ -123,17 +123,20 @@ function useThread(id: number | null, onTurnDone: () => void) {
     window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);
   }, [poll, onTurnDone]);
 
+  const generation = React.useRef(0);
   const load = React.useCallback(async (t: number) => {
+    const request = ++generation.current;
     setErr(null);
     try {
-      const r = await api<{ id: number; messages: Msg[] }>(`${A}/threads/${t}`);
-      setMsgs(r.messages);
+      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null }>(`${A}/threads/${t}`);
+      if (request !== generation.current) return;
+      selectClient(r.for_client || ""); setMsgs(r.messages);
       const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
       if (run) attach(t, run.id);
-    } catch (e) { setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
-  }, [attach]);
+    } catch (e) { if (request !== generation.current) return; setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
+  }, [attach, selectClient]);
 
-  React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else setMsgs([]); return stop; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else { setMsgs([]); selectClient(""); setErr(null); } return () => { generation.current++; stop(); }; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
   return { msgs, setMsgs, err, attach, load, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
 }
 
@@ -165,7 +168,25 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [handsFree, setHandsFree] = React.useState(false);
   const att = useAttachments();
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
-  const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
+  const canDictate = React.useRef(false);
+  const mic = useMic((t, auto) => {
+    if (auto && handsFree && canDictate.current && !draft.trim() && !att.items.length) { setDraft(t); submitRef.current(t); }
+    else setDraft((d) => d.trim() ? `${d.trim()} ${t}` : t);
+  });
+  const previousThread = React.useRef(cur);
+  React.useEffect(() => {
+    if (previousThread.current !== null || panel || share || showLib) {
+      mic.stop(true); stopSpeaking(); setHandsFree(false);
+    }
+    previousThread.current = cur;
+  }, [cur, panel, share, showLib, mic.stop]);
+  React.useEffect(() => {
+    const suspend = () => {
+      if (document.hidden) { stopSpeaking(); setHandsFree(false); mic.stop(true); }
+    };
+    document.addEventListener("visibilitychange", suspend);
+    return () => { document.removeEventListener("visibilitychange", suspend); stopSpeaking(); };
+  }, [mic.stop]);
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
   // P39: the member's own browser beside the chat (opened from its toggle, a "#/agent?browser=" notification link, or a sign-in request)
   const [browserOpen, setBrowserOpen] = React.useState(() => location.hash.includes("browser="));
@@ -188,7 +209,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   // the list again. Now: the open chat's row follows this screen's own turn state, a second refresh follows each finished turn, and
   // while any other row says running the list is re-read every 4 seconds (for at most 10 minutes).
   const afterTurn = React.useCallback(() => { refresh(); window.setTimeout(refresh, 1500); }, [refresh]);
-  const th = useThread(cur, afterTurn);
+  const th = useThread(cur, afterTurn, setForClient);
   const liveRow = React.useCallback((t: ThreadRow): ThreadRow => (t.id === cur && th.msgs ? { ...t, status: th.running ? "running" : "idle" } : t), [cur, th.msgs, th.running]);
   const otherRunning = !!threads?.some((t) => t.status === "running" && t.id !== cur);
   const pollUntil = React.useRef(0);
@@ -231,7 +252,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const submit = async (text: string) => {
     const t = text.trim(); const files = att.ready;
     if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
-    else if ((!t && !files.length) || sending || th.running || att.busy) return;
+    else if ((cur && (!th.msgs || th.err)) || (!t && !files.length) || sending || th.running || att.busy) return;
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
@@ -250,7 +271,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
       setNote(null); setOutCr(null); mine.current.add(mid);
-      setDraft(""); att.clear(); refresh();
+      setDraft((d) => d.trim() === t ? "" : d); att.clear(); refresh();
       const fid = id; setTimeout(() => th.attach(fid, mid), 0);
     } catch (e) {
       const oc = outOfCreditsBody(e);
@@ -261,7 +282,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message
         : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "The app was restarting, so that didn't go through. Your message is still in the box; send it again in a few seconds."
         : "That didn't go through. Your message is still in the box; try again.");
-      if (!t) setDraft("");
+      // Keep any words typed during the request.
     } finally { setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
@@ -283,32 +304,58 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     if (!last || last.role !== "assistant" || last.meta.status === "running" || !mine.current.has(last.id)) return;
     mine.current.delete(last.id);
     if (!(speakOn || handsFree)) return;
-    speak(last.text, () => { if (handsFree) mic.start(true); });
+    speak(last.text, () => { if (handsFree && !document.hidden) mic.start(true); });
   }, [last?.id, last?.meta.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!handsFree) return; setSpeakOn(true); }, [handsFree]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const busyAll = sending || th.running;
+  const busyAll = sending || th.running || (!!cur && (!th.msgs || !!th.err));
+  canDictate.current = !busyAll;
   // launch v2 C6 / UX-04: no mic when speech-to-text isn't available on this server; chat still answers in text
   const [sttOk, setSttOk] = React.useState(false);
-  React.useEffect(() => { api<{ stt?: { installed?: boolean } }>("/api/voice/agent").then((r) => setSttOk(!!r.stt?.installed), () => setSttOk(false)); }, []);
+  React.useEffect(() => { api<{ server: boolean; stt_left_s: number }>(`${A}/voice`).then((r) => setSttOk(r.server && r.stt_left_s > 0), () => setSttOk(false)); }, []);
   // P9 #15: "For: me / <client>". Builds in this chat use the chosen client's offer and audience (My clients); "" = your own business.
   const [myClients, setMyClients] = React.useState<{ id: string; name: string }[]>([]);
-  React.useEffect(() => { api<{ clients: { id: string; name: string }[] }>(`${ASK_API}/clients`).then((r) => setMyClients(r.clients || []), () => setMyClients([])); }, []);
+  const selected = myClients.find((c) => c.id === forClient);
+  React.useEffect(() => {
+    let version = 0;
+    const reload = (e?: Event) => {
+      const request = ++version;
+      const added = (e as CustomEvent<string> | undefined)?.detail;
+      api<{ clients: { id: string; name: string }[] }>(`${ASK_API}/clients`).then((r) => {
+        if (request !== version) return;
+        setMyClients(r.clients || []);
+        if (!cur && added && r.clients?.some((c) => c.id === added)) setForClient(added);
+      }).catch(() => undefined);
+    };
+    reload(); window.addEventListener("client-added", reload);
+    return () => { version++; window.removeEventListener("client-added", reload); };
+  }, [cur]);
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
       {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
-      {myClients.length > 0 && (
-        <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => setForClient(e.target.value)} disabled={busyAll}
-          className="ml-1 h-8 max-w-[9rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
+      {(myClients.length > 0 || forClient) && (
+        <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => {
+          mic.stop(true); stopSpeaking(); setHandsFree(false);
+          if (e.target.value === "manage") { location.hash = "#/my-clients"; return; }
+          setForClient(e.target.value);
+        }} disabled={busyAll}
+          className="h-9 min-w-0 max-w-[10rem] truncate rounded-full border border-border bg-background px-3 text-base text-foreground sm:text-xs">
           <option value="">Your business</option>
+          {forClient && !myClients.some((c) => c.id === forClient) && <option value={forClient}>Saved client</option>}
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {me.features.includes("coach") && <option value="manage">+ Add or manage clients</option>}
         </select>
       )}
+      {!myClients.length && !forClient && me.features.includes("coach") && <a href="#/my-clients" aria-label="Add or manage clients" title="Add or manage clients" className="inline-flex shrink-0 items-center justify-center rounded-full px-2 text-xs font-medium text-signal hover:bg-muted">+ Client</a>}
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={busyAll || mic.busy || mic.listening} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)}
+      priceSummary={metered && credits.credits?.chat_max && !mic.msg && !mic.busy && !mic.listening && mic.state !== "requesting"
+        ? `Up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search` : ""}`
+        : undefined}
+      status={mic.state === "requesting" ? "Waiting for microphone access…" : mic.listening ? mic.msg || (handsFree && !draft.trim() && !att.items.length ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
@@ -406,7 +453,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
             : panel === "sched" ? <SchedulesView open={open} onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my schedules"); }} />
             : panel === "asst" ? <AssistantsView onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my assistants"); }} /> : empty ? (
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
-            <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
+            <Welcome simple={simple} hello={selected && hello ? { ...hello, profile: { business_name: selected.name } } : hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
@@ -521,7 +568,7 @@ function QuickWin({ onPick }: { onPick: (t: string) => void }) {
 const STOP_RX = /^\s*(?:stop(?: all| it| now)?|unsubscribe|unsub|opt[ -]?out|end|quit|cancel)\s*[.!]*\s*$/i;
 const isStop = (t: string) => STOP_RX.test(t || "");
 
-function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
+function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status, priceSummary }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null; priceSummary?: string }) {
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
@@ -530,21 +577,25 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
     <form onSubmit={(e) => { e.preventDefault(); if (can) onSend(); }}
       onDragOver={(e) => { if (onFiles && e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDrag(true); } }} onDragLeave={() => setDrag(false)}
       onDrop={(e) => { if (!onFiles) return; e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files)); }}
-      className={cn("rounded-[20px] border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-foreground/30 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]", drag ? "border-signal ring-2 ring-signal/20" : "border-border")}>
+      className={cn("rounded-[20px] border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-signal/75 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]", drag ? "border-signal ring-2 ring-signal/20" : "border-border")}>
       {top}
       <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} aria-label="Message"
         onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
         onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); } }}
         placeholder={drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
-        className={cn("ask-input block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
-      <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
-        <span className="flex min-w-0 items-center gap-1">
+        className={cn("ask-input block w-full resize-none bg-transparent px-5 pt-4 text-base sm:text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
+      <div className="flex items-end justify-between gap-2 px-3 pt-1 pb-3 pl-3 sm:items-center">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
           {tools}
-          <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35] max-sm:line-clamp-2 sm:truncate" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
+          {priceSummary && status && <details className="ml-1 min-w-0 basis-full text-[12px] leading-[1.45] text-signal sm:hidden">
+            <summary className="cursor-pointer rounded py-1 focus-visible:outline-2"><span className="max-sm:line-clamp-2">{priceSummary} · Details</span></summary>
+            <span className="text-muted-foreground">{status}</span>
+          </details>}
+          <span className={cn("ml-1 min-w-0 text-[11.5px]", priceSummary && "max-sm:hidden", status ? "basis-full text-signal leading-[1.45]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
             {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
-        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
+        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-primary text-primary-foreground hover:brightness-110" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
       </div>
     </form>
   );
@@ -556,7 +607,7 @@ function UserMsg({ m }: { m: Msg }) {
   return (
     <div className="mb-7 flex flex-col items-end">
       <MsgAttachments items={m.meta.attachments} />
-      <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
+      <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap [overflow-wrap:anywhere]">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
         {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
       </div>

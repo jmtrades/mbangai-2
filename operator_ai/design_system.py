@@ -354,6 +354,11 @@ def _inputs(user_or_name, profile):
 def for_member(username, profile=None, brand="", website_kit=None, named_colour=None, logo=None, persist=True):
     """The member's design system. First use allocates one (fit to their brand, different from everyone else's) and saves it;
     later calls return the same tokens so every page and ad they make matches. A colour named for one asset tints that asset only."""
+    from . import member_context
+    if username and member_context.FOR_CLIENT.get():
+        # The saved kit belongs to the agency. Build a stable palette from this client's own facts.
+        brief = member_context.profile(username)
+        return generate(brief, brief.get("business_name") or brand, named_colour=named_colour)
     if not username: return generate(profile, brand, website_kit=website_kit, named_colour=named_colour, logo=logo)
     rec = load(username)
     if rec and rec.get("tokens", {}).get("v") == V:

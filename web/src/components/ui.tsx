@@ -306,11 +306,13 @@ export function Stat({ label, value, tone }: { label: string; value: React.React
 
 export function useAsync<T>(fn: () => Promise<T>, deps: React.DependencyList = []) {
   const [state, set] = React.useState<{ data?: T; error?: unknown; loading: boolean }>({ loading: true });
+  const request = React.useRef(0);
   const run = React.useCallback(() => {
+    const mine = ++request.current;
     set((s) => ({ ...s, loading: true }));
     fn().then(
-      (data) => set({ data, loading: false }),
-      (error) => set({ error, loading: false }),
+      (data) => { if (mine === request.current) set({ data, loading: false }); },
+      (error) => { if (mine === request.current) set({ error, loading: false }); },
     );
   }, deps); // eslint-disable-line
   React.useEffect(() => {

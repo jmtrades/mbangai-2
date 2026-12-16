@@ -1,9 +1,9 @@
-/* Form kit aligned to Apple primitives (v3). */
+/* Shared member controls. Use theme tokens for both colour schemes. */
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const ctl =
-  "w-full min-w-0 rounded-[12px] bg-card px-3 text-[14px] font-normal tracking-[-0.01em] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]";
+  "member-control w-full min-w-0 rounded-xl px-3.5 text-base sm:text-[14px] font-normal tracking-[-0.01em] text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60";
 
 export function Field({
   label,
@@ -17,36 +17,39 @@ export function Field({
   className?: string;
 }) {
   // a11y: the control gets the label as its accessible name and the hint as its description (not glued onto the name).
-  const id = React.useId(); const hid = `${id}-hint`;
+  const id = React.useId();
+  const hintId = `${id}-hint`;
   type El = React.ReactElement<Record<string, unknown>>;
   const only = React.Children.count(children) === 1 && React.isValidElement(children) ? (children as El) : null;
   const ctlEl = only && (typeof only.type !== "string" || ["input", "textarea", "select"].includes(only.type)) ? only : null;
   const cid = (ctlEl?.props.id as string | undefined) ?? id;
+  // Preserve any validation messages associated with the control.
+  const hid = [ctlEl?.props["aria-describedby"], hintId].filter(Boolean).join(" ");
   const kids = ctlEl
     ? React.cloneElement(ctlEl, { id: cid, "aria-label": ctlEl.props["aria-label"] ?? label, ...(hint ? { "aria-describedby": hid } : {}) })
     : children;
   return (
-    <div className={cn("grid gap-1.5 text-[12px] font-medium text-muted-foreground", className)}>
+    <div className={cn("grid min-w-0 gap-2 text-[13px] font-medium text-foreground", className)}>
       {ctlEl ? <label htmlFor={cid}>{label}</label> : <span>{label}</span>}
       {kids}
-      {hint && <span id={hid} className="font-normal">{hint}</span>}
+      {hint && <span id={hintId} className="text-xs font-normal leading-relaxed text-muted-foreground">{hint}</span>}
     </div>
   );
 }
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...p }, ref) => <input ref={ref} className={cn(ctl, "h-10", className)} {...p} />,
+  ({ className, ...p }, ref) => <input ref={ref} className={cn(ctl, "h-11", className)} {...p} />,
 );
 Input.displayName = "Input";
 
 export const TextArea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...p }, ref) => <textarea ref={ref} className={cn(ctl, "resize-y py-2.5 text-[14px] leading-[1.5]", className)} {...p} />,
+  ({ className, ...p }, ref) => <textarea ref={ref} className={cn(ctl, "resize-y py-3 leading-[1.55]", className)} {...p} />,
 );
 TextArea.displayName = "TextArea";
 
 export function Select({ className, children, ...p }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(ctl, "h-10", className)} {...p}>
+    <select className={cn(ctl, "h-11", className)} {...p}>
       {children}
     </select>
   );

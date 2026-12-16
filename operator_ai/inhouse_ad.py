@@ -80,7 +80,19 @@ def norm_copy(c, base=None):
     bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x) and not SLOP.search(x)]
     out["bullets"] = (bl + b["bullets"])[:3]
     hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and not SLOP.search(x) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
-    out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
+    if len(hl) >= 4:
+        out["hook_lines"] = hl[:7]
+    else:
+        # A partial brief can still tell a coherent story. Use its approved lines before any stock copy.
+        parts = [*hl]
+        for key in ("headline", "sub", "eyebrow", "offer"):
+            if c.get(key) and out[key] == clean(c[key], len(out[key])) and not _health_flag(out[key]):
+                parts.append(clean(out[key], 46))
+        parts.extend(clean(x, 46) for x in bl)
+        beats = list(dict.fromkeys(x for x in parts if x and x != out["cta"]))
+        out["hook_lines"] = [*beats[:5], out["cta"]] if len(beats) >= 2 else b["hook_lines"]
+        if len(beats) >= 2 and not c.get("vo"):
+            out["vo"] = ". ".join(out["hook_lines"])
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
     ow = [clean(x, 40) for x in (c.get("old_way") or []) if clean(x, 40)]
@@ -280,21 +292,93 @@ def render_images(copy, jobs, out_dir=None, kit=None):
     return paths
 
 # ---------------- motion ad ----------------
+def _motion_figure(copy, tint, end):
+    """Optional visual demonstrations for vertical cuts, drawn as vectors. Text never enters markup."""
+    brief = " ".join(str(copy.get(k) or "") for k in ("offer", "eyebrow", "headline")).lower()
+    if re.search(r"\b(piano|pianists?)\b", brief):
+        # Three octaves. In each, black keys are grouped in twos and threes.
+        parts = []
+        for k in range(21):
+            fill = tint if k == 7 else "#f7f3eb"
+            parts.append(f'<rect x="{k*45}" y="0" width="42" height="258" rx="5" fill="{fill}"/>')
+        for k in range(21):
+            if k % 7 in (0, 1, 3, 4, 5):
+                parts.append(f'<rect x="{k*45+30}" y="0" width="27" height="155" rx="4" fill="#121017"/>')
+        parts.append('<circle cx="336" cy="217" r="8" fill="#211936"/>')
+        motion = "keys"
+    elif re.search(r"\b(retention|churn|onboarding|activation|customer journey)\b", brief):
+        # Missing step in a process. Avoid charts implying any measured result.
+        motion = "journey"
+        parts = ['<path d="M72 137H873" stroke="white" stroke-opacity=".6" stroke-dasharray="6 12" stroke-width="4"/>']
+        for i in range(5):
+            x = 22 + 198*i
+            if i == 2:
+                parts.append(f'<rect x="{x}" y="62" width="108" height="150" rx="16" fill="none" stroke="{tint}" stroke-width="2" stroke-dasharray="6 5"/>')
+            extra = ' class="insert"' if i == 2 else ''
+            parts.append(f'<g{extra}><rect x="{x}" y="62" width="108" height="150" rx="16" fill="{tint if i == 2 else "#eee9dd"}"/>'
+                         f'<circle cx="{x+26}" cy="94" r="11" fill="#171719"/><path d="M{x+16} 145h76m-76 16h52m-52 16h64" stroke="#171719" stroke-width="6"/></g>')
+    elif re.search(r"\b(photograph(y|ers?)|key light|lighting|portrait(s|ure)?)\b", brief):
+        motion = "light"
+        parts = ['<path d="M220 10V230H730" stroke="white" fill="none" stroke-width="3"/>',
+                 f'<path d="M75 25L517 65V184L75 74Z" fill="{tint}" opacity=".22"/>',
+                 '<ellipse class="shadow" cx="629" cy="210" rx="136" ry="18" fill="#050506" opacity=".66"/>',
+                 f'<defs><radialGradient id="orb" cx=".18" cy=".2" r=".82"><stop stop-color="white"/><stop offset=".54" stop-color="{tint}"/><stop offset="1" stop-color="#211c26"/></radialGradient></defs>',
+                 '<circle cx="510" cy="124" r="104" fill="url(#orb)"/>']
+    elif re.search(r"\b(filmmakers?|videographers?|video editing|edit room|film editing)\b", brief):
+        motion = "timeline"
+        parts = [f'<path d="M{k*15} 0v{20 if k%5==0 else 9}" stroke="#ffffff80" stroke-width="2"/>' for k in range(63)]
+        for x, y, width in [(0,42,270),(276,42,426),(708,42,233),(0,130,458),(464,130,477)]:
+            parts.append(f'<rect x="{x}" y="{y}" width="{width}" height="80" rx="9" fill="{tint}" fill-opacity="{0.6 if y==42 else 0.21}"/>')
+        for k in range(149):
+            h = (k*37 % 20 + 4) * (1 if k%12 < 9 else 0.4)
+            parts.append(f'<path d="M{6*k+24} {170-h}v{2*h}" stroke="{tint}" stroke-width="3"/>')
+        parts.append('<path class="head" d="M0 0h32l-16 24z M16 17v214" fill="white" stroke="white" stroke-width="4"/>')
+    else:
+        return "", ""
+    art = f'<svg class="figure {motion}" viewBox="0 0 945 260">{"".join(parts)}</svg>'
+    style = f"""
+.figure{{position:absolute;left:8%;width:84%;bottom:24%;animation:art {end}s ease both}}
+.keys{{transform-origin:35% 50%}}
+.head{{animation:scan {end}s linear both}}
+.insert{{animation:insert-card {end}s ease-in-out both}}
+.shadow{{animation:cast {end}s ease-in-out both}}
+@keyframes insert-card{{0%,22%{{opacity:0;transform:translateY(-60px)}}48%,100%{{opacity:1;transform:translateY(0)}}}}
+@keyframes cast{{0%,100%{{transform:translateX(-60px)}}60%{{transform:translateX(48px)}}}}
+.sc{{padding-bottom:365px}}
+@keyframes scan{{from{{transform:translateX(10px)}}to{{transform:translateX(900px)}}}}
+@keyframes art{{0%{{opacity:0;transform:scale(.9)}}8%{{opacity:1}}92%{{opacity:1}}100%{{opacity:0;transform:scale(1.08)}}}}
+"""
+    return art, style
+
+
 def _video_html(c, w=1080, h=1920, dur=12.0):
-    lines = (c.get("hook_lines") or [])[:6]
+    beats = list(dict.fromkeys(x for x in c.get("hook_lines", []) if x and x != c["cta"]))
+    lines = beats[:5] + [c["cta"]]
+    palette = c.get("_palette") or {}
+    accent = palette.get("accent", "")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", accent): accent = "#ff6a2b"
+    bg = palette.get("ink", "")
+    if not re.fullmatch(r"#[0-9a-fA-F]{6}", bg) or D.contrast(bg, "#ffffff") < 7: bg = "#101218"
+    light = accent if D.contrast(accent, bg) >= 4.5 else D.shade(accent, l=.78)
+    if D.contrast(light, bg) < 4.5: light = "#ffffff"
+    # Compose at 1080 wide for each aspect. The output scales as a unit, including type.
+    ratio = h / w
+    short = ratio < 1.4
+    centre = palette.get("style") in ("soft-round", "minimal-frame", "sticker")
+    font = D._font_uri(palette["head_font"]) if palette.get("head_font") else ""
     n = len(lines)
     seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
     scenes, caps = [], []
     for i, ln in enumerate(lines[:-1]):
         t0 = i * seg
         words = "".join(f"<span class='w' style='animation-delay:{t0 + 0.12 + k*0.11:.2f}s'>{E(wd)}</span> " for k, wd in enumerate(ln.split()))
-        accent = " acc" if i % 2 else ""
-        scenes.append(f"<div class='sc{accent}' style='animation:scene {seg:.2f}s linear {t0:.2f}s both'><div class='ln'>{words}</div></div>")
+        emphasis = " acc" if i % 2 else ""
+        scenes.append(f"<div class='sc{emphasis}' style='animation:scene {seg:.2f}s linear {t0:.2f}s both'><div class='ln'>{words}</div></div>")
         caps.append((t0, t0 + seg, ln))
     t_end = dur - 3.4
     bl = "".join(f"<li style='animation-delay:{t_end + 0.7 + k*0.25:.2f}s'><b>&#10003;</b>{E(x)}</li>" for k, x in enumerate(c["bullets"]))
     caps.append((t_end, dur, lines[-1] if lines else c["cta"]))
-    cap_html = "".join(f"<div class='cap' style='animation:cap {b-a:.2f}s linear {a:.2f}s both'>{E(t)}</div>" for a, b, t in caps)
+    cap_html = "".join(f"<div class='cap' style='animation:cap {b-a:.2f}s linear {a:.2f}s both'>{E(t)}</div>" for a, b, t in caps[:-1])
     css = f"""
 *{{margin:0;padding:0;box-sizing:border-box}} html,body{{width:{w}px;height:{h}px;overflow:hidden;background:#0e0d0a}}
 body{{font-family:'Inter',sans-serif;color:#f6f3ea;-webkit-font-smoothing:antialiased}}
@@ -326,6 +410,27 @@ body{{font-family:'Inter',sans-serif;color:#f6f3ea;-webkit-font-smoothing:antial
 """
     body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(c['offer'])}</div>{''.join(scenes)}"
             f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
+    css = css.replace("#ff6a2b", light).replace("#0e0d0a", bg)
+    if font: css += f"@font-face{{font-family:Offer;src:url({font}) format('woff2');font-weight:300 900}}"
+    css += f"""
+html,body{{background:{bg}}}
+body{{position:relative;width:1080px;height:{1080*ratio}px;transform-origin:top left;transform:scale({w/1080})}}
+.bg{{background:radial-gradient(55% 50% at {15 if centre else 90}% 18%,{accent}36,transparent),{bg}}}
+.sc,.end{{padding:0 88px 65px;align-items:center;justify-content:center;text-align:{'center' if centre else 'left'}}}
+.ln,.hl{{font-family:Offer,Arial,sans-serif!important;font-weight:800;letter-spacing:-.045em;line-height:1.06!important;
+width:100%;overflow-wrap:anywhere;text-transform:none!important}}
+.ln{{font-size:{96 if short else 122}px}} .w{{max-width:100%}}
+.end .hl{{font-size:{68 if short else 88}px}} .end ul{{margin-top:28px;width:100%;text-align:left}}
+.end li{{font:600 {30 if short else 38}px/1.2 Arial;padding:9px 0;overflow-wrap:anywhere}}
+.end li b{{flex:none;height:38px;width:38px;border-radius:50%;font-size:23px}}
+.end .ey,.brand{{font:700 23px/1.3 Arial;letter-spacing:.08em;max-width:925px;overflow-wrap:anywhere}}
+.brand{{top:96px}} .cta{{margin-top:30px;padding:22px 38px;font:700 36px Arial;align-self:{'center' if centre else 'flex-start'};overflow-wrap:anywhere}}
+.cap{{font:600 34px/1.25 Arial;bottom:{65 if short else 185}px;overflow-wrap:anywhere}}
+"""
+    if ratio >= 1.65 and max(map(len, lines)) <= 45:
+        art, animation = _motion_figure(c, light, t_end)
+        body += art
+        css += animation
     return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
 
 def _srt(caps):
@@ -345,7 +450,20 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920)):
             try:
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 pg.set_content(doc, wait_until="load")
-                pg.evaluate("async () => { await document.fonts.ready; document.getAnimations().forEach(a => a.pause()); }")
+                pg.evaluate("""async () => {
+                    await document.fonts.ready;
+                    const room = document.body.clientHeight - 450;
+                    const hasFigure = !!document.querySelector('.figure');
+                    for (const el of document.querySelectorAll('.ln,.end .hl')) {
+                        const group = el.closest('.end');
+                        const height = () => group ? Array.from(group.children).reduce((n,c)=>n+c.offsetHeight,0)+90 : el.offsetHeight;
+                        let size = parseFloat(getComputedStyle(el).fontSize);
+                        while ((height()>(hasFigure && !group ? 420 : room) || el.scrollWidth>el.clientWidth) && size>28) {
+                            size -= 2; el.style.fontSize = size+'px';
+                        }
+                    }
+                    document.getAnimations().forEach(a => a.pause());
+                }""")
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)
@@ -485,7 +603,17 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
         mp4 = srt = None
         vsize = VIDEO_SIZES.get(aspect, VIDEO_SIZES["9:16"])   # fix 13 Nov v2: a 1:1 video is 1:1, not the 9:16 cut
         if not why:
-            try: mp4, srt = render_video(copy, jid, dur=dur, size=vsize)
+            try:
+                from . import design_system as DS
+                name = user.get("username") if isinstance(user, dict) else user
+                from . import member_context
+                tokens = DS.for_member(name) if member_context.FOR_CLIENT.get() else (DS.load(name) or {}).get("tokens") if name else None
+                tokens = tokens or DS.generate({"offer": copy["offer"], "avatar": copy["eyebrow"]}, brand=copy["offer"])
+                palette = {**tokens, "style": tokens.get("ad_style")}
+                if kit: palette.update(kit)
+            except Exception:
+                palette = kit or {}
+            try: mp4, srt = render_video({**copy, "_palette": palette}, jid, dur=dur, size=vsize)
             except Exception as e: why = explain(e)
         if mp4 is None:
             try: mp4, srt = B.render_video(copy, jid, C.FILES, dur=dur, size=vsize, seed=_seed(jid))

@@ -19,7 +19,6 @@ from fastapi.testclient import TestClient
 from operator_ai import api_custom_domains as ACD
 from operator_ai import api_webapps as AW
 from operator_ai import autofunnel, db, domain_routes as DR, domains, sites, tenancy
-from operator_ai import domain_agent as da
 from tests.exec_fakes import tenant
 from tests.test_parity_v3 import client
 

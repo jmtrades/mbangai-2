@@ -183,11 +183,11 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
         {upErrs.length > 0 && <ul role="alert" data-testid="brand-upload-errors" className="mt-3 list-disc space-y-1 pl-5 text-[12.5px] text-bad">{upErrs.map((x) => <li key={x} className="break-words">{x}</li>)}</ul>}
         {v.assets.length === 0 ? <p className="mt-4 text-[13px] text-muted-foreground">No files yet. Add your logo and two or three photos to start.</p> : (
           <ul data-testid="brand-assets" className="mt-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {v.assets.map((a) => (
+            {v.assets.map((a, index) => (
               <li key={a.id} className="min-w-0 rounded-[10px] border border-border p-2">
                 {a.ext === "pdf"
                   ? <a href={a.url} target="_blank" rel="noreferrer" className="grid aspect-square place-items-center rounded-[8px] bg-muted text-[12px] text-muted-foreground">PDF</a>
-                  : <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.name} loading="lazy" className="aspect-square w-full rounded-[8px] bg-muted object-contain" /></a>}
+                  : <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.name} width={256} height={256} loading={index < 2 ? "eager" : "lazy"} className="block h-auto aspect-square w-full rounded-[8px] bg-muted object-contain" /></a>}
                 <p className="mt-1.5 truncate text-[12px]" title={a.name}>{a.name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   {(a.id === kit.logo || a.id === kit.photo) && <Badge tone="ok">{a.id === kit.logo ? "Main logo" : "Main photo"}</Badge>}

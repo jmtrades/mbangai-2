@@ -4,7 +4,7 @@
 import * as React from "react";
 import { Search } from "lucide-react";
 import { rememberOAuthReturn, oauthLive } from "@/components/OAuthReturn";
-import { api, send, ApiError } from "@/lib/api";
+import { api, send, ApiError, timeLimit } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 import { Field, Input } from "@/components/form";
 import { ASK_API } from "@/lib/brand";
@@ -41,12 +41,14 @@ function badgeOf(c: Conn): BadgeT {
 }
 
 export function Connections({ page = false }: { page?: boolean }) {
-  const c = useAsync(() => api<List>("/api/owner/connections"), []);
+  const c = useAsync(() => timeLimit(api<List>("/api/owner/connections"), 20000, "Connections took too long to load. Please retry."), []);
   const [q, setQ] = React.useState(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "");
-  if (c.error) return <ErrorBox error={c.error instanceof ApiError && c.error.status === 403 ? "Connections are for the workspace owner." : c.error} />;
+  if (c.error) return c.error instanceof ApiError && c.error.status === 403
+    ? <ErrorBox error="Connections are for the workspace owner." />
+    : <div className="grid justify-items-start gap-3"><ErrorBox error={c.error} /><Button onClick={c.reload}>Retry</Button></div>;
   if (!c.data) return <LoadingBlock label="Loading your connections…" className="h-64" />;
   const all = c.data.connections; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
-  const order = c.data.groups?.length ? c.data.groups : Array.from(new Set(all.map((x) => x.group || "Other")));
+  const order = Array.from(new Set([...(c.data.groups || []), ...all.map((x) => x.group || "Other")]));
   const byId = new Map(all.map((x) => [x.id, x] as const));
   const provs: ProviderT[] = c.data.providers?.length ? c.data.providers
     : all.map((x) => ({ key: `card:${x.id}`, group: x.group || "Other", title: x.title || x.label, ids: [x.id], unlocks: [] }));
@@ -58,8 +60,8 @@ export function Connections({ page = false }: { page?: boolean }) {
       <CardHeader title={page ? "Your connected tools" : "Connections"} subtitle={`${ready} of ${all.length} connected and tested. ${c.data.storage} ${c.data.tests}`} />
       <label className="mt-1 mb-2 flex items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-[13.5px] focus-within:border-ring" data-testid="conn-search">
         <Search size={15} className="shrink-0 text-muted-foreground" aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (Google, Whop, Calendly, Meta…)" aria-label="Search connectors" autoFocus={page}
-          className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (Google, Whop, Calendly, Meta…)" aria-label="Search connectors" autoFocus={page && typeof matchMedia !== "undefined" && matchMedia("(pointer:fine)").matches}
+          className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-foreground outline-none placeholder:text-muted-foreground" />
         {q && <button type="button" onClick={() => setQ("")} className="text-[12px] text-muted-foreground underline">Clear</button>}
       </label>
       {!groups.length && <p className="py-6 text-center text-[13px] text-muted-foreground" data-testid="conn-search-empty">No connector matches “{q}”.</p>}
@@ -93,10 +95,13 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   const oauth = k.kind === "oauth";
   const save = async () => { setErr(undefined); setBusy("save");
     try { await api(`/api/owner/connections/${c.id}`, { values: vals }); setVals({}); setMsg({ ok: true, text: "Saved. The value is stored encrypted and won't be shown again. Press Test connection to check it." }); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
-  const test = async () => { setErr(undefined); setBusy("test");
-    try { const r = await api<{ ok: boolean; ran: boolean; message: string; badge?: BadgeT }>(`/api/owner/connections/${c.id}/test`, {});
+  const test = async () => { setErr(undefined); setMsg(null); setBusy("test");
+    try { const r = await timeLimit(api<{ ok: boolean; ran: boolean; message: string; badge?: BadgeT }>(`/api/owner/connections/${c.id}/test`, {}), 35000, "No result yet. Refresh the connection status before retrying.");
       if (r.badge) setB(r.badge); setMsg({ ok: r.ok, text: r.message }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };   // K-4: always re-list
-  const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; try { await send("DELETE", `/api/owner/connections/${c.id}`); setMsg(null); onDone(); } catch (e) { setErr(e); } };
+  const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return;
+    setBusy("remove"); setErr(undefined);
+    try { await send("DELETE", `/api/owner/connections/${c.id}`); setVals({}); setMsg(null); onDone(); }
+    catch (e) { setErr(e); } finally { setBusy(""); } };
   const connect = async () => { setErr(undefined); setBusy("connect");   // the provider's own login page, then back here, connected
     try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "" });
       rememberOAuthReturn(); window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
@@ -124,7 +129,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
         <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
-        {c.ready && <Button size="sm" variant="danger" onClick={clear}>Remove</Button>}
+        {c.ready && <Button size="sm" variant="danger" onClick={clear} disabled={!!busy}>Remove</Button>}
       </div>
     </div>);
   let action: React.ReactNode;

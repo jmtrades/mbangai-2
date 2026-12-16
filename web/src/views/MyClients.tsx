@@ -9,7 +9,17 @@ import { Field, Input, TextArea } from "@/components/form";
 import { Md } from "@/components/agent";
 
 interface Sec { user?: string; web?: string | { summary?: string } }
-interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+const briefFields = {
+  mechanism: "How does this creator teach or deliver the work?",
+  result: "What does the audience want to achieve?",
+  pain: "Where does the audience get stuck?",
+  deliverables: "What’s included in the offer?",
+  objections: "What would stop someone signing up?",
+  tone: "How should this sound?",
+};
+type BriefKey = keyof typeof briefFields;
+const keys = Object.keys(briefFields) as BriefKey[];
+interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: Partial<Record<BriefKey, Sec>> & { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
 interface Source { kind?: string; url?: string; title?: string; error?: string }
 interface Dossier { note?: string; full?: string; gaps?: string[]; competitors?: string[]; sources?: Source[] }
 interface ClientFull { id: string; research_status?: string; sources?: Source[]; profile?: { dossier?: Dossier } }
@@ -44,7 +54,7 @@ export function cleanClients(raw: unknown): Client[] {
     const p = c.profile && typeof c.profile === "object" && !Array.isArray(c.profile) ? (c.profile as NonNullable<Client["profile"]>) : {};
     out.push({ id, name: txt(c.name).trim() || "Unnamed client", website: txt(c.website) || undefined, status: txt(c.status) || "active",
       research_status: txt(c.research_status) || "none", dossier: txt(c.dossier) || undefined, sources: typeof c.sources === "number" ? c.sources : undefined,
-      profile: { offer: p.offer, audience: p.audience } });
+      profile: { ...Object.fromEntries(keys.filter((k) => p[k]).map((k) => [k, p[k]])), offer: p.offer, audience: p.audience } });
   }
   return out;
 }
@@ -69,10 +79,15 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   const nameRef = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState(""); const [site, setSite] = React.useState("");
   const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
+  const [adding, setAdding] = React.useState(false);
   const add = async () => {
-    setErr(undefined);
-    try { await api(`${ASK_API}/clients`, { name, website: site || undefined, research: !!site }); setName(""); setSite(""); setNote("Client added. Fill in their offer and audience so builds use their facts."); list.reload(); }
-    catch (e) { setErr(e); }
+    if (adding || !name.trim()) return;
+    setAdding(true); setErr(undefined); setNote("");
+    try {
+      const r = await api<{ created: boolean }>(`${ASK_API}/clients`, { name: name.trim(), website: site.trim() || undefined, research: true });
+      setName(""); setSite(""); setNote(r.created ? "Client saved. Review the public research below and confirm the offer and audience." : "Existing client found. Check their saved details below.");
+      list.reload();
+    } catch (e) { setErr(e); } finally { setAdding(false); }
   };
   // while a client's research is running the list refreshes itself, so the badge turns to "Research done" without a reload
   const running = !!list.data?.clients.some((c) => c.research_status === "running");
@@ -83,15 +98,15 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   }, [running]); // eslint-disable-line
   return (
     <>
-      <PageHeader title="Clients" subtitle="The businesses you work with or build for, with the research on each. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
+      <PageHeader title="Clients" subtitle="Save each creator’s offer, audience and voice. Choose their name in chat to use their brief." />
       {note && <p role="status" className="mb-3 text-[12.5px] text-ok">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
         <CardHeader title="Add a client" />
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Client name"><Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
-          <Field label="Website (optional, public pages only)"><Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
-          <Button onClick={add} disabled={name.trim().length < 2}>Add client</Button>
+          <Field label="Creator or client name"><Input maxLength={80} disabled={adding} ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. After Hours Piano" /></Field>
+          <Field label="Website (optional, public pages only)"><Input inputMode="url" disabled={adding} value={site} onChange={(e) => setSite(e.target.value)} placeholder="example.com" /></Field>
+          <Button variant="primary" onClick={add} disabled={adding || name.trim().length < 2}>{adding ? "Adding…" : "Add client"}</Button>
         </div>
       </Card>
       {st.error !== undefined && (
@@ -110,13 +125,35 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
 function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
   const [offer, setOffer] = React.useState(val(c.profile?.offer)); const [aud, setAud] = React.useState(val(c.profile?.audience));
   const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState("");
+  const [edits, setEdits] = React.useState<Partial<Record<BriefKey, string>>>({});
+  const [saving, setSaving] = React.useState(false);
+  const previous = React.useRef({ offer, aud });
+  React.useEffect(() => {
+    const old = previous.current;
+    const next = { offer: val(c.profile?.offer), aud: val(c.profile?.audience) };
+    setOffer((v) => v === old.offer ? next.offer : v);
+    setAud((v) => v === old.aud ? next.aud : v);
+    previous.current = next;
+  }, [c.profile]);
   const save = async () => {
-    setErr(undefined);
+    if (saving) return;
+    setSaving(true); setMsg(""); setErr(undefined);
     try {
       if (offer !== val(c.profile?.offer)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "offer", text: offer });
       if (aud !== val(c.profile?.audience)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "audience", text: aud });
-      setMsg("Saved."); onChange();
-    } catch (e) { setErr(e); }
+      for (const field of keys) {
+        const text = edits[field];
+        if (text !== undefined && text !== val(c.profile?.[field])) {
+          await api(`${ASK_API}/clients/${c.id}/note`, { field, text });
+        }
+      }
+      setMsg("Saved.");
+    } catch (e) { setErr(e); } finally { setSaving(false); onChange(); }
+  };
+  const confirmField = async (field: "offer" | "audience", text: string) => {
+    setErr(undefined);
+    try { await api(`${ASK_API}/clients/${c.id}/note`, { field, text }); setMsg("Confirmed."); onChange(); }
+    catch (e) { setErr(e); }
   };
   const remove = async () => { setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
   const [board, setBoard] = React.useState<BoardTask[] | null>(null);
@@ -177,11 +214,22 @@ function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
           </div>
         )}
         <Field label="What they sell" hint={fromWeb(c.profile?.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
-          <TextArea rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
+          <TextArea maxLength={600} rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
+        {fromWeb(c.profile?.offer) && offer.trim() && <Button size="sm" variant="ghost" onClick={() => confirmField("offer", offer)}>Confirm offer</Button>}
         <Field label="Who their customers are" hint={fromWeb(c.profile?.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
-          <TextArea rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
+          <TextArea maxLength={600} rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
+        <details className="rounded-xl border border-border p-3">
+          <summary className="cursor-pointer text-[13px] font-medium text-signal">Creative brief</summary>
+          <div className="mt-3 grid gap-4">
+            {keys.map((k) => <Field key={k} label={briefFields[k]}>
+              <TextArea rows={2} maxLength={600} disabled={saving} value={edits[k] ?? val(c.profile?.[k])}
+                onChange={(e) => { setMsg(""); setEdits({ ...edits, [k]: e.target.value }); }} />
+            </Field>)}
+          </div>
+        </details>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={save}>Save</Button>
+          {fromWeb(c.profile?.audience) && aud.trim() && <Button size="sm" variant="ghost" onClick={() => confirmField("audience", aud)}>Confirm audience</Button>}
+          <Button variant="primary" size="sm" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save"}</Button>
           <Button size="sm" variant="ghost" onClick={toggleBoard}>{board ? "Hide build board" : "Build board"}</Button>
           <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
           {msg && <span className="text-[12px] text-ok">{msg}</span>}

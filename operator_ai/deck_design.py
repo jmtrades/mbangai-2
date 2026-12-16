@@ -93,7 +93,8 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
             from . import member_context; profile = dict(member_context.profile(username) or {})
         except Exception: profile = {}
         try:
-            from . import brand_kit; kit = brand_kit.for_design(username) or {}
+            from . import brand_kit, member_context
+            if not member_context.FOR_CLIENT.get(): kit = brand_kit.for_design(username) or {}
         except Exception: kit = {}
     prof = dict(profile); prof["niche"] = " ".join(x for x in (str(kit.get("niche") or ""), topic, title, str(profile.get("niche") or "")) if x)[:300]
     accent = (kit.get("colours") or {}).get("accent")

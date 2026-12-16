@@ -4,7 +4,6 @@
 2. "How do I qualify a lead quickly?" was scored as a lead called "How" with a reply drafted to "Hi How,".
 3. "Create an offer document for my programme" was titled "Fer document for my programme".
 4. A build with no real draft said "didn't finish" twice in one reply; it now says once that nothing was saved or charged."""
-import re
 import pytest
 from operator_ai import agent, agent_lead, system_builder
 from operator_ai.areas import clients

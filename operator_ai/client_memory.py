@@ -20,7 +20,8 @@ from . import db
 SYNC = False                      # tests: run research inline
 SEARCH = None                     # tests inject: fn(query) -> [{title,url,snippet}]
 FETCH = None                      # tests inject: fn(url) -> {url,title,text} | None
-FIELDS = ("offer", "audience", "funnel", "ads", "notes")
+BRIEF_FIELDS = ("mechanism", "result", "pain", "deliverables", "objections", "tone")
+FIELDS = ("offer", "audience", "funnel", "ads", "notes", *BRIEF_FIELDS)
 MAX_CLIENTS = 200
 MAX_NOTES, PROFILE_BYTES, VERSIONS_KEPT = 50, 24_000, 5   # pkg20 caps: notes per client, serialised profile size, field versions kept
 _LOCK = threading.Lock()
@@ -96,7 +97,8 @@ def _summary(c):
             "sources": len([s for s in (c.get("sources") or []) if isinstance(s, dict) and s.get("url")]),
             "updated": c.get("updated"), "offer": _sec(p, "offer") or (p.get("offer") if isinstance(p.get("offer"), str) else ""),
             "notes": len(notes), "dossier": str(dossier.get("note") or "")[:400],
-            "profile": {"offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
+            "profile": {**{k: _pub_sec(p[k]) for k in BRIEF_FIELDS if k in p},
+                        "offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
                         "notes": [{"text": n.get("text", "")} for n in notes if isinstance(n, dict) and n.get("text")],
                         "dossier": str(dossier.get("note") or "")[:400]}}
 
@@ -409,7 +411,7 @@ def _research(o, cid, gen):
         desc = _quote((pages[0].get("text") if pages else "") or (results[0].get("snippet") if results else ""), 280)
         if errors and not desc:
             desc = "Search or the site didn't answer (" + ", ".join(errors[:3]) + "). Nothing public was saved as fact."
-        p = c["profile"]
+        p = {}
         def put(field, auto):
             sec = p.get(field) if isinstance(p.get(field), dict) else {}
             sec["web"] = auto; p[field] = sec
@@ -435,8 +437,17 @@ def _research(o, cid, gen):
         p["research"] = {"at": time.time(), "found_site": found_site, "read_only": True, "gaps": gaps, "errors": errors[:4]}
         with _LOCK:
             if not _alive(o, cid, gen): return
+            # A member may have edited their brief while the public reads were in flight.
+            # Only the web layer belongs to research. Keep their latest edits, notes and history.
+            fresh = _get(o, cid)["profile"]
+            for field in ("offer", "audience", "funnel", "ads"):
+                sec = fresh.get(field)
+                if not isinstance(sec, dict): sec = {"user": sec} if sec else {}
+                sec["web"] = p[field]["web"]
+                fresh[field] = sec
+            fresh.update(dossier=p["dossier"], research=p["research"])
             db.x("UPDATE client_profiles SET profile=?, sources=?, website=COALESCE(website, ?), research_status='done', updated=? WHERE owner=? AND id=?",
-                 (json.dumps(p), json.dumps(sources[:12]), site, time.time(), o, cid))
+                 (json.dumps(fresh), json.dumps(sources[:12]), site, time.time(), o, cid))
             db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)",
                  (cid, o, time.time(), "research", f"Public-web research done ({len(sources)} sources" + (", website found by search, to confirm" if found_site else "") + ")", "{}"))
     except Exception as e:
