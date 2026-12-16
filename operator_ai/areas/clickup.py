@@ -54,6 +54,14 @@ def run_comment(h, p, ctx):
     j = h.req("POST", f"{API}/task/{_id(p, 'task_id', 'task')}/comment", headers=_H(ctx), json_body={"comment_text": text, "notify_all": bool(p.get("notify_all"))}) or {}
     return {"comment_id": j.get("id")}
 
+def verify_comment(h, p, res, ctx):
+    """Phase H: the task's latest comments must hold the new comment before chat says it was posted."""
+    cid = str(res.get("comment_id") or "")
+    j = h.req("GET", f"{API}/task/{_id(p, 'task_id', 'task')}/comment", headers=_H(ctx)) or {}
+    if not cid or not any(str(c.get("id") or "") == cid for c in j.get("comments") or [] if isinstance(c, dict)):
+        raise hub.ExError("ClickUp doesn't show that comment.", "Check the task's comments.", "not_found")
+    return {}
+
 def run_update(h, p, ctx):
     body = {}
     for k in ("name", "status"):
@@ -72,6 +80,24 @@ def run_list(h, p, ctx):
     parent = f"folder/{_id(p, 'folder_id', 'folder')}" if p.get("folder_id") else f"space/{_id(p, 'space_id', 'space')}"
     j = h.req("POST", f"{API}/{parent}/list", headers=_H(ctx), json_body={"name": name}) or {}
     return {"list_id": j.get("id")}
+
+def verify_update(h, p, res, ctx):
+    """Phase H: read the task back from ClickUp. A wrong or missing id is "not there". The right task without the new status is only
+    "not double-checked" (an automation may move a task straight after the write), never "not there"."""
+    tid = str(res.get("task_id") or "")
+    j = h.req("GET", f"{API}/task/{tid}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != tid: raise hub.ExError("ClickUp doesn't show that task.", "Check the list.", "not_found")
+    st = (j.get("status") or {}).get("status") if isinstance(j.get("status"), dict) else j.get("status")
+    if p.get("status") and str(st or "").strip().lower() != str(p["status"]).strip().lower():
+        raise hub.ExError("ClickUp shows the task, but not with that status.", "Check the task in ClickUp.", "provider", retry=True)
+    return {"link": j.get("url")}
+
+def verify_list(h, p, res, ctx):
+    """Phase H: read the list back from ClickUp before chat says it was created."""
+    lid = str(res.get("list_id") or "")
+    j = h.req("GET", f"{API}/list/{lid}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != lid: raise hub.ExError("ClickUp doesn't show that list.", "Check the folder or space.", "not_found")
+    return {}
 
 def run_lists(h, p, ctx):
     """t1035u (11 Dec): every list this grant can see (workspace -> space -> folderless lists and folder lists), so "add a task in
@@ -103,7 +129,7 @@ hub.area("clickup", "ClickUp", "clickup", {
     "list_workspaces": {"gate": None, "run": run_teams, "describe": lambda p: "List the ClickUp workspaces MBang AI can use (read only)"},
     "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List the ClickUp lists MBang AI can use (read only)"},
     "create_task": {"gate": "write", "run": run_task, "verify": verify_task, "describe": lambda p: f"Create ClickUp task '{p.get('name')}' in list {p.get('list_id')}"},
-    "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on ClickUp task {p.get('task_id')}"},
-    "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update ClickUp task {p.get('task_id')}"},
-    "create_list": {"gate": "write", "run": run_list, "describe": lambda p: f"Create ClickUp list '{p.get('name')}'"},
+    "comment": {"gate": "write", "run": run_comment, "verify": verify_comment, "describe": lambda p: f"Comment on ClickUp task {p.get('task_id')}"},
+    "update_task": {"gate": "write", "run": run_update, "verify": verify_update, "describe": lambda p: f"Update ClickUp task {p.get('task_id')}"},
+    "create_list": {"gate": "write", "run": run_list, "verify": verify_list, "describe": lambda p: f"Create ClickUp list '{p.get('name')}'"},
 }, practice, live_note="Works only in the workspaces you granted. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

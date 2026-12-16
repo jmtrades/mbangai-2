@@ -67,6 +67,28 @@ def run_enrol(h, p, ctx):
     j = h.req("POST", f"{_base(ctx)}/contactAutomations", headers=_H(ctx), json_body=body) or {}
     return {"enrolment_id": (j.get("contactAutomation") or {}).get("id")}
 
+def verify_contact(h, p, res, ctx):
+    """Phase H: read the contact back from ActiveCampaign before chat says it was saved."""
+    cid = str(res.get("contact_id") or "")
+    c = (h.req("GET", f"{_base(ctx)}/contacts/{cid}", headers=_H(ctx)) or {}).get("contact") or {}
+    if str(c.get("id") or "") != cid: raise hub.ExError("ActiveCampaign doesn't show that contact.", "Check Contacts in ActiveCampaign.", "not_found")
+    return {}
+
+def verify_list(h, p, res, ctx):
+    """Phase H: read the contact's list memberships back; the list must be there and subscribed (status 1)."""
+    cid, lid = str(res.get("contact_id") or ""), str(res.get("list_id") or "")
+    rows = (h.req("GET", f"{_base(ctx)}/contacts/{cid}/contactLists", headers=_H(ctx)) or {}).get("contactLists") or []
+    if not any(str(r.get("list") or "") == lid and str(r.get("status") or "") == "1" for r in rows if isinstance(r, dict)):
+        raise hub.ExError("ActiveCampaign doesn't show that contact on the list.", "Check the contact's lists in ActiveCampaign.", "not_found")
+    return {}
+
+def verify_enrol(h, p, res, ctx):
+    """Phase H: read the automation enrolment back from ActiveCampaign."""
+    eid = str(res.get("enrolment_id") or "")
+    a = (h.req("GET", f"{_base(ctx)}/contactAutomations/{eid}", headers=_H(ctx)) or {}).get("contactAutomation") or {}
+    if str(a.get("id") or "") != eid: raise hub.ExError("ActiveCampaign doesn't show that contact in the automation.", "Check the automation's contacts in ActiveCampaign.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/users/me"): return {"user": {"id": "1", "email": "practice@example.invalid"}}
     if url.endswith("/contacts"): return {"contacts": []}
@@ -76,7 +98,7 @@ def practice(method, url, body):
 
 hub.area("activecampaign", "ActiveCampaign", "activecampaign", {
     "find_contact": {"gate": None, "run": run_find, "describe": lambda p: f"Find ActiveCampaign contact {p.get('email')} (read only)"},
-    "upsert_contact": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Create or update ActiveCampaign contact {p.get('email')}"},
-    "add_to_list": {"gate": "write", "run": run_list, "describe": lambda p: f"Subscribe contact {p.get('contact_id')} to ActiveCampaign list {p.get('list_id')}"},
-    "enrol_automation": {"gate": "send", "run": run_enrol, "describe": lambda p: f"Add contact {p.get('contact_id')} to ActiveCampaign automation {p.get('automation_id')} (it may send email)"},
+    "upsert_contact": {"gate": "write", "run": run_upsert, "verify": verify_contact, "describe": lambda p: f"Create or update ActiveCampaign contact {p.get('email')}"},
+    "add_to_list": {"gate": "write", "run": run_list, "verify": verify_list, "describe": lambda p: f"Subscribe contact {p.get('contact_id')} to ActiveCampaign list {p.get('list_id')}"},
+    "enrol_automation": {"gate": "send", "run": run_enrol, "verify": verify_enrol, "describe": lambda p: f"Add contact {p.get('contact_id')} to ActiveCampaign automation {p.get('automation_id')} (it may send email)"},
 }, practice, live_note="Uses your own API URL and key. Consent and compliance stay yours.", test=_t)

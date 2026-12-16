@@ -135,6 +135,35 @@ def run_expense(h, p, ctx):
     return {"expense_id": (j.get("Purchase") or {}).get("Id"), "amount": amt}
 
 
+def _shown(h, ctx, path, key, oid, what):
+    """Phase H read-back: one GET by id in the same company; QuickBooks wraps the object under `key`."""
+    oid = str(oid or "")
+    o = ((h.req("GET", f"{_base(ctx)}/{path}/{oid}", headers=_H(ctx), params=_q(h, False)) or {}).get(key) or {}) if oid else {}
+    if not oid or str(o.get("Id") or "") != oid: raise hub.ExError(f"QuickBooks doesn't show that {what}.", "Check it in QuickBooks.", "not_found")
+    return o
+
+
+def _verify(path, key, res_key, what):
+    def v(h, p, res, ctx):
+        _shown(h, ctx, path, key, res.get(res_key), what); return {}
+    v.__doc__ = f"Phase H: read the {what} back from QuickBooks before chat says it was recorded."
+    return v
+
+
+verify_customer = _verify("customer", "Customer", "customer_id", "customer")
+verify_item = _verify("item", "Item", "item_id", "item")
+verify_invoice = _verify("invoice", "Invoice", "invoice_id", "invoice")
+verify_payment = _verify("payment", "Payment", "payment_id", "payment")
+verify_expense = _verify("purchase", "Purchase", "expense_id", "expense")
+
+
+def verify_send(h, p, res, ctx):
+    """Phase H: read the invoice back from QuickBooks; after a send its EmailStatus is EmailSent."""
+    inv = _shown(h, ctx, "invoice", "Invoice", res.get("invoice_id"), "invoice")
+    if inv.get("EmailStatus") not in (None, "EmailSent"): raise hub.ExError("QuickBooks doesn't show that invoice as emailed.", "Check the invoice in QuickBooks before sending it again.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     for k, key in (("/customer", "Customer"), ("/item", "Item"), ("/payment", "Payment"), ("/purchase", "Purchase")):
         if url.endswith(k): return {key: {"Id": "101"}}
@@ -144,10 +173,10 @@ def practice(method, url, body):
 
 
 hub.area("quickbooks", "QuickBooks", "quickbooks", {
-    "create_customer": {"gate": "write", "run": run_customer, "describe": lambda p: f"Add QuickBooks customer {p.get('name')}"},
-    "create_item": {"gate": "write", "run": run_item, "describe": lambda p: f"Add QuickBooks service item {p.get('name')}"},
-    "create_invoice": {"gate": "write", "run": run_invoice, "describe": lambda p: f"Create a QuickBooks invoice for {p.get('amount')} to customer {p.get('customer_id')} (not emailed)"},
-    "send_invoice": {"gate": "send", "run": run_send, "describe": lambda p: f"Email QuickBooks invoice {p.get('invoice_id')}" + (f" to {p.get('email')}" if p.get("email") else "")},
-    "record_payment": {"gate": "write", "run": run_payment, "describe": lambda p: f"Record a {p.get('amount')} payment on QuickBooks invoice {p.get('invoice_id')}"},
-    "create_expense": {"gate": "write", "run": run_expense, "describe": lambda p: f"Record a {p.get('amount')} expense in QuickBooks"},
+    "create_customer": {"gate": "write", "run": run_customer, "verify": verify_customer, "describe": lambda p: f"Add QuickBooks customer {p.get('name')}"},
+    "create_item": {"gate": "write", "run": run_item, "verify": verify_item, "describe": lambda p: f"Add QuickBooks service item {p.get('name')}"},
+    "create_invoice": {"gate": "write", "run": run_invoice, "verify": verify_invoice, "describe": lambda p: f"Create a QuickBooks invoice for {p.get('amount')} to customer {p.get('customer_id')} (not emailed)"},
+    "send_invoice": {"gate": "send", "run": run_send, "verify": verify_send, "describe": lambda p: f"Email QuickBooks invoice {p.get('invoice_id')}" + (f" to {p.get('email')}" if p.get("email") else "")},
+    "record_payment": {"gate": "write", "run": run_payment, "verify": verify_payment, "describe": lambda p: f"Record a {p.get('amount')} payment on QuickBooks invoice {p.get('invoice_id')}"},
+    "create_expense": {"gate": "write", "run": run_expense, "verify": verify_expense, "describe": lambda p: f"Record a {p.get('amount')} expense in QuickBooks"},
 }, practice, live_note="Sandbox company until the owner switches QuickBooks to live. Customers, items, draft invoices and expenses are created straight away; sending an invoice or recording a payment waits for your approval.", test=_t)

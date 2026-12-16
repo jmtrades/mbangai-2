@@ -359,9 +359,9 @@ def practice(method, url, body):
     return {}
 
 hub.area("email_send", "Email", "email_send", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' to {_pl.n(len(p.get('to', [])), 'recipient')}, one by one",
+    "send": {"gate": "send", "run": run_send, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", "describe": lambda p: f"Send '{p.get('subject')}' to {_pl.n(len(p.get('to', [])), 'recipient')}, one by one",
              "card_note": lambda p: "Under the body each email also carries the AI disclosure, your postal address and the unsubscribe line."},   # S2: the card says what is added
-    "sequence": {"gate": "send", "run": run_sequence,
+    "sequence": {"gate": "send", "run": run_sequence, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", 
                  "describe": lambda p: f"Start a {len(p.get('steps', []))}-email sequence for {_pl.n(len(p.get('to', [])), 'recipient')} (first now, the rest over {max([float(s.get('day', 0)) for s in p.get('steps', [])] or [0]):g} days)"},
     "replies": {"gate": None, "run": run_replies, "describe": lambda p: "Check for unsubscribe replies and bounces; add them to the do-not-email list"},
     "suppress": {"gate": None, "run": run_suppress, "describe": lambda p: f"Never email {', '.join(p.get('emails', [])[:3])} again"},
@@ -433,7 +433,7 @@ def _platform_mode():
     return MS.area_mode()
 
 hub.area("platform_send", "Email sent for you", "email_send", {
-    "send": {"gate": "send", "run": run_platform_send, "describe": lambda p: f"Send '{p.get('subject')}' to {', '.join((p.get('to') or [])[:1])} on your behalf"},
+    "send": {"gate": "send", "run": run_platform_send, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", "describe": lambda p: f"Send '{p.get('subject')}' to {', '.join((p.get('to') or [])[:1])} on your behalf"},
 }, lambda method, url, body: {}, live_note="Sent from the platform on your behalf; replies go to your verified address. Every send waits for your tap.",
     mode_fn=_platform_mode, hidden=True)
 

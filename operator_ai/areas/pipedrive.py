@@ -104,6 +104,16 @@ def run_task(h, p, ctx):
     """A task (Pipedrive activity, type task unless given) with an optional due date, linked to a deal/person/org."""
     return run_create(h, {**p, "kind": "activity", "type": p.get("type") or "task"}, ctx)
 
+def verify_item(h, p, res, ctx):
+    """Phase H: read the item back from Pipedrive by id (and, for a deal that was given a stage, check it is in that stage)."""
+    k, rid = str(res.get("kind") or ""), str(res.get("id") or "")
+    what = "task" if k == "activity" else (k or "item")
+    d = ((h.req("GET", f"{_base(ctx)}/{KINDS[k]}/{rid}", headers=_H(ctx)) or {}).get("data") or {}) if k in KINDS and rid else {}
+    if not isinstance(d, dict) or not rid or str(d.get("id") or "") != rid: raise hub.ExError(f"Pipedrive doesn't show that {what}.", "Check it in Pipedrive.", "not_found")
+    if k == "deal" and p.get("stage_id") is not None and str(d.get("stage_id")) != str(int(p["stage_id"])):
+        raise hub.ExError("Pipedrive doesn't show that deal in the new stage.", "Check the deal's stage in Pipedrive.", "not_found")
+    return {"link": f"{str(ctx['conn'].get('api_domain') or '').rstrip('/')}/{k}/{rid}"} if k in ("deal", "person", "organization") else {}
+
 def practice(method, url, body):
     if url.endswith("/pipelines"): return {"data": [{"id": 1, "name": "Sales (practice)"}]}
     if url.endswith("/stages"): return {"data": [{"id": 11, "name": "Qualified", "pipeline_id": 1}, {"id": 12, "name": "Proposal", "pipeline_id": 1}]}
@@ -115,9 +125,9 @@ def practice(method, url, body):
 hub.area("pipedrive", "Pipedrive", "pipedrive", {
     "find": {"gate": None, "run": run_find, "describe": lambda p: f"Search Pipedrive for '{p.get('term')}' (read only)"},
     "deals": {"gate": None, "run": run_deals, "describe": lambda p: "Read your open Pipedrive deals (read only)"},
-    "create": {"gate": "write", "run": run_create, "describe": lambda p: f"Create a Pipedrive {p.get('kind')} '{p.get('name') or p.get('title') or p.get('subject')}'"},
-    "update": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Pipedrive {p.get('kind')} {p.get('id')}"},
+    "create": {"gate": "write", "run": run_create, "verify": verify_item, "describe": lambda p: f"Create a Pipedrive {p.get('kind')} '{p.get('name') or p.get('title') or p.get('subject')}'"},
+    "update": {"gate": "write", "run": run_update, "verify": verify_item, "describe": lambda p: f"Update Pipedrive {p.get('kind')} {p.get('id')}"},
     "pipelines": {"gate": None, "run": run_pipelines, "describe": lambda p: "Read your Pipedrive pipelines and stages (read only)"},
-    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: "Add a note in Pipedrive"},
-    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add a Pipedrive task '{p.get('subject')}'"},
+    "add_note": {"gate": "write", "run": run_note, "verify": verify_item, "describe": lambda p: "Add a note in Pipedrive"},
+    "add_task": {"gate": "write", "run": run_task, "verify": verify_item, "describe": lambda p: f"Add a Pipedrive task '{p.get('subject')}'"},
 }, practice, live_note="Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

@@ -108,6 +108,19 @@ def readback_post(h, p, ctx, row):
     return None
 
 
+def verify_post(h, p, res, ctx):
+    """Phase H, part 2: read the post back before chat says it is up. Slack's history shows one message by its timestamp; a Telegram bot
+    cannot read past messages, so a Telegram post is not claimed as checked."""
+    if _platform(ctx, p) != "slack": return hub.NO_CHECK
+    ts = str(res.get("message_id") or "")
+    j = h.req("GET", f"{SL}/conversations.history", headers=_auth(ctx), params={"channel": p["channel"], "latest": ts, "oldest": ts, "inclusive": "true", "limit": 1}) or {}
+    if not j.get("ok"):
+        if j.get("error") == "channel_not_found": raise hub.ExError("Slack doesn't show that channel.", "Check the group.", "not_found")
+        raise hub.ExError("Slack couldn't be asked about that post just now.", "Check the group.", "provider", retry=True)
+    if not any(str(m.get("ts") or "") == ts for m in j.get("messages") or []): raise hub.ExError("Slack doesn't show that post.", "Check the group.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     if url.endswith("/getMe"): return {"ok": True, "result": {"id": 1, "username": "practice_bot"}}
     if url.endswith("/getChat"): return {"ok": True, "result": {"title": "Practice group", "type": "supergroup", "permissions": {"can_send_messages": True}}}
@@ -120,6 +133,6 @@ def practice(method, url, body):
 
 hub.area("community_live", "Community group", "community", {
     "probe": {"gate": None, "run": run_probe, "describe": lambda p: f"Check what the bot may do in {p.get('channel')} (reads only)"},
-    "post": {"gate": "send", "owner_only": True, "validate": _check_post, "run": run_post, "readback": readback_post,
+    "post": {"gate": "send", "owner_only": True, "validate": _check_post, "run": run_post, "readback": readback_post, "verify": verify_post,
              "describe": lambda p: f"Post to {p.get('channel')} ({p.get('account')}): \"{str(p.get('text') or '')[:200]}\""},
 }, practice, live_note="Posts go only to the one connected group, and each waits for your approval.", test=_t)

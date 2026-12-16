@@ -90,6 +90,35 @@ def run_add_seq(h, p, ctx):
     j = h.req("POST", f"{API}/sequences/{sid}/subscribers", headers=_H(ctx), json_body={"email_address": _email(p)}) or {}
     return {"sequence_id": sid, "subscriber_id": (j.get("subscriber") or {}).get("id"), "email": _email(p)}
 
+def verify_sub(h, p, res, ctx):
+    """Phase H: read the subscriber back from Kit before chat says it was saved."""
+    sid = str(res.get("subscriber_id") or "")
+    s = (h.req("GET", f"{API}/subscribers/{sid}", headers=_H(ctx)) or {}).get("subscriber") or {}
+    if str(s.get("id") or "") != sid: raise hub.ExError("Kit doesn't show that subscriber.", "Check Subscribers in Kit.", "not_found")
+    return {}
+
+def verify_tag(h, p, res, ctx):
+    """Phase H: read the subscriber's tags back and look for the tag."""
+    sid, tid = str(res.get("subscriber_id") or ""), str(res.get("tag_id") or "")
+    rows = ((h.req("GET", f"{API}/subscribers/{sid}/tags", headers=_H(ctx)) or {}).get("tags") or []) if sid else []
+    if not any(str(t.get("id") or "") == tid for t in rows if isinstance(t, dict)): raise hub.ExError("Kit doesn't show that tag on the subscriber.", "Check the subscriber's tags in Kit.", "not_found")
+    return {}
+
+def _broadcast(h, res, ctx):
+    bid = str(res.get("broadcast_id") or "")
+    b = (h.req("GET", f"{API}/broadcasts/{bid}", headers=_H(ctx)) or {}).get("broadcast") or {}
+    if str(b.get("id") or "") != bid: raise hub.ExError("Kit doesn't show that broadcast.", "Check Broadcasts in Kit.", "not_found")
+    return b
+
+def verify_broadcast(h, p, res, ctx):
+    """Phase H: read the drafted broadcast back from Kit."""
+    _broadcast(h, res, ctx); return {}
+
+def verify_send(h, p, res, ctx):
+    """Phase H: read the broadcast back; it must now carry a send time."""
+    if not _broadcast(h, res, ctx).get("send_at"): raise hub.ExError("Kit doesn't show a send time on that broadcast.", "Check the broadcast in Kit before sending again.", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/sequences"): return {"sequences": [{"id": 40, "name": "Practice welcome sequence", "hold": False}]}
     if "/sequences/" in url: return {"subscriber": {"id": 20}}
@@ -104,12 +133,12 @@ def practice(method, url, body):
 
 hub.area("kit", "Kit", "kit", {
     "list_tags": {"gate": None, "run": run_tags, "describe": lambda p: "List your Kit tags (read only)"},
-    "upsert_subscriber": {"gate": "write", "run": run_sub, "describe": lambda p: f"Add or update Kit subscriber {p.get('email')}"},
-    "tag_subscriber": {"gate": "write", "run": run_tag, "describe": lambda p: f"Tag Kit subscriber {p.get('email')} with tag {p.get('tag_id')}"},
-    "create_broadcast": {"gate": "write", "run": run_broadcast, "describe": lambda p: f"Draft Kit broadcast '{p.get('subject')}'"},
-    "send_broadcast": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Kit broadcast {p.get('broadcast_id')} now"},
-    "create_tag": {"gate": "write", "run": run_create_tag, "describe": lambda p: f"Create Kit tag '{p.get('name') or p.get('tag')}'"},
-    "untag_subscriber": {"gate": "write", "run": run_untag, "describe": lambda p: f"Remove tag {p.get('tag_id')} from Kit subscriber {p.get('email')}"},
+    "upsert_subscriber": {"gate": "write", "run": run_sub, "verify": verify_sub, "describe": lambda p: f"Add or update Kit subscriber {p.get('email')}"},
+    "tag_subscriber": {"gate": "write", "run": run_tag, "verify": verify_tag, "describe": lambda p: f"Tag Kit subscriber {p.get('email')} with tag {p.get('tag_id')}"},
+    "create_broadcast": {"gate": "write", "run": run_broadcast, "verify": verify_broadcast, "describe": lambda p: f"Draft Kit broadcast '{p.get('subject')}'"},
+    "send_broadcast": {"gate": "send", "run": run_send, "verify": verify_send, "describe": lambda p: f"Send Kit broadcast {p.get('broadcast_id')} now"},
+    "create_tag": {"gate": "write", "run": run_create_tag, "no_verify": "Kit has no read for a single tag; it only lists tags a page at a time.", "describe": lambda p: f"Create Kit tag '{p.get('name') or p.get('tag')}'"},
+    "untag_subscriber": {"gate": "write", "run": run_untag, "no_verify": "It removes a tag, so there is nothing left in Kit to read back.", "describe": lambda p: f"Remove tag {p.get('tag_id')} from Kit subscriber {p.get('email')}"},
     "list_sequences": {"gate": None, "run": run_sequences, "describe": lambda p: "List your Kit sequences (read only)"},
-    "add_to_sequence": {"gate": "send", "run": run_add_seq, "describe": lambda p: f"Add {p.get('email')} to Kit sequence {p.get('sequence_id')}: they'll get its emails"},
+    "add_to_sequence": {"gate": "send", "run": run_add_seq, "no_verify": "Kit has no read that shows which sequences one subscriber is in.", "describe": lambda p: f"Add {p.get('email')} to Kit sequence {p.get('sequence_id')}: they'll get its emails"},
 }, practice, live_note="Consent and compliance stay yours. Each send waits for your approval.", test=_t)

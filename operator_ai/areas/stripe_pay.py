@@ -172,6 +172,26 @@ def readback_refund(h, p, ctx, row):
     except hub.ExError: ch = None
     return _refund_result(h, held, ch)
 
+def _shown(h, ctx, path, oid, what):
+    """Phase H read-back: one GET by id. Separate from `readback_*` above, which reconcile an action whose write never answered."""
+    oid = str(oid or ""); j = api(h, ctx, "GET", f"{path}/{oid}") if oid else {}
+    if not oid or str(j.get("id") or "") != oid: raise hub.ExError(f"Stripe doesn't show that {what}.", "Check it in your Stripe dashboard.", "not_found")
+    return j
+
+def verify_link(h, p, res, ctx):
+    """Phase H: read the payment link back from Stripe before chat says it was created."""
+    return {"link": _shown(h, ctx, "/payment_links", res.get("link_id"), "payment link").get("url") or res.get("url")}
+
+def verify_invoice(h, p, res, ctx):
+    """Phase H: read the invoice back from Stripe before chat says it was sent; a draft was never finalised or emailed."""
+    inv = _shown(h, ctx, "/invoices", res.get("invoice_id"), "invoice")
+    if inv.get("status") == "draft": raise hub.ExError("Stripe still shows that invoice as a draft.", "Check it in your Stripe dashboard.", "not_found")
+    return {"link": inv.get("hosted_invoice_url") or res.get("url")}
+
+def verify_refund(h, p, res, ctx):
+    """Phase H: read the refund back from Stripe before chat says it was made."""
+    _shown(h, ctx, "/refunds", res.get("refund_id"), "refund"); return {}
+
 def practice(method, url, body):
     p = url.replace(B, "")
     if p == "/refunds":
@@ -202,14 +222,14 @@ def _check_invoice(p):
 # Package 17/41: a payment link is a live write to the Stripe account (a product + price + public link exist afterwards), so on the live
 # account it waits for the owner's tap like every other outgoing write; in labelled PRACTICE it runs at once on the simulator. Money ops are owner-only live.
 hub.area("stripe_pay", "Stripe", "stripe_pay", {
-    "payment_link": {"gate": "write", "owner_only": True, "validate": _check_link, "run": run_link,
+    "payment_link": {"gate": "write", "owner_only": True, "validate": _check_link, "run": run_link, "verify": verify_link,
                      "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {hub.fmt_money(p.get('amount'), p.get('currency', ''))}" + (f"/{p['interval']}" if p.get("interval") else "")},
-    "invoice": {"gate": "send", "owner_only": True, "validate": _check_invoice, "run": run_invoice, "readback": readback_invoice,
+    "invoice": {"gate": "send", "owner_only": True, "validate": _check_invoice, "run": run_invoice, "readback": readback_invoice, "verify": verify_invoice,
                 "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {hub.fmt_money(p.get('amount'), p.get('currency', ''))} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
-    "refund": {"gate": "spend", "owner_only": True, "validate": _check_refund, "run": run_refund, "readback": readback_refund,
+    "refund": {"gate": "spend", "owner_only": True, "validate": _check_refund, "run": run_refund, "readback": readback_refund, "verify": verify_refund,
                "money": lambda p: (p.get("amount_minor") or 0) / (1 if str(p.get("currency") or "") in ZERO_DEC else 100),
                "describe": lambda p: f"Refund {money(int(p.get('amount_minor') or 0), str(p.get('currency') or 'usd'))} on Stripe charge {p.get('charge_ref')} (approved case {p.get('case_id')})"},
-    "payments": {"gate": None, "run": run_payments, "describe": lambda p: f"Read the state of invoice {p['invoice_id']} from Stripe" if p.get("invoice_id") else "Read the last 15 payments and invoice states"},
+    "payments": {"gate": None, "run": run_payments,"describe": lambda p: f"Read the state of invoice {p['invoice_id']} from Stripe" if p.get("invoice_id") else "Read the last 15 payments and invoice states"},
 }, practice, live_note="Use a TEST mode key (rk_test_) first: links and invoices then can't take real money.", test=_t)
 
 # ------------------------------------------------------------------ chat

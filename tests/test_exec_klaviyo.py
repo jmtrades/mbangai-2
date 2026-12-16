@@ -12,6 +12,9 @@ def test_profile_upsert_and_campaign_create_send_revision(net):
     net.on("POST", "a.klaviyo.com/api/profile-import/", {"data": {"id": "01P"}})
     net.on("POST", "a.klaviyo.com/api/campaigns/", {"data": {"id": "01C"}})
     net.on("POST", "a.klaviyo.com/api/campaign-send-jobs/", {"data": {"id": "01C"}})
+    net.on("GET", "a.klaviyo.com/api/profiles/01P/", {"data": {"id": "01P"}})   # Phase H: each write is read back before "done"
+    net.on("GET", "a.klaviyo.com/api/campaigns/01C/", {"data": {"id": "01C"}})
+    net.on("GET", "a.klaviyo.com/api/campaign-send-jobs/01C/", {"data": {"id": "01C"}})
     with tenancy.use(_t()):
         a = hub.propose("klaviyo", "upsert_profile", {"email": "sam@example.com", "first_name": "Sam"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
@@ -21,10 +24,13 @@ def test_profile_upsert_and_campaign_create_send_revision(net):
         sd = hub.decide(s["id"], "approved", OWNER)
     assert pr["result"]["profile_id"] == "01P" and cp["result"]["campaign_id"] == "01C" and sd["status"] == "done"
     for c in net.calls: assert c["headers"]["revision"] == kl.REVISION_DEFAULT and c["headers"]["Authorization"] == "Bearer kl_secret"
+    assert pr["result"]["confirmed"] is True and cp["result"]["confirmed"] is True and sd["result"]["confirmed"] is True
+    assert [(c["method"], c["url"].split("/api/")[1]) for c in net.calls] == [("POST", "profile-import/"), ("GET", "profiles/01P/"), ("POST", "campaigns/"), ("GET", "campaigns/01C/"),
+                                                                              ("POST", "campaign-send-jobs/"), ("GET", "campaign-send-jobs/01C/")]   # each write, then its one read-back
     assert net.calls[0]["json"] == {"data": {"type": "profile", "attributes": {"email": "sam@example.com", "first_name": "Sam"}}}
-    camp = net.calls[1]["json"]["data"]["attributes"]
+    camp = net.calls[2]["json"]["data"]["attributes"]
     assert camp["audiences"]["included"] == ["Lst1"] and camp["campaign-messages"]["data"][0]["attributes"]["definition"]["content"]["subject"] == "Hi"
-    assert net.calls[2]["json"] == {"data": {"type": "campaign-send-job", "id": "01C"}}
+    assert net.calls[4]["json"] == {"data": {"type": "campaign-send-job", "id": "01C"}}
     assert "kl_secret" not in json.dumps(sd)
 
 

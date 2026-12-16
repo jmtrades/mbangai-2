@@ -215,6 +215,30 @@ def run_cancel(h, p, ctx):
     return {"membership_id": mid, "status": j.get("status"), "cancel_at_period_end": j.get("cancel_at_period_end", at_end)}
 
 
+# ---- Phase H, part 2: read a write back from Whop (one GET by id) before chat says it was done.
+def verify_product(h, p, res, ctx):
+    pid = str(res.get("product_id") or "")
+    j = (h.req("GET", f"{api()}/products/{pid}", headers=_HV(h, ctx)) or {}) if pid else {}
+    if not pid or str(j.get("id") or "") != pid: raise hub.ExError("Whop doesn't show that product.", "Check your products in Whop.", "not_found")
+    return {}
+
+
+def verify_checkout(h, p, res, ctx):
+    cid = str(res.get("checkout_id") or "")
+    j = (h.req("GET", f"{api()}/checkout_configurations/{cid}", headers=_H(h, ctx)) or {}) if cid else {}
+    if not cid or str(j.get("id") or "") != cid: raise hub.ExError("Whop doesn't show that checkout link.", "Check your checkout links in Whop.", "not_found")
+    return {"link": j.get("purchase_url") or res.get("purchase_url")}
+
+
+def verify_cancel(h, p, res, ctx):
+    mid = str(res.get("membership_id") or "")
+    j = (h.req("GET", f"{api()}/memberships/{mid}", headers=_H(h, ctx)) or {}) if mid else {}
+    if not mid or str(j.get("id") or "") != mid: raise hub.ExError("Whop doesn't show that membership.", "Check the membership in Whop.", "not_found")
+    if not (j.get("cancel_at_period_end") is True or str(j.get("status") or "").lower() in ("canceled", "cancelled", "canceling", "expired")):
+        raise hub.ExError("Whop doesn't show that membership as cancelled.", "Check the membership in Whop before cancelling again.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     if method.upper() == "GET" and url.endswith("/accounts"): return {"data": [{"id": "biz_practice00001", "title": "Practice business"}], "page_info": {"has_next_page": False}}
     if method.upper() == "GET" and url.endswith("/products"):
@@ -254,7 +278,7 @@ hub.area("whop", "Whop", "whop", {
     "list_products": {"gate": None, "run": run_products, "scopes": ["access_pass:basic:read"], "describe": lambda p: "Read your Whop products (read only)"},
     "payments": {"gate": None, "run": run_payments, "scopes": ["payment:basic:read"], "describe": lambda p: "Read your recent Whop payments (counts and totals, read only)"},
     "list_memberships": {"gate": None, "run": run_memberships, "describe": lambda p: "Read your Whop memberships (read only)"},
-    "create_product": {"gate": "write", "run": run_product, "describe": _d_product},
-    "create_checkout": {"gate": "write", "run": run_checkout, "describe": _d_checkout},
-    "cancel_membership": {"gate": "change", "run": run_cancel, "describe": _d_cancel},
+    "create_product": {"gate": "write", "run": run_product, "verify": verify_product, "describe": _d_product},
+    "create_checkout": {"gate": "write", "run": run_checkout, "verify": verify_checkout, "describe": _d_checkout},
+    "cancel_membership": {"gate": "change", "run": run_cancel, "verify": verify_cancel, "describe": _d_cancel},
 }, practice, live_note="Every change waits for your approval. Money only moves when a buyer completes a checkout.", test=_t)

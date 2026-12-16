@@ -80,6 +80,14 @@ def run_flow(h, p, ctx):
     r = (j[0] if isinstance(j, list) and j else j) or {}
     return {"flow": name, "success": bool(r.get("isSuccess")), "outputs": r.get("outputValues") or {}}
 
+def verify_record(h, p, res, ctx):
+    """Phase H: read the record back from Salesforce by id. Salesforce answers with the 18-character id, so the first 15 are compared."""
+    o, rid = str(res.get("object") or ""), str(res.get("id") or "")
+    j = (h.req("GET", f"{_base(ctx)}/sobjects/{o}/{rid}", headers=_H(ctx), params={"fields": "Id"}) or {}) if o in OBJECTS and rid else {}
+    got = str(j.get("Id") or "") if isinstance(j, dict) else ""
+    if len(rid) < 15 or got[:15] != rid[:15]: raise hub.ExError(f"Salesforce doesn't show that {o or 'record'}.", "Check the record in Salesforce.", "not_found")
+    return {"link": f"{str(ctx['conn'].get('instance_url') or '').rstrip('/')}/{got}"}
+
 def practice(method, url, body):
     if url.endswith("/userinfo"): return {"user_id": "005PRACTICE", "preferred_username": "practice@example.invalid"}
     if url.endswith("/query"): return {"totalSize": 0, "records": []}
@@ -89,7 +97,7 @@ def practice(method, url, body):
 
 hub.area("salesforce", "Salesforce", "salesforce", {
     "query": {"gate": None, "run": run_query, "describe": lambda p: "Run a Salesforce SOQL query (read only)"},
-    "create_record": {"gate": "write", "run": run_create, "describe": lambda p: f"Create a Salesforce {p.get('object')}"},
-    "update_record": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Salesforce {p.get('object')} {p.get('record_id')}"},
-    "run_flow": {"gate": "send", "run": run_flow, "describe": lambda p: f"Run the existing Salesforce Flow {p.get('flow')} (it may email or update records)"},
+    "create_record": {"gate": "write", "run": run_create, "verify": verify_record, "describe": lambda p: f"Create a Salesforce {p.get('object')}"},
+    "update_record": {"gate": "write", "run": run_update, "verify": verify_record, "describe": lambda p: f"Update Salesforce {p.get('object')} {p.get('record_id')}"},
+    "run_flow": {"gate": "send", "run": run_flow, "no_verify": "A Flow run gives back no record id, so there is nothing in Salesforce to read back.", "describe": lambda p: f"Run the existing Salesforce Flow {p.get('flow')} (it may email or update records)"},
 }, practice, live_note="Uses only what your Salesforce profile allows. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

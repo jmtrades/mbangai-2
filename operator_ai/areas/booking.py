@@ -248,13 +248,16 @@ def _d_move(p):
     return (f"Move the {r['state']} booking with {r['attendee']} from {BS.when_label(r)} to {_label({**p, 'tz': p.get('tz') or r['tz']})} and email the update"
             if r else "Reschedule a booking")
 
+# Phase H, part 2: no "verify" here. Every Google Calendar read needs a fresh access token first, and that token exchange is a POST, which
+# a read-back may never issue. The booking row is only CONFIRMED from Google's own answer carrying the event id (run_book / readback_book).
+_NO_TOKEN = "Reading the event back needs a fresh Google access token first, and that token request is not a read, so a read-back may not make it."
 hub.area("booking", "Calendar booking", "google_calendar", {
     "events": {"gate": None, "run": run_events, "describe": lambda p: f"Read what's on your Google Calendar {p.get('label') or ''}".strip()},
     "slots": {"gate": None, "run": run_slots, "describe": lambda p: f"Read free {p.get('minutes') or 30}-min slots for the next {p.get('days') or 5} working days"},
-    "book": {"gate": "send", "run": run_book, "describe": _d_book, "readback": readback_book, "prepare": _prep_book,
+    "book": {"gate": "send", "run": run_book, "no_verify": _NO_TOKEN, "describe": _d_book, "readback": readback_book, "prepare": _prep_book,
              "card_note": lambda p: __import__("operator_ai.booking_notify", fromlist=["x"]).line(p.get("notify"), "google")},
-    "cancel": {"gate": "send", "run": run_cancel, "describe": _d_cancel},
-    "reschedule": {"gate": "send", "run": run_reschedule, "describe": _d_move},
+    "cancel": {"gate": "send", "run": run_cancel, "no_verify": "A cancel deletes the event from Google Calendar, so there is nothing left to read back.", "describe": _d_cancel},
+    "reschedule": {"gate": "send", "run": run_reschedule, "no_verify": _NO_TOKEN, "describe": _d_move},
 }, practice, live_note="Invites go to real people: try it with your own second email first.", test=_t)
 
 def stamp_account(payload):

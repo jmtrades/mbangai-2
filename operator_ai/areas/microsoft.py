@@ -119,6 +119,40 @@ def run_chat(h, p, ctx):
               json_body={"body": {"contentType": "text", "content": p["text"]}}) or {}
     return {"message_id": j.get("id")}
 
+# ------------------------------------------------------------------ read-backs (Phase H: one GET each, never a send)
+def _q(x): return urllib.parse.quote(str(x), safe="")
+
+def _shown(h, ctx, url, rid, miss, check, link="webLink"):
+    j = h.req("GET", url, headers=_H(ctx), params={"$select": f"id,{link}"}) or {}
+    if str(j.get("id") or "") != rid: raise hub.ExError(miss, check, "not_found")
+    return {"link": j.get(link)}
+
+def verify_draft(h, p, res, ctx):
+    rid = str(res.get("draft_id") or "")
+    return _shown(h, ctx, f"{G}/me/messages/{_q(rid)}", rid, "Outlook mail doesn't show that draft.", "Check your Drafts folder.")
+
+def verify_event(h, p, res, ctx):
+    rid = str(res.get("event_id") or "")
+    return _shown(h, ctx, f"{G}/me/events/{_q(rid)}", rid, "Outlook calendar doesn't show that event.", "Check your calendar.")
+
+def verify_upload(h, p, res, ctx):
+    rid = str(res.get("item_id") or "")
+    return _shown(h, ctx, f"{G}/me/drive/items/{_q(rid)}", rid, "OneDrive doesn't show that file.", "Check the folder in your OneDrive.", "webUrl")
+
+def verify_share(h, p, res, ctx):
+    """The file's permissions must list the sharing link Microsoft gave back."""
+    link = str(res.get("link") or "")
+    j = h.req("GET", f"{G}/me/drive/items/{_q(p.get('item_id'))}/permissions", headers=_H(ctx)) or {}
+    if not link or not any(str((x.get("link") or {}).get("webUrl") or "") == link for x in j.get("value") or [] if isinstance(x, dict)):
+        raise hub.ExError("OneDrive doesn't show that sharing link.", "Open the file's sharing settings in OneDrive.", "not_found")
+    return {"link": link}
+
+def verify_chat(h, p, res, ctx):
+    rid = str(res.get("message_id") or "")
+    j = h.req("GET", f"{G}/chats/{_q(p.get('chat_id'))}/messages/{_q(rid)}", headers=_H(ctx)) or {}
+    if str(j.get("id") or "") != rid: raise hub.ExError("Microsoft Teams doesn't show that message.", "Check the chat in Teams.", "not_found")
+    return {}
+
 # ------------------------------------------------------------------ practice (never the network)
 def practice(method, url, body):
     if url.endswith("/me"): return {"id": "PRACTICE", "mail": "practice@example.invalid", "userPrincipalName": "practice@example.invalid"}
@@ -135,19 +169,19 @@ def practice(method, url, body):
 
 _NOTE = "Acts inside your own Microsoft 365 account with the access you granted. Sends and invitations wait for your approval."
 hub.area("microsoft_mail", "Outlook mail", "microsoft_mail", {
-    "send": {"gate": "send", "run": run_send, "describe": lambda p: f"Send '{p.get('subject')}' from Outlook to {_pl.n(len(p.get('to') or []) if not isinstance(p.get('to'), str) else 1, 'recipient')}"},
-    "draft": {"gate": "write", "run": run_draft, "describe": lambda p: f"Save an Outlook draft '{p.get('subject')}'"},
+    "send": {"gate": "send", "run": run_send, "no_verify": "Microsoft accepts the send without giving back an id, so there is nothing to look the message up by.", "describe": lambda p: f"Send '{p.get('subject')}' from Outlook to {_pl.n(len(p.get('to') or []) if not isinstance(p.get('to'), str) else 1, 'recipient')}"},
+    "draft": {"gate": "write", "run": run_draft, "verify": verify_draft, "describe": lambda p: f"Save an Outlook draft '{p.get('subject')}'"},
 }, practice, live_note=_NOTE, test=_test)
 hub.area("microsoft_calendar", "Outlook calendar", "microsoft_calendar", {
-    "create_event": {"gate": "send", "run": run_event, "describe": lambda p: f"Create '{p.get('subject')}' on your Outlook calendar" + (" with a Teams link" if p.get("teams") else "") + (" and invite attendees" if p.get("attendees") else "")},
-    "cancel_event": {"gate": "send", "run": run_cancel, "describe": lambda p: "Cancel an Outlook calendar event and notify its attendees"},
+    "create_event": {"gate": "send", "run": run_event, "verify": verify_event, "describe": lambda p: f"Create '{p.get('subject')}' on your Outlook calendar" + (" with a Teams link" if p.get("teams") else "") + (" and invite attendees" if p.get("attendees") else "")},
+    "cancel_event": {"gate": "send", "run": run_cancel, "no_verify": "A cancelled event is taken off the calendar, so there is nothing left to read back.", "describe": lambda p: "Cancel an Outlook calendar event and notify its attendees"},
     "events": {"gate": None, "run": run_events, "describe": lambda p: f"Read your Outlook calendar {p.get('label') or ''} (read only)".replace("  ", " ")},
 }, practice, live_note=_NOTE, test=_test)
 hub.area("microsoft_files", "OneDrive / SharePoint", "microsoft_files", {
-    "upload": {"gate": "write", "run": run_upload, "describe": lambda p: f"Upload {p.get('path')} to your OneDrive"},
-    "share_link": {"gate": "write", "run": run_share, "describe": lambda p: f"Create a {p.get('type') or 'view'} sharing link for a OneDrive file"},
+    "upload": {"gate": "write", "run": run_upload, "verify": verify_upload, "describe": lambda p: f"Upload {p.get('path')} to your OneDrive"},
+    "share_link": {"gate": "write", "run": run_share, "verify": verify_share, "describe": lambda p: f"Create a {p.get('type') or 'view'} sharing link for a OneDrive file"},
 }, practice, live_note=_NOTE, test=_test)
 hub.area("microsoft_teams", "Microsoft Teams", "microsoft_teams", {
-    "post_channel": {"gate": "send", "run": run_channel, "describe": lambda p: "Post a message to a Teams channel"},
-    "post_chat": {"gate": "send", "run": run_chat, "describe": lambda p: "Post a message to a Teams chat"},
+    "post_channel": {"gate": "send", "run": run_channel, "no_verify": "Reading a channel message back needs a Teams permission (ChannelMessage.Read.All) that Connect does not ask for.", "describe": lambda p: "Post a message to a Teams channel"},
+    "post_chat": {"gate": "send", "run": run_chat, "verify": verify_chat, "describe": lambda p: "Post a message to a Teams chat"},
 }, practice, live_note=_NOTE, test=_test)

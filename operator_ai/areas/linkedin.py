@@ -107,13 +107,36 @@ def run_budget(h, p, ctx):
     return {"campaign_id": cid, "daily_budget": amt, "currency": cur}
 
 
+def _campaign(h, res, ctx):
+    """Phase H read-back: the campaign as LinkedIn shows it now (one GET on the path the change was sent to)."""
+    cid = str(res.get("campaign_id") or "")
+    j = h.req("GET", f"{REST}/adAccounts/{_acct(ctx)}/adCampaigns/{cid}", headers=_H(ctx, "linkedin_ads")) or {}
+    if not cid or str(j.get("id") or "") != cid: raise hub.ExError("LinkedIn doesn't show that campaign.", "Check it in Campaign Manager.", "not_found")
+    return j
+
+
+def verify_pause(h, p, res, ctx):
+    """Phase H: read the campaign back from LinkedIn before chat says it was paused."""
+    if _campaign(h, res, ctx).get("status") not in (None, "PAUSED"): raise hub.ExError("LinkedIn doesn't show that campaign as paused.", "Check it in Campaign Manager.", "not_found")
+    return {}
+
+
+def verify_budget(h, p, res, ctx):
+    """Phase H: read the campaign back from LinkedIn and compare its daily budget with the one just set."""
+    amt = (_campaign(h, res, ctx).get("dailyBudget") or {}).get("amount")
+    try: same = amt is None or abs(float(amt) - float(res.get("daily_budget"))) < 0.005
+    except (TypeError, ValueError): same = True
+    if not same: raise hub.ExError("LinkedIn doesn't show the new daily budget on that campaign.", "Check it in Campaign Manager.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     if url.endswith("/adCampaigns"): return {"elements": [{"id": 1001, "name": "Practice campaign", "status": "ACTIVE", "dailyBudget": {"amount": "20.00"}}]}
     return {}
 
 
 hub.area("linkedin", "LinkedIn", "linkedin", {
-    "post": {"gate": "send", "run": run_post, "describe": lambda p: f"Post on LinkedIn{' as Page ' + str(p.get('organization_id')) if p.get('organization_id') else ''}: {str(p.get('text') or '')[:80]}"},
+    "post": {"gate": "send", "run": run_post, "no_verify": "Reading a post back needs LinkedIn's r_member_social permission, which this connection does not ask for.", "describe": lambda p: f"Post on LinkedIn{' as Page ' + str(p.get('organization_id')) if p.get('organization_id') else ''}: {str(p.get('text') or '')[:80]}"},
 }, practice, live_note="Every post waits for your approval. Posting as a Page needs LinkedIn's Page permission and admin rights.", test=_t)
 
 
@@ -123,8 +146,8 @@ def _more(p):
 
 
 hub.area("linkedin_ads", "LinkedIn Ads", "linkedin_ads", {
-    "list_campaigns": {"gate": None, "run": run_campaigns, "describe": lambda p: "Read your LinkedIn campaigns (read only)"},
-    "pause_campaign": {"gate": "change", "run": run_pause, "describe": lambda p: f"Pause LinkedIn campaign {p.get('campaign_id')}"},
-    "set_daily_budget": {"gate": "spend", "run": run_budget, "money": _more,
+    "list_campaigns": {"gate": None, "run": run_campaigns,"describe": lambda p: "Read your LinkedIn campaigns (read only)"},
+    "pause_campaign": {"gate": "change", "run": run_pause, "verify": verify_pause, "describe": lambda p: f"Pause LinkedIn campaign {p.get('campaign_id')}"},
+    "set_daily_budget": {"gate": "spend", "run": run_budget, "verify": verify_budget, "money": _more,
                          "describe": lambda p: f"Set LinkedIn campaign {p.get('campaign_id')} daily budget {hub.fmt_money(p.get('was'))} -> {hub.fmt_money(p.get('daily_budget'))}"},
 }, practice, spend=True, live_note="LinkedIn ads need Marketing Developer Platform approval. Budget changes wait for your approval.", test=_t_ads)

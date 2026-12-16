@@ -557,6 +557,7 @@ SEP_CALL = ("Closer: Thanks for jumping on. What made you book the call today?\n
 class TestScenario9Content:
     def test_licensed_asset_to_draft_to_approved_publication_with_a_native_id_and_cancelled_schedule(self, net):
         net.on("POST", "/555/feed", {"id": "555_1"})
+        net.on("GET", "/555_1", {"id": "555_1", "permalink_url": "https://www.facebook.com/555/posts/1"})   # Phase H: read back before "done"
         t = tenant("social_meta", {"page_access_token": "EAAG-DEMO", "page_id": "555"}, live=True, area="social_schedule")
         prof = {"owner_name": "A", "offer": "DEMO launch programme", "avatar": "course creators", "tone": "direct"}
         with tenancy.use(t):
@@ -570,7 +571,7 @@ class TestScenario9Content:
             assert CE.owned_assets("somebody-else") == [] or all(x["id"] != a["id"] for x in CE.owned_assets("somebody-else"))     # no cross-member artifact
             p = hub.propose("social_meta", "post", {"network": "facebook", "message": "Open day Saturday.", "link": "https://acme.example"}, OWNER)
             assert p["status"] == "awaiting" and net.calls == []
-            d = hub.decide(p["id"], "approved", OWNER); assert d["result"]["post_id"] == "555_1"
+            d = hub.decide(p["id"], "approved", OWNER); assert d["result"]["post_id"] == "555_1" and d["result"]["confirmed"] is True
             # a schedule approved once, then cancelled: nothing later goes out
             now = time.time()
             s = hub.propose("social_schedule", "plan", {"posts": [{"network": "facebook", "caption": "Later tip", "at": now + 3600}]}, OWNER); hub.decide(s["id"], "approved", OWNER)

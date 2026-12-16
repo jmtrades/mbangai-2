@@ -34,8 +34,10 @@ def test_live_signed_links_disabled_until_all_exist(net, monkeypatch):
     with tenancy.use(t):
         a = hub.propose("tiktok_ads", "hook_test", P, OWNER); assert a["status"] == "awaiting" and net.calls == []
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done", d
+    assert d["status"] == "done" and d["result"]["confirmed"] is True, d
     paths = [c["url"].split("/v1.3/")[1] for c in net.calls]
+    assert paths[-1] == "campaign/get/" and net.calls[-1]["method"] == "GET" and all(c["method"] == "POST" for c in net.calls[:-1])   # Phase H: one read-back (from _wire) after the writes
+    paths = paths[:-1]
     assert paths[0] == "campaign/create/" and paths.count("adgroup/create/") == 3 and paths.count("ad/create/") == 3 and paths[-2:] == ["adgroup/status/update/", "campaign/status/update/"]
     creates = [c["json"] for c in net.calls if c["url"].endswith(("campaign/create/", "adgroup/create/"))]
     assert all(j["operation_status"] == "DISABLE" for j in creates)

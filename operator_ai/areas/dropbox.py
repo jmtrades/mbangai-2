@@ -48,8 +48,9 @@ def practice(method, url, body):
     if url.endswith("/upload"): return {"path_display": "/Practice/file.txt", "id": "id:practice"}
     return {"url": "https://www.dropbox.com/s/practice"}
 
+_NO_READ = "Dropbox answers every lookup through a POST request, and the read-back check only ever sends GET."
 hub.area("dropbox", "Dropbox", "dropbox", {
     "list_folder": {"gate": None, "run": run_list, "describe": lambda p: f"List Dropbox folder {p.get('path') or '/'} (read only)"},
-    "upload": {"gate": "write", "run": run_upload, "describe": lambda p: f"Save {p.get('path')} to Dropbox"},
-    "share_link": {"gate": "write", "run": run_share, "describe": lambda p: f"Make a view-only Dropbox link for {p.get('path')}"},
+    "upload": {"gate": "write", "run": run_upload, "no_verify": _NO_READ, "describe": lambda p: f"Save {p.get('path')} to Dropbox"},
+    "share_link": {"gate": "write", "run": run_share, "no_verify": _NO_READ, "describe": lambda p: f"Make a view-only Dropbox link for {p.get('path')}"},
 }, practice, live_note="Uploads never overwrite: Dropbox renames on conflict. Creating and updating things in your own account runs straight away; anything sent to other people waits for your approval.", test=_t)

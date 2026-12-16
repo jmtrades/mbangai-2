@@ -1232,31 +1232,40 @@ def revoke(conn):
     """Best-effort revoke at the provider, then the caller clears the vault. Returns what happened (no token values)."""
     m = oauth_meta(conn); p = m.get("provider"); c = connections.get(conn) or {}
     if not p: return "no OAuth grant"
+    seen = []   # the provider's answers: "revoked" is only said for a 2xx (Phase H, part 2: it used to be said whatever came back)
+    def _rq(*a, **k):
+        r = requests.request(*a, **k); seen.append(int(getattr(r, "status_code", 0) or 0)); return r
     try:
         cid, sec = creds(p)
         if p == "google":
             others = [k for k, x in (connections._load().get("_oauth") or {}).items() if k != conn and x.get("provider") == "google"]
             if others: return "kept the Google grant (other Google areas still use it)"
-            requests.request("POST", "https://oauth2.googleapis.com/revoke", data={"token": c.get("refresh_token", "")}, timeout=15)
-        elif p == "calendly": requests.request("POST", "https://auth.calendly.com/oauth/revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
-        elif p == "slack": requests.request("POST", "https://slack.com/api/auth.revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
-        elif p == "tiktok": requests.request("POST", "https://business-api.tiktok.com/open_api/v1.3/oauth2/revoke_token/", json={"app_id": cid, "secret": sec, "access_token": c.get("access_token", "")}, timeout=15)
+            _rq("POST", "https://oauth2.googleapis.com/revoke", data={"token": c.get("refresh_token", "")}, timeout=15)
+        elif p == "calendly": _rq("POST", "https://auth.calendly.com/oauth/revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "slack": _rq("POST", "https://slack.com/api/auth.revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
+        elif p == "tiktok": _rq("POST", "https://business-api.tiktok.com/open_api/v1.3/oauth2/revoke_token/", json={"app_id": cid, "secret": sec, "access_token": c.get("access_token", "")}, timeout=15)
         elif p == "microsoft":
             # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
-        elif p == "asana": requests.request("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
-        elif p == "klaviyo": requests.request("POST", "https://a.klaviyo.com/oauth/revoke", data={"token_type_hint": "refresh_token", "token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
-        elif p == "salesforce": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
-        elif p == "discord": requests.request("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
-        elif p == "square": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
-        elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid, "client_secret": sec}, timeout=15)   # t963u: secret required here too
-        elif p == "quickbooks": requests.request("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
-        elif p == "xero": requests.request("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
-        elif p == "canva": requests.request("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
-        elif p == "vimeo": requests.request("DELETE", "https://api.vimeo.com/tokens", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
-        elif p == "tiktok_content": requests.request("POST", "https://open.tiktokapis.com/v2/oauth/revoke/", data={"client_key": cid, "client_secret": sec, "token": c.get("token", "")}, timeout=15)
-        elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
-        elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
+        elif p == "asana": _rq("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "klaviyo": _rq("POST", "https://a.klaviyo.com/oauth/revoke", data={"token_type_hint": "refresh_token", "token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
+        elif p == "salesforce": _rq("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "discord": _rq("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
+        elif p == "square": _rq("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
+        elif p == "whop": _rq("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid, "client_secret": sec}, timeout=15)   # t963u: secret required here too
+        elif p == "quickbooks": _rq("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
+        elif p == "xero": _rq("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
+        elif p == "canva": _rq("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
+        elif p == "vimeo": _rq("DELETE", "https://api.vimeo.com/tokens", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
+        elif p == "tiktok_content": _rq("POST", "https://open.tiktokapis.com/v2/oauth/revoke/", data={"client_key": cid, "client_secret": sec, "token": c.get("token", "")}, timeout=15)
+        elif p == "dropbox": _rq("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
+        elif p == "stripe": _rq("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
+        elif p == "pipedrive": _rq("POST", "https://oauth.pipedrive.com/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", ""), "token_type_hint": "refresh_token" if m.get("refresh_token") else "access_token"}, auth=(cid, sec), timeout=15)
+        elif p == "kit": _rq("POST", "https://api.kit.com/v4/oauth/revoke", json={"client_id": cid, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "airtable": _rq("POST", "https://airtable.com/oauth2/v1/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
+        elif p == "notion": _rq("POST", "https://api.notion.com/v1/oauth/revoke", json={"token": c.get("token", "")}, auth=(cid, sec), timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"
+        if any(code >= 400 or not code for code in seen):
+            return f"{PROV[p]['label']} didn't confirm the revoke; cleared here. To be sure, remove the app in {PROV[p]['label']} settings"
         return "revoked at " + PROV[p]["label"]
     except Exception as e: return f"revoke failed ({type(e).__name__}); remove the app in {PROV[p]['label']} settings"

@@ -115,6 +115,28 @@ def run_sms(h, p, ctx):
     j = h.req("POST", f"{API}/activity/sms/", headers=_H(ctx), json_body=body) or {}
     return {"activity_id": j.get("id"), "status": j.get("status") or "outbox"}
 
+def _seen(h, ctx, path, rid, what):
+    """Phase H: one GET by id on the same Close resource the write used. Returns the record, or says Close doesn't show it."""
+    rid = str(rid or "")
+    j = (h.req("GET", f"{API}/{path}/{rid}/", headers=_H(ctx)) or {}) if rid else {}
+    if not rid or not isinstance(j, dict) or str(j.get("id") or "") != rid: raise hub.ExError(f"Close doesn't show that {what}.", "Check the lead in Close.", "not_found")
+    return j
+
+def _link(lid): return {"link": f"https://app.close.com/lead/{lid}/"} if lid else {}
+
+def _verify(path, key, what):
+    def v(h, p, res, ctx):
+        j = _seen(h, ctx, path, res.get(key), what)
+        return _link(j.get("id") if path == "lead" else (j.get("lead_id") or p.get("lead_id")))
+    return v
+
+def verify_update(h, p, res, ctx):
+    """Phase H: read the lead back; a new name or status that was sent must now show (free text and urls are not compared: Close may tidy them)."""
+    j = _seen(h, ctx, "lead", res.get("lead_id"), "lead")
+    if any(str(j.get(k) or "").strip() != str(p[k]).strip() for k in ("name", "status_id") if p.get(k)):
+        raise hub.ExError("Close doesn't show that change on the lead.", "Check the lead in Close.", "not_found")
+    return _link(j.get("id"))
+
 def practice(method, url, body):
     if url.endswith("/me/"): return {"id": "user_practice", "email": "practice@example.invalid"}
     if url.endswith("/lead/") and method == "GET": return {"data": [{"id": "lead_practice01", "display_name": "Practice Co", "status_label": "Potential"}]}
@@ -127,13 +149,13 @@ def practice(method, url, body):
 
 hub.area("close", "Close", "close", {
     "find_leads": {"gate": None, "run": run_find, "describe": lambda p: f"Search Close leads for '{p.get('query') or ''}' (read only)"},
-    "create_lead": {"gate": "write", "run": run_lead, "describe": lambda p: f"Create Close lead '{p.get('name')}'"},
-    "update_lead": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Close lead {p.get('lead_id')}"},
-    "create_contact": {"gate": "write", "run": run_contact, "describe": lambda p: f"Add contact {p.get('name') or p.get('email')} to Close lead {p.get('lead_id')}"},
-    "create_opportunity": {"gate": "write", "run": run_opp, "describe": lambda p: f"Add a {p.get('value') or ''} opportunity to Close lead {p.get('lead_id')}"},
-    "log_call": {"gate": "write", "run": run_call, "describe": lambda p: f"Log a call on Close lead {p.get('lead_id')}"},
-    "add_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Add a Close task '{p.get('text') or p.get('subject')}' on lead {p.get('lead_id')}"},
-    "add_note": {"gate": "write", "run": run_note, "describe": lambda p: f"Add a note on Close lead {p.get('lead_id')}"},
-    "send_email": {"gate": "send", "run": run_email, "describe": lambda p: f"Email {', '.join(p.get('to') or [])} from Close: '{p.get('subject')}'"},
-    "send_sms": {"gate": "send", "run": run_sms, "describe": lambda p: f"Text {p.get('to')} from Close"},
+    "create_lead": {"gate": "write", "run": run_lead, "verify": _verify("lead", "lead_id", "lead"), "describe": lambda p: f"Create Close lead '{p.get('name')}'"},
+    "update_lead": {"gate": "write", "run": run_update, "verify": verify_update, "describe": lambda p: f"Update Close lead {p.get('lead_id')}"},
+    "create_contact": {"gate": "write", "run": run_contact, "verify": _verify("contact", "contact_id", "contact"), "describe": lambda p: f"Add contact {p.get('name') or p.get('email')} to Close lead {p.get('lead_id')}"},
+    "create_opportunity": {"gate": "write", "run": run_opp, "verify": _verify("opportunity", "opportunity_id", "opportunity"), "describe": lambda p: f"Add a {p.get('value') or ''} opportunity to Close lead {p.get('lead_id')}"},
+    "log_call": {"gate": "write", "run": run_call, "verify": _verify("activity/call", "activity_id", "call"), "describe": lambda p: f"Log a call on Close lead {p.get('lead_id')}"},
+    "add_task": {"gate": "write", "run": run_task, "verify": _verify("task", "task_id", "task"), "describe": lambda p: f"Add a Close task '{p.get('text') or p.get('subject')}' on lead {p.get('lead_id')}"},
+    "add_note": {"gate": "write", "run": run_note, "verify": _verify("activity/note", "note_id", "note"), "describe": lambda p: f"Add a note on Close lead {p.get('lead_id')}"},
+    "send_email": {"gate": "send", "run": run_email, "verify": _verify("activity/email", "activity_id", "email"), "describe": lambda p: f"Email {', '.join(p.get('to') or [])} from Close: '{p.get('subject')}'"},
+    "send_sms": {"gate": "send", "run": run_sms, "verify": _verify("activity/sms", "activity_id", "text message"), "describe": lambda p: f"Text {p.get('to')} from Close"},
 }, practice, live_note="Email and SMS go out from your own Close mailbox and numbers after you approve. Live dialing stays in Close.", test=_t)

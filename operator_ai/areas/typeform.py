@@ -76,6 +76,28 @@ def run_webhook(h, p, ctx):
     h.req("PUT", f"{API}/forms/{_fid(p)}/webhooks/{tag}", headers=_H(ctx), json_body=body)
     return {"form_id": _fid(p), "tag": tag, "enabled": True}
 
+# Phase H, part 2: read a write back from Typeform (one GET) before chat says it was done.
+def _form(h, ctx, fid):
+    j = (h.req("GET", f"{API}/forms/{fid}", headers=_H(ctx)) or {}) if fid else {}
+    if not fid or str(j.get("id") or "") != fid: raise hub.ExError("Typeform doesn't show that form.", "Check your forms in Typeform.", "not_found")
+    return j
+
+def verify_create(h, p, res, ctx):
+    j = _form(h, ctx, str(res.get("form_id") or ""))
+    return {"link": (j.get("_links") or {}).get("display") or res.get("url")}
+
+def verify_add(h, p, res, ctx):
+    j = _form(h, ctx, str(res.get("form_id") or ""))
+    if len(j.get("fields") or []) != res.get("fields"): raise hub.ExError("Typeform doesn't show the new fields on that form.", "Check the form in Typeform before adding them again.", "not_found")
+    return {"link": (j.get("_links") or {}).get("display")}
+
+def verify_webhook(h, p, res, ctx):
+    fid, tag = str(res.get("form_id") or ""), str(res.get("tag") or "")
+    j = (h.req("GET", f"{API}/forms/{fid}/webhooks/{tag}", headers=_H(ctx)) or {}) if fid and tag else {}
+    if not tag or str(j.get("tag") or "") != tag or str(j.get("url") or "") != str(p.get("url") or "").strip():
+        raise hub.ExError("Typeform doesn't show that webhook on the form.", "Check the form's webhooks in Typeform (Connect > Webhooks).", "not_found")
+    return {}
+
 def practice(method, url, body):
     if url.endswith("/me"): return {"alias": "practice", "email": "practice@example.invalid"}
     if url.endswith("/forms") and method == "GET": return {"items": [{"id": "PRACT1", "title": "Practice form", "_links": {"display": "https://example.typeform.com/to/PRACT1"}}]}
@@ -86,8 +108,8 @@ def practice(method, url, body):
 
 hub.area("typeform", "Typeform", "typeform", {
     "list_forms": {"gate": None, "run": run_list, "describe": lambda p: "List your Typeform forms (read only)"},
-    "create_form": {"gate": "write", "run": run_create, "describe": lambda p: f"Create Typeform form '{p.get('title')}' with {_pl.n(len(p.get('fields') or []), 'field')}"},
-    "add_fields": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {_pl.n(len(p.get('fields') or []), 'field')} to Typeform form {p.get('form_id')}"},
+    "create_form": {"gate": "write", "run": run_create, "verify": verify_create, "describe": lambda p: f"Create Typeform form '{p.get('title')}' with {_pl.n(len(p.get('fields') or []), 'field')}"},
+    "add_fields": {"gate": "write", "run": run_add, "verify": verify_add, "describe": lambda p: f"Add {_pl.n(len(p.get('fields') or []), 'field')} to Typeform form {p.get('form_id')}"},
     "read_responses": {"gate": None, "run": run_responses, "describe": lambda p: f"Read the latest responses to Typeform form {p.get('form_id')}"},
-    "register_webhook": {"gate": "write", "run": run_webhook, "describe": lambda p: f"Send new responses of Typeform form {p.get('form_id')} to {p.get('url')}"},
+    "register_webhook": {"gate": "write", "run": run_webhook, "verify": verify_webhook, "describe": lambda p: f"Send new responses of Typeform form {p.get('form_id')} to {p.get('url')}"},
 }, practice, live_note="Each change waits for your approval.", test=_t)

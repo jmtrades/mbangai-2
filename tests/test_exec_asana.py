@@ -34,6 +34,8 @@ def test_comment_needs_numeric_id_and_workspaces_read(net):
 
 
 def test_update_task_and_create_project(net):
+    net.on("GET", "/api/1.0/tasks/55", {"data": {"gid": "55", "completed": True, "permalink_url": "https://app.asana.com/0/1/55"}})   # Phase H: read back before "done"
+    net.on("GET", "/api/1.0/projects/88", {"data": {"gid": "88", "permalink_url": "https://app.asana.com/0/88"}})
     net.on("PUT", "/api/1.0/tasks/55", {"data": {"gid": "55", "completed": True}})
     net.on("POST", "/api/1.0/projects", {"data": {"gid": "88", "permalink_url": "https://app.asana.com/0/88"}})
     with tenancy.use(_t()):
@@ -42,9 +44,11 @@ def test_update_task_and_create_project(net):
         up = hub.decide(a["id"], "approved", OWNER)
         pr = hub.decide(hub.propose("asana", "create_project", {"workspace_id": "9", "name": "Onboarding"}, OWNER)["id"], "approved", OWNER)
         nows = hub.decide(hub.propose("asana", "create_project", {"name": "x"}, OWNER)["id"], "approved", OWNER)
-    assert up["status"] == "done" and up["result"] == {"task_id": "55", "completed": True}
-    assert net.calls[0]["json"] == {"data": {"due_on": "2026-11-21", "completed": True}}
+    assert up["status"] == "done" and up["result"] == {"task_id": "55", "completed": True, "confirmed": True, "link": "https://app.asana.com/0/1/55"}
+    assert net.calls[0]["method"] == "PUT" and net.calls[0]["json"] == {"data": {"due_on": "2026-11-21", "completed": True}}
     assert pr["status"] == "done" and pr["result"]["project_id"] == "88" and nows["status"] == "failed"
+    assert pr["result"]["confirmed"] is True and pr["result"]["link"] == "https://app.asana.com/0/88"
+    assert [(c["method"], c["url"].rsplit("/api/1.0", 1)[-1]) for c in net.calls] == [("PUT", "/tasks/55"), ("GET", "/tasks/55"), ("POST", "/projects"), ("GET", "/projects/88")]
     assert [x for x in net.calls if x["url"].endswith("/projects")][0]["json"] == {"data": {"name": "Onboarding", "workspace": "9"}}
 
 

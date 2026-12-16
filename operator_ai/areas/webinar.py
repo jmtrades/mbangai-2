@@ -33,12 +33,12 @@ def _d(kind):
     return f
 
 hub.area("webinar", "Webinar sends", "email_send", {
-    "invite": {"gate": "send", "run": _send, "describe": _d("invites")},
-    "reminders": {"gate": "send", "run": _send, "describe": _d("show-up reminders")},
-    "followup": {"gate": "send", "run": _send, "describe": _d("post-webinar follow-ups")},
-    "zoom_create": {"gate": "post", "run": _no_keys("Zoom Webinar", ("ZOOM_ACCOUNT_ID", "ZOOM_CLIENT_ID", "ZOOM_CLIENT_SECRET"), "Connect a Zoom Webinar licence with a Server-to-Server OAuth app."),
+    "invite": {"gate": "send", "run": _send, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", "describe": _d("invites")},
+    "reminders": {"gate": "send", "run": _send, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", "describe": _d("show-up reminders")},
+    "followup": {"gate": "send", "run": _send, "no_verify": "Email has no read-back: the mail service accepts each message and gives nothing that can be looked up afterwards. Bounces and replies are picked up later.", "describe": _d("post-webinar follow-ups")},
+    "zoom_create": {"gate": "post", "no_verify": "Not connected to a provider yet: this never reaches one, it only says what to connect.", "run": _no_keys("Zoom Webinar", ("ZOOM_ACCOUNT_ID", "ZOOM_CLIENT_ID", "ZOOM_CLIENT_SECRET"), "Connect a Zoom Webinar licence with a Server-to-Server OAuth app."),
                     "describe": lambda p: f"Create a Zoom webinar for '{str(p.get('title'))[:60]}'"},
-    "youtube_live": {"gate": "post", "run": _no_keys("YouTube Live", ("YOUTUBE_OAUTH_TOKEN",), "Connect a YouTube channel with live streaming enabled."),
+    "youtube_live": {"gate": "post", "no_verify": "Not connected to a provider yet: this never reaches one, it only says what to connect.", "run": _no_keys("YouTube Live", ("YOUTUBE_OAUTH_TOKEN",), "Connect a YouTube channel with live streaming enabled."),
                      "describe": lambda p: f"Create a YouTube Live broadcast for '{str(p.get('title'))[:60]}'"},
 }, em.practice, live_note="Only registrants of this webinar; DEMO registrants are never contacted; SMS is not wired to a provider.", hidden=True)
 

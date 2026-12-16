@@ -55,8 +55,26 @@ def run_create(h, p, ctx):
 def run_append(h, p, ctx):
     kids = _paras(p.get("text"))
     if not kids: raise hub.ExError("Nothing to add.", "Give the text to append.", "invalid")
-    h.req("PATCH", f"{API}/blocks/{_id(p, 'page_id')}/children", headers=_H(ctx), json_body={"children": kids})
-    return {"appended_blocks": len(kids)}
+    j = h.req("PATCH", f"{API}/blocks/{_id(p, 'page_id')}/children", headers=_H(ctx), json_body={"children": kids}) or {}
+    first = next((b.get("id") for b in j.get("results") or [] if isinstance(b, dict) and b.get("id")), None)   # Notion answers with the new blocks: the read-back looks the first one up
+    return {"appended_blocks": len(kids), **({"block_id": first} if first else {})}
+
+def _same(a, b): return bool(a) and str(a).replace("-", "").lower() == str(b).replace("-", "").lower()
+
+def verify_create(h, p, res, ctx):
+    """Phase H: read the page (or database row) back from Notion before chat says it was created."""
+    pid = str(res.get("page_id") or "")
+    j = h.req("GET", f"{API}/pages/{pid}", headers=_H(ctx)) or {}
+    if not _same(j.get("id"), pid) or j.get("archived") or j.get("in_trash"): raise hub.ExError("Notion doesn't show that page.", "Check the parent page or database in Notion.", "not_found")
+    return {"link": j.get("url") or res.get("link")}
+
+def verify_append(h, p, res, ctx):
+    """Phase H: read the first added block back from Notion before chat says the text was added."""
+    bid = str(res.get("block_id") or "")
+    if not bid: return hub.NO_CHECK   # Notion's answer named no block: nothing to look up, so nothing is claimed
+    j = h.req("GET", f"{API}/blocks/{bid}", headers=_H(ctx)) or {}
+    if not _same(j.get("id"), bid) or j.get("archived") or j.get("in_trash"): raise hub.ExError("Notion doesn't show that text on the page.", "Open the page in Notion and check the end of it.", "not_found")
+    return {}
 
 def run_query(h, p, ctx):
     body = {"page_size": min(int(p.get("limit") or 25), 100)}
@@ -155,8 +173,8 @@ def practice(method, url, body):
     return {}
 
 hub.area("notion", "Notion", "notion", {
-    "create_page": {"gate": "write", "run": run_create, "describe": lambda p: f"Create the Notion {'database row' if p.get('database_id') else 'page'} '{p.get('title')}'"},
-    "append": {"gate": "write", "run": run_append, "describe": lambda p: "Add text to a Notion page"},
+    "create_page": {"gate": "write", "run": run_create, "verify": verify_create, "describe": lambda p: f"Create the Notion {'database row' if p.get('database_id') else 'page'} '{p.get('title')}'"},
+    "append": {"gate": "write", "run": run_append, "verify": verify_append, "describe": lambda p: "Add text to a Notion page"},
     "query_database": {"gate": None, "run": run_query, "describe": lambda p: "Read rows from a Notion database (read only)"},
     "search": {"gate": None, "run": run_search, "describe": lambda p: "Find pages you shared in Notion (read only)"},
     "read_page": {"gate": None, "run": run_read, "describe": lambda p: "Read a page you shared in Notion (read only)"},

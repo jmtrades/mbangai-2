@@ -122,6 +122,28 @@ def tiktok_scale(h, p, ctx):
     _tt(h, ctx, "adgroup/budget/update/", {"budget": [{"adgroup_id": p["id"], "budget": MN.num(MN.q(new, p.get("currency") or "GBP"))}]})
     return {"adgroup": p["id"], "was": MN.num(was), "now": MN.num(new)}
 
+def _tt_shown(h, p, ctx, path, key, what):
+    """Phase H read-back: one GET of the ad group (or ad) this fix changed, from the connected advertiser."""
+    from . import tiktok_ads as TT
+    r = TT.rows(h, ctx["conn"], str(ctx["conn"].get("advertiser_id")), path, key, [p["id"]]).get(str(p["id"]))
+    if not r: raise hub.ExError(f"TikTok doesn't show that {what}.", "Check it in TikTok Ads Manager.", "not_found")
+    return r
+
+def tiktok_verify_pause(h, p, res, ctx):
+    """Phase H: read the paused ad group (or ad) back from TikTok before chat says it was paused."""
+    ad = p.get("level") == "ad"
+    r = _tt_shown(h, p, ctx, "ad/get/" if ad else "adgroup/get/", "ad_ids" if ad else "adgroup_ids", "ad" if ad else "ad group")
+    if r.get("operation_status") not in (None, "DISABLE"): raise hub.ExError("TikTok still shows that as switched on.", "Check it in TikTok Ads Manager.", "not_found")
+    return {}
+
+def tiktok_verify_scale(h, p, res, ctx):
+    """Phase H: read the ad group back from TikTok and compare its budget with the one just set."""
+    r = _tt_shown(h, p, ctx, "adgroup/get/", "adgroup_ids", "ad group")
+    try: same = r.get("budget") is None or abs(float(r["budget"]) - float(res.get("now"))) < 0.005
+    except (TypeError, ValueError): same = True
+    if not same: raise hub.ExError("TikTok doesn't show the new budget on that ad group.", "Check it in TikTok Ads Manager.", "not_found")
+    return {}
+
 def _nodup(h, p, ctx): raise hub.ExError("Duplicating is only wired for Meta ad sets.", "Duplicate it in the platform's own UI.", "unsupported")
 
 def _nostrategy(h, p, ctx):
@@ -235,12 +257,26 @@ def _strategy_money(p):
     try: return MN.num(MN.q(MN.D(p["daily_budget"]) * int(p.get("days") or 1), p.get("currency") or "GBP"))
     except Exception: return None
 
+# Phase H: the read-back for each fix, per platform: a function (one GET) or the plain reason there is none.
+_NO_META = "Meta fixes go through the signed Meta client, not the hub's read-only connection, so the hub cannot read the change back."
+_NO_GOOGLE = "Google Ads only reads through a search request and a fresh login, which are both POSTs, and a read-back may only send GETs."
+_NO_DUP = "Duplicating is not available on this platform, so nothing is created to read back."
+_NO_STRAT = "A live strategy launch is held and a practice one stays in the simulator, so nothing reaches the ad platform to read back."
+CHECKS = {
+    "meta": {"pause": _NO_META, "scale": _NO_META, "duplicate": _NO_META, "launch_strategy": _NO_STRAT},
+    "google": {"pause": _NO_GOOGLE, "scale": _NO_GOOGLE, "duplicate": _NO_DUP, "launch_strategy": _NO_STRAT},
+    "tiktok": {"pause": tiktok_verify_pause, "scale": tiktok_verify_scale, "duplicate": _NO_DUP, "launch_strategy": _NO_STRAT},
+}
+def _chk(pl, op):
+    v = CHECKS[pl][op]
+    return {"verify": v} if callable(v) else {"no_verify": v}
+
 for _p, (_pause, _scale, _dup, _prac, _strat) in OPS.items():
     hub.area(AA.AREA[_p], f"{AA.LABEL[_p]} fixes", AA.CONN[_p], {
-        "pause": {"gate": "change", "run": _pause, "describe": _desc("Pause")},
-        "scale": {"gate": "spend", "run": _scale, "describe": _desc("Raise budget on"), "money": lambda p: MN.num(MN.qd(MN.D(p["daily_budget"]) - MN.D(p["was"]), 2))},
-        "duplicate": {"gate": "change", "run": _dup, "describe": _desc("Duplicate")},
-        "launch_strategy": {"gate": "spend", "run": _strat, "describe": _strategy_desc, "money": _strategy_money, "always_ask": True, "owner_only": True,
+        "pause": {"gate": "change", "run": _pause, **_chk(_p, "pause"), "describe": _desc("Pause")},
+        "scale": {"gate": "spend", "run": _scale, **_chk(_p, "scale"), "describe": _desc("Raise budget on"), "money": lambda p: MN.num(MN.qd(MN.D(p["daily_budget"]) - MN.D(p["was"]), 2))},
+        "duplicate": {"gate": "change", "run": _dup, **_chk(_p, "duplicate"), "describe": _desc("Duplicate")},
+        "launch_strategy": {"gate": "spend", "run": _strat, **_chk(_p, "launch_strategy"), "describe": _strategy_desc, "money": _strategy_money, "always_ask": True, "owner_only": True,
                             "validate": (_strategy_validate if _p == "meta" else (lambda p: _nostrategy(None, p, None)))},
     }, _prac, spend=True, mode_fn=(lambda p=_p: AA.source_mode(p)["mode"]), hidden=True,
        live_note="Follows the analysis: live only when the ad account is connected and switched live.")

@@ -15,24 +15,29 @@ def _run(op, p, user=OWNER):
 def test_publish_creates_once_then_redeploys(net):
     net.on("POST", "/api/v1/sites/", {"id": "dep1", "state": "uploaded", "ssl_url": "https://x.netlify.app"})
     net.on("POST", "/api/v1/sites", {"id": "S1", "name": "x"})
+    net.on("GET", "/sites/S1/deploys/dep1", {"id": "dep1", "state": "ready", "ssl_url": "https://x.netlify.app"})   # Phase H: the deploy is read back
     t = _t()
     with tenancy.use(t):
         s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")
         d = _run("publish", {"slug": s["slug"], "title": "Webinar"})
-        assert d["status"] == "done" and d["result"]["url"] == "https://x.netlify.app" and d["result"]["site_id"] == "S1"
+        assert d["status"] == "done" and d["result"]["url"] == "https://x.netlify.app" and d["result"]["site_id"] == "S1" and d["result"]["confirmed"] is True
         dep = [c for c in net.calls if "/deploys" in c["url"]][0]
+        assert dep["method"] == "POST"
         assert dep["url"].endswith("/sites/S1/deploys") and dep["headers"]["Content-Type"] == "application/zip" and dep["headers"]["Authorization"] == "Bearer nfp_secret"
         z = zipfile.ZipFile(io.BytesIO(dep["data"])); names = z.namelist()
         assert "index.html" in names and "README.txt" not in names
         h = z.read("index.html").decode()
         assert 'data-netlify="true"' in h and 'name="form-name" value="register"' in h and 'method="post"' in h and "Built-in draft · the business can edit it anytime" in h and "drafted with AI" not in h and "Preview, not live" not in h
         _run("publish", {"slug": s["slug"]})
-        assert sum(1 for c in net.calls if c["url"].endswith("/api/v1/sites")) == 1 and sum(1 for c in net.calls if "/deploys" in c["url"]) == 2
+        assert sum(1 for c in net.calls if c["url"].endswith("/api/v1/sites")) == 1
+        assert [c["method"] for c in net.calls if "/deploys" in c["url"]] == ["POST", "GET", "POST", "GET"]   # two deploys, each read back once
         assert "nfp_secret" not in json.dumps(d)
 
 def test_domain_dns_and_validation(net):
     net.on("POST", "/deploys", {"id": "d"}); net.on("POST", "/api/v1/sites", {"id": "S2"})
     net.on("PATCH", "/sites/S2", {"name": "brand-funnel", "default_domain": "brand-funnel.netlify.app"})
+    net.on("GET", "/sites/S2/deploys/d", {"id": "d", "state": "ready"})   # Phase H: the deploy is read back
+    net.on("GET", "/sites/S2", {"id": "S2", "custom_domain": "join.brand.com"}, {"id": "S2", "custom_domain": "brand.com"})   # and the domain on the site
     t = _t()
     with tenancy.use(t):
         s = sites.build("webinar", {"username": "boss"}, MD, "Webinar plan")
@@ -40,10 +45,12 @@ def test_domain_dns_and_validation(net):
         _run("publish", {"slug": s["slug"]})
         bad = _run("domain", {"slug": s["slug"], "domain": "not a domain"}); assert bad["status"] == "failed" and bad["error"]["kind"] == "invalid"
         sub = _run("domain", {"slug": s["slug"], "domain": "https://Join.Brand.com/"})
+        assert sub["status"] == "done" and sub["result"]["confirmed"] is True
         assert sub["result"]["dns"] == [{"type": "CNAME", "name": "join", "value": "brand-funnel.netlify.app"}]
         assert [c for c in net.calls if c["method"] == "PATCH"][0]["json"] == {"custom_domain": "join.brand.com"}
         apex = _run("domain", {"slug": s["slug"], "domain": "brand.com"})
-        assert {"type": "A", "name": "@", "value": "75.2.60.5"} in apex["result"]["dns"]
+        assert {"type": "A", "name": "@", "value": "75.2.60.5"} in apex["result"]["dns"] and apex["result"]["confirmed"] is True
+        assert [c["url"].rsplit("/", 1)[-1] for c in net.calls if c["method"] == "GET"] == ["d", "S2", "S2"]
 
 def test_other_tenant_site_refused_and_coach(net):
     t1 = _t()

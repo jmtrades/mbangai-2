@@ -193,6 +193,37 @@ def shown_book(h, p, ctx):
     out += [f"Calendar: {cal.get('name')}", "When: " + BN.when_line(s, e), _contact_line(h, ctx["conn"], p["contact_id"])]
     return out
 
+# Phase H, part 2: read a CRM write back (one GET through api(), so the same location checks apply) before chat says it was done.
+def _gone(what): return hub.ExError(f"Your CRM doesn't show that {what}.", "Check the contact in your CRM.", "not_found")
+
+def verify_upsert(h, p, res, ctx):
+    cid = str(res.get("contact_id") or "")
+    if not cid or str((api(h, ctx["conn"], "GET", f"/contacts/{cid}").get("contact") or {}).get("id") or "") != cid: raise _gone("contact")
+    return {}
+
+def verify_tag(h, p, res, ctx):
+    ct = api(h, ctx["conn"], "GET", f"/contacts/{p['contact_id']}").get("contact") or {}
+    have = {str(t).strip().lower() for t in ct.get("tags") or []}   # GoHighLevel lowercases tags on its side
+    if str(ct.get("id") or "") != str(p["contact_id"]) or any(str(t).strip().lower() not in have for t in res.get("tagged") or [] if str(t).strip()): raise _gone("tag on the contact")
+    return {}
+
+def verify_opportunity(h, p, res, ctx):
+    oid = str(res.get("opportunity_id") or res.get("moved") or "")
+    o = (api(h, ctx["conn"], "GET", f"/opportunities/{oid}").get("opportunity") or {}) if oid else {}
+    if not oid or str(o.get("id") or "") != oid: raise hub.ExError("Your CRM doesn't show that deal.", "Check the pipeline in your CRM.", "not_found")
+    if str(o.get("pipelineStageId") or "") != str(p.get("stage_id") or ""): raise hub.ExError("Your CRM shows the deal, but not in the new stage yet.", "Check the pipeline in your CRM.", "provider", retry=True)   # the deal is there: accepted, not double-checked
+    return {}
+
+def verify_task(h, p, res, ctx):
+    tid = str(res.get("task_id") or ""); j = api(h, ctx["conn"], "GET", f"/contacts/{p['contact_id']}/tasks/{tid}") if tid else {}
+    if not tid or str((j.get("task") or j).get("id") or "") != tid: raise _gone("task")
+    return {}
+
+def verify_note(h, p, res, ctx):
+    nid = str(res.get("note_id") or ""); j = api(h, ctx["conn"], "GET", f"/contacts/{p['contact_id']}/notes/{nid}") if nid else {}
+    if not nid or str((j.get("note") or j).get("id") or "") != nid: raise _gone("note")
+    return {}
+
 def practice(method, url, body):
     p = url.replace(B, "")
     if p.startswith("/contacts/") and p.endswith("/notes"): return {"note": {"id": f"nt_{uuid.uuid4().hex[:8]}"}}
@@ -209,15 +240,15 @@ def practice(method, url, body):
     return {}
 
 hub.area("ghl_full", "GoHighLevel", "ghl", {
-    "upsert_contact": {"gate": None, "run": run_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
-    "tag": {"gate": "send", "run": run_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
+    "upsert_contact": {"gate": None, "run": run_upsert, "verify": verify_upsert, "describe": lambda p: f"Add/update contact {p.get('email') or p.get('phone')}" + (f" tagged {', '.join(p.get('tags') or [])}" if p.get("tags") else "")},
+    "tag": {"gate": "send", "run": run_tag, "verify": verify_tag, "validate": v_tag, "shown": shown_contact, "describe": lambda p: f"Tag contact {p.get('contact_id')} with {', '.join(p.get('tags') or [])}"},
     "pipeline": {"gate": None, "run": run_pipeline, "describe": lambda p: "Read pipelines and open deals by stage"},
-    "opportunity": {"gate": None, "run": run_opportunity, "validate": v_opportunity, "shown": shown_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
-    "enroll": {"gate": "send", "run": run_enroll, "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {_pl.n(len(p.get('contact_ids', [])), 'contact')} in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
-    "message": {"gate": "send", "run": run_message, "prepare": prep_message, "validate": v_message, "shown": shown_contact, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
-    "add_task": {"gate": "write", "run": run_task, "validate": v_task, "shown": shown_contact, "describe": lambda p: f"Add task '{p.get('title')}' on contact {p.get('contact_id')}"},
-    "note": {"gate": "write", "run": run_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
-    "book": {"gate": "send", "run": run_book, "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
+    "opportunity": {"gate": None, "run": run_opportunity, "verify": verify_opportunity, "validate": v_opportunity, "shown": shown_opportunity, "describe": lambda p: f"{'Move' if p.get('opportunity_id') else 'Create'} deal {p.get('name') or p.get('opportunity_id')}"},
+    "enroll": {"gate": "send", "run": run_enroll, "no_verify": "The CRM has no read that shows which workflows a contact is enrolled in.", "validate": v_enroll, "shown": shown_contacts, "describe": lambda p: f"Enrol {_pl.n(len(p.get('contact_ids', [])), 'contact')} in workflow '{p.get('workflow_name') or p.get('workflow_id')}' (its automations will message them)"},
+    "message": {"gate": "send", "run": run_message, "no_verify": "Reading a sent message back needs a CRM permission (conversations/message.readonly) this connection does not ask for.", "prepare": prep_message, "validate": v_message, "shown": shown_contact, "describe": lambda p: f"Send {p.get('type', 'SMS')} to contact {p.get('contact_id')}: \"{str(p.get('message'))[:80]}\""},
+    "add_task": {"gate": "write", "run": run_task, "verify": verify_task, "validate": v_task, "shown": shown_contact, "describe": lambda p: f"Add task '{p.get('title')}' on contact {p.get('contact_id')}"},
+    "note": {"gate": "write", "run": run_note, "verify": verify_note, "validate": v_note, "shown": shown_contact, "describe": lambda p: f"Add a note to contact {p.get('contact_id')}: \"{str(p.get('body'))[:80]}\""},
+    "book": {"gate": "send", "run": run_book, "no_verify": "Reading an appointment back needs a CRM permission (calendars/events.readonly) this connection does not ask for.", "prepare": prep_book, "validate": v_book, "shown": shown_book, "prospect_facing": lambda p: BN.resolve(p.get("notify")),
              "card_note": lambda p: BN.line(BN.resolve(p.get("notify"))),
              "describe": lambda p: f"Book '{p.get('title') or 'Call'}' at {p.get('start')} for contact {p.get('contact_id')}"},
 }, practice, live_note="GHL has no sandbox: use a test sub-account first. Practice mode changes nothing. " + connections.GHL_POLICY_TEXT, test=_t, mode_fn=_mode)

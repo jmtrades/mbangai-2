@@ -114,6 +114,36 @@ def run_refund(h, p, ctx):
     return {"refund_id": r.get("id"), "status": r.get("status")}
 
 
+def _shown(h, ctx, path, key, oid, what):
+    """Phase H read-back: one GET by id; Square wraps the object under `key`."""
+    oid = str(oid or "")
+    o = ((h.req("GET", f"{api()}{path}/{oid}", headers=_H(ctx)) or {}).get(key) or {}) if oid else {}
+    if not oid or str(o.get("id") or "") != oid: raise hub.ExError(f"Square doesn't show that {what}.", "Check it in your Square dashboard.", "not_found")
+    return o
+
+
+def verify_link(h, p, res, ctx):
+    """Phase H: read the payment link back from Square before chat says it was created."""
+    return {"link": _shown(h, ctx, "/v2/online-checkout/payment-links", "payment_link", res.get("payment_link_id"), "payment link").get("url") or res.get("url")}
+
+
+def verify_customer(h, p, res, ctx):
+    """Phase H: read the customer back from Square before chat says it was added."""
+    _shown(h, ctx, "/v2/customers", "customer", res.get("customer_id"), "customer"); return {}
+
+
+def verify_invoice(h, p, res, ctx):
+    """Phase H: read the invoice back from Square before chat says it was sent; a draft was never published."""
+    iv = _shown(h, ctx, "/v2/invoices", "invoice", res.get("invoice_id"), "invoice")
+    if iv.get("status") == "DRAFT": raise hub.ExError("Square still shows that invoice as a draft.", "Check it in your Square dashboard.", "not_found")
+    return {"link": iv.get("public_url") or res.get("public_url")}
+
+
+def verify_refund(h, p, res, ctx):
+    """Phase H: read the refund back from Square before chat says it was made."""
+    _shown(h, ctx, "/v2/refunds", "refund", res.get("refund_id"), "refund"); return {}
+
+
 def run_payments(h, p, ctx):
     """K-8 weekly report: completed payments since p['since'] (RFC 3339), read only. Amounts in the smallest unit -> major units."""
     j = h.req("GET", f"{api()}/v2/payments", headers=_H(ctx), params={"begin_time": str(p.get("since") or ""), "limit": 100, "sort_order": "DESC"}) or {}
@@ -139,10 +169,10 @@ def _amt(p):
 
 
 hub.area("square_pay", "Square", "square_pay", {
-    "create_payment_link": {"gate": "write", "run": run_link, "describe": lambda p: f"Create a Square payment link for {p.get('currency') or 'USD'} {p.get('amount')} (nothing is charged until someone pays)"},
-    "create_customer": {"gate": "write", "run": run_customer, "describe": lambda p: f"Add {p.get('email')} as a Square customer"},
-    "create_invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Square invoice for {p.get('currency') or 'USD'} {p.get('amount')} to customer {p.get('customer_id')}, due {p.get('due_date')}"},
-    "payments": {"gate": None, "run": run_payments, "describe": lambda p: "Read your Square payments this week (read only)"},
-    "refund_payment": {"gate": "spend", "run": run_refund, "money": _amt, "describe": lambda p: f"Refund {p.get('currency') or 'USD'} {p.get('amount')} on Square payment {p.get('payment_id')}"},
+    "create_payment_link": {"gate": "write", "run": run_link, "verify": verify_link, "describe": lambda p: f"Create a Square payment link for {p.get('currency') or 'USD'} {p.get('amount')} (nothing is charged until someone pays)"},
+    "create_customer": {"gate": "write", "run": run_customer, "verify": verify_customer, "describe": lambda p: f"Add {p.get('email')} as a Square customer"},
+    "create_invoice": {"gate": "send", "run": run_invoice, "verify": verify_invoice, "describe": lambda p: f"Email a Square invoice for {p.get('currency') or 'USD'} {p.get('amount')} to customer {p.get('customer_id')}, due {p.get('due_date')}"},
+    "payments": {"gate": None, "run": run_payments,"describe": lambda p: "Read your Square payments this week (read only)"},
+    "refund_payment": {"gate": "spend", "run": run_refund, "verify": verify_refund, "money": _amt, "describe": lambda p: f"Refund {p.get('currency') or 'USD'} {p.get('amount')} on Square payment {p.get('payment_id')}"},
 }, practice, spend=True, live_note="Sandbox until the owner switches Square to live. Refunds wait for your approval at the exact amount.", test=_t,
    live_needs_test=True)   # N-5: live only after a test passed against Square itself

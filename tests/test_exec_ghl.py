@@ -10,11 +10,13 @@ CONN = {"token": "pit-secret", "location_id": "LOC1"}
 
 def test_upsert_live_waits_for_one_tap_then_has_the_real_shape(net):
     net.on("POST", "/contacts/upsert", {"new": True, "contact": {"id": "C9"}}); t = tenant("ghl_full", CONN, live=True)
+    net.on("GET", "/contacts/C9", {"contact": {"id": "C9"}})   # Phase H: read back before "done"
     with tenancy.use(t):
         a = hub.propose("ghl_full", "upsert_contact", {"email": "sam@example.com", "tags": ["lead"]}, OWNER)
         assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []      # S9: an internal CRM change on the live account is one tap
         a = hub.decide(a["id"], "approved", OWNER)
-    assert a["status"] == "done" and a["result"]["contact_id"] == "C9"
+    assert a["status"] == "done" and a["result"]["contact_id"] == "C9" and a["result"]["confirmed"] is True
+    assert [(x["method"], x["url"]) for x in net.calls[1:]] == [("GET", "https://services.leadconnectorhq.com/contacts/C9")]
     c = net.calls[0]; assert c["url"] == "https://services.leadconnectorhq.com/contacts/upsert"
     assert c["headers"]["Authorization"] == "Bearer pit-secret" and c["headers"]["Version"] == "2021-07-28"
     assert c["json"] == {"locationId": "LOC1", "email": "sam@example.com", "tags": ["lead"]} and "pit-secret" not in json.dumps(a)

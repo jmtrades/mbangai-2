@@ -43,12 +43,23 @@ def run_send(h, p, ctx):
     return {"sent": 1, "sid": j["sid"]}
 
 
+def verify_send(h, p, res, ctx):
+    """Phase H, part 2: read the message back from the text service before chat says it was sent."""
+    mid = str(res.get("sid") or "")
+    if not mid: return hub.NO_CHECK   # skipped (the person opted out): nothing was sent, so there is nothing to look up
+    c = ctx.get("conn") or {}; sid = c.get("account_sid") or ""
+    hd = {"Authorization": "Basic " + base64.b64encode(f"{sid}:{c.get('auth_token', '')}".encode()).decode()}
+    j = h.req("GET", f"{TW}/{sid}/Messages/{mid}.json", headers=hd) or {}
+    if str(j.get("sid") or "") != mid: raise hub.ExError("The text service doesn't show that message.", "Check the message log.", "not_found")
+    return {}
+
+
 def practice(method, url, body):
     return {"sid": hub.fake_id("SM"), "status": "queued"}
 
 
 hub.area("sms_send", "Text messages", "twilio", {
-    "send": {"gate": "send", "run": run_send, "prepare": _prep_send, "describe": lambda p: f"Text {p.get('to')}: \"{str(p.get('body'))[:80]}\""},
+    "send": {"gate": "send", "run": run_send, "verify": verify_send, "prepare": _prep_send, "describe": lambda p: f"Text {p.get('to')}: \"{str(p.get('body'))[:80]}\""},
 }, practice, live_note="Texts go only to people who agreed to receive them; STOP replies are honoured.", mode_fn=_mode, hidden=True)
 
 

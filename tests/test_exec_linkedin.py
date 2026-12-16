@@ -42,11 +42,13 @@ def test_expired_token_without_refresh_asks_for_reconnect(net):
 
 def test_budget_is_spend_gated_partial_update(net):
     net.on("POST", "/rest/adAccounts/500000001/adCampaigns/777", {})
+    net.on("GET", "/rest/adAccounts/500000001/adCampaigns/777", {"id": 777, "dailyBudget": {"amount": "50.00", "currencyCode": "GBP"}})   # Phase H: read back before "done"
     with tenancy.use(_ads()):
         a = hub.propose("linkedin_ads", "set_daily_budget", {"campaign_id": "777", "daily_budget": 50, "was": 30, "currency": "gbp"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done"
+    assert d["status"] == "done" and d["result"]["confirmed"] is True
+    assert [(x["method"], x["url"].split("/rest/")[1]) for x in net.calls] == [("POST", "adAccounts/500000001/adCampaigns/777"), ("GET", "adAccounts/500000001/adCampaigns/777")]
     c = net.calls[0]
     assert c["headers"]["X-RestLi-Method"] == "PARTIAL_UPDATE" and c["json"] == {"patch": {"$set": {"dailyBudget": {"amount": "50.00", "currencyCode": "GBP"}}}}
 

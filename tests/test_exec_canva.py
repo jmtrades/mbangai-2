@@ -22,22 +22,25 @@ def test_autofill_template_then_job_status(net):
         a = hub.propose("canva", "autofill_template", {"template_id": "DAFtpl123", "fields": {"headline": "Scale to 10k", "cta": "Book a call"}}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-        assert d["status"] == "done" and d["result"] == {"job_id": "job_auto_1", "status": "in_progress", "kind": "autofill"}
+        assert d["status"] == "done" and d["result"] == {"job_id": "job_auto_1", "status": "in_progress", "kind": "autofill", "confirmed": True}   # Phase H: the job was read back
+        assert [(x["method"], x["url"]) for x in net.calls] == [("POST", "https://api.canva.com/rest/v1/autofills"), ("GET", "https://api.canva.com/rest/v1/autofills/job_auto_1")]
         s = hub.propose("canva", "job_status", {"kind": "autofill", "job_id": "job_auto_1"}, OWNER)
     c = net.calls[0]
-    assert c["headers"]["Authorization"] == "Bearer cv_user" and c["json"]["brand_template_id"] == "DAFtpl123"
+    assert c["method"] == "POST" and c["headers"]["Authorization"] == "Bearer cv_user" and c["json"]["brand_template_id"] == "DAFtpl123"
     assert c["json"]["data"]["headline"] == {"type": "text", "text": "Scale to 10k"}
     assert s["result"]["status"] == "success" and s["result"]["design"] == "https://www.canva.com/design/DAF1/edit"
     assert "cv_user" not in json.dumps(d)
 
 
 def test_export_design_is_write_gated(net):
+    net.on("GET", "api.canva.com/rest/v1/exports/job_exp_1", {"job": {"id": "job_exp_1", "status": "in_progress"}})   # Phase H: read back before "done"
     net.on("POST", "api.canva.com/rest/v1/exports", {"job": {"id": "job_exp_1", "status": "in_progress"}})
     with tenancy.use(_t()):
         a = hub.propose("canva", "export_design", {"design_id": "DAFdesign1", "format": "png"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
     assert d["status"] == "done" and net.calls[0]["json"] == {"design_id": "DAFdesign1", "format": {"type": "png"}}
+    assert d["result"]["confirmed"] is True and [(x["method"], x["url"]) for x in net.calls] == [("POST", "https://api.canva.com/rest/v1/exports"), ("GET", "https://api.canva.com/rest/v1/exports/job_exp_1")]
 
 
 def test_brand_template_403_says_enterprise(net):

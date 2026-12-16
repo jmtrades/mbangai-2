@@ -12,11 +12,14 @@ def _t(team=TEAM, ws="42"): return tenant("clickfunnels", {"token": "cf_secret",
 
 def test_upsert_contact_waits_then_posts(net):
     net.on("POST", "acme.myclickfunnels.com/api/v2/workspaces/42/contacts/upsert", {"id": 9})
+    net.on("GET", "acme.myclickfunnels.com/api/v2/contacts/9", {"id": 9, "email_address": "sam@example.com"})   # Phase H: read back before "done"
     with tenancy.use(_t()):
         a = hub.propose("clickfunnels", "upsert_contact", {"email": "sam@example.com", "first_name": "Sam"}, OWNER)
         assert a["status"] == "awaiting" and not net.calls
         d = hub.decide(a["id"], "approved", OWNER)
-    assert d["status"] == "done" and d["result"] == {"contact_id": 9}
+    assert d["status"] == "done" and d["result"] == {"contact_id": 9, "confirmed": True}
+    assert d["result"]["confirmed"] is True
+    assert [(x["method"], x["url"]) for x in net.calls] == [("POST", f"{TEAM}/api/v2/workspaces/42/contacts/upsert"), ("GET", f"{TEAM}/api/v2/contacts/9")]
     c = net.calls[0]
     assert c["url"] == f"{TEAM}/api/v2/workspaces/42/contacts/upsert" and c["headers"]["Authorization"] == "Bearer cf_secret"
     assert c["json"] == {"contact": {"email_address": "sam@example.com", "first_name": "Sam"}} and "cf_secret" not in json.dumps(d)
@@ -24,10 +27,13 @@ def test_upsert_contact_waits_then_posts(net):
 
 def test_tag_send_gated_and_team_guard(net):
     net.on("POST", "/api/v2/contacts/9/applied_tags", {"id": 3})
+    net.on("GET", "/api/v2/contacts/9/applied_tags", [{"id": 3, "tag_id": 4}])   # Phase H: read back before "done"
     with tenancy.use(_t()):
         t = hub.propose("clickfunnels", "apply_tag", {"contact_id": "9", "tag_id": "4"}, OWNER); assert t["status"] == "awaiting"
         td = hub.decide(t["id"], "approved", OWNER)
     assert td["status"] == "done" and net.calls[0]["json"] == {"contacts_applied_tag": {"tag_id": 4}}
+    assert td["result"] == {"applied_tag_id": 3, "contact_id": "9", "confirmed": True} and td["result"]["confirmed"] is True
+    assert [(x["method"], x["url"]) for x in net.calls] == [("POST", f"{TEAM}/api/v2/contacts/9/applied_tags"), ("GET", f"{TEAM}/api/v2/contacts/9/applied_tags")]
     n = len(net.calls)
     with tenancy.use(_t(team="https://evil.example.com")):
         bad = hub.propose("clickfunnels", "list_contacts", {}, OWNER)

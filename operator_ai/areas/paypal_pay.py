@@ -125,9 +125,11 @@ def _money(p):
     except (TypeError, ValueError): return 0.0
 
 
+# Phase H: every PayPal call here first POSTs for a platform token (client credentials); a read-back may only send GETs, so none can be made.
+NO_VERIFY = "PayPal needs a fresh platform token for every call, which is a POST, and a read-back may only send GETs."
 hub.area("paypal_pay", "PayPal", "paypal_pay", {
-    "create_order": {"gate": "write", "run": run_order, "describe": lambda p: f"Create a PayPal order for {p.get('currency') or 'USD'} {p.get('amount')} (nothing is charged until captured)"},
-    "capture_order": {"gate": "spend", "run": run_capture, "money": _money, "describe": lambda p: f"Capture PayPal order {p.get('order_id')} ({p.get('currency') or 'USD'} {p.get('amount')})"},
-    "create_payout": {"gate": "spend", "run": run_payout, "money": _money, "describe": lambda p: f"Pay out {p.get('currency') or 'USD'} {p.get('amount')} to {p.get('email')} via PayPal"},
-    "create_invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Send a PayPal invoice for {p.get('currency') or 'USD'} {p.get('amount')} to {p.get('email')}"},
+    "create_order": {"gate": "write", "run": run_order, "no_verify": NO_VERIFY, "describe": lambda p: f"Create a PayPal order for {p.get('currency') or 'USD'} {p.get('amount')} (nothing is charged until captured)"},
+    "capture_order": {"gate": "spend", "run": run_capture, "no_verify": NO_VERIFY, "money": _money, "describe": lambda p: f"Capture PayPal order {p.get('order_id')} ({p.get('currency') or 'USD'} {p.get('amount')})"},
+    "create_payout": {"gate": "spend", "run": run_payout, "no_verify": NO_VERIFY, "money": _money, "describe": lambda p: f"Pay out {p.get('currency') or 'USD'} {p.get('amount')} to {p.get('email')} via PayPal"},
+    "create_invoice": {"gate": "send", "run": run_invoice, "no_verify": NO_VERIFY, "describe": lambda p: f"Send a PayPal invoice for {p.get('currency') or 'USD'} {p.get('amount')} to {p.get('email')}"},
 }, practice, spend=True, live_note="Sandbox until the owner switches PayPal to live. Captures and payouts wait for your approval at the exact amount.", test=_t)
