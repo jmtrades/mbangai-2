@@ -65,7 +65,7 @@ def _hero_css(t, s):
         return (f"{sel(' .grid')}{{grid-template-columns:1fr;gap:40px}}{sel(' h1')}{{font-size:clamp(40px,7.4vw,{round(s['h1'] * 1.3)}px);line-height:.98;max-width:16ch}}"
                 f"{sel(' .sub')}{{max-width:680px}}{sel(' .grid>:nth-child(2)')}{{max-width:640px}}" + left)
     if h == "editorial":
-        return (f"{sel(' .wrap')}{{border-top:3px solid var(--ink);padding-top:36px}}{sel(' .grid')}{{grid-template-columns:1.4fr .6fr;gap:64px}}"
+        return (f"{sel(' .wrap')}{{border-top:3px solid var(--ink);padding-top:36px}}@media(min-width:861px){{{sel(' .grid')}{{grid-template-columns:1.4fr .6fr;gap:64px}}}}"
                 f"{sel(' .pill')}{{background:none;padding:0;color:var(--ink);letter-spacing:.14em}}{sel(' .pill i')}{{display:none}}"
                 f"{sel(' h1 em')}{{font-style:italic;color:var(--accent-t)}}{sel(' .sub')}{{border-left:3px solid var(--acc);padding-left:16px}}" + left)
     if h == "offset":
@@ -81,19 +81,21 @@ def _backdrop_css(t):
     """What sits behind the top of the page (design_system.BACKDROPS). The two coloured ones (band, accent) re-point the colour
     variables for everything inside the hero, so any text a template puts there is readable without a rule per element; boxes with
     their own background get the page's variables back. Every pair used is one contrast_checks() verifies."""
-    b = DS.backdrop_of(t)
+    b = DS.backdrop_of(t); bare = t.get("hero") == "editorial"   # the editorial hero sets its label as bare text: no pill behind it
     def sel(rest=""): return f"body.b-{b} .hero{rest},body.b-{b} .hero2{rest}"
+    chip = f"{sel(' .check')}{{background:var(--card)}}" + ("" if bare else f"{sel(' .pill')}{{background:var(--card)}}")
     def scope(bg, ink, muted, acc_t, acc, acc_ink):
         line = f"color-mix(in srgb,{ink} 26%,{bg})"
         boxes = ",".join(sel(" " + x) for x in _BOXES)
         return (f"{sel()}{{--ink:{ink};--muted:{muted};--accent-t:{acc_t};--acc:{acc};--acc-ink:{acc_ink};--soft:{bg};--line:{line};background:{bg};color:{ink}}}"
                 f"{boxes}{{--ink:{t['ink']};--muted:{t['muted']};--accent-t:{t['accent_text']};--acc:{t['accent']};--acc-ink:{t['on_accent']};"
                 f"--soft:{t['soft']};--line:{t['line']}}}"
-                f"{sel(' .pill')}{{background:transparent;border:1px solid {line}}}{sel(' .check')}{{background:transparent;border:2px solid currentColor}}"
+                + ("" if bare else f"{sel(' .pill')}{{background:transparent;border:1px solid {line}}}")
+                + f"{sel(' .check')}{{background:transparent;border:2px solid currentColor}}"
                 f"{sel(' .list div::before')}{{background-image:{_tick(acc_t)}}}")
     if b == "band": return scope(t["band"], t["band_ink"], t["band_muted"], t["band_accent"], t["accent"], t["on_accent"])
     if b == "accent": return scope(t["accent"], t["on_accent"], t["on_accent"], t["on_accent"], t["on_accent"], t["accent"])
-    if b == "tint": return f"{sel()}{{background:var(--soft)}}{sel(' .pill')},{sel(' .check')}{{background:var(--card)}}"
+    if b == "tint": return f"{sel()}{{background:var(--soft)}}" + chip
     if b == "grid":
         return (f"{sel()}{{background-image:linear-gradient(to bottom,transparent 35%,var(--bg)),linear-gradient(var(--line) 1px,transparent 1px),"
                 "linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px}")
@@ -105,7 +107,7 @@ def _backdrop_css(t):
                       for h, g in (("split", "var(--bg) 0 60%,var(--soft) 60%"), ("editorial", "var(--bg) 0 66%,var(--soft) 66%"),
                                    ("split-rev", "var(--soft) 0 40%,var(--bg) 40%")))
         return (f"{sel()}{{background:linear-gradient(180deg,var(--soft) 0 46%,var(--bg) 46%);border-top:4px solid var(--acc)}}"
-                f"{sel(' .pill')},{sel(' .check')}{{background:var(--card)}}@media(min-width:861px){{{two}}}")
+                + chip + f"@media(min-width:861px){{{two}}}")
     if b == "glow":
         return (f"{sel()}{{background:radial-gradient(60% 90% at 100% 0%,var(--soft),transparent 72%),"
                 "radial-gradient(48% 70% at 0% 100%,var(--soft),transparent 72%),var(--bg)}")
@@ -163,6 +165,7 @@ def css(t, base=""):
             # boxes the VSL pages draw on white: in dark mode the page ink is light, so they take the card colours like .card does
             f".chap div,.proof,.opts label,.bo,.checks div,.res a{{background:var(--card);color:var(--ink);border-color:var(--line)}}"
             + _hero_css(t, s) + _backdrop_css(t) + _cta_css(t) + _surface_css(t)
+            + ".btn.jump{display:none}form.card{scroll-margin-top:84px}@media(max-width:860px){.btn.jump{display:block;margin-top:18px}}"
             + "@media(max-width:860px){.hero,.hero2{padding:32px 0 32px}section{padding:44px 0}h1{line-height:1.08}body.v-offset .hero .grid>:nth-child(2),body.v-offset .hero2 .grid>:nth-child(2){transform:none}}")
 
 def body_class(t):
@@ -202,11 +205,28 @@ def reorder(html_doc, order):
     for slot, b in zip(movable, picked): out[slot] = b
     return html_doc[:run[0].start()] + "".join(out) + html_doc[run[-1].end():]
 
+_HERO = re.compile(r'<header class="hero2?"[^>]*>.*?</header>', re.S)
+_HFORM = re.compile(r'<form class="card"([^>]*)>')
+_HBTN = re.compile(r'<button class="btn" type="submit">(.*?)</button>', re.S)
+def jump_button(html_doc):
+    """On a phone the form sits under the headline, so its button is off the first screen. This puts a button with the same words
+    under the promise line that jumps to the form. It shows at phone and tablet width only (the CSS layer hides it on a laptop,
+    where the form is beside the headline). Pages without a form in the hero are returned unchanged."""
+    m = _HERO.search(html_doc)
+    if not m: return html_doc
+    hero = m.group(0); f = _HFORM.search(hero); b = _HBTN.search(hero); s = hero.find('<p class="sub"')
+    if not f or not b or s < 0 or s > f.start() or 'class="btn jump"' in hero: return html_doc
+    got = re.search(r'\sid="([^"]+)"', f.group(1)); fid = got.group(1) if got else "form"
+    end = hero.find("</p>", s) + 4
+    hero = hero[:end] + f'<a class="btn jump" href="#{fid}">{b.group(1)}</a>' + hero[end:]
+    if not got: hero = hero.replace(f.group(0), f'<form class="card" id="form"{f.group(1)}>', 1)
+    return html_doc[:m.start()] + hero + html_doc[m.end():]
+
 def apply(html_doc, t, base=""):
     """Put the design layer on any rendered funnel page (sites.render / vslfunnel.render_page output)."""
     if not t: return html_doc
     t = _full(t)
-    h = html_doc.replace("</head>", f"<style>{css(t, base)}</style></head>", 1)
+    h = jump_button(html_doc).replace("</head>", f"<style>{css(t, base)}</style></head>", 1)
     h = re.sub(r"<body(?:\s+class=\"([^\"]*)\")?>", lambda m: f'<body class="{(m.group(1) + " ") if m.group(1) else ""}{body_class(t)}">', h, count=1)
     o = t.get("order")
     return reorder(h, o.split(">") if isinstance(o, str) and ">" in o else (o if isinstance(o, list) else None))
