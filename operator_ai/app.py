@@ -721,6 +721,7 @@ app.include_router(_liblic.router)   # F-020: owner Library licences + per-sourc
 from . import owner_command as _owner_cmd
 app.include_router(_owner_cmd.router)   # owner command centre: live cross-workspace view (owner only, cached per workspace)
 from . import owner_analytics as _owner_an; app.include_router(_owner_an.router)   # owner-analytics: sign-ups, activity, usage, AI cost, revenue (owner only)
+from . import design_gallery as _design_gallery; app.include_router(_design_gallery.router)   # perf1216 s5: the owner's design gallery (DEMO pages, variety scores)
 from . import support as _support
 app.include_router(_support.router)   # attribution-v1: member help requests + the owner's one support queue (support.py)
 import operator_ai.webinar_system as _webinar

@@ -39,8 +39,9 @@ def bundle(m):
             if not n.endswith(".html"): continue
             h = src.read(n).decode()
             page = n[:-5] if n != "index.html" else m["pages"][0]
-            h = re.sub(r'<form class="card" method="(?:get|post)" action="([^"]*)">',
-                       lambda mm, page=page: f'<form class="card" method="post" action="{mm.group(1)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
+            # perf1216 s5: the form tag may carry an id (the phone jump button points at it); keep whatever sits before method=
+            h = re.sub(r'<form class="card"((?: [a-z-]+="[^"]*")*?) method="(?:get|post)" action="([^"]*)">',
+                       lambda mm, page=page: f'<form class="card"{mm.group(1)} method="post" action="{mm.group(2)}" name="{page}" data-netlify="true" netlify-honeypot="website"><input type="hidden" name="form-name" value="{page}">', h)
             from .. import sites as _sites; h = _sites.unpreview(h)
             z.writestr(n, h)
     return out.getvalue()
