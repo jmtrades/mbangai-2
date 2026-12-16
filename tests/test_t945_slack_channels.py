@@ -24,11 +24,13 @@ def test_scopes_only_asked_when_switched_on(monkeypatch):
 def test_create_runs_now_when_granted(net, monkeypatch):
     monkeypatch.setenv("OPERATOR_SLACK_CHANNEL_SCOPES", "1")
     net.on("POST", "slack.com/api/conversations.create", {"ok": True, "channel": {"id": "C9", "name": "client-wins", "is_private": False}})
+    net.on("GET", "slack.com/api/conversations.info", {"ok": True, "channel": {"id": "C9", "name": "client-wins"}})   # Phase H: the channel is read back
     with tenancy.use(_sl()):
         connections.set_identity("notify", "slack", "Team/T1", True, oc.requested_scopes("notify"), oc.requested_scopes("notify"))
         a = hub.propose("notify", "create_channel", {"name": "#Client Wins"}, OWNER)
     assert hub.effective_gate("notify", "create_channel") is None
-    assert a["status"] == "done" and a["result"] == {"id": "C9", "name": "client-wins", "private": False}
+    assert a["status"] == "done" and a["result"] == {"id": "C9", "name": "client-wins", "private": False, "confirmed": True}
+    assert [(c["method"], c["url"].rsplit("/", 1)[-1]) for c in net.calls] == [("POST", "conversations.create"), ("GET", "conversations.info")] and net.calls[1]["params"] == {"channel": "C9"}
     assert net.calls[0]["json"] == {"name": "client-wins", "is_private": False} and "xoxb-secret" not in str(a)
 
 

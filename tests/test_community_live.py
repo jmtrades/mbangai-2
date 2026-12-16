@@ -48,10 +48,14 @@ def test_nothing_goes_out_until_the_card_is_approved_then_exactly_one_post_with_
 
 def test_slack_post_returns_the_message_timestamp(net):
     net.on("POST", "/chat.postMessage", {"ok": True, "ts": "1700000000.000100"})
+    net.on("GET", "/conversations.history", {"ok": True, "messages": [{"ts": "1700000000.000100"}]})   # Phase H: the post is read back
     t = _ws(SL)
     with tenancy.use(t):
         a = _propose(t, SL_CH)["action"]
-        assert hub.decide(a["id"], "approved", OWNER)["result"]["message_id"] == "1700000000.000100"
+        d = hub.decide(a["id"], "approved", OWNER)
+        assert d["result"]["message_id"] == "1700000000.000100" and d["result"]["confirmed"] is True
+        back = [c for c in net.calls if c["method"] == "GET" and c["url"].endswith("/conversations.history")]
+        assert len(back) == 1 and back[0]["params"]["latest"] == "1700000000.000100" and back[0]["params"]["channel"] == SL_CH
         assert _posts(net)[0]["headers"]["Authorization"] == "Bearer xoxb-DEMO"
 
 
