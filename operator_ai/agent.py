@@ -1497,6 +1497,9 @@ def direct_action(text, owner=False):
     return None
 
 
+# an order to make one ("Make me an assistant that ..."), not a wish or a question ("I need an assistant, where do I hire a VA?")
+_ASST_ORDER = re.compile(r"^\W*(?:(?:please|pls|hey|hi|hello|ok(?:ay)?|so|can you|could you|will you|would you)\W+)*(?:make|create|build|set ?up|give|spin up)\b", re.I)
+
 def plan(text, tid, user):
     owner = user.get("role") == "owner" and not client()
     if tid and _awaiting_consent(tid):
@@ -1681,10 +1684,17 @@ def plan(text, tid, user):
         sr = _sbld.route(text, tid, user)
         if sr: return sr
     except ImportError: pass
+    # Sweep 15 Dec: "Make me an assistant that writes my reel hooks" (the app's own example) built a hook bank, and "... that writes ad
+    # copy" built sales copy. An ask to make an assistant is about the assistant, whatever its job mentions.
+    try:
+        from . import agent_assistants as _aa0
+        _asst_ask = bool(_aa0.wants(text)) and "assistant_create" in TOOLS and bool(_ASST_ORDER.match(text or ""))
+    except Exception: _asst_ask = False
+    _ASST = ({"action": "tools", "say": "", "calls": [{"tool": "assistant_create"}]}, "fast")
     try:   # 'make ads' / 'ad creative' always go to the ads builder, even when the request is longer than FAST_BUILD
         from . import ads_intent as _ads
         _one_visual = re.search(r"\b(?:an?|one|1)\s+(?:\w+\s+){0,2}?(?:ad\s+)?(?:image|picture|photo|graphic|thumbnail|visual)\b", text or "", re.I) and creative_intent(text) and len(text.split()) <= 20
-        if _ads.wants(text) and not _one_visual:   # t988u: "make me an ad image" is ONE image, not the whole ads package
+        if _ads.wants(text) and not _one_visual and not _asst_ask:   # t988u: "make me an ad image" is ONE image, not the whole ads package
             return {"action": "tools", "say": "On it. Starting your ads: the hooks and copy first, then the creatives.",
                     "calls": [{"tool": "build", "skill": "ads", "request": text}]}, "fast"
     except ImportError: pass
@@ -1697,12 +1707,12 @@ def plan(text, tid, user):
     try:   # methodgap-v1: method tools asked for by name (N hooks, compliance check, buyer persona/avatar) beat the general role routes
         from . import agent_methodlab as _ml
         sr = _ml.strong(text, tid, user)
-        if sr: return sr
+        if sr: return _ASST if _asst_ask else sr
     except ImportError: pass
     try:   # roles-v1: explicit growth-team role requests
         from .roles import chat as _roles
         rr = _roles.route(text, tid, user)
-        if rr: return rr
+        if rr: return _ASST if _asst_ask else rr
     except ImportError: pass
     try:   # A4: an OUTCOME with a measurable target ("get me 10 qualified booked calls a month ... by December") goes to the closed-loop goal engine's
         from . import goal_engine as _ge   # intake (the HTTP path's function); it yields to goals.route_chat's own task phrasings, so one message starts one engine
@@ -1724,6 +1734,7 @@ def plan(text, tid, user):
         cr = _cot.route(text, tid, user)
         if cr: return cr
     except ImportError: pass
+    if _asst_ask: return _ASST   # the safety, goal and ops routes above keep their place; from here on it is the assistant maker's
     try:
         from . import agent_methodlab   # methodgap-v1: hooks, headlines, ad compliance, persona, market stage, DM audit, SOP, prompt library
         ml = agent_methodlab.fast(text, tid, user)
@@ -4344,7 +4355,7 @@ def _run_turn(tid, mid, user, text):
             turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {member_memory.echo(x[1])}" for x in got) +
                      "\n\nI'll use this in every chat from now on. You can see, edit or delete it any time in your memory settings. What should I build first?")
             return turn.finish()
-        if agent_lead.LEAD_Q.search(text) and len(text) < 3000:
+        if agent_lead.LEAD_Q.search(text) and len(text) < 3000 and not agent_lead.howto_question(text):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
             turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
             agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
@@ -4503,6 +4514,10 @@ def _run_turn(tid, mid, user, text):
                 traceback.print_exc()
                 turn.step(sid, status="error", label=f"{_lab(c['tool'])} didn't finish", detail=safe(llm.friendly(e))[:200] if isinstance(e, llm.LLMError) else "Nothing was sent or lost. Ask again and I'll rerun this part.")
                 r = {"tool": c["tool"], "error": True}
+                try:   # sweep 15 Dec: a build with no real draft says exactly that, once (it read "didn't finish" twice)
+                    from . import outbound_filter as _ofx
+                    if isinstance(e, _ofx.NoDraft): r["no_draft"] = True
+                except Exception: pass
             results.append(r)
             if p.get("launch") and c.get("skill") == "offer" and r.get("ids") and not p.get("locked"):
                 try: p["locked"] = _names_from(mbang.deliverable(r["ids"][0]).get("markdown") or "")
@@ -4521,7 +4536,11 @@ def _run_turn(tid, mid, user, text):
         results += _capmap_net(turn, text, user, calls, results)
         # Say the failure only when the recovery loop did not already answer. Saying it first put "didn't finish" in front of a good fallback.
         if any(isinstance(r, dict) and r.get("error") for r in results) and not (turn.text or "").strip():
-            turn.say("That didn't finish. Nothing was sent and nothing was lost. Send it again and I'll rerun it.")
+            _errs = [r for r in results if isinstance(r, dict) and r.get("error")]
+            if all(r.get("no_draft") for r in _errs):
+                from . import outbound_filter as _ofx
+                turn.say(_ofx.NO_DRAFT)
+            else: turn.say("That didn't finish. Nothing was sent and nothing was lost. Send it again and I'll rerun it.")
         if results and not any(r.get("final") for r in results):
             _wrap(turn, results, p.get("locked"))
         _suggest(turn, results, p)
@@ -4837,7 +4856,9 @@ def _wrap(turn, results, locked=None):
             fb.append(("The VSL funnel" if r["tool"] == "launch_vsl" else "The webinar funnel") + " is ready to build: tap Go ahead on its card.")
         if r.get("tool") == "build" and r.get("skill") == "ads" and r.get("rendered"):
             fb.append(f"{r['rendered']} ad creatives are rendering into their cards above.")
-    if fails: fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
+    _said = (getattr(turn, "text", "") or "")
+    if fails and not (len(fails) == len(results) and ("That didn't finish." in _said or "nothing was saved and you weren't charged" in _said)):   # sweep 15 Dec: never said twice
+        fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
     _host = "\n\n".join(x for x in (next((r["deck_note"] for r in results if r.get("deck_note")), ""), next((r["host_offer"] for r in results if r.get("host_offer")), "")) if x)   # A5: script built, hosting only offered. Not copied into fb: the fallback is also the wrap-up's "facts", and saying it again below printed the line twice.
     _rnote = next((r["recipient_note"] for r in results if r.get("recipient_note")), "")   # audit 596beae5 item 3: said by the code, whatever the model writes
     if _rnote: fb.append(_rnote)
@@ -4846,7 +4867,9 @@ def _wrap(turn, results, locked=None):
         if line and line not in (getattr(turn, "text", None) or ""):
             turn.say(line)
     fallback = " ".join(fb) or "Done."
-    if fails and len(fails) == len(results): turn.say(fallback); _once(_host); return
+    if fails and len(fails) == len(results):
+        if fb or not _said.strip(): turn.say(fallback)   # sweep 15 Dec: a failure already explained above is not followed by "Done."
+        _once(_host); return
     if not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
     if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary

@@ -14,6 +14,21 @@ R_LIST = re.compile(r"^\s*(?:(?:list|show|see)\s+(?:me\s+)?(?:all\s+)?(?:my|our|
 BIZ = re.compile(r"\b(?:ltd|limited|llc|inc|co|company|group|agency|studio|studios|clinic|academy|school|shop|store|services?|solutions|consulting|media|digital|"
                  r"training|fitness|gym|salon|cafe|restaurant|plumbing|builders?|homes?|properties|partners|labs?|hq|uk|global|&)\b", re.I)
 
+# Sweep 15 Dec: "Create a client testimonial request email" saved a client called "testimonial request email". A thing to be written
+# (an email, a form, a plan ...) is not a business. A real name that carries one of these words still saves when it is in quotes or
+# carries a business word ("Welcome Pack Ltd").
+_WORK_ITEM = re.compile(r"\b(?:e-?mails?|sequences?|scripts?|templates?|forms?|surveys?|questionnaires?|checklists?|messages?|letters?|contracts?|agreements?|invoices?|"
+                        r"proposals?|reports?|dashboards?|portals?|documents?|docs?|decks?|presentations?|pages?|plans?|onboarding|intake|testimonials?|"
+                        r"feedback|reminders?|welcome\s+packs?|case\s+stud(?:y|ies))\s*$", re.I)
+
+def work_item_not_client(name, said=""):
+    """said: the whole instruction. "called" / "named" / a colon marks a name; so does a capitalised name after add / save / onboard."""
+    n = re.sub(r"[\s.!?]+$", "", str(name or ""))
+    if not n or re.search(r"[\"\u201c\u201d]", n) or BIZ.search(n) or not _WORK_ITEM.search(n): return False
+    if re.search(r"\bclient\s*(?:called|named|:)", str(said or ""), re.I): return False
+    made = re.match(r"^\s*(?:please\s+)?(?:(?:can|could)\s+(?:you|u)\s+(?:please\s+)?)?(?:create|set\s+up)\b", str(said or ""), re.I)
+    return bool(made) or n[:1].islower()
+
 def _person_like(name):
     """A private person's name (no website): searching the web would only find strangers with the same name."""
     w = re.sub(r"^\s*DEMO\s+", "", name or "").split()
@@ -68,6 +83,7 @@ def parse(text, user):
         m = rx.match(t) or (rx.match(t_add) if t_add != t else None)
         if m:   # "Add a new client called Sam Patel. He prefers morning calls." -> name Sam Patel + that sentence kept as a note
             nm, note = m.group("name"), None
+            if rx is R_ADD[0] and work_item_not_client(nm, t_add): return None, None   # a request to write something, not a client to save
             try:
                 from ..deep_research import quoted_name
                 qn = quoted_name(nm)
