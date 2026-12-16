@@ -39,7 +39,10 @@ def _signed_in(p, expires_in=3600):
 
 
 REFRESHING = sorted(p for p in oc.TOKEN_FIELD if _conn(p))
-REVOKING = ["pipedrive", "kit", "airtable", "notion", "calendly", "discord", "asana", "klaviyo", "whop", "canva", "dropbox"]
+# 16 Dec 2026: "airtable" left this list and "close" joined it. Checked against the providers' own pages (links in
+# docs/connectors/PHASE_H.md): Airtable has no revoke endpoint at all (the address written from memory on 15 Dec does not
+# exist), and Close does have one. Airtable is asserted on its own below.
+REVOKING = ["pipedrive", "kit", "close", "notion", "calendly", "discord", "asana", "klaviyo", "whop", "canva", "dropbox"]
 
 
 # ------------------------------------------------------------------ disconnect
@@ -79,8 +82,9 @@ def test_revoked_is_only_said_when_the_provider_said_yes(net, p):  # noqa: F811
 
 
 def test_the_four_added_revokes_send_the_token_to_the_providers_own_address(net):  # noqa: F811
+    # 16 Dec 2026: was pipedrive, kit, airtable, notion. Airtable's address did not exist (see REVOKING); Close's documented one is here.
     want = {"pipedrive": "https://oauth.pipedrive.com/oauth/revoke", "kit": "https://api.kit.com/v4/oauth/revoke",
-            "airtable": "https://airtable.com/oauth2/v1/revoke", "notion": "https://api.notion.com/v1/oauth/revoke"}
+            "close": "https://api.close.com/oauth2/revoke/", "notion": "https://api.notion.com/v1/oauth/revoke"}
     for p, url in want.items():
         t, cid, _ = _signed_in(p); del net.calls[:]; net.routes.clear(); net.on("POST", url, Resp(200, {}))
         with tenancy.use(t): assert oc.revoke(cid).startswith("revoked at ")
@@ -106,3 +110,56 @@ def test_a_provider_that_cannot_be_reached_is_not_called_revoked(net, monkeypatc
     with tenancy.use(t):
         said = oc.revoke(cid)
         assert said.startswith("revoke failed") and "remove the app" in said
+
+
+# ------------------------------------------------------------------ 16 Dec 2026: revoke calls checked against the providers' documents
+def test_airtable_is_never_called_and_never_said_to_be_revoked(net):  # noqa: F811
+    t, cid, _ = _signed_in("airtable"); del net.calls[:]; net.routes.clear(); net.on("POST", "", Resp(200, {}))
+    with tenancy.use(t): said = oc.revoke(cid)
+    assert net.calls == [] and "no revoke API" in said and "remove the app" in said and "revoked at" not in said
+
+
+def test_kit_revoke_is_a_form_with_the_client_secret(net):  # noqa: F811
+    t, cid, _ = _signed_in("kit"); del net.calls[:]; net.routes.clear(); net.on("POST", "https://api.kit.com/v4/oauth/revoke", Resp(200, {}))
+    with tenancy.use(t): assert oc.revoke(cid) == "revoked at " + oc.PROV["kit"]["label"]
+    c = net.calls[-1]
+    assert not c["json"] and c["data"]["token"] == RT and c["data"]["token_type_hint"] == "refresh_token"
+    assert c["data"]["client_id"] == ENV[oc.PROV["kit"]["env"][0]] and c["data"]["client_secret"] == ENV[oc.PROV["kit"]["env"][1]]
+
+
+def test_close_revoke_is_a_form_with_the_refresh_token(net):  # noqa: F811
+    t, cid, _ = _signed_in("close"); del net.calls[:]; net.routes.clear(); net.on("POST", "https://api.close.com/oauth2/revoke/", Resp(200, {}))
+    with tenancy.use(t): assert oc.revoke(cid) == "revoked at " + oc.PROV["close"]["label"]
+    c = net.calls[-1]
+    assert not c["json"] and c["data"]["token"] == RT and c["data"]["client_secret"] == ENV[oc.PROV["close"]["env"][1]]
+
+
+def test_notion_revoke_carries_the_version_header(net, monkeypatch):  # noqa: F811
+    t, cid, _ = _signed_in("notion"); del net.calls[:]; net.routes.clear(); net.on("POST", "https://api.notion.com/v1/oauth/revoke", Resp(200, {}))
+    with tenancy.use(t): assert oc.revoke(cid).startswith("revoked at ")
+    assert (net.calls[-1]["headers"] or {}).get("Notion-Version") == oc.NOTION_VERSION_DEFAULT
+    monkeypatch.setenv("OPERATOR_NOTION_VERSION", "2026-12-01"); del net.calls[:]
+    with tenancy.use(t): oc.revoke(cid)
+    assert net.calls[-1]["headers"]["Notion-Version"] == "2026-12-01"
+
+
+@pytest.mark.parametrize("p,yes,no", [
+    ("slack", {"ok": True, "revoked": True}, {"ok": False, "error": "invalid_auth"}),
+    ("slack", {"ok": True, "revoked": True}, {"ok": True, "revoked": False}),
+    ("tiktok", {"code": 0, "message": "OK"}, {"code": 40105, "message": "Access token is incorrect or has been revoked."}),
+])
+def test_a_200_whose_body_says_no_is_not_called_revoked(net, p, yes, no):  # noqa: F811
+    """Slack and TikTok for Business answer HTTP 200 whether or not the revoke happened; the body decides."""
+    cid, field = {"slack": ("notify", "token"), "tiktok": ("tiktok_ads", "access_token")}[p]   # where each sign-in keeps its token
+    t = tenant(); lab = oc.PROV[p]["label"]
+    with tenancy.use(t):
+        connections.save(cid, {field: TOK}, "test"); oc._meta(cid, provider=p, account="DEMO account")
+        net.routes.clear(); net.on("POST", "", Resp(200, yes))
+        assert oc.revoke(cid) == f"revoked at {lab}"
+        sent = net.calls[-1]["headers"]
+        assert sent.get("Authorization") == f"Bearer {TOK}" if p == "slack" else sent.get("Access-Token") == TOK
+        net.routes.clear(); net.on("POST", "", Resp(200, no))
+        said = oc.revoke(cid)
+        assert "didn't confirm" in said and "revoked at" not in said
+        net.routes.clear(); net.on("POST", "", Resp(200, None))
+        assert "didn't confirm" in oc.revoke(cid)

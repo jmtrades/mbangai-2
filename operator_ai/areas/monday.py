@@ -10,7 +10,14 @@ from .. import connections, exec_hub as hub
 F = connections.F
 API = "https://api.monday.com/v2"
 
-def _H(ctx): return {"Authorization": str(ctx["conn"].get("token") or "")} if ctx["mode"] == "live" else {}
+# monday.com wants an API-Version header on every call; a call without one still runs today but will be refused with
+# API_VERSION_REQUIRED (HTTP 400) at a date still to be announced (developer.monday.com/api-reference/docs/api-versioning).
+VERSION_DEFAULT = "2026-10"
+def version():
+    from .. import oauth_connect
+    return oauth_connect.env("OPERATOR_MONDAY_VERSION") or VERSION_DEFAULT
+
+def _H(ctx): return {"Authorization": str(ctx["conn"].get("token") or ""), "API-Version": version()} if ctx["mode"] == "live" else {}
 
 def _gql(h, ctx, query, variables=None):
     j = h.req("POST", API, headers=_H(ctx), json_body={"query": query, "variables": variables or {}}) or {}
@@ -20,7 +27,7 @@ def _gql(h, ctx, query, variables=None):
     return j.get("data") or {}
 
 def _t(c):
-    me = ((hub.Http("monday", "live").req("POST", API, headers={"Authorization": c["token"]}, json_body={"query": "query { me { id email } }"}) or {}).get("data") or {}).get("me") or {}
+    me = ((hub.Http("monday", "live").req("POST", API, headers={"Authorization": c["token"], "API-Version": version()}, json_body={"query": "query { me { id email } }"}) or {}).get("data") or {}).get("me") or {}
     return (True, f"monday.com account {me.get('email')} connected") if me.get("id") else (False, "monday.com didn't return your account")
 
 connections.CONN.setdefault("monday", dict(label="monday.com", rows=[], login="Your monday.com account",
