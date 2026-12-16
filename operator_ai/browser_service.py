@@ -205,7 +205,9 @@ def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
             "wall": wall_kind(title, text, r["final_url"])}
 
 def pdf_text(raw, pages=40):
-    """Text of a PDF with poppler's pdftotext (first `pages` pages, 30 s cap); '' when it can't be read."""
+    """Text of a PDF with poppler's pdftotext (first `pages` pages, 30 s cap); '' when it can't be read.
+    On a host with no pdftotext program (a Windows dev machine; the deploy image installs poppler-utils) the plain
+    reader below is used instead, so a simple text PDF still reads rather than coming back empty."""
     import tempfile
     try:
         with tempfile.TemporaryDirectory() as d:
@@ -213,6 +215,44 @@ def pdf_text(raw, pages=40):
             with open(src, "wb") as f: f.write(raw)
             r = subprocess.run(["pdftotext", "-layout", "-l", str(pages), src, "-"], capture_output=True, timeout=30)
             return re.sub(r"[ \t]+", " ", r.stdout.decode("utf-8", "replace")).strip()
+    except FileNotFoundError: return _pdf_text_plain(raw)
+    except Exception: return ""
+
+
+_PDF_ESC = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"b": b"\b", b"f": b"\f", b"(": b"(", b")": b")", b"\\": b"\\"}
+
+
+def _pdf_text_plain(raw, max_streams=400, max_out=2_000_000):
+    """No-dependency fallback for pdf_text: the literal strings shown by Tj / TJ / ' in each content stream (plain or
+    Flate-packed). It reads PDFs whose fonts use a standard encoding; anything it can't read as mostly printable text
+    comes back as '' (the same answer pdftotext gives for an unreadable file), never as noise."""
+    import zlib
+    try:
+        out, size = [], 0
+        for n, m in enumerate(re.finditer(rb"<<(.{0,2000}?)>>\s*stream\r?\n(.*?)\r?\n?endstream", raw or b"", re.S)):
+            if n >= max_streams or size > max_out: break
+            head, body = m.group(1), m.group(2)
+            if b"/FlateDecode" in head:
+                try: body = zlib.decompressobj().decompress(body, max_out)
+                except zlib.error: continue
+            elif b"/Filter" in head: continue
+            if b"BT" not in body: continue
+            line = []
+            for t in re.finditer(rb"\((?:\\.|[^\\()])*\)\s*(?:Tj|'|\")|\[(?:[^\]\\]|\\.)*\]\s*TJ|T\*|ET", body, re.S):
+                tok = t.group(0)
+                if tok in (b"T*", b"ET"):
+                    if line: out.append(b"".join(line)); line = []
+                    continue
+                for s in re.finditer(rb"\(((?:\\.|[^\\()])*)\)", tok, re.S):
+                    txt = re.sub(rb"\\([0-7]{1,3}|.)", lambda e: bytes([int(e.group(1), 8) & 255]) if e.group(1)[:1].isdigit()
+                                 else _PDF_ESC.get(e.group(1), e.group(1)), s.group(1), flags=re.S)
+                    line.append(txt); size += len(txt)
+                if not tok.endswith(b"TJ"): out.append(b"".join(line)); line = []
+            if line: out.append(b"".join(line))
+        text = re.sub(r"[ \t]+", " ", b"\n".join(out).decode("latin-1")).strip()
+        if not text: return ""
+        printable = sum(1 for c in text if c.isprintable() or c in "\n\t")
+        return text if printable / len(text) >= 0.9 else ""
     except Exception: return ""
 
 def parse_html(htm, base=""):

@@ -48,6 +48,11 @@ def _start(now=None):
     return dt.datetime(d.year, d.month, d.day, 19, 0, tzinfo=Z)
 
 
+def _day_label(at):
+    """'Mon 7 Dec, 9am'. Built by hand: the %-d / %-I strftime codes are glibc-only and raise ValueError on Windows."""
+    return f"{at.strftime('%a')} {at.day} {at.strftime('%b')}, {at.hour % 12 or 12}{'pm' if at.hour >= 12 else 'am'}"
+
+
 def plan(n, prof, now=None):
     offer = str(prof.get("offer") or "").strip(); who = str(prof.get("avatar") or prof.get("niche") or "").strip()
     result = str(prof.get("result") or "").strip()
@@ -56,7 +61,7 @@ def plan(n, prof, now=None):
         at = start + dt.timedelta(days=i)
         theme = THEMES[i] if i < len(THEMES) - 1 or n == len(THEMES) else THEMES[min(i, len(THEMES) - 2)]
         if i == n - 1: theme = THEMES[4]
-        days.append({"day": i + 1, "at": at, "label": at.strftime("%a %-d %b, %-I%p").replace("PM", "pm").replace("AM", "am"), "theme": theme,
+        days.append({"day": i + 1, "at": at, "label": _day_label(at), "theme": theme,
                      "task": ("Write down where you are today and the one result you want from this challenge." if i == 0 else
                               "Do today's one action and post a quick win in the group." if i < n - 1 else
                               "Pick your next step: keep going on your own, or book a call to talk about " + (offer or "working together") + ".")})

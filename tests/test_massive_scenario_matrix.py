@@ -312,8 +312,14 @@ def test_intent_prompt_and_ssrf_matrix():
     print(f"SCENARIOS intent_ssrf {n}")
 
 
-@pytest.mark.parametrize("role", ["unauthenticated", "free_unpaid", "paid_member", "owner"])
-def test_route_role_fuzz_matrix(role, monkeypatch):
+# 16 Dec 2026: the four role sweeps take 50 to 105 s each (about 300 s together), which is the whole per-file cap, so the
+# file timed out. The sweep is unchanged and still runs for all four roles: one role in each of
+# tests/test_massive_scenario_matrix_routes_a.py to _d.py (their own processes in the gate, so a busy machine has room).
+# ROLES is checked there so a role cannot be dropped without a test failing.
+ROLES = ("unauthenticated", "free_unpaid", "paid_member", "owner")
+
+
+def route_role_fuzz(role, monkeypatch):
     from operator_ai import paywall
     client = _client(role, monkeypatch)
     ops = _operations()
