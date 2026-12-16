@@ -2466,7 +2466,7 @@ def _kinetic_lines(hook, head, offer, cta):
 def _ad_copy(item, prof):
     from . import inhouse_ad as I
     offer = str(prof.get("offer") or "the programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
-    base = I.default_copy(offer, niche)
+    base = I.brief_copy(prof, I.default_copy(offer, niche))
     hook = str(item.get("hook") or ""); head = str(item.get("headline") or "") or hook
     if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
         if _GUAR.search(head): head = hook if hook and not _GUAR.search(hook) else base["headline"]
@@ -3657,7 +3657,9 @@ def _creative_brief(kind, req, user):
                direction)
             + "Max 140 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
     try:
-        out, _ = llm.chat(sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
+        from . import member_method
+        guidance = member_method.writer_notes(kind, req)
+        out, _ = member_method.writer_chat(guidance, sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
         if not isinstance(out, dict) or not isinstance(out.get("prompt"), str): return fallback, False
         pr = out["prompt"].strip()
         if len(pr.split()) < 8 or (kind == "video" and ("[" in pr or len(pr) > 850)): return fallback, False

@@ -74,7 +74,10 @@ PLAN_SYS = ("You plan a 10-15 second paid-social VIDEO ad as 3 shots for a text-
 
 def plan(req, profile_ctx, offer="the programme", niche="business owners", aspect="9:16", chat=None):
     """A safe, timed cut plan. `chat` lets tests inject a fake model; no Higgsfield call happens here."""
-    chat = chat or (llm.chat if (llm.available() or llm._proxied()) else None)
+    if chat is None and (llm.available() or llm._proxied()):
+        from functools import partial
+        from . import member_method
+        chat = partial(member_method.writer_chat, member_method.writer_notes("video", req))
     p, ai = None, False
     if chat:
         try:
@@ -84,7 +87,9 @@ def plan(req, profile_ctx, offer="the programme", niche="business owners", aspec
     p = p or fallback_plan(offer, niche, aspect)
     shots = []
     for s in (p.get("shots") or [])[:4]:
-        secs = max(3, min(6, int(float(s.get("secs") or 4))))
+        if not isinstance(s, dict): continue
+        try: secs = max(3, min(6, int(float(s.get("secs") or 4))))
+        except (ValueError, TypeError, OverflowError): secs = 4
         pr = _clean(s.get("prompt"), 600)
         if len(pr.split()) < 6: continue
         shots.append({"n": len(shots) + 1, "secs": secs, "prompt": pr, "caption": _clean(s.get("caption"), 60)})

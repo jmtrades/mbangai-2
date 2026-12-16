@@ -890,7 +890,9 @@ def write(skill, request, ev, ctx_line, r=None, pbx=""):
                 _facts = _og.proof_facts(_og.PROFILE.get() or {})
             from . import completeness as _cm   # fix-all P0-4: an explicit count fixes the number and the kind of parts (Story 1..7, not Day 1..7)
             _lock = _cm.lock_line(_cm.requested(clean_request(request)), first=PART_CHUNK)   # P0-4: the first call writes parts 1..4 only
-            out, secs = llm.chat(_prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
+            from . import member_method
+            guidance = member_method.writer_notes(skill["key"], request)
+            out, secs = member_method.writer_chat(guidance, _prompt(skill, _extra(skill, request) + _fit + (pbx or "") + _facts + _lock), f"REQUEST: {request}\nTHEIR BUSINESS: {ctx_line or 'not given: use [placeholders]'}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}",
                                  json_mode=True, max_tokens=2600, temperature=0.4)
             if r is not None: r.llm_used.append(f"mbang:{skill['key']}")
             return out, True
@@ -1269,7 +1271,7 @@ def _ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, b
                            summarize=lambda o: {"sections": len(o[0].get("sections") or []), "ai": o[1]})
         i += 1
         meta = {"ai": ai, "stage": sk["stage"], "route": how}
-        if fb: meta.update({x: fb[x] for x in ("full_build", "seconds", "failed_parts", "key", "deck", "ad_package") if x in fb})
+        if fb: meta.update({x: fb[x] for x in ("full_build", "seconds", "failed_parts", "key", "deck", "ad_package", "method_passages") if x in fb})
         if fb and ai and not tenancy.is_client():   # long build: score the voice only (a rewrite pass would cut long scripts)
             from . import voice_gate
             v = voice_gate.score("\n\n".join(str(s.get("body") or "") for s in d["sections"][:3]), seed=len(text))

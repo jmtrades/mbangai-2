@@ -512,6 +512,8 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
     from .inhouse_ad import norm_copy, default_copy
     ws = (res.get("winners") or [])[:n]
     base = default_copy(offer, niche)
+    from . import member_method
+    guidance = member_method.writer_notes("ads", f"{offer} {niche}") if llm.available() or llm._proxied() else ()
     if not ws:   # no public winners: build from principles, clearly said so
         st = {"hook_type": "call-out", "length": "medium (80 words)", "angle": "pain / problem", "format": "image", "cta": "Learn more", "offer": "", "hook": ""}   # 15 Dec: with no winners found the adapt step read st['offer'] and crashed
         ws = [{"advertiser": "", "structure": st, "url": "", "library_id": ""}]
@@ -531,7 +533,7 @@ def adapt(res, offer, niche, profile_ctx="", n=3, principles_=None):
                   f"SOURCE OPENING (structure only, do not copy): {str(st.get('hook') or '')[:160]}"
             pr = "\n".join(p["text"] for p in (principles_ or []))[:600]
             try:
-                o, _ = llm.chat(sysm, f"{src}\nTHIS REASON: {reason}. Prior angles to avoid repeating: {[v.get('copy', {}).get('sub') for v in out]}\n\nOUR OFFER: {offer}\nOUR AUDIENCE: {niche}\nOUR PROFILE: {str(profile_ctx)[:900]}\nAD PRINCIPLES: {pr}",
+                o, _ = member_method.writer_chat(guidance, sysm, f"{src}\nTHIS REASON: {reason}. Prior angles to avoid repeating: {[v.get('copy', {}).get('sub') for v in out]}\n\nOUR OFFER: {offer}\nOUR AUDIENCE: {niche}\nOUR PROFILE: {str(profile_ctx)[:900]}\nAD PRINCIPLES: {pr}",
                                 json_mode=True, max_tokens=700, temperature=0.8)
                 if isinstance(o, dict) and o.get("headline"): cp = o; ai = True
             except Exception: cp = None

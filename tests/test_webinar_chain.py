@@ -55,7 +55,7 @@ def test_chain_citations_resolve_to_real_lines():
     for key, label, kind, fn, q in W.STEPS:
         _, cites, _ = fn(W.DEMO_STUDENT)
         for c in cites:
-            if not (config.SOPS_DIR.exists() and Path("/workspace/refs/mbang_kajabi/learnings.md").exists()): pytest.skip("owner sources not on this box")
+            if not (config.SOPS_DIR.exists() and (config.STORE_VIEW / "refs/mbang_kajabi/learnings.md").exists()): pytest.skip("owner sources not on this box")
             r = K.resolve(c); assert r and r["line"] > 0, c
 
 def test_static_previews_have_no_scripts_and_are_labelled():

@@ -1,0 +1,152 @@
+"""Rules-only teaching decks built from confirmed creator inputs."""
+import re
+
+from . import member_context
+
+
+def confirmed(user):
+    cid = member_context.FOR_CLIENT.get()
+    if not cid or not user:
+        return {}
+    client = member_context._client(member_context._who(user), cid)
+    return {k: v for k, v in client.get("facts", {}).items() if k not in client.get("unverified", ())}
+
+
+def workshop(facts, title=""):
+    from .full_build import _one_line
+
+    def value(key):
+        return _one_line(facts.get(key), 100).rstrip(" .")
+
+    def parts(key):
+        return [_one_line(x, 92).strip(" .") for x in re.split(r"[;\n•]|\s*(?:→|->)\s*", facts.get(key) or "")
+                if x.strip(" .")][:5]
+
+    steps = parts("mechanism")
+    audience, offer, result, pain = map(value, ("avatar", "offer", "result", "pain"))
+    if not (steps and audience and offer and result and pain):
+        return None
+    questions = parts("objections")
+    contents = parts("deliverables")
+    slides = []
+
+    def add(beat, head, body, note):
+        slides.append(dict(beat=beat, headline=head[:1].upper() + head[1:], body=body, notes=note))
+
+    # Choose a run of show from what can be taught. Never invent a case study,
+    # testimonial, price or booking path to fill a missing field.
+    lab = len(steps) >= 3
+    clinic = not lab and bool(questions)
+    title = title or (result if lab else questions[0] if clinic else pain)
+    title = title[:1].upper() + title[1:]
+    add("Live workshop" if lab else "Open clinic" if clinic else "Field study", title,
+        [audience, offer], "Ask the room to bring one example from their own work.")
+    if clinic:
+        add("Opening poll", "What made you hesitate?", questions, "Let the room pick the first question. Save the others for the close.")
+    else:
+        add("Starting point", pain if lab else "Where do you notice it first?",
+            ["Recall the last time it happened.", "What did you try next?"], f"Take one example from {audience}. Keep their wording.")
+    add("Goal", "What would you like to see change?" if lab else result,
+        [result if lab else "What would count as progress in your example?"], "Describe an observable change without promising a result.")
+    add("Diagnosis", "Where did you lose the sequence?" if lab else "What gets in the way?" if clinic else "What else changed?", [pain, "Which part can you test today?"], "Ask for a specific moment when this becomes a problem.")
+    if lab:
+        add("Walkthrough", "Follow the whole sequence", [f"Step {i}. {t}" for i, t in enumerate(steps, 1)],
+            "Run through the sequence once before pausing for practice.")
+        for i, step in enumerate(steps, 1):
+            add(f"Practice {i}", step, ["Watch once.", "Try it on your own example.", "Mark the point where you get stuck."],
+                f"Model this part slowly. Invite a volunteer to explain how they would {step[:1].lower() + step[1:]}.")
+            if i < 3:
+                add("Checkpoint", f"Ready for step {i + 1}?", [steps[i]], f"Check that everyone can repeat step {i} before moving on.")
+        add("Rehearsal", "Try the sequence without a prompt", [steps[0], "Continue from memory.", "Which step needs a second pass?"],
+            "Give the room a quiet minute. Ask someone to talk through the order.")
+    elif clinic:
+        add("Constraint", "What can we use instead?", [pain, steps[0]], "Put the concern and the practical alternative side by side.")
+        add("Demonstration", steps[0], steps[1:] or ["Which part answers your original question?"], "Show the method from the audience's point of view.")
+        add("Hot seat", questions[1] if len(questions) > 1 else "Where would you need help?",
+            ["Make a prediction.", "Ask the presenter to test it."], "Work through one example. Say what you cannot tell from a single attempt.")
+        add("Reality check", "What did the demonstration settle?", [questions[0], "What still needs testing?"], "Revisit the opening poll.")
+        add("Your situation", "What changes in your own setup?", [pain, "Which materials or conditions are different for you?"],
+            "Ask for one constraint you did not cover.")
+        add("Decision", "Can you try it with what you have?", ["What you already have", "What you would need", "Who could help you check it"],
+            "Invite participants to make a short inventory.")
+        add("First attempt", "Choose one question to take away", questions, "Tie that question to the next attempt.")
+    else:
+        add("Demonstration", steps[0], steps[1:] or ["Watch for the first visible difference."], f"Demonstrate how this addresses {pain}.")
+        add("Prediction", "What do you expect to change?", ["Write down your prediction.", "Pick one detail you can check."],
+            "Take two predictions from the room before revealing the example.")
+        add("Experiment", "Change one thing", [f"Before: {pain}", "After: What changed when you tried this?"],
+            "Keep the starting conditions the same. Describe what actually happened, even if nothing changed.")
+        add("Observation", "Did the result surprise you?", ["Your prediction", "What you saw", "What you still need to check"],
+            "Invite two observations. Separate what people noticed from their explanations.")
+        add("Second pass", "Try it with your own example", steps, "Give the audience time to try the method.")
+        add("Debrief", "What would you keep?", ["One part to repeat", "One part to change"], "Compare the two attempts.")
+        add("Field notes", "Leave a record you can use", ["Starting conditions", "What you changed", "What you observed"],
+            "Read back the room's example using their words.")
+    add("Troubleshooting", "What if the problem comes back?", [pain, "Where would you restart?"], f"Return to the first action. {steps[0]}")
+    add("Reflection", "How close did you get?", [result], "Ask for one observation that supports their answer.")
+    add("Takeaway", "Your next practice session", steps, "Have each participant choose one thing to repeat independently.")
+    invitation = "Practise the sequence together" if lab else "Bring your question to the workshop" if clinic else "Take the experiment further"
+    add("Invitation", invitation, [offer, steps[-1]], "Explain the difference between independent practice and the offer.")
+    add("Who it suits", audience, [pain, result], "Describe who could benefit and where the limits are.")
+    if contents:
+        add("Included", offer, contents, "Show one real item from the offer. Only describe what is included.")
+    else:
+        add("Fit check", "What help would be useful?", steps, "Identify the stage they want help with. Confirm the scope before inviting them to join.")
+    discussion = questions or [contents[0] if contents else steps[0], "What would you like to see in more detail?"]
+    add("Discussion", "What would you ask before joining?", discussion,
+        "Answer using confirmed terms. Flag anything that still needs checking.")
+    add("Decision", "Where will you start?" if lab else "Which question matters most?" if clinic else "What will you test next?", questions[:1] or [steps[0]], "Give the room time to decide if they want help.")
+    add("Next step", value("funnel") or "Ask about the next session", [offer], "Share the real sign-up details once and pause.")
+    return title, slides
+
+
+def apply_to_event(plan, facts):
+    """Adapt the teaching beats in place. Preserve segment timing, permissions,
+    the registration sequence and whether the event has staffed Q&A."""
+    from .webinar_system import _ok
+    from .full_build import _one_line
+
+    def usable(key):
+        val = _one_line(facts.get(key), 135)
+        if plan["variant"] != "live" and re.search(r"\blive\b", val, re.I):
+            return ""
+        return val if val and _ok(val, 135) else ""
+
+    def parts(key):
+        return [x.strip() for x in re.split(r"[;•]|->|→", usable(key)) if x.strip()]
+
+    method, pain, goal = parts("mechanism"), usable("pain"), usable("result")
+    if not (method and pain and goal):
+        return
+    questions, contents, action = parts("objections"), parts("deliverables"), usable("funnel")
+    plan["hook"] = pain
+    plan["promise"] = f"Your goal for this session — {goal}"
+    plan["slides"][0]["bullets"][0] = plan["promise"]
+    if action:
+        plan["cta"] = action
+    lessons = [s for s in plan["slides"] if s["segment"] in ("content", "content2")]
+    if len(lessons) == 1:
+        teaching = [(method[0], [pain, *method[1:], goal])]
+    elif len(method) >= len(lessons):
+        teaching = [(step, [pain if i == 0 else method[i - 1], "Try it on your own example." if i + 1 < len(lessons) else goal])
+                    for i, step in enumerate(method)]
+    else:
+        teaching = [(pain, ["Where do you notice this first?", "What have you already tried?"]),
+                    ("The demonstration", method), (goal, ["What changed?", "What would you repeat?"])]
+    for slide, (head, body) in zip(lessons, teaching):
+        slide.update(title=head, bullets=body, notes=f"Show how this addresses the original problem. Start with {method[0]}.")
+    if len(lessons) == 3:
+        plan["shifts"] = [f"Shift {i}: {s['title']}" for i, s in enumerate(lessons, 1)]
+    for slide in plan["slides"]:
+        segment = slide["segment"]
+        if segment == "beliefs" and questions:
+            slide.update(title="Questions to consider", bullets=questions)
+        if segment == "offer" and contents:
+            if slide["title"] == "Everything you get":
+                slide["bullets"] = contents
+            elif plan["template"] == "warm":
+                slide["bullets"] = contents + slide["bullets"][1:]
+        if segment == "close" and action:
+            slide.update(title=action, bullets=[plan["offer"]])
+        elif segment == "pitch3" and action:
+            slide["bullets"][-1] = action

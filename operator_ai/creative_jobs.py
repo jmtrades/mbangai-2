@@ -832,7 +832,9 @@ def _copy_for(j):
         from . import mbang
         prof = member_context.profile(j.get("user") or "-"); ctx = mbang._context(j.get("user") or "-")
     except Exception: pass
-    c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")))
+    from . import ad_direction
+    confirmed = ad_direction.facts(j.get("user") or "-")
+    c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")), profile=confirmed)
     return c
 
 def _copy_charged(j, jid):
@@ -875,12 +877,16 @@ def _run_inhouse(jid, reason=None):
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
     try:
         copy, copy_cr = _copy_charged(j, jid)   # P0-04 / AG-40: this job's own charge, never the workspace balance drop
-        _set(jid, copy=copy, copy_credits=copy_cr, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes and 4 direct-response layouts")
-        n_prev = sum(1 for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image" and x.get("status") == "done" and x.get("user") == j.get("user"))
+        _set(jid, copy=copy, copy_credits=copy_cr, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes with alternate layouts")
+        previous = [x for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image"
+                    and x.get("status") == "done" and x.get("user") == j.get("user")
+                    and x.get("for_client") == j.get("for_client") and x.get("tenant") == j.get("tenant")]
         sizes = I.VIDEO_SIZES if j["kind"] == "video" else I.SIZES
         aspect = j.get("want_aspect") if j.get("want_aspect") in sizes else ("9:16" if j["kind"] == "video" else ("4:5" if j.get("aspect") not in I.SIZES else j["aspect"]))
-        order = I.D.research_order()[0]   # lead with what this market's winners do, then rotate so each new ad looks different
-        out = I.make(j["kind"], aspect, copy, jid, layout=order[n_prev % len(order)], dur=I.want_secs(j.get("ask")), user=j.get("user"))
+        kit = I.D.kit(j.get("user"))
+        order, note = I.D.research_order()
+        layout = I.D.lead_layout(copy, kit, order, note, previous)
+        out = I.make(j["kind"], aspect, copy, jid, layout=layout, dur=I.want_secs(j.get("ask")), user=j.get("user"), kit=kit)
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
         code, text = I.explain(e)
         _set(jid, status="failed", stage="Stopped", progress=100, error=f"inhouse:{code}"[:80], fail={"type": code, "text": text, "charged": 0},

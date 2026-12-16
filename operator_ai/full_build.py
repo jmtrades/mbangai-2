@@ -28,9 +28,13 @@ RULES = ("RULES: never invent results, testimonials, client names, income claims
          "[your proof], [price], [real deadline]. No fake scarcity or false urgency (never 'limited spots', 'spots filling', 'before spots fill', 'only N left'). Do not speak as MBang or any real person; the presenter is "
          "[your name]. British spelling. Cite [S#] only for lines that come from the SOURCES. ")
 
-def _ctx_runner():
+_GUIDANCE = contextvars.ContextVar("full_build_guidance", default=())
+
+
+def _ctx_runner(guidance=()):
     """Carry the caller's contextvars (tenant, db) and llm thread gates (offline / demo proxy) into a worker thread."""
     ctx = contextvars.copy_context()
+    ctx.run(_GUIDANCE.set, guidance)
     off, demo = getattr(llm._OFF, "on", False), getattr(llm._DEMO, "on", None)
     def run(fn, *a):
         def inner():
@@ -41,7 +45,8 @@ def _ctx_runner():
     return run
 
 def _call(system, user, max_tokens, temperature=0.5):
-    out, _ = llm.chat(system, user, json_mode=True, max_tokens=max_tokens, temperature=temperature)
+    from . import member_method
+    out, _ = member_method.writer_chat(_GUIDANCE.get(), system, user, json_mode=True, max_tokens=max_tokens, temperature=temperature)
     return out
 
 def _secs(out):
@@ -271,6 +276,12 @@ def _result_phrase(r):
 def rules_webinar_slides(request="", ctx="", title="", who="", offer="", topic="", result="", pain=""):
     """A full webinar deck with no model call: the standard run of show, in the member's own words.
     No citations, lesson names, module names, or vendor names."""
+    from . import deck_design, workshop_slides
+    brief = workshop_slides.confirmed(deck_design.MEMBER.get())
+    if brief:
+        tailored = workshop_slides.workshop(brief, title)
+        if tailored:
+            return tailored
     blob = f"{request or ''} {ctx or ''}"
     topic = _one_line(topic or _pick(blob, r"\b(?:on|about|teaching|showing)\s+([^.!\n]{8,90})") or "the result they want")
     who = _one_line(who or _pick(blob, r"\b(?:for|audience|who it's for)[:\s]+([^.!\n]{4,80})") or "the people you serve")
@@ -329,22 +340,27 @@ def fit_webinar_slides(slides, **kw):
     Returns (slides, from_model) where from_model is True only when the model's own slides were already in range."""
     good = [s for s in (slides or []) if isinstance(s, dict) and str(s.get("headline") or "").strip()]
     if len(good) > DECK_MAX:
-        return good[:DECK_MAX], True
+        return good[:DECK_MAX - 1] + good[-1:], True
     if DECK_MIN <= len(good) <= DECK_MAX:
         return good, True
     _title, rules = rules_webinar_slides(**kw)
     if not good:
         return rules, False
-    seen = {str(s.get("headline") or "").strip().lower() for s in good}
-    for s in rules:
-        if len(good) >= DECK_MIN:
+    # A short model draft may already contain a close. Never append another
+    # introduction after the offer or truncate the one next step.
+    closing = re.compile(r"^(?:cta|close|closing|next step|call to action)\b", re.I)
+    end = good.pop() if closing.match(str(good[-1].get("beat") or "")) else rules[-1]
+    seen = {str(s.get("headline") or "").strip().lower() for s in [*good, end]}
+    for slide in rules[1:-1]:
+        if len(good) >= DECK_MIN - 1:
             break
-        h = str(s.get("headline") or "").strip().lower()
-        if h in seen:
-            continue
-        good.append(s)
-        seen.add(h)
-    return good[:DECK_MAX], False
+        h = slide["headline"].strip().lower()
+        if h not in seen:
+            good.append(slide)
+            seen.add(h)
+    if len(good) < DECK_MIN - 1:
+        return rules, False
+    return good + [end], False
 
 def ad_package(key):
     try: return json.loads(file_path(key, "ads.json").read_text())
@@ -365,7 +381,10 @@ def _key(r, t0):
 @_mm.applies(kind='funnel', text='request', kind_arg='skill')
 def build(skill, request, ev, ctx_line, r=None):
     """(d, ai, extra_meta). d has the same shape as mbang.write() output, so render/guardrails/save all apply unchanged."""
-    t0 = time.time(); runner = _ctx_runner()
+    from . import member_method
+    t0 = time.time()
+    guidance = member_method.writer_notes(skill["key"], request)
+    runner = _ctx_runner(guidance)
     note = (lambda m: r.note(m)) if r is not None else (lambda m: None)
     k = skill["key"]
     spine = runner(_w_spine if k == "webinar" else _a_spine, request, ctx_line, ev)
@@ -388,7 +407,7 @@ def build(skill, request, ev, ctx_line, r=None):
                 why = llm.member_visible_fallback(e) if isinstance(e, llm.LLMError) and tenancy.is_client() else (llm.friendly(e) if isinstance(e, llm.LLMError) else type(e).__name__)
                 note(f"{label} didn't come back ({why}); the rest still ships.")
     if r is not None: r.llm_used += [f"full_build:{k}"] * (1 + len(results))
-    meta = {"full_build": True, "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
+    meta = {"full_build": True, "method_passages": len(guidance), "seconds": round(time.time() - t0, 1), "failed_parts": failed, "key": _key(r, t0)}
     try:   # P1-3: the offer currency named in the context line (mbang._context: this message's symbol, else the profile's)
         from . import member_context as _mc
         _cm = re.search(r"money amount in \S+ \(([A-Z]{3})\)", ctx_line or "")

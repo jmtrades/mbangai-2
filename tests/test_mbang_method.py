@@ -1,9 +1,9 @@
 """t223u: the MBang method layer: data integrity, verified citations, no copying, buyer neutrality, wiring into prompts."""
 import json, os, re
 import pytest
-from operator_ai import mbang_method as mm, tenancy
+from operator_ai import config, mbang_method as mm, tenancy
 
-COURSE, SOPS = "/workspace/course", "/workspace/sops"
+COURSE, SOPS = str(config.COURSE_DIR), str(config.SOPS_DIR)
 NAMES = re.compile(r"m\s?-?bang|haynes|fladlien|devin|hormozi|brunson|belfort|hammer them|cuban link|thunder ?dome|venus fly|follow-up friday|\bmgo\b", re.I)
 
 def _path(f):

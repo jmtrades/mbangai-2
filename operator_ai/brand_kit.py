@@ -563,7 +563,10 @@ def active_design(user, profile=None):
     kit = dict(for_design(mc._who(user), subject) or {})
     kit["name"] = kit.get("name") or name
     look = (profile if profile is not None else mc.profile(user)).get("brand_style") or ""
-    colours = colours_in(look)
+    # "Forest green #126254" names a precise swatch. A generic colour
+    # dictionary must not override that swatch in the saved client's assets.
+    exact = _HEXC.search(look)
+    colours = [norm_hex(exact.group())] if exact else colours_in(look)
     if colours: kit["colours"] = {**(kit.get("colours") or {}), "accent": colours[0]}
     kit["vibe"] = vibe_in(look) or kit.get("vibe")
     return kit

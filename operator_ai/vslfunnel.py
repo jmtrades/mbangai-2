@@ -424,9 +424,11 @@ asks permission, never 'just checking in')."""
 
 def ai_copy(a, brand, ground_notes):
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return None
-    facts = {k: a.get(k) for k in ("offer", "price", "who", "result", "not_for", "mechanism", "timeframe", "pain", "refund") if a.get(k)}
+    facts = {k: a.get(k) for k in ("offer", "price", "who", "result", "not_for", "mechanism", "timeframe", "pain", "refund", "deliverables", "objections", "tone") if a.get(k)}
     try:
-        j, _ = llm.chat(COPY_SYS, f"BRAND: {brand}\nFACTS (the only facts you may use): {json.dumps(facts)}\n" + (f"METHOD NOTES: {ground_notes[:1500]}\n" if ground_notes else ""),
+        from . import member_method
+        guidance = member_method.writer_notes("vsl", " ".join(str(facts.get(k) or "") for k in ("offer", "who", "mechanism")))
+        j, _ = member_method.writer_chat(guidance, COPY_SYS, f"BRAND: {brand}\nFACTS (the only facts you may use): {json.dumps(facts)}\n" + (f"METHOD NOTES: {ground_notes[:1500]}\n" if ground_notes else ""),
                         json_mode=True, max_tokens=4200, temperature=0.45)
     except Exception as ex:
         print("vslfunnel ai_copy failed:", type(ex).__name__, str(ex)[:120]); return None
@@ -517,12 +519,58 @@ def _brand(user, a):
         b = _plain(str((tenancy.current() or {}).get("name") or ""), 48)
     return b or "Your business"   # placeholder: QA hard-fails (gate_brand) and the intake card asks for the name
 
+def _client_copy(base, a):
+    """Build the text-only pitch around the actual method and contents. Never
+    splice a full instruction into a noun phrase like 'using the <method>'."""
+    def read(key):
+        return clean_line(a.get(key) or "", a, 240).strip(" .")
+
+    def lines(key):
+        return [s.strip(" .") for s in re.split(r"[;•]|->|→", read(key)) if s.strip(" .")][:5]
+
+    steps, included = lines("mechanism"), lines("deliverables")
+    offer, who, result = read("offer"), read("who"), read("result")
+    if not steps or not (offer and who and result):
+        return
+    pain = read("pain")
+    question = next((v for v in lines("objections") if v.endswith("?")), "")
+    process = ". ".join(map(_cap, steps)) + "."
+    benefit = f"{_cap(offer)} for {who}"
+    lead = question or (pain if pain.endswith("?") else benefit)
+    if len(steps) > 2:
+        lead = _cap(result)
+    base["headline"] = lead
+    base["headlines"] = [lead, _cap(offer) if lead != offer else _cap(result), f"How {_short(offer, 50)} works"]
+    base["sub"] = (f"{_cap(offer)}. " if lead != benefit else "") + process
+    base["letter"] = [
+        {"h": "The starting point", "p": pain if pain.endswith("?") else f"{_cap(pain)}."} if pain and pain != lead else
+        {"h": "Who it’s for", "p": f"{_cap(offer)} is designed for {who}."},
+        {"h": "What you’ll practise" if len(steps) > 1 else "The method", "p": process},
+        {"h": "Your goal", "p": _cap(result) + "."},
+    ]
+    if included:
+        base["bullets"] = included
+    base["questions"]["q2"] = f"Does this describe you? {_cap(who)}."
+    base["questions"]["q3"] = f"What would you like help with in {offer}?"
+    base["confirm"]["breakouts"][0]["answer"] = process
+    base["received"]["resource"] = {
+        "title": f"Before your call about {offer}",
+        "points": [f"Think about your goal for {offer}.", "Bring an example of the challenge you’re facing.",
+                   "Which part of the process would you like to see in detail?"],
+    }
+
+
 def build(user, a, thread_id=None):
     from . import copy_gate; copy_gate.require_ai("VSL funnel")   # no template funnel when AI is off
     owner = _is_owner(user)
     brand = _brand(user, a)
+    if member_context.FOR_CLIENT.get():
+        from . import workshop_slides
+        brief = workshop_slides.confirmed(user)
+        a = {**{k: brief[k] for k in ("deliverables", "objections", "tone", "pain", "mechanism") if brief.get(k)}, **a}
     if not a.get("not_for"): a["not_for"] = "people looking for a quick fix or a done-for-you shortcut"
     base = rules_copy(a, brand)
+    if member_context.FOR_CLIENT.get(): _client_copy(base, a)
     notes, g = _ground_notes(owner)
     c0 = {**a, "price": a.get("price") or ""}
     j = ai_copy(a, brand, notes)

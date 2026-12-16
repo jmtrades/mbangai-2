@@ -21,7 +21,7 @@ def _seed(jid): return int("".join(ch for ch in str(jid) if ch.isdigit())[-6:] o
 from . import ad_design as D
 LEGACY_LAYOUTS = ("bold", "editorial", "checklist", "hook")   # v1 text cards, kept renderable for old jobs
 LAYOUTS = D.LAYOUTS                                          # v2 direct-response layouts (ad_design.py)
-LAYOUT_NAMES = {"editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card", **D.LAYOUT_NAMES}
+LAYOUT_NAMES = {"feature": "Brand feature", "editorial": "Editorial", "bold": "Bold dark", "checklist": "Checklist", "hook": "Hook card", **D.LAYOUT_NAMES}
 _CLAIMS = re.compile(r"(\$|£|€)\s?\d[\d,.]*\s*[kKmM]?(\s*(-|–|to)\s*(\$|£|€)?\s?\d[\d,.]*\s*[kKmM]?)?(\s*(/|a|per)\s*(months?|mo|years?|yr|weeks?)\b)?|"
                      r"\bguarantee[ds]?\b|\btestimonial|\bonly \d+ (spots|places|seats)\b|\blimited (spots|places|seats)\b|\bresults? in \d+", re.I)
 _NAMES = re.compile(r"\b(m-?bang|haynes|fladlien|devin)\b", re.I)
@@ -95,12 +95,46 @@ def norm_copy(c, base=None):
         out["highlight"] = max(words, key=len) if words else ""
     return out
 
-def write_copy(kind, req, context, offer, niche):
+def brief_copy(profile, base):
+    """A client-supplied example is stronger than invented benefits in an offline draft."""
+    def line(value, limit):
+        raw = str(value or "").strip()
+        if not raw or _health_flag(raw) or SLOP.search(raw) or _CLAIMS.search(raw) or "://" in raw:
+            return ""
+        return clean(raw, limit)
+
+    def parts(key):
+        items = re.split(r"\s*(?:;|→|->|•|\n)\s*", str(profile.get(key) or ""))
+        return [x for x in (line(item, 52) for item in items) if x]
+
+    offer, audience = line(profile.get("offer"), 60), line(profile.get("avatar"), 40)
+    if not offer or D.GENERIC.match(offer):
+        return base
+    method = parts("mechanism")
+    items = parts("deliverables")
+    pain = line(profile.get("pain"), 60)
+    question = line(profile.get("objections"), 60).split("?")[0] if "?" in str(profile.get("objections")) else ""
+    cta = line(profile.get("funnel"), 34) or "Learn more"
+    headline = (question + "?") if question else (pain if pain.endswith("?") else offer)
+    sub = ". ".join(method) or ". ".join(items) or offer
+    if headline != offer:
+        sub = clean(offer + ". " + sub, 150) if sub != offer else offer
+    facts = list(dict.fromkeys(method + items + [x for x in [audience, offer, cta] if x]))[:3]
+    cuts = list(dict.fromkeys([headline] + method + items + [offer]))[:5] + [cta]
+    c = {**base, "offer": offer, "headline": headline, "sub": sub, "eyebrow": audience or base["eyebrow"],
+         "pain": pain or headline, "cta": cta, "bullets": facts, "hook_lines": cuts,
+         "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
+         "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
+    return norm_copy(c, c)
+
+
+def write_copy(kind, req, context, offer, niche, profile=None):
     """LLM writes the ad copy; deterministic copy if the LLM is off. Returns (copy, used_ai)."""
-    base = default_copy(offer, niche, req)
+    base = brief_copy(profile or {}, default_copy(offer, niche, req))
     from . import llm
     if not (llm.available() or llm._proxied()): return base, False
-    sysm = ("You write the copy for ONE paid-social ad for a coaching/consulting offer, in a direct, plain-spoken, no-fluff style: short punchy lines, "
+    sysm = ("You write ONE paid-social ad in the specific business's voice. Choose one reason to buy supported by the brief. "
+            "Use concrete objects, actions and words from this buyer's world. Make the benefit visible. Use short lines, "
             "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no swearing, no income figures or money amounts, no results, "
             "no body-change or weight-loss promises and no before/after wording (Meta personal-health policy: never 'lose fat', 'dad bod', 'transformation', 'in 6 weeks you will'), "
             "no testimonials, no guarantees, no scarcity or countdowns, no real person's name, no emoji. Return JSON: "
@@ -112,7 +146,9 @@ def write_copy(kind, req, context, offer, niche):
             '"old_way": ["3 things they do now that do not work, max 5 words each"], '
             '"steps": [{"t": "3 steps of the mechanism, max 4 words", "d": "what that step does, max 8 words"}]}')
     try:
-        out, _ = llm.chat(sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
+        from . import member_method
+        guidance = member_method.writer_notes(kind if kind in ("video", "image") else "ads", req)
+        out, _ = member_method.writer_chat(guidance, sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
                           json_mode=True, max_tokens=800, temperature=0.7)
         return norm_copy(out, base), True
     except Exception:
@@ -270,7 +306,9 @@ def render_images(copy, jobs, out_dir=None, kit=None):
             for layout, aspect, name in jobs:
                 w, h = SIZES[aspect]
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
-                pg.set_content(D.tpl(layout, copy, k, w, h) if layout in D.LAYOUTS else _tpl(layout, copy, w, h), wait_until="load")
+                doc = D.feature(copy, k, w, h) if layout == "feature" else (
+                    D.tpl(layout, copy, k, w, h) if layout in D.LAYOUTS else _tpl(layout, copy, w, h))
+                pg.set_content(doc, wait_until="load")
                 pg.evaluate(FIT_JS)
                 p = out_dir / name
                 pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
@@ -559,11 +597,14 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
                 "aspect": aspect if aspect in VIDEO_SIZES else "9:16"}
     aspect = aspect if aspect in SIZES else "4:5"
     order, note = D.research_order(research)
-    lead = layout if layout in LAYOUTS else order[0]
     k = kit or D.kit(user)
+    lead = layout if layout in (*LAYOUTS, "feature") else D.lead_layout(copy, k, order, note)
     others = [a for a in SIZES if a != aspect]
     w, h = SIZES[aspect]
     if not why:
+        if k.get("client") and not note:
+            # A programme mockup and an invented "old way" aren't evidence for a client.
+            order = ["feature", "steps", "founder"]
         alts = [l for l in order if l != lead]
         jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
         try:
@@ -571,7 +612,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
             var = [{"label": f"{LAYOUT_NAMES[l]} · {a}", "file": p.name, "aspect": a} for (l, a, _), p in zip(jobs[1:], paths[1:])]
             used = [x for x in ("logo", "headshot", "photo") if (k.get("images") or {}).get(x)]
             bits = [f"Made in-house · {LAYOUT_NAMES[lead]} layout · {w}×{h} PNG + 1:1, 4:5, 9:16",
-                    "brand colours from your website" if k.get("source") == "website" else "house palette (add your website to your profile for your brand colours)",
+                    "brand colours from your website" if k.get("source") == "website" else "client palette" if k.get("client") else "house palette (add your website to your profile for your brand colours)",
                     ("your " + " + ".join(used)) if used else "art drawn in-house (upload a logo or headshot to use your own)"]
             return {"file": paths[0].name, "variants": var, "copy": copy, "layout": lead, "modelled_on": note, "renderer": "chrome",
                     "spec": " · ".join(bits) + (f". {note}" if note else "")}

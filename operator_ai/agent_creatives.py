@@ -49,8 +49,10 @@ def _copy(username, ask):
         from . import business_fit; niche = str(prof.get("niche") or business_fit.audience(prof, default="business owners"))
     except Exception: niche = str(prof.get("niche") or "business owners")
     offer = str(prof.get("offer") or "the programme")
-    c, ai = I.write_copy("image", ask, ctx, offer, niche)
-    if not ai:
+    from . import ad_direction
+    confirmed = ad_direction.facts(username or "-")
+    c, ai = I.write_copy("image", ask, ctx, offer, niche, profile=confirmed)
+    if not ai and not member_context.FOR_CLIENT.get() and not (confirmed.get("mechanism") or confirmed.get("deliverables")):
         try: c = _own_words(c, prof)
         except Exception: pass
     return c, ai, niche

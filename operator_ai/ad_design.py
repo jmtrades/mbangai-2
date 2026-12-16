@@ -145,7 +145,8 @@ def kit(user=None, profile=None, fetch=None):
         try:
             from . import member_context as _mc; prof = _mc.profile(user or "-")   # P9 #13
         except Exception: prof = {}
-    k = dict(DEFAULT)
+    from . import member_context
+    k = dict(DEFAULT, client=bool(member_context.FOR_CLIENT.get()))
     site = site_colours(str(prof.get("website") or ""), fetch=fetch) if prof.get("website") else None
     if site: k.update({x: site[x] for x in ("accent", "accent2", "ink") if site.get(x)}); k["source"] = "website"
     k["name"] = str(prof.get("business_name") or "")[:40]
@@ -383,11 +384,28 @@ def tpl(layout, c, k, w, h):
     if img:
         bg = (f"<img class='photo' src='{img}' style='object-fit:cover;object-position:50% 25%'>"
               f"<div class='shade' style='background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,rgba(0,0,0,.15) 35%,{ink}f2 72%,{ink} 100%)'></div>")
+    elif k.get("client"):
+        # Keep an uploaded photograph centre stage. Without one, echo the
+        # brand's poster artwork above the text instead of using a stock orb.
+        tone = shade(a, l=.16)
+        if k.get("style") == "bold-type":
+            pattern = f"repeating-linear-gradient(115deg,{tone} 0 56px,{a} 56px 95px)"
+        elif k.get("style") == "minimal-frame":
+            pattern = f"repeating-linear-gradient(165deg,{tone} 0 25px,{a} 26px 29px)"
+        else:
+            pattern = f"repeating-radial-gradient(circle at 65% 20%,{tone} 0 78px,{a} 80px 100px)"
+        bg = f"<div class='shade' style='background:linear-gradient(transparent 5%,{ink} 56%),{pattern}'></div>"
     else:
         bg = _mesh(k) + _orb(k, tall, square)
     extra = (".fd{justify-content:flex-end;gap:26px}.fd .q{font:400 1em/1.02 'DM Serif Display';color:#fff;letter-spacing:-.01em}.fd .q em{color:var(--hid);font-style:italic}"
              ".fd .mark{font:400 180px/0.6 'DM Serif Display';color:var(--accent);height:80px}.fd .by{font:600 26px 'DM Sans';color:#fff;opacity:.85;display:flex;gap:14px;align-items:center}"
              ".fd .by:before{content:'';width:46px;height:3px;background:var(--accent)}.fd .sub{color:#fff}")
+    if k.get("client"):
+        # Put a solid reading surface behind the words, clear of the art.
+        extra += (".fd .q,.fd .sub,.fd .by,.fd .mark{background:var(--ink);padding:12px 20px;border-radius:12px}"
+                  ".fd .q em{color:#fff}.fd .q{line-height:1.06;padding:0 20px}.fd .mark{display:none}"
+                  ".fd .by{align-self:flex-start;opacity:1}.fd .sub{opacity:1}.fd .top{line-height:1.2}"
+                  ".fd .cta{background:var(--ink)!important}.fd .word{line-height:1.2}")
     words = (c.get("headline") or "").split(); hi = {re.sub(r"\W", "", x) for x in (c.get("highlight") or "").lower().split()}
     q = " ".join(f"<em>{E(x)}</em>" if re.sub(r"\W", "", x.lower()) in hi else E(x) for x in words)
     nm = brand_name(k, c)
@@ -396,3 +414,68 @@ def tpl(layout, c, k, w, h):
             f"<div class='q fit' data-min='48' data-max='{120 if not tall else 128}' style='flex:0 0 {30 if square else 34 if not tall else 30}%'><span class='in'>{q}</span></div>"
             f"<div class='by'>{by}</div><div class='sub' style='font-size:30px;max-width:92%'>{E(c.get('sub'))}</div>{cta}</div>" + _grain(0.10))
     return _wrap(k, w, h, body, extra)
+
+
+def lead_layout(copy, kit, order, note="", previous=()):
+    """Market evidence leads. Otherwise prefer the client's own visual material.
+    Only rotate for a repeat of the same offer in the same client workspace."""
+    if not kit.get("client"):
+        return order[len(previous) % len(order)]
+    photos = kit.get("images") or {}
+    choices = list(order) if note else ["feature", "steps", "founder"]
+    if not note and photos.get("headshot") and not photos.get("photo"):
+        choices = ["founder", "feature", "steps"]
+    recent = [p for p in previous if (p.get("copy") or {}).get("offer") == copy.get("offer")]
+    return choices[len(recent) % len(choices)]
+
+
+def feature(c, k, w, h):
+    """Brand-led artwork. Prefer an actual uploaded product, otherwise draw a print
+    from the brand palette. All lettering is typeset separately from the artwork."""
+    import math
+    from hashlib import sha256
+    seed = int(sha256((k.get("name", "") + c["headline"]).encode()).hexdigest()[:8], 16)
+    bold = k.get("style") in ("bold-type", "sticker")
+    quiet = k.get("style") == "minimal-frame"
+    photo = (k.get("images") or {}).get("photo")
+    a = k["accent"]
+    paper = "#131416" if bold else k["paper"]
+    ink = on(paper)
+    colour = a if contrast(a, paper) >= 4.5 else shade(a, l=.74 if bold else .31)
+    if contrast(colour, paper) < 4.5: colour = ink
+    if photo:
+        art = f"<img alt='' src='{E(photo)}' style='width:100%;height:100%;object-fit:cover'>"
+    elif bold:
+        # A broken rhythm, repeated independently of the text grid.
+        bars = []
+        for i in range(38):
+            size = 42 + 270 * abs(math.sin(i * .28 + seed % 18) * math.cos(i * .12))
+            bars.append(f"<rect x='{i * 27}' y='{(340-size)/2:.2f}' width='18' height='{size:.2f}' fill='{a if i % 8 else ink}'/>")
+        art = "<svg viewBox='0 0 1000 340' preserveAspectRatio='none'>" + "".join(bars) + "</svg>"
+    elif quiet:
+        lines = "".join(f"<path d='M {x} 0 v340 M 0 {x} h1000'/>" for x in range(0, 1001, 40))
+        blocks = "".join(f"<rect x='{i*145}' y='{i*15}' width='{390-i*10}' height='{310-i*12}'/>" for i in range(5))
+        art = (f"<svg viewBox='0 0 1000 340' preserveAspectRatio='xMidYMid slice'><g fill='none' stroke='{a}'>"
+               f"<g opacity='.18'>{lines}</g><g stroke-width='3' transform='rotate(-{6+seed%15} 500 170)'>{blocks}</g></g></svg>")
+    else:
+        circles = "".join(f"<circle cx='{180+i*213}' cy='170' r='{170+seed%40}' fill='{shade(a,l=.28+.15*i)}'/>" for i in range(4))
+        art = (f"<svg viewBox='0 0 1000 340' preserveAspectRatio='xMidYMid slice'><rect width='1000' height='340' fill='{shade(a,l=.89)}'/>"
+               f"<g style='mix-blend-mode:multiply'>{circles}</g></svg>")
+    extra = f"""
+    .ad{{background:{paper};color:{ink}}}.feature{{gap:3%}}
+    .feature .top{{padding-bottom:22px;border-bottom:2px solid currentColor}}
+    .feature .aud{{max-width:45%;font-size:25px;text-align:right;overflow-wrap:anywhere}}
+    .feature .visual{{height:32%;overflow:hidden;flex:none}}.visual svg,.visual img{{display:block;width:100%;height:100%}}
+    .feature h1{{flex:1;line-height:1.02;text-wrap:balance;overflow-wrap:anywhere}}
+    .feature h1 em{{color:{colour};white-space:normal}}
+    .feature footer{{display:flex;gap:36px;align-items:center;justify-content:space-between}}
+    .feature .sub{{font-size:34px;text-wrap:pretty;overflow-wrap:anywhere}}
+    .feature .btn{{overflow-wrap:anywhere;background:{a};color:{on(a)};box-shadow:none;max-width:43%;flex:none;white-space:normal;text-align:center}}
+    .tall .feature .visual{{height:37%}}.feature .word{{color:{ink};overflow-wrap:anywhere}}
+    """
+    title = _hl(c, mn=26, mx=164)
+    frame = f"<div class='visual'>{art}</div>"
+    body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{E(c['eyebrow'])}</div></div>"
+            + (title + frame if bold or photo else frame + title)
+            + f"<footer><div class='sub'>{E(c['sub'])}</div><div class='btn'>{E(c['cta'])}</div></footer></div>")
+    return _wrap(k, w, h, body + _grain(.05), extra)

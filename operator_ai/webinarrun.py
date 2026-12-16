@@ -493,7 +493,9 @@ def ai_web(a, brand, extra=None):
     try:
         inp = {k: a.get(k) for k in ("topic", "who", "result", "offer", "mechanism", "not_for", "niche", "pain", "deliverables", "tone", "voice") if a.get(k)}
         inp.update({k: v for k, v in (extra or {}).items() if v})
-        j, _ = llm.chat(WEB_SYS, json.dumps(inp, ensure_ascii=False), json_mode=True, max_tokens=2600, temperature=0.4)
+        from . import member_method
+        guidance = member_method.writer_notes("webinar", " ".join(str(a.get(k) or "") for k in ("topic", "who", "offer")))
+        j, _ = member_method.writer_chat(guidance, WEB_SYS, inp, json_mode=True, max_tokens=2600, temperature=0.4)
         return _no_new_numbers(j, a) if isinstance(j, dict) else None
     except Exception as ex:
         print("webinarrun ai_web failed:", type(ex).__name__); return None
