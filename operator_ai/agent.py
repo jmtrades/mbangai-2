@@ -1957,7 +1957,8 @@ def _request_states(field, req):
 
 # P9 #15: the chat's "For: me / <client>" picker, per thread. Only an ACTIVE client of THIS member; a removed client is never used.
 _FOR = {}
-CLIENT_FIELD = {"offer": "offer", "avatar": "audience"}
+CLIENT_FIELD = {"offer": "offer", "avatar": "audience", "mechanism": "mechanism", "result": "result",
+                "deliverables": "deliverables", "pain": "pain", "tone": "tone", "objections": "objections"}
 
 
 # addendum c87a9f85 E-06: the "Build for" choice is stored with the workspace (settings, per thread), not only in this process's _FOR:
@@ -1974,7 +1975,7 @@ def _for_store(tid, cid):
 def _for_read(tid):
     try:
         from . import settings
-        return settings.get(_for_key(tid)) or None
+        return settings.get(_for_key(tid))
     except Exception: return None
 
 def set_for(tid, user, cid):
@@ -1987,8 +1988,10 @@ def set_for(tid, user, cid):
 
 def for_client(tid, user):
     """The active client this thread builds for, re-read every turn from the shared store (removed since = back to 'me')."""
-    cid = _for_read(tid) or _FOR.get(_bk(tid))
-    if not cid: return None
+    cid = _for_read(tid)
+    if cid is None: cid = _FOR.get(_bk(tid))
+    # An explicit empty value from another worker supersedes the local selection.
+    if not cid: _FOR.pop(_bk(tid), None); return None
     from . import client_memory as CM
     if not CM.get(user, cid): _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
     _FOR[_bk(tid)] = cid
@@ -2475,6 +2478,16 @@ def _ad_copy(item, prof):
     c = {"eyebrow": f"For {niche}"[:48], "headline": head, "sub": hook if hook and re.sub(r"\W", "", hook.lower()) != re.sub(r"\W", "", head.lower()) else base["sub"], "cta": item.get("cta") or base["cta"],
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
+    specific = [str(prof.get("mechanism") or "")]
+    specific.extend(re.split(r"[,;\n]", str(prof.get("deliverables") or "")))
+    points = list(dict.fromkeys(I.clean(x, 52) for x in specific if x.strip() and not _GUAR.search(x)
+                                and not I._health_flag(x) and not I.SLOP.search(x) and not copy_gate.broken_line(x)))
+    points = [x for x in points if x][:3]
+    if points:
+        c["bullets"] = points
+        if len(c["hook_lines"]) < 6:
+            c["hook_lines"][-2:-2] = points[:6-len(c["hook_lines"])]
+        c["vo"] = ". ".join(x for x in (hook or head, points[0], offer, c["cta"]) if x)
     return I.norm_copy(c, base)
 
 def _render_credits():
@@ -2547,9 +2560,15 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     except Exception: prof = {}
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
         niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
-        pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
-               {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
-               {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
+        pain = str(prof.get("pain") or "").strip(" .?")
+        method = str(prof.get("mechanism") or offer).strip(" .")
+        included = str(prof.get("deliverables") or "").split(",")[0].strip(" .")
+        pkg = [{"angle": "The problem", "hook": f"Where do you get stuck with {pain}?" if pain else f"Is {offer} a fit for {niche}?",
+                "headline": f"{niche[:1].upper() + niche[1:]}: {pain or offer}", "aspect": "4:5"},
+               {"angle": "The plan", "hook": f"Start with {included or method}.",
+                "headline": f"How {method} works", "aspect": "1:1"},
+               {"angle": "Next step", "hook": f"Want to {result}?" if result else f"See what’s inside {offer}.",
+                "headline": f"Inside {offer}", "aspect": "9:16"}]
     seen, picks = set(), []
     for it in pkg:
         if it.get("kind") == "video" or it.get("angle") in seen: continue
@@ -2564,7 +2583,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
             row = paused_builds.request_confirm("ad_set_render", user, {"did": did}, thread_id=getattr(turn, "tid", None), need=total)
             if row.get("status") == "awaiting_confirm": turn.emit(paused_builds.card(row))
             turn.step(sid, label=f"Ad set ready to render: about {total:g} credits", status="done",
-                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a 12 s motion ad' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
+                      detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a motion ad' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
             return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
     _ncred = len(picks) + (1 if vid else 0)
     _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
@@ -2575,7 +2594,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         _detail = _cost + " Each creative uses the professional renderer when it's available, otherwise in-house."
     else:
         _detail = _cost
-    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a 12 s motion ad", status="running", tool="build",
+    turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a motion ad", status="running", tool="build",
               detail=_detail)
     jobs = []
     for it in picks:
@@ -2584,7 +2603,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
     if vid:
         cp = _ad_copy(vid, prof)
-        jobs.append((_start_ad_creative(user, "video", "9:16", None, cp, str(vid.get("hook") or "")[:300]), cp, vid))
+        jobs.append((_start_ad_creative(user, "video", "9:16", creative_jobs.motion_brief(cp), cp, str(vid.get("hook") or "")[:300]), cp, vid))
     cards = []
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"

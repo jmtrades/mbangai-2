@@ -125,7 +125,10 @@ def render_video(copy, name, out_dir, dur=12.0, size=(1080, 1920), fps=24, seed=
     """9:16 MP4 from still frames: one frame per hook line, then the end card; ffmpeg crossfades are skipped (cuts only)."""
     if not shutil.which("ffmpeg"): raise FileNotFoundError("ffmpeg")
     out_dir = Path(out_dir); out_dir.mkdir(parents=True, exist_ok=True)
-    w, h = size; lines = [str(x) for x in (copy.get("hook_lines") or []) if str(x).strip()][:6] or [copy.get("headline") or ""]
+    w, h = size
+    cta = copy.get("cta") or ""
+    lines = [str(x) for x in (copy.get("hook_lines") or []) if str(x).strip() and x != cta][:5] or [copy.get("headline") or ""]
+    if cta: lines.append(cta)
     end = 3.4; seg = max(0.8, (dur - end) / max(1, len(lines) - 1)) if len(lines) > 1 else dur - end
     tmp = Path(tempfile.mkdtemp(prefix="ihb_")); caps, t = [], 0.0
     try:

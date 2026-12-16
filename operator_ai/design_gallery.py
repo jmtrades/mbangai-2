@@ -166,7 +166,7 @@ def page_html(res, base="/api/owner/design-gallery/file/"):
         w = pg.get("worst") or {}
         out.append(f"<h2>{e(pg['kind'])}: {e(pg['page'])} page <span class=\"{'ok' if pg['ok'] else 'bad'}\">closest pair {e(w.get('score'))}</span></h2><div class=\"row\">")
         for u, m in pg["members"].items():
-            def img(s):
+            def img(s, u=u, pg=pg):
                 cls = ' class="m"' if s.endswith("-390.png") else ""; wide = s.rsplit("-", 1)[1][:-4]
                 return f'<img{cls} loading="lazy" src="{e(base + s)}" alt="{e(names.get(u, u))}, {e(pg["page"])} page at {e(wide)} pixels wide">'
             imgs = "".join(img(s) for s in m["shots"])

@@ -507,6 +507,9 @@ def _proof_from(a):
     return out[:6]
 
 def _brand(user, a):
+    from . import member_context
+    if member_context.FOR_CLIENT.get():
+        return _plain(_profile(user).get("business_name") or a.get("brand") or "", 48) or "Your business"
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
     p = _profile(user)
     if not b: b = _plain(p.get("business_name") or "", 48)

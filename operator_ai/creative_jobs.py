@@ -45,7 +45,36 @@ def _brief_from_copy(cp, kind):
     bits = [str(cp.get(k) or "").strip() for k in ("headline", "hook", "offer", "primary")]
     bits = [b for b in bits if b][:3]
     if not bits: return ""
-    return (("Ad image" if kind == "image" else "Five-second vertical ad") + " for this offer, premium and clean, space for the headline: " + " | ".join(bits))[:850]
+    if kind == "video":
+        return motion_brief(cp)
+    return ("Ad image for this offer, premium and clean, space for the headline: " + " | ".join(bits))[:850]
+
+
+def motion_brief(cp, aspect="9:16"):
+    """Shot direction for approved ad copy only. No raw profile, client notes or account data."""
+    from . import inhouse_ad as I
+    def line(value):
+        value = I.clean(value, 85)
+        return "" if I._health_flag(value) or I.SLOP.search(value) else value
+    items = [line(cp.get(k)) for k in ("offer", "eyebrow", "headline", "hook", "sub", "primary")]
+    items += [line(x) for x in (cp.get("bullets") or [])[:3]]
+    detail = " | ".join(dict.fromkeys(x for x in items if x))[:335]
+    if not detail: return ""
+    # Give the renderer a shot it can actually stage in a short clip.
+    directions = (
+        (r"\b(piano|keyboard|chords?|guitar|violin)\b", "Overhead in a real practice room. Begin on the resting instrument. Follow one deliberate finger movement, then let the note decay in the same locked shot. Soft side light, no audience."),
+        (r"\b(filmmakers?|weddings?|film editing|videographers?)\b", "Open on a raised glass in warm reception light. Cut on the clink to a candid reaction across the table. Finish on the empty space between the two shots with shallow focus."),
+        (r"\b(audit|retention|churn|software|saas)\b", "Top-down tabletop reconstruction. A sequence of unmarked coloured cards stops at a missing step. Slide one contrasting card into the gap. Crisp shadows, controlled lateral camera move."),
+        (r"\b(tutors?|speaking|spanish|french|language)\b", "Documentary close-up at a cafe counter. A pause over a menu, then a decisive gesture and an answering nod. Keep the menu facing away. Carry room sound across the cut."),
+        (r"\b(cooking|baking|chef|recipe|pastry)\b", "Use a single overhead take at a prep bench. Show the critical change in texture under the tool. End with a macro view in raking daylight and the sound of the tool coming to rest."),
+    )
+    shot = next((scene for rx, scene in directions if re.search(rx, detail, re.I)), "")
+    if not shot:
+        shot = ("Follow one object intrinsic to this task from the point of friction to one visible step of the method. "
+                "Use the buyer's real environment. Start in macro, pull back to reveal the decision, finish still.")
+    return (f"Compose for {aspect}. Use as visual context only: {detail}. {shot} "
+            "Preserve continuity. Leave lower-middle space for the editor. No text, speech, stock office montage, charts or staged results.")[:890]
+
 
 DEFAULT = {   # kept for the owner's own demo tooling only; never used as a member's brief
     "image": ["Scroll-stopping ad image for an online coaching programme: a calm, confident home office at golden hour, laptop showing a simple growth chart, bold headline space at top, premium editorial photography, high contrast.",
@@ -434,7 +463,9 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     q = C.HIGGSFIELD_QUALITY[kind]
     asked = aspect   # fix 13 Nov v2: the in-house render honours what was asked (4:5 stays 4:5), even where Higgsfield can't
     aspect = aspect if aspect in M.API_ASPECTS[kind] and aspect in q["aspects"] else ("1:1" if kind == "image" else "9:16")
-    brief = (prompt or "").strip() or _brief_from_copy(copy, kind)
+    brief = (prompt or "").strip()
+    if not brief:
+        brief = motion_brief(copy, aspect) if kind == "video" and isinstance(copy, dict) else _brief_from_copy(copy, kind)
     if not brief: raise NeedBrief(NEED_BRIEF)   # stress test 12 Nov: never a random shared demo brief ("$50k-$100k/month") for a member
     jid = f"ad-{int(time.time()*1000)}{random.randint(100, 999)}"   # master prompt I-4: product ids, no vendor prefix
     want = asked if asked in (("1:1", "4:5") if ck == "carousel" else ("1:1", "4:5", "9:16") if kind == "image" else ("9:16", "1:1", "4:5", "16:9")) else         ("1:1" if ck == "carousel" else aspect)

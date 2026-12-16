@@ -75,7 +75,7 @@ def _hero_css(t, s):
     return ""
 
 # Boxes that carry their own background: inside a coloured hero they keep the page's own text colours.
-_BOXES = (".card", ".tile", ".steps div", "input", "textarea", "select", ".chap div", ".proof", ".opts label", ".bo", ".checks div", ".res a")
+_BOXES = (".card", ".wr-card", ".tile", ".steps div", "input", "textarea", "select", ".chap div", ".proof", ".opts label", ".bo", ".checks div", ".res a")
 
 def _backdrop_css(t):
     """What sits behind the top of the page (design_system.BACKDROPS). The two coloured ones (band, accent) re-point the colour

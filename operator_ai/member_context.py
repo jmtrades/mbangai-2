@@ -268,10 +268,19 @@ def _client(user, client_id):
     p = c.get("profile") or {}
     def sec(f):
         x = p.get(f)
-        if isinstance(x, dict): return _t(x.get("user") or x.get("web") or x.get("text"), 600), bool(x.get("user"))
+        if isinstance(x, dict):
+            if x.get("user"): return _t(x["user"], 600), True
+            web = x.get("web")
+            if isinstance(web, dict):
+                # Never hand a dict dump, missing-data message or research instruction to a builder.
+                web = web.get("summary") or ""
+                if f == "ads" or str(web).startswith(("No public description", "Not stated publicly", "No clear call", "Search or the site didn't answer")):
+                    web = ""
+            return _t(web or x.get("text"), 600), False
         return _t(x, 600), True
     out = {"id": c["id"], "name": c["name"], "facts": {}, "unverified": []}
-    for f, dst in (("offer", "offer"), ("audience", "avatar"), ("funnel", "funnel"), ("ads", "ads")):
+    for f, dst in (("offer", "offer"), ("audience", "avatar"), ("funnel", "funnel"), ("ads", "ads"),
+                   *((k, k) for k in CM.BRIEF_FIELDS)):
         v, mine = sec(f)
         if v:
             out["facts"][dst] = v
@@ -300,6 +309,8 @@ def get(user, purpose="chat", client_id=None, text=""):
     ctx["profile"] = {k: prof_use[k] for k in ORDER if _filled(prof_use.get(k))}
     ctx["stage"] = _stage(u, prof) if u else None
     ctx["goals"] = {k: _t(prof.get(k), 300) for k in ("goal_90d", "bottleneck") if _filled(prof.get(k))}
+    if client and prof_use.get("tone"):
+        ctx["voice"] = {"tone": _t(prof_use["tone"], 200), "samples": []}
     if not client:
         ctx["voice"] = {"tone": _t(prof.get("tone"), 200), "samples": _items(prof.get("voice_samples"), 3)}
         ctx["proof"] = [{"claim": p, "source": "your Business profile (you added it as a real, permissioned result)"} for p in _items(prof.get("proof"), 5)]
