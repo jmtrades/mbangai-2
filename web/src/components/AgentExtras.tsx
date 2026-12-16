@@ -10,25 +10,31 @@ const A = `${ASK_API}/agent`;
 type Ev = { t: string; [k: string]: unknown };
 
 /* ---------------- speaking replies ---------------- */
+let playback = 0;
 let current: HTMLAudioElement | null = null;
-export function stopSpeaking() { try { current?.pause(); } catch { /* */ } current = null; try { speechSynthesis.cancel(); } catch { /* */ } }
+export function stopSpeaking() { playback++; try { if (current) { current.pause(); URL.revokeObjectURL(current.src); } } catch { /* */ } current = null; try { speechSynthesis.cancel(); } catch { /* */ } }
 export async function speak(text: string, onEnd?: () => void) {
   stopSpeaking();
-  const t = text.trim(); if (!t) { onEnd?.(); return; }
+  const token = playback;
+  const done = () => { if (token === playback) { playback++; onEnd?.(); } };
+  const t = text.trim(); if (!t) { done(); return; }
   try {
     const r = await fetch(`${A}/tts`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
     if (!r.ok) throw new Error(String(r.status));
-    const url = URL.createObjectURL(await r.blob());
+    const blob = await r.blob(); if (token !== playback) return;
+    const url = URL.createObjectURL(blob);
     const a = new Audio(url); current = a;
-    a.onended = () => { URL.revokeObjectURL(url); if (current === a) current = null; onEnd?.(); };
-    a.onerror = () => { URL.revokeObjectURL(url); onEnd?.(); };
+    a.onended = () => { URL.revokeObjectURL(url); if (current === a) current = null; done(); };
+    a.onerror = () => { URL.revokeObjectURL(url); if (current === a) current = null; done(); };
     await a.play();
   } catch {
+    if (token !== playback) return;
+    if (current) { URL.revokeObjectURL(current.src); current = null; }
     // browser voice as the fallback (also neutral; never a cloned voice)
     try {
       const u = new SpeechSynthesisUtterance(t.replace(/\[[A-Z]{1,2}\d+\]/g, "").replace(/https?:\/\/\S+/g, "link").replace(/[#*_`>|]/g, " ").slice(0, 1500)); u.lang = "en-GB"; u.rate = 1.03;
-      u.onend = () => onEnd?.(); u.onerror = () => onEnd?.(); speechSynthesis.speak(u);
-    } catch { onEnd?.(); }
+      u.onend = done; u.onerror = done; speechSynthesis.speak(u);
+    } catch { done(); }
   }
 }
 export function useSpeaker() {
@@ -46,83 +52,124 @@ export function SpeakerToggle({ on, set }: { on: boolean; set: (v: boolean) => v
 }
 
 /* ---------------- listening ---------------- */
-type MicState = "idle" | "listening" | "heard" | "transcribing" | "unsupported" | "denied" | "error";
+type MicState = "idle" | "listening" | "requesting" | "transcribing" | "unsupported" | "denied" | "error";
 const pickMime = () => {
   const M = (window as unknown as { MediaRecorder?: typeof MediaRecorder }).MediaRecorder;
   if (!M) return null;
   for (const t of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) if (M.isTypeSupported?.(t)) return t;
   return "";
 };
-/** Record from the mic and transcribe on the server. `auto` = hands-free: stop by itself after ~1.3s of silence once you've spoken. */
+type Capture = {
+  stream?: MediaStream; recorder?: MediaRecorder; context?: AudioContext;
+  frame?: number; limit?: number; quiet?: number; closing?: boolean; request: AbortController;
+};
+function release(x: Capture) {
+  if (x.frame !== undefined) cancelAnimationFrame(x.frame);
+  clearTimeout(x.limit); clearTimeout(x.quiet);
+  x.stream?.getTracks().forEach((track) => track.stop());
+  void x.context?.close().catch(() => undefined);
+  x.context = undefined;
+}
 export function useMic(onText: (t: string, auto: boolean) => void) {
-  const [state, setState] = React.useState<MicState>(() => (typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function" && pickMime() !== null ? "idle" : "unsupported"));
+  const [state, setState] = React.useState<MicState>(() => typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function" && pickMime() !== null ? "idle" : "unsupported");
   const [level, setLevel] = React.useState(0);
   const [msg, setMsg] = React.useState<string | null>(null);
-  const r = React.useRef<{ rec?: MediaRecorder; stream?: MediaStream; ctx?: AudioContext; raf?: number; auto?: boolean; chunks: Blob[]; spoke?: boolean; quietSince?: number; t0?: number; cancelled?: boolean }>({ chunks: [] });
-  const cleanup = () => {
-    const x = r.current; if (x.raf) cancelAnimationFrame(x.raf);
-    x.stream?.getTracks().forEach((t) => t.stop()); try { x.ctx?.close(); } catch { /* */ }
-    r.current = { chunks: [] }; setLevel(0);
-  };
-  const stop = React.useCallback((cancel = false) => { const x = r.current; x.cancelled = cancel; if (x.rec && x.rec.state !== "inactive") x.rec.stop(); else cleanup(); }, []);
+  const active = React.useRef<Capture | null>(null);
+  const deliver = React.useRef(onText);
+  deliver.current = onText;
+  const stop = React.useCallback((cancel = false) => {
+    const x = active.current;
+    if (!x || (x.closing && !cancel)) return;
+    x.closing = true;
+    if (cancel) { active.current = null; x.request.abort(); }
+    try { if (x.recorder?.state === "recording") x.recorder.stop(); }
+    catch { active.current = null; setMsg("Recording stopped unexpectedly. Tap the mic to try again."); }
+    release(x); setLevel(0);
+    setState(active.current ? "transcribing" : "idle");
+  }, []);
   const start = React.useCallback(async (auto = false) => {
-    setMsg(null); stopSpeaking();
-    if (state === "unsupported") { setMsg("This browser can't record audio here. Type instead, or open the app in Chrome or Safari."); return; }
-    let stream: MediaStream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch { setState("denied"); setMsg("Mic access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again."); return; }
-    const mime = pickMime() || undefined;
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-    const x = r.current = { rec, stream, auto, chunks: [] as Blob[], t0: Date.now() } as typeof r.current;
-    rec.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
-    rec.onstop = async () => {
-      const blob = new Blob(x.chunks, { type: rec.mimeType || mime || "audio/webm" }); const cancelled = x.cancelled; const wasAuto = !!x.auto;
-      cleanup();
-      if (cancelled || blob.size < 800) { setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Tap the mic, speak clearly for a second, then tap again."); return; }
-      setState("transcribing");
-      try {
-        const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Voice typing hit a snag. Try again, or type it.");
-        setState("idle");
-        const t = String(j.text ?? "").trim();
-        if (t) onText(t, wasAuto); else setMsg("I didn't hear any words there. Try again.");
-      } catch (e) { setState("idle"); setMsg(e instanceof Error ? e.message : "Voice typing hit a snag."); }
+    if (active.current) return;
+    if (state === "unsupported") { setMsg("This browser can't record audio here. Try Chrome or Safari."); return; }
+    const x: Capture = { request: new AbortController() };
+    active.current = x; stopSpeaking(); setMsg(null); setState("requesting");
+    const fail = (detail: string) => {
+      if (active.current === x) { stop(true); setMsg(detail); }
     };
-    // level meter + silence detection
     try {
-      const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)(); x.ctx = ctx;
-      const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
-      const buf = new Uint8Array(an.fftSize);
-      const tick = () => {
-        an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += (v - 128) * (v - 128);
-        const rms = Math.sqrt(s / buf.length) / 128; setLevel(Math.min(1, rms * 6));
-        const now = Date.now();
-        if (rms > 0.028) { x.spoke = true; x.quietSince = undefined; } else if (x.spoke) x.quietSince = x.quietSince ?? now;
-        if (x.auto && x.spoke && x.quietSince && now - x.quietSince > 2000) { rec.stop(); return; }
-        if (x.auto && !x.spoke && now - (x.t0 ?? now) > 12000) { x.cancelled = true; rec.stop(); return; }   // nobody spoke: stop listening quietly
-        if (now - (x.t0 ?? now) > 120000) { rec.stop(); return; }   // 2-minute cap per voice message
-        x.raf = requestAnimationFrame(tick);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (active.current !== x) { stream.getTracks().forEach((track) => track.stop()); return; }
+      x.stream = stream;
+      const mime = pickMime();
+      const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      x.recorder = rec;
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onerror = () => fail("Recording failed. Check your microphone and try again.");
+      stream.getAudioTracks().forEach((track) => { track.onended = () => fail("Microphone disconnected. Try again."); });
+      rec.onstop = async () => {
+        if (active.current !== x) return;
+        if (!x.closing) { fail("Recording was interrupted. Tap the mic to try again."); return; }
+        const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
+        if (blob.size < 800) { fail("That recording was too short. Try again."); return; }
+        x.limit = window.setTimeout(() => fail("Transcription timed out. Try again or type your message."), 125000);
+        try {
+          const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type }, body: blob, signal: x.request.signal });
+          const j = await res.json().catch(() => ({}));
+          if (active.current !== x) return;
+          if (!res.ok) { fail(typeof j.detail === "string" ? j.detail : "Voice typing failed. Try again."); return; }
+          const t = typeof j.text === "string" ? j.text.trim() : "";
+          if (!t) { fail("I didn't hear any words. Tap to try again."); return; }
+          clearTimeout(x.limit); active.current = null; setState("idle"); deliver.current(t, auto);
+        } catch { fail("Couldn't transcribe that recording. Check your connection and try again."); }
       };
-      x.raf = requestAnimationFrame(tick);
-    } catch { /* meter is optional */ }
-    rec.start(250); setState("listening");
-  }, [state, onText]);
-  React.useEffect(() => () => { r.current.cancelled = true; try { r.current.rec?.stop(); } catch { /* */ } cleanup(); }, []);
-  return { state, level, msg, setMsg, start, stop, listening: state === "listening", busy: state === "transcribing" };
+      rec.start(250); setState("listening");
+      x.limit = window.setTimeout(() => stop(), 120000);
+      try {
+        const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
+        x.context = ctx;
+        const an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(stream).connect(an);
+        const buf = new Uint8Array(an.fftSize);
+        let floor = 0.005, voiced = 0, last = 0;
+        if (auto) x.quiet = window.setTimeout(() => fail("No speech detected. Tap the mic to try again."), 12000);
+        const tick = (now: number) => {
+          if (active.current !== x || x.closing) return;
+          an.getByteTimeDomainData(buf);
+          let sum = 0; for (const v of buf) sum += (v - 128) ** 2;
+          const rms = Math.sqrt(sum / buf.length) / 128;
+          setLevel(Math.min(1, rms * 7));
+          if (rms > Math.max(0.012, Math.min(0.055, floor * 2.6))) {
+            voiced ||= now;
+            if (now - voiced >= 75) { last = now; clearTimeout(x.quiet); }
+          } else { voiced = 0; floor = floor * 0.94 + rms * 0.06; }
+          if (auto && last && now - last >= 2000) { stop(); return; }
+          x.frame = requestAnimationFrame(tick);
+        };
+        x.frame = requestAnimationFrame(tick);
+      } catch { if (auto) setMsg("Tap the square to finish recording."); }
+    } catch (e) {
+      fail(e instanceof DOMException && e.name === "NotAllowedError" ? "Allow microphone access for this site, then tap the mic again." : "Can't start recording. Check your microphone and try again.");
+    }
+  }, [state, stop]);
+  React.useEffect(() => {
+    const leave = () => stop(true);
+    window.addEventListener("pagehide", leave);
+    return () => { window.removeEventListener("pagehide", leave); leave(); };
+  }, [stop]);
+  return { state, level, msg, setMsg, start, stop, listening: state === "listening", busy: state === "requesting" || state === "transcribing" };
 }
 
 export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: ReturnType<typeof useMic>; handsFree: boolean; setHandsFree: (v: boolean) => void; disabled?: boolean }) {
   const down = () => { if (disabled || mic.busy) return; if (mic.listening) { mic.stop(); return; } mic.start(handsFree); };
   return (
     <span className="inline-flex items-center gap-1">
-      <button type="button" onClick={down} disabled={disabled && !mic.listening} aria-pressed={mic.listening}
-        aria-label={mic.listening ? "Stop and send voice" : mic.busy ? "Transcribing" : "Talk"} title={mic.state === "unsupported" ? "Voice needs Chrome or Safari" : mic.listening ? "Tap to stop" : "Tap to talk"}
+      <button type="button" onClick={down} disabled={mic.busy || (disabled && !mic.listening)} aria-pressed={mic.listening}
+        aria-label={mic.listening ? (handsFree ? "Stop and send voice" : "Finish dictation") : mic.busy ? "Preparing voice" : "Talk"} title={mic.state === "unsupported" ? "Voice needs Chrome or Safari" : mic.listening ? "Tap to stop" : "Tap to talk"}
         className={cn("relative grid size-9 place-items-center rounded-full transition", mic.listening ? "bg-signal text-[var(--signal-foreground,white)]" : "text-muted-foreground hover:bg-muted hover:text-foreground", mic.state === "unsupported" && "opacity-50")}>
         {mic.listening && <span className="absolute inset-0 rounded-full bg-signal/40" style={{ transform: `scale(${1 + mic.level * 0.6})`, transition: "transform 80ms" }} />}
         <span className="relative">{mic.busy ? <Loader2 size={16} className="animate-spin" /> : mic.listening ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}</span>
       </button>
-      <button type="button" onClick={() => { const v = !handsFree; setHandsFree(v); if (v && !mic.listening && !disabled) mic.start(true); if (!v && mic.listening) mic.stop(true); }} aria-pressed={handsFree}
+      {(mic.listening || mic.busy) && <button type="button" className="grid size-9 place-items-center rounded-full hover:bg-muted" aria-label="Discard recording" onClick={() => { mic.stop(true); setHandsFree(false); }}><X size={16} /></button>}
+      <button type="button" aria-label="Hands-free conversation" disabled={!handsFree && (mic.busy || mic.listening || disabled)} onClick={() => { const v = !handsFree; setHandsFree(v); if (v && !mic.listening && !disabled) mic.start(true); if (!v) { mic.stop(true); stopSpeaking(); } }} aria-pressed={handsFree}
         title={handsFree ? "Conversation mode on: I listen, answer out loud, then listen again" : "Conversation mode: talk hands-free"}
         className={cn("inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11.5px] transition", handsFree ? "bg-signal/10 text-signal" : "text-muted-foreground hover:bg-muted")}>
         <AudioLines size={13} /> <span className="hidden sm:inline">{handsFree ? "Talking" : "Talk mode"}</span>

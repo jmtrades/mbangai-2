@@ -34,6 +34,7 @@ export function tasksForThread(tasks: TaskProjection[], threadId: number | null)
 
 /** Merge a batch (any order, duplicates allowed) into the state. Idempotent: merging the same batch twice changes nothing. */
 export function mergeEvents(st: ProgressState, incoming: ProgressEvent[]): ProgressState {
+  if (!Array.isArray(incoming)) return st;
   const bySeq = new Map<number, ProgressEvent>();
   for (const e of st.events) bySeq.set(e.seq, e);
   let last = st.lastSeq, changed = false;

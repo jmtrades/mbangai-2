@@ -35,9 +35,11 @@ export function useTaskProgress(active = true, threadId: number | null = null) {
             get<{ events: ProgressEvent[]; last_seq: number; server_time: number }>(`${P}/events?after=${lastSeq.current}`),
             get<{ tasks: TaskProjection[]; server_time: number }>(`${P}/tasks?limit=8&thread=${encodeURIComponent(threadQ)}`),
           ]);
+          if (stop) return;
+          if (!Array.isArray(e.events) || !Array.isArray(k.tasks)) throw new Error("Incomplete task update");
           setSt((s) => { const n = mergeEvents(s, e.events); lastSeq.current = n.lastSeq; return n; });
-          setTasks(tasksForThread(k.tasks, threadId)); setSkew(k.server_time - Date.now() / 1000); setLost(false);
-        } catch { setLost(true); }
+          setTasks(tasksForThread(k.tasks, threadId)); if (Number.isFinite(k.server_time)) setSkew(k.server_time - Date.now() / 1000); setLost(false);
+        } catch { if (!stop) setLost(true); }
       }
       if (!stop) t = setTimeout(tick, 2500);
     };
