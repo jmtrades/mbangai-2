@@ -40,13 +40,27 @@ function parseHash(): { view: View; params: URLSearchParams } {
   let view = (VIEWS as string[]).includes(key) ? (key as View) : ALIAS[key] ?? "home";
   if (view === "home" && params.get("invite")) view = "signup";
   if (view === "home" && params.get("join")) view = "join";
-  if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && rawToken(params)) view = "verify";   // a link token always opens the verify step; C-16: a malformed one too ("isn't complete")
+  if ((view === "home" || view === "signin" || view === "signup" || view === "reset") && (params.has("token") || rawToken(params))) view = "verify";   // a link token always opens the verify step; C-16: a malformed one too ("isn't complete")
   return { view, params };
 }
 /* 15 Nov hydration fix: main.tsx hydrates the prerendered landing only when this is the landing route, decided here in the bundle
    (never only from the head script's class, which a strict CSP or a blocked file could skip). Same rules as parseHash(). */
 export function isHomeRoute(): boolean { return parseHash().view === "home"; }
-const go = (v: View) => { location.hash = v === "home" ? "" : `/${v}`; window.scrollTo(0, 0); };
+function go(v: View) {
+  const hash = v === "home" ? "" : `/${v}`;
+  // A query-based email or invite link overrides the hash. Leave that link behind
+  // on explicit navigation, even if the new hash is empty or hasn't changed.
+  const url = new URL(location.href);
+  const linkKeys = ["token", "invite", "join"];
+  if (linkKeys.some((key) => url.searchParams.has(key))) {
+    linkKeys.forEach((key) => url.searchParams.delete(key));
+    url.hash = hash;
+    location.replace(url);
+    return;
+  }
+  location.hash = hash;
+  window.scrollTo(0, 0);
+}
 
 /* ------------------------------------------------------------------ tiny API helper (public endpoints only) */
 class DoorError extends Error {}
@@ -54,8 +68,12 @@ async function post<T = Record<string, unknown>>(url: string, body: unknown): Pr
   let r: Response;
   try { r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) }); }
   catch { throw new DoorError("We couldn't reach the server. Check your connection and try again."); }
-  let j: any = {};
-  try { j = await r.json(); } catch { /* empty body */ }
+  let j: any;
+  try { j = await r.json(); } catch { /* handle non-JSON responses below */ }
+  if (!j || typeof j !== "object" || Array.isArray(j) || !Object.keys(j).length) {
+    if (r.ok) throw new DoorError("We couldn't confirm that request. Please try again.");
+    j = {};
+  }
   if (!r.ok) {
     if (r.status === 429) throw new DoorError(typeof j.detail === "string" ? j.detail : "Too many attempts. Please wait a few minutes and try again.");
     if (r.status >= 500) throw new DoorError(typeof j.detail === "string" ? j.detail : "We're busy right now. Try again in a few seconds.");
@@ -85,7 +103,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
     </div>
   );
 }
-const inputCls = "h-11 w-full min-w-0 rounded-[10px] bg-[var(--popover)] px-3.5 text-[15px] ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
+const inputCls = "h-11 w-full min-w-0 rounded-[10px] bg-[var(--popover)] px-3.5 text-base sm:text-[15px] ring-1 ring-[var(--border)] placeholder:text-[var(--muted-foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--ring)]";
 function TextInput(p: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...p} className={cx(inputCls, p.className)} />; }
 function Password({ id, value, onChange, autoComplete, placeholder }: { id: string; value: string; onChange: (v: string) => void; autoComplete: string; placeholder?: string }) {
   const [show, setShow] = React.useState(false); const [caps, setCaps] = React.useState(false);
@@ -141,7 +159,7 @@ function Mark({ brand, onDark }: { brand: string; onDark?: boolean }) {
   return (
     <a href="#" onClick={(e) => { e.preventDefault(); go("home"); }} className={cx("inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-sm text-[15px] font-semibold tracking-[-0.015em] min-[380px]:gap-2.5 min-[380px]:text-[16.5px]", onDark && "text-white")} aria-label={`${brand} home`}>
       <BrandMark size={30} className={onDark ? "ring-1 ring-white/25" : "ring-1 ring-black/10"} />
-      <span>{brand.replace(/ AI$/, "")}<span className={"text-signal"}> AI</span></span>
+      <span className="hidden min-[375px]:inline">{brand.replace(/ AI$/, "")}<span className={"text-signal"}> AI</span></span>
     </a>
   );
 }
@@ -166,7 +184,7 @@ export function Door() {
   return (
     <div className="min-h-dvh bg-[var(--background)] text-[var(--foreground)] antialiased">
       <div className={view === "home" ? "sticky top-0 z-40 border-b border-white/[0.08] bg-[#030303]/90 text-white backdrop-blur-md" : undefined}>
-      <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 min-[380px]:px-5 sm:h-[72px] sm:px-8">
+      <header className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-3 min-[400px]:px-5 sm:h-[72px] sm:px-8">
         <Mark brand={brand} onDark={view === "home"} />
         <nav aria-label="Account" className="flex items-center gap-1.5 whitespace-nowrap min-[380px]:gap-2 sm:gap-3">
           {/* 13 Nov (TikTok developer review): public business pages are one click away, without a login */}
@@ -174,19 +192,19 @@ export function Door() {
           <a href="/about" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">About</a>
           <a href="/pricing" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Pricing</a>
           <a href="/contact" className="inline-flex min-h-[44px] items-center px-0.5 text-[12px] hover:underline min-[380px]:text-[13px] sm:text-[14px]">Contact</a>
-          {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap px-2.5 sm:h-10 text-[12px] min-[380px]:px-2.5 min-[380px]:text-[13px] sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/[0.06]")} onClick={() => go("signin")}>Sign in</Btn>}
+          {view !== "signin" && <Btn kind="ghost" className={cx("h-11 whitespace-nowrap max-sm:!px-2 max-sm:!text-[13px] sm:h-10 sm:px-3.5 sm:text-[14px]", view === "home" && "!text-white !ring-white/30 hover:!bg-white/[0.06]")} onClick={() => go("signin")}>Sign in</Btn>}
           {view !== "signup" && <span className="hidden sm:inline-flex"><Btn className={cx("h-10 px-4 text-[14px]", view === "home" && "font-semibold")} onClick={() => go("signup")}>Join · $297/mo</Btn></span>}
         </nav>
       </header>
       </div>
       <main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
-          <AuthShell view={view} brand={brand} cookieOpen={cookieOpen}>
+          <AuthShell key={view} view={view} brand={brand} cookieOpen={cookieOpen}>
             {view === "signin" && <SignIn />}
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
             {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
             {view === "reset" && <Reset />}
-            {view === "verify" && <Verify token={linkToken(params)} />}
+            {view === "verify" && <Verify key={linkToken(params)} token={linkToken(params)} />}
             {view === "request" && <Waitlist />}
           </AuthShell>
         )}
@@ -270,19 +288,28 @@ const HEAD: Record<string, [string, string]> = {
   verify: ["Finish with your link", "One step left: choose a password."],
   request: ["Join the waitlist", "We're letting people in a group at a time. Leave your details and the team will be in touch."],
 };
+const GoogleAvailable = React.createContext(false);
 function AuthShell({ view, children, cookieOpen }: { view: View; brand: string; children: React.ReactNode; cookieOpen?: boolean }) {
   const [t, s] = HEAD[view] ?? ["", ""];
-  const [mailOff, setMailOff] = React.useState<string | null>(null);
-  React.useEffect(() => {   // say up front when no email can be sent, instead of "we'll send you a link"
-    if (view !== "signup" && view !== "reset") { setMailOff(null); return; }
-    fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setMailOff(j && j.ready === false ? String(j.message || "Email isn't set up yet.") : null)).catch(() => null);
+  // One status request per screen. The email notice and Google option must agree,
+  // and a late reply must never change the next screen.
+  const [status, setStatus] = React.useState<{ ready?: boolean; google?: boolean; message?: string } | null>(null);
+  React.useEffect(() => {
+    if (view !== "signup" && view !== "reset" && view !== "signin") return;
+    const controller = new AbortController();
+    fetch("/api/signup/mail", { credentials: "same-origin", signal: controller.signal })
+      .then((r) => r.ok ? r.json() : null)
+      .then((j) => setStatus(j && { ready: j.ready, google: j.google === true, message: j.message }))
+      .catch(() => null);
+    return () => controller.abort();
   }, [view]);
+  const mailOff = view !== "signin" && status?.ready === false ? String(status.message || "Email isn't set up yet.") : null;
   return (
     <section data-testid="auth-shell" className={cx("mx-auto max-w-[440px] px-5 pt-8 sm:pt-14", cookieOpen ? "pb-10 sm:pb-44" : "pb-16")}>
       <h1 className="font-display text-[30px] leading-tight sm:text-[34px]">{t}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-[#b4b6bc]">{mailOff ? (view === "signup" ? "Create your account first, then choose membership, $297 a month or $2,497 a year, on a secure payment page." : "Choose a new password for your account.") : s}</p>
       {mailOff && <p role="status" className="mt-3 rounded-[10px] border border-[#d4c29a]/40 bg-[#d4c29a]/[0.06] px-3.5 py-2.5 text-[14px] leading-relaxed">{mailOff}</p>}
-      <div className="mt-7">{children}</div>
+      <GoogleAvailable.Provider value={!!status?.google}><div className="mt-7">{children}</div></GoogleAvailable.Provider>
     </section>
   );
 }
@@ -312,11 +339,10 @@ export function inAppBrowser(ua: string): boolean {
 }
 const STICKY_CTA = "max-sm:sticky max-sm:bottom-3 max-sm:z-30 max-sm:shadow-[0_0_0_8px_var(--background)]";   // phones: the main button stays in reach (390x664 without scrolling)
 function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
-  const [on, setOn] = React.useState(false);
+  const on = React.useContext(GoogleAvailable);
   const [inApp, setInApp] = React.useState(false);
   React.useEffect(() => { try { setInApp(inAppBrowser(navigator.userAgent)); } catch { /* leave the plain button */ } }, []);
   const code = typeof window === "undefined" ? "" : new URLSearchParams(location.hash.split("?")[1] ?? "").get("google") ?? "";
-  React.useEffect(() => { fetch("/api/signup/mail", { credentials: "same-origin" }).then((r) => r.json()).then((j) => setOn(!!(j && j.google))).catch(() => null); }, []);
   // sweep t981u: a session that ended while the app was open lands here; say so once instead of a bare sign-in form
   const [ended] = React.useState(() => { try { const v = intent === "signin" && sessionStorage.getItem("session-ended") === "1"; if (v) sessionStorage.removeItem("session-ended"); return v; } catch { return false; } });
   return (
@@ -422,7 +448,7 @@ function Verify({ token }: { token: string }) {
     if (!token) return;
     let live = true;
     post<{ ok: boolean }>("/api/auth/link/check", { token })
-      .then(() => { if (live) setLink("ok"); })
+      .then((result) => { if (live) setLink(result.ok === true ? "ok" : "We couldn't check your link. Please open it again."); })
       .catch((e: unknown) => { if (live) setLink(e instanceof Error && e.message ? e.message : "That link has expired or was already used. Request a new one."); });
     return () => { live = false; };
   }, [token]);
@@ -651,13 +677,14 @@ function Waitlist() {
   const [done, setDone] = React.useState(""); const s = useSubmit();
   if (done) return <div className="grid gap-4"><Alert tone="ok">{done}</Alert><Btn kind="ghost" onClick={() => go("home")}>Back to the home page</Btn></div>;
   return (
-    <form className="grid gap-4" aria-label="Join the waitlist" onSubmit={(e) => { e.preventDefault();
+    <form className="grid gap-4" aria-label="Join the waitlist" aria-busy={s.busy} onSubmit={(e) => { e.preventDefault();
       if (!name.trim() || !EMAIL.test(email.trim())) return s.setErr("Enter your name and a valid email address.");
-      s.run(async () => { await post("/api/signup/request", { name: name.trim(), email: email.trim(), business: business.trim() });
+      s.run(async () => { const result = await post("/api/signup/request", { name: name.trim(), email: email.trim(), business: business.trim() });
+        if (result.ok !== true) throw new DoorError("We couldn't confirm your waitlist request. Please try again.");
         setDone("You're on the list. Your details are saved for the team to review; this form sends no automatic email, so the team will contact you directly."); }); }}>
       {s.err && <Alert>{s.err}</Alert>}
-      <Field id="wl-name" label="Your name"><TextInput id="wl-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required autoFocus /></Field>
-      <Field id="wl-email" label="Email"><TextInput id="wl-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
+      <Field id="wl-name" label="Your name"><TextInput id="wl-name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required autoFocus /></Field>
+      <Field id="wl-email" label="Email"><TextInput id="wl-email" maxLength={120} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
       <Field id="wl-biz" label="What do you sell? (optional)"><TextInput id="wl-biz" value={business} onChange={(e) => setBusiness(e.target.value)} placeholder="e.g. 12-week fitness coaching" maxLength={120} /></Field>
       <Btn type="submit" disabled={s.busy} className="w-full">{s.busy ? "Saving…" : "Join the waitlist"}</Btn>
       <p className="text-center text-[14px] text-[var(--muted-foreground)]">Ready now? <Btn type="button" kind="link" onClick={() => go("signup")}>Create your account</Btn></p>

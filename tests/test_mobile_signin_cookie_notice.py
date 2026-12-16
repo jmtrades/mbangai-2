@@ -211,3 +211,87 @@ def test_ordinary_phone_browsers_get_no_in_app_note(server, browser):
             assert pg.locator('[data-testid="google-inapp"]').count() == 0
         finally:
             ctx.close()
+
+
+@pytest.mark.parametrize("google", [False, True])
+def test_public_pages_fit_narrow_phones(server, browser, google):
+    ctx, pg = _page(browser, server, (320, 720), route="", google=google)
+    try:
+        if google:
+            pg.wait_for_selector("#hero-cta[href^='/api/auth/google/start']")
+        for route, marker in [("", "#hero-cta"), ("signup", "#su-name"), ("signin", "#si-user"),
+                              ("request", "#wl-name"), ("reset", "#rs-email"), ("join", "#nu-name")]:
+            if route:
+                pg.goto(f"{server.base}/#/{route}")
+            pg.locator(marker).wait_for()
+            if google and route in ("signup", "signin"):
+                pg.get_by_test_id("google-signin").wait_for()
+            pg.evaluate("document.fonts.ready.then(() => true)")
+            for width in (320, 360, 375, 380, 390, 412):
+                pg.set_viewport_size({"width": width, "height": 720})
+                layout = pg.evaluate("""() => [document.documentElement.scrollWidth,
+                    Math.ceil(document.querySelector('header nav').getBoundingClientRect().right)]""")
+                assert max(layout) <= width, (route, width, layout)
+            if not route:
+                pg.locator('main a[href="#how"]').first.focus()
+                pg.keyboard.press("Enter")
+                pg.wait_for_selector("#how:focus")
+    finally:
+        ctx.close()
+
+
+@pytest.mark.parametrize("button, target", [("Create your account", "#su-name"),
+                                            ("Reset your password", "#rs-email"), ("Sign in", "#si-user")])
+def test_incomplete_email_link_can_be_left(server, browser, button, target):
+    pg = browser.new_page()
+    try:
+        pg.goto(server.base + "/?source=email&token=incomplete")
+        pg.get_by_test_id("verify-missing").wait_for()
+        pg.get_by_role("button", name=button, exact=True).click()
+        pg.locator(target).wait_for()
+        assert "token=" not in pg.url and "source=email" in pg.url
+        pg.reload()
+        pg.locator(target).wait_for()
+    finally:
+        pg.close()
+
+
+def test_waitlist_requires_confirmation_and_keeps_details_on_retry(server, browser):
+    pg = browser.new_page()
+    try:
+        replies = iter(["<html>Loading</html>", '{"ok":false}', '{"ok":true}'])
+        pg.route("**/api/signup/request", lambda r: r.fulfill(status=200, body=next(replies)))
+        pg.goto(server.base + "/#/request")
+        pg.fill("#wl-name", "Test")
+        pg.fill("#wl-email", "test@example.com")
+        submit = pg.locator("form button[type=submit]")
+        for _ in range(2):
+            with pg.expect_response("**/api/signup/request"):
+                submit.click()
+            pg.locator("form[aria-busy=false] [role=alert]").wait_for()
+            assert pg.input_value("#wl-email") == "test@example.com"
+        submit.click()
+        pg.get_by_text("You're on the list.", exact=False).wait_for()
+    finally:
+        pg.close()
+
+
+def test_signup_uses_one_status_request_and_notice_stays_on_its_screen(server, browser):
+    pg = browser.new_page()
+    try:
+        requests = []
+
+        def mail(route):
+            requests.append(route.request.url)
+            route.fulfill(json={"google": True, "ready": False, "message": "Test mail unavailable"})
+
+        pg.route("**/api/signup/mail", mail)
+        pg.goto(server.base + "/#/signup")
+        pg.get_by_test_id("google-signin").wait_for()
+        pg.get_by_text("Test mail unavailable").wait_for()
+        assert len(requests) == 1
+        pg.goto(server.base + "/#/request")
+        pg.locator("#wl-name").wait_for()
+        assert "Test mail unavailable" not in pg.locator("main").inner_text()
+    finally:
+        pg.close()

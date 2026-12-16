@@ -23,7 +23,9 @@ class Server:
                                   cwd=ROOT, env=self.env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(240):
             try:
-                if httpx.get(self.base + "/ready", timeout=2).status_code == 200: break
+                # UI tests use an empty knowledge base. /ready can legitimately
+                # stay 503 for that whole run, even when the web app is serving.
+                if httpx.get(self.base + "/healthz", timeout=2).status_code == 200: break
             except Exception: pass
             time.sleep(0.5)
 

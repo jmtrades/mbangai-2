@@ -82,11 +82,14 @@ function H2({ id, lead, rest, dark, className }: { id: string; lead: string; res
 function Avatar({ size, className, still }: { size: number; className?: string; still?: boolean }) {
   const ref = React.useRef<HTMLVideoElement>(null);
   React.useEffect(() => {
-    const v = ref.current; if (!v || still || reduced()) return;
+    const v = ref.current; if (!v || still || reduced() || !("IntersectionObserver" in window)) return;
     let io: IntersectionObserver | undefined;
     const start = () => {
-      v.src = avatarLoop; v.load();
-      io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); });
+      io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) { v.pause(); return; }
+        if (!v.hasAttribute("src")) v.src = avatarLoop;
+        v.play().catch(() => {});
+      });
       io.observe(v);
     };
     const t = window.setTimeout(start, 1200);   // after first paint and hydration, so it never competes with the headline
@@ -126,7 +129,7 @@ function CiteChip({ refId, label, lib }: { refId?: string; label: string; lib?: 
 }
 function ApprovalCard({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return (
-    <div className={cx("w-[300px] max-w-full rounded-[14px] bg-[#111110] p-4 text-[#ebe6da] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] ring-1 ring-[#1f1d19]", className)} style={style}>
+    <div className={cx("w-full min-w-0 max-w-[300px] rounded-[14px] bg-[#111110] p-4 text-[#ebe6da] shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)] ring-1 ring-[#1f1d19]", className)} style={style}>
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[12px] font-semibold"><span className="h-1.5 w-1.5 rounded-full bg-[#d4c29a]" />Ready for your approval</p>
         <span className="text-[11px] text-[#948d80]">Ads</span>
@@ -138,7 +141,7 @@ function ApprovalCard({ className, style }: { className?: string; style?: React.
         <dt className="text-[#948d80]">Your cap</dt><dd className="text-right font-medium tabular-nums">$140 a week</dd>
         <dt className="text-[#948d80]">Status</dt><dd className="text-right font-medium">Paused</dd>
       </dl>
-      <div className="mt-3 flex gap-2 text-[12.5px] font-semibold">
+      <div className="mt-3 flex flex-wrap gap-2 text-[12.5px] font-semibold">
         <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#ebe6da] text-[#030303]"><Tick className="text-[#030303]" />Approve</span>
         <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 ring-1 ring-[#2b2820]">Edit</span>
         <span className="inline-flex h-8 items-center justify-center rounded-[8px] px-3 text-[#a39c8e]">Not now</span>
@@ -169,7 +172,7 @@ function ProductStage() {
                   {t}{t === "Approvals" ? <span className="rounded-full bg-[#d4c29a] px-1.5 text-[10.5px] font-semibold leading-[18px] text-[#14110a]">3</span> : null}
                 </span>
               ))}
-              <div className="mt-auto rounded-[10px] bg-[#151518] p-2.5 text-[11.5px] leading-snug text-[#a39c8e]">Credits<span className="mt-1 block text-[15px] font-semibold tabular-nums text-white">380</span>left this month</div>
+              <div className="mt-auto rounded-[10px] bg-[#151518] p-2.5 text-[11.5px] leading-snug text-[#a39c8e]">Credits<span className="mt-1 block text-[15px] font-semibold tabular-nums text-white">{EXAMPLE_PRICE.monthly_credits.toLocaleString("en-US")}</span>left this month</div>
             </div>
             {/* chat */}
             <div className="grid content-start gap-3.5 p-4 pb-12 sm:min-h-[392px] sm:p-6">
@@ -320,6 +323,7 @@ function Walkthrough() {
   const [active, setActive] = React.useState(0);
   const refs = React.useRef<(HTMLLIElement | null)[]>([]);
   React.useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
     const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.i)); }, { rootMargin: "-45% 0px -45% 0px" });
     refs.current.forEach((el) => el && io.observe(el)); return () => io.disconnect();
   }, []);
@@ -543,7 +547,13 @@ function useReveal() {
 }
 export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
   useReveal();
-  const toHow = (e: React.MouseEvent) => { e.preventDefault(); document.getElementById("how")?.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }); };
+  const toHow = (e: React.MouseEvent) => {
+    const section = document.getElementById("how");
+    if (!section || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
+  };
   return (
     <>
       {/* HERO: the engraved dial (one SVG, shading inside the file) sits behind the right side; text stays on flat black */}
@@ -603,7 +613,7 @@ export function Landing({ cookieOpen }: { cookieOpen: boolean }) {
       </section>
 
       {/* HOW IT WORKS */}
-      <section id="how" aria-labelledby="how-h" className="scroll-mt-20 border-t border-white/[0.07] bg-[#030303] text-[#ebe6da]">
+      <section id="how" tabIndex={-1} aria-labelledby="how-h" className="scroll-mt-20 border-t border-white/[0.07] bg-[#030303] text-[#ebe6da]">
         <div className={cx(WRAP, "py-20 sm:py-32")}>
           <Eyebrow>How it works</Eyebrow>
           <H2 id="how-h" className="mt-4" lead="Four steps." rest="Then it runs." />
