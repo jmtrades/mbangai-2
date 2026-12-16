@@ -75,6 +75,7 @@ const ago = (t: number) => {
 };
 const secs = (ms?: number) => (ms == null ? "" : ms < 60000 ? `${(ms / 1000).toFixed(ms < 10000 ? 1 : 0)}s` : `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`);
 const tid = () => Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("t")) || null;
+const clientFromHash = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("client") ?? "";
 const shareTok = () => new URLSearchParams(location.hash.split("?")[1] ?? "").get("share");
 const setTid = (id: number | null) => { const h = id ? `#/agent?t=${id}` : "#/agent"; if (location.hash !== h) history.replaceState(null, "", h); };
 
@@ -87,6 +88,8 @@ function apply(m: Msg, e: Ev): Msg {
 }
 
 function useThread(id: number | null, onTurnDone: () => void) {
+  const [scope, setScope] = React.useState<{thread: number; client: string} | null>(null);
+  const generation = React.useRef(0);
   const [msgs, setMsgs] = React.useState<Msg[] | null>(id ? null : []);
   const [err, setErr] = React.useState<string | null>(null);
   const live = React.useRef<{ es?: EventSource; poll?: number; mid?: number }>({});
@@ -125,16 +128,19 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
   const load = React.useCallback(async (t: number) => {
     setErr(null);
+    const request = ++generation.current;
     try {
-      const r = await api<{ id: number; messages: Msg[] }>(`${A}/threads/${t}`);
+      const r = await api<{ id: number; messages: Msg[]; for_client?: string | null }>(`${A}/threads/${t}`);
+      if (generation.current !== request) return;
+      setScope({ thread: t, client: r.for_client || "" });
       setMsgs(r.messages);
       const run = r.messages.find((m) => m.role === "assistant" && m.meta.status === "running");
       if (run) attach(t, run.id);
-    } catch (e) { setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
+    } catch (e) { if (generation.current !== request) return; setMsgs([]); setErr(e instanceof ApiError && e.status === 404 ? "That chat isn't in your account." : ov("That chat didn't load. Give it a second and open it again.", "Couldn't open that chat. Try again in a moment.")); }
   }, [attach]);
 
-  React.useEffect(() => { stop(); if (id) { setMsgs(null); load(id); } else setMsgs([]); return stop; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return { msgs, setMsgs, err, attach, load, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
+  React.useEffect(() => { stop(); setScope(null); if (id) { setMsgs(null); load(id); } else setMsgs([]); return () => { generation.current++; stop(); }; }, [id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return { msgs, setMsgs, err, attach, load, scope, running: !!msgs?.some((m) => m.role === "assistant" && m.meta.status === "running") };
 }
 
 /* ---------- the screen ---------- */
@@ -150,7 +156,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   useDialog(drawerRef, () => setDrawer(false), drawer);   // mobile chat drawer: Escape closes, Tab stays inside
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
-  const [forClient, setForClient] = React.useState("");   // P9 #15: "" = building for your own business
+  const [newClient, setNewClient] = React.useState(clientFromHash);   // P9 #15: "" = building for your own business
   const [note, setNote] = React.useState<string | null>(null);
   const [outCr, setOutCr] = React.useState<{ message?: string; button?: OutButton } | null>(null);   // F-002: 402 out_of_credits
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
@@ -189,6 +195,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   // while any other row says running the list is re-read every 4 seconds (for at most 10 minutes).
   const afterTurn = React.useCallback(() => { refresh(); window.setTimeout(refresh, 1500); }, [refresh]);
   const th = useThread(cur, afterTurn);
+  const loadingClient = !!cur && th.scope?.thread !== cur;
+  const forClient = cur ? (th.scope?.thread === cur ? th.scope.client : "") : newClient;
   const liveRow = React.useCallback((t: ThreadRow): ThreadRow => (t.id === cur && th.msgs ? { ...t, status: th.running ? "running" : "idle" } : t), [cur, th.msgs, th.running]);
   const otherRunning = !!threads?.some((t) => t.status === "running" && t.id !== cur);
   const pollUntil = React.useRef(0);
@@ -208,11 +216,11 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
 
   React.useEffect(() => { api<Hello>(`${A}/hello`).then(setHello).catch(() => null); refresh(); }, [refresh]);
   React.useEffect(() => { document.title = brand; }, [brand]);
-  React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setShowLib(false); setPanel(""); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
-  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setShowLib(location.hash.startsWith("#/agent?lib")); setPanel(panelFromHash(location.hash)); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  React.useEffect(() => { const on = (e: Event) => { const t = String((e as CustomEvent).detail ?? ""); if (location.hash !== "#/agent") location.hash = "#/agent"; setCur(null); setNewClient(""); setShowLib(false); setPanel(""); setDraft(t); }; addEventListener("agent:draft", on); return () => removeEventListener("agent:draft", on); }, []);
+  React.useEffect(() => { const on = () => { if (location.hash.startsWith("#/agent")) { setCur(tid()); setNewClient(clientFromHash()); setShowLib(location.hash.startsWith("#/agent?lib")); setPanel(panelFromHash(location.hash)); setShare(shareTok()); } }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   React.useEffect(() => { const el = scroller.current; if (!el) return; if (!cur || !th.msgs?.length) el.scrollTo({ top: 0 }); else if (pinned.current) el.scrollTo({ top: el.scrollHeight }); }, [th.msgs, cur]);
 
-  const open = (id: number | null) => { setCur(id); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
+  const open = (id: number | null) => { setCur(id); setNewClient(""); setTid(id); setDrawer(false); setNote(null); setShowLib(false); setPanel(""); setShare(null); pinned.current = true; };
   const stopRun = () => { const r = th.msgs?.find((m) => m.role === "assistant" && m.meta.status === "running"); if (r && cur) api(`${A}/threads/${cur}/messages/${r.id}/stop`, {}).catch(() => null); };
   const regen = async (mid: number) => {
     if (!cur || th.running || sending) return;
@@ -231,7 +239,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const submit = async (text: string) => {
     const t = text.trim(); const files = att.ready;
     if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
-    else if ((!t && !files.length) || sending || th.running || att.busy) return;
+    else if (loadingClient || (!t && !files.length) || sending || th.running || att.busy) return;
     setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
@@ -286,28 +294,46 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     speak(last.text, () => { if (handsFree) mic.start(true); });
   }, [last?.id, last?.meta.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!handsFree) return; setSpeakOn(true); }, [handsFree]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const busyAll = sending || th.running;
+  const busyAll = sending || th.running || loadingClient;
   // launch v2 C6 / UX-04: no mic when speech-to-text isn't available on this server; chat still answers in text
   const [sttOk, setSttOk] = React.useState(false);
   React.useEffect(() => { api<{ stt?: { installed?: boolean } }>("/api/voice/agent").then((r) => setSttOk(!!r.stt?.installed), () => setSttOk(false)); }, []);
   // P9 #15: "For: me / <client>". Builds in this chat use the chosen client's offer and audience (My clients); "" = your own business.
   const [myClients, setMyClients] = React.useState<{ id: string; name: string }[]>([]);
-  React.useEffect(() => { api<{ clients: { id: string; name: string }[] }>(`${ASK_API}/clients`).then((r) => setMyClients(r.clients || []), () => setMyClients([])); }, []);
+  React.useEffect(() => {
+    let seq = 0;
+    const refreshClients = () => {
+      const current = ++seq;
+      api<{ clients: { id: string; name: string }[] }>(`${ASK_API}/clients`).then((r) => {
+        if (seq === current) setMyClients(r.clients || []);
+      }, () => undefined);
+    };
+    refreshClients();
+    window.addEventListener("profile-saved", refreshClients);
+    return () => { seq++; window.removeEventListener("profile-saved", refreshClients); };
+  }, []);
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
       {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
-      {myClients.length > 0 && (
-        <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => setForClient(e.target.value)} disabled={busyAll}
+      {(myClients.length > 0 || !!forClient) && (
+        <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => {
+          // Never carry another client's transcript or pending questions into a new brief.
+          const selected = e.target.value;
+          if (cur) open(null);
+          setNewClient(selected);
+          history.replaceState(null, "", selected ? `#/agent?client=${encodeURIComponent(selected)}` : "#/agent");
+        }} disabled={busyAll}
           className="ml-1 h-8 max-w-[9rem] truncate rounded-full border bg-transparent px-2 text-[12px] text-muted-foreground">
           <option value="">Your business</option>
+          {forClient && !myClients.some((c) => c.id === forClient) && <option value={forClient}>Selected client</option>}
           {myClients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       )}
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
+    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<AttachChips att={att} />}
       canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Each reply costs up to ${credits.credits.chat_max} credits${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, or up to ${credits.credits.web_max} when it searches the live web (I ask first)` : ""}, never more. Questions back to you, pausing and stopping are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
@@ -587,7 +613,7 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
     if (e.t === "deliverable") anchors.push({ at: Number(e.at ?? 0), key: k, node: <DeliverableCard d={e} /> });
     else if (e.t === "edit") anchors.push({ at: Number(e.at ?? 0), key: k, node: <EditCard e={e} /> });
     else if (e.t === "question" && e === lastQ && (e.options as string[] | undefined)?.length) anchors.push({ at: Number(e.at ?? 0), key: k, node: <QuickReplies options={e.options as string[]} onPick={onReply} disabled={busy || running} /> });
-    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} onPreview={() => onReply("Free quick preview")} /> }); }
+    else if (e.t === "card" && e.kind === "creative") { const j = e.job as { id?: string }; if (creatives.get(String(j?.id ?? "x")) === e) anchors.push({ at: Number(e.at ?? 0), key: `cr-${j?.id}`, node: <CreativeCard job={e.job as Job} card={e} onPreview={() => onReply("Quick preview")} /> }); }
     else if (e.t === "card" && e.kind === "plan") { const id = String(e.id ?? "p"); if (planFirst.get(id) === e) anchors.push({ at: Number(e.at ?? 0), key: `plan-${id}`, node: <InfoCard c={plans.get(id) as Ev} /> }); }
     else if (e.t === "card") anchors.push({ at: Number(e.at ?? 0), key: k, node: <InfoCard c={e} onReply={busy || running ? undefined : onReply} /> });
   });
@@ -762,7 +788,7 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
-type Job = { id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+type Job = { for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   choice?: { buy_url?: string | null; preview?: boolean };
   provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
@@ -795,7 +821,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
   const again = async () => {
     const base = jobs[0]; setBusy(true); setErr(null);
     const last = jobs[jobs.length - 1];
-    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
+    try { const n = await api<Job>(`${ASK_API}/creatives/generate`, { kind: base.kind, for_client: base.for_client, preview: base.preview, aspect: base.aspect, prompt: base.brief ?? "", copy: last?.copy ?? base.copy }); setJobs((js) => [...js, n]); }
     catch (e) { setErr(e instanceof ApiError && e.status === 403 ? "Professional renders are owner-only." : ov("That one didn't start. Hit it again in a moment.", "Couldn't start another one just now. Try again in a moment.")); }
     finally { setBusy(false); }
   };
@@ -825,7 +851,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
           </button>
           {err && <span className="text-[12px] text-warn">{err}</span>}
           {j0?.kind === "video" && onPreview && ["failed", "no_credits", "unavailable"].includes(String(j0.status)) ? (
-            <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Free quick preview</button>
+            <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Quick preview · workspace credits may apply</button>
           ) : null}
           {j0?.provenance && j0.kind === "video" ? (
             <span data-testid="owner-provenance" className="text-[11px] text-muted-foreground">{j0.provenance.provider} · {j0.provenance.model} · req {j0.provenance.request_id}{j0.provenance.cost_usd != null ? ` · $${j0.provenance.cost_usd}` : ""}</span>
@@ -836,7 +862,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
   );
 }
 function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
-  const [j] = useJob(j0);
+  const [j, setJob] = useJob(j0);
   const [note, setNote] = React.useState("");
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
@@ -889,7 +915,7 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           {j.status === "needs_choice" && (
             <p className="mt-2 flex flex-wrap gap-2">
               {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Buy extra Studio Video Ad</a>}
-              <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, copy: j.copy }).then(() => setNote("Free preview started. It will show here when it's ready.")).catch(() => setNote("The free preview didn't start. Try again in a moment."))}>Use free quick preview</button>
+              <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>
           )}

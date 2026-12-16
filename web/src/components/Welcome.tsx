@@ -2,6 +2,7 @@
    tab loses nothing. Shown once: finished or skipped means it never appears again; everything stays editable on the Profile page. */
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
+import { ASK_API } from "@/lib/brand";
 import { Button, ErrorBox } from "@/components/ui";
 import { Field, Input, TextArea } from "@/components/form";
 import { useDialog } from "@/lib/a11y";
@@ -81,11 +82,11 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
         <Button size="sm" onClick={() => setOpen(true)}>Continue</Button>
         <button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => setHide(true)} aria-label="Hide for now">Later</button>
       </div>)}
-    {children}{showWelcome && <Welcome key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
+    {children}{showWelcome && <Welcome canAddClient={["owner", "coach"].includes(me.user.role)} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });
       api<OnboardState>("/api/tenant/onboard").then((r) => setS(reopen ? r : { ...r, needed: false, banner: false }), () => undefined); }} />}</>;
 }
 
-export default function Welcome({ initial, onClose, reopen = false }: { initial: OnboardState; onClose: () => void; reopen?: boolean }) {
+export default function Welcome({ initial, onClose, reopen = false, canAddClient = false }: { canAddClient?: boolean; initial: OnboardState; onClose: () => void; reopen?: boolean }) {
   const [st, setSt] = React.useState(initial);
   const view = !reopen && initial.gate && initial.gate.length ? initial.gate : st.steps;
   // reopened by an existing member: start at step 1 so every step can be checked; saved answers are already filled in
@@ -96,6 +97,10 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
   const step = view[Math.min(i, view.length - 1)]; const last = i >= view.length - 1;
   const first = React.useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   React.useEffect(() => { first.current?.focus(); }, [i]);
+  const [creator, setCreator] = React.useState("");
+  const [website, setWebsite] = React.useState("");
+  const [research, setResearch] = React.useState(true);
+  const [added, setAdded] = React.useState("");
   const post = (body: unknown) => api<OnboardState>("/api/tenant/onboard", body);
   const next = async () => {
     setErr(undefined); setBusy(true);
@@ -105,6 +110,12 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
       for (const sv of saves) {
         const data = Object.fromEntries(sv.fields.map((id) => [id, f[id] || ""]));
         r = await post({ step: sv.step, data });
+      }
+      if (step.id === "business" && creator.trim()) {
+        const saved = await api<{client: {name: string}}>(`${ASK_API}/clients`, {
+          name: creator.trim(), website: website.trim() || undefined, research,
+        });
+        setAdded(saved.client.name); setCreator(""); setWebsite("");
       }
       setSt(r); window.dispatchEvent(new Event("profile-saved"));
       if (!reopen && initial.gate?.length) {
@@ -124,12 +135,13 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
   // Escape = "skip for now" (answers so far are already saved); Tab stays inside the dialog. The step's first field takes focus itself.
   useDialog(box, () => { if (!busy) skip(); }, true, { autoFocus: false });
   return (
-    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background p-4 sm:items-center">
-      <form className="w-full max-w-[560px] rounded-2xl border border-border bg-card p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (!busy) next(); }}>
+    <div ref={box} role="dialog" aria-modal="true" aria-labelledby="onb-title" tabIndex={-1} className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-background p-4">
+      <form className="my-auto w-full max-w-[560px] rounded-2xl border border-border bg-card p-5 sm:p-7" onSubmit={(e) => { e.preventDefault(); if (!busy) next(); }}>
         <div className="mb-5 flex items-center justify-between gap-3">
           <span className="text-[12px] font-medium text-muted-foreground">Step {i + 1} of {view.length}</span>
           <div className="flex gap-1" aria-hidden>{view.map((x, n) => <span key={x.id} className={`h-1 w-8 rounded-full ${n <= i ? "bg-primary" : "bg-border"}`} />)}</div>
         </div>
+        {added && <p role="status" className="mb-3 text-sm text-ok">{added} is saved in My clients. Pick them in Ask to start a project.</p>}
         <h2 id="onb-title" className="text-[22px] font-semibold tracking-[-0.01em]">{step.title}</h2>
         <p className="mt-1 text-[14px] text-muted-foreground">{step.why}</p>
         <div className="mt-5 grid gap-4">
@@ -158,6 +170,19 @@ export default function Welcome({ initial, onClose, reopen = false }: { initial:
               </Field>
             );
           })}
+          {canAddClient && step.id === "business" && <fieldset className="grid gap-3 rounded-xl border border-border p-4">
+            <legend className="px-1 text-sm font-semibold">Working with a creator?</legend>
+            <Field label="Creator or client name (optional)" hint="Saved separately from your business. Add more later in My clients.">
+              <Input value={creator} maxLength={80} placeholder="Creator or business name" onChange={(e) => setCreator(e.target.value)} />
+            </Field>
+            {creator.trim() && <>
+              <Field label="Their website or public profile (optional)" hint="A link helps distinguish people with the same name.">
+                <Input value={website} maxLength={300} placeholder="https://" onChange={(e) => setWebsite(e.target.value)} />
+              </Field>
+              <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={research} onChange={(e) => setResearch(e.target.checked)} />
+                Research their public pages when I save. I’ll review the findings in My clients.</label>
+            </>}
+          </fieldset>}
         </div>
         {err ? <div className="mt-4"><ErrorBox error={err} /></div> : null}
         <p className="mt-4 text-[12px] text-muted-foreground">{st.note}</p>

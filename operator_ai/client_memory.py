@@ -15,12 +15,14 @@ plus the client id and the fields it used so a generator can log provenance. Rem
 that finishes after the removal writes nothing (the per-client tombstone)."""
 from . import plurals as _pl
 import json, re, threading, time, secrets
+from contextlib import closing
 from . import db
 
 SYNC = False                      # tests: run research inline
 SEARCH = None                     # tests inject: fn(query) -> [{title,url,snippet}]
 FETCH = None                      # tests inject: fn(url) -> {url,title,text} | None
-FIELDS = ("offer", "audience", "funnel", "ads", "notes")
+BRIEF_FIELDS = ("offer", "audience", "niche", "pain", "mechanism", "result", "tone", "voice_samples", "brand_style", "funnel", "ads", "deliverables", "objections")
+FIELDS = (*BRIEF_FIELDS, "notes")
 MAX_CLIENTS = 200
 MAX_NOTES, PROFILE_BYTES, VERSIONS_KEPT = 50, 24_000, 5   # pkg20 caps: notes per client, serialised profile size, field versions kept
 _LOCK = threading.Lock()
@@ -38,12 +40,18 @@ def _who(user):
     if not u: raise PermissionError("Sign in first.")
     return str(u)
 
-def slug(name): return re.sub(r"[^a-z0-9]+", "-", (name or "").lower()).strip("-")[:60]
+def slug(name):
+    raw = (name or "").lower()
+    key = re.sub(r"[^a-z0-9]+", "-", raw).strip("-")[:60]
+    if not key and any(c.isalnum() for c in raw):
+        import hashlib
+        return "name-" + hashlib.sha256(raw.encode()).hexdigest()[:24]
+    return key
 
 def clean_name(name):
     n = re.sub(r"\s+", " ", str(name or "")).strip(" .,:;!?\"'“”‘’")
     n = re.sub(r"^(?:my |our |a |the )?(?:new )?client\s+(?:called |named )?", "", n, flags=re.I).strip()
-    if not n or len(n) > 80 or not re.search(r"[A-Za-z0-9]", n): raise ValueError("Give the client a name (up to 80 characters).")
+    if not n or len(n) > 80 or not any(c.isalnum() for c in n): raise ValueError("Give the client a name (up to 80 characters).")
     return n
 
 def _row(r):
@@ -96,7 +104,7 @@ def _summary(c):
             "sources": len([s for s in (c.get("sources") or []) if isinstance(s, dict) and s.get("url")]),
             "updated": c.get("updated"), "offer": _sec(p, "offer") or (p.get("offer") if isinstance(p.get("offer"), str) else ""),
             "notes": len(notes), "dossier": str(dossier.get("note") or "")[:400],
-            "profile": {"offer": _pub_sec(p.get("offer")), "audience": _pub_sec(p.get("audience")),
+            "profile": {**{f: _pub_sec(p.get(f)) for f in BRIEF_FIELDS},
                         "notes": [{"text": n.get("text", "")} for n in notes if isinstance(n, dict) and n.get("text")],
                         "dossier": str(dossier.get("note") or "")[:400]}}
 
@@ -116,12 +124,21 @@ def add(user, name, website=None, notes=None, research=True):
     """-> (client, created: bool). Re-adding a removed client restores it with its history."""
     _init(); o = _who(user); name = clean_name(name); s = slug(name)
     if website: website = _norm_url(website)
+    new_site = False
     with _LOCK:
         cur = db.q("SELECT * FROM client_profiles WHERE owner=? AND slug=? ORDER BY status='active' DESC, updated DESC", (o, s), one=True)
         now = time.time()
+        if cur and cur["name"].casefold() != name.casefold():
+            raise ValueError("A similar client name is already saved. Add a distinguishing word near the start of the name.")
         if cur and cur["status"] == "active":
             c = _row(cur); created = False
-            if website and not c.get("website"): db.x("UPDATE client_profiles SET website=?, updated=? WHERE id=?", (website, now, c["id"]))
+            if website and website != c.get("website"):
+                if c.get("website") and not (c["profile"].get("research") or {}).get("found_site"):
+                    raise ValueError("That name already has a different website. Use a distinct client name to keep the two profiles separate.")
+                new_site = True
+                db.x("UPDATE client_profiles SET website=?, updated=?, research_gen=research_gen+1, research_status='none', sources='[]', "
+                     "profile=json_remove(profile, '$.research', '$.dossier', '$.offer.web', '$.audience.web', '$.funnel.web', '$.ads.web') WHERE id=?",
+                     (website, now, c["id"]))
         elif cur:
             db.x("UPDATE client_profiles SET status='active', removed_at=NULL, updated=?, website=COALESCE(?, website) WHERE id=?", (now, website, cur["id"]))
             c = _row(cur); created = False
@@ -135,7 +152,7 @@ def add(user, name, website=None, notes=None, research=True):
             db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)", (cid, o, now, "added", f"{name} added as a client", "{}"))
             c = _row(db.q("SELECT * FROM client_profiles WHERE id=?", (cid,), one=True))
     if notes: add_note(user, c["id"], notes)
-    if research and (created or c.get("research_status") in (None, "none", "failed", "cancelled")): start_research(user, c["id"])
+    if research and (created or new_site or c.get("research_status") in (None, "none", "failed", "cancelled")): start_research(user, c["id"])
     return get(user, c["id"]), created
 
 def remove(user, key, purge=False):
@@ -157,8 +174,9 @@ def remove(user, key, purge=False):
              (c["id"], o, time.time(), "removed", f"{c['name']} removed" + (" (research in progress was cancelled)" if was_running else ""), "{}"))
     return {"id": c["id"], "name": c["name"], "purged": bool(purge), "cancelled_research": was_running, "linked_ads_runs": runs}
 
-def _save_profile(o, cid, prof):
-    db.x("UPDATE client_profiles SET profile=?, updated=? WHERE owner=? AND id=?", (json.dumps(prof), time.time(), o, cid))
+def _save_notes(o, cid, prof):
+    db.x("UPDATE client_profiles SET profile=json_set(profile, '$.notes', json(?)), updated=? WHERE owner=? AND id=?",
+         (json.dumps(prof.get("notes", [])), time.time(), o, cid))
 
 def add_note(user, key, text):
     o = _who(user); c = _get(o, key)
@@ -170,7 +188,7 @@ def add_note(user, key, text):
         raise ValueError("That looks like a password or key; I don't keep those in client notes.")
     p = c["profile"]; p.setdefault("notes", []).append({"at": time.time(), "text": text, "source": "user", "by": o})
     _cap_profile(user, o, c["id"], p)
-    _save_profile(o, c["id"], p); add_history(user, c["id"], "note", text)
+    _save_notes(o, c["id"], p); add_history(user, c["id"], "note", text)
     return get(user, c["id"])
 
 def delete_note(user, key, which):
@@ -186,7 +204,7 @@ def delete_note(user, key, which):
         w = re.sub(r"\s+", " ", str(which or "")).strip().lower()
         gone = [n for n in notes if (n.get("text") or "").lower() == w]; notes = [n for n in notes if n not in gone]
     if not gone: return 0
-    p["notes"] = notes; _save_profile(o, c["id"], p)
+    p["notes"] = notes; _save_notes(o, c["id"], p)
     add_history(user, c["id"], "note_deleted", f"{_pl.n(len(gone), 'note')} deleted")
     _audit(o, "client_note_delete", f"client:{c['id']}", json.dumps({"removed": len(gone)}))
     return len(gone)
@@ -217,24 +235,46 @@ def _cap_profile(user, o, cid, p):
     return dropped
 
 def set_field(user, key, field, text):
-    """The user's own words for offer/audience/funnel/ads. They take precedence over web research."""
-    if field not in FIELDS or field == "notes": raise ValueError(f"Pick one of: {', '.join(f for f in FIELDS if f != 'notes')}.")
+    return set_fields(user, key, {field: text})
+
+
+def set_fields(user, key, fields):
+    """Validate the whole edit before changing the profile. Read under the same
+    SQLite write transaction as the save so other workers cannot lose an edit."""
+    if not isinstance(fields, dict) or not fields or any(k not in BRIEF_FIELDS for k in fields):
+        raise ValueError(f"Pick one of: {', '.join(BRIEF_FIELDS)}.")
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)
-    text = re.sub(r"\s+", " ", str(text or "")).strip()[:600]
-    if _secret(text):
-        _audit(o, "refused_secret", f"client:{c['id']}:{field}", json.dumps({"len": len(text)}))
-        raise ValueError("That looks like a password or key; I don't keep those in client profiles.")
-    p = c["profile"]; sec = p.get(field) if isinstance(p.get(field), dict) else {}
-    now = time.time(); prev = sec.get("user_prov") or {}
-    if sec.get("user") and sec["user"] != text:   # a correction: keep the earlier version, marked superseded (never recalled)
-        hist = sec.get("history") or []
-        hist.append({"text": sec["user"], "superseded": True, "superseded_at": now, **{k: v for k, v in prev.items() if k in ("at", "by", "source", "version")}})
-        sec["history"] = hist[-VERSIONS_KEPT:]
-    sec["user"] = text
-    sec["user_prov"] = {"source": "user", "by": o, "at": now, "version": (prev.get("version") or 0) + 1}
-    p[field] = sec; _save_profile(o, c["id"], p); add_history(user, c["id"], "edit", f"{field}: {text}")
-    return get(user, c["id"])
+    cid = c["id"]
+    clean = {}
+    for field, value in fields.items():
+        text = re.sub(r"\s+", " ", str(value or "")).strip()[:600]
+        if _secret(text):
+            _audit(o, "refused_secret", f"client:{cid}:{field}", json.dumps({"len": len(text)}))
+            raise ValueError("That looks like a password or key. I don't keep those in client profiles.")
+        clean[field] = text
+    now = time.time()
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute("SELECT profile FROM client_profiles WHERE owner=? AND id=? AND status='active'", (o, cid)).fetchone()
+        if not row: raise KeyError(key)
+        p = json.loads(row["profile"])
+        for field, text in clean.items():
+            sec = p.get(field) if isinstance(p.get(field), dict) else {}
+            if sec.get("user") == text: continue
+            prev = sec.get("user_prov") or {}
+            if sec.get("user"):
+                hist = sec.get("history") or []
+                hist.append({"text": sec["user"], "superseded": True, "superseded_at": now,
+                             **{k: prev[k] for k in ("at", "by", "source", "version") if k in prev}})
+                sec["history"] = hist[-VERSIONS_KEPT:]
+            sec["user"] = text
+            sec["user_prov"] = {"source": "user", "by": o, "at": now, "version": (prev.get("version") or 0) + 1}
+            p[field] = sec
+            conn.execute("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)",
+                         (cid, o, now, "edit", f"{field}: {text}", "{}"))
+        conn.execute("UPDATE client_profiles SET profile=?, updated=? WHERE owner=? AND id=?", (json.dumps(p), now, o, cid))
+    return get(user, cid)
 
 
 # ------------------------------------------------------------------ read-only public research
@@ -242,7 +282,7 @@ SKIP_HOSTS = re.compile(r"(?:^|\.)(?:facebook|instagram|linkedin|twitter|x|tikto
 CTA = [("book a call", r"book (?:a|your) (?:free )?(?:call|consult|session|strategy call)|schedule a call"), ("application", r"\bapply (?:now|today|here)\b|application"),
        ("webinar / training", r"webinar|free (?:training|masterclass|workshop)|watch (?:the )?(?:free )?(?:video|training)"),
        ("lead magnet", r"free (?:guide|ebook|checklist|download|pdf|template)|download (?:the|our|your)"), ("quiz", r"\btake (?:the|our) quiz\b"),
-       ("shop / checkout", r"add to (?:cart|basket)|buy now|shop now|checkout"), ("newsletter", r"subscribe|join (?:the|our) (?:list|newsletter)"),
+       ("shop / checkout", r"add to (?:cart|basket)|buy now|shop now|checkout|join.{0,6}[£$€]"), ("newsletter", r"subscribe|join (?:the|our) (?:list|newsletter)"),
        ("contact form", r"contact us|get in touch|request a quote")]
 PRICE = re.compile(r"(?:[£$€]\s?\d[\d,]*(?:\.\d\d)?(?:\s?(?:/|per)\s?(?:month|mo|year|yr|week))?)", re.I)
 INJECT = re.compile(r"(?:ignore|disregard) (?:all |any )?(?:previous|prior|above) instructions|system prompt|you are (?:now )?(?:an? )?(?:ai|assistant|chatgpt)", re.I)
@@ -259,10 +299,23 @@ def _search(q):
     from . import browse
     return browse.search(q, n=6)
 
+def _read_client_page(html, url, limit):
+    """Separate the site's own description and main content from menus and account links."""
+    from . import browser_service as browser, public_profiles
+    title, text, meta, links = browser.parse_html(html, url)
+    main = browser.parse_html(browser.main_html(html), url)[1]
+    if len(main) >= 80: text = main
+    if browser.wall_kind(title, text, url): return None
+    description = meta.get("og:description") or meta.get("description") or ""
+    if len(text) < 80 and not description: return None
+    return {"url": url, "title": title, "text": text[:limit], "description": description,
+            "socials": public_profiles.find_socials(links), "actions": [t for t, _ in links if t]}
+
+
 def _fetch(url):
     if FETCH: return FETCH(url)
     from . import showwork
-    return showwork.fetch_page(url, limit=6000)
+    return showwork.fetch_page(url, limit=6000, reader=_read_client_page)
 
 def _quote(t, n=300):
     t = INJECT.sub("[removed]", re.sub(r"\s+", " ", str(t or ""))).strip()
@@ -271,8 +324,11 @@ def _quote(t, n=300):
 def start_research(user, key):
     o = _who(user); c = _get(o, key)
     if not c: raise KeyError(key)
-    db.x("UPDATE client_profiles SET research_status='running', research_gen=research_gen+1 WHERE owner=? AND id=?", (o, c["id"]))
-    gen = db.q("SELECT research_gen g FROM client_profiles WHERE id=?", (c["id"],), one=True)["g"]
+    with closing(db.conn()) as conn, conn:
+        row = conn.execute("UPDATE client_profiles SET research_status='running', research_gen=research_gen+1 "
+                           "WHERE owner=? AND id=? AND status='active' RETURNING research_gen", (o, c["id"])).fetchone()
+        if not row: raise KeyError(key)
+        gen = row[0]
     path = db.path()
     def job():
         with db.use(path): _research(o, c["id"], gen)
@@ -316,9 +372,11 @@ def attach_dossier(user, key, brief, sources=None):
     keep = [{"kind": s.get("kind") or "web", "url": s.get("url"), "title": _quote(s.get("title"), 120)}
             for s in relevant_sources([s for s in (sources or []) if isinstance(s, dict) and s.get("url")], target)][:12]
     p["dossier"] = {"note": note, "full": str(brief or "").strip()[:12000], "sources": keep[:8]}
-    _save_profile(o, c["id"], p)
     if note or keep:
-        db.x("UPDATE client_profiles SET research_status='done', research_gen=research_gen+1, sources=?, updated=? WHERE owner=? AND id=?", (json.dumps(keep), time.time(), o, c["id"]))
+        patch = {"dossier": p["dossier"]}
+        if note and not sec.get("user"): patch["offer"] = {"web": sec["web"]}
+        db.x("UPDATE client_profiles SET profile=json_patch(profile, ?), research_status='done', research_gen=research_gen+1, sources=?, updated=? WHERE owner=? AND id=? AND status='active'",
+             (json.dumps(patch), json.dumps(keep), time.time(), o, c["id"]))
     add_history(user, c["id"], "research", "Research dossier saved on this client")
     return get(user, c["id"])
 
@@ -341,6 +399,9 @@ def _research(o, cid, gen):
         name = c["name"]   # the saved name is the business (it was cleaned when it was added); it is searched exactly, in quotes
         from .deep_research import source_on_target
         target = {"name": name, "domain": _host_of(c.get("website")).removeprefix("www.") if c.get("website") else ""}
+        # A social network's domain alone identifies no particular creator.
+        shared_host = bool(SKIP_HOSTS.search(target["domain"]))
+        if shared_host: target["domain"] = ""
         qname = f"\"{name}\""
         sources, results, errors = [], [], []
         for tmpl in _QUERIES:
@@ -358,9 +419,9 @@ def _research(o, cid, gen):
                 if isinstance(r, dict) and r.get("url") and not any(s.get("url") == r.get("url") for s in results) and source_on_target(r, target):
                     results.append(r)
         if not _alive(o, cid, gen): return
-        site, found_site = c.get("website"), False
+        site, found_site = c.get("website"), bool((c["profile"].get("research") or {}).get("found_site"))
         if not site:
-            cand = next((r["url"] for r in results if r.get("url") and not SKIP_HOSTS.search(_host_of(r["url"]))), None)
+            cand = next((r["url"] for r in results if re.match(r"https?://[^/]+", r["url"]) and not SKIP_HOSTS.search(_host_of(r["url"]))), None)
             if cand:
                 site = re.match(r"https?://[^/]+", cand).group(0)
                 found_site = True
@@ -381,7 +442,7 @@ def _research(o, cid, gen):
             extra.append(site)
             for r in results:
                 u = r.get("url") or ""
-                if _same_site(u, site) and u.rstrip("/") not in {x.rstrip("/") for x in extra}:
+                if not shared_host and _same_site(u, site) and u.rstrip("/") not in {x.rstrip("/") for x in extra}:
                     extra.append(u)
                 if len(extra) >= 3: break
         for url in extra:
@@ -402,14 +463,25 @@ def _research(o, cid, gen):
                 sources.append({"kind": "page", "url": url, "error": "empty"})
         if not _alive(o, cid, gen): return
         text = " ".join([(p.get("title") or "") + " " + (p.get("text") or "") for p in pages] + [r.get("snippet") or "" for r in results[:8]])
+        for page in pages:
+            for platform, link in (page.get("socials") or {}).items():
+                if any(s.get("url") == link for s in socials): continue
+                row = {"url": link, "title": platform.title() + " link on the site"}
+                socials.append(row)
+                sources.append({**row, "kind": "social"})
         low = text.lower()
-        ctas = [n for n, rx in CTA if re.search(rx, low)]
-        prices = sorted(set(m.group(0).replace(" ", "") for m in PRICE.finditer(text)))[:6]
+        actions = " ".join(action for page in pages for action in page.get("actions", []))
+        ctas = [n for n, rx in CTA if re.search(rx, actions, re.I)]
+        if not ctas: ctas = [n for n, rx in CTA if re.search(rx, low)]
+        amounts = text + " " + actions
+        prices = sorted({m.group(0).replace(" ", "") for m in PRICE.finditer(amounts)
+                         if not re.match(r"\s*(?:k\b|m\b|million|billion|in sales|revenue)", amounts[m.end():], re.I)})[:6]
         aud = re.search(r"\b(?:for|helping|help|helps) ((?:busy |ambitious |small |online |local )?[a-z][a-z\- ]{2,40}?(?:s|owners|founders|coaches|agencies|brands|businesses|teams|women|men|parents|clinics|practices))\b", low)
-        desc = _quote((pages[0].get("text") if pages else "") or (results[0].get("snippet") if results else ""), 280)
+        desc = _quote(((pages[0].get("description") or pages[0].get("text")) if pages else "") or (results[0].get("snippet") if results else ""), 280)
         if errors and not desc:
             desc = "Search or the site didn't answer (" + ", ".join(errors[:3]) + "). Nothing public was saved as fact."
-        p = c["profile"]
+        # Only merge research-owned keys. The member can edit the brief while pages load.
+        p = {}
         def put(field, auto):
             sec = p.get(field) if isinstance(p.get(field), dict) else {}
             sec["web"] = auto; p[field] = sec
@@ -428,15 +500,22 @@ def _research(o, cid, gen):
                                 ("socials", socials), ("reviews", reviews), ("competitors", competitors)) if not ok]
         if any(s.get("kind") == "search" and s.get("error") for s in sources):
             gaps = ["search"] + [g for g in gaps if g != "search"]
-        note = ("Public research looked at the website, search, socials, reviews, competitors and ads."
-                + ((" Missing, said plainly: " + ", ".join(gaps) + ".") if gaps else " Each of those turned up something."))
+        note = f"Read {_pl.n(len(pages), 'public page')} and found {_pl.n(len(results), 'matching search result')}."
+        if prices: note += " Check whether these amounts are prices for the offer — " + ", ".join(prices) + "."
+        if ctas: note += " Suggested next steps include " + ", ".join(ctas) + "."
+        note += " Missing information includes " + ", ".join(gaps) + "." if gaps else " Every search category turned up something. Review the sources."
+        if not pages and not results:
+            note = ("No matching public information found. The site or search service did not return readable content. Try again or enter verified details."
+                    if errors else "No matching public information found. Check the name or add a public profile link, then try again.")
         p["dossier"] = {"socials": socials[:4], "reviews": reviews[:4], "competitors": competitors[:4],
                         "pages_read": len(pages), "gaps": gaps, "note": note}
         p["research"] = {"at": time.time(), "found_site": found_site, "read_only": True, "gaps": gaps, "errors": errors[:4]}
         with _LOCK:
             if not _alive(o, cid, gen): return
-            db.x("UPDATE client_profiles SET profile=?, sources=?, website=COALESCE(website, ?), research_status='done', updated=? WHERE owner=? AND id=?",
-                 (json.dumps(p), json.dumps(sources[:12]), site, time.time(), o, cid))
+            changed = db.xn("UPDATE client_profiles SET profile=json_patch(profile, ?), sources=?, website=COALESCE(website, ?), research_status='done', updated=? "
+                            "WHERE owner=? AND id=? AND status='active' AND research_gen=?",
+                            (json.dumps(p), json.dumps(sources[:12]), site, time.time(), o, cid, gen))
+            if not changed: return
             db.x("INSERT INTO client_history(client_id,owner,at,kind,text,meta) VALUES(?,?,?,?,?,?)",
                  (cid, o, time.time(), "research", f"Public-web research done ({len(sources)} sources" + (", website found by search, to confirm" if found_site else "") + ")", "{}"))
     except Exception as e:
@@ -466,16 +545,21 @@ def match_in_text(user, text):
 def _sec(p, f):
     s = p.get(f)
     if not isinstance(s, dict): return ""
-    return s.get("user") or (s.get("web") or {}).get("summary") or ""
+    if s.get("user"): return s["user"]
+    web = s.get("web")
+    summary = web.get("summary") if isinstance(web, dict) else web
+    if not isinstance(summary, str) or f == "ads" or summary.startswith(("Not stated publicly", "No public description", "Search or the site", "No clear call")):
+        return ""
+    return summary
 
 def profile_text(c, limit=900):
     p = c["profile"]; bits = []
-    for f in ("offer", "audience", "funnel", "ads"):
+    for f in BRIEF_FIELDS:
         v = _sec(p, f)
         if v: bits.append(f"{f.title()}: {v}" + ("" if (p.get(f) or {}).get("user") else " [public web, unverified]"))
     notes = [n["text"] for n in (p.get("notes") or [])[-3:]]
     if notes: bits.append("Notes: " + " / ".join(notes))
-    live = {f"{f}: {(p.get(f) or {}).get('user')}" for f in ("offer", "audience", "funnel", "ads") if isinstance(p.get(f), dict) and (p.get(f) or {}).get("user")}
+    live = {f"{f}: {(p.get(f) or {}).get('user')}" for f in BRIEF_FIELDS if isinstance(p.get(f), dict) and (p.get(f) or {}).get("user")}
     cur_notes = {n.get("text") for n in (p.get("notes") or [])}
     # history lines are recalled only while they are still the live value: a superseded field version or a deleted note never comes back
     hist = [h["text"] for h in (c.get("history") or []) if h["kind"] in ("ads_analysis", "delivered") or (h["kind"] == "edit" and h["text"] in live)
@@ -491,7 +575,7 @@ def context_for(user, text):
     c = get(user, m["id"])
     if not c: return {"block": "", "ids": [], "client": None}
     p = c["profile"]; ids = [f"client:{c['id']}"]
-    for f in ("offer", "audience", "funnel", "ads"):
+    for f in BRIEF_FIELDS:
         if _sec(p, f): ids.append(f"client:{c['id']}:{f}" + ("" if (p.get(f) or {}).get("user") else ":web"))
     if p.get("notes"): ids += [f"client:{c['id']}:note:{i}" for i in range(max(0, len(p['notes']) - 3), len(p['notes']))]
     blk = (f"CLIENT PROFILE for {c['name']} (from the user's client memory; parts marked [public web, unverified] came from public pages: "

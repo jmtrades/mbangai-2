@@ -291,7 +291,7 @@ def _context(subject):
             cx = _mc.get(subject, "chat")
             return (f"BUILDING FOR THE MEMBER'S CLIENT {cx['client']['name']} (the member runs this for them as a service; write as and for the client, "
                     f"never mention the member's own offer, audience or results): " + cx["block"].replace("\n", "; "))[:3000]
-        except LookupError: _mc.FOR_CLIENT.set(None)
+        except LookupError: raise LookupError("The selected client is no longer available.") from None
     d = _mc.profile(subject, settings_fallback=False)
     keys = ("business_name", "niche", "offer", "price", "tone", "mechanism", "avatar", "result", "pain", "timeframe_days", "channels", "funnel", "ad_spend", "close_rate", "show_rate", "goal_90d", "bottleneck", "proof", "brand_style", "links", "assets", "website")
     bits = [f"{k.replace('_', ' ')}: {(_mc.price_text(d, '') or str(d[k])) if k == 'price' else str(d[k])[:400]}" for k in keys if d.get(k) not in (None, "")]

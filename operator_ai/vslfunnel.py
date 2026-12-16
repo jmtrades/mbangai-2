@@ -507,6 +507,8 @@ def _proof_from(a):
     return out[:6]
 
 def _brand(user, a):
+    if member_context.FOR_CLIENT.get():
+        return _plain(member_context.profile(user)["business_name"], 48)
     b = sites._signup_name() if hasattr(sites, "_signup_name") else ""
     p = _profile(user)
     if not b: b = _plain(p.get("business_name") or "", 48)
@@ -566,6 +568,7 @@ def build_for(user, text, thread_id=None, fallback_offer=""):
     return paused_builds.billed_build("funnel_build", user, a, thread_id=thread_id)
 
 def _rep_name(user):
+    if member_context.FOR_CLIENT.get(): return ""
     n = ""
     try:
         from . import settings

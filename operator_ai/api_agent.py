@@ -66,7 +66,7 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
 @router.get("/api/mbang/agent/threads/{tid}")
 def thread_get(tid: int, u=Depends(R("mbang"))):
     t = _t(tid, u)
-    return {"id": t["id"], "title": t["title"], "messages": agent.thread_messages(tid)}
+    return {"id": t["id"], "title": t["title"], "for_client": agent.for_client(tid, u), "messages": agent.thread_messages(tid)}
 
 @router.post("/api/mbang/agent/threads/archive")
 def threads_bulk_archive(p: dict = Body(...), u=Depends(R("mbang"))):

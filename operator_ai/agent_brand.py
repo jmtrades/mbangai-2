@@ -58,7 +58,7 @@ def _subject(user, text):
         c = CM.match_in_text(user, text)
         if c: return BK.subject_key(c["name"]), c["name"]
     except Exception: pass
-    return "me", None
+    return BK.active_subject(user)
 
 
 def _card(turn, uname, subject, cname):

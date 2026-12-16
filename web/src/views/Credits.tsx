@@ -117,7 +117,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </Card>}
       {d.studio_video && <Card data-testid="studio-video-ads">
         <CardHeader title="Studio Video Ads" subtitle={d.studio_video.line} />
-        <p className="text-[13.5px] text-muted-foreground">Every paid month includes 3 Studio Video Ads. Extras are pay per video. A free quick preview is there if you would rather not buy one.</p>
+        <p className="text-[13.5px] text-muted-foreground">Every paid month includes 3 Studio Video Ads. Extras are pay per video. A motion preview uses no Studio Video Ad. Standard workspace credits may apply.</p>
         {d.studio_video.buy_url ? <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.studio_video.buy_url}>Buy extra Studio Video Ad</a> : null}
       </Card>}
       <Card>

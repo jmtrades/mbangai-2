@@ -186,9 +186,19 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     if kind not in ("image", "video", "carousel"): return creative_jobs.not_offered(kind)   # fix 13 Nov v2: a plain answer, no render, no charge
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
     pro = bool(member) and kind != "carousel" and _pro_on()   # 26 Nov: Junior's member media approval (operator_ai/media_approval.json)
-    try: return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
-                                    fallback=body.get("fallback", True) is not False, inhouse=member and not pro, ask=str(body.get("prompt") or "")[:600] if member else None,
-                                    pro=pro, preview=body.get("preview") is True, studio=body.get("studio"))
+    from . import member_context as mc
+    preview = kind == "video" and body.get("preview") is True
+    ai_video = kind == "video" and not preview
+    if ai_video and member and not pro and not creative_jobs._video_on():
+        return {"kind": kind, "status": "not_available", "charged": 0,
+                "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
+    try:
+        with mc.for_saved_client(u, body.get("for_client") or None):
+            return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
+                                       fallback=not ai_video and body.get("fallback", True) is not False, inhouse=member and not pro,
+                                       ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video,
+                                       pro=pro, preview=preview, studio=body.get("studio"))
+    except LookupError as e: raise HTTPException(400, str(e))
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
 def _pro_on():
@@ -210,6 +220,7 @@ def creatives_limits(u=Depends(R("mbang"))):
     """26 Nov: today's professional renders used / left for this workspace, the price per render and when it resets."""
     from . import creative_jobs
     lim = _member_limits()
+    lim["video_available"] = bool(lim.get("on") or creative_jobs._video_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}

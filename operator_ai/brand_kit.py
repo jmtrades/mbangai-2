@@ -64,7 +64,8 @@ def _adir(user):
 
 def subject_key(client=None):
     """'me' for the member's own brand, 'client-<slug>' for one of their clients."""
-    s = re.sub(r"[^a-z0-9]+", "-", str(client or "").lower()).strip("-")[:60]
+    from .client_memory import slug
+    s = slug(str(client or ""))
     return f"client-{s}" if s else "me"
 
 def _kit_path(user, subject): return _root(user) / f"{subject if re.fullmatch(r'me|client-[a-z0-9-]{1,60}', subject or '') else 'me'}.json"
@@ -545,6 +546,28 @@ def summary(k):
     if k.get("tone"): bits.append("tone: " + k["tone"][:80].rstrip(" .;,"))
     if k.get("vibe"): bits.append("feel: " + k["vibe"])
     return "; ".join(bits)
+
+def active_subject(user):
+    from . import member_context as mc
+    cid = mc.FOR_CLIENT.get()
+    if not cid: return "me", None
+    name = mc._client(mc._who(user), cid)["name"]
+    return subject_key(name), name
+
+
+def active_design(user, profile=None):
+    """Keep the client's look separate even before they upload a brand kit."""
+    subject, name = active_subject(user)
+    if not name: return for_design(user) or {}
+    from . import member_context as mc
+    kit = dict(for_design(mc._who(user), subject) or {})
+    kit["name"] = kit.get("name") or name
+    look = (profile if profile is not None else mc.profile(user)).get("brand_style") or ""
+    colours = colours_in(look)
+    if colours: kit["colours"] = {**(kit.get("colours") or {}), "accent": colours[0]}
+    kit["vibe"] = vibe_in(look) or kit.get("vibe")
+    return kit
+
 
 def for_design(user, subject="me"):
     """What a renderer needs: colours, fonts, feel, the logo and photos as file paths (own uploads first). {} when there is no kit or the flag is off."""

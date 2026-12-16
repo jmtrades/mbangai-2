@@ -40,8 +40,11 @@ def one(cid: str, u=Depends(R("coach"))): return _face(u, _c(u, cid))
 @router.post(P + "/{cid}/note")
 def note(cid: str, p: dict = Body(...), u=Depends(R("coach"))):
     _c(u, cid)
-    try: return _face(u, CM.set_field(u, cid, p["field"], p.get("text")) if p.get("field") else CM.add_note(u, cid, p.get("text")))
+    try:
+        if "fields" in p: return _face(u, CM.set_fields(u, cid, p["fields"]))
+        return _face(u, CM.set_field(u, cid, p["field"], p.get("text")) if p.get("field") else CM.add_note(u, cid, p.get("text")))
     except ValueError as e: raise HTTPException(400, str(e))
+    except KeyError: raise HTTPException(404, "No such client")
 
 @router.post(P + "/{cid}/research")
 def research(cid: str, u=Depends(R("coach"))): _c(u, cid); CM.start_research(u, cid); return _face(u, CM.get(u, cid))

@@ -1,3 +1,4 @@
+import { AdClient } from "./AdClient";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -11,6 +12,8 @@ const LIVE = ["queued", "generating", "checking"];
 
 export default function AdGenerator() {
   const [jobs, setJobs] = React.useState<Job[]>([]);
+  const [client, setClient] = React.useState("");
+  const [pending, setPending] = React.useState(false);
   const [brief, setBrief] = React.useState("");
   const [aspect, setAspect] = React.useState<{ image: string; video: string }>({ image: "1:1", video: "9:16" });
   const [note, setNote] = React.useState<string | null>(null);
@@ -29,23 +32,25 @@ export default function AdGenerator() {
     return () => window.clearTimeout(t);
   }, [jobs]);
   const go = async (kind: "image" | "video") => {
-    setNote(null);
+    if (pending || !brief.trim()) return;
+    setPending(true); setNote(null);
     try {
-      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief });
+      const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect: aspect[kind], prompt: brief, for_client: client || null });
       setJobs((cur) => [j, ...cur].slice(0, 8));
-    } catch (e) { setNote(e instanceof Error && e.message ? e.message : FALLBACK); }
+    } catch (e) { setNote(e instanceof Error && e.message ? e.message : FALLBACK); } finally { setPending(false); }
   };
   return (
     <Card className="mb-4">
       <CardHeader title="Ad creatives" />
-      <p className="mb-2 text-[13px] text-muted-foreground">Each press makes a brand-new ad at top quality (4K image or video). Every file is quality-checked before it shows. Nothing is uploaded to any ad account.</p>
+      <p className="mb-2 text-[13px] text-muted-foreground">Review your brief before generating. Each new render uses credits. Nothing is uploaded to an ad account.</p>
       {configured === false && <p className="mb-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-[13px]">Ad generation isn't switched on yet.</p>}
-      <textarea aria-label="Describe the ad (optional)" className="mb-2 w-full rounded-md border p-2 text-[13px]" rows={2} placeholder="Optional: describe the ad (leave blank for a fresh idea each time)" value={brief} onChange={(e) => setBrief(e.target.value)} />
+      <AdClient value={client} onChange={(id, text) => { setClient(id); setBrief(text); }} />
+      <textarea aria-label="Describe the ad" maxLength={900} className="mb-2 w-full rounded-md border p-2 text-[13px]" rows={client ? 6 : 2} placeholder="Describe the audience, scene, offer and next step" value={brief} onChange={(e) => setBrief(e.target.value)} />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
         <select aria-label="Image aspect ratio" className="rounded border px-1 py-1" value={aspect.image} onChange={(e) => setAspect({ ...aspect, image: e.target.value })}>{["1:1", "9:16", "16:9"].map((a) => <option key={a}>{a}</option>)}</select>
-        <Button onClick={() => go("image")}>Generate image ad</Button>
+        <Button disabled={pending || !brief.trim() || configured === false} onClick={() => go("image")}>Generate image ad</Button>
         <select aria-label="Video aspect ratio" className="rounded border px-1 py-1" value={aspect.video} onChange={(e) => setAspect({ ...aspect, video: e.target.value })}>{["9:16", "16:9", "1:1"].map((a) => <option key={a}>{a}</option>)}</select>
-        <Button onClick={() => go("video")}>Generate video ad</Button>
+        <Button disabled={pending || !brief.trim() || configured === false} onClick={() => go("video")}>Generate video ad</Button>
       </div>
       {note && <p className="mb-2 text-[13px] text-amber-700">{note}</p>}
       <div className="grid gap-3 sm:grid-cols-2">

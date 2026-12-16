@@ -24,7 +24,7 @@ def _public(host):
     except Exception:
         return False
 
-def fetch_page(url, limit=3500):
+def fetch_page(url, limit=3500, *, reader=None):
     """Read one public page (no login, no bot-check bypass). Returns {url, title, text} or None."""
     import httpx
     url = str(url or "").strip()
@@ -49,6 +49,7 @@ def fetch_page(url, limit=3500):
         else: return None
         if r.status_code != 200 or "html" not in r.headers.get("content-type", ""): return None
         h = r.text[:400000]
+        if reader: return reader(h, str(r.url), limit)
         title = re.sub(r"\s+", " ", (re.search(r"<title[^>]*>(.*?)</title>", h, re.S | re.I) or [None, ""])[1]).strip()[:120]
         h = re.sub(r"<(script|style|noscript|svg)[^>]*>.*?</\1>", " ", h, flags=re.S | re.I)
         t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()

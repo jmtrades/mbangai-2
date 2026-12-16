@@ -64,7 +64,9 @@ def fallback_plan(offer, niche, aspect="9:16"):
             "aspect": aspect}
 
 PLAN_SYS = ("You plan a 10-15 second paid-social VIDEO ad as 3 shots for a text-to-video model (each shot 4-5 s, one continuous camera move, no people, faces, hands, logos, "
-            "brand names or on-screen text in the prompt). Write: hook (max 7 words, burned in on screen for the first 2.5 s), a caption per shot (max 8 words, plain), "
+            "brand names or on-screen text in the prompt). Pick one in-market buyer, the payoff they seek and one action. "
+            "Build the first shot around an obstacle specific to their work. Demonstrate the mechanism visually with relevant props. "
+            "Use a consistent setting, light and palette matching the client. Keep the action fixed across hook tests. Write: hook (max 7 words, burned in on screen for the first 2.5 s), a caption per shot (max 8 words, plain), "
             "a voice-over script that fits the total length at about 2.6 words/second (neutral stock voice, says it plainly; never first person as a real person), "
             "a CTA (max 5 words) and 3 variations with a different angle, hook and voice-over each. No income figures, results, testimonials, before/after, guarantees "
             "or scarcity. British spelling. JSON {\"hook\":\"\",\"angle\":\"\",\"shots\":[{\"secs\":4,\"prompt\":\"\",\"caption\":\"\"}],\"vo_script\":\"\",\"cta\":\"\","

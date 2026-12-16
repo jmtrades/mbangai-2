@@ -4,7 +4,7 @@ import re
 from .. import client_memory as CM
 
 URL = r"(?P<url>https?://\S+|(?:www\.)?[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}(?:/\S*)?)"
-R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:(?:can|could)\s+(?:you|u)\s+(?:please\s+)?)?(?:add|save|create|onboard|set up)\s+(?:a\s+|my\s+|our\s+)?(?:new\s+)?client\s*(?:called|named|:|-)?\s+(?!(?:list|lists|details|data|notes?|info|base)\b)(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
+R_ADD = [re.compile(r"^\s*(?:please\s+)?(?:(?:can|could)\s+(?:you|u)\s+(?:please\s+)?)?(?:add|save|create|onboard|set up)\s+(?:a\s+|my\s+|our\s+)?(?:new\s+)?(?:client|creator)\s*(?:called|named|:|-)?\s+(?!(?:list|lists|details|data|notes?|info|base)\b)(?P<name>.+?)" r"(?:\s*(?:,|\(|\s-\s|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
          re.compile(r"^\s*(?:please\s+)?(?:add|save|onboard)\s+(?P<name>.+?)\s+as\s+(?:a\s+)?(?:new\s+)?(?:client|cilent|clinet|cleint|clent)(?:\s+(?:pls|please|thanks|ty))?(?:\s*(?:,|\(|-|\s+with|\s+at|\s+website|\s+site)\s*(?:website|site|url)?:?\s*" + URL + r"\)?)?\s*[.!]?\s*$", re.I),
          re.compile(r"^\s*new client\s*[:\-]\s*(?P<name>.+?)(?:\s*(?:,|\(|\s-\s)\s*" + URL + r"\)?)?\s*$", re.I)]
 R_REMOVE = [re.compile(r"^\s*(?:please\s+)?(?P<purge>permanently\s+)?(?:remove|delete|drop|archive|offboard|forget)\s+(?:the\s+)?(?:client\s+)(?P<name>.+?)\s*[.!]?\s*$", re.I),
@@ -35,7 +35,7 @@ def _person_like(name):
     return 1 <= len(w) <= 3 and all(re.fullmatch(r"[A-Z][a-z'’-]+", x) for x in w) and not BIZ.search(name or "")
 R_PROFILE = re.compile(r"^\s*(?:what do (?:you|we) know about|(?:show|open|pull up)\s+(?:the\s+)?(?:client\s+)?profile\s+(?:for|of)|client profile(?:\s+for)?|(?:show|open)\s+client)\s+(?P<name>.+?)\s*[?.!]?\s*$", re.I)
 R_NOTE = re.compile(r"^\s*(?:add\s+a\s+)?note\s+(?:for|on|about)\s+(?P<name>[^:]{1,80}):\s*(?P<text>.+)$", re.I | re.S)
-R_FIELD = re.compile(r"^\s*(?P<name>[^.?!]{1,80}?)['’]s\s+(?P<field>offer|audience|funnel|ads)\s+(?:is|are)\s*:?\s+(?P<text>.+)$", re.I | re.S)
+R_FIELD = re.compile(r"^\s*(?P<name>[^.?!]{1,80}?)['’]s\s+(?P<field>offer|audience|funnel|ads|tone|niche|pain|mechanism|result|brand style|voice samples|deliverables|objections)\s+(?:is|are)\s*:?\s+(?P<text>.+)$", re.I | re.S)
 R_RESEARCH = re.compile(r"^\s*(?:re-?)?research\s+(?:the\s+)?(?:client\s+)?(?P<name>.+?)\s*[.!]?\s*$", re.I)
 
 def _known(user, name):
@@ -107,7 +107,7 @@ def parse(text, user):
     m = R_NOTE.match(t)
     if m and _known(user, m.group("name")): return "client_note", {"name": m.group("name"), "text": m.group("text")}
     m = R_FIELD.match(t)
-    if m and _known(user, m.group("name")): return "client_note", {"name": m.group("name"), "field": m.group("field").lower(), "text": m.group("text")}
+    if m and _known(user, m.group("name")): return "client_note", {"name": m.group("name"), "field": m.group("field").lower().replace(" ", "_"), "text": m.group("text")}
     m = R_PROFILE.match(t)
     if m and (_known(user, m.group("name")) or _removed(user, m.group("name"))): return "client_profile", {"name": m.group("name")}
     m = R_RESEARCH.match(t)
@@ -131,7 +131,8 @@ def _profile_card(turn, c):
 def chat(X):
     def t_add(turn, sid, c, user):
         a = _args(turn, c, user, "client_add")
-        person = not a.get("website") and _person_like(CM.clean_name(a.get("name") or "") if hasattr(CM, "clean_name") else a.get("name"))
+        creator = re.search(r"\b(?:add|save|onboard)\s+(?:(?:a|my|our)\s+)?(?:new\s+)?creator\b", turn.user_text or "", re.I)
+        person = not creator and not a.get("website") and _person_like(CM.clean_name(a.get("name") or "") if hasattr(CM, "clean_name") else a.get("name"))
         try: cl, created = CM.add(user, a.get("name"), a.get("website"), research=not person)
         except ValueError as e: turn.say(str(e)); return {"tool": "client_add", "final": True}
         restored = bool(cl.get("history")) and cl["history"][0]["kind"] == "restored"
@@ -141,7 +142,7 @@ def chat(X):
         r = cl.get("research_status")
         turn.say((f"Added {cl['name']} as a client." if created else f"{cl['name']} is already on your list" + (" (added back)." if restored else "."))
                  + (" I'm reading their public website and search results now (read-only) to fill in the profile; I'll recall it whenever you mention them." if r == "running"
-                    else " Public research is done; here's the profile." if r == "done"
+                    else " Public research is done. Check the matches in the profile." if r == "done"
                     else " I haven't searched the web for them (with no website I'd only find strangers with the same name); everything you tell me goes on their profile." if person and created else "")
                  + (f" Noted: \"{a['note']}\"." if a.get("note") else "")
                  + " Tell me their offer, audience or funnel in your words any time and that takes priority.")

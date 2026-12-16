@@ -93,7 +93,7 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
             from . import member_context; profile = dict(member_context.profile(username) or {})
         except Exception: profile = {}
         try:
-            from . import brand_kit; kit = brand_kit.for_design(username) or {}
+            from . import brand_kit; kit = brand_kit.active_design(username, profile)
         except Exception: kit = {}
     prof = dict(profile); prof["niche"] = " ".join(x for x in (str(kit.get("niche") or ""), topic, title, str(profile.get("niche") or "")) if x)[:300]
     accent = (kit.get("colours") or {}).get("accent")
@@ -104,7 +104,7 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
     if vibe in ("luxury", "high-energy"): lock["mode"] = "dark"
     elif vibe in ("minimal", "corporate"): lock["mode"] = "light"
     t = DS.generate(prof, brand=str(kit.get("name") or title), named_colour=accent if DS._hexok(accent) else None, nonce=nonce, lock=lock)
-    seed = _seed(title, topic, username, nonce)
+    seed = _seed(title, topic, username, nonce, kit["name"]) if kit.get("name") else _seed(title, topic, username, nonce)
     order = sorted(STYLES, key=lambda s: _seed(seed, s))
     pref = {"luxury": ["poster", "editorial", "frame"], "editorial": ["editorial", "frame"], "minimal": ["frame", "topbar", "editorial"], "bold": ["rail", "poster", "split"],
             "playful": ["corner", "cards"], "corporate": ["topbar", "split", "rail"], "high-energy": ["poster", "rail", "split"]}.get(vibe, [])
@@ -736,11 +736,19 @@ def write(d, slides, title, footer="", username=None, key=""):
     deck = build(slides, title, username, style=style, nonce=nonce, avoid=avoid)
     if deck["issues"] and (style or nonce): deck = build(slides, title, username, avoid=avoid)   # the look picked for distance does not fit these slides: the member's default look
     if deck["issues"]: raise ValueError("deck design check failed: " + "; ".join(f"{x['slide']}:{x['code']}" for x in deck["issues"][:6]))
-    st = {"versions": [], "slides": slides, "source_title": title}
+    from . import member_context
+    st = {"versions": [], "slides": slides, "source_title": title, "for_client": member_context.FOR_CLIENT.get()}
     n, sig = _save_version(d, deck, footer, username, st)
     _remember(username, key or Path(d).name, sig); look_add(sig)
     return {"pptx": "deck.pptx", "pdf": "deck.pdf", "html": "deck.html", "style": deck["theme"]["style"], "style_name": STYLES[deck["theme"]["style"]][0], "slides": len(deck["scenes"]),
             "checked": True, "fixed": len(deck["fixed"]), "version": n, "design": True}
+
+def _rebuild(st, style, nonce):
+    from . import member_context as mc
+    user, cid = st.get("username"), st.get("for_client")
+    with mc.for_saved_client(user, cid):
+        return build(st["slides"], st.get("source_title") or st.get("title"), user, style=style, nonce=nonce)
+
 
 def options(d, count=3):
     """Three other ways this deck could look: each a different style, with a preview of its cover and one content slide."""
@@ -751,7 +759,7 @@ def options(d, count=3):
     order = sorted((s for s in STYLES if s != cur["style"]), key=lambda s: (s in seen, _seed(st.get("source_title"), s)))
     out = []
     for s in order[:count]:
-        deck = build(st["slides"], st.get("source_title") or st.get("title"), st.get("username"), style=s, nonce=cur.get("nonce", 0))
+        deck = _rebuild(st, s, cur.get("nonce", 0))
         if deck["issues"]: continue
         sc = _pics(deck["scenes"]); body = next((x for x in sc[1:] if x["kind"] not in ("close",)), sc[0])
         out.append({"style": s, "name": STYLES[s][0], "about": STYLES[s][1], "cover": slide_svg(sc[0]), "inside": slide_svg(body),
@@ -766,7 +774,7 @@ def restyle(d, style=None, key=""):
     cur = next((v for v in st["versions"] if v["n"] == st.get("current")), st["versions"][-1])
     seen = [v["style"] for v in st["versions"]]
     if style not in STYLES: style = next((s for s in sorted(STYLES, key=lambda s: _seed(st.get("source_title"), s)) if s not in seen), None) or next(s for s in STYLES if s != cur["style"])
-    deck = build(st["slides"], st.get("source_title") or st.get("title"), st.get("username"), style=style, nonce=cur.get("nonce", 0))
+    deck = _rebuild(st, style, cur.get("nonce", 0))
     if deck["issues"]: raise ValueError("that design does not fit this deck")
     n, sig = _save_version(d, deck, st.get("footer") or "", st.get("username"), st)
     _remember(st.get("username"), key or Path(d).name, sig)

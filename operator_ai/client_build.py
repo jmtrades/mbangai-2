@@ -46,7 +46,7 @@ def board(client, user):
 def build(user, name, builder=None, step=None):
     """Run the whole client build. builder(request, user, skill) -> {"deliverables": [{"id": ...}], "ai": bool}; default mbang.run_chat.
     step(key, label, status, detail) reports progress (chat step cards). Returns {client, board, queued, built, blocked}."""
-    from . import client_memory as CM, fulfilment_state as FS, mbang
+    from . import client_memory as CM, fulfilment_state as FS, mbang, member_context
     step = step or (lambda *a, **k: None)
     who = {"username": user["username"], "role": user.get("role") or "owner"}
     c, _created = CM.add(user, name, research=False)
@@ -65,7 +65,9 @@ def build(user, name, builder=None, step=None):
         if t["state"] == "planned": FS.start(t["id"], who)
         req = brief.format(name=cname) + (f"\n\nWhat I know about {cname}: {prof}" if prof else "") + f"\n\nThis is for my client {cname}, not my own business. Nothing is sent or published."
         try:
-            out = builder(req, who, skill) or {}
+            token = member_context.FOR_CLIENT.set(c["id"])
+            try: out = builder(req, who, skill) or {}
+            finally: member_context.FOR_CLIENT.reset(token)
             did = next((d.get("id") for d in out.get("deliverables") or [] if d.get("id")), None)
         except Exception as e:
             traceback.print_exc(); out, did = {}, None

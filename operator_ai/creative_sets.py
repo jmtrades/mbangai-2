@@ -400,7 +400,7 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
     brand = ""
     if username:
         try:
-            from . import brand_kit; brand = str((brand_kit.for_design(username) or {}).get("name") or "").strip()
+            from . import brand_kit; brand = str((brand_kit.active_design(username) or {}).get("name") or "").strip()
         except Exception: brand = ""
     hk = hooks(c); seed = DD._seed(username, request, title, nonce)
     order = sorted((a for a in DRAW if a != "photo"), key=lambda a: DD._seed(seed, a))

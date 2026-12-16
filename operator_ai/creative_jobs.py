@@ -91,7 +91,7 @@ def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
             "source", "reason", "spec", "layout", "need_credits", "fail", "renderer", "charged", "duplicate_of", "secs", "slides", "label", "ai_generated", "script",
-            "queue_position", "wait_label")
+            "queue_position", "wait_label", "for_client", "preview")
     out = {k: j.get(k) for k in keep if k in j}
     if not out.get("queue_position"): out.pop("queue_position", None)
     if not out.get("wait_label"): out.pop("wait_label", None)
@@ -195,7 +195,7 @@ INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional
                "approval_off": "professional renders aren't switched on", "spend_blocked": "today's professional render budget is used",
                "attempts": "the professional render didn't pass the quality check", "busy": "one is already being made",
                "over_daily_usd": "today's professional render budget is used",
-               "preview": "you chose the free quick preview"}
+               "preview": "you chose a motion preview"}
 INHOUSE_SETTINGS = {"renderer": "in-house designer", "quality": "designed layout"}   # never a 'pro'/'4K' label on in-house output
 _LOG = logging.getLogger("operator_ai.creative_jobs")
 _LOG_SECRET = re.compile(
@@ -317,6 +317,9 @@ def _video_stop(jid, kind, j, why, err=None):
 
 
 def _give_up(jid, kind, reason, err=None):
+    if kind == "video":
+        j = _load().get(jid) or {}
+        if not j.get("allow_motion_fallback") and _video_stop(jid, kind, j, reason, err): return
     _release_studio(jid)   # a studio credit is only spent when a studio file is delivered
     _fallback_log(jid, kind, reason, err)
     return run_inhouse(jid, reason)
@@ -425,6 +428,9 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
+    # Legacy callers can explicitly request AI with an in-house alternative.
+    # A studio order or a motion-only preview must never cross that boundary.
+    allow_motion_fallback = bool(kind == "video" and ai and inhouse and fallback and not pro and not preview)
     if preview and kind == "video":
         inhouse = True
         because = because or "preview"
@@ -448,7 +454,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if can: profile = "1080p" if kind == "video" else None   # the approved tier: 1080p std 5 s video, 2k image; never 4K
         else: inhouse = True
     member_pro = bool(pro and tid0 and not inhouse and ck != "carousel")
-    base = {"id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
+    base = {"allow_motion_fallback": allow_motion_fallback, "for_client": member_context.FOR_CLIENT.get(), "preview": bool(preview), "id": jid, "kind": ck, "aspect": want if ck == "carousel" else aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
             "settings": _inhouse_settings(want) if inhouse else
                         ({k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim" and not (member_pro and k == "model")}
@@ -472,9 +478,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         if ai and ck == "image" and M.xai_image_on() and (inhouse or j["status"] != "queued"):   # grokparity-v1: owner-enabled AI images
             j = {**base, "status": "queued", "source": "xai", "reason": "xai", "stage": "Queued for an AI image", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
-        elif ai and kind == "video" and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
+        elif ai and kind == "video" and not preview and _video_on() and (inhouse or j["status"] != "queued"):   # gp2: owner-enabled AI video (xAI), capped
             j = {**base, "status": "queued", "source": "xai_video", "reason": "xai_video", "stage": "Queued for an AI video", "message": "Generating…", "progress": 5,
                  "updated": time.time(), "fallback": True}
+        elif inhouse and pro_code and kind == "video":
+            j = {**base, "status": "failed", "stage": "Not charged", "message": VIDEO_HOLD, "progress": 100, "reason": pro_code}
         elif inhouse and pro_code:   # 26 Nov: a member asked for a professional render but a cap / the approval says no: honest in-house label
             j = {**base, "status": "queued", "source": "inhouse", "reason": pro_code, "stage": f"{INHOUSE_WHY[pro_code][:1].upper() + INHOUSE_WHY[pro_code][1:]}, so I'm making it in-house",
                  "message": "Making it in-house…", "progress": 5, "updated": time.time()}
@@ -498,7 +506,7 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                     opts = _studio_opts(studio)
                     if not draw:
                         j = {**j, "status": "needs_choice", "source": "choice", "stage": "Choose a Studio Video Ad",
-                             "message": "You've used your Studio Video Ads for this month. Buy an extra Studio Video Ad, or use the free quick preview.",
+                             "message": "You've used your Studio Video Ads for this month. Buy an extra Studio Video Ad, or use a motion preview with workspace credits.",
                              "choice": {"buy_url": _video_buy(tid_sv), "preview": True}, "progress": 0}
                     else:
                         settings = dict(j.get("settings") or {})
@@ -506,7 +514,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                         j = {**j, "studio_draw": draw, "studio_duration": opts["duration"], "studio_mode": opts["mode"],
                              "studio_label": opts["label"], "settings": settings}
             except Exception:
-                pass
+                # Never submit an order if the studio entitlement could not be checked.
+                j = {**j, "status": "failed", "stage": "Stopped", "message": "Could not check your Studio Video Ads. Please try again.", "progress": 100}
         d[jid] = j; _save(d)
     if j.get("source") == "inhouse" or j.get("status") in ("needs_key", "no_credits", "cap"):
         _fallback_log(jid, j.get("kind"), because or j.get("reason") or j.get("status") or "inhouse", None)
@@ -515,8 +524,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai, jid), daemon=True, name=f"xai-{jid}").start()
         return get(jid)
     if j["status"] == "queued" and j.get("source") == "xai_video":
-        if sync: run_xai_video(jid)
-        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run_xai_video, jid), daemon=True, name=f"xaiv-{jid}").start()
+        def deliver():
+            try: run_xai_video(jid)
+            finally: reconcile_turn(jid)
+        if sync: deliver()
+        else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(deliver), daemon=True, name=f"xaiv-{jid}").start()
         return get(jid)
     if defer and j["status"] == "queued" and j.get("source") == "inhouse": return get(jid)   # the caller renders it (run_inhouse) in its own queue
     if j["status"] == "queued" and j.get("source") == "inhouse":
@@ -756,17 +768,31 @@ def _want_secs(j):
     m = re.search(r"\b(\d{1,2})[- ]?(?:s\b|secs?\b|seconds?\b)", f"{j.get('ask') or ''} {j.get('brief') or ''}", re.I)
     return int(m.group(1)) if m else 6
 
+def _check_clip(path, aspect, seconds):
+    """Reject missing, truncated, audio-only and incorrectly framed provider output before delivery."""
+    import subprocess
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "V:0",
+                        "-show_entries", "stream=width,height,duration:format=duration", "-of", "json", str(path)],
+                       timeout=30, capture_output=True, check=True)
+    meta = json.loads(r.stdout)
+    stream = meta["streams"][0]
+    duration = float(stream.get("duration") or meta["format"]["duration"])
+    w, h = map(int, aspect.split(":"))
+    if not 0.9 * seconds <= duration <= 1.1 * seconds or abs(stream["width"] * h / (stream["height"] * w) - 1) > .05:
+        raise ValueError("Video length or framing does not match the order")
+
+
 def run_xai_video(jid):
-    """gp2: one real AI video clip on xAI (owner-enabled; $ cap per day + clips per member per day). Cap or failure -> the free in-house
-    motion ad, labelled with why."""
+    """Render and verify one real AI clip. A motion fallback requires explicit opt-in."""
     from . import media_video as V
     j = _load()[jid]
     C.FILES.mkdir(parents=True, exist_ok=True)
     _set(jid, status="generating", stage="Generating the AI video (about a minute)", progress=20, attempts_made=1)
     aspect = j.get("want_aspect") or j.get("aspect") or "9:16"
+    if aspect not in V.ASPECTS: aspect = "9:16"
     try:
-        out = V.generate(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect if aspect in V.ASPECTS else "9:16",
-                         wait_s=420, member=j.get("tenant") or "owner")
+        out = V.generate(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.mp4", seconds=_want_secs(j), aspect=aspect,
+                         wait_s=420, member=j.get("tenant") or "owner", check_output=_check_clip)
     except V.VideoCap as e:
         _set(jid, cap_note=str(e)[:200]); return _give_up(jid, "video", "xai_video_cap", e)
     except Exception as e:
@@ -801,7 +827,19 @@ def run_inhouse(jid, reason=None):
     """At most OPERATOR_INHOUSE_RENDERS (default 2) in-house renders at once box-wide: each is a headless Chrome (+ ffmpeg), so a launch-night
     burst queues instead of exhausting memory. Waiting jobs show 'Queued to render in-house'."""
     try:
-        with _INHOUSE_SEM: return _run_inhouse(jid, reason)
+        from . import member_context as mc
+        j = _load()[jid]
+        cid = j.get("for_client")
+        token = mc.FOR_CLIENT.set(cid)
+        try:
+            if cid:
+                try: mc._client(j["user"], cid)
+                except LookupError:
+                    _set(jid, status="failed", stage="Stopped", progress=100, message="This client is no longer available.")
+                    return
+            with _INHOUSE_SEM: return _run_inhouse(jid, reason)
+        finally:
+            mc.FOR_CLIENT.reset(token)
     finally:
         try: reconcile_turn(jid)   # P0-03: the turn's receipt now equals what this render really cost
         except Exception: pass
@@ -832,7 +870,7 @@ def _run_inhouse(jid, reason=None):
          sha256=I._sha(I.C.FILES / out["file"]) if out.get("file") else None, charged=out.get("charged", 1), duplicate_of=out.get("duplicate_of"), slides=out.get("slides"),
          message=(f"This came out identical to an ad you already have ({out['duplicate_of']}), so it wasn't charged. " if out.get("duplicate_of") else "") + (f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
                   if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
-                  f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is the free in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
+                  f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is an in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else
                   f"Made in-house ({why}). Built from your copy with real type, ready to run."))
 
 

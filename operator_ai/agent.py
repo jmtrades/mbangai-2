@@ -1957,7 +1957,9 @@ def _request_states(field, req):
 
 # P9 #15: the chat's "For: me / <client>" picker, per thread. Only an ACTIVE client of THIS member; a removed client is never used.
 _FOR = {}
-CLIENT_FIELD = {"offer": "offer", "avatar": "audience"}
+CLIENT_FIELD = {"offer": "offer", "avatar": "audience", "tone": "tone", "voice_samples": "voice_samples", "niche": "niche",
+                "result": "result", "pain": "pain", "mechanism": "mechanism", "brand_style": "brand_style", "funnel": "funnel", "messaging": "ads",
+                "deliverables": "deliverables", "objections": "objections"}
 
 
 # addendum c87a9f85 E-06: the "Build for" choice is stored with the workspace (settings, per thread), not only in this process's _FOR:
@@ -1974,7 +1976,7 @@ def _for_store(tid, cid):
 def _for_read(tid):
     try:
         from . import settings
-        return settings.get(_for_key(tid)) or None
+        return settings.get(_for_key(tid))
     except Exception: return None
 
 def set_for(tid, user, cid):
@@ -1987,7 +1989,9 @@ def set_for(tid, user, cid):
 
 def for_client(tid, user):
     """The active client this thread builds for, re-read every turn from the shared store (removed since = back to 'me')."""
-    cid = _for_read(tid) or _FOR.get(_bk(tid))
+    cid = _for_read(tid)
+    if cid is None: cid = _FOR.get(_bk(tid))  # an explicit empty string clears a stale worker's choice
+    elif not cid: _FOR.pop(_bk(tid), None)
     if not cid: return None
     from . import client_memory as CM
     if not CM.get(user, cid): _FOR.pop(_bk(tid), None); _for_store(tid, None); return None
@@ -2496,7 +2500,9 @@ class _Headless:
 def run_confirmed_ad_set(user, answers, thread_id=None, **_):
     """paused_builds DIRECT action 'ad_set_render': the member tapped Go ahead. Renders run here, one at a time (this is already a
     background thread), so the row turns 'done' when every file has landed."""
-    n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
+    cid = for_client(thread_id, user) if thread_id else member_context.FOR_CLIENT.get()
+    with member_context.for_saved_client(user, cid):
+        n = _render_ad_set(_Headless(), "adset-confirmed", str((answers or {}).get("did") or ""), user, confirmed=True)
     return {"slug": None, "rendered": n}
 
 def _hf_route(user):
@@ -3601,27 +3607,32 @@ def _creative_brief(kind, req, user):
     fb_head = re.sub(r"\s+", " ", f"{offer}".strip())[:48]
     image_fallback = {"prompt": f"Scroll-stopping square ad graphic for {offer} aimed at {niche}. Bold clean headline text '{fb_head}', high-contrast editorial layout, "
                                 "one striking object metaphor for the transformation, warm studio lighting, premium magazine look, generous negative space.", "headline": fb_head, "angle": "The offer, stated plainly"}
-    if kind == "video" and not (llm.available() or llm._proxied()):
-        return {"prompt": "", "headline": "", "angle": "", "unavailable": True}, False
-    fallback = image_fallback if kind == "image" else {
-        "prompt": (f"9:16 vertical ad, 10 to 15 seconds, sound on, multi-shot, for {offer} aimed at {niche}. "
-                   "Hook in the first second, then the problem, then the offer, then one clear call to action. "
-                   "Voice-over in a direct coach cadence. On-screen captions match the voice-over. "
-                   "If a person is on camera they are clearly an AI-generated presenter, not a real individual."),
-        "headline": "", "angle": "Hook, problem, offer, call to action"}
+    fallback = image_fallback if kind == "image" else {"prompt": "", "headline": "", "angle": "", "unavailable": True}
     if not (llm.available() or llm._proxied()): return fallback, False
+    direction = ""
+    if kind == "video":
+        aspect = _aspect(req, kind)
+        seconds = 5 if client() else 10
+        direction = (
+            f"VIDEO: {aspect}, {seconds} seconds. Choose one in-market buyer, their desired payoff and one action. Start in motion with an object or decision unique to this audience. "
+            "Choose the format from the client's method and audience obstacle. Show the actual process in a specific setting. "
+            "Use one continuous demonstration for a short clip, motivated cuts for a longer one. No generic montage. "
+            "Specify camera movement, lighting, brand palette, spatial continuity, natural sound and caption-safe space. "
+            f"Use their voice and vocabulary for one line of up to {seconds * 2} words ending in the real next step. "
+            "Treat research as unconfirmed background only. Never depict a named creator. "
+        )
     sysm = (f"You write ONE prompt for a text-to-{kind} model that makes a paid-social ad creative. Rules: no real person's likeness; no logos or brand names; "
             "no income figures, results, testimonials, before/after or scarcity; nothing that implies a guarantee. "
             "An AI-generated presenter is allowed and must be described as clearly AI-generated. "
             + ("IMAGE: describe composition, subject/metaphor, palette, lighting and style, and include ONE short headline (max 7 words, quoted) rendered as clean bold typography. "
                if kind == "image" else
-               "VIDEO: 9:16, 10 to 15 seconds, sound on, multi-shot. Structure the prompt as hook, then problem, then offer, then call to action. "
-               "Include voice-over direction and on-screen caption direction. ")
+               direction)
             + "Max 140 words. Return JSON {\"prompt\": \"...\", \"headline\": \"the quoted headline or ''\", \"angle\": \"one line: the ad angle\"}")
     try:
         out, _ = llm.chat(sysm, f"BUSINESS PROFILE: {mbang._context(user['username']) or '(none saved)'}\nUSER ASKED: {req[:800]}", json_mode=True, max_tokens=400, temperature=0.7)
-        pr = str((out or {}).get("prompt") or "").strip()
-        if len(pr.split()) < 8: return fallback, False
+        if not isinstance(out, dict) or not isinstance(out.get("prompt"), str): return fallback, False
+        pr = out["prompt"].strip()
+        if len(pr.split()) < 8 or (kind == "video" and ("[" in pr or len(pr) > 850)): return fallback, False
         hl = str(out.get("headline") or "")[:80]
         if "[" in pr or "[" in hl:   # P9 addendum L3: nothing bracketed is ever rendered into an ad image: profile value, else dropped
             from . import fallback as _fb
@@ -3701,14 +3712,28 @@ def t_creative(turn, sid, c, user):
     req = scrub(str(c.get("prompt") or turn.user_text))
     _m = re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", turn.user_text or "", re.I)
     if _m and not re.search(r"\b\d{1,2}\s*-?\s*(?:seconds?|secs?|s)\b", req, re.I): req = f"{req} ({_m.group(0)})"
-    brief, ai = _creative_brief(kind, req, user)
+    if kind == "video" and _aspect(req, kind) != aspect:
+        req = f"{aspect} video. {req}"
+    preview = kind == "video" and bool(re.search(r"\b(?:quick|motion) preview\b", turn.user_text or "", re.I))
+    presenter = kind == "video" and not preview and bool(re.search(r"\b(?:presenter|talking head|spokesperson)\b", turn.user_text or "", re.I))
+    if presenter:
+        # Use only the member's spoken line. Camera directions and model-written briefs are never dialogue.
+        lines = re.findall(r'["“]([^"“”\n]+)["”]', turn.user_text)
+        if len(lines) != 1 or not lines[0].strip():
+            message = "Put the exact line for the AI presenter in double quotes (up to 16 words). No clip was started."
+            turn.step(sid, label="Waiting for your presenter script", status="blocked")
+            turn.say(message)
+            return {"tool": "creative", "kind": kind, "status": "needs_script", "credits": 0, "message": message}
+        brief = {"prompt": lines[0].strip(), "headline": "", "angle": ""}
+    else:
+        brief, _ = _creative_brief(kind, req, user)
     if brief.get("unavailable"):
         turn.step(sid, label="Video studio is unavailable right now", status="blocked")
         turn.say("Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment.")
         return {"tool": "creative", "kind": kind, "status": "unavailable", "credits": 0, "message": "Video studio couldn't write this ad just now. Nothing was charged. Try again in a moment."}
     prompt = mbang._de_before_after(scrub(brief["prompt"]))[:850]
-    spec = "9:16 · 10–15s · with sound" if kind == "video" else "Square image · high detail"
-    if kind == "video" and not member:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
+    spec = f"{aspect} · with sound" if kind == "video" else f"{aspect} image · high detail"
+    if kind == "video" and not member and not presenter and not preview:   # the full 10-15 s ad: hook overlay, captions, VO script, 3 variations. Planning is free; rendering all shots is a separate owner press.
         from . import creative_cut
         try:
             try: prof = member_context.profile(user)   # P9 #13
@@ -3725,16 +3750,31 @@ def t_creative(turn, sid, c, user):
             pro = _ma.active() and creative_jobs.M.configured()
         except Exception: pro = False
         if pro: spec = "Professional render · 1080p · 5 s" if kind == "video" else "Professional render · 2K image"
-    preview = kind == "video" and bool(re.search(r"\bfree quick preview\b|\bquick preview\b", turn.user_text or "", re.I))
-    presenter = kind == "video" and not preview and bool(re.search(r"\b(?:presenter|talking head|spokesperson)\b", (turn.user_text or "") + " " + req, re.I))
+    if member and kind == "video" and not preview and not pro and not creative_jobs._video_on():
+        message = "AI video is unavailable. You can choose a motion preview using workspace credits."
+        turn.step(sid, label="Video studio unavailable", status="blocked")
+        turn.say(message)
+        return {"tool": "creative", "kind": kind, "status": "unavailable", "credits": 0, "message": message}
     if presenter:
-        j = creative_jobs.start_presenter(prompt[:240] or req[:240], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
+        j = creative_jobs.start_presenter(brief["prompt"], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
         spec = "AI-generated presenter · 9:16"
     else:
         j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
-                                inhouse=(member and not pro and kind != "video") or preview, ai=True, preview=preview,
+                                inhouse=(member and not pro) or preview, ai=True, preview=preview,
                                 turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
-    inh = (j or {}).get("source") == "inhouse"
+    if not (j or {}).get("id"):
+        message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
+        if (j or {}).get("status") == "needs_consent":
+            message += " Open Your ads and choose AI presenter to review the terms."
+        turn.step(sid, label="Generation not started", status="blocked", detail=message[:200])
+        turn.say(message)
+        return {"tool": "creative", "kind": kind, "status": (j or {}).get("status") or "unavailable",
+                "credits": 0, "message": message}
+    inh = j.get("source") == "inhouse"
+    if kind == "video" and not presenter:
+        duration = ((j or {}).get("settings") or {}).get("duration")
+        spec = f"{(j or {}).get('aspect') or aspect}" + (f" · {duration} s" if duration else "")
+        if preview: spec = f"Motion preview · {aspect}"
     if (j or {}).get("source") == "xai_video":
         spec = "Short AI video clip"
         turn.step(sid, label="Generating a real AI video clip (about a minute)", status="running", detail=safe(brief.get("angle") or "")[:160])
@@ -3744,7 +3784,7 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label=f"{creative_jobs._cap1(creative_jobs.INHOUSE_WHY.get(j.get('reason'), 'the studio is unavailable'))}, so I'm making the ad {kind} in-house", status="running",
                   detail="Your copy, set in real type" + (f": a {_secs(req):g}-second 9:16 motion ad with captions" if kind == "video" else ": 3 sizes, 4 layouts"))
     elif (j or {}).get("route") == "member_pro":
-        turn.step(sid, label=f"Making a professional render of the ad {kind} ({spec}, {aspect}). If it can't, I build it in-house", status="running", detail=safe(brief.get("angle") or "")[:160])
+        turn.step(sid, label=f"Making a professional render of the ad {kind} ({spec})", status="running", detail=safe(brief.get("angle") or "")[:160])
     else:
         turn.step(sid, label=f"Generating the ad {kind} ({spec}, {aspect}). If it can't finish, nothing is charged", status="running", detail=safe(brief.get("angle") or "")[:160])
     from . import copy_gate
@@ -4136,9 +4176,11 @@ def run_turn(tid, mid, user, text):
     from . import meaning_guard as _mgq, task_events as _te_th
     _quiet_tok = _mgq.QUIET.set(True)
     _th_tok = _te_th.CHAT_THREAD.set(tid)
+    client_token = member_context.FOR_CLIENT.set(None)
     try:
         return _run_turn(tid, mid, user, text)
     finally:
+        member_context.FOR_CLIENT.reset(client_token)
         _te_th.CHAT_THREAD.reset(_th_tok)
         _mgq.QUIET.reset(_quiet_tok)
 
@@ -4150,7 +4192,7 @@ def _run_turn(tid, mid, user, text):
     except Exception: traceback.print_exc()
     try: member_data_guard.start(member_data_guard.spans_from_text(text) | {s for h in _hist(tid, 30) if h["role"] == "user" for s in member_data_guard.spans_from_text(h["text"])})   # t961u
     except Exception: member_data_guard.start()
-    try: member_context.FOR_CLIENT.set(for_client(tid, user) if client() else None)   # P9 #15: "For: <client>" picked in the chat
+    try: member_context.FOR_CLIENT.set(for_client(tid, user))   # P9 #15: "For: <client>" picked in the chat
     except Exception: member_context.FOR_CLIENT.set(None)
     try:   # gp7: stories the member told us themselves may be used in copy; anything else first-person becomes a placeholder
         from . import story_guard as _sg, member_memory as _mmm
@@ -4895,7 +4937,7 @@ def _wrap(turn, results, locked=None):
     sysmsg = (T.persona() + "\nYou just ran tools for the user inside the chat. Write the wrap-up: 2-4 short lines, plain text (no headings, no bullet list unless 3+ items), "
               "say what's ready (only what TOOL RESULTS show was made: never say an image, file or new version is ready, saved or attached unless a result lists it) (several pieces: name them once in one sentence, never repeat 'ready below' per piece) and the ONE thing to look at first, named concretely (say the actual angle, hook or section name; never 'the third one' or 'the rest') (only mention things in TOOL RESULTS/FACTS: never invent another render or file), then offer one concrete next step as a question about something NOT already built in TOOL RESULTS (e.g. tighten a named hook, or a piece that's still missing); never offer to build a piece that is already listed as built, and don't reuse the same closing question every time. "
               + (f"Name the mechanism once inside the sentence that lists what's ready (not as a separate closing line), exactly as {_names_said(locked)}; never another name for it. " if locked else "") +
-              "One opener is enough (Listen. / Look. / Here's the thing.) and one short closer. Never open with Certainly or I'd be happy to help. If a video render failed, say nothing was charged and they can try again, or ask for a free quick preview. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, say plainly it was the free quick preview. Never name a video vendor or model. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
+              "One opener is enough (Listen. / Look. / Here's the thing.) and one short closer. Never open with Certainly or I'd be happy to help. If a video render failed, say nothing was charged and they can try again, or request a motion preview using workspace credits. If a creative result's status is 'rendering', say it is still rendering and lands in the chat when done; never call it ready. If an ad was made in-house, describe it as an in-house render. Never name a video vendor or model. Never say anything was sent, and never offer to send, post, approve, clear or push anything live: the owner approves drafts in the approval queue themselves. No results, income, testimonials or scarcity; never pitch a testimonial-style concept or how fast something pays for itself. No emoji.")
     if client(): sysmsg += ("\nThis is a member's own workspace: never mention a programme, course, lesson, module or rubric; say 'proven structure' or name the piece itself. "
                             "Don't repeat the line already said above (e.g. 'Reviewing your ... now').")
     if shown: sysmsg += "\nThe piece's content is already shown above in this chat: don't repeat or summarise it and never say it's 'below'; just the one thing to check first and the move, in 2 short complete lines. Don't open with 'Here it is'."
@@ -4952,7 +4994,7 @@ def _wrap(turn, results, locked=None):
     if got and any(r.get("tool") == "creative" for r in results):   # fix prompt v2 P2: an ad turn's chat reply carries no [your story here: ...] fill-in
         _np = drop_story_placeholders(turn.text)
         if _np != turn.text: got = drop_story_placeholders(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
-    _vcap = next((r for r in results if r.get("tool") == "creative" and str(r.get("reason") or "").startswith("xai_video")), None)
+    _vcap = next((r for r in results if r.get("tool") == "creative" and r.get("status") == "done" and r.get("source") == "inhouse" and str(r.get("reason") or "").startswith("xai_video")), None)
     if _vcap and got and not re.search(r"\b(?:limit|budget|didn't come through)\b", got, re.I):   # gp2: the member must hear why it's the in-house ad
         turn.say(f"{_why(_vcap)}, so this is the free in-house motion ad instead.")
     if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in (turn.text or "").lower():   # the model dropped the mechanism: said after its wrap-up, not rewritten into it

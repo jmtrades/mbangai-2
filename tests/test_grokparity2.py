@@ -281,6 +281,11 @@ def test_video_dollar_cap_blocks(monkeypatch, tmp_path):
 def test_chat_video_goes_xai_then_inhouse_at_cap(monkeypatch, tmp_path):
     from operator_ai import creative_jobs as CJ, creatives as Cr
     _video_env(monkeypatch, tmp_path, member="1")
+    # The delivery gate now reads the actual frames and duration. The old mock only had an MP4 header.
+    import subprocess, urllib.request
+    clip = tmp_path / "boat.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:s=180x320:d=1", str(clip)], check=True)
+    monkeypatch.setattr(urllib.request, "urlopen", lambda *args, **kwargs: clip.open("rb"))
     monkeypatch.setattr(Cr, "FILES", tmp_path / "files")
     monkeypatch.setattr(CJ, "_tenant_id", lambda: "demo-x")
     seen = []

@@ -109,7 +109,17 @@ def _call(method, url, body=None, timeout=60):
         except Exception: msg = ""
         raise RuntimeError(f"xAI video API returned {e.code} {str(msg)[:160]}") from None
 
-def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5, member=None):
+def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s=600, poll_s=5, member=None, check_output=None):
+    """Charge the workspace only on delivery. A provider's billed start stays on its separate ledger."""
+    if not on(): raise VideoOff(status_text())
+    from . import usage
+    with usage.hold("media_render", 1, "xai video"):
+        out = _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member)
+        if check_output: check_output(out["path"], aspect, out["seconds"])
+        return out
+
+
+def _generate(prompt, dest, seconds, aspect, image_data_url, wait_s, poll_s, member):
     """One clip. Writes dest (.mp4) and returns {"path","model","resolution","seconds","usd","request_id"}."""
     if not on(): raise VideoOff(status_text())
     seconds = int(max(1, min(int(seconds or 6), max_seconds())))
@@ -119,8 +129,6 @@ def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s
     if image_data_url: body["image"] = {"url": image_data_url}
     from . import ai_ledger
     try:
-        try: from . import usage as _um; _um.record("media_render", 1, "xai video", enforce=True)
-        except ImportError: pass
         # Package 42: the start is the billed step. Reserve it in the authoritative ledger (verified per-second pricing for this
         # model@resolution, an approval binding tenant/member/purpose, room under the caps); guard_url refuses the start otherwise.
         with ai_ledger.charge("xai", f"{m}@{res}", "video_second", seconds, purpose="video", member=mem,

@@ -9,7 +9,16 @@ import { Field, Input, TextArea } from "@/components/form";
 import { Md } from "@/components/agent";
 
 interface Sec { user?: string; web?: string | { summary?: string } }
-interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
+const DETAILS = [
+  ["niche", "Industry or niche"], ["pain", "What gets in their customers’ way"],
+  ["mechanism", "Their method or distinctive process"], ["result", "The outcome they work towards"],
+  ["tone", "Voice and words to avoid"], ["voice_samples", "Example of their writing"],
+  ["brand_style", "Visual direction, colours and mood"], ["funnel", "Next step for the audience"],
+  ["ads", "Ideas, scenes and creative constraints"], ["deliverables", "What customers receive, separated by commas"],
+  ["objections", "Questions and objections buyers raise"],
+] as const;
+type Detail = typeof DETAILS[number][0];
+interface Client { id: string; name: string; website?: string; status: string; research_status?: string; dossier?: string; sources?: number; profile?: Partial<Record<Detail, Sec | string>> & { offer?: Sec | string; audience?: Sec | string; notes?: { text: string }[] } }
 interface Source { kind?: string; url?: string; title?: string; error?: string }
 interface Dossier { note?: string; full?: string; gaps?: string[]; competitors?: string[]; sources?: Source[] }
 interface ClientFull { id: string; research_status?: string; sources?: Source[]; profile?: { dossier?: Dossier } }
@@ -24,7 +33,10 @@ const host = (u?: string) => String(u || "").replace(/^https?:\/\/(www\.)?/, "")
 interface BoardTask { id: string; key: string; title: string; state: string; blocked_reason?: string | null; deliverable?: string | null }
 
 const txt = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : "");
-const webText = (w?: Sec["web"]) => (typeof w === "string" ? w : txt(w?.summary));
+const webText = (w?: Sec["web"]) => {
+  const value = typeof w === "string" ? w : txt(w?.summary);
+  return /^(Not stated publicly|No public description|Search or the site|No clear call|Check what they're running)/.test(value) ? "" : value;
+};
 const val = (s?: Sec | string | null) => (typeof s === "string" ? s : txt(s?.user) || webText(s?.web) || "");
 const fromWeb = (s?: Sec | string | null) => !!s && typeof s === "object" && !!webText(s.web) && !txt(s.user);
 
@@ -44,7 +56,7 @@ export function cleanClients(raw: unknown): Client[] {
     const p = c.profile && typeof c.profile === "object" && !Array.isArray(c.profile) ? (c.profile as NonNullable<Client["profile"]>) : {};
     out.push({ id, name: txt(c.name).trim() || "Unnamed client", website: txt(c.website) || undefined, status: txt(c.status) || "active",
       research_status: txt(c.research_status) || "none", dossier: txt(c.dossier) || undefined, sources: typeof c.sources === "number" ? c.sources : undefined,
-      profile: { offer: p.offer, audience: p.audience } });
+      profile: { ...p, offer: p.offer, audience: p.audience } });
   }
   return out;
 }
@@ -69,10 +81,17 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   const nameRef = React.useRef<HTMLInputElement>(null);
   const [name, setName] = React.useState(""); const [site, setSite] = React.useState("");
   const [err, setErr] = React.useState<unknown>(); const [note, setNote] = React.useState("");
+  const [research, setResearch] = React.useState(true);
+  const [adding, setAdding] = React.useState(false);
   const add = async () => {
-    setErr(undefined);
-    try { await api(`${ASK_API}/clients`, { name, website: site || undefined, research: !!site }); setName(""); setSite(""); setNote("Client added. Fill in their offer and audience so builds use their facts."); list.reload(); }
-    catch (e) { setErr(e); }
+    if (adding || !name.trim()) return;
+    setAdding(true); setErr(undefined); setNote("");
+    try {
+      const r = await api<{ created: boolean; client: Client }>(`${ASK_API}/clients`, { name: name.trim(), website: site.trim() || undefined, research });
+      setName(""); setSite("");
+      setNote(r.created ? (research ? "Client added. Review public findings before using them." : "Client added.") : "Existing client opened. Their saved details are still here.");
+      list.reload();
+    } catch (e) { setErr(e); } finally { setAdding(false); }
   };
   // while a client's research is running the list refreshes itself, so the badge turns to "Research done" without a reload
   const running = !!list.data?.clients.some((c) => c.research_status === "running");
@@ -88,11 +107,15 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
         <CardHeader title="Add a client" />
-        <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-          <Field label="Client name"><Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
-          <Field label="Website (optional, public pages only)"><Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
-          <Button onClick={add} disabled={name.trim().length < 2}>Add client</Button>
-        </div>
+        <form onSubmit={(e) => { e.preventDefault(); add(); }} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <Field label="Client name or creator"><Input ref={nameRef} maxLength={80} disabled={adding} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
+          <Field label="Website or public profile (optional)"><Input disabled={adding} maxLength={300} value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
+          <Button type="submit" disabled={adding || !name.trim()}>{adding ? "Adding…" : "Add client"}</Button>
+          <label className="flex items-start gap-2 text-sm text-muted-foreground sm:col-span-3">
+            <input className="mt-1" type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
+            Research public pages automatically, even with just a name. Review any matches before using them.
+          </label>
+        </form>
       </Card>
       {st.error !== undefined && (
         <div data-testid="clients-error" className="mb-4 grid gap-3">
@@ -108,15 +131,29 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
 }
 
 function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
-  const [offer, setOffer] = React.useState(val(c.profile?.offer)); const [aud, setAud] = React.useState(val(c.profile?.audience));
+  // Keep only local edits. When background research finishes, untouched fields
+  // update immediately without discarding anything typed during the search.
+  const [edits, setEdits] = React.useState<Record<string, string>>({});
+  const [saving, setSaving] = React.useState(false);
   const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState("");
   const save = async () => {
-    setErr(undefined);
+    if (saving || !Object.keys(edits).length) return;
+    setErr(undefined); setSaving(true);
     try {
-      if (offer !== val(c.profile?.offer)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "offer", text: offer });
-      if (aud !== val(c.profile?.audience)) await api(`${ASK_API}/clients/${c.id}/note`, { field: "audience", text: aud });
-      setMsg("Saved."); onChange();
-    } catch (e) { setErr(e); }
+      await api(`${ASK_API}/clients/${c.id}/note`, { fields: edits });
+      setMsg("Saved."); onChange(); setEdits({});
+    } catch (e) { setErr(e); } finally { setSaving(false); }
+  };
+  const editor = (id: Detail | "offer" | "audience", label: string) => {
+    const value = id === "offer" ? c.profile?.offer : c.profile?.[id];
+    const suggestion = fromWeb(value) && edits[id] === undefined;
+    const update = (text: string) => { setMsg(""); setEdits((prev) => ({ ...prev, [id]: text })); };
+    return <div key={id} className="grid gap-1">
+      <Field label={label} hint={suggestion ? "Public research · check this before confirming" : undefined}>
+        <TextArea rows={2} maxLength={600} disabled={saving} value={edits[id] ?? val(value)} onChange={(e) => update(e.target.value)} />
+      </Field>
+      {suggestion && <button type="button" disabled={saving} className="justify-self-start text-xs underline" onClick={() => update(val(value))}>Use this suggestion</button>}
+    </div>;
   };
   const remove = async () => { setErr(undefined); try { await send("DELETE", `${ASK_API}/clients/${c.id}`); onChange(); } catch (e) { setErr(e); } };
   const [board, setBoard] = React.useState<BoardTask[] | null>(null);
@@ -128,7 +165,9 @@ function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
   };
   const [full, setFull] = React.useState<ClientFull | null>(null);
   const [busy, setBusy] = React.useState(false);
-  const st = researchState(c.research_status);
+  const st = c.research_status === "done" && c.dossier?.startsWith("No matching public information")
+    ? { label: "No public match", tone: "warn" as const }
+    : researchState(c.research_status);
   const loadFull = async () => { const r = await api<ClientFull>(`${ASK_API}/clients/${c.id}`); setFull(r); return r; };
   const toggleResearch = async () => {
     if (full) { setFull(null); return; }
@@ -176,12 +215,15 @@ function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
             ) : (d?.full || d?.note) ? <p className="mt-2 text-[12.5px] text-muted-foreground">No public page matched this business by name or website, so there are no sources to list.</p> : null}
           </div>
         )}
-        <Field label="What they sell" hint={fromWeb(c.profile?.offer) ? "From their public pages: unverified until you confirm it" : undefined}>
-          <TextArea rows={2} value={offer} onChange={(e) => setOffer(e.target.value)} /></Field>
-        <Field label="Who their customers are" hint={fromWeb(c.profile?.audience) ? "From their public pages: unverified until you confirm it" : undefined}>
-          <TextArea rows={2} value={aud} onChange={(e) => setAud(e.target.value)} /></Field>
+        {editor("offer", "What they sell")}
+        {editor("audience", "Who their customers are")}
+        <details className="rounded-xl border border-border p-3">
+          <summary className="cursor-pointer text-sm font-medium">Voice, visuals and campaign details</summary>
+          <div className="mt-3 grid gap-3">{DETAILS.map(([id, label]) => editor(id, label))}</div>
+        </details>
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={save}>Save</Button>
+          <Button size="sm" onClick={save} disabled={saving || !Object.keys(edits).length}>{saving ? "Saving…" : "Save"}</Button>
+          <a href={`#/agent?client=${encodeURIComponent(c.id)}`} className="px-2 py-2 text-sm font-medium underline">Start client chat</a>
           <Button size="sm" variant="ghost" onClick={toggleBoard}>{board ? "Hide build board" : "Build board"}</Button>
           <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
           {msg && <span className="text-[12px] text-ok">{msg}</span>}

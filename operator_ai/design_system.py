@@ -355,6 +355,13 @@ def for_member(username, profile=None, brand="", website_kit=None, named_colour=
     """The member's design system. First use allocates one (fit to their brand, different from everyone else's) and saves it;
     later calls return the same tokens so every page and ad they make matches. A colour named for one asset tints that asset only."""
     if not username: return generate(profile, brand, website_kit=website_kit, named_colour=named_colour, logo=logo)
+    from . import member_context as mc
+    if mc.FOR_CLIENT.get():
+        from . import brand_kit
+        client = mc.profile(username)
+        kit = brand_kit.active_design(username, client)
+        accent = (kit.get("colours") or {}).get("accent")
+        return generate(client, kit["name"], website_kit=website_kit, named_colour=named_colour or accent, logo=logo)
     rec = load(username)
     if rec and rec.get("tokens", {}).get("v") == V:
         t = rec["tokens"]
