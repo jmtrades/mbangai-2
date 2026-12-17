@@ -532,9 +532,29 @@ def _in_client(tid):
 @router.post("/api/owner/credits/{tid}/plan")
 def set_plan(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     _owner_only(); t = _in_client(tid)
+    from . import buyer
+    plan = str(p.get("plan") or "")
     with tenancy.use(t):
-        try: return credits.set_plan(str(p.get("plan") or ""), u["username"])
-        except ValueError as e: raise HTTPException(400, str(e))
+        # The one-click member action must still match the reviewed account.
+        # Reject a second submission or a plan changed while the dialog was open.
+        if "expected_owner" in p:
+            if u["role"] != "owner" or u.get("demo", 1):
+                raise HTTPException(403, "Owner account only")
+            username = str(p.get("expected_owner") or "").strip().lower()
+            linked = tenancy.login_tenant(username) if username else None
+            signup = tenancy.reg_exec("SELECT username FROM signups WHERE tid=?", (tid,), one=True)
+            if (not linked or linked.get("id") != tid or linked.get("status") != "active"
+                    or not signup or signup["username"].lower() != username
+                    or plan != "membership" or credits.is_vip()):
+                raise HTTPException(409, "The account or plan changed. Refresh Members and check it again.")
+        try:
+            result = credits.set_plan(plan, u["username"], expected_plan="free" if "expected_owner" in p else None)
+        except credits.PlanChanged:
+            raise HTTPException(409, "The plan changed. Refresh Members and check it again.")
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    buyer.invalidate_overview()
+    return result
 
 @router.post("/api/owner/credits/{tid}/grant")
 def grant(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):

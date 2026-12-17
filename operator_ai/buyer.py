@@ -1123,6 +1123,7 @@ def owner_suspend(p: dict = Body(...), u=Depends(OWNER)):
         try:
             with tenancy.use({**t, "status": "active"}): db.x("DELETE FROM sessions")
         except Exception: pass
+    invalidate_overview()
     return {"ok": True, "tenant": tenancy.get(tid)}
 
 @router.get("/api/buyers/signups")
@@ -1152,11 +1153,20 @@ def revoke_pending(p: dict = Body(...), u=Depends(OWNER)):
     db.audit(u["username"], "signup_revoked", f"email:{email}", json.dumps({"rows": len(rows), "suspended": suspended}))
     return {"ok": True, "revoked": len(rows), "suspended": suspended}
 
-_OV = {"t": 0, "v": None}
+_OV_LOCK = threading.Lock()
+_OV = {"t": 0, "v": None, "generation": 0}
+
+
+def invalidate_overview():
+    with _OV_LOCK:
+        _OV.update(t=0, v=None, generation=_OV["generation"] + 1)
+
 @router.get("/api/buyers/overview")
-def buyers_overview(u=Depends(OWNER)):
+def buyers_overview(u=Depends(OWNER), fresh: bool = False):
     """Members admin: every member workspace with sign-up time, how it joined, last sign-in, credits left and today's AI use (cached 20 s)."""
-    if _OV["v"] and time.time() - _OV["t"] < 20: return _OV["v"]
+    with _OV_LOCK:
+        generation = _OV["generation"]
+        if not fresh and _OV["v"] and time.time() - _OV["t"] < 20: return _OV["v"]
     sig = {r["tid"]: r for r in tenancy.reg_exec("SELECT * FROM signups")}
     rows, day = [], time.time() - 86400
     for t in tenancy.all_tenants():
@@ -1173,7 +1183,11 @@ def buyers_overview(u=Depends(OWNER)):
                     try: r["tokens_24h"] = int((db.q("SELECT SUM(qty) n FROM usage_events WHERE kind='tokens' AND ts>?", (day,), one=True) or {}).get("n") or 0)
                     except Exception: r["tokens_24h"] = None
                     try:
-                        from . import credits; b = credits.balance(); r["credits_left"] = b.get("balance"); r["plan"] = b.get("plan_label")
+                        from . import credits
+                        b = credits.balance()
+                        r["credits_left"] = b.get("balance")
+                        r["plan"] = "Unlimited" if b.get("unlimited") else b.get("plan_label")
+                        r["plan_id"] = "unlimited" if b.get("unlimited") else b.get("plan")
                     except Exception: r["credits_left"] = None
         except Exception as e: r["error"] = type(e).__name__
         rows.append(r)
@@ -1183,7 +1197,11 @@ def buyers_overview(u=Depends(OWNER)):
            "real_total": len(real), "real_last_24h": sum(1 for r in real if (r["created"] or 0) > day), "test_total": len(rows) - len(real),
            "codes": tenancy.reg_exec("SELECT hint,note,created,expires,max_uses,uses,revoked FROM community_codes ORDER BY created DESC LIMIT 50"),
            "requests": _mark_test_requests(tenancy.reg_exec("SELECT id,name,email,business,created,status FROM access_requests ORDER BY created DESC LIMIT 100"))}
-    _OV.update(t=time.time(), v=out); return out
+    # A slow pre-change read must not repopulate the cache after an edit.
+    with _OV_LOCK:
+        if generation == _OV["generation"]:
+            _OV.update(t=time.time(), v=out)
+    return out
 
 import contextlib as _ctx
 _null = _ctx.nullcontext

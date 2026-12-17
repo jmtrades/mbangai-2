@@ -868,20 +868,41 @@ def _paywall_bust():
         from . import paywall; paywall.invalidate(_tid())
     except Exception: pass
 
-def set_plan(plan, by="owner"):
+class PlanChanged(Exception):
+    """The workspace no longer has the plan the owner reviewed."""
+
+
+def _reviewed_wallet(connection, expected_plan):
+    # Run under BEGIN IMMEDIATE so a webhook or another server process
+    # cannot change the plan between this comparison and the ledger change.
+    wallet = dict(connection.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+    if expected_plan is not None and wallet["plan"] != expected_plan:
+        raise PlanChanged()
+    return wallet
+
+
+def set_plan(plan, by="owner", *, expected_plan=None):
     if _v2():
-        try: return _v2_set_plan(plan, by)
+        try: return _v2_set_plan(plan, by, expected_plan)
         finally: _paywall_bust()
-    try: return _v1_set_plan(plan, by)
+    try: return _v1_set_plan(plan, by, expected_plan)
     finally: _paywall_bust()
 
-def _v1_set_plan(plan, by="owner"):
+def _v1_set_plan(plan, by="owner", expected_plan=None):
     c = config()
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
-        w = _wallet(); allow = float(c["plans"][plan]["monthly_credits"]); used = w["allowance"] - w["allowance_left"]
-        db.x("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1", (plan, allow, max(0.0, allow - used), time.time()))   # sweep t981u: never negative, or a downgrade ate paid top-up credits
-        _ledger("plan", allow - w["allowance"], "allowance", plan, f"plan {w['plan']} -> {plan} (this cycle's usage carried)", by)
+        _wallet()
+        allow = float(c["plans"][plan]["monthly_credits"])
+        with L.txn() as connection:
+            w = _reviewed_wallet(connection, expected_plan)
+            used = w["allowance"] - w["allowance_left"]
+            now = time.time()
+            connection.execute("UPDATE credit_wallet SET plan=?, allowance=?, allowance_left=?, updated=? WHERE id=1",
+                               (plan, allow, max(0.0, allow - used), now))
+            connection.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                               (now, "plan", round(allow - w["allowance"], 4), "allowance", by, plan,
+                                f"plan {w['plan']} -> {plan} (this cycle's usage carried)"))
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
 
 def grant(amount, by="owner", why=""):
@@ -1432,13 +1453,17 @@ def _v2_sweep_holds(now):
         _v2_release(h["id"], "expired")
 
 
-def _v2_set_plan(plan, by="owner"):
+def _v2_set_plan(plan, by="owner", expected_plan=None):
     """Owner plan change this cycle: the allowance difference is added as allowance (upgrade) or taken from allowance lots (downgrade)."""
     c0 = config()
     if plan not in c0["plans"]: raise ValueError("no such plan")
     with _lock:
-        w = _v2_wallet(); now = time.time(); new = _plan_allow(plan); diff = round(new - float(w["allowance"] or 0), 4)
+        _v2_wallet()
+        new = _plan_allow(plan)
         with L.txn() as c:
+            w = _reviewed_wallet(c, expected_plan)
+            now = time.time()
+            diff = round(new - float(w["allowance"] or 0), 4)
             eid = L.entry_id(_tid(), "plan", plan, w["cycle_start"], now)
             if diff > 0: L.grant(c, "allowance", diff, w["cycle_end"], eid, kind="plan", now=now, actor=by, reason=f"plan {w['plan']} -> {plan}")
             elif diff < 0: L.consume(c, -diff, eid, kind="plan", cap=True, sources=L.ALLOWANCE_SOURCES, now=now, reason=f"plan {w['plan']} -> {plan}")

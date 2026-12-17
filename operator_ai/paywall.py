@@ -132,6 +132,8 @@ def status(ten=None):
     if not ten or ten.get("kind") != "client": return {"required": False, "active": True, "owner_workspace": True}
     paid = tenant_paid(ten)
     out = {"required": enforced(), "active": bool(paid)}
+    if paid is None:
+        return {**out, "unavailable": True, "message": "We couldn't check your membership just now."}
     if not paid: out.update({"message": MSG, "join": join_links(ten.get("id"))})
     return out
 
@@ -157,7 +159,11 @@ def membership_api(request: Request):
     from . import auth, tenancy
     u = auth.current(request)
     if not u: return JSONResponse({"detail": "Sign in first"}, status_code=401)
-    return status(tenancy.current() if tenancy.is_client() else None)
+    ten = tenancy.current() if tenancy.is_client() else None
+    info = status(ten)
+    if info.get("unavailable"):
+        return refuse(request, ten, unknown=True)
+    return JSONResponse(info, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/membership", include_in_schema=False)
@@ -166,7 +172,14 @@ def membership_page(request: Request):
     u = auth.current(request)
     if not u: return RedirectResponse("/#/signin", status_code=303)
     ten = tenancy.current() if tenancy.is_client() else None
-    if not ten or tenant_paid(ten): return RedirectResponse("/#/agent", status_code=303)   # paid: straight into the chat, where Get started opens
+    paid = tenant_paid(ten)
+    if paid is None:
+        return HTMLResponse(
+            "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Check membership</title><main><h1>We couldn't check your membership</h1>"
+            "<p>Please try again in a moment. You don't need to pay again.</p><a href='/membership'>Try again</a></main></html>",
+            status_code=503, headers={"Cache-Control": "no-store", "Retry-After": "5"})
+    if not ten or paid: return RedirectResponse("/#/agent", status_code=303)   # paid: straight into the chat, where Get started opens
     from . import public_style as _ps   # v5 design system
     e = html.escape; j = join_links(ten.get("id")); nonce = secrets.token_urlsafe(16)
     if j["open"] and j["monthly_url"]:
@@ -175,34 +188,127 @@ def membership_page(request: Request):
     else:
         btns = "<p>Card payments open shortly. Nothing is charged until then. <a href='/pricing'>See pricing</a>.</p>"
     body = ("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-            "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#030303'><style>" + _ps.PAYWALL_CSS + "</style></head><body><main>"
+            "<meta name='robots' content='noindex'><title>Join MBang AI</title><meta name='theme-color' content='#030303'><style>" + _ps.PAYWALL_CSS + "[hidden]{display:none!important}main{overflow-wrap:anywhere}#access-note{border-left:2px solid var(--sig);padding-left:12px;font-size:14px}#paid-again,#claim-go{color:var(--sig);min-height:44px}#claim-box{border-top:1px solid var(--bd)}#claim-box h2{font-size:19px}</style></head><body><main>"
             "<p id='inapp' hidden>Open in Safari for the smoothest checkout.</p>"
             f"<p class='muted'>Signed in as {e(str(u.get('username') or ''))} · {e(str(ten.get('name') or ''))}</p>"
-            "<h1>MBang AI Membership</h1><p>Your account is ready. The app opens as soon as your membership is active: "
+            "<h1>MBang AI Membership</h1><p>Your account is ready. Membership costs "
             f"${j['monthly']:,} a month or ${j['yearly']:,} a year, with 50,000 credits every month.</p>"
             f"<div id='join'>{btns}</div>"
-            "<p class='muted'>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</p>"
+            "<p class='muted'>Use your sign-in email at checkout to link your membership.</p>"
+            "<p id='access-note' role='status'>Already paid or granted access? The app will open automatically once your membership is active.</p>"
+            "<a hidden id='signin' href='/#/signin'>Sign in again</a>"
             "<p><button id='paid-again' type='button'>Already paid? Check again</button></p>"
             "<div id='claim-box'><h2>Paid with a different email?</h2><p>Enter the email you paid with. We'll link that unclaimed membership to this account.</p>"
-            "<p><input id='claim-email' type='email' autocomplete='email' inputmode='email' placeholder='Email you paid with' aria-label='Email you paid with' style='background:#0b0b0b;color:#f5f5f5;border:1px solid #c9a24a;border-radius:8px;padding:10px 12px;min-width:min(260px,100%);font-size:16px'> <button id='claim-go' type='button'>Link it</button></p><p id='claim-note'></p></div>"
+            "<p><input id='claim-email' type='email' autocomplete='email' inputmode='email' placeholder='Email you paid with' aria-label='Email you paid with' style='background:#0b0b0b;color:#f5f5f5;border:1px solid #c9a24a;border-radius:8px;padding:10px 12px;min-width:min(260px,100%);font-size:16px'> <button id='claim-go' type='button'>Link it</button></p><p id='claim-note' role='status'></p></div>"
             "<p class='muted'><button id='signout' type='button'>Sign out</button></p>"
             f"<p class='muted' data-operated-by>{html.escape(_legal.OPERATED_BY)}</p></main>"
-            f"<script nonce='{nonce}'>document.getElementById('signout').addEventListener('click',function(){{var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);"
-            "fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:{'X-CSRF-Token':m?decodeURIComponent(m[1]):''}})"
-            ".finally(function(){location.href='/'})});"
+            f"<script nonce='{nonce}'>"
             "try{if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\\bLine\\/|; wv\\)/.test(navigator.userAgent||'')){var ib=document.getElementById('inapp');if(ib)ib.hidden=false;}}catch(e){}"
-            "(function(){var n=0,timer=null;function gap(){return n<40?3000:10000;}function schedule(){clearTimeout(timer);timer=setTimeout(tick,gap());}"
-            "function tick(){fetch('/api/membership',{credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}})"
-            ".then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.active){location.replace('/#/agent');return;}n++;schedule();})"
-            ".catch(function(){n++;schedule();});}"
-            "document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){n=Math.min(n,39);tick();}});"
-            "var again=document.getElementById('paid-again');if(again)again.addEventListener('click',function(){n=0;tick();});"
-            "var cb=document.getElementById('claim-go');if(cb)cb.addEventListener('click',function(){var em=(document.getElementById('claim-email')||{}).value||'';"
-            "var m=document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);fetch('/api/billing/whop/claim-email',{method:'POST',credentials:'same-origin',"
-            "headers:{'Content-Type':'application/json','X-CSRF-Token':m?decodeURIComponent(m[1]):''},body:JSON.stringify({email:em})})"
-            ".then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j};});}).then(function(x){var note=document.getElementById('claim-note');"
-            "if(note)note.textContent=(x.j&&(x.j.message||x.j.detail))||(x.ok?'Linked.':'Check that email and try again.');if(x.ok)setTimeout(tick,400);}).catch(function(){});});"
-            "setTimeout(tick,1500);})();"
+            + _MEMBERSHIP_SCRIPT +
             "</script></body></html>")
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
+
+
+_MEMBERSHIP_SCRIPT = r"""
+(function () {
+  const el = id => document.getElementById(id);
+  const again = el('paid-again'), note = el('access-note'), claim = el('claim-go');
+  let timer, checking = false, stopped = false, tries = 0, manual = false;
+  function schedule(delay) {
+    clearTimeout(timer);
+    if (!stopped && !document.hidden) timer = setTimeout(() => check(false), delay);
+  }
+  function expired() {
+    stopped = true;
+    clearTimeout(timer);
+    note.textContent = 'Your session has expired. Sign in again to check access.';
+    el('signin').hidden = false;
+    again.disabled = claim.disabled = true;
+    el('join').hidden = true;
+  }
+  async function check(requested) {
+    clearTimeout(timer);
+    if (stopped || document.hidden) return;
+    if (requested) {
+      tries = 0;
+      manual = true;
+      note.textContent = 'Checking your membership…';
+      again.disabled = true;
+    }
+    if (checking) return;
+    checking = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const r = await fetch('/api/membership', {credentials:'same-origin', cache:'no-store', signal:controller.signal});
+      if (stopped) return;
+      if (r.status === 401) return expired();
+      const j = r.ok && await r.json();
+      if (!j || typeof j.active !== 'boolean') throw new Error();
+      if (j.active) {
+        stopped = true;
+        location.replace('/#/agent');
+        return;
+      }
+      if (manual || el('join').hidden)
+        note.textContent = 'Membership is still pending. We’ll keep checking. If you’ve paid, don’t pay again.';
+      el('join').hidden = false;
+    } catch {
+      if (!stopped) {
+        note.textContent = 'We couldn’t check your membership. We’ll retry automatically. Please don’t pay again.';
+        el('join').hidden = true;
+      }
+    } finally {
+      clearTimeout(timeout);
+      manual = checking = false;
+      again.disabled = stopped;
+      schedule(++tries < 40 ? 3000 : 10000);
+    }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) clearTimeout(timer);
+    else check(true);
+  });
+  again.addEventListener('click', () => check(true));
+  function post(url, payload) {
+    const match = document.cookie.match(/(?:^|; )opai_csrf=([^;]*)/);
+    return fetch(url, {method:'POST', credentials:'same-origin', body:JSON.stringify(payload),
+      headers:{'Content-Type':'application/json','X-CSRF-Token':match ? decodeURIComponent(match[1]) : ''}});
+  }
+  claim.addEventListener('click', async () => {
+    const input = el('claim-email'), result = el('claim-note');
+    if (!input.value.trim() || !input.checkValidity()) {
+      result.textContent = 'Enter the email address you paid with.';
+      input.focus();
+      return;
+    }
+    claim.disabled = true;
+    result.textContent = 'Checking payment…';
+    try {
+      const r = await post('/api/billing/whop/claim-email', {email:input.value.trim()});
+      if (r.status === 401) { result.textContent = ''; return expired(); }
+      const j = await r.json();
+      result.textContent = j.message || j.detail || (r.ok ? 'Linked.' : 'Check that email and try again.');
+      if (r.ok) check(true);
+    } catch {
+      result.textContent = 'Couldn’t verify that payment. Please try again.';
+    } finally {
+      claim.disabled = stopped;
+    }
+  });
+  el('signout').addEventListener('click', async function () {
+    this.disabled = true;
+    try {
+      const r = await post('/api/auth/logout', {});
+      if (!r.ok && r.status !== 401) throw new Error();
+      stopped = true;
+      location.href = '/';
+    } catch {
+      note.textContent = 'Couldn’t sign out. Please try again.';
+      this.disabled = false;
+    }
+  });
+  schedule(1500);
+})();
+"""
