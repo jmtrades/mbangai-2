@@ -29,7 +29,7 @@ fe04f19df01161a0f7fc86b4a52ee225f00046c3:tests/test_observability.py:generic-api
 # QA-only local account fixture.
 cccf2347bf6a658f21167cf5c86f48abf1cab824:qa/scenario_t972u/auth_fuzz.py:generic-api-key:89
 
-# Removed research captures. Pagination cursors only.
+# Removed pagination fields from research snapshots.
 065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_recent_posts_2026-10-17.json.txt:generic-api-key:3
 065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_search_outreach_2026-10-17.json.txt:generic-api-key:3
 065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_search_selling_2026-10-17.json.txt:generic-api-key:3

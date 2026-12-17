@@ -115,5 +115,8 @@ def test_history_review_is_pinned_to_individual_locations():
     for line in fp:
         assert re.fullmatch(r"[a-f0-9]{40}:[a-zA-Z0-9_./-]+:(generic-api-key|stripe-access-token):[0-9]+", line)
         path = line.split(":")[1]
-        if path.startswith(("prospects/", "research/")):
+        if path.startswith("prospects/"):
             assert not (root / path).exists()
+        if path.startswith("research/") and (root / "research/sources/x").is_dir():
+            # Preserve the indexed research records. Pagination is no longer needed.
+            assert '"next_token"' not in (root / path).read_text(encoding="utf-8")

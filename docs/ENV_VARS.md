@@ -599,3 +599,16 @@ fallback to a production account.
 | `OPERATOR_TEST_GHL_CALENDAR_ID` | unset | `scripts/sandbox_check.py` only: the test calendar to book on (optional; the only calendar is used when there is one). |
 | `OPERATOR_TEST_GHL_PIPELINE_ID` | unset | `scripts/sandbox_check.py` only: the test pipeline (optional). |
 | `CI` | unset | `scripts/sandbox_check.py` refuses to run when this is set: it talks to a real sandbox account and is run by the tester only. |
+
+## Opt-in platform verification on Render
+
+These checks are disabled unless the verification switch matches the exact host revision. Save provider credentials in service secret settings. Never put them in logs, documentation or chat. See [release checks](DEPLOY_SAFETY.md#provider-checks-after-deployment).
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `OPERATOR_VERIFY_PROVIDERS_SHA` | unset | Full 40-character revision matching `RENDER_GIT_COMMIT`. Requests one leader check per matching process. Clear after verification. |
+| `GHL_LOCATION_ID` | unset | Location bound to the platform private integration. Must also pass the owner sandbox allowlist. |
+| `GHL_PRIVATE_INTEGRATION_TOKEN` | unset | Secret for the exact platform location read. Never used for customer workspaces. |
+| `OPERATOR_ACTIVECAMPAIGN_API_URL` | unset | Platform account HTTPS origin, or the configured ACTIVECAMPAIGN_API_URL alias. |
+| `OPERATOR_ACTIVECAMPAIGN_API_KEY` | unset | API key for that same platform account, or the configured ACTIVECAMPAIGN_API_KEY alias. |
+| `TELEGRAM_BOT_TOKEN` | unset | Platform bot credential used only for the Telegram getMe identity call in this check. |
