@@ -268,7 +268,7 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
     background: var(--primary); border: 1px solid var(--background); border-radius: 50%;
   }
   body:has([data-testid="simple-shell"]) [data-support-unseen] > * { visibility: hidden; }
-  body:has([data-testid="simple-shell"]) [data-stuck-button] + [role="dialog"] {
+  body:has([data-testid="simple-shell"]) [data-support-panel] {
     top: 4rem; bottom: auto; max-height: calc(100dvh - 5rem);
   }
 }

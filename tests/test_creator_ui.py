@@ -30,6 +30,7 @@ def test_setup_add_edit_and_reopen():
             pg.goto(s.base + "/#/start")
             dialog = pg.get_by_role("dialog").filter(has_text="Working with a creator?")
             dialog.get_by_role("textbox").nth(0).fill("Demo Studio")
+            assert dialog.bounding_box() == {"x": 0, "y": 0, "width": 320, "height": 740}
             dialog.get_by_role("textbox").nth(1).fill("Editing workshops")
             dialog.get_by_placeholder("Creator or business name").fill("Demo Ridge Ceramics")
             check = dialog.get_by_role("checkbox")

@@ -81,7 +81,7 @@ export function SupportDock({ page }: { page?: string }) {
         <Bot size={16} aria-hidden /> <span className="max-sm:sr-only">Help AI</span>{mine?.unseen ? <span data-support-unseen><Badge tone="ok">{mine.unseen} new</Badge></span> : null}
       </button>
       {open && (
-        <div ref={panel} role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
+        <div ref={panel} data-support-panel role="dialog" aria-modal="true" aria-label="Get help" tabIndex={-1} className="fixed bottom-16 right-3 z-50 grid max-h-[80vh] sm:right-4 w-[min(420px,calc(100vw-2rem))] gap-3 overflow-auto rounded-[16px] border border-rule bg-background p-4 shadow-lg">
           <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Help and support</p>
             <button type="button" aria-label="Close" onClick={() => setOpen(false)}><X size={16} /></button></div>
           <SupportAssistant />
