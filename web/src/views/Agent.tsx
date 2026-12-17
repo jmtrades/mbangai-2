@@ -972,6 +972,11 @@ function ComputerCard({ c }: { c: Record<string, unknown> }) {
 function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
+  if (c.kind === "film_plan") {
+    const params = new URLSearchParams({ client: String(c.client || ""), film: String(c.film || "new") });
+    return <a className="block rounded-lg border p-3 font-medium hover:underline" href={"#/ads?" + params.toString()}>
+      {String(c.title)} · {c.film ? "Review storyboard" : "Add brief"} →</a>;
+  }
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
   if (c.kind === "nav") return <NavCard c={c} />;
   if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;

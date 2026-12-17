@@ -186,6 +186,10 @@ def quote(text):
                 "label": f"A {what} build is {c:,.0f} credits. I'll show the cost on a card and ask before anything runs."}
     cap = _cap()
     if asks_render(t):
+        from .film_plan import requested
+        if requested(t):
+            return {"credits_max": cap, "free": False, "asks_first": False,
+                    "label": f"Up to {cap:g} credits for the storyboard. Review footage costs in the studio before ordering."}
         rc, cp = _render_parts()
         if rc:
             tot = round(cap + cp + rc, 2)

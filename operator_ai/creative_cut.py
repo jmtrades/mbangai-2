@@ -48,20 +48,17 @@ def _clean(t, n=160):
     return agent.safe(t)[:n].strip()
 
 def fallback_plan(offer, niche, aspect="9:16"):
-    shots = [
-        {"secs": 4, "prompt": f"Close-up of a cluttered desk with sticky notes and an overflowing inbox on a laptop, cool morning light, slow push-in, aimed at {niche}. No people, no text.",
-         "caption": "Busy every day. Still no plan."},
-        {"secs": 5, "prompt": "The same desk now tidy: a single notebook open to a simple three-step plan, warm light, smooth lateral camera move, premium commercial look. No people, no text.",
-         "caption": "One clear plan, one step at a time."},
-        {"secs": 4, "prompt": "Wide shot of a calm modern workspace at golden hour, laptop showing an abstract upward line, gentle pull-back, shallow depth of field. No people, no text.",
-         "caption": f"See how {offer} works."},
-    ]
-    vo = f"Busy every day but still no plan? {offer} gives {niche} one clear plan, step by step. Tap to see how it works."
-    return {"hook": "Busy every day. Still no plan?", "angle": "From chaos to one clear plan", "shots": shots, "vo_script": vo, "cta": "See how it works",
-            "variations": [{"angle": "Time back", "hook": "Your week has no gaps left?", "vo_script": f"If your week has no gaps left, {offer} shows {niche} what to drop first."},
-                           {"angle": "Clarity", "hook": "Doing everything. Moving nothing?", "vo_script": f"Doing everything and moving nothing? {offer} gives you the one next step."},
-                           {"angle": "Simple system", "hook": "Three steps. That's the plan.", "vo_script": f"Three steps, in order. That's how {offer} keeps {niche} focused."}],
-            "aspect": aspect}
+    from .film_plan import IDEAS
+    import secrets
+    concept = secrets.choice(IDEAS)
+    subject = f"{offer} for {niche}"
+    shots = [{"secs":4, "prompt":f"{beat}. Depict {subject} with relevant materials and tools. Natural side light, no people or text.",
+              "caption":caption} for beat,caption in zip(concept[1:],(offer,"See the process","Take a closer look"))]
+    vo = f"How does {offer} work for {niche}? Take a closer look at the process."
+    return {"hook":f"Inside {offer}", "angle":concept[0],"shots":shots,"vo_script":vo,"cta":"Take a closer look",
+            "variations":[{"angle":idea[0],"hook":hook,"vo_script":hook+" "+vo}
+                          for idea,hook in zip(IDEAS,(f"Inside {offer}",f"For {niche}", "How does it work?"))],
+            "aspect":aspect}
 
 PLAN_SYS = ("You plan a 10-15 second paid-social VIDEO ad as 3 shots for a text-to-video model (each shot 4-5 s, one continuous camera move, no people, faces, hands, logos, "
             "brand names or on-screen text in the prompt). Pick one in-market buyer, the payoff they seek and one action. "

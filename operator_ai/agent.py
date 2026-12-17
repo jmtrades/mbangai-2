@@ -3716,6 +3716,14 @@ def t_creative(turn, sid, c, user):
         turn.step(sid, label="Generation is owner-only", status="blocked", detail="Ask the workspace owner")
         return {"tool": "creative", "status": "not_allowed", "message": "Image and video generation is switched on for the workspace owner and coaches. "
                 "Ask for the ads package and I'll write the brief."}
+    if kind == "video":
+        from . import film_plan
+        if film_plan.requested(turn.user_text or ""):
+            if member and user.get("role") != "owner":
+                turn.step(sid, label="Film studio requires the workspace owner", status="blocked")
+                return {"tool": "creative", "kind": "video", "status": "not_allowed",
+                        "message": "Ask the workspace owner to create the film. No footage was ordered."}
+            return film_plan.for_chat(turn, sid, user, _aspect(turn.user_text, kind))
     rc = _render_credits(); need = round(rc + (usage.answer_cap() if rc else 0), 2)
     # t1089u: a render the turn's quote did not name is booked on the turn when the balance covers it; one plain message when it can't (never 3 blocked rows)
     ok, why = usage.turn_reserve_or_extend(need, "render") if need else (True, "")

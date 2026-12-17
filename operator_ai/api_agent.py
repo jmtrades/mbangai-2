@@ -555,3 +555,6 @@ def checklist(u=Depends(R("mbang"))):
                "ads": ("Connect your ad account", "Read-only. Add the key in Settings; until then I use your uploads.")}
         for s in steps: s["title"], s["hint"] = OWN.get(s["id"], (s["title"], s["hint"]))
     return {"steps": steps, "done": sum(s["done"] for s in steps), "total": len(steps)}
+
+from .api_films import router as films_router
+router.include_router(films_router)

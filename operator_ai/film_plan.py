@@ -1,0 +1,394 @@
+"""Per-client director's treatment and review checks shared by the studio and agent."""
+
+import random
+import re
+import secrets
+
+from . import (
+    ad_direction,
+    ad_research,
+    creative_brief,
+    creatives,
+    film_edit,
+    llm,
+    member_context,
+    member_method,
+)
+from .creative_cut import SIZE
+
+SYSTEM = """Direct a finished social commercial. Use the brief as creative direction and approved facts as
+the only source for business claims. Respect language and art direction. Find the buyer's concrete obstacle,
+demonstrate the mechanism with specific tools, materials and believable motion, close on one action.
+If a different concept is requested, change the premise, setting, action and composition, not just copy.
+Use the supplied editorial idea only if compatible. No stock office filler, invented proof, testimonials,
+scarcity, income figures, guarantees, named people, visible humans, or generated typography.
+Return JSON {title,world,style,accent,cta,narration,shots:[{prompt,caption,position}]}.
+world (<=220 chars) is a continuity sheet: exact hero object, physical location, light direction and palette.
+Each prompt (<=480 chars) is a distinct single take in that world. Specify opening frame, a single motivated
+camera move, lens, physical action and ending frame for the next cut. Leave negative space for the caption.
+Start on the action, no logo intro. First caption is a specific hook. Keep captions <=8 words, optional
+between cuts. position is top or bottom. CTA <=6 words. Narration <=2 words/sec for the whole film.
+style is Editorial, Bold or Clean. accent is #rrggbb. Output the requested number of shots exactly."""
+IDEAS = (
+    (
+        "Trace one material back to its origin",
+        "Open on a detail of the finished piece",
+        "Track backwards to the raw material",
+        "Return to the finished piece in use",
+    ),
+    (
+        "A demonstration in real time",
+        "Start mid-action on the difficult part",
+        "Follow the mechanism at work from the side",
+        "Hold on the visible detail that explains it",
+    ),
+    (
+        "A sensory portrait",
+        "Begin inside a reflection or silhouette",
+        "Move along the surface to reveal scale",
+        "Pull clear to show the whole object in context",
+    ),
+    (
+        "A field documentary",
+        "Establish the actual environment in a wide view",
+        "Observe a single step at eye level",
+        "Reframe the result through a foreground object",
+    ),
+    (
+        "A visual puzzle",
+        "Isolate a partial shape with a hard side light",
+        "Reveal the interlocking parts from overhead",
+        "Match the opening shape in a wide reveal",
+    ),
+)
+MOVES = (
+    "85mm locked camera, shallow focus shift",
+    "24mm low tracking shot",
+    "50mm slow dolly in",
+    "35mm arc left",
+    "100mm macro slide",
+    "40mm overhead drift",
+    "28mm tilt down",
+    "65mm rack focus through foreground",
+    "50mm lateral track",
+    "85mm slow pull back",
+)
+BEATS = (
+    "Show what starts the process",
+    "Isolate the part that changes",
+    "Follow the movement to its source",
+    "Cut across the direction of travel",
+    "Hold on the texture under raking light",
+    "Reveal the tool that makes the change",
+    "Move through the environment",
+    "Find a matching shape",
+    "Resolve the movement in the finished object",
+    "Return to the opening angle at a new scale",
+)
+
+
+def field(obj, key, n, required=True):
+    s = obj.get(key, "")
+    if not isinstance(s, str) or len(s) > n or (required and not s.strip()):
+        raise ValueError(f"Check {key}. Use {'1' if required else '0'}–{n} characters.")
+    return s.strip()
+
+
+def validate(data):
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("aspect"), str)
+        or data.get("aspect") not in SIZE
+        or data.get("style") not in ("Editorial", "Bold", "Clean")
+    ):
+        raise ValueError("Choose a supported format and caption style.")
+    p = {
+        k: field(data, k, n, k != "narration")
+        for k, n in dict(
+            title=100, world=240, aspect=5, style=12, accent=7, cta=60, narration=1200
+        ).items()
+    }
+    if not re.fullmatch("#[0-9a-fA-F]{6}", p["accent"]):
+        raise ValueError("Choose an accent colour.")
+    shots = data.get("shots")
+    if not isinstance(shots, list) or not 2 <= len(shots) <= 12:
+        raise ValueError("Choose 2 to 12 scenes.")
+    p["shots"] = []
+    seen = set()
+    for i, s in enumerate(shots, 1):
+        if (
+            not isinstance(s, dict)
+            or type(s.get("seconds")) is not int
+            or not 3 <= s["seconds"] <= 5
+            or s.get("position") not in ("top", "bottom")
+        ):
+            raise ValueError(f"Check scene {i} duration and placement.")
+        prompt = field(s, "prompt", 500)
+        key = re.sub(r"\W", "", prompt.casefold())
+        if not key or key in seen:
+            raise ValueError(f"Give scene {i} a distinct visual action.")
+        seen.add(key)
+        shot = dict(
+            prompt=prompt,
+            seconds=s["seconds"],
+            caption=field(s, "caption", 88, False),
+            position=s["position"],
+        )
+        p["shots"].append(shot)
+        film_edit.slate(p, shot, i == len(shots))
+    if len(creative_brief.one_action_check(p["cta"])["actions"]) > 1:
+        raise ValueError("Keep a single call to action.")
+    ok, _ = ad_research.preflight(
+        {
+            "headline": p["title"],
+            "cta": p["cta"],
+            "vo": p["narration"],
+            "bullets": [s["caption"] for s in p["shots"]],
+        }
+    )
+    direction = " ".join([p["world"]] + [s["prompt"] for s in p["shots"]])
+    if (
+        not ok
+        or creatives._BANNED.search(direction)
+        or not ad_research.preflight({"primary_text": direction})[0]
+    ):
+        raise ValueError(
+            "Remove restricted claims, endorsements or names from the storyboard."
+        )
+    return p
+
+
+def prompt(p, s):
+    return (
+        f'{s["prompt"]} Continuity: {p["world"]}. Keep {s["position"]} clear. '
+        "Single unbroken take. Realistic optics and physics. No cuts, words, graphics or typography."
+    )
+
+
+def facts_for(user):
+    ctx = member_context.get(user, "ad")
+    excluded = (ctx.get("client") or {}).get("unverified", [])
+    return {
+        k: str(v)[:320]
+        for k, v in member_context.public(ctx).items()
+        if k
+        in (
+            "business_name",
+            "offer",
+            "avatar",
+            "mechanism",
+            "brand_style",
+            "tone",
+            "niche",
+            "pain",
+            "objections",
+            "result",
+            "funnel",
+            "deliverables",
+            "messaging",
+        )
+        and k not in excluded
+        and v
+    }
+
+
+def draft(user, request):
+    brief = field(request, "brief", 2400)
+    aspect = field(request, "aspect", 5)
+    duration = request.get("duration")
+    if aspect not in SIZE or type(duration) is not int or not 6 <= duration <= 60:
+        raise ValueError("Choose a format and 6–60 seconds.")
+    lines = [s.strip() for s in brief.splitlines() if s.strip()]
+    count = len(lines) if request.get("script") else (duration + 4) // 5
+    if count < 2 or count > 12 or not 3 * count <= duration <= 5 * count:
+        raise ValueError("Use 2–12 lines, with 3–5 seconds available for each.")
+    lengths = [duration // count + int(i < duration % count) for i in range(count)]
+    facts = facts_for(user)
+    rng = random.Random(secrets.randbits(96))
+    avoid = field(request, "avoid", 900, False)
+    choices = [idea for idea in IDEAS if idea[1] not in avoid]
+    idea = rng.choice(choices or IDEAS)
+    if (
+        not request.get("script")
+        and not llm.budget_zero()
+        and (llm.available() or llm._proxied())
+    ):
+        try:
+            # Only use the selected client's matching market research. Patterns
+            # describe the format and angle, never a competitor's wording.
+            refs = ad_direction.plan(user).get("references", [])
+            notes = member_method.writer_notes("video", brief)
+            out, _ = member_method.writer_chat(
+                notes,
+                SYSTEM,
+                dict(
+                    brief=brief,
+                    facts=facts,
+                    reference_structures=[
+                        r["pattern"] for r in refs if r.get("pattern")
+                    ][:5],
+                    aspect=aspect,
+                    duration=duration,
+                    shot_count=count,
+                    seconds=lengths,
+                    idea=idea,
+                    avoid=avoid,
+                ),
+                json_mode=True,
+                max_tokens=4200,
+                temperature=0.85,
+            )
+            if isinstance(out, dict) and len(out.get("shots", [])) == count:
+                for s, t in zip(out["shots"], lengths):
+                    s["seconds"] = t
+                checked = validate(dict(out, aspect=aspect))
+                if (
+                    avoid
+                    and checked["shots"][0]["prompt"].casefold() in avoid.casefold()
+                ):
+                    raise ValueError("The opening repeated the previous film.")
+                return checked, "guided" if notes else "writer"
+        except Exception as exc:
+            from . import swallowed
+
+            swallowed.note("film_plan.draft", exc)
+    subject = facts.get("offer") or facts.get("business_name") or lines[0]
+    palette = facts.get("brand_style") or rng.choice(
+        (
+            "early daylight, natural colours and tactile surfaces",
+            "hard afternoon sun, warm highlights and long shadows",
+            "cool ambient skylight with a single warm practical",
+        )
+    )
+    world = f"{subject[:90]}. {palette[:125]}"
+    if not request.get("script"):
+        world = f"{subject[:55]}. {brief[:110]}. {palette[:65]}"
+    beats = (
+        [idea[1]]
+        + ([idea[2]] if count > 2 else [])
+        + rng.sample(BEATS, max(count - 3, 0))
+        + [idea[3]]
+    )
+    # A confirmed process takes precedence over a generic camera brief.
+    # Distribute the steps through the cut, preserving the maker's order.
+    method = facts.get("mechanism", "")
+    steps = [s.strip() for s in re.split(r"→|->|[;•\n]", method) if s.strip()]
+    details = [""] * count
+    if steps:
+        for i, step in enumerate(steps[:count]):
+            idx = (
+                round(i * (count - 1) / (min(count, len(steps)) - 1))
+                if len(steps) > 1
+                else count // 2
+            )
+            details[idx] = step[:170]
+    if not details[0]:
+        details[0] = (facts.get("messaging") or facts.get("pain") or "")[:170]
+    if not details[-1]:
+        details[-1] = facts.get("deliverables", "")[:170]
+    moves = rng.sample(MOVES, len(MOVES))
+    shots = []
+    for i, t in enumerate(lengths):
+        line = (
+            lines[i] if request.get("script") else f"{beats[i]}. {moves[i%len(moves)]}."
+        )
+        if not request.get("script") and details[i]:
+            line = f"{line} Focus on {details[i]}."
+        shots.append(
+            dict(
+                prompt=line,
+                seconds=t,
+                caption=subject[:65] if i == 0 else "",
+                position="top" if i == 0 else "bottom",
+            )
+        )
+    colour = re.search(r"#[0-9a-fA-F]{6}\b", palette)
+    cta = facts.get("funnel", "")
+    p = dict(
+        title=subject[:85],
+        aspect=aspect,
+        world=world,
+        shots=shots,
+        style="Editorial"
+        if re.search("editorial|serif|understated", palette, re.I)
+        else "Bold"
+        if re.search("bold|athletic|high.energy", palette, re.I)
+        else "Clean",
+        accent=colour[0] if colour else "#e7b567",
+        cta=cta
+        if len(cta) <= 60 and creative_brief.one_action_check(cta)["ok"]
+        else "Learn more",
+        narration="",
+    )
+    return validate(p), "script" if request.get("script") else "outline"
+
+
+def requested(text):
+    """Preserve explicit requests for a single clip, presenter and motion preview."""
+    if re.search(
+        r"\b(?:presenter|spokesperson|talking head|preview|ugc|single[- ](?:shot|clip)|one (?:shot|clip)|[1-5]\s*-?\s*(?:seconds?|secs?|s))\b",
+        text,
+        re.I,
+    ):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:video ad(?:vert(?:isement)?)?|ad video|multi[- ](?:scene|shot)|full (?:film|commercial)|(?:[6-9]|[1-9]\d)\s*-?\s*(?:seconds?|secs?|s)\s+(?:video|reel))\b",
+            text,
+            re.I,
+        )
+    )
+
+
+def for_chat(turn, sid, user, aspect):
+    from . import film_studio
+
+    text = turn.user_text
+    m = re.search(r"\b(\d+)\s*-?\s*(?:seconds?|secs?|s)\b", text, re.I)
+    duration = int(m[1]) if m else 15
+    turn.step(sid, label="Planning the video storyboard", status="running")
+    client = member_context.FOR_CLIENT.get() or ""
+    try:
+        if re.fullmatch(
+            r"\s*(?:make|create|generate|render)(?: me)? (?:a |an |the )?video ad[.! ]*",
+            text,
+            re.I,
+        ) and not facts_for(user).get("offer"):
+            raise ValueError(
+                "Add the offer and a visual brief to start your film. Nothing was charged."
+            )
+        f = film_studio.create(user, dict(brief=text, duration=duration, aspect=aspect))
+    except (ValueError, LookupError) as exc:
+        turn.step(sid, label="Check your film brief", status="blocked")
+        turn.say(str(exc))
+        turn.emit(
+            {
+                "t": "card",
+                "kind": "film_plan",
+                "client": client,
+                "film": "",
+                "title": "Open film studio",
+            }
+        )
+        return dict(
+            tool="creative",
+            kind="video",
+            status="unavailable",
+            message=str(exc),
+            final=True,
+        )
+    msg = f"Saved a {duration}-second storyboard with {len(f['plan']['shots'])} scenes. Review the shots and cost before rendering. No footage has been ordered."
+    turn.step(sid, label="Storyboard saved", status="done")
+    turn.emit(
+        {
+            "t": "card",
+            "kind": "film_plan",
+            "client": client,
+            "film": f["id"],
+            "title": f["plan"]["title"],
+        }
+    )
+    turn.say(msg)
+    return dict(
+        tool="creative", kind="video", status="planned", message=msg, final=True
+    )

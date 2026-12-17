@@ -6,6 +6,7 @@ import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo, WorkspaceContext } from "@/components/ui";
 import { AdClient } from "@/components/AdClient";
 import AdGenerator from "@/components/AdGenerator";
+import FilmStudio from "@/components/FilmStudio";
 import YourAds from "@/components/YourAds";
 import { AdCards, BuildPanel } from "@/components/BuildPanel";
 import { AiOffNote, EvidenceList, ExternalList, Md, RunLabel, useLatestRun, useStart, type Evidence, type External } from "@/components/agent";
@@ -41,6 +42,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
         </div>
       </Card>
       <AdClient>{(client, initialBrief) => <>
+      {(me.user.role === "owner" || (!ws && me.user.role === "coach")) && <FilmStudio client={client} initialBrief={initialBrief} />}
       <div className="mb-6"><BuildPanel client={client} skill="ads" title="Make ads" button="Make ads"
         hint="Draft three angles with three ads each, video scripts, shot lists and a test plan. Pick a concept below to make the visuals."
         defaultText={client ? `Make ads for this client.\n${initialBrief}` : "Make ads for my main offer: cold traffic to the webinar / booked call"} extra={(d) => <AdCards did={d.id} client={client} />} /></div>
