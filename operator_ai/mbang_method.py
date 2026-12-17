@@ -89,6 +89,31 @@ _POOL = re.compile(r"\b(?:applicants|applications|leads|prospects|enquiries|inqu
 _SCREEN = re.compile(r"\b(?:afford\w*|(?:no|low|insufficient|their) budgets?|underfunded|unqualified|disqualif\w*|screen(?:ing)?|wrong fit|poor fit)\b", re.I)
 
 
+# Pair an activity with its actual problem. A channel alone ("ads") or an
+# outcome alone ("no clients") is weaker evidence than the two together.
+_ADS = re.compile(r"\b(?:ads?|adverts?|creatives?|paid media|ad campaigns?)\b", re.I)
+_DECLINE = re.compile(r"\b(?:performance|conversions?|returns?|roas|ctr|clicks?|results?|sales)\b.{0,30}?\b(?:fell|falling|dipped|dropped|declin\w*|tank\w*|worse|plummet\w*|crash\w*|down|collaps\w*)\b", re.I)
+_UNHAPPY = re.compile(r"\b(?:angry|upset|frustrated|disappointed|unhappy|dissatisfied|complain\w*|threatening to (?:cancel|leave))\b", re.I)
+_CUSTOMER = re.compile(r"\b(?:clients?|customers?|subscribers?)\b", re.I)
+_CHANNEL = re.compile(r"\b(?:instagram|reels?|tiktok|youtube|linkedin|social media)\b", re.I)
+_PUBLISH = re.compile(r"\b(?:post(?:s|ed|ing)?|publish(?:ed|ing)?|organic|content)\b", re.I)
+_NO_RESPONSE = re.compile(r"\b(?:no|zero|few|barely any|hardly any) (?:new |paying )?(?:clients?|leads?|sales|calls?|bookings?|enquir\w*|inquir\w*|engagement)\b", re.I)
+
+
+def _problem_cues(text):
+    cues = set()
+    for line in re.split(r"[.!?;\n]+", text):
+        if _POOL.search(line) and _SCREEN.search(line):
+            cues.add("qualification")
+        if _CUSTOMER.search(line) and _UNHAPPY.search(line):
+            cues.add("retention_star")
+        if _ADS.search(line) and _DECLINE.search(line):
+            cues.add("creative_testing")
+        if _CHANNEL.search(line) and _PUBLISH.search(line) and _NO_RESPONSE.search(line):
+            cues.add("content_brand")
+    return cues
+
+
 def match(text, kind=None, k=3, _w=None):
     """Frameworks ranked for this request: trigger hits (a specific phrase outranks a single generic word), the caller's kind,
     word overlap with the framework, and semantic similarity (catches phrasings no trigger anticipates)."""
@@ -96,15 +121,19 @@ def match(text, kind=None, k=3, _w=None):
     w = SEM_W if _w is None else _w
     sims = _sims(text) if (w and text.strip()) else None
     scored = []
-    screen_pool = _POOL.search(text) and _SCREEN.search(text)
+    cues = _problem_cues(text)
     for i, fw in enumerate(frameworks()):
         hits = set(m.group(0).lower() for m in fw["_rx"].finditer(text))
         s = sum(4.0 if (" " in h or len(h) > 9) else 3.0 for h in hits)
         # LP2-08 (N18): without the local embedding model, two single-word trigger hits tie ("Write ad copy": "ad" vs "copy"); the
         # framework whose own NAME carries the hit word is the more specific answer ("Direct-response ad structure" for an ad ask).
         if hits and set(re.findall(r"[a-z]+", " ".join(hits))) & set(re.findall(r"[a-z]+", fw["name"].lower())): s += 0.5
-        if screen_pool and fw["id"] == "qualification":
-            s += 4.0  # same weight as one multiword trigger
+        # A complete, specific phrase outweighs a generic noun inside it, even
+        # when that noun is very close to the name of a neighbouring framework.
+        if any(len(h.split()) >= 4 for h in hits):
+            s += 2.5
+        if fw["id"] in cues:
+            s += 5.5
         if tag and tag in fw["applies_to"]: s += 2.0
         s += 0.4 * len(tw & _words(fw["name"] + " " + fw["summary"]))
         sem = w * max(0.0, sims[i] - SEM_FLOOR) if sims else 0.0

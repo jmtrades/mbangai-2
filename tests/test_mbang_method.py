@@ -140,7 +140,7 @@ def test_offline_method_card_uses_method(monkeypatch):
     assert "show-rate" in t.lower() and len(steps) >= 5 and not NAMES.search(" ".join(steps) + t)
 
 def test_semantic_routing_generalises_on_held_out_questions(monkeypatch):
-    """Held-out phrasing (never used to tune): lexical + semantic routing puts an expected framework in the top two."""
+    """The original holdout set is now a regression suite for top-two method selection."""
     from operator_ai import embeddings as E
     if not any((E.EMB_DIR / "models").glob("*bge-small*")): pytest.skip("local embedding model not on this box")
     qs = json.load(open(os.path.join(os.path.dirname(__file__), "method_eval_holdout.json")))["questions"]
@@ -167,3 +167,24 @@ def test_screening_a_pool_is_distinct_from_one_price_objection():
         assert any(f["id"] == "qualification" for f in mm.match(question, k=2, _w=0))
     assert mm.match("My prospect said it's too expensive", k=1, _w=0)[0]["id"] == "real_objection"
     assert not any(f["id"] == "qualification" for f in mm.match("Ad budget to generate leads", _w=0))
+
+
+@pytest.mark.parametrize("request_text,expected", [
+    ("A customer is frustrated with how long delivery takes", "retention_star"),
+    ("How should I respond to an upset client who wants to stop?", "retention_star"),
+    ("I still publish on LinkedIn regularly but get barely any bookings", "content_brand"),
+    ("We ran the same creative for six days and conversions dropped by half", "creative_testing"),
+    ("ROAS has been falling on our paid media", "creative_testing"),
+    ("Nearly all our applicants say they can't afford the fee", "qualification"),
+    ("Who should my ads target for a language school?", "icp_messaging"),
+    ("My buyer says she can't afford the fee on the closing call", "real_objection"),
+])
+def test_problem_takes_priority_over_generic_context(request_text, expected):
+    assert mm.match(request_text, k=1, _w=0)[0]["id"] == expected
+    assert mm.match(request_text, k=1)[0]["id"] == expected
+
+
+def test_unrelated_topics_do_not_combine_into_a_diagnosis():
+    assert not mm._problem_cues("How should I welcome new clients? I'm frustrated with my own ads.")
+    assert not mm._problem_cues("I publish content on YouTube. How do I handle a client call?")
+    assert not mm._problem_cues("The ads are doing well. Sales dropped when the shop closed.")
