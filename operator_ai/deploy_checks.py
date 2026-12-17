@@ -19,7 +19,8 @@ _RESULT = frozenset({
     "not_configured", "missing_access", "needs_key", "disabled", "scope_mismatch",
     "check_failed", "location_mismatch", "needs_api_key_or_mode", "registered",
     "check_webhook_subscription", "configuration_incomplete", "provider_unverified",
-    "missing_key", "unverified", "not_connected", "subscription_inactive",
+    "missing_key", "unverified", "not_connected", "redirect_refused",
+    "provider_timeout", "network_unavailable", "provider_error", "request_rejected",
 })
 
 
@@ -46,8 +47,14 @@ def _location():
     """A private integration is bound to one location. Never fall back to a different one."""
     from . import test_accounts as accounts
     from .live import ghl_http, net
-    token = _env("GHL_PRIVATE_INTEGRATION_TOKEN")
-    bound = _env("GHL_LOCATION_ID")
+    # Never pair the production token with another location. An explicitly
+    # provisioned sandbox credential is only valid for the named test account.
+    token = _env("OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN")
+    if token:
+        bound = accounts.ghl_location()
+    else:
+        token = _env("GHL_PRIVATE_INTEGRATION_TOKEN")
+        bound = _env("GHL_LOCATION_ID")
     if not token or not bound:
         return "not_configured"
     if (not accounts.in_scope() or bound not in accounts.ghl_allowed()
@@ -75,6 +82,15 @@ def _platform(cid):
     if cid == "commas":
         from . import commas_billing
         return commas_billing.connection_check()["state"]
+    if cid == "xai":
+        from . import llm
+        # Use the exact source and origin used by chat. Do not try alternate keys.
+        key = llm._load_key()
+        if not key:
+            return "not_configured"
+        return _read(llm.BASE + "/models", {"Authorization": f"Bearer {key}"},
+                     lambda j: isinstance(j.get("data"), list)
+                     and any(isinstance(x, dict) and x.get("id") for x in j["data"]))
     if cid == "activecampaign":
         from .areas import activecampaign
         root = oc.env("OPERATOR_ACTIVECAMPAIGN_API_URL").rstrip("/")
@@ -99,8 +115,6 @@ def _platform(cid):
                     lambda j: j.get("id") and j.get("bot") is True),
         "stripe": ("OPERATOR_STRIPE_PLATFORM_SECRET_KEY", "https://api.stripe.com/v1/account", "Bearer",
                    lambda j: j.get("object") == "account" and j.get("id")),
-        "xai": ("OPERATOR_XAI_API_KEY", "https://api.x.ai/v1/models", "Bearer",
-                lambda j: isinstance(j.get("data"), list) and any(isinstance(x, dict) and x.get("id") for x in j["data"])),
         "cloudflare": ("OPERATOR_CLOUDFLARE_API_TOKEN", "https://api.cloudflare.com/client/v4/user/tokens/verify", "Bearer",
                        lambda j: j.get("success") is True and isinstance(j.get("result"), dict) and j["result"].get("status") == "active"),
     }[cid]

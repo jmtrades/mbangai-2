@@ -612,3 +612,4 @@ These checks are disabled unless the verification switch matches the exact host 
 | `OPERATOR_ACTIVECAMPAIGN_API_URL` | unset | Platform account HTTPS origin, or the configured ACTIVECAMPAIGN_API_URL alias. |
 | `OPERATOR_ACTIVECAMPAIGN_API_KEY` | unset | API key for that same platform account, or the configured ACTIVECAMPAIGN_API_KEY alias. |
 | `TELEGRAM_BOT_TOKEN` | unset | Platform bot credential used only for the Telegram getMe identity call in this check. |
+| `OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN` | unset | Optional dedicated sandbox credential for `OPERATOR_TEST_GHL_LOCATION_ID`. When present the read uses only that pair and never substitutes the platform credential. |

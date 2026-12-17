@@ -125,19 +125,35 @@ def _store():
         yield c
 
 
+class _MerchantError(HTTPException):
+    """Fixed diagnostics for the operator. Buyers receive the same generic 502."""
+    def __init__(self, reason):
+        super().__init__(502, "Commas could not confirm this request. Check your payment status before trying again.")
+        self.reason = reason
+
+
 def _api(method, path, **kwargs):
     import requests
     try:
         r = requests.request(method, BASES[mode()] + "/public-api/" + path,
                              headers={"x-api-key": _env("COMMAS_API_KEY"), "Accept": "application/json"},
                              timeout=(4, 12), allow_redirects=False, **kwargs)
-        if 200 <= r.status_code < 300:
-            j = r.json()
-            if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), list if path == "webhook-subscriptions" else dict):
-                return j["data"]
-    except (requests.RequestException, ValueError):
-        pass
-    raise HTTPException(502, "Commas could not confirm this request. Check your payment status before trying again.")
+    except requests.Timeout:
+        raise _MerchantError("provider_timeout") from None
+    except requests.RequestException:
+        raise _MerchantError("network_unavailable") from None
+    if 300 <= r.status_code < 400:
+        raise _MerchantError("redirect_refused")
+    if not 200 <= r.status_code < 300:
+        states = {401: "invalid_credentials", 403: "forbidden", 429: "rate_limited"}
+        raise _MerchantError(states.get(r.status_code, "provider_error" if r.status_code >= 500 else "request_rejected"))
+    try:
+        j = r.json()
+    except ValueError:
+        raise _MerchantError("unexpected_response") from None
+    if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), list if path == "webhook-subscriptions" else dict):
+        return j["data"]
+    raise _MerchantError("unexpected_response")
 
 
 def connection_check():
@@ -148,6 +164,8 @@ def connection_check():
         return {"ok": False, "state": "needs_api_key_or_mode"}
     try:
         hooks = _api("GET", "webhook-subscriptions")
+    except _MerchantError as exc:
+        return {"ok": False, "state": exc.reason}
     except HTTPException:
         return {"ok": False, "state": "provider_unverified"}
     # One signing secret serves this endpoint. A second subscription can have

@@ -53,6 +53,7 @@ def test_no_tenant_checks_and_no_provider_text_in_logs(monkeypatch, capsys):
 
 
 def test_ghl_never_uses_unapproved_or_wrong_location(monkeypatch):
+    monkeypatch.delenv("OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN", raising=False)
     monkeypatch.setenv("GHL_PRIVATE_INTEGRATION_TOKEN", "fixture")
     monkeypatch.setenv("GHL_LOCATION_ID", "other")
     monkeypatch.setenv(accounts.GHL_LOCATION, SANDBOX_LOC)
@@ -80,7 +81,8 @@ def test_ghl_never_uses_unapproved_or_wrong_location(monkeypatch):
     ("xai", {"data": [{"id": "test"}]}), ("sendgrid", {"scopes": ["mail.send"]}),
 ])
 def test_fixed_host_reads_need_evidence(monkeypatch, cid, reply):
-    from operator_ai import oauth_connect
+    from operator_ai import llm, oauth_connect
+    monkeypatch.setattr(llm, "_load_key", lambda: "chat-fixture")
     monkeypatch.setattr(oauth_connect, "env", lambda n: "https://demo.api-us1.com" if n.endswith("_API_URL") else "fixture")
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:fixture")
     statuses = iter([(200, {}), (200, dict(reply, error=True)), (401, reply), (302, reply), (200, reply)])
@@ -88,6 +90,9 @@ def test_fixed_host_reads_need_evidence(monkeypatch, cid, reply):
     def check(method, url, **kw):
         assert url.startswith("https://") and kw["allow_redirects"] is False
         assert method == ("POST" if cid == "slack" else "GET")
+        if cid == "xai":
+            assert url == llm.BASE + "/models"
+            assert kw["headers"]["Authorization"] == "Bearer chat-fixture"
         assert "json" not in kw and "data" not in kw
         code, payload = next(statuses)
         return SimpleNamespace(status_code=code, json=lambda: payload)
@@ -120,3 +125,52 @@ def test_history_review_is_pinned_to_individual_locations():
         if path.startswith("research/") and (root / "research/sources/x").is_dir():
             # Preserve the indexed research records. Pagination is no longer needed.
             assert '"next_token"' not in (root / path).read_text(encoding="utf-8")
+
+def test_sandbox_credential_does_not_borrow_the_platform_binding(monkeypatch):
+    monkeypatch.setenv("OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN", "sandbox-fixture")
+    monkeypatch.setenv("GHL_PRIVATE_INTEGRATION_TOKEN", "unused")
+    monkeypatch.setenv("GHL_LOCATION_ID", "other")
+    monkeypatch.setenv(accounts.GHL_LOCATION, SANDBOX_LOC)
+    monkeypatch.delenv(accounts.GHL_ALLOWLIST, raising=False)
+    monkeypatch.setattr(accounts, "in_scope", lambda: True)
+
+    def location(method, path, **kw):
+        assert (method, path) == ("GET", "/locations/" + SANDBOX_LOC)
+        assert kw["token"] == "sandbox-fixture"
+        return SimpleNamespace(status_code=200, json=lambda: {"location": {"id": SANDBOX_LOC}})
+
+    monkeypatch.setattr(ghl_http, "request", location)
+    assert D._location() == "read_verified"
+    monkeypatch.setenv(accounts.GHL_LOCATION, next(iter(accounts.GHL_NEVER)))
+    assert D._location() == "scope_mismatch"
+    monkeypatch.delenv(accounts.GHL_LOCATION)
+    assert D._location() == "not_configured"
+
+
+@pytest.mark.parametrize("status,reason", [
+    (200, "unexpected_response"), (307, "redirect_refused"), (400, "request_rejected"),
+    (401, "invalid_credentials"), (403, "forbidden"), (429, "rate_limited"),
+    (503, "provider_error"), (requests.Timeout, "provider_timeout"),
+    (requests.ConnectionError, "network_unavailable"),
+])
+def test_merchant_read_reports_safe_status_only(monkeypatch, status, reason):
+    from operator_ai import commas_billing as c
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "sandbox")
+    monkeypatch.setenv("OPERATOR_COMMAS_API_KEY", "fixture")
+    calls = []
+
+    def read(method, url, **kw):
+        assert method == "GET" and url == c.BASES["sandbox"] + "/public-api/webhook-subscriptions"
+        assert kw["allow_redirects"] is False
+        calls.append(method)
+        if not isinstance(status, int):
+            raise status("sensitive detail")
+        return SimpleNamespace(status_code=status, json=lambda: {"error": "sensitive detail"})
+
+    monkeypatch.setattr(requests, "request", read)
+    assert c.connection_check() == {"state": reason, "ok": False}
+    assert calls == ["GET"]
+    with pytest.raises(c.HTTPException) as caught:
+        c._api("GET", "webhook-subscriptions")
+    assert caught.value.status_code == 502
+    assert reason not in caught.value.detail and "sensitive" not in caught.value.detail
