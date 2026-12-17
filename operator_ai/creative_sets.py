@@ -337,6 +337,19 @@ def _photographic(th, c, w, h, name, image, angle, title, detail, ratio=1):
         s.text(m, start, width, title, (45, 40, 37, 34, 31, 28, 24, 21), ink, paper,
                True, True, hmax=end - start, role="title")
         _centre(s, mark, start, end)
+    elif ratio < .8 and h == w:
+        # Keep the full portrait opposite the invitation. A shallow landscape crop
+        # can cut straight through a product label in a square placement.
+        end = bottom - 62
+        photo_w = min(.45 * w, (end - top) * ratio)
+        s.image(m, top, photo_w, end - top, image, paper, contain=True)
+        x = m + photo_w + 24
+        col = w - m - x
+        mark = len(s.p)
+        y = s.text(x, top, col, title, (36, 32, 29, 26, 23, 20), ink, paper,
+                   True, True, hmax=(end - top) * .49, role="title")
+        s.text(x, y + 16, col, detail, (19, 17, 16, 14), ink, paper, hmax=(end - top) * .45)
+        _centre(s, mark, top, end)
     else:
         y = s.text(m, top, width, title, (42, 38, 34, 30, 27, 23), ink, paper, True, True,
                    align="c", hmax=(bottom - top) * .22, role="title")

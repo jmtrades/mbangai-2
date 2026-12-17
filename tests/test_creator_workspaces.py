@@ -433,3 +433,19 @@ def test_photo_preview_timing_and_media_selection(workspace, tmp_path):
         assert caps[1][2] == method and caps[2][2].endswith("Find a bench")
         assert all(prev[1] == nxt[0] for prev, nxt in zip(caps, caps[1:]))
         assert caps[1][1] - caps[1][0] > caps[0][1]
+
+
+def test_square_invitation_keeps_the_full_portrait_and_separates_the_copy(tmp_path):
+    from PIL import Image
+    from operator_ai import creative_sets as cs
+    th = cs._theme(decks.theme("Studio", "Studio", None, None, 0))
+    product = tmp_path / "product.jpg"
+    Image.new("RGB", (720, 1280), "#913811").save(product)
+    w, h, *_ = cs.SIZES["square"]
+    scene = cs._photographic(th, {"cta": "Explore the set"}, w, h, "Studio", str(product),
+                             "invitation", "Discovery set", "Three blends and a journal", ratio=9 / 16)
+    photo = next(p for p in scene["p"] if p["k"] == "image")
+    title = next(p for p in scene["p"] if p["role"] == "title")
+    assert photo["contain"] and photo["x"] + photo["w"] < title["x"]
+    assert not cs._repair([scene])
+    assert not decks.check([scene])
