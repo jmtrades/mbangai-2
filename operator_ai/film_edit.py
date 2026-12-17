@@ -258,6 +258,46 @@ def title_graph(plan):
     return f"[1:v]format=rgba{alpha}[o];[v][o]overlay={args},format=yuv420p[out]"
 
 
+def check_clip_sound(path, shot, number):
+    """Only carry sound expressly selected from a member's own upload."""
+    mix = shot.get("sound", "mute")
+    if mix == "mute":
+        return
+    if mix not in ("original", "background") or not shot.get("upload"):
+        raise EditError(f"Choose sound from an uploaded clip for scene {number}.")
+    try:
+        check(path, shot.get("start", 0) + shot["seconds"], True)
+    except EditError as exc:
+        raise EditError(
+            f"Scene {number} has no usable audio for the selected time. "
+            "Mute this clip, change the start time or choose another file."
+        ) from exc
+
+
+def _location_sound(shots, paths, inputs, filters, labels):
+    """Assemble the selected sound on the same timeline as the picture.
+    Missing scenes get silence rather than shifting the next speaker forward.
+    """
+    pieces = []
+    source = len(labels) + 1
+    for i, (shot, path) in enumerate(zip(shots, paths)):
+        mode, seconds = shot.get("sound", "mute"), shot["seconds"]
+        if mode == "mute":
+            chain = f"anullsrc=r=48000:cl=stereo:d={seconds}"
+        else:
+            inputs.extend(["-protocol_whitelist", "file", "-ss", shot.get("start", 0),
+                           "-t", seconds, "-i", path])
+            gain = 0.18 if mode == "background" else 1
+            chain = (f"[{source}:a:0]aresample=48000:async=1:first_pts=0,"
+                     f"aformat=channel_layouts=stereo,apad,atrim=duration={seconds},"
+                     f"volume={gain},afade=t=in:d=0.012,afade=t=out:st={seconds - .025}:d=0.025")
+            source += 1
+        pieces.append(f"[sound{i}]")
+        filters.append(f"{chain},asetpts=PTS-STARTPTS{pieces[-1]}")
+    filters.append("".join(pieces) + f"concat=n={len(pieces)}:v=0:a=1[location]")
+    labels.append("[location]")
+
+
 def assemble(plan, paths, dest, narration=None, music=None):
     w, h = SIZE[plan["aspect"]]
     total = sum(s["seconds"] for s in plan["shots"])
@@ -274,6 +314,7 @@ def assemble(plan, paths, dest, narration=None, music=None):
             seconds = shot["seconds"]
             start = shot.get("start", 0)
             check(path, seconds + start)
+            check_clip_sound(path, shot, i + 1)
             focus = shot.get("focus", "center")
             x = {"left": "0", "right": "iw-ow"}.get(focus, "(iw-ow)/2")
             y = {"top": "0", "bottom": "ih-oh"}.get(focus, "(ih-oh)/2")
@@ -320,7 +361,9 @@ def assemble(plan, paths, dest, narration=None, music=None):
             entries.append(f"file '{i}.mp4'\n")
         (d / "list").write_text("".join(entries))
         audio, filters, labels = [], [], []
-        for path, level in ((music, "-25" if narration else "-16"), (narration, "-16")):
+        sound = any(s.get("sound", "mute") != "mute" for s in plan["shots"])
+        speech = narration or any(s.get("sound") == "original" for s in plan["shots"])
+        for path, level in ((music, "-25" if speech else "-16"), (narration, "-16")):
             if not path:
                 continue
             idx = len(labels) + 1
@@ -330,11 +373,13 @@ def assemble(plan, paths, dest, narration=None, music=None):
                 f"aresample=48000,apad=whole_dur={total}[a{idx}]"
             )
             labels.append(f"[a{idx}]")
+        if sound:
+            _location_sound(plan["shots"], paths, audio, filters, labels)
         audio.extend(["-map", "0:v:0", "-c:v", "copy"])
         if labels:
             filters.append(
                 "".join(labels)
-                + f"amix=inputs={len(labels)}:normalize=0,alimiter=limit=0.94,"
+                + f"amix=inputs={len(labels)}:normalize=0,alimiter=limit=0.94:level=false:latency=1,"
                 f"afade=t=out:st={total-.45}:d=0.45[a]"
             )
             audio.extend(

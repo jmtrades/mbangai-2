@@ -257,10 +257,11 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, v
          "duration_source": "configured" if pt["duration_min"] else "template sum (no length promised in copy)",
          "method_label": "Webinar method taught in the course" + ("" if not owner else " (SOP + transcripts, cited)")}
     p["copy_source"] = "rules"
+    _ai_polish(p, r)
+    # Confirmed teaching steps and sign-up details take precedence over generated copy.
     if cid and offer == prof.get("offer"):
         from . import workshop_slides
         workshop_slides.apply_to_event(p, workshop_slides.confirmed(user))
-    _ai_polish(p, r)
     if not owner: p = json.loads(NAMES.sub("the course", json.dumps(p)))
     return p
 

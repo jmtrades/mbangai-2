@@ -222,7 +222,7 @@ def _save_edit(user, f, updated):
 
 def revise(user, f, body):
     p = film_plan.validate(body.get("plan"))
-    for orig, s in zip(body["plan"]["shots"], p["shots"]):
+    for number, (orig, s) in enumerate(zip(body["plan"]["shots"], p["shots"]), 1):
         if orig.get("upload"):
             if orig["upload"] not in f["uploads"]:
                 raise ValueError("Choose a clip from this film.")
@@ -236,7 +236,11 @@ def revise(user, f, body):
             ):
                 raise ValueError("Check your trim time and crop position.")
             s.update(start=round(start, 2), focus=focus)
-            film_edit.check(folder(f) / s["upload"], s["seconds"] + s["start"])
+            path = folder(f) / s["upload"]
+            film_edit.check(path, s["seconds"] + s["start"])
+            if orig.get("sound", "mute") != "mute":
+                s["sound"] = orig["sound"]
+                film_edit.check_clip_sound(path, s, number)
     if body.get("voice") and not p["narration"]:
         raise ValueError("Write the narration first.")
     return _save_edit(
@@ -258,6 +262,7 @@ def attach(user, f, slot, path):
         s = f["plan"]["shots"][int(slot)]
         s.pop("start", None)
         s.pop("focus", None)
+        s.pop("sound", None)
         if path:
             film_edit.check(path, s["seconds"])
             s["upload"] = path.name
@@ -345,6 +350,7 @@ def quote(f, one=False):
             start = s.get("start", 0)
             end = start + s["seconds"]
             stream = film_edit.check(path, end)
+            film_edit.check_clip_sound(path, s, i + 1)
             if s.get("upload") and stream:
                 w, h = film_edit.SIZE[p["aspect"]]
                 if min(stream["width"] / w, stream["height"] / h) < 0.98:

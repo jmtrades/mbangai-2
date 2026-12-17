@@ -202,6 +202,171 @@ ART = {"question": "The buyer's question", "demonstration": "The demonstration",
 SPREADS = {"pair": "Two views", "detail": "Inside the offer", "field": "In practice"}
 
 
+# Additional product-led layouts use only supplied source material. The
+# designer can change the framing without inventing a promise or an answer.
+EDITIONS = {"study": "The sequence", "contents": "Inside the offer",
+            "objection": "A buyer question", "diptych": "Two perspectives",
+            "poster": "A practical detail", "margin": "The deciding factor"}
+
+
+def _editions(c):
+    data = c.get("campaign") or {}
+    steps, items, questions = (data.get(k) or [] for k in ("steps", "items", "questions"))
+    offer = c.get("offer")
+    if not offer:
+        return {}
+    choices = {}
+    if len(steps) >= 2:
+        choices["study"] = offer, steps[:3]
+    if len(items) >= 2:
+        choices["contents"] = items[0], [offer, *items[1:3]]
+    if questions:
+        choices["objection"] = questions[0], [offer]
+    if len(steps) >= 2:
+        choices["diptych"] = steps[0], [steps[1]]
+        choices["poster"] = steps[-1], [offer]
+    if len(questions) > 1:
+        choices["margin"] = questions[1], [offer]
+    return choices
+
+
+def _edition(th, c, w, h, brand, photos, angle, title, lines, portrait):
+    """Compose each size independently. Leave space for story playback controls."""
+    pal = th["P"]
+    paper = pal["band"] if angle in ("objection", "poster") else pal["paper"]
+    ink = D.on(paper)
+    accent = pal["band_accent"] if paper == pal["band"] else pal["accent_text"]
+    s = DD._Slide(th, paper, w, h)
+    m, col = 32, w - 64
+    top, bottom = (100, h - 136) if h > 800 else (32, h - 24)
+    end = bottom - 68
+    room = end - top
+
+    def heading(x, y, width, limit, centered=False):
+        return s.text(x, y, width, title, (54, 47, 41, 35, 30, 26, 23, 20), ink, paper,
+                      True, True, align="c" if centered else "l", hmax=limit, role="title")
+
+    def small(x, y, width, text, limit):
+        return s.text(x, y, width, text, (20, 18, 16, 15, 14), ink, paper, hmax=limit, role="body")
+
+    if angle == "study" and not portrait:
+        # Keep wide equipment and work tables in one continuous frame.
+        gap = min(96, room * .5 / len(lines))
+        start = end - gap * len(lines)
+        s.image(0, 0, w, start - 15, photos[0], paper)
+        mark = len(s.p)
+        heading(m, start, 181, end - start - 6)
+        _centre(s, mark, start, end)
+        for j, line in enumerate(lines):
+            y = start + j * gap
+            mark = len(s.p)
+            s.text(230, y, 34, f"{j+1:02d}", 15, accent, paper, True, role="num")
+            small(268, y, w - m - 268, line, gap - 9)
+            _centre(s, mark, y, y + gap)
+            if j:
+                s.rect(230, y, w - m - 230, 1, accent)
+    elif angle == "study":
+        # An ordered demonstration, with the actual method in full beside each number.
+        y = heading(m, top, col, room * .24)
+        left = m + 44
+        gap = min(82, (end - y) * .49 / len(lines))
+        start = end - gap * len(lines)
+        frames = photos[:3]
+        width = (col - (len(frames) - 1) * 7) / len(frames)
+        for j, path in enumerate(frames):
+            s.image(m + j * (width + 7), y + 14, width, start - y - 30, path, paper)
+        for j, line in enumerate(lines):
+            y = start + j * gap
+            s.rect(m, y, col, 1, accent)
+            mark = len(s.p)
+            s.text(m, y, 38, f"{j+1:02d}", 16, accent, paper, True, role="num")
+            small(left, y, col - 44, line, gap - 10)
+            _centre(s, mark, y, y + gap)
+    elif angle == "contents" and portrait:
+        # A full-height portrait beside the contents keeps labels and packaging in frame.
+        width = min(256, round(room * .54))
+        s.image(m, top, width, room, photos[0], paper, contain=True)
+        x = m + width + 22
+        mark = len(s.p)
+        y = small(x, top, w - m - x, lines[0], room * .2)
+        s.rect(x, y + 15, 40, 2, accent)
+        y = heading(x, y + 31, w - m - x, room * .4)
+        small(x, y + 15, w - m - x, "+ " + " + ".join(lines[1:]), room * .22)
+        _centre(s, mark, top, end)
+    elif angle == "contents":
+        # Keep the two inclusion lines together instead of implying a close-up
+        # depicts the accessory named in the text.
+        y = small(m, top, col, lines[0], 48)
+        s.rect(m, y + 12, col, 2, accent)
+        y = heading(m, y + 22, col, room * .22)
+        y = small(m, y + 5, col, "+ " + " + ".join(lines[1:]), room * .17)
+        s.image(0, y + 18, w, end - y - 18, photos[0], paper)
+    elif angle == "objection" and not portrait:
+        y = small(m, top, col, lines[0], 48)
+        y = heading(m, y + 16, col, room * .43)
+        s.image(m, y + 22, col, end - y - 22, photos[0], paper)
+    elif angle == "objection":
+        # Frame the question as a prompt. Never add an unverified answer.
+        mark = len(s.p)
+        y = heading(m, top, col, room * .37, True)
+        s.rect(w / 2 - 22, y + 12, 44, 2, accent)
+        low = s.text(m, y + 28, col, lines[0], (20, 18, 16, 14), ink, paper,
+                     align="c", hmax=54, role="body")
+        split = end - (low - top) - 20
+        _centre(s, mark, split, end)
+        s.image(0, 0, w, split - 12, photos[0], paper)
+    elif angle == "diptych" and not portrait:
+        # Give each comparison a complete square image instead of slivers.
+        width = (col - 14) / 2
+        for j, line in enumerate((title, lines[0])):
+            x = m + j * (width + 14)
+            mark = len(s.p)
+            s.text(x, top, width, line, (31, 27, 23, 20, 18, 16), ink, paper, True, True,
+                   hmax=room - width - 22, role="body" if j else "title")
+            _centre(s, mark, top, end - width - 20)
+            s.image(x, end - width, width, width, photos[j], paper)
+    elif angle == "diptych":
+        upper = room * .5
+        pic = col * (.37 if portrait else .46)
+        for j, line in enumerate([title, lines[0]]):
+            y = top + j * upper
+            s.image(m if not j else w - m - pic, y, pic, upper - 8, photos[j], paper)
+            x = m + pic + 20 if not j else m
+            mark = len(s.p)
+            s.text(x, y, col - pic - 20, line, (34, 29, 25, 22, 19, 17, 15), ink, paper,
+                   not j, not j, hmax=upper - 20, role="body" if j else "title")
+            _centre(s, mark, y, y + upper - 8)
+    elif angle == "poster" and not portrait:
+        y = heading(m, top, col, room * .37, True)
+        y = s.text(m, y + 10, col, lines[0], (20, 18, 16, 14), ink, paper, align="c", hmax=48, role="body")
+        s.image(0, y + 20, w, end - y - 20, photos[0], paper)
+    elif angle == "poster":
+        y = heading(m, top, col, room * .4)
+        y = small(m, y + 10, col, lines[0], 50)
+        s.image(m, y + 20, col * .68, end - y - 20, photos[0], paper)
+        s.image(m + col * .68 + 7, y + 20, col * .32 - 7, end - y - 20, photos[1], paper)
+    elif not portrait:
+        # Let the image extend to the edge with a contrasting question beneath.
+        mark = len(s.p)
+        y = heading(m, top, col, room * .38)
+        y = small(m, y + 8, col, lines[0], 50)
+        split = end - (y - top) - 20
+        _centre(s, mark, split, end)
+        s.image(0, 0, w, split - 14, photos[0], paper)
+    else:
+        # One uninterrupted vertical print, and an inset margin for the copy.
+        split = round(w * (.46 if portrait else .37))
+        s.image(0, 0, split, end, photos[0], paper)
+        x, width = split + 22, w - split - m - 22
+        mark = len(s.p)
+        y = heading(x, top, width, room * .63)
+        s.rect(x, y + 16, 36, 3, accent)
+        small(x, y + 35, width, lines[0], room * .23)
+        _centre(s, mark, top, end)
+    _photo_footer(s, th, c, m, col, bottom, brand, ink, paper, accent)
+    return _scene(s, angle)
+
+
 def _spread_options(c):
     offer = c.get("offer") or ""
     method = str(c.get("sub") or "").removeprefix(offer + ". ")
@@ -601,7 +766,7 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
     client = member_context.FOR_CLIENT.get()
     photos, visual = D.photo_story(kit, used=used_photos)
     ratios = {a.get("path"): (a.get("w") or 1) / (a.get("h") or 1) for a in kit.get("images") or []}
-    labels = {**ANGLES, **ART, **SPREADS}
+    labels = {**ANGLES, **ART, **SPREADS, **EDITIONS}
     if photos:
         order = list(ART) + [a for a in order if a not in ("promise", "note")]
         if nonce:
@@ -614,6 +779,16 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
             order = (list(spreads) + order if nonce == 1 else
                      order[:3] + list(spreads) + order[3:])
             options.update(spreads)
+        if nonce >= 3 and len(photos) > 1:
+            editions = _editions(c)
+            keys = list(editions)
+            if ratios.get(photos[0], 1) >= .85:
+                keys = [k for k in ("objection", "diptych", "contents", "study", "margin", "poster") if k in editions]
+            # Each successive set leads with a different part of the brief.
+            start = (nonce - 3) * 3
+            if start < len(keys):
+                order = keys[start:start+3] + order
+                options.update(editions)
         hk.update({angle: title for angle, (title, _) in options.items()})
     elif th.get("photo") and not client:
         order.insert(1, "photo")
@@ -625,7 +800,14 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic="", *,
         key = re.sub(r"\W+", " ", str(hk.get(a) or "").lower()).strip()
         if not key or (key in seen and a != "photo"): dropped.append({"what": labels[a], "why": "no separate hook for it"}); continue
         try:
-            if a in SPREADS:
+            if a in EDITIONS:
+                primary = {"study": "demonstration", "contents": "invitation", "objection": "question",
+                           "margin": "demonstration", "poster": "question", "diptych": "invitation"}[a]
+                paths = list(dict.fromkeys([visual.get(primary) or photos[0], *photos]))
+                portrait = ratios.get(paths[0], 1) < .85
+                scs = {s: _edition(th, c, w, h, brand, paths, a, *options[a], portrait)
+                       for s, (w, h, _, _) in SIZES.items()}
+            elif a in SPREADS:
                 role = {"pair": "question", "detail": "demonstration", "field": "invitation"}[a]
                 primary = visual.get(role) or photos[0]
                 paths = list(dict.fromkeys([primary, visual.get("demonstration") or photos[1], *photos]))
@@ -808,7 +990,10 @@ def make(username, copy, title="", request="", want=None, topic=""):
         known = {(r.get("sig") or {}).get("concept"): r for r in reversed(history)}
         match = known.get(first["concept"])
         if match:
-            for direction in (1, 2):
+            # Use the actual sequence and questions before recycling the
+            # original angles. Sparse briefs keep the simpler fallback.
+            directions = (3, 4, 1, 2) if copy.get("campaign") and first["photos"] else (1, 2)
+            for direction in directions:
                 try:
                     alt = build(username, copy, title, request, direction, want, topic,
                                 previous_angles=first["angles"], used_photos=used)

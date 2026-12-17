@@ -205,8 +205,12 @@ def draft(user, request, *, saved=None, used=()):
     count = len(lines) if request.get("script") else (duration + 4) // 5
     if count < 2 or count > 12 or not 3 * count <= duration <= 5 * count:
         raise ValueError("Use 2–12 lines, with 3–5 seconds available for each.")
-    lengths = [duration // count + int(i < duration % count) for i in range(count)]
     facts = facts_for(user)
+    steps = [s.strip() for s in re.split(r"→|->|[;•\n]", facts.get("mechanism", "")) if s.strip()]
+    if not request.get("script"):
+        # Prefer one shot per action within the chosen runtime and the provider's limits.
+        count = max(count, min(len(steps), 12, duration // 3))
+    lengths = [duration // count + int(i < duration % count) for i in range(count)]
     rng = random.Random(secrets.randbits(96))
     avoid = field(request, "avoid", 900, False)
     identity = film_direction.identity(
@@ -289,22 +293,32 @@ def draft(user, request, *, saved=None, used=()):
     )
     # A confirmed process takes precedence over a generic camera brief.
     # Distribute the steps through the cut, preserving the maker's order.
-    method = facts.get("mechanism", "")
-    steps = [s.strip() for s in re.split(r"→|->|[;•\n]", method) if s.strip()]
     details = [""] * count
-    if steps:
-        for i, step in enumerate(steps[:count]):
-            idx = (
-                round(i * (count - 1) / (min(count, len(steps)) - 1))
-                if len(steps) > 1
-                else count // 2
-            )
-            details[idx] = step[:170]
+    if len(steps) > count:
+        # A short spot needs the payoff as well as the setup. Spread the selected
+        # actions across the entire method, including the final result.
+        steps = [steps[round(i * (len(steps) - 1) / (count - 1))] for i in range(count)]
+    for i, step in enumerate(steps):
+        idx = round(i * (count - 1) / (len(steps) - 1)) if len(steps) > 1 else count // 2
+        details[idx] = step[:170]
     if not details[0]:
         details[0] = (facts.get("messaging") or facts.get("pain") or "")[:170]
     if not details[-1]:
         details[-1] = facts.get("deliverables", "")[:170]
+    # A sequential demonstration should never ask the camera to reverse the
+    # process or start with the finished piece while showing the first step.
+    if len(steps) >= 2:
+        beats[0] = "Establish the starting conditions in a single clear view"
+        beats[-1] = "Hold on the visible result in the same setting"
+        for i in range(1, count - 1):
+            if details[i]:
+                beats[i] = "Isolate the next action and show the change as it happens"
     moves = rng.sample(MOVES, len(MOVES))
+    if avoid and not request.get("script"):
+        unused = next((move for move in moves if move.casefold() not in avoid.casefold()), None)
+        if unused:
+            moves.remove(unused)
+            moves.insert(0, unused)
     shots = []
     for i, t in enumerate(lengths):
         line = (

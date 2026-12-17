@@ -159,7 +159,19 @@ def brief_copy(profile, base):
          "pain": pain or headline, "cta": cta, "bullets": facts, "hook_lines": cuts,
          "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
          "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
-    return norm_copy(c, c)
+    result = norm_copy(c, c)
+    # Keep complete, checked phrases for multi-image sets. The model cannot
+    # add evidence to these lists. Do not turn a truncated line into a quote.
+    def distinct(key):
+        raw = re.split(r"\s*(?:;|→|->|•|\n)\s*", str(profile.get(key) or ""))
+        lines = (line(x, 100) for x in raw if 0 < len(x.strip()) <= 90)
+        return list(dict.fromkeys(filter(None, lines)))[:5]
+
+    campaign = dict(steps=distinct("mechanism"), items=distinct("deliverables"),
+                    questions=[x for x in distinct("objections") if x.endswith("?")])
+    if len(campaign["steps"]) > 1 or campaign["questions"]:
+        result["campaign"] = campaign
+    return result
 
 
 def write_copy(kind, req, context, offer, niche, profile=None):
@@ -214,6 +226,8 @@ def write_copy(kind, req, context, offer, niche, profile=None):
         result = norm_copy(out, base)
         if client and (not result["bullets"] or any(result[k] == default_copy()[k] for k in ("headline", "vo", "cta", "sub") if not base.get("grounded"))):
             return fallback()
+        if base.get("campaign") and result.get("offer") == base.get("offer"):
+            result["campaign"] = base["campaign"]
         return result, True
     except Exception:
         return fallback()

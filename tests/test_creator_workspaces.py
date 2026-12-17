@@ -449,3 +449,71 @@ def test_square_invitation_keeps_the_full_portrait_and_separates_the_copy(tmp_pa
     assert photo["contain"] and photo["x"] + photo["w"] < title["x"]
     assert not cs._repair([scene])
     assert not decks.check([scene])
+
+
+def test_photo_campaign_uses_real_items_questions_and_image_shape(workspace, monkeypatch, tmp_path):
+    from PIL import Image
+    from operator_ai import creative_sets as cs, inhouse_ad
+    profile = dict(offer="Clay study", avatar="Potters", pain="Does your colour change?",
+                   mechanism="Label two tiles;Brush on one layer;Compare the fired samples",
+                   deliverables="Two tiles;A firing log", funnel="Book a bench",
+                   objections="Will it transfer?;What changes after firing?")
+    cp = inhouse_ad.brief_copy(profile, inhouse_ad.default_copy(profile["offer"]))
+    cid = create("Studio Clay", offer=profile["offer"])
+    orders = []
+    with mc.for_saved_client(OWNER, cid):
+        for h in (1280, 720):
+            shots = []
+            for j, role in enumerate(("product", "process", "setting")):
+                path = tmp_path / f"frame{j}.png"
+                Image.new("RGB", (720, h), (85, 77, 90 + j * 20)).save(path)
+                shots.append(dict(own=True, role=role, w=720, h=h, path=str(path)))
+            kit = dict(name="Studio Clay", images=shots)
+            monkeypatch.setattr(brand_kit, "active_design", lambda u, *args, k=kit: k)
+            sets = [cs.build("boss", cp, title="Glaze lab", request="Three ads", nonce=i) for i in range(5)]
+            assert len({cs.signature(st)["concept"] for st in sets}) == 5, [cs.signature(st)["angles"] for st in sets]
+            orders.append(cs.signature(sets[3])["angles"])
+            ads = [ad for st in sets[3:] for ad in st["ads"]]
+            assert {ad["angle"] for ad in ads} == set(cs.EDITIONS)
+            for size in cs.SIZES:
+                text = " ".join(p["t"] for ad in ads for p in ad["scenes"][size]["p"] if p["k"] == "text")
+                for field in ("objections", "mechanism", "deliverables"):
+                    assert all(line in text for line in profile[field].split(";"))
+    assert orders[0] != orders[1]
+
+
+def test_personalized_event_teaches_full_sequence_after_polish(workspace, monkeypatch):
+    steps = ["Choose a matching pair of unglazed tiles", "Label the back of each sample",
+             "Measure the thickness before the first coat", "Apply the same glaze to both pieces",
+             "Record your observations after firing"]
+    cid = create("Fired Earth", offer="Glaze lab", audience="Potters",
+                 result="Compare your fired samples", pain="Uneven glaze", mechanism=";".join(steps))
+
+    def polish(plan, request):
+        for slide in plan["slides"]:
+            if slide["segment"] == "content":
+                slide.update(title="An unrelated example", bullets=["A different method"])
+    monkeypatch.setattr(webinar_system, "_ai_polish", polish)
+    with mc.for_saved_client(OWNER, cid):
+        plan = webinar_system.plan("Webinar on glaze", OWNER)
+    lessons = [s for s in plan["slides"] if s["segment"] == "content"]
+    text = " ".join(" ".join([s["title"], *s["bullets"]]) for s in lessons)
+    assert len(lessons) == 3 and "unrelated" not in text
+    assert [text.index(x) for x in steps] == sorted(text.index(x) for x in steps)
+
+
+def test_teaching_slide_layouts_and_offline_text(workspace):
+    from operator_ai import workshop_slides
+    facts = dict(offer="Glaze lab", avatar="Potters", result="Compare fired samples",
+                 pain="Uneven glaze", mechanism="Prepare tiles", objections="How many coats?",
+                 deliverables="Two tiles;A firing log")
+    for method, expected in [("Prepare tiles", "poll"), ("Prepare tiles;Apply one layer;Fire both tiles", "worksheet")]:
+        title, slides = workshop_slides.workshop(dict(facts, mechanism=method))
+        if expected == "poll":
+            assert len(slides[1]["body"]) == 2
+        for style in decks.STYLES:
+            deck = decks.build(slides, title, style=style)
+            assert not deck["issues"]
+            assert {expected, "summary"} <= {sc["kind"] for sc in deck["scenes"]}
+            assert [sc["notes"] for sc in deck["scenes"]] == [s["notes"] for s in slides]
+        assert "firing log" in decks.to_html(deck)

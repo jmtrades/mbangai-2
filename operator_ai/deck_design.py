@@ -162,6 +162,11 @@ def kind(i, n, s, photo_left):
     b = s["body"]
     if i == 0: return "cover"
     if i == n - 1 and n > 2: return "close"
+    beat = s.get("beat", "").lower()
+    if 2 <= len(b) <= 4 and len(s["head"]) <= 100 and max(map(len, b)) <= 115:
+        if beat == "opening poll" and (len(b) < 4 or max(map(len, b)) <= 70): return "poll"
+        if len(b) == 2 and (re.fullmatch(r"practice \d+", beat) or beat in ("experiment", "rehearsal", "debrief")): return "worksheet"
+        if beat in ("included", "takeaway", "field notes"): return "summary"
     if len(b) >= 2 and sum(1 for x in b if _PAIR.match(x)) >= 2 and max(sum(1 for x in b if _LEFT.match(x)), sum(1 for x in b if not _LEFT.match(x))) <= 3: return "compare"
     if not b or (len(b) == 1 and len(b[0]) <= 150): return "statement"
     if photo_left and re.search(r"about|story|who|intro|host|meet|why me", s["beat"] + " " + s["head"], re.I) and len(b) <= 4: return "photo"
@@ -264,7 +269,50 @@ def _cover(S, th, s, title, n):
     for b in s["body"][:3]:
         y = S.text(x, y, w, b, (21, 19, 17, 15), sub, bg, align=align, hmax=66, role="bullet") + 8
 
+def _interactive(th, s, i, n, title, kind):
+    """Give the room a readable prompt and space to work, using the deck palette."""
+    p, body = th["P"], s["body"]
+    paper, ink = p["paper"], p["ink"]
+    band, light, accent = p["band"], p["band_ink"], p["band_accent"]
+    slide = _Slide(th, paper)
+    width = W - M * 2
+    if kind == "poll":
+        slide.rect(0, 0, W, 188, band)
+        slide.text(M, 40, width, s["beat"].upper(), 13, accent, band, True, role="eyebrow")
+        slide.text(M, 73, width, s["head"], (39, 34, 29, 25, 21, 18), light, band,
+                   True, True, hmax=101, role="title")
+        columns = 2 if len(body) in (2, 4) else 3
+        height = 115 if len(body) > columns else 232
+        cw = (width - 18 * (columns - 1)) / columns
+        for j, text in enumerate(body):
+            x, y = M + (j % columns) * (cw + 18), 217 + (j // columns) * (height + 14)
+            slide.rect(x, y, cw, height, p["soft"], r=th["radius"])
+            slide.rect(x, y, 6, height, p["accent"])
+            slide.text(x + 19, y + 14, 48, chr(65 + j), 18, p["accent_text"], p["soft"], True, role="num")
+            slide.text(x + 19, y + 46, cw - 36, text, (28, 25, 22, 20, 18, 16, 14, 12),
+                       ink, p["soft"], True, True, hmax=height - 54, role="bullet")
+    else:
+        slide.rect(0, 0, 414, 478, band)
+        slide.text(M, 55, 300, s["beat"].upper(), 14, accent, band, True, role="eyebrow")
+        slide.rect(M, 99, 48, 5, accent)
+        slide.text(M, 132, 313, s["head"], (39, 34, 30, 26, 23, 20, 18, 16),
+                   light, band, True, True, hmax=295, role="title")
+        slot = 396 / len(body)
+        for j, text in enumerate(body):
+            y = 50 + j * slot
+            slide.text(454, y, 42, f"{j + 1:02d}", 16, p["accent_text"], paper, True, role="num")
+            slide.text(501, y, 390, text, (25, 22, 20, 18, 16, 14), ink, paper,
+                       hmax=slot - (65 if kind == "worksheet" else 38), role="bullet")
+            slide.rect(454, y + slot - 20, 437, 1.5, p["line"])
+            if kind == "worksheet":
+                slide.rect(454, y + slot - 52, 437, 1, p["line"])
+    slide.text(M, H - 34, 520, pdfout._fit(title, 9, 500), 9, p["muted"], paper, role="foot")
+    slide.text(W - M - 80, H - 34, 80, f"{i + 1} / {n}", 9, p["muted"], paper, align="r", role="foot")
+    return slide
+
+
 def _draw(th, s, i, n, title, k):
+    if k in ("poll", "worksheet", "summary"): return _interactive(th, s, i, n, title, k)
     P, st = th["P"], th["style"]
     S = _Slide(th, P["band"] if st == "poster" else (P["soft"] if st == "cards" else P["paper"]))
     if k == "cover": _cover(S, th, s, title, n); return S

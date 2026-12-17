@@ -4,7 +4,7 @@ import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Button, ErrorBox } from "./ui";
 
-type Shot = { seconds: number; caption: string; position: string; prompt: string; upload?: string; start?: number; focus?: string };
+type Shot = { seconds: number; caption: string; position: string; prompt: string; upload?: string; start?: number; focus?: string; sound?: "original" | "background" | "mute" };
 type Titles = {head: string; body: string; layout: string; entry: string; scale: string};
 type Choices = {head: Record<string,string>; body: Record<string,string>; layout: string[]; entry: string[]; scale: string[]};
 type Plan = { titles?: Titles; title: string; aspect: string; world: string; style: string; accent: string; shots: Shot[]; cta: string; narration: string };
@@ -66,6 +66,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
   const p = f?.plan;
   const section = React.useRef<HTMLElement>(null);
   const previous = React.useRef("");
+  const scenes = React.useRef<(HTMLDivElement | null)[]>([]);
   React.useEffect(() => {
     if (previous.current === "rendering" && f?.status === "done") section.current?.scrollIntoView({block:"start"});
     previous.current = f?.status ?? "";
@@ -214,12 +215,24 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
           <p className="text-xs text-muted-foreground">Save to preview the title design. Font, colour and entrance changes reuse your existing footage.</p>
           <label><input type="checkbox" checked={rights} onChange={e => setRights(e.target.checked)} /> I have rights to use the files I upload. Each file must cover its runtime and fit within 40 MB.</label>
           <p className="text-xs text-muted-foreground">Set a start time and crop position for uploaded footage. AI scenes are for objects and environments. Editing a scene’s camera direction, placement or shared visual continuity can require new footage.</p>
-          <div className="flex gap-1" aria-label="Scene timeline">
-            {p.shots.map((s,i) => <div key={i} style={{flex:s.seconds, backgroundColor: f.ready.includes(i) && !dirty ? p.accent : undefined}}
-              className="h-1 rounded bg-foreground/20" />)}
+          <div className="min-w-0 overflow-x-auto" role="group" aria-label="Scene timeline">
+            <div className="flex gap-1 pb-1">
+              {p.shots.map((s,i) => {
+                const ready = f.ready.includes(i) && !dirty;
+                const start = length(p.shots.slice(0,i));
+                return <button key={i} type="button" style={{flex:s.seconds}}
+                  aria-label={`Scene ${i+1}, ${start} to ${start+s.seconds} seconds, ${ready ? "footage ready" : dirty ? "edited" : "needs footage"}`}
+                  onClick={() => { const el = scenes.current[i]; el?.scrollIntoView({block:"center"}); el?.focus({preventScroll:true}); }}
+                  className="grid min-h-11 min-w-16 gap-1 rounded-md bg-foreground/5 px-2 py-1 text-left text-xs tabular-nums hover:bg-foreground/10">
+                  <span className="flex justify-between gap-1"><strong>{String(i+1).padStart(2,"0")}</strong>{s.seconds}s</span>
+                  <span className="h-1 rounded bg-foreground/20" style={{backgroundColor:ready ? p.accent : undefined}} />
+                  <span className="text-muted-foreground">{dirty ? "Edit" : ready ? "Ready" : "Add clip"}</span>
+                </button>;
+              })}
+            </div>
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {p.shots.map((s,i) => <div key={i} className="grid min-w-0 content-start gap-2 rounded-lg border border-foreground/15 bg-foreground/[.035] p-3">
+            {p.shots.map((s,i) => <div key={i} ref={node => { scenes.current[i]=node; }} tabIndex={-1} className="grid min-w-0 content-start gap-2 focus:ring-2 focus:ring-ring rounded-lg border border-foreground/15 bg-foreground/[.035] p-3">
               <div className={row}><span className="mr-auto font-semibold">{String(i+1).padStart(2,"0")} · {length(p.shots.slice(0,i))}–{length(p.shots.slice(0,i+1))}s</span>
                 <Button size="sm" aria-label="Move earlier" disabled={!i} onClick={() => move(i,i-1)}><ArrowUp size={14} /></Button>
                 <Button size="sm" aria-label="Move later" disabled={i===p.shots.length-1} onClick={() => move(i,i+1)}><ArrowDown size={14} /></Button>
@@ -228,7 +241,8 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
               {!dirty && !active && removing !== i && (f.ready.includes(i) || !!s.caption || i === p.shots.length-1) &&
                 <div className="relative mx-auto overflow-hidden rounded-md bg-zinc-800"
                   style={{aspectRatio:p.aspect.replace(":"," / "), width:"100%", maxWidth:p.aspect==="9:16" ? 175 : 340}}>
-                  {f.ready.includes(i) && <video controls playsInline muted preload="metadata" aria-label={"Scene " + (i+1)}
+                  {f.ready.includes(i) && <video controls playsInline muted={!s.sound || s.sound==="mute"} key={s.sound || "mute"}
+                    onLoadedMetadata={e => { if (s.sound === "background") e.currentTarget.volume = 0.18; }} preload="metadata" aria-label={"Scene " + (i+1)}
                     className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:s.focus || "center"}}
                     src={file(i) + "#t=" + (s.start || 0) + "," + ((s.start || 0)+s.seconds)} />}
                   {!f.ready.includes(i) && <span className="absolute inset-x-0 top-1/2 text-center text-xs text-white/70">Title preview</span>}
@@ -248,6 +262,12 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
                 <label>Crop <select className="rounded border p-1" value={s.focus || "center"} onChange={e => scene(i,{focus:e.target.value})}>
                   {["center","left","right","top","bottom"].map(edge => <option key={edge} value={edge}>{edge === "center" ? "centre" : edge}</option>)}</select></label>
               </div>}
+              {s.upload && <label>Clip sound
+                <select className={input} value={s.sound || "mute"} onChange={e => scene(i,{sound:e.target.value as Shot["sound"]})}>
+                  <option value="mute">Mute</option><option value="original">Keep original audio</option>
+                  <option value="background">Quiet background</option>
+                </select>
+              </label>}
               {upload(i,!!s.upload)}
             </div>)}
           </div>
@@ -256,7 +276,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
           <label>Voice-over script<textarea className={input} rows={3} maxLength={1200} value={p.narration} onChange={e => change({narration:e.target.value})} /></label>
           <label><input type="checkbox" checked={f.voice} onChange={e => change({},e.target.checked)} /> Generate an English stock voice · AI audio usage applies</label>
           {upload("music",f.music)}
-          <p className="text-xs text-muted-foreground">Source clips are muted. Add a soundtrack or narration for sound. {dirty && "Save changes to enable uploads."}</p>
+          <p className="text-xs text-muted-foreground">Clips start muted. Keep speech or lower ambient sound on individual uploads. The final mix plays in the finished MP4. {dirty && "Save changes to enable uploads."}</p>
           <div className={row}>
             <Button disabled={!dirty} onClick={() => work("Saving…",save)}>Save changes</Button>
             <Button variant="primary" disabled={dirty} onClick={() => work("Checking scenes…",async () => setQuote(await post<Quote>({action:"review"})))}>Review render cost</Button>
@@ -265,6 +285,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
             <strong>{quote.missing ? quote.batch + " of " + quote.missing + " new shots · " + quote.credits + " " + quote.unit : "Assemble saved clips · no footage credits"}</strong>
             {quote.studio && <p>Also uses {quote.batch} Studio Video units.</p>}
             {!!quote.batch && <p>Scenes {quote.scenes.slice(0,quote.batch).map(i => i+1).join(", ")} will be sent for generation. Each delivered scene is billed separately, even if the edit stops.</p>}
+            {p.shots.some(s => s.sound && s.sound!=="mute") && <p>Includes sound from scene(s) {p.shots.flatMap((s,i) => s.sound && s.sound!=="mute" ? [i+1] : []).join(", ")}. {f.voice && p.shots.some(s => s.sound==="original") && "Voice-over and original speech will play together."}</p>}
             {!!quote.narration && <p>AI voice · {quote.narration} characters · estimated ${quote.voice_estimate.toFixed(4)}.</p>}
             {quote.batch > 1 && <Button onClick={() => work("Checking cost…",async () => setQuote(await post<Quote>({action:"review",one:true})))}>
               Price the first missing shot only</Button>}

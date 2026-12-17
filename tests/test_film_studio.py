@@ -641,3 +641,63 @@ def test_unbranded_studios_vary_without_losing_a_saved_face(project, monkeypatch
     again = direction.identity(OWNER, {}, "Another brief", saved=specs[0]["titles"])
     assert again["titles"]["head"] == specs[0]["titles"]["head"]
     assert again["titles"]["body"] == specs[0]["titles"]["body"]
+
+
+@MEDIA
+def test_uploaded_sound_respects_trim_silence_and_level(project, monkeypatch):
+    import array
+    import statistics
+
+    folder = studio.folder(project)
+    folder.mkdir()
+    clip = folder / "spoken.mp4"
+    media("color=blue:s=360x360:d=9", "-f", "lavfi", "-i",
+          "sine=f=550:d=9", "-af", "volume=enable='lt(t,3)':volume=0",
+          "-c:v", "libx264", "-threads", 1, "-c:a", "aac", clip)
+    f = studio.attach(OWNER, project, "0", clip)
+    plan = f["plan"]
+    plan["aspect"] = "1:1"
+    plan["shots"].append(dict(plan["shots"][1], prompt="Box on a wooden shelf"))
+    for shot, start, sound in zip(plan["shots"], [3, 0, 6], ["original", "mute", "background"]):
+        shot.update(upload=clip.name, start=start, sound=sound, caption="")
+    f = studio.revise(OWNER, f, dict(plan=plan))
+    monkeypatch.setitem(edit.SIZE, "1:1", (360, 360))
+    assert studio.quote(f)["missing"] == 0
+    studio._worker(OWNER, None, f, 0)
+    assert f["status"] == "done", f["message"]
+    pcm = array.array("h", subprocess.check_output([
+        "ffmpeg", "-v", "error", "-i", str(folder / "final.mp4"),
+        "-ac", "1", "-ar", "8000", "-f", "s16le", "-",
+    ]))
+    assert abs(len(pcm) - 72000) < 400
+    a, b, c = [statistics.mean(map(abs, pcm[t*8000:(t+1)*8000])) for t in (1, 4, 7)]
+    assert a > 400 and b < 5 and .12 < c / a < .23
+
+
+@MEDIA
+def test_choose_clip_sound_before_spending_and_reset_when_replaced(project):
+    folder = studio.folder(project)
+    folder.mkdir()
+    clip = folder / "silent.mp4"
+    media("color=blue:s=360x360:d=3", "-c:v", "libx264", "-threads", 1, clip)
+    f = studio.attach(OWNER, project, "0", clip)
+    p = copy.deepcopy(f["plan"])
+    p["shots"][0]["sound"] = "original"
+    with pytest.raises(edit.EditError, match="Scene 1 has no usable audio"):
+        studio.revise(OWNER, f, dict(plan=p))
+    f["plan"] = p
+    updated = studio.attach(OWNER, f, "0", clip)
+    assert "sound" not in updated["plan"]["shots"][0]
+
+
+@pytest.mark.parametrize("duration,expected", [(6, [0, 3]), (12, [0, 1, 2, 3])])
+def test_short_spot_keeps_payoff_and_longer_cut_teaches_each_action(project, monkeypatch, duration, expected):
+    steps = ["Cut the board", "Join the frame", "Sand the corners", "Show the completed frame"]
+    monkeypatch.setattr(plan.llm, "budget_zero", lambda: True)
+    monkeypatch.setattr(plan, "facts_for", lambda u: dict(offer="Frame making", mechanism=";".join(steps)))
+    film, mode = plan.draft(OWNER, dict(REQUEST, script=False, duration=duration))
+    assert mode == "outline" and len(film["shots"]) == len(expected)
+    assert sum(s["seconds"] for s in film["shots"]) == duration
+    for i, shot in zip(expected, film["shots"]):
+        assert steps[i] in shot["prompt"]
+    assert "starting conditions" in film["shots"][0]["prompt"]

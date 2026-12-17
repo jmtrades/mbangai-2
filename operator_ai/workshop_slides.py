@@ -12,6 +12,15 @@ def confirmed(user):
     return {k: v for k, v in client.get("facts", {}).items() if k not in client.get("unverified", ())}
 
 
+def _parts(raw, *, repeat=False):
+    seen = set()
+    for part in re.split(r"[;•\n]|→|->", str(raw or "")):
+        line = " ".join(part.split()).strip(" .")
+        if line and (repeat or line.casefold() not in seen):
+            seen.add(line.casefold())
+            yield line
+
+
 def workshop(facts, title=""):
     from .full_build import _one_line
 
@@ -19,8 +28,7 @@ def workshop(facts, title=""):
         return _one_line(facts.get(key), 100).rstrip(" .")
 
     def parts(key):
-        return [_one_line(x, 92).strip(" .") for x in re.split(r"[;\n•]|\s*(?:→|->)\s*", facts.get(key) or "")
-                if x.strip(" .")][:5]
+        return list(_parts(facts.get(key), repeat=key == "mechanism"))
 
     steps = parts("mechanism")
     audience, offer, result, pain = map(value, ("avatar", "offer", "result", "pain"))
@@ -42,7 +50,12 @@ def workshop(facts, title=""):
     add("Live workshop" if lab else "Open clinic" if clinic else "Field study", title,
         [audience, offer], "Ask the room to bring one example from their own work.")
     if clinic:
-        add("Opening poll", "What made you hesitate?", questions, "Let the room pick the first question. Save the others for the close.")
+        if len(questions) == 1:
+            add("Opening poll", "How would you answer this today?",
+                ["I could show someone.", "I need to see it first."],
+                f"Read the question aloud. {questions[0]} Ask for a show of hands and revisit the vote after the demonstration.")
+        else:
+            add("Opening poll", "What made you hesitate?", questions, "Let the room pick the first question. Save the others for the close.")
     else:
         add("Starting point", pain if lab else "Where do you notice it first?",
             ["Recall the last time it happened.", "What did you try next?"], f"Take one example from {audience}. Keep their wording.")
@@ -127,7 +140,11 @@ def apply_to_event(plan, facts):
         return val if val and _ok(val, 135) else ""
 
     def parts(key):
-        return [x.strip() for x in re.split(r"[;•]|->|→", usable(key)) if x.strip()]
+        lines = list(_parts(facts.get(key), repeat=key == "mechanism"))
+        # Validate each step in full. An incomplete process can change the instruction.
+        if any(not _ok(x, 135) or (plan["variant"] != "live" and re.search(r"\blive\b", x, re.I)) for x in lines):
+            return []
+        return lines
 
     method, pain, goal = parts("mechanism"), usable("pain"), usable("result")
     if not (method and pain and goal):
@@ -139,28 +156,35 @@ def apply_to_event(plan, facts):
     if action:
         plan["cta"] = action
     lessons = [s for s in plan["slides"] if s["segment"] in ("content", "content2")]
-    if len(lessons) == 1:
-        teaching = [(method[0], [pain, *method[1:], goal])]
-    elif len(method) >= len(lessons):
-        teaching = [(step, [pain if i == 0 else method[i - 1], "Try it on your own example." if i + 1 < len(lessons) else goal])
-                    for i, step in enumerate(method)]
+    if not lessons:
+        return
+    if len(method) >= len(lessons):
+        # Keep the course timing while sharing all steps across the teaching slots.
+        teaching = []
+        for i in range(len(lessons)):
+            start = i * len(method) // len(lessons)
+            end = (i + 1) * len(method) // len(lessons)
+            prompt = goal if end == len(method) else "Try it on your own example."
+            teaching.append((method[start], [*([pain] if not i else []), *method[start + 1:end], prompt]))
+    elif len(lessons) == 2:
+        teaching = [(pain, ["What have you already tried?"]), (method[0], [goal])]
     else:
         teaching = [(pain, ["Where do you notice this first?", "What have you already tried?"]),
                     ("The demonstration", method), (goal, ["What changed?", "What would you repeat?"])]
     for slide, (head, body) in zip(lessons, teaching):
-        slide.update(title=head, bullets=body, notes=f"Show how this addresses the original problem. Start with {method[0]}.")
+        slide.update(title=head, bullets=body, notes=f"Show this part using one example from the room. Relate it to the problem — {pain}")
     if len(lessons) == 3:
         plan["shifts"] = [f"Shift {i}: {s['title']}" for i, s in enumerate(lessons, 1)]
     for slide in plan["slides"]:
         segment = slide["segment"]
         if segment == "beliefs" and questions:
-            slide.update(title="Questions to consider", bullets=questions)
+            slide.update(title="Questions to consider", bullets=questions, notes="Address the audience’s questions using a real example.")
         if segment == "offer" and contents:
             if slide["title"] == "Everything you get":
                 slide["bullets"] = contents
             elif plan["template"] == "warm":
                 slide["bullets"] = contents + slide["bullets"][1:]
         if segment == "close" and action:
-            slide.update(title=action, bullets=[plan["offer"]])
+            slide.update(title=action, bullets=[plan["offer"]], notes=f"Demonstrate this one action. {action}")
         elif segment == "pitch3" and action:
             slide["bullets"][-1] = action
