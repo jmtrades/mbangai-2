@@ -50,11 +50,14 @@ def test_vault_is_per_tenant_and_bound_to_tenant():
     with tenancy.use(a): connections.save("meta_ads", {"access_token": "EAA-tenant-a-secret", "app_secret": "s-a"}, "boss")
     with tenancy.use(b): assert not connections.get("meta_ads", "access_token")
     va, vb = tenancy.tenant_dir(a) / "secrets", tenancy.tenant_dir(b) / "secrets"
-    blob = next(p for p in va.iterdir() if p.name != "vault.key").read_bytes()
+    # Directory order is unspecified. The synchronization file can come first.
+    blob = (va / "vault.bin").read_bytes()
+    assert all(b"EAA-tenant-a-secret" not in p.read_bytes() for p in va.iterdir() if p.is_file())
     assert b"EAA-tenant-a-secret" not in blob and blob.startswith(b"v2:")       # encrypted at rest
     # copying A's sealed vault AND key into B must fail closed (AAD binds the ciphertext to tenant A)
     import shutil
-    for p in va.iterdir(): shutil.copy(p, vb / p.name)
+    for name in ("vault.bin", "vault.key"):
+        shutil.copy(va / name, vb / name)
     with tenancy.use(b):
         with pytest.raises(connections.VaultError): connections.get("meta_ads")
         assert meta_gates_reason()
