@@ -1,0 +1,82 @@
+# Exact prior revisions only. See docs/SECRET_SCAN_REVIEW.md for provenance.
+
+# Generated view indexes. Source file names followed by content digests.
+ac6452620613c54317c656e60563fb00aaf0eeef:data/knowledge_store/views/c0031739/.view.json:generic-api-key:1
+d836b15109dce9a1a47c5d7645bf52abbce69a84:data/knowledge_store/views/c0016535/.view.json:generic-api-key:1
+d836b15109dce9a1a47c5d7645bf52abbce69a84:data/knowledge_store/views/c0016609/.view.json:generic-api-key:1
+d836b15109dce9a1a47c5d7645bf52abbce69a84:data/knowledge_store/views/c0016622/.view.json:generic-api-key:1
+d98b4924cbcacfeafff5abffd070f76b5b923619:data/knowledge_store/views/c0032482/.view.json:generic-api-key:1
+
+# Python setting identifiers and arguments, no credential values.
+7739261691b626f066903f093b850f43c4da41ed:operator_ai/view_as.py:generic-api-key:97
+7739261691b626f066903f093b850f43c4da41ed:operator_ai/view_as.py:generic-api-key:98
+ac278cc5c6b14a77adc5fc9d72e95fd1c0830685:operator_ai/whop_billing.py:generic-api-key:22
+
+# Isolated test fixtures. Mock billing tokens, Figma examples and local logins.
+082b507ea8b2009f64cf4ad1a6a97db0cf87add2:tests/test_migration_plan.py:stripe-access-token:122
+16836613ac873b367384f8a4e77f4f47a0546002:tests/test_launch_signup.py:generic-api-key:22
+16836613ac873b367384f8a4e77f4f47a0546002:tests/test_launch_signup.py:generic-api-key:82
+203658d828f27b759491e87589f9ffea054bc82d:tests/test_viktor_office.py:stripe-access-token:50
+31ab6ca0005bc7e5bdce2867938f941da0967c41:tests/test_exec_figma.py:generic-api-key:25
+474a5b7857ad579ad9f7ef2f75085e2f9f26340a:tests/test_exec_figma.py:generic-api-key:26
+81b7931794c26cad788994c10ff399cd25b321bd:tests/test_addendum_g_security_ops.py:stripe-access-token:201
+aaefafa66fdcf6c03c8cd27f9e608ea46b7669ae:tests/test_final_b5_billing_mode.py:stripe-access-token:35
+ac278cc5c6b14a77adc5fc9d72e95fd1c0830685:tests/test_whop_billing.py:generic-api-key:9
+d796f5cea82d7be68bdb54ae6d9adc3b375f6477:tests/test_brand_surfaces.py:generic-api-key:136
+d796f5cea82d7be68bdb54ae6d9adc3b375f6477:tests/test_brand_surfaces.py:generic-api-key:208
+fe04f19df01161a0f7fc86b4a52ee225f00046c3:tests/test_observability.py:generic-api-key:14
+
+# QA-only local account fixture.
+cccf2347bf6a658f21167cf5c86f48abf1cab824:qa/scenario_t972u/auth_fuzz.py:generic-api-key:89
+
+# Removed research captures. Pagination cursors only.
+065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_recent_posts_2026-10-17.json.txt:generic-api-key:3
+065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_search_outreach_2026-10-17.json.txt:generic-api-key:3
+065b91b0913b5cb51e96158223d94314f7713749:research/sources/x/thejeremyhaynes_search_selling_2026-10-17.json.txt:generic-api-key:3
+
+# Removed third-party public web captures. Widget IDs and published browser configuration.
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/bm.html:generic-api-key:83
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/closers.html:generic-api-key:772
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/closers_app.html:generic-api-key:973
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/closers_app.html:generic-api-key:980
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/elite_bb.html:generic-api-key:1004
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/kris.html:generic-api-key:2210
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/kris.html:generic-api-key:2217
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/kris_home.html:generic-api-key:4527
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/kris_home.html:generic-api-key:4534
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:10334
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:10424
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:1069
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:2096
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:3074
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5132
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5247
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5783
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5828
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5843
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5888
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:5894
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:6698
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:679
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:6919
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:7038
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:7440
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:7728
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:8509
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:8515
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/lh/tenx_event.json:generic-api-key:9649
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1162
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1357
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1510
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1516
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1518
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod.html:generic-api-key:1520
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod_call.html:generic-api-key:1712
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/rod_call.html:generic-api-key:1862
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/subto.html:generic-api-key:835
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/subto_tf.html:generic-api-key:170
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/tenx_event.html:generic-api-key:1060
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/tenx_events.html:generic-api-key:1183
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/tenx_live.html:generic-api-key:662
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/wi_coaching.html:generic-api-key:110
+ea9709c25aa688381985d8d86281ab820ef66376:prospects/audit/wi_home.html:generic-api-key:725

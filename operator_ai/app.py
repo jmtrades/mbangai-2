@@ -73,6 +73,11 @@ def _start():
         from . import upkeep as _upkeep; _upkeep.start()   # P9 addendum O3: daily backup, weekly archive restore drill, daily store verify (no cron on Render)
         from . import ops_alerts as _ops_alerts; _ops_alerts.start(_sys_metrics)   # G4: push alerts (off until OPERATOR_ALERT_WEBHOOK / _EMAIL)
         _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
+        try:
+            from . import deploy_checks
+            deploy_checks.start()
+        except Exception:
+            print("provider-check startup unavailable", flush=True)
     from . import leader as _leader
     _leader.when_leader(_background)
     def warm():

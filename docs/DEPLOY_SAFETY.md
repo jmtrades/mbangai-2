@@ -85,3 +85,15 @@ dir and checks every database. The owner health card shows "Off-site copy: N h a
 the staging service on the same plan, with test accounts in a JSON file, e.g. 50 members, 10 chatting, plus a mix file for
 5 builds and 3 page captures. It reports p95 per step, 5xx, and the lowest free memory (from `/readyz`); check Render's Metrics tab
 for peak memory and OOM restarts. Done when non-AI p95 < 3 s with 0 OOM restarts; then Junior picks the plan.
+
+## Provider checks after deployment
+
+To verify a specific release, set the non-secret Render variable `OPERATOR_VERIFY_PROVIDERS_SHA` to the full 40-character commit SHA for that release. Leave it unset for normal operation. The leader compares the switch to `RENDER_GIT_COMMIT` and runs once per matching process after startup. Clear the switch after the check. Restarting with the same revision and switch requests another check.
+
+Filter private service logs for `provider-check` and the first twelve characters of the SHA. The log contains fixed result codes and an aggregate count of unsaved cards. A final `finished=yes` indicates that the loop completed. Review individual status codes for failures. No endpoint exposes this report to the public.
+
+- The Higgsfield usage read verifies the analytics scope. Generation and account credit still need separate confirmation.
+- The private GHL integration must be bound to an allowed test location and return that same location. The account guard remains in force. A saved OAuth connection is tested separately.
+- A Commas merchant check reads webhook registrations for the configured environment. Follow the [billing guide](COMMAS_BILLING.md) before switching purchases.
+- The remaining platform reads verify configured provider identities or scopes. The platform vault then runs the regular owner read checks on saved cards. Those checks can refresh OAuth grants and record health. Client workspaces are never enumerated. An app registration alone cannot establish a member's access.
+- The check does not submit paid jobs, create orders, send messages, or publish content.
