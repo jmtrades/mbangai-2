@@ -87,8 +87,11 @@ def test_the_set_shows_every_picture_and_every_download_opens(server, browser, s
     pg.on("console", lambda m: m.type == "error" and not m.text.startswith("Failed to load resource") and errs.append(f"console: {m.text[:200]}"))
     pg.goto(f"{server.base}/#/brand")
     pg.wait_for_selector('[data-testid="creative-sets"]', timeout=60000)
+    pg.route("**/creative-sets/*/file/ad-1-*-feed.png", lambda route: route.fulfill(status=503, body=""), times=1)
     pg.click('[data-testid="creative-open"]')
     pg.wait_for_selector('[data-testid="creative-ads"] li', timeout=60000)
+    pg.locator('[data-testid="creative-ads"] li').first.scroll_into_view_if_needed()
+    pg.get_by_role("button", name="Retry preview").click()
     loaded = "() => { const i = [...document.querySelectorAll('[data-testid=\"creative-set\"] img')]; return i.length >= 5 && i.every(x => { x.loading = 'eager'; return x.complete && x.naturalWidth > 0; }); }"
     pg.wait_for_function(loaded, timeout=60000)
     assert pg.locator('[data-testid="creative-ads"] li').count() == 3                       # three designs

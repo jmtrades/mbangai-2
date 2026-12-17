@@ -76,6 +76,7 @@ class _Slide:
         size, lines = _fit(str(t or "").strip(), w, hmax if hmax else 1e9, sizes, bold, font)
         h = len(lines) * size * LH
         self.p.append({"k": "text", "x": x, "y": y, "w": w, "h": h, "t": str(t or "").strip(), "lines": lines, "size": size, "bold": bold, "font": font,
+                       "web_font": self.t.get("display_face" if head else "body_face"),
                        "serif": font == "Georgia", "colour": colour, "bg": bg, "align": align, "role": role, "hmax": hmax})
         return y + h
 
@@ -104,6 +105,18 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
     if vibe in ("luxury", "high-energy"): lock["mode"] = "dark"
     elif vibe in ("minimal", "corporate"): lock["mode"] = "light"
     t = DS.generate(prof, brand=str(kit.get("name") or title), named_colour=accent if DS._hexok(accent) else None, nonce=nonce, lock=lock)
+    # Office documents use portable fonts. Browser exports use the client's
+    # actual local faces, while retaining the same measured line breaks.
+    selected = t
+    if username:
+        from . import member_context
+        if member_context.FOR_CLIENT.get():
+            selected = DS.for_member(username, profile, persist=False)
+    supported = {name.casefold(): fid for fid, name in DS.FONTS.items()}
+    supported.update({fid: fid for fid in DS.FONTS})
+    fonts = kit.get("fonts") or {}
+    display_face = supported.get(str(fonts.get("heading") or "").strip().casefold(), selected["head_font"])
+    body_face = supported.get(str(fonts.get("body") or "").strip().casefold(), selected["body_font"])
     seed = _seed(title, topic, username, nonce, kit["name"]) if kit.get("name") else _seed(title, topic, username, nonce)
     order = sorted(STYLES, key=lambda s: _seed(seed, s))
     pref = {"luxury": ["poster", "editorial", "frame"], "editorial": ["editorial", "frame"], "minimal": ["frame", "topbar", "editorial"], "bold": ["rail", "poster", "split"],
@@ -113,7 +126,8 @@ def theme(title="", topic="", username=None, style=None, nonce=0, avoid=()):
     head = STYLE_FONT.get(style) if t["head_kind"] == "sans" and STYLE_FONT.get(style) else HEAD_FONTS[t["head_kind"]]
     P = {k: t[k] for k in ("accent", "on_accent", "accent2", "paper", "card", "soft", "line", "band", "ink", "muted", "accent_text", "band_ink", "band_muted", "band_accent")}
     return {"style": style, "mode": t["mode"], "head_kind": t["head_kind"], "head_font": head, "body_font": "Arial", "P": P, "nonce": nonce, "radius": min(18, t["radius"]),
-            "logo": kit.get("logo"), "photo": kit.get("photo"), "source": t["source"], "pair": t["pair"]}
+            "logo": kit.get("logo"), "photo": kit.get("photo"), "source": t["source"], "pair": selected["pair"],
+            "display_face": display_face, "body_face": body_face}
 
 
 # ------------------------------------------------------------------ slides in, layout kinds
@@ -579,7 +593,7 @@ def slide_svg(sc, pictures=True, fonts=None):
             else: o.append(f'<rect x="{p["x"]:.1f}" y="{p["y"]:.1f}" width="{p["w"]:.1f}" height="{p["h"]:.1f}" fill="{p["bg"]}"/>')
         elif p["k"] == "text":
             anchor = {"l": "start", "c": "middle", "r": "end"}[p["align"]]; x = p["x"] + (0 if p["align"] == "l" else p["w"] / 2 if p["align"] == "c" else p["w"])
-            o.append(f'<text font-family="{css.get(p["font"], css["Arial"])}" font-size="{p["size"]:g}" font-weight="{700 if p["bold"] else 400}" fill="{p["colour"]}" text-anchor="{anchor}">'
+            o.append(f'<text font-family="{css.get(p.get("web_font"), css.get(p["font"], css["Arial"]))}" font-size="{p["size"]:g}" font-weight="{700 if p["bold"] else 400}" fill="{p["colour"]}" text-anchor="{anchor}">'
                      + "".join(span(p, x, j, ln) for j, ln in enumerate(p["lines"])) + "</text>")
     return "".join(o) + "</svg>"
 
@@ -587,11 +601,26 @@ def slide_svg(sc, pictures=True, fonts=None):
 # ------------------------------------------------------------------ PNG (ad creatives, mockups): the same shapes as a picture
 _PNG_FONTS = {"Arial": ("inter", "mbsans"), "Trebuchet MS": ("inter", "mbsans"), "Georgia": ("sourceserif", "mbserif")}   # self-hosted faces, so a picture looks the same on every machine
 
+def _web_fonts(scenes):
+    """Embed only the required bundled fonts. Never insert user text into CSS."""
+    from . import design_system as DS
+    used = {p.get("web_font") or p.get("font") for sc in scenes for p in sc["p"] if p["k"] == "text"}
+    choices = {key: val for key, val in _PNG_FONTS.items() if key in used}
+    for fid in used.intersection(DS.FONTS):
+        choices[fid] = (fid, "mb" + fid)
+    fonts, rules = {}, set()
+    for key, (fid, family) in choices.items():
+        uri = D._font_uri(fid)
+        if uri:
+            rules.add(f"@font-face{{font-family:{family};src:url({uri}) format('woff2');font-weight:100 900}}")
+            fonts[key] = f"{family},Arial,Helvetica,sans-serif"
+    return "".join(sorted(rules)), fonts
+
+
 def _png_browser(scenes, scale):
     from playwright.sync_api import sync_playwright
     from . import inhouse_ad as I
-    faces = "".join(f"@font-face{{font-family:{fam};src:url({D._font_uri(fid)}) format('woff2');font-weight:100 900}}" for fid, fam in sorted(set(_PNG_FONTS.values())) if D._font_uri(fid))
-    fonts = {k: f"{fam},Arial,Helvetica,sans-serif" for k, (fid, fam) in _PNG_FONTS.items()}
+    faces, fonts = _web_fonts(scenes)
     out = []
     with sync_playwright() as pw:
         br = I._browser(pw)
@@ -624,11 +653,12 @@ def to_pngs(scenes, scale=2.0, browser=True):
 def to_html(deck, footer=""):
     scenes = _pics(deck["scenes"]); n = len(scenes); t = _e(deck["title"])
     words = lambda sc: f'<div class="sr"><h2>{_e(sc.get("head") or "")}</h2><ul>' + "".join(f"<li>{_e(x)}</li>" for x in sc.get("body") or []) + "</ul></div>"   # the slide's words for screen readers and copy/paste
-    cards = "".join(f'<section class="s" aria-label="Slide {i + 1} of {n}"><div class="f" aria-hidden="true">{slide_svg(sc)}</div>{words(sc)}' + (f'<aside><b>Speaker notes</b> {_e(sc["notes"])}</aside>' if sc.get("notes") else "") + "</section>" for i, sc in enumerate(scenes))
+    faces, fonts = _web_fonts(scenes)
+    cards = "".join(f'<section class="s" aria-label="Slide {i + 1} of {n}"><div class="f" aria-hidden="true">{slide_svg(sc, fonts=fonts)}</div>{words(sc)}' + (f'<aside><b>Speaker notes</b> {_e(sc["notes"])}</aside>' if sc.get("notes") else "") + "</section>" for i, sc in enumerate(scenes))
     css = (".sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" "body{margin:0;background:#e9e6df;font:15px/1.5 -apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#16181d}.top{text-align:center;font-size:13px;color:#555;margin:18px 12px 0}"
            ".s{width:min(1100px,94vw);margin:22px auto}.f{aspect-ratio:16/9;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.14);background:#fff}.f svg{display:block;width:100%;height:100%}"
            "aside{margin:8px 4px 0;font-size:13px;color:#555}@media print{@page{size:13.333in 7.5in;margin:0}body{background:#fff}.top,aside{display:none}.s{width:13.333in;margin:0;break-after:page}.f{border-radius:0;box-shadow:none}}")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{css}</style></head>'
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{t} · slides</title><style>{faces}{css}</style></head>'
             f'<body><p class="top">{t} · {n} slides' + (f" · {_e(footer)}, check before you present" if footer else "") + f" · Print to save as PDF</p>{cards}</body></html>")
 
 

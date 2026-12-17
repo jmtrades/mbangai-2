@@ -358,8 +358,9 @@ def test_photo_set_keeps_complete_instructions_and_separate_client_history(works
         for placement in cs.SIZES:
             pics = {part["path"] for ad in st["ads"] for part in ad["scenes"][placement]["p"] if part["k"] == "image"}
             assert len(pics) == 3
-        # Exercise the metadata writer without paying the cost of 9 full-resolution exports here.
-        monkeypatch.setattr(decks, "to_pngs", lambda scenes, scale: ([b"png"] * len(scenes), "fixture"))
+        # Use the real rasterizer without spinning up a browser on each pass.
+        drawer = decks.to_pngs
+        monkeypatch.setattr(decks, "to_pngs", lambda scenes, scale: drawer(scenes, scale, browser=False))
         rec = cs.save("boss", st)
         assert rec["for_client"] == a
         assert cs.recent("boss", for_client=a)[0]["id"] == rec["id"]
@@ -368,9 +369,16 @@ def test_photo_set_keeps_complete_instructions_and_separate_client_history(works
         alt = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
         assert alt["sig"]["concept"] != rec["sig"]["concept"]
         assert set(alt["sig"]["hooks"]) != set(rec["sig"]["hooks"])
+        assert alt["sig"]["angles"] == ["pair", "detail", "field"]
+        third = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
+        assert len({r["sig"]["concept"] for r in (rec, alt, third)}) == 3
         again = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
         assert again["reused"] and again["id"] == rec["id"]
-        assert len(cs.recent("boss", for_client=a)) == 2
+        assert len(cs.recent("boss", for_client=a)) == 3
+        cs.file_path("boss", rec["id"], rec["items"][0]["file"]).unlink()
+        repaired = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
+        assert repaired["id"] != rec["id"] and cs._intact("boss", repaired)
+        assert not cs.recent("boss", for_client=b)
 
 
 def test_ad_job_never_saves_default_copy_if_client_research_is_unconfirmed(workspace, monkeypatch):
@@ -407,6 +415,11 @@ def test_photo_preview_timing_and_media_selection(workspace, tmp_path):
     duplicate.write_bytes(b"studio")
     photos, story = ad_design.photo_story({"images": [dict(images[2], path=str(duplicate), role="photo"), *images]})
     assert len(photos) == 3 and str(duplicate) not in photos
+    extra = tmp_path / "second-product.png"
+    extra.write_bytes(b"another product shot")
+    more = [*images, dict(images[-1], path=str(extra))]
+    _, rotated = ad_design.photo_story({"images": more}, used={"product.png"})
+    assert rotated == {**story, "question": str(extra)}
     assert story == {"question": images[4]["path"], "demonstration": images[2]["path"],
                      "invitation": images[3]["path"]}
     method = "Brush one coat on the first tile and two on the second"

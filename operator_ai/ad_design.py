@@ -529,7 +529,7 @@ def feature(c, k, w, h):
     return _wrap(k, w, h, body + _grain(.05), extra)
 
 
-def photo_story(kit):
+def photo_story(kit, *, used=()):
     """Select a product, process detail and location from uploaded brand assets."""
     roles = {"question": "product", "demonstration": "process", "invitation": "setting"}
     allowed = {"photo", "headshot", *roles.values()}
@@ -546,6 +546,12 @@ def photo_story(kit):
         if digest not in seen:
             originals.append(a)
             seen.add(digest)
+    def fresh(a):
+        return Path(a["path"]).name not in used
+
+    # Prioritise an unused take of the same subject. Keep explicitly assigned
+    # roles and deduplicate before ranking so a re-upload is still the same shot.
+    originals.sort(key=fresh, reverse=True)
     photos = [a["path"] for a in originals]
     visual = {}
     for angle, role in roles.items():
@@ -560,9 +566,9 @@ def photo_story(kit):
         if not available:
             continue
         if angle == "question":
-            pick = max(available, key=lambda a: (a["role"] == "product", a["w"] * a["h"]))
+            pick = max(available, key=lambda a: (a["role"] == "product", fresh(a), a["w"] * a["h"]))
         elif angle == "invitation":
-            pick = max(available, key=lambda a: a["w"] / a["h"])
+            pick = max(available, key=lambda a: (fresh(a), a["w"] / a["h"]))
         else:
             pick = available[0]
         visual[angle] = pick["path"]

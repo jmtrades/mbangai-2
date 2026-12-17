@@ -15,15 +15,32 @@ const btn = "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border b
 
 /* The member's saved sets (Brand kit page). Nothing is shown until they have one. */
 export function CreativeSets({ client }: { client: string }) {
+  return <ClientGallery key={client} client={client} />;
+}
+
+function ClientGallery({ client }: { client: string }) {
   const [sets, setSets] = React.useState<{ id: string; title: string; created: number; counts: SetView["counts"] }[] | null>(null);
   const [open, setOpen] = React.useState("");
-  const load = React.useCallback(() => { api<{ sets: { id: string; title: string; created: number; counts: SetView["counts"] }[] }>(`${ASK_API}/creative-sets?client=${encodeURIComponent(client)}`).then((r) => setSets(r.sets)).catch(() => setSets([])); }, [client]);
-  React.useEffect(() => { load(); }, [load]);
+  const [revision, reload] = React.useReducer((n: number) => n + 1, 0);
+  const [error, setError] = React.useState("");
+  React.useEffect(() => {
+    let live = true;
+    api<{ sets: NonNullable<typeof sets> }>(`${ASK_API}/creative-sets?client=${encodeURIComponent(client)}`)
+      .then((r) => { if (live) { setSets(r.sets); setError(""); } })
+      .catch(() => { if (live) setError("Couldn’t load your saved designs."); });
+    return () => { live = false; };
+  }, [client, revision]);
   const remove = async (id: string) => {
     if (!window.confirm("Delete this creative set and its files? This can't be undone.")) return;
-    try { await send("DELETE", `${ASK_API}/creative-sets/${id}`); } catch { /* already gone */ }
-    if (open === id) setOpen(""); load();
+    try {
+      await send("DELETE", `${ASK_API}/creative-sets/${id}`);
+      if (open === id) setOpen("");
+      reload();
+    } catch {
+      setError("Couldn’t confirm the deletion. Refresh the list to check.");
+    }
   };
+  if (error) return <p role="alert" className="mt-4 text-sm">{error} <button type="button" className={btn} onClick={reload}>Refresh list</button></p>;
   if (!sets || sets.length === 0) return null;
   return (
     <section data-testid="creative-sets" aria-label="Your creative sets" className="mt-6 rounded-[12px] border border-border bg-card p-4">
@@ -45,7 +62,30 @@ export function CreativeSets({ client }: { client: string }) {
   );
 }
 
+function Preview({ src, label, item }: { src: string; label: string; item: Item }) {
+  const [failed, setFailed] = React.useState(false);
+  const [attempt, retry] = React.useReducer((n: number) => n + 1, 0);
+  if (failed) return (
+    <div className="grid min-h-32 place-content-center justify-items-center gap-3 rounded-md bg-background p-3 text-center text-sm">
+      <p role="status">Couldn’t load this preview.</p>
+      <button type="button" className={btn} onClick={() => { retry(); setFailed(false); }}>Retry preview</button>
+    </div>
+  );
+  return (
+    <a href={src} target="_blank" rel="noopener" className="block">
+      <img src={attempt ? `${src}?retry=${attempt}` : src} onError={() => setFailed(true)}
+        alt={label} loading={attempt ? "eager" : "lazy"} width={item.w} height={item.h}
+        className="block h-auto w-full rounded-[6px] border border-border/60 bg-background" />
+    </a>
+  );
+}
+
 export function CreativeSet({ id }: { id: string }) {
+  return <SetContents key={id} id={id} />;
+}
+
+function SetContents({ id }: { id: string }) {
+  const [revision, reload] = React.useReducer((n: number) => n + 1, 0);
   const base = `${ASK_API}/creative-sets/${id}`;
   const [v, setV] = React.useState<SetView | null>(null);
   const [err, setErr] = React.useState("");
@@ -54,17 +94,15 @@ export function CreativeSet({ id }: { id: string }) {
     let live = true;
     api<SetView>(base).then((r) => { if (live) setV(r); }).catch(() => { if (live) setErr("This creative set isn't available. It may have been deleted."); });
     return () => { live = false; };
-  }, [base]);
+  }, [base, revision]);
   const url = (f: string) => `${base}/file/${f}`;
-  if (err) return <p role="alert" data-testid="creative-set-error" className="rounded-[10px] border border-border bg-card p-3 text-[13px]">{err}</p>;
+  if (err) return <p role="alert" data-testid="creative-set-error" className="rounded-[10px] border border-border bg-card p-3 text-[13px]">{err} <button type="button" className={btn} onClick={() => { setErr(""); reload(); }}>Retry</button></p>;
   if (!v) return <p className="inline-flex items-center gap-2 text-[13px] text-muted-foreground"><Loader2 size={14} className="animate-spin" />Loading your creatives…</p>;
   const ads = v.items.filter((i) => i.kind === "ad" && i.size === size);
   const rest = v.items.filter((i) => i.kind !== "ad");
   const tile = (i: Item, label: string, sub?: string) => (
     <li key={i.file} data-testid="creative-item" className="min-w-0 rounded-[10px] border border-border p-2.5">
-      <a href={url(i.file)} target="_blank" rel="noopener" className="block">
-        <img src={url(i.file)} alt={`${label}${sub ? `: ${sub}` : ""}`} loading="lazy" width={i.w} height={i.h} className="block h-auto w-full rounded-[6px] border border-border/60 bg-background" />
-      </a>
+      <Preview src={url(i.file)} label={sub ? `${label}: ${sub}` : label} item={i} />
       <p className="mt-2 text-[13px] font-medium">{label}</p>
       {sub ? <p className="text-[12px] leading-[1.45] text-muted-foreground">{sub}</p> : null}
       <a href={url(i.file)} download={i.file} className={`${btn} mt-2`}><Download size={13} />PNG{i.pixels ? ` · ${i.pixels}` : ""}</a>

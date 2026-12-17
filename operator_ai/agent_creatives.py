@@ -118,7 +118,7 @@ def t_creative_set(turn, sid, c, user):
     if rec.get("reused"):
         turn.step(sid, label="Found the existing designs", status="done")
         turn.emit({"t": "card", "kind": "creative_set", "id": rec["id"], "title": rec["title"]})
-        turn.say("These ideas are already in this client's saved sets. I've opened the original. "
+        turn.say("I've opened your saved designs for this brief. "
                  "For a new angle, add a customer question, a different step in the method or a new photo.")
         return {"tool": "creative_set", "id": rec["id"], "reused": True, "final": True}
     n = rec["counts"]

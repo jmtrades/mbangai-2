@@ -422,3 +422,23 @@ def test_replay_customise_this_redraws_the_deck_in_a_different_design(chat):
 def test_replay_customise_this_with_no_deck_is_not_swallowed(chat):
     r = chat(chat.new(), "give me a different design")
     assert not any(c.get("kind") == "deck_design" for c in r["cards"]) and "Redrawing" not in json.dumps(r["events"])
+
+
+def test_web_exports_use_only_bundled_brand_faces(monkeypatch):
+    from operator_ai import brand_kit
+    kit = {"fonts": {"heading": "Playfair Display", "body": "Manrope"}}
+    monkeypatch.setattr(brand_kit, "active_design", lambda *args: kit)
+    theme = DD.theme("Atelier", username="boss")
+    page = DD._Slide(theme, "#ffffff")
+    page.text(30, 20, 420, "Atelier", 42, "#111111", "#ffffff", head=True)
+    page.text(30, 120, 420, "Bring a sketch", 24, "#111111", "#ffffff")
+    scene = {"p": page.p, "w": page.w, "h": page.h}
+    css, mapping = DD._web_fonts([scene])
+    assert set(mapping) == {"playfair", "manrope"}
+    assert css.count("data:font/woff2") == 2
+    svg = DD.slide_svg(scene, fonts=mapping)
+    assert 'font-family="mbplayfair,' in svg and 'font-family="mbmanrope,' in svg
+    html = DD.to_html({"title": "Atelier", "scenes": [scene]})
+    assert css in html and svg in html
+    kit["fonts"]["heading"] = "Unknown face"
+    assert DD.theme("Atelier", username="boss")["display_face"] != "Unknown face"

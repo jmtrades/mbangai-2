@@ -199,7 +199,96 @@ def _note(th, c, w, h, brand):
 ART = {"question": "The buyer's question", "demonstration": "The demonstration", "invitation": "The invitation"}
 
 
-def _photographic(th, c, w, h, name, image, angle, title, detail):
+SPREADS = {"pair": "Two views", "detail": "Inside the offer", "field": "In practice"}
+
+
+def _spread_options(c):
+    offer = c.get("offer") or ""
+    method = str(c.get("sub") or "").removeprefix(offer + ". ")
+    # Never manufacture a benefit just to fill an unused spot in a layout.
+    excluded = {offer, method, c.get("eyebrow"), c.get("cta"), c.get("headline")}
+    facts = list(dict.fromkeys(t for t in c.get("bullets", []) if t and t not in excluded))
+    if len(facts) < 2 or not method or not offer or method == offer:
+        return {}
+    return {"pair": (facts[0], method), "detail": (facts[1], offer), "field": (method, offer)}
+
+
+def _spread(th, c, w, h, name, images, angle, title, detail, ratio=1):
+    """Crop around the centre of the supplied photographs. Keep type entirely on solid paper."""
+    palette = th["P"]
+    paper = palette["band"] if angle == "detail" else palette["paper"]
+    ink = D.on(paper)
+    accent = palette["band_accent" if angle == "detail" else "accent_text"]
+    s = DD._Slide(th, paper, w, h)
+    m, width = 32, w - 64
+    top, bottom = (98, h - 136) if h > 800 else (32, h - 24)
+    end = bottom - 64
+    if angle == "pair" and ratio >= .9:
+        # Wide photographs read as a sequence, with a caption between the frames.
+        mark = len(s.p)
+        y = s.text(m, 0, width, title, (42, 38, 34, 30, 26, 22), ink, paper,
+                   True, True, hmax=(end - top) * .21, role="title")
+        y = s.text(m, y + 8, width, detail, (20, 18, 16, 14), ink, paper, hmax=(end - top) * .2)
+        start = (end + y) / 2
+        _centre(s, mark, end - start, start)
+        s.image(0, 0, w, end - start - 18, images[0], paper)
+        s.image(0, start + 18, w, end - start - 18, images[1], paper)
+    elif angle == "pair":
+        # Side-by-side prints, one for the subject and one for the technique.
+        y = s.text(m, top, width, title, (48, 44, 38, 34, 28, 24), ink, paper,
+                   True, True, hmax=(end - top) * .25, role="title")
+        caption = len(s.p)
+        s.text(m, 0, width, detail, (21, 19, 17, 15), ink, paper, hmax=(end - top) * .23)
+        s.p[caption]["y"] = end - s.p[caption]["h"]
+        height = s.p[caption]["y"] - y - 36
+        for i, path in enumerate(images[:2]):
+            s.image(m + i * (width + 8) / 2, y + 16, (width - 8) / 2, height, path, paper)
+    elif angle == "detail" and ratio >= .9:
+        # Hold the whole object in frame when the source is square.
+        y = s.text(m, top, width, title, (41, 37, 33, 29, 25, 21), ink, paper,
+                   True, True, hmax=(end - top) * .23, role="title")
+        y = s.text(m, y + 6, width, detail, (20, 18, 16, 14), accent, paper, hmax=48)
+        height = end - y - 16
+        display_width = min(width, height * ratio)
+        s.image((w - display_width) / 2, y + 16, display_width, height, images[0], paper, contain=True)
+    elif angle == "detail":
+        # A portrait print running to the outer edge and a separate narrow caption column.
+        x = m + width * .46
+        s.image(x, 0, w - x, end, images[0], paper)
+        col = x - m - 18
+        mark = len(s.p)
+        y = s.text(m, top, col, title, (40, 36, 31, 27, 24, 21), ink, paper,
+                   True, True, hmax=(end - top) * .62, role="title")
+        s.rect(m, y + 17, 38, 2, accent)
+        s.text(m, y + 36, col, detail, (20, 18, 16, 14), ink, paper, hmax=(end - top) * .25)
+        _centre(s, mark, top, end)
+    else:
+        # Full page photograph behind an inset, opaque instruction card.
+        s.image(0, 0, w, h, images[0], paper)
+        mark = len(s.p)
+        y = s.text(m + 22, 0, width - 44, detail, (18, 16, 14), accent, paper, True,
+                   hmax=46, role="eyebrow")
+        y = s.text(m + 22, y + 10, width - 44, title, (36, 32, 28, 25, 22), ink, paper,
+                   True, True, hmax=(end - top) * .4, role="title")
+        for part in s.p[mark:]:
+            part["y"] += end - y
+        s.rect(m, end - y - 22, width, y + 90, paper)
+        s.p.insert(mark, s.p.pop())
+        m += 22
+        width -= 44
+    _photo_footer(s, th, c, m, width, bottom, name, ink, paper, accent)
+    return _scene(s, angle)
+
+
+def _photo_footer(s, th, c, m, width, bottom, name, ink, paper, accent):
+    s.rect(m, bottom - 48, width, 1.5, accent)
+    left = width * .43
+    _brand(s, th, m, bottom - 36, name, ink, paper, w=left)
+    s.text(m + left + 10, bottom - 36, width - left - 10, c["cta"], (17, 16, 15, 14),
+           accent, paper, True, align="r", hmax=40, role="body")
+
+
+def _photographic(th, c, w, h, name, image, angle, title, detail, ratio=1):
     palette = th["P"]
     dark = angle == "demonstration"
     paper = palette["band"] if dark else palette["paper"] if angle == "question" else "#f8f6ee"
@@ -213,10 +302,22 @@ def _photographic(th, c, w, h, name, image, angle, title, detail):
     top, bottom = (92, h - 130) if story else (32, h - 32)
     width = w - m * 2
     # Leave the photograph unlettered. Keep copy in the safe region even on a reel.
-    if angle == "question":
+    if angle == "question" and ratio < .8:
+        # The entire product should remain visible even on a square placement.
+        start = w * .51
+        ph = min(bottom - top - 62, (w - start) / ratio)
+        s.image(start, (top + bottom - 62 - ph) / 2, w - start, ph, image, paper, contain=True)
+        col = start - m - 20
+        mark = len(s.p)
+        y = s.text(m, top, col, title, (39, 35, 32, 29, 26, 23, 20), ink, paper,
+                   True, True, hmax=(bottom - top - 62) * .58, role="title")
+        s.text(m, y + 18, col, detail, (19, 17, 16, 14), ink, paper,
+               hmax=(bottom - top - 62) * .36)
+        _centre(s, mark, top, bottom - 62)
+    elif angle == "question":
         ph = round(h * (.48 if story else .51))
         s.image(0, 0, w, ph, image, paper)
-        start, end = ph + 18, bottom - 42
+        start, end = ph + 18, bottom - 62
         mark = len(s.p)
         y = s.text(m, start, width, title, (44, 40, 37, 34, 31, 28, 25, 22), ink, paper,
                    True, True, hmax=(end - start) * .64, role="title")
@@ -227,9 +328,11 @@ def _photographic(th, c, w, h, name, image, angle, title, detail):
         ph = (bottom - top) * .49
         s.image(0, top, w * .58, ph, image, paper)
         x = w * .58 + 24
+        mark = len(s.p)
         s.text(x, top + 12, w - x - m, detail, (23, 21, 19, 17, 15), ink, paper,
                hmax=ph - 24, role="body")
-        start, end = top + ph + 14, bottom - 44
+        _centre(s, mark, top, top + ph)
+        start, end = top + ph + 14, bottom - 64
         mark = len(s.p)
         s.text(m, start, width, title, (45, 40, 37, 34, 31, 28, 24, 21), ink, paper,
                True, True, hmax=end - start, role="title")
@@ -237,13 +340,10 @@ def _photographic(th, c, w, h, name, image, angle, title, detail):
     else:
         y = s.text(m, top, width, title, (42, 38, 34, 30, 27, 23), ink, paper, True, True,
                    align="c", hmax=(bottom - top) * .22, role="title")
-        end = bottom - 116
+        end = bottom - 126
         s.image(m, y + 16, width, end - y - 16, image, paper)
         s.text(m, end + 14, width, detail, (19, 17, 15, 14), ink, paper, align="c", hmax=50)
-    s.rect(m, bottom - 32, width, 1.5, accent)
-    _brand(s, th, m, bottom - 19, name, ink, paper, w=214)
-    s.text(w - m - 246, bottom - 19, 246, c["cta"], (17, 16, 15, 14), accent, paper, True,
-           align="r", hmax=42, role="body")
+    _photo_footer(s, th, c, m, width, bottom, name, ink, paper, accent)
     return _scene(s, angle)
 
 
@@ -260,7 +360,7 @@ def _photo_options(c, alternate=False):
         return {
             "question": (what or method, offer),
             "demonstration": (title, method),
-            "invitation": (f"{offer} for {who}" if who and who.lower() not in offer.lower() else offer, method),
+            "invitation": (who, offer + ". " + method) if who and who.lower() not in offer.lower() else (offer, method),
         }
     return {
         "question": (title, method if title == offer else offer + ". " + method),
@@ -465,7 +565,7 @@ def plan(text=""):
     return {"n": max(3, min(5, n or 3)), "mockups": mocks[:4], "carousel": bool(re.search(r"\bcarousel", t)), "thumbnail": bool(re.search(r"\bthumbnail", t)),
             "word": "WORKBOOK" if "workbook" in t else "GUIDE"}
 
-def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
+def build(username, copy, title="", request="", nonce=0, want=None, topic="", *, previous_angles=(), used_photos=()):
     """Lay out and check a whole set. Returns {theme, brand, ads: [{angle, hook, scenes: {size: scene}}], mockups: [{kind, scene}],
     carousel: [scene], thumbnail: scene|None, dropped: [what failed its check]}. Raises CreativeError when fewer than three ad designs pass."""
     want = want or plan(request); c = dict(copy or {})
@@ -486,26 +586,40 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
         order.remove("callout")
     from . import member_context
     client = member_context.FOR_CLIENT.get()
-    photos, visual = D.photo_story(kit)
-    labels = {**ANGLES, **ART}
+    photos, visual = D.photo_story(kit, used=used_photos)
+    ratios = {a.get("path"): (a.get("w") or 1) / (a.get("h") or 1) for a in kit.get("images") or []}
+    labels = {**ANGLES, **ART, **SPREADS}
     if photos:
         order = list(ART) + [a for a in order if a not in ("promise", "note")]
         if nonce:
             order[0], order[2] = order[2], order[0]
             labels.update(question="What is included", demonstration="The practical question", invitation="Who it is for")
         options = _photo_options(c, alternate=bool(nonce))
+        spreads = _spread_options(c) if len(photos) > 1 else {}
+        if spreads:
+            # Lead a repeat request with the new photos and keep the requested count.
+            order = (list(spreads) + order if nonce == 1 else
+                     order[:3] + list(spreads) + order[3:])
+            options.update(spreads)
         hk.update({angle: title for angle, (title, _) in options.items()})
     elif th.get("photo") and not client:
         order.insert(1, "photo")
+    if previous_angles and not photos:
+        order.sort(key=lambda angle: (angle in previous_angles, angle == previous_angles[0]))
     ads, dropped, seen = [], [], set()
     for a in order:
         if len(ads) >= want["n"]: break
         key = re.sub(r"\W+", " ", str(hk.get(a) or "").lower()).strip()
         if not key or (key in seen and a != "photo"): dropped.append({"what": labels[a], "why": "no separate hook for it"}); continue
         try:
-            if a in ART:
+            if a in SPREADS:
+                role = {"pair": "question", "detail": "demonstration", "field": "invitation"}[a]
+                primary = visual.get(role) or photos[0]
+                paths = list(dict.fromkeys([primary, visual.get("demonstration") or photos[1], *photos]))
+                scs = {s: _spread(th, c, w, h, brand, paths, a, *options[a], ratio=ratios.get(primary, 1)) for s, (w, h, _, _) in SIZES.items()}
+            elif a in ART:
                 photo = visual.get(a) or photos[len(ads) % len(photos)]
-                scs = {s: _photographic(th, c, w, h, brand, photo, a, *options[a]) for s, (w, h, _, _) in SIZES.items()}
+                scs = {s: _photographic(th, c, w, h, brand, photo, a, *options[a], ratio=ratios.get(photo, 1)) for s, (w, h, _, _) in SIZES.items()}
             else:
                 scs = {s: DRAW[a](th, c, w, h, brand) for s, (w, h, _, _) in SIZES.items()}
             issues = _repair(list(scs.values()))
@@ -551,7 +665,8 @@ def signature(st):
                        [Path(p["path"]).name for p in a["scenes"]["feed"]["p"] if p["k"] == "image"]) for a in st["ads"])
     fingerprint = hashlib.sha256(json.dumps([concepts, sorted(m["kind"] for m in st["mockups"]),
                                             bool(st.get("thumbnail")), bool(st.get("carousel"))], sort_keys=True).encode()).hexdigest()
-    return {"concept": fingerprint, "angles": [a["angle"] for a in st["ads"]], "hooks": [re.sub(r"\W+", " ", a["hook"].lower()).strip() for a in st["ads"]], "hue": round(h * 360), "sat": round(s, 2),
+    photos = sorted({file for _, _, _, files in concepts for file in files})
+    return {"concept": fingerprint, "photos": photos, "angles": [a["angle"] for a in st["ads"]], "hooks": [re.sub(r"\W+", " ", a["hook"].lower()).strip() for a in st["ads"]], "hue": round(h * 360), "sat": round(s, 2),
             "head": th["head_font"], "mode": th["mode"], "mockups": [m["kind"] for m in st["mockups"]]}
 
 def similarity(a, b):
@@ -574,6 +689,28 @@ def _home(username):
 
 def _slug(t): return re.sub(r"[^a-z0-9]+", "-", str(t or "").lower()).strip("-")[:28] or "set"
 
+def _check_preview(data, item):
+    from PIL import Image
+    try:
+        with Image.open(io.BytesIO(data), formats=["PNG"]) as im:
+            if im.size != (item["w"], item["h"]):
+                raise ValueError("Unexpected dimensions")
+            im.verify()
+    except Exception as exc:
+        raise CreativeError("A preview didn’t render at the requested size. Please try generating the set again.") from exc
+
+
+def _intact(username, rec):
+    folder = _home(username) / rec["id"]
+    try:
+        for item in rec["items"]:
+            _check_preview((folder / item["file"]).read_bytes(), item)
+        docs = [doc[fmt] for doc in rec["docs"] for fmt in ("pptx", "pdf")]
+        return all((folder / name).stat().st_size > 0 for name in [rec["zip"], *docs])
+    except (KeyError, OSError, CreativeError):
+        return False
+
+
 def save(username, st):
     """Draw and write every file of a built set. Returns the saved record (see get())."""
     if not username: raise CreativeError("Sign in to make a creative set.")
@@ -587,7 +724,13 @@ def save(username, st):
         for i, sc in enumerate(st["carousel"], 1): add(sc, f"carousel-{i}.png", kind="carousel", n=i, name=f"Carousel slide {i}")
         if st["thumbnail"]: add(st["thumbnail"], "thumbnail.png", kind="thumbnail", name="Video thumbnail")
         pngs, how = DD.to_pngs(scenes, SCALE)
-        for it, data in zip(items, pngs): (d / it["file"]).write_bytes(data)
+        if len(pngs) != len(items):
+            raise CreativeError("Some previews are missing. Please try generating the set again.")
+        if any(part.get("_pic") is None for sc in scenes for part in sc["p"] if part["k"] == "image"):
+            raise CreativeError("A brand image couldn’t load. Check the photos in Brand kit and try again.")
+        for it, data in zip(items, pngs):
+            _check_preview(data, it)
+            (d / it["file"]).write_bytes(data)
         docs = []
         def doc(base, label, scs):
             if not scs: return
@@ -641,30 +784,35 @@ def delete(username, sid):
     shutil.rmtree(_home(username) / sid, ignore_errors=True); return True
 
 def make(username, copy, title="", request="", want=None, topic=""):
-    """Build, then save. A set that looks like the member's last one is redrawn once with another arrangement, so two asks in a row are
-    not the same pictures. Returns the saved record."""
+    """Prefer unused concepts inside this client's history. Never publish a smaller set as an upgrade."""
     from . import member_context
     cid = member_context.FOR_CLIENT.get()
-    history = recent(username, 12 if cid else 1, for_client=cid or "")
-    last = history[0] if history else None
-    st = build(username, copy, title, request, 0, want, topic)
-    if cid:
-        known = {(r.get("sig") or {}).get("concept"): r for r in history}
-        match = known.get(signature(st)["concept"])
+    history = recent(username, 12, for_client=cid or "")
+    used = {file for rec in history for file in (rec.get("sig") or {}).get("photos", [])}
+    st = build(username, copy, title, request, 0, want, topic, used_photos=used)
+    first = signature(st)
+    if cid or st["copy"].get("grounded"):
+        known = {(r.get("sig") or {}).get("concept"): r for r in reversed(history)}
+        match = known.get(first["concept"])
         if match:
-            try:
-                alt = build(username, copy, title, request, 1, want, topic)
-                if signature(alt)["concept"] not in known:
+            for direction in (1, 2):
+                try:
+                    alt = build(username, copy, title, request, direction, want, topic,
+                                previous_angles=first["angles"], used_photos=used)
+                except CreativeError:
+                    continue
+                if len(alt["ads"]) >= len(st["ads"]) and signature(alt)["concept"] not in known:
                     return save(username, alt)
-            except CreativeError:
-                pass
             existing = get(username, match["id"])
-            if existing:
+            if existing and _intact(username, existing):
                 return {**existing, "reused": True}
         return save(username, st)
-    if last and last.get("sig") and similarity(signature(st), last["sig"]) >= SIMILAR_MAX and [a["angle"] for a in st["ads"]] == last["sig"].get("angles"):
+    last = (history[0].get("sig") or {}) if history else {}
+    if last and first["angles"] == last.get("angles") and similarity(first, last) >= SIMILAR_MAX:
         try:
-            alt = build(username, copy, title, request, int(time.time()) % 9973 + 1, want, topic)
-            if [a["angle"] for a in alt["ads"]] != last["sig"].get("angles"): st = alt
-        except CreativeError: pass
+            alt = build(username, copy, title, request, 1, want, topic, previous_angles=first["angles"], used_photos=used)
+            if len(alt["ads"]) >= len(st["ads"]) and signature(alt)["angles"] != first["angles"]:
+                st = alt
+        except CreativeError:
+            pass
     return save(username, st)

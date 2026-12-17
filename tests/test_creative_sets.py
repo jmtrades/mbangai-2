@@ -290,3 +290,19 @@ def test_replay_when_the_new_path_breaks_the_old_single_ad_still_answers(chat, m
     r = chat(chat.new(), "make me ad creatives")
     assert seen and seen[0]["kind"] == "image" and not any(c.get("kind") == "creative_set" for c in r["cards"])
     assert "Traceback" not in r["text"] and "RuntimeError" not in r["text"]
+
+
+def test_invalid_renders_do_not_leave_a_partial_gallery(ws, monkeypatch, tmp_path):
+    from PIL import Image
+    import io
+    st = CS.build("boss", I.default_copy("DEMO Offer", "DEMO owners"))
+    monkeypatch.setattr(CS, "_home", lambda username: tmp_path)
+    tiny = io.BytesIO()
+    Image.new("RGB", (32, 32)).save(tiny, "PNG")
+    for data in (None, b"broken", tiny.getvalue()):
+        def broken(scenes, scale, payload=data):
+            return ([payload] * len(scenes) if payload else []), "fixture"
+        monkeypatch.setattr(CS.DD, "to_pngs", broken)
+        with pytest.raises(CS.CreativeError):
+            CS.save("boss", st)
+        assert not list(tmp_path.iterdir())
