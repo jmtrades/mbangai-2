@@ -27,21 +27,51 @@ DIRECTIONS = {
         ("Raking side light", "an extreme detail", "a full reveal"),
         ("Moving reflections", "the reflected scene", "the actual object"),
         ("Soft window light", "the edge of the material", "a change in its surface"),
+        (
+            "Narrow backlight",
+            "the outline against glass",
+            "a highlight tracing the edge",
+        ),
+        ("Diffuse overhead light", "a material in motion", "the way it settles"),
     ),
     "process": (
         ("Available light", "a real obstacle", "the deciding step"),
         ("Even workshop light", "a tool already moving", "the detail it changes"),
         ("Strong natural shadows", "the finished work", "the step that explains it"),
+        (
+            "Low light across the bench",
+            "a flaw seen in profile",
+            "the same area after correction",
+        ),
+        (
+            "Soft daylight",
+            "the user's point of view",
+            "what changes when the method is applied",
+        ),
+        ("Open shade", "two options side by side", "the difference that matters"),
+        (
+            "Overhead task light",
+            "the parts laid out",
+            "the first two pieces coming together",
+        ),
     ),
     "rhythm": (
         ("Hard rim light", "motion entering the frame", "a precise stop"),
         ("Bright daylight", "a pause before motion", "the repeated movement"),
         ("High contrast light", "an off-axis close-up", "a wider matching shape"),
+        ("Grazing sunlight", "the ground just before impact", "the rebound"),
+        (
+            "Late afternoon light",
+            "a wide view of a moving subject",
+            "its shadow keeping pace",
+        ),
     ),
     "space": (
         ("Blue hour", "a view through a gap", "the complete space"),
         ("Low morning sun", "a wide establishing view", "a small lived-in detail"),
         ("Soft skylight", "a foreground silhouette", "a change of depth"),
+        ("Afternoon sun", "the texture underfoot", "the route through the space"),
+        ("Mixed practical lights", "a reflection in a doorway", "the room beyond it"),
     ),
 }
 
@@ -88,7 +118,11 @@ def identity(user, facts, brief, avoid="", *, saved=None, used=()):
     )
     style = (
         "Editorial"
-        if re.search(r"luxury|editorial|serif|understated|refined", look, re.I)
+        if re.search(
+            r"luxury|editorial|serif|understated|refined",
+            re.sub(r"sans[- ]?serif", "sans", look, flags=re.I),
+            re.I,
+        )
         else "Bold"
         if re.search(r"bold|sport|high.energy|electric|playful", look, re.I)
         else "Clean"
@@ -118,6 +152,26 @@ def identity(user, facts, brief, avoid="", *, saved=None, used=()):
         for k in design.FONTS
         if any(p[1] == k and p[2] == "serif" for p in design.PAIRS)
     ]
+    # Missing art direction should not funnel every new studio into the
+    # same few neutral pairs. Bias towards the profile match, retaining
+    # complete, designed pairs and a stable identity across briefs.
+    if (
+        not heading
+        and style == "Clean"
+        and not facts.get("brand_style")
+        and not kit.get("vibe")
+    ):
+        pairs = [pair for pair in design.PAIRS if pair[1] not in used] or design.PAIRS
+        pair = brand_rng.choices(
+            pairs,
+            weights=[4 if pair[1] == colors["head_font"] else 1 for pair in pairs],
+        )[0]
+        heading = pair[1]
+        body = body or pair[3]
+        if pair[2] == "serif":
+            style = "Editorial"
+        elif pair[0] in ("expressive", "statement", "heavy", "direct", "grotesk"):
+            style = "Bold"
     if style == "Editorial":
         head = heading or brand_rng.choice(serif)
         layouts, entries = ["Centre", "Open", "End aligned"], ["Dissolve", "Fade"]

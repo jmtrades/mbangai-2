@@ -614,3 +614,23 @@ def test_replacing_film_during_playback_keeps_original_range(tmp_path):
     assert result.status_code == 206 and result.content == b"rigi"
     assert result.headers["content-range"] == "bytes 1-4/8"
     assert stream.closed
+
+
+def test_unbranded_studios_vary_without_losing_a_saved_face(project, monkeypatch):
+    from operator_ai import film_direction as direction
+
+    monkeypatch.setattr(direction.brand_kit, "active_design", lambda user, profile: {})
+    specs = [
+        direction.identity(dict(OWNER, username=f"s{i}"), {}, "A bike repair")
+        for i in range(200)
+    ]
+    assert len({v["titles"]["head"] for v in specs}) >= 15
+    assert len({v["titles"]["body"] for v in specs}) >= 7
+    assert len({v["direction"] for v in specs}) >= 6
+    clean = direction.identity(
+        OWNER, {"brand_style": "Clean sans-serif"}, "A bike repair"
+    )
+    assert clean["style"] == "Clean"
+    again = direction.identity(OWNER, {}, "Another brief", saved=specs[0]["titles"])
+    assert again["titles"]["head"] == specs[0]["titles"]["head"]
+    assert again["titles"]["body"] == specs[0]["titles"]["body"]
