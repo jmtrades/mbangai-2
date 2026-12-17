@@ -168,9 +168,12 @@ def _what(v):
 def member_opener_line(brand, v, observation=""):
     """One statement, no question, no pleasantry, no figure: what the member does, for whom, and why this prospect."""
     obs = _observed(observation)
-    line = f"{_what(v)}, and I noticed {obs}." if obs else f"{_what(v)}."
-    if not obs and brand and brand != "your business":
-        line = f"A thought for {brand} — {line}"
+    line = _what(v)
+    if obs:
+        line += f", and I noticed {obs}"
+    elif brand and brand != "your business" and not v["mechanism"]:
+        line += f" — potentially a good fit for {brand}"
+    line += "."
     return re.sub(r"\s{2,}", " ", line).replace(",,", ",").replace("..", ".")
 
 def _member_ask(v):
@@ -235,7 +238,9 @@ def _member_followup(brand, day, prof, observation=""):
     elif re.search(r"playful|fun|casual", v["tone"], re.I):
         note = f"A little experiment for {who}.\nReply 'try' and I'll send a quick exercise based on {method}."
     else:
-        note = f"If {prob or method} sounds familiar, I can share an example of {method}.\nReply 'notes' for a copy."
+        # The pain field may be a noun phrase, fragment or sentence.
+        context = f"One sticking point I see a lot with {who}: {prob}." if prob else f"Here’s one option for {who}."
+        note = f"{context}\nReply 'notes' for an example of {method}."
     assets = {
         3: f"{l1}\n{note}",
         7: f"{l1}\n" + (f"I can sketch how {offer} would work for {brand}, kept simple." if offer else f"I can sketch a simple first step for {brand}.")

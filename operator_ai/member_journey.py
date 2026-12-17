@@ -442,5 +442,5 @@ def nudge(username):
         "ads": ("Record spend and enquiries", "Review one ad", "Choose one change to test"),
     }
     restart = steps.get(channel, ("Log this week's numbers", "Set aside 15 minutes", "Check in next week"))
-    return {"in_app": True, "sent": False, "text": f"Missed a check-in? Zeros are fine. {one_action(p)}.",
+    return {"in_app": True, "sent": False, "text": f"No check-in yet this week. Log what you did, even if it's zero. Today's focus — {one_action(p)}.",
             "restart": list(restart)}
