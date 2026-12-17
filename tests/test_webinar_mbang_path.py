@@ -3,7 +3,10 @@
 The deck is a real 20-26 slide pptx and html file. The hosting offer is said once. Member-facing
 text does not name a model, a lesson, an SOP, or a CRM.
 """
+import base64
 import json
+import re
+from pathlib import Path
 import uuid
 
 import pytest
@@ -67,6 +70,30 @@ def _banned(blob):
     return [w for w in BANNED if w in low]
 
 
+def _verify_bundled_fonts(html):
+    """Check exact font bytes separately so encoded glyphs aren't treated as copy."""
+    from operator_ai import ad_design, design_system
+
+    def verify(match):
+        family, payload = match.groups()
+        assert family in design_system.FONTS
+        font = Path(ad_design.__file__).parent / "static" / "fonts" / (family + ".woff2")
+        assert base64.b64decode(payload, validate=True) == font.read_bytes()
+        return match.group(0).replace(payload, "")
+
+    return re.sub(r"@font-face\{font-family:mb([a-z0-9]+);src:url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\)", verify, html)
+
+
+def test_deck_copy_check_keeps_slide_text_and_rejects_unknown_font_bytes():
+    from operator_ai import ad_design
+    face = "@font-face{font-family:mbinter;src:url(" + ad_design._font_uri("inter") + ")}"
+    checked = _verify_bundled_fonts(f"<style>{face}</style><section>Week one</section>")
+    assert not _banned(checked)
+    assert "gpt" in _banned(_verify_bundled_fonts(f"<style>{face}</style><section>GPT</section>"))
+    with pytest.raises(AssertionError):
+        _verify_bundled_fonts("@font-face{font-family:mbinter;src:url(data:font/woff2;base64,YQ==)}")
+
+
 def _deck(meta):
     deck = meta.get("deck") or {}
     assert deck.get("pptx") == "deck.pptx" and deck.get("html") == "deck.html", deck
@@ -77,7 +104,7 @@ def _deck(meta):
     html = full_build.file_path(key, "deck.html").read_text(encoding="utf-8")
     assert len(pptx.slides) == deck["slides"]
     assert len(pptx.slides) == html.lower().count("<section")
-    return html
+    return _verify_bundled_fonts(html)
 
 
 @pytest.fixture
