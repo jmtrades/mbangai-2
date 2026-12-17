@@ -192,3 +192,19 @@ def test_client_brief_overrides_are_per_order_and_invalid_model_fields_do_not_be
         assert copy["offer"] == "Tile lab" and copy["bullets"] == ["Dip a tile"]
         assert copy["cta"] == "Pick a bench" and "Unverified" not in json.dumps(copy)
         assert not member_context.profile(OWNER).get("offer")
+
+
+@pytest.mark.parametrize("count", [3, 4, 5])
+def test_practice_preserves_the_creators_sequence_and_predicts_before_the_final_step(count):
+    from operator_ai.workshop_slides import workshop
+    steps = ["Roll a slab", "Cut two sides", "Join the edges", "Smooth the seam", "Check the corners"][:count]
+    facts = dict(avatar="Potters", offer="Slab class", pain="Cracks at the seam",
+                 result="A clay box", mechanism=";".join(steps))
+    _, slides = workshop(facts)
+    practice = [s for s in slides if s["beat"].startswith("Practice ")]
+    assert [s["headline"] for s in practice] == steps
+    assert len({tuple(s["body"]) for s in practice}) == count
+    assert facts["pain"] in next(s["body"] for s in slides if s["beat"] == "Checkpoint")
+    prediction = slides[slides.index(practice[-1]) - 1]
+    assert prediction["beat"] == "Prediction" and facts["result"] in prediction["body"]
+    assert full_build.DECK_MIN <= len(slides) <= full_build.DECK_MAX

@@ -27,6 +27,8 @@ def test_every_balance_display_reads_the_one_store():
     cr = read("components/credits.tsx")
     assert re.search(r"export function CostLines[\s\S]*?useCredits\(true\)[\s\S]*?data-testid=\"cost-balance\">Your balance: \{fmt\(bal\)\}", cr)
     assert "export function CreditsChip" in cr and 'data-testid="credits-pill"' in cr
+    chip = cr.split("export function CreditsChip")[1].split("export function CreditsBanner")[0]
+    assert "fmt(credits.available ?? credits.balance)" in chip and "aria-label={label}" in chip
     assert "const d = live.credits ?? c.data;" in read("views/Credits.tsx")
     # nobody else fetches the balance behind the store's back
     for f in WEB.rglob("*.ts*"):

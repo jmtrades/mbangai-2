@@ -53,17 +53,31 @@ def workshop(facts, title=""):
         add("Walkthrough", "Follow the whole sequence", [f"Step {i}. {t}" for i, t in enumerate(steps, 1)],
             "Run through the sequence once before pausing for practice.")
         for i, step in enumerate(steps, 1):
-            add(f"Practice {i}", step, ["Watch once.", "Try it on your own example.", "Mark the point where you get stuck."],
-                f"Model this part slowly. Invite a volunteer to explain how they would {step[:1].lower() + step[1:]}.")
-            if i < 3:
-                add("Checkpoint", f"Ready for step {i + 1}?", [steps[i]], f"Check that everyone can repeat step {i} before moving on.")
-        add("Rehearsal", "Try the sequence without a prompt", [steps[0], "Continue from memory.", "Which step needs a second pass?"],
-            "Give the room a quiet minute. Ask someone to talk through the order.")
+            if i == 1:
+                prompts = ["Record your starting point.", "What would you need to repeat this step?"]
+                note = f"Demonstrate the setup. Ask someone to point out where this can happen. {pain}"
+            elif i == len(steps):
+                prompts = ["Compare your result with the starting point.", "What changed? What stayed the same?"]
+                note = f"Ask for an observation that supports or challenges the goal. {result}"
+            else:
+                prompts = [f"From step {i - 1} — {steps[i - 2]}", "What has to stay the same?" if i == 2 else
+                           "What would change if you skipped this step?" if i == 3 else "What can you check before continuing?"]
+                note = f"Show how this step sets up the next one. {steps[i]}"
+            add(f"Practice {i}", step, prompts, note)
+            if i == 1:
+                add("Checkpoint", "Where could this go wrong?", [pain, "What can you check before moving on?"],
+                    f"Invite a volunteer to check the setup before the next action. {steps[i]}")
+            elif i == len(steps) - 1:
+                add("Prediction", "What do you expect to see?", [result, "Write down one sign you could look for."],
+                    f"Collect predictions before you demonstrate the last step. {steps[-1]}")
+        add("Rehearsal", "Rebuild the sequence from memory", ["Where did you start?", "Which step changed the outcome?"],
+            f"Give the room a quiet minute. Then reveal the order. {' → '.join(steps)}")
     elif clinic:
-        add("Constraint", "What can we use instead?", [pain, steps[0]], "Put the concern and the practical alternative side by side.")
+        add("Evidence", "What would answer the question?", [questions[0], "What could you observe or measure?"],
+            f"Ask which evidence would settle the question. Keep the initial observation separate. {pain}")
         add("Demonstration", steps[0], steps[1:] or ["Which part answers your original question?"], "Show the method from the audience's point of view.")
         add("Hot seat", questions[1] if len(questions) > 1 else "Where would you need help?",
-            ["Make a prediction.", "Ask the presenter to test it."], "Work through one example. Say what you cannot tell from a single attempt.")
+            [pain, "Which detail would you check first?"], f"Test one explanation against the example. {steps[0]}")
         add("Reality check", "What did the demonstration settle?", [questions[0], "What still needs testing?"], "Revisit the opening poll.")
         add("Your situation", "What changes in your own setup?", [pain, "Which materials or conditions are different for you?"],
             "Ask for one constraint you did not cover.")
