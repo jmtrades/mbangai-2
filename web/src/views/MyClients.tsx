@@ -125,12 +125,12 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
       {!list.data ? (st.error === undefined && <LoadingOrSlow label="Loading your clients…" className="h-40" onRetry={() => load()} />) :
         list.data.clients.length === 0 ? <Empty title="No clients yet" hint="Add the first business you work with here, or say “add a new client” in chat. Your own business stays in Business profile."
           action={<Button data-testid="clients-add-first" variant="primary" onClick={() => nameRef.current?.focus()}>Add a client</Button>} /> :
-        <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} onChange={list.reload} />)}</div>}
+        <div data-testid="clients-list" className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">{list.data.clients.map((c) => <ClientCard key={c.id} c={c} canMakeAds={_.me.features.includes("ads") && ["owner", "coach"].includes(_.me.user.role)} onChange={list.reload} />)}</div>}
     </>
   );
 }
 
-function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
+function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolean; onChange: () => void }) {
   // Keep only local edits. When background research finishes, untouched fields
   // update immediately without discarding anything typed during the search.
   const [edits, setEdits] = React.useState<Record<string, string>>({});
@@ -224,6 +224,8 @@ function ClientCard({ c, onChange }: { c: Client; onChange: () => void }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" onClick={save} disabled={saving || !Object.keys(edits).length}>{saving ? "Saving…" : "Save"}</Button>
           <a href={`#/agent?client=${encodeURIComponent(c.id)}`} className="px-2 py-2 text-sm font-medium underline">Start client chat</a>
+          <a href={`#/brand?client=${encodeURIComponent(c.id)}`} className="px-2 py-2 text-sm font-medium underline">Brand kit</a>
+          {canMakeAds && <a href={`#/ads?client=${encodeURIComponent(c.id)}`} className="px-2 py-2 text-sm font-medium underline">Make ads</a>}
           <Button size="sm" variant="ghost" onClick={toggleBoard}>{board ? "Hide build board" : "Build board"}</Button>
           <Button size="sm" variant="ghost" onClick={remove}>Remove client</Button>
           {msg && <span className="text-[12px] text-ok">{msg}</span>}

@@ -1,4 +1,3 @@
-import { AdClient } from "./AdClient";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -10,11 +9,10 @@ interface Job { for_client?: string; id: string; kind: "image" | "video"; aspect
 const FALLBACK = "Couldn't reach the generator just now. Nothing was charged for a failed request; try again in a minute.";
 const LIVE = ["queued", "generating", "checking"];
 
-export default function AdGenerator() {
+export default function AdGenerator({ client, initialBrief }: { client: string; initialBrief: string }) {
   const [jobs, setJobs] = React.useState<Job[]>([]);
-  const [client, setClient] = React.useState("");
   const [pending, setPending] = React.useState(false);
-  const [brief, setBrief] = React.useState("");
+  const [brief, setBrief] = React.useState(initialBrief);
   const [aspect, setAspect] = React.useState<{ image: string; video: string }>({ image: "1:1", video: "9:16" });
   const [note, setNote] = React.useState<string | null>(null);
   const [configured, setConfigured] = React.useState<boolean | null>(null);
@@ -45,7 +43,6 @@ export default function AdGenerator() {
       <CardHeader title="Ad creatives" />
       <p className="mb-2 text-[13px] text-muted-foreground">Review your brief before generating. Each new render uses credits. Nothing is uploaded to an ad account.</p>
       {configured === false && <p className="mb-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-[13px]">Ad generation isn't switched on yet.</p>}
-      <AdClient value={client} onChange={(id, text) => { setClient(id); setBrief(text); }} />
       <textarea aria-label="Describe the ad" maxLength={900} className="mb-2 w-full rounded-md border p-2 text-[13px]" rows={client ? 6 : 2} placeholder="Describe the audience, scene, offer and next step" value={brief} onChange={(e) => setBrief(e.target.value)} />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-[13px]">
         <select aria-label="Image aspect ratio" className="rounded border px-1 py-1" value={aspect.image} onChange={(e) => setAspect({ ...aspect, image: e.target.value })}>{["1:1", "9:16", "16:9"].map((a) => <option key={a}>{a}</option>)}</select>

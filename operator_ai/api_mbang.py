@@ -32,6 +32,16 @@ def route(p: dict = Body(...), u=Depends(R("mbang"))):
     ks, how = mbang.route_rules(V.s(p, "text", maxlen=2000))
     return {"skills": [{"key": k, "title": mbang.BY[k]["title"], "stage": mbang.BY[k]["stage"]} for k in ks], "how": how}
 
+def _launch_for_client(u, cid, fn, *args):
+    # runtime.launch copies the request context into the background worker.
+    from . import member_context
+    try:
+        with member_context.for_saved_client(u, cid or None):
+            return runtime.launch(fn, *args)
+    except LookupError as e:
+        raise HTTPException(400, str(e))
+
+
 @router.post("/api/mbang/ask")
 def ask(p: dict = Body(...), u=Depends(R("mbang"))):
     text = V.s(p, "text", maxlen=2000).strip()
@@ -51,18 +61,18 @@ def ask(p: dict = Body(...), u=Depends(R("mbang"))):
         if rk: skills = rk
     if mode == "scratch": text = (text + ". Write a fully custom version from scratch for my business, shaped by my instructions above; the sources are background only.")[:2000]
     if mode == "method": text = (text + ". Build it step by step on the programme's method: follow the structure, order and frameworks in the sources closely and cite what you take from them.")[:2000]
-    return {"run_id": runtime.launch(mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
+    return {"run_id": _launch_for_client(u, p.get("for_client"), mbang.run, text, {"username": u["username"], "role": u["role"]}, skills)}
 
 @router.post("/api/mbang/deliverables/{did}/revise")
 def revise(did: int, p: dict = Body(...), u=Depends(R("mbang"))):
     """Customise with AI: a new version from a free-text instruction (edit), a fresh full rewrite, or a rebuild on the method. The original stays."""
-    _get(did, u)
+    original = _get(did, u)
     from . import credits as _crq; _crq.require("chat_quick")   # F-002: 0 credits -> 402 before anything runs, never template output
     instr = V.s(p, "instruction", maxlen=800).strip()
     mode = p.get("mode") if p.get("mode") in mbang.MODES else "edit"
     if not instr and mode == "edit": raise HTTPException(400, "Tell me what to change, e.g. 'make the offer section more direct'.")
     from . import member_prefs   # P9 #20: offered as "Remember this for next time?"; saved only when they tap it
-    return {"run_id": runtime.launch(mbang.run_revise, did, instr, {"username": u["username"], "role": u["role"]}, mode),
+    return {"run_id": _launch_for_client(u, (original.get("meta") or {}).get("built_for_client"), mbang.run_revise, did, instr, {"username": u["username"], "role": u["role"]}, mode),
             "preference_candidate": member_prefs.candidate(instr) if mode == "edit" else None}
 
 @router.post("/api/mbang/preferences")
@@ -77,9 +87,10 @@ def versions(did: int, u=Depends(R("mbang"))):
     _get(did, u); return {"items": mbang.versions(did, _owner(u)), "modes": mbang.MODES}
 
 @router.get("/api/mbang/deliverables")
-def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang"))):
+def lib(skill: str = "", show_test: int = 0, u=Depends(R("mbang")), for_client: str | None = None):
     from . import workers as _wk   # G34: QA/seed/test-marked deliverables are hidden from the list on read (still openable by id)
-    items = [d for d in mbang.deliverables(_owner(u), skill or None) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
+    scope = {} if for_client is None else {"for_client": for_client}
+    items = [d for d in mbang.deliverables(_owner(u), skill or None, **scope) if show_test or not _wk.is_test_row(d.get("title"), d.get("request"))]
     return {"items": items, "stages": [{"key": s["key"], "stage": s["stage"], "title": s["title"]} for s in mbang.capabilities()]}
 
 @router.get("/api/mbang/deliverables/{did}")
@@ -125,11 +136,19 @@ def prospects(q: str = "", u=Depends(R("mbang"))):
     return {"label": prospect_scan.LABEL, "generated": gen, "prospects": rows}
 
 @router.get("/api/mbang/creatives")
-def creatives_list(u=Depends(R("mbang"))):
+def creatives_list(u=Depends(R("mbang")), for_client: str | None = None):
     """Fix 13 Nov v2 (I-2): the ads this workspace made (finished creative jobs with a file) come first, newest first, each with a
     preview URL and its job id for "make another cut". Never another workspace's jobs."""
     from . import creatives, creative_jobs
-    mine = creative_jobs.mine(limit=60)
+    if for_client:
+        from . import member_context
+        try:
+            with member_context.for_saved_client(u, for_client):
+                mine = creative_jobs.mine(limit=60, for_client=for_client)
+        except LookupError as e:
+            raise HTTPException(400, str(e))
+    else:
+        mine = creative_jobs.mine(limit=60, for_client="") if for_client == "" else creative_jobs.mine(limit=60)
     try:
         from . import credits as _cr
         rc = _cr.cost("media_render", 1) if _cr._charged() else 0
@@ -137,7 +156,7 @@ def creatives_list(u=Depends(R("mbang"))):
     from . import workers as _wk; mine = _wk.hide_seed(mine)   # B6: old ad image prompts with QA seed text are hidden
     done = [j for j in mine if j.get("status") == "done" and j.get("url")]
     queued = [j for j in mine if j.get("status") in ("queued", "generating", "checking", "paused")]
-    if tenancy.is_client() or u.get("role") not in ("owner", "coach"):
+    if for_client or tenancy.is_client() or u.get("role") not in ("owner", "coach"):
         return {"label": "Your ad creatives", "done": done, "queued": queued, "jobs": done, "render_credits": rc, "limits": _member_limits()}
     demo = u.get("role") == "owner"
     more_done, more_queued = creatives.done(demo=demo), creatives.pending()

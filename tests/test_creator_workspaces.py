@@ -309,3 +309,79 @@ def test_ad_package_delivers_real_opening_shot_and_matching_action(workspace, tm
     copy = agent._ad_copy(video, profile)
     prompt = agent._ad_set_prompt(video, copy, profile, "video")
     assert "Green glaze drips" in prompt and "kiln door" not in prompt and video["cta"] in prompt
+
+
+def test_background_ad_package_and_revisions_keep_the_original_client(workspace, monkeypatch):
+    from operator_ai import api_mbang, runtime, mbang
+    a = create("Kiln lab", offer="Kiln workshop", audience="Potters")
+    b = create("Dance floor", offer="Tango introduction", audience="Dancers")
+    seen = []
+    def launch(fn, *args):
+        seen.append((fn, mc.FOR_CLIENT.get(), mc.profile("boss")["offer"]))
+        return 123
+    monkeypatch.setattr(runtime, "launch", launch)
+    from operator_ai import credits
+    monkeypatch.setattr(credits, "require", lambda *args, **kwargs: None)
+    with mc.for_saved_client(OWNER, a):
+        did = mbang.save("boss", "ads", "Kiln", "Workshop launch", "Kiln glazes and cone tests", [], {}, None, False)
+    with mc.for_saved_client(OWNER, b):
+        other = mbang.save("boss", "ads", "Tango", "Dance launch", "Partner dance by ear", [], {}, None, False)
+        api_mbang.ask(dict(text="Create a campaign about tile glazes", skills=["ads"], for_client=a), OWNER)
+        api_mbang.revise(did, dict(instruction="Explain the first tile", for_client=b), OWNER)
+        assert mc.FOR_CLIENT.get() == b
+    assert seen == [(mbang.run, a, "Kiln workshop"), (mbang.run_revise, a, "Kiln workshop")]
+    assert mbang.deliverables("boss", "ads", 1, for_client=a)[0]["id"] == did
+    assert mbang.deliverables("boss", "ads", 1, for_client=b)[0]["id"] == other
+    assert not mbang.deliverables("boss", "ads", for_client="")
+
+
+def test_photo_set_keeps_complete_instructions_and_separate_client_history(workspace, monkeypatch):
+    from operator_ai import creative_sets as cs
+    from PIL import Image
+    import io
+    method = "Brush one coat on the first tile and two on the second"
+    a = create("Juniper Clay", offer="Two-tile lab", audience="Studio potters", pain="Why is the second tile darker?",
+               mechanism=method, deliverables="Two test tiles; A firing log", funnel="Book a bench")
+    b = create("Tango lab", offer="Tango by ear")
+    with mc.for_saved_client(OWNER, a):
+        subject, _ = brand_kit.active_subject("boss")
+        for i, (size, role) in enumerate([((800, 800), "product"), ((900, 900), "photo"), ((1100, 700), "photo")]):
+            f = io.BytesIO()
+            Image.new("RGB", size, (25, 100 + i * 25, 110)).save(f, "PNG")
+            brand_kit.add_asset("boss", f"scene-{i}.png", f.getvalue(), role, subject)
+        cp = jobs._copy_for({"kind": "image", "user": "boss", "ask": "Make the ads"})
+        assert method in cp["sub"] and method == cp["bullets"][0]
+        st = cs.build("boss", cp, title="Juniper Clay", request="Three creative designs")
+        assert [ad["angle"] for ad in st["ads"]] == ["question", "demonstration", "invitation"]
+        assert method == st["ads"][1]["hook"]
+        assert not st["mockups"] and not st["review"]
+        for placement in cs.SIZES:
+            pics = {part["path"] for ad in st["ads"] for part in ad["scenes"][placement]["p"] if part["k"] == "image"}
+            assert len(pics) == 3
+        # Exercise the metadata writer without paying the cost of 9 full-resolution exports here.
+        monkeypatch.setattr(decks, "to_pngs", lambda scenes, scale: ([b"png"] * len(scenes), "fixture"))
+        rec = cs.save("boss", st)
+        assert rec["for_client"] == a
+        assert cs.recent("boss", for_client=a)[0]["id"] == rec["id"]
+        assert not cs.recent("boss", for_client=b)
+        assert not cs.recent("boss", for_client="")
+        alt = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
+        assert alt["sig"]["concept"] != rec["sig"]["concept"]
+        assert set(alt["sig"]["hooks"]) != set(rec["sig"]["hooks"])
+        again = cs.make("boss", cp, title="Juniper Clay", request="Three creative designs")
+        assert again["reused"] and again["id"] == rec["id"]
+        assert len(cs.recent("boss", for_client=a)) == 2
+
+
+def test_ad_job_never_saves_default_copy_if_client_research_is_unconfirmed(workspace, monkeypatch):
+    from operator_ai import agent_creatives, creative_sets
+    from types import SimpleNamespace
+    cid = create("Unconfirmed Clay")
+    alerts = []
+    turn = SimpleNamespace(step=lambda *a, **kw: None, say=alerts.append)
+    monkeypatch.setattr(llm, "available", lambda: False)
+    monkeypatch.setattr(llm, "_proxied", lambda: False)
+    monkeypatch.setattr(creative_sets, "make", lambda *a, **kw: pytest.fail("generic set must not be saved"))
+    with mc.for_saved_client(OWNER, cid):
+        result = agent_creatives.t_creative_set(turn, 1, {"prompt": "Create a set"}, OWNER)
+    assert result["status"] == "failed" and "My clients" in alerts[0]

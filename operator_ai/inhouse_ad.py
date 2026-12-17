@@ -72,24 +72,50 @@ def norm_copy(c, base=None):
     """Clamp LLM copy to safe, layout-sized pieces; anything missing falls back to the base copy."""
     b = base or default_copy()
     c = c if isinstance(c, dict) else {}
-    out = {}
+    # A second normalisation runs just before export. Never pad a short,
+    # confirmed brief with generic benefits, invented problems or a second CTA.
+    grounded = bool(c.get("grounded") or b.get("grounded"))
+    out = {"grounded": True} if grounded else {}
+
+    def entries(key):
+        seq = c.get(key)
+        return seq if isinstance(seq, (list, tuple)) else []
+
     for k, n in (("eyebrow", 48), ("headline", 90), ("highlight", 24), ("sub", 150), ("cta", 34), ("offer", 60), ("vo", 420)):
         v = clean(c.get(k), n)
         if k == "vo": v = _deslop_vo(v)
         out[k] = v if v and (k in ("offer", "highlight") or not _health_flag(v)) and not SLOP.search(v) else b[k]
-    bl = [clean(x, 52) for x in (c.get("bullets") or []) if clean(x, 52) and not _health_flag(x) and not SLOP.search(x)]
+    def phrases(key, limit):
+        for item in entries(key):
+            if not isinstance(item, str) or SLOP.search(item) or _health_flag(item):
+                continue
+            text = clean(item, 160 if grounded else limit)
+            if text:
+                yield text
+
+    bl = list(phrases("bullets", 52))
     out["bullets"] = (bl + b["bullets"])[:3]
-    hl = [clean(x, 46) for x in (c.get("hook_lines") or []) if clean(x, 46) and not SLOP.search(x) and (not _health_flag(x) or clean(x, 60) == clean(c.get("offer"), 60))]
+    hl = list(phrases("hook_lines", 46))
     out["hook_lines"] = hl[:7] if len(hl) >= 4 else b["hook_lines"]
     bb = default_copy() if "pain" not in b else b
     out["pain"] = clean(c.get("pain"), 60) or bb["pain"]
-    ow = [clean(x, 40) for x in (c.get("old_way") or []) if clean(x, 40)]
+    ow = [clean(x, 40) for x in entries("old_way") if isinstance(x, str) and clean(x, 40)]
     out["old_way"] = (ow + bb["old_way"])[:3]
     st = []
-    for x in (c.get("steps") or []):
+    for x in entries("steps"):
         if isinstance(x, dict) and clean(x.get("t"), 34): st.append({"t": clean(x.get("t"), 34), "d": clean(x.get("d"), 60)})
         elif isinstance(x, str) and clean(x, 34): st.append({"t": clean(x, 34), "d": ""})
     out["steps"] = (st + bb["steps"])[:3] if len(st) >= 2 else [{"t": t, "d": d["d"]} for t, d in zip(out["bullets"], bb["steps"])] if bl else bb["steps"]
+    if grounded:
+        out["bullets"] = list(dict.fromkeys(bl + (b["bullets"] if b.get("grounded") else [])))[:3]
+        out["steps"] = []
+        for text in out["bullets"]:
+            # Split the instruction across title and detail without dropping the last words.
+            head = clean(text, 34)
+            out["steps"].append({"t": head, "d": text[len(head):].lstrip(" ,;:.-")})
+        out["old_way"] = []
+        cuts = hl or [out["headline"], *out["bullets"]]
+        out["hook_lines"] = list(dict.fromkeys(t for t in cuts if t != out["cta"]))[:5] + [out["cta"]]
     if out["highlight"].lower() not in out["headline"].lower():
         words = [w for w in re.findall(r"[A-Za-z']{4,}", out["headline"])]
         out["highlight"] = max(words, key=len) if words else ""
@@ -105,7 +131,7 @@ def brief_copy(profile, base):
 
     def parts(key):
         items = re.split(r"\s*(?:;|→|->|•|\n)\s*", str(profile.get(key) or ""))
-        return [x for x in (line(item, 52) for item in items) if x]
+        return [x for x in (line(item, 160) for item in items) if x]
 
     offer, audience = line(profile.get("offer"), 60), line(profile.get("avatar"), 40)
     if not offer or D.GENERIC.match(offer):
@@ -116,12 +142,20 @@ def brief_copy(profile, base):
     question = line(profile.get("objections"), 60).split("?")[0] if "?" in str(profile.get("objections")) else ""
     cta = line(profile.get("funnel"), 34) or "Learn more"
     headline = (question + "?") if question else (pain if pain.endswith("?") else offer)
-    sub = ". ".join(method) or ". ".join(items) or offer
-    if headline != offer:
-        sub = clean(offer + ". " + sub, 150) if sub != offer else offer
-    facts = list(dict.fromkeys(method + items + [x for x in [audience, offer, cta] if x]))[:3]
-    cuts = list(dict.fromkeys([headline] + method + items + [offer]))[:5] + [cta]
-    c = {**base, "offer": offer, "headline": headline, "sub": sub, "eyebrow": audience or base["eyebrow"],
+    sub = offer if headline != offer else ""
+    for point in method or items or [audience or offer]:
+        candidate = ". ".join(x for x in (sub, point) if x)
+        if len(candidate) > 150:
+            break
+        sub = candidate
+    sub = sub or audience or offer
+    facts = list(dict.fromkeys(method + items + [x for x in [pain, audience] if x and x != headline]))[:3]
+    cuts = list(dict.fromkeys([headline] + method + items + [offer]))[:5]
+    if len(cuts) < 3 and audience:
+        cuts.insert(0, audience)
+    cuts = [x for x in cuts if x != cta] + [cta]
+    c = {**base, "grounded": True, "offer": offer, "headline": headline, "sub": sub,
+         "eyebrow": audience or line(profile.get("niche"), 40) or offer,
          "pain": pain or headline, "cta": cta, "bullets": facts, "hook_lines": cuts,
          "vo": " ".join(s if s.endswith("?") else s + "." for s in cuts),
          "steps": [{"t": clean(t, 34), "d": ""} for t in facts]}
@@ -130,9 +164,28 @@ def brief_copy(profile, base):
 
 def write_copy(kind, req, context, offer, niche, profile=None):
     """LLM writes the ad copy; deterministic copy if the LLM is off. Returns (copy, used_ai)."""
+    from . import member_context
+    client = member_context.FOR_CLIENT.get()
+    if client:
+        # The saved profile may also contain pending research. Use only the
+        # confirmed fields and the user's current brief in a client render.
+        profile = dict(profile or {})
+        labels = {"offer": "offer", "audience": "avatar", "opening problem": "pain", "show this method": "mechanism",
+                  "call to action": "funnel", "deliverables": "deliverables", "scene": "messaging", "voice": "tone"}
+        for item in str(req or "").splitlines():
+            label, _, value = item.partition(":")
+            if label.strip().lower() in labels and value.strip():
+                profile[labels[label.strip().lower()]] = value.strip()[:160]
+        offer, niche = profile.get("offer"), profile.get("avatar") or profile.get("niche")
+        context = {k: v for k, v in profile.items() if v}
     base = brief_copy(profile or {}, default_copy(offer, niche, req))
+
+    def fallback():
+        if client and (not base.get("grounded") or not base["bullets"]):
+            raise RenderFailed("needs_brief", "Add the offer and an audience, method or deliverable in My clients, then make the ad again.")
+        return base, False
     from . import llm
-    if not (llm.available() or llm._proxied()): return base, False
+    if not (llm.available() or llm._proxied()): return fallback()
     sysm = ("You write ONE paid-social ad in the specific business's voice. Choose one reason to buy supported by the brief. "
             "Use concrete objects, actions and words from this buyer's world. Make the benefit visible. Use short lines, "
             "call out the reader's real problem, name the mechanism, one clear next step. British spelling. Rules: no swearing, no income figures or money amounts, no results, "
@@ -150,9 +203,20 @@ def write_copy(kind, req, context, offer, niche, profile=None):
         guidance = member_method.writer_notes(kind if kind in ("video", "image") else "ads", req)
         out, _ = member_method.writer_chat(guidance, sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
                           json_mode=True, max_tokens=800, temperature=0.7)
-        return norm_copy(out, base), True
+        if not isinstance(out, dict) or not out.get("headline"):
+            return fallback()
+        if client and not base.get("grounded"):
+            # A written brief can still carry all the information without a saved profile.
+            # An incomplete response must never inherit the generic programme.
+            if not all(out.get(k) for k in ("offer", "sub", "eyebrow", "cta", "bullets", "hook_lines", "vo")):
+                return fallback()
+            out = {**out, "grounded": True}
+        result = norm_copy(out, base)
+        if client and (not result["bullets"] or any(result[k] == default_copy()[k] for k in ("headline", "vo", "cta", "sub") if not base.get("grounded"))):
+            return fallback()
+        return result, True
     except Exception:
-        return base, False
+        return fallback()
 
 # ---------------- templates ----------------
 E = html.escape
@@ -257,7 +321,11 @@ FIT_JS = """async () => { await document.fonts.ready;
     const ok = (s) => { inn.style.fontSize = s + 'px';
       const words = [...inn.querySelectorAll('.wd')];
       return inn.scrollHeight <= el.clientHeight + 1 && inn.scrollWidth <= el.clientWidth + 1 && words.every(w => w.offsetWidth <= el.clientWidth); };
-    if (!ok(lo)) { continue; }
+    // Only split a word when it cannot fit even at the minimum size.
+    if (!ok(lo)) {
+      inn.style.overflowWrap = 'anywhere';
+      if (!ok(lo)) continue;
+    }
     for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (ok(m)) lo = m; else hi = m; }
     ok(Math.floor(lo));
   }
@@ -296,6 +364,11 @@ def _browser(pw):
 def render_images(copy, jobs, out_dir=None, kit=None):
     """jobs: [(layout, aspect, filename)] -> list of written paths. One browser for all of them. kit: ad_design.kit() (palette, images)."""
     copy = norm_copy(copy) if not copy.get("steps") else copy
+    return _render_batch([(copy, layout, aspect, name) for layout, aspect, name in jobs], out_dir, kit)
+
+
+def _render_batch(cards, out_dir, kit):
+    """Use one browser per order, including multi-card carousels."""
     k = kit or dict(D.DEFAULT, images={}, name="")
     from playwright.sync_api import sync_playwright
     out_dir = Path(out_dir or C.FILES); out_dir.mkdir(parents=True, exist_ok=True)
@@ -303,7 +376,7 @@ def render_images(copy, jobs, out_dir=None, kit=None):
     with sync_playwright() as pw:
         b = _browser(pw)
         try:
-            for layout, aspect, name in jobs:
+            for copy, layout, aspect, name in cards:
                 w, h = SIZES[aspect]
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 doc = D.feature(copy, k, w, h) if layout == "feature" else (
@@ -542,11 +615,23 @@ def carousel_slides(copy):
     Mid-cards set `pain` to the point as well as `headline`: the in-house callout layout (used for every
     carousel slide) paints `pain` as the hook, so a headline-only change used to render five identical PNGs."""
     pts = list(dict.fromkeys([x for x in (copy.get("bullets") or []) + (copy.get("hook_lines") or [])[1:] if x]))[:5]
+    if copy.get("grounded"):
+        pts = [x for x in pts if x not in (copy.get("headline"), copy.get("cta"))]
     slides = [{**copy, "eyebrow": copy.get("eyebrow") or ""}]  # keep bullets on the cover so "the new way" is not empty
     for i, p in enumerate(pts, 1):
         slides.append({**copy, "eyebrow": f"{i} / {len(pts)}", "headline": p, "pain": p, "highlight": "", "sub": "",
                        "bullets": [], "cta": "", "old_way": []})
     end_h = copy.get("cta") or copy.get("headline")
+    if copy.get("grounded"):
+        # Single-message cards. Never show empty comparison columns or an empty action pill.
+        for index, slide in enumerate(slides[1:], 1):
+            slide["sub"] = copy["offer"]
+            slide["sequence"] = (index, len(pts))
+        slides.append({**copy, "headline": copy["offer"], "sub": copy["sub"], "highlight": "", "eyebrow": copy["eyebrow"]})
+        slides[0].update(cta="", sub=copy["offer"] if copy["headline"] != copy["offer"] else copy["eyebrow"])
+        detail = copy["sub"].removeprefix(copy["offer"] + ". ")
+        slides[-1].update(closing=True, sub=detail if detail != copy["offer"] else "")
+        return slides
     slides.append({**copy, "eyebrow": copy.get("offer") or "", "headline": end_h, "pain": end_h or copy.get("pain"),
                    "highlight": "", "bullets": copy.get("bullets") or []})
     return slides
@@ -561,7 +646,8 @@ def _make_carousel(copy, jid, aspect, k):
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     paths = None
     if not why:
-        try: paths = [render_images(s, [("callout", aspect, n)], kit=k)[0] for s, n in zip(slides, names)]
+        layout = "feature" if copy.get("grounded") else "callout"
+        try: paths = _render_batch([(s, layout, aspect, n) for s, n in zip(slides, names)], C.FILES, k)
         except Exception as e: why = explain(e)
     if paths is None:
         paths = [B.render_images(s, [("basic", aspect, n)], C.FILES, kit=k, sizes=SIZES, seed=_seed(jid) + i)[0] for i, (s, n) in enumerate(zip(slides, names))]
@@ -602,9 +688,9 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
     others = [a for a in SIZES if a != aspect]
     w, h = SIZES[aspect]
     if not why:
-        if k.get("client") and not note:
-            # A programme mockup and an invented "old way" aren't evidence for a client.
-            order = ["feature", "steps", "founder"]
+        if k.get("client"):
+            order = D.client_layouts(order, note)
+            if lead not in order: lead = order[0]
         alts = [l for l in order if l != lead]
         jobs = [(lead, aspect, f"{jid}.png")] + [(lead, a, f"{jid}_{a.replace(':', 'x')}.png") for a in others] + [(l, aspect, f"{jid}_{l}.png") for l in alts]
         try:

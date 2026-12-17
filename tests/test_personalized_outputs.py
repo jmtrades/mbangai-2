@@ -138,3 +138,57 @@ def test_client_artwork_keeps_words_in_safe_area():
                     assert not bad, (style, w, h, bad)
         finally:
             browser.close()
+
+
+def test_old_client_isnt_lost_to_other_clients_newer_jobs(workspace, monkeypatch):
+    from operator_ai import api_mbang
+    older, _ = client_memory.add(OWNER, "Old studio", research=False)
+    newer, _ = client_memory.add(OWNER, "New studio", research=False)
+    tid = creative_jobs._tenant_id()
+    def job(i, client):
+        return dict(id=f"ad-{i}", status="done", created=i, file=f"studio-{i}.png",
+                    tenant=tid, kind="image", for_client=client)
+    rows = {i: job(i, newer["id"]) for i in range(2, 70)}
+    rows[0] = job(0, older["id"])
+    rows[1] = job(1, None)
+    monkeypatch.setattr(creative_jobs, "_view", lambda: rows)
+    assert len(creative_jobs.mine()) == 60
+    assert [j["id"] for j in creative_jobs.mine(for_client="")] == ["ad-1"]
+    assert [j["id"] for j in api_mbang.creatives_list(OWNER, for_client=older["id"])["done"]] == ["ad-0"]
+    assert len(api_mbang.creatives_list(OWNER, for_client=newer["id"])["done"]) == 60
+
+
+def test_offline_client_never_inherits_the_standard_offer(workspace, monkeypatch):
+    from operator_ai import inhouse_ad as ads
+    client, _ = client_memory.add(OWNER, "Atelier", research=False)
+    monkeypatch.setattr(llm, "available", lambda: False)
+    monkeypatch.setattr(llm, "_proxied", lambda: False)
+    with member_context.for_saved_client(OWNER, client["id"]):
+        job = dict(user=OWNER["username"], kind="carousel", ask="Make an ad")
+        with pytest.raises(ads.RenderFailed, match="needs_brief"):
+            creative_jobs._copy_for(job)
+        client_memory.set_fields(OWNER, client["id"], dict(offer="Tile lab", mechanism="Dip a sample tile"))
+        copy = ads.norm_copy(creative_jobs._copy_for(job))
+        assert copy["headline"] == "Tile lab" and copy["bullets"] == ["Dip a sample tile"]
+        assert not copy["old_way"] and len(copy["steps"]) == 1
+        assert copy["hook_lines"] == ["Tile lab", "Dip a sample tile", "Learn more"]
+        assert "week" not in json.dumps(copy).lower() and "free training" not in json.dumps(copy).lower()
+        slides = ads.carousel_slides(copy)
+        assert len(slides) == 3 and slides[-1]["cta"] == "Learn more"
+        assert all(not slide["cta"] for slide in slides[:-1])
+        assert ad_design.client_layouts(["mockup", "callout", "steps"], "product example") == ["feature", "steps", "founder"]
+        assert ad_design.client_layouts(["steps", "mockup"], "method example")[0] == "steps"
+
+
+def test_client_brief_overrides_are_per_order_and_invalid_model_fields_do_not_become_letters(workspace, monkeypatch):
+    from operator_ai import inhouse_ad as ads
+    client, _ = client_memory.add(OWNER, "Atelier", research=False)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(member_method, "writer_notes", lambda *a: ())
+    monkeypatch.setattr(member_method, "writer_chat", lambda *a, **kw: ({"headline": "Test glazes", "bullets": "ABC"}, {}))
+    with member_context.for_saved_client(OWNER, client["id"]):
+        copy, _ = ads.write_copy("image", "Offer: Tile lab\nShow this method: Dip a tile\nCall to action: Pick a bench",
+                                 "Internal", "Unverified programme", "Unverified audience")
+        assert copy["offer"] == "Tile lab" and copy["bullets"] == ["Dip a tile"]
+        assert copy["cta"] == "Pick a bench" and "Unverified" not in json.dumps(copy)
+        assert not member_context.profile(OWNER).get("offer")

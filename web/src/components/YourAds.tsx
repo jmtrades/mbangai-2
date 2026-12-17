@@ -1,7 +1,6 @@
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
-import { AdClient } from "./AdClient";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -18,16 +17,15 @@ const KINDS: [string, string, string[]][] = [["photo", "AI photo ad", ["1:1", "9
   ["carousel", "Carousel", ["1:1", "4:5"]], ["ugc", "UGC (person on camera)", []], ["presenter", "AI presenter (AI-generated person)", ["9:16"]]];
 const VIDEO = ["video", "presenter"];
 
-export default function YourAds() {
+export default function YourAds({ client, initialBrief }: { client: string; initialBrief: string }) {
   const [list, setList] = React.useState<List | null>(null);
   const [live, setLive] = React.useState<Job[]>([]);
   const [kind, setKind] = React.useState("photo");
   const [direction, setDirection] = React.useState<Direction>({});
   const directed = kind === "photo" || kind === "video";
   const [aspect, setAspect] = React.useState("1:1");
-  const [client, setClient] = React.useState("");
   const [pending, setPending] = React.useState(false);
-  const [brief, setBrief] = React.useState("");
+  const [brief, setBrief] = React.useState(initialBrief);
   const [confirm, setConfirm] = React.useState(false);
   const [note, setNote] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
@@ -35,23 +33,35 @@ export default function YourAds() {
   const [script, setScript] = React.useState("");
   const [look, setLook] = React.useState("friendly");
   const [agree, setAgree] = React.useState(false);
-  const load = React.useCallback(() => {
-    api<List>(`${ASK_API}/creatives`).then((data) => {
+  const [revision, load] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => {
+    let active = true;
+    api<List>(`${ASK_API}/creatives?for_client=${encodeURIComponent(client)}`).then((data) => {
+      if (!active) return;
       setList(data);
-      setLive((cur) => [...cur, ...(data.queued ?? []).filter((q) => !cur.some((j) => j.id === q.id))]);
-    }, setErr);
-    api<Limits>(`${ASK_API}/creatives/limits`).then(setLim, () => setLim(null));
-  }, []);
-  React.useEffect(() => { load(); }, [load]);
+      setLive((cur) => {
+        const queued = data.queued ?? [];
+        const known = new Set([...queued, ...(data.done ?? [])].map((j) => j.id));
+        return [...queued, ...cur.filter((j) => !known.has(j.id) && j.status !== "done")];
+      });
+    }, (e) => { if (active) setErr(e); });
+    api<Limits>(`${ASK_API}/creatives/limits`).then(
+      (limits) => { if (active) setLim(limits); },
+      () => { if (active) setLim(null); },
+    );
+    return () => { active = false; };
+  }, [client, revision]);
   React.useEffect(() => {
     const run = live.filter((j) => LIVE.includes(j.status));
     if (!run.length) return;
+    let active = true;
     const t = window.setTimeout(async () => {
       const next = await Promise.all(run.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
+      if (!active) return;
       setLive((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
       if (next.some((n) => !LIVE.includes(n.status))) load();
     }, 3000);
-    return () => window.clearTimeout(t);
+    return () => { active = false; window.clearTimeout(t); };
   }, [live, load]);
   const aspects = KINDS.find((k) => k[0] === kind)?.[2] ?? [];
   const cost = list?.render_credits;
@@ -60,10 +70,10 @@ export default function YourAds() {
     setPending(true); setNote(null); setErr(undefined); setConfirm(false);
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
-      if (["not_offered", "use_footage", "refused", "needs_consent", "not_available", "cap", "busy"].includes(j.status) && !j.id) {
+      if (!j.id) {
         setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); load(); return;
       }
-      setLive((cur) => [j, ...cur].slice(0, 6)); load();
+      setLive((cur) => [j, ...cur.filter((prev) => prev.id !== j.id)]); load();
     } catch (e) { setErr(e); } finally { setPending(false); }
   };
   const matches = (j: Job) => (j.for_client ?? "") === client;
@@ -78,7 +88,6 @@ export default function YourAds() {
     <Card className="mb-4">
       <CardHeader title="Your ads" subtitle="Ads for the selected business. Open, download or make another cut. Nothing is uploaded to any ad account." />
       <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 text-[13px]">
-        <AdClient value={client} onChange={(id, text) => { setClient(id); setNote(null); setErr(undefined); setBrief(text); setDirection({}); setScript(""); setConfirm(false); }} />
         <div className="flex flex-wrap items-center gap-2">
           <select aria-label="Format" className="rounded border px-1 py-1" value={kind}
             onChange={(e) => { const k = e.target.value; setKind(k); setAspect((KINDS.find((x) => x[0] === k)?.[2] ?? [""])[0] ?? ""); setConfirm(false); }}>
@@ -120,6 +129,7 @@ export default function YourAds() {
       </div>
       {note && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-3 text-[13px]">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
+      {!list && err === undefined && <p role="status">Loading ads…</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
@@ -134,12 +144,12 @@ export default function YourAds() {
             {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
             <div className="mt-2 flex gap-3"><a className="underline" href={j.url} download>Download</a>
               {j.kind !== "presenter" && <button type="button" className="underline" disabled={pending} onClick={() => {
-                setClient(j.for_client || ""); setDirection(j.direction ?? {}); setKind(j.preview ? "preview" : j.kind === "image" && j.direction ? "photo" : j.kind); setAspect(j.aspect);
+                setDirection(j.direction ?? {}); setKind(j.preview ? "preview" : j.kind === "image" && j.direction ? "photo" : j.kind); setAspect(j.aspect);
                 setBrief(j.brief || ""); setConfirm(false); setNote("Brief restored. Review it above and press Make it.");
               }}>Make another</button>}</div>
           </div>
         ))}
-        {!done.length && !visible.length && <p className="text-[13px] text-muted-foreground">No ads yet. Pick a format and press Make it.</p>}
+        {list && !done.length && !visible.length && <p className="text-[13px] text-muted-foreground">No ads yet. Pick a format and press Make it.</p>}
       </div>
     </Card>
   );

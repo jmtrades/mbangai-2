@@ -57,6 +57,17 @@ def test_setup_add_edit_and_reopen():
             ids = {c["name"]: c["id"] for c in clients}
             assert len(ids) == 2 and all(c["research_status"] == "none" for c in clients)
             a, z = ids["Demo Ridge Ceramics"], ids["Demo Tango School and Community Social Dance Academy"]
+            tango.get_by_role("link", name="Brand kit", exact=True).click()
+            pw.expect(pg.get_by_test_id("brand-subject")).to_have_value(z, timeout=15000)
+            pg.get_by_test_id("brand-subject").select_option(a)
+            pw.expect(pg.get_by_test_id("brand-subject")).to_have_value(a, timeout=15000)
+            pg.reload()
+            pw.expect(pg.get_by_test_id("brand-subject")).to_have_value(a, timeout=15000)
+            pg.goto(s.base + "/#/my-clients")
+            tango.get_by_role("link", name="Make ads", exact=True).click()
+            pw.expect(pg.get_by_role("combobox", name="Create for")).to_have_value(z, timeout=15000)
+            pw.expect(pg.get_by_label("What to build").first).to_have_value("Make ads for this client.\nOffer: Private dance lessons")
+            pg.goto(s.base + "/#/my-clients")
             tango.get_by_text("Start client chat").click()
             picker = pg.get_by_label("Who this chat is for").first
             pw.expect(picker).to_have_value(z, timeout=10000)
@@ -71,7 +82,7 @@ def test_setup_add_edit_and_reopen():
             pg.reload()
             pw.expect(picker).to_have_value(a, timeout=10000)
             # Have an active render for one of the two clients at the point the gallery loads.
-            pg.route("**/api/assistant/creatives", lambda route: route.fulfill(json={"done": [], "queued": [
+            pg.route("**/api/assistant/creatives?for_client=*", lambda route: route.fulfill(json={"done": [], "queued": [
                 {"id": "demo-job", "kind": "video", "aspect": "9:16", "status": "paused", "for_client": z,
                  "message": "Tango draft pending"}]}))
             pg.goto(s.base + "/#/ads")

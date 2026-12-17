@@ -155,15 +155,16 @@ def _cs():
 
 
 @router.get(CSP)
-def creative_sets(u=Depends(R("mbang"))):
-    return {"sets": [{k: v for k, v in s.items() if k != "sig"} for s in _cs().recent(u["username"])]}
+def creative_sets(u=Depends(R("mbang")), client: str = ""):
+    _subject(u, client)
+    return {"sets": [{k: v for k, v in s.items() if k != "sig"} for s in _cs().recent(u["username"], for_client=client)]}
 
 
 @router.get(CSP + "/{sid}")
 def creative_set(sid: str, u=Depends(R("mbang"))):
     rec = _cs().get(u["username"], sid)
     if not rec: raise HTTPException(404, "not found")
-    return {k: rec[k] for k in ("id", "title", "created", "items", "docs", "zip", "counts")}
+    return {k: rec[k] for k in ("id", "title", "created", "items", "docs", "zip", "counts", "review") if k in rec}
 
 
 @router.get(CSP + "/{sid}/file/{name}")

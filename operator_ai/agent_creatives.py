@@ -85,8 +85,12 @@ def t_creative_set(turn, sid, c, user):
     A = _agent(); un = _uname(user); ask = str(c.get("prompt") or "")
     turn.step(sid, label="Writing the hooks", status="running")
     try: copy, ai, niche = _copy(un, ask)
-    except Exception:
-        from . import inhouse_ad as I
+    except Exception as e:
+        from . import inhouse_ad as I, member_context
+        if member_context.FOR_CLIENT.get():
+            turn.step(sid, label="Check the client brief", status="done")
+            turn.say(e.text if isinstance(e, I.RenderFailed) else "I couldn't load this client's brief. Check My clients and try again.")
+            return {"tool": "creative_set", "status": "failed", "final": True}
         copy, ai, niche = I.default_copy(), False, "business owners"
     turn.step(sid, label="Drawing and checking each design", status="running", detail="three sizes each, plus mockups")
     want = CS.plan(ask)
@@ -111,12 +115,20 @@ def t_creative_set(turn, sid, c, user):
             turn.step(sid, label="Making one ad instead", status="running")
             return old(turn, sid, {"tool": "creative", "kind": "image", "prompt": ask}, user)
         turn.say("I couldn't draw the set just now. Nothing was charged for it. Ask again in a moment."); return {"tool": "creative_set", "status": "failed", "final": True}
+    if rec.get("reused"):
+        turn.step(sid, label="Found the existing designs", status="done")
+        turn.emit({"t": "card", "kind": "creative_set", "id": rec["id"], "title": rec["title"]})
+        turn.say("These ideas are already in this client's saved sets. I've opened the original. "
+                 "For a new angle, add a customer question, a different step in the method or a new photo.")
+        return {"tool": "creative_set", "id": rec["id"], "reused": True, "final": True}
     n = rec["counts"]; turn.step(sid, label=f"{n['ads']} ad designs in {n['sizes']} sizes, {n['previews']} mockups", status="done")
     turn.emit({"t": "card", "kind": "creative_set", "id": rec["id"], "title": rec["title"]})
     names = [it["name"].lower() for it in rec["items"] if it["kind"] == "mockup"]
     extra = ("" if not n["carousel"] else f" There is also a {n['carousel']}-slide carousel.") + ("" if not n["thumbnail"] else " And a thumbnail.")
-    turn.say(f"Done. Your creative set is ready: **{n['ads']} ad designs**, each with a different hook and a different look, in three sizes (feed 4:5, story 9:16, square 1:1), "
-             f"plus **{n['previews']} mockups**: {A.safe(', '.join(names))}.{extra}\n\n"
+    previews = f"plus **{n['previews']} mockups**: {A.safe(', '.join(names))}." if names else ""
+    review = rec.get("review") or ""
+    turn.say(f"Your creative set includes: **{n['ads']} ad designs**, each with a different hook and a different look, in three sizes (feed 4:5, story 9:16, square 1:1). "
+             f"{previews}{extra} {review}\n\n"
              "Every picture downloads as a PNG. Each size also comes as an editable PowerPoint with a matching PDF, and there is one zip of everything. "
              "Each design passed the design check before I showed it (no cut-off text, readable contrast, nothing overlapping). "
              "Nothing has been posted or sent anywhere, and no ad account was touched.\n\n"

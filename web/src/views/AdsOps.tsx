@@ -4,6 +4,7 @@ import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
 import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, useAsync, useIsDemo, WorkspaceContext } from "@/components/ui";
+import { AdClient } from "@/components/AdClient";
 import AdGenerator from "@/components/AdGenerator";
 import YourAds from "@/components/YourAds";
 import { AdCards, BuildPanel } from "@/components/BuildPanel";
@@ -39,11 +40,13 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
           <span className="text-muted-foreground">{acct.data?.account ? `${neutral(acct.data.account.name)} · ${acct.data.account.id}` : "…"} · fictional data, no real money. No real ad account is connected.</span></>}
         </div>
       </Card>
-      <div className="mb-6"><BuildPanel skill="ads" title="Make ads" button="Make ads"
+      <AdClient>{(client, initialBrief) => <>
+      <div className="mb-6"><BuildPanel client={client} skill="ads" title="Make ads" button="Make ads"
         hint="Builds the full package: 3 angles with 3 finished ads each (hook, primary text, headline, CTA per placement), video scripts with shot lists, creative briefs, a hook bank and a test plan. Then generate the images and videos right here."
-        defaultText="Make ads for my main offer: cold traffic to the webinar / booked call" extra={(d) => <AdCards did={d.id} />} /></div>
-      {(me.user.role === "owner" || me.user.role === "coach") && <YourAds />}
-      {!ws && (me.user.role === "owner" || me.user.role === "coach") ? <AdGenerator /> : null}
+        defaultText={client ? `Make ads for this client.\n${initialBrief}` : "Make ads for my main offer: cold traffic to the webinar / booked call"} extra={(d) => <AdCards did={d.id} client={client} />} /></div>
+      {(me.user.role === "owner" || me.user.role === "coach") && <YourAds client={client} initialBrief={initialBrief} />}
+      {!ws && (me.user.role === "owner" || me.user.role === "coach") ? <AdGenerator client={client} initialBrief={initialBrief} /> : null}
+      </>}</AdClient>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-4 xl:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
         <Card className="self-start">
           <CardHeader title="Run the agent" />

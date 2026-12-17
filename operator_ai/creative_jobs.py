@@ -951,9 +951,12 @@ def _itemise(text, copy_cr):
     return t
 
 
-def mine(limit=60):
+def mine(limit=60, *, for_client=None):
     """Fix 13 Nov v2 (I-2): this workspace's own jobs, newest first (a member workspace: jobs stamped with its tenant id; the owner's
     workspace: jobs with no tenant). Never another workspace's."""
     tid = _tenant_id()
     rows = [j for j in _view().values() if (j.get("tenant") == tid if tid else not j.get("tenant"))]
+    # Scope before pagination. None retains the workspace collection for existing callers.
+    if for_client is not None:
+        rows = [j for j in rows if (j.get("for_client") or "") == for_client]
     return [public(j) for j in sorted(rows, key=lambda j: -j.get("created", 0))[:limit]]

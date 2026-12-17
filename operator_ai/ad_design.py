@@ -416,13 +416,20 @@ def tpl(layout, c, k, w, h):
     return _wrap(k, w, h, body, extra)
 
 
+def client_layouts(order, note):
+    """Map the reference's structure to designs that require no assumed product or comparison."""
+    if not note:
+        return ["feature", "steps", "founder"]
+    return list(dict.fromkeys([x if x in ("steps", "founder") else "feature" for x in order] + ["feature", "steps", "founder"]))
+
+
 def lead_layout(copy, kit, order, note="", previous=()):
     """Market evidence leads. Otherwise prefer the client's own visual material.
     Only rotate for a repeat of the same offer in the same client workspace."""
     if not kit.get("client"):
         return order[len(previous) % len(order)]
     photos = kit.get("images") or {}
-    choices = list(order) if note else ["feature", "steps", "founder"]
+    choices = client_layouts(order, note)
     if not note and photos.get("headshot") and not photos.get("photo"):
         choices = ["founder", "feature", "steps"]
     recent = [p for p in previous if (p.get("copy") or {}).get("offer") == copy.get("offer")]
@@ -466,16 +473,57 @@ def feature(c, k, w, h):
     .feature .top{{padding-bottom:22px;border-bottom:2px solid currentColor}}
     .feature .aud{{max-width:45%;font-size:25px;text-align:right;overflow-wrap:anywhere}}
     .feature .visual{{height:32%;overflow:hidden;flex:none}}.visual svg,.visual img{{display:block;width:100%;height:100%}}
-    .feature h1{{flex:1;line-height:1.02;text-wrap:balance;overflow-wrap:anywhere}}
+    .feature h1{{flex:1;line-height:1.02;text-wrap:balance;overflow-wrap:normal;word-break:normal}}
     .feature h1 em{{color:{colour};white-space:normal}}
     .feature footer{{display:flex;gap:36px;align-items:center;justify-content:space-between}}
     .feature .sub{{font-size:34px;text-wrap:pretty;overflow-wrap:anywhere}}
     .feature .btn{{overflow-wrap:anywhere;background:{a};color:{on(a)};box-shadow:none;max-width:43%;flex:none;white-space:normal;text-align:center}}
     .tall .feature .visual{{height:37%}}.feature .word{{color:{ink};overflow-wrap:anywhere}}
     """
+    if c.get("sequence"):
+        index, total = c["sequence"]
+        # Alternate emphasis with the client's own palette and design style.
+        reverse = index % 2 == 0 if bold else index % 2 == 1
+        background = a if reverse else paper
+        fg = on(background)
+        bars = "".join(f"<i style='opacity:{1 if i <= index else .28}'></i>" for i in range(1, total + 1))
+        extra += f"""
+        .ad{{background:{background};color:{fg}}}
+        .point .word{{color:{fg};overflow-wrap:anywhere}}
+        .point .top{{border-bottom:2px solid currentColor;padding-bottom:26px}}
+        .point .index{{font:700 38px/1 'DM Sans';white-space:nowrap}}
+        .point .ticks{{display:flex;gap:15px;margin-top:32px}}
+        .point .ticks i{{height:12px;flex:1;background:currentColor}}
+        .point h1{{flex:1;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;line-height:1.05;
+          overflow-wrap:normal;word-break:normal;text-wrap:balance;text-align:{'right' if quiet and reverse else 'left'}}}
+        .point footer{{display:flex;align-items:center;justify-content:space-between;gap:35px;font-size:36px;overflow-wrap:anywhere}}
+        .point svg{{flex:none}}
+        """
+        arrow = "<svg width='98' height='60' viewBox='0 0 98 60'><path d='M0 30H92M65 3L92 30L65 57' stroke='currentColor' stroke-width='6' fill='none'/></svg>"
+        if bold:
+            # The waveform is part of the same system as the opening frame.
+            extra += ".point .visual{height:17%;margin-bottom:46px}.point .ticks{margin-bottom:24px}"
+            motif = f"<div class='visual'>{art}</div>"
+        elif quiet:
+            extra += ".point .visual{width:38%;height:19%;align-self:flex-end;margin:56px 0 8px}.point .ticks{display:none}"
+            motif = f"<div class='visual'>{art}</div>"
+        else:
+            extra += ".point .visual{height:15%;width:32%;border-radius:50%;margin:36px 0}.point .ticks{display:none}"
+            motif = f"<div class='visual'>{art}</div>"
+        if reverse and not photo:
+            # Keep the artwork distinct from an accent-colour background.
+            extra += ".point .visual{background:var(--paper);padding:12px}"
+        opening = motif if not bold else ""
+        close = motif if bold else ""
+        body = (f"<div class='safe point'><div class='top'>{_mark(k, c, fg == '#ffffff')}<span class='index'>{index:02} / {total:02}</span></div>"
+                f"<div class='ticks'>{bars}</div>{opening}{_hl(c, mn=28, mx=190)}{close}<footer><span>{E(c['sub'])}</span>{arrow}</footer></div>")
+        return _wrap(k, w, h, body + _grain(.04), extra)
+    if c.get("closing"):
+        extra += ".feature .visual{height:21%}.feature .btn{font-size:40px}.feature footer{border-top:2px solid currentColor;padding-top:30px}"
     title = _hl(c, mn=26, mx=164)
     frame = f"<div class='visual'>{art}</div>"
+    action = f"<div class='btn'>{E(c['cta'])}</div>" if c.get("cta") else ""
     body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{E(c['eyebrow'])}</div></div>"
             + (title + frame if bold or photo else frame + title)
-            + f"<footer><div class='sub'>{E(c['sub'])}</div><div class='btn'>{E(c['cta'])}</div></footer></div>")
+            + f"<footer><div class='sub'>{E(c['sub'])}</div>{action}</footer></div>")
     return _wrap(k, w, h, body + _grain(.05), extra)

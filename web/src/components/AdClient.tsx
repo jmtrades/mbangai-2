@@ -4,28 +4,51 @@ import { ASK_API } from "@/lib/brand";
 
 interface Client { id: string; name: string; profile?: Record<string, { user?: string }> }
 
-/** Only include confirmed fields in a brief that may be sent directly to a renderer. */
-export function AdClient({ value, onChange }: { value: string; onChange: (id: string, brief: string) => void }) {
-  const [clients, setClients] = React.useState<Client[]>([]);
+import { ErrorBox, Skeleton, useAsync } from "./ui";
+
+export function useClientRoute(page: "brand" | "ads") {
+  const read = () => new URLSearchParams(location.hash.split("?")[1]).get("client") || "";
+  const [id, setId] = React.useState(read);
   React.useEffect(() => {
-    api<{clients: Client[]}>(`${ASK_API}/clients`).then((r) => setClients(r.clients || []), () => undefined);
+    const sync = () => setId(read());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
   }, []);
-  if (!clients.length) return null;
-  return <label className="mb-2 flex flex-wrap items-center gap-2 text-[13px]">
-    Create for
-    <select className="min-w-0 max-w-full flex-1 truncate rounded border px-2 py-1" value={value} onChange={(e) => {
-      const id = e.target.value;
-      const fields = clients.find((c) => c.id === id)?.profile;
-      const labels = { offer: "Offer", audience: "Audience", pain: "Opening problem", mechanism: "Show this method", ads: "Scene",
-        tone: "Voice", brand_style: "Visual direction", funnel: "Call to action" };
-      const lines = Object.entries(labels).flatMap(([key, label]) => {
-        const text = fields?.[key]?.user?.trim();
-        return text ? [`${label}: ${text.slice(0, 120)}`] : [];
-      });
-      onChange(id, lines.join("\n").slice(0, 900));
-    }}>
-      <option value="">Your business</option>
-      {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-    </select>
-  </label>;
+  function select(next: string) {
+    history.replaceState(null, "", `#/${page}${next ? "?client=" + encodeURIComponent(next) : ""}`);
+    setId(next);
+  }
+  return [id, select] as const;
+}
+
+/** Only include confirmed fields in a brief that may be sent directly to a renderer. */
+function briefFor(fields: Client["profile"]) {
+  const labels = { offer: "Offer", audience: "Audience", pain: "Opening problem", mechanism: "Show this method", ads: "Scene",
+    deliverables: "Deliverables", tone: "Voice", brand_style: "Visual direction", funnel: "Call to action" };
+  return Object.entries(labels).flatMap(([key, label]) => {
+    const text = fields?.[key]?.user?.trim();
+    return text ? [`${label}: ${text.slice(0, 120)}`] : [];
+  }).join("\n").slice(0, 900);
+}
+
+export function AdClient({ children }: { children: (id: string, brief: string) => React.ReactNode }) {
+  const [client, select] = useClientRoute("ads");
+  const list = useAsync(() => api<{ clients: Client[] }>(`${ASK_API}/clients`), []);
+  if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
+  if (!list.data) return <Skeleton className="h-40" />;
+  const clients = list.data.clients ?? [];
+  const selected = clients.find((c) => c.id === client);
+  return <>
+    {clients.length > 0 && <label className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">
+      Create for
+      <select aria-label="Create for" className="min-w-0 max-w-full flex-1 truncate rounded border px-2 py-2" value={client} onChange={(e) => select(e.target.value)}>
+        {client && !selected && <option value={client} disabled>Client unavailable</option>}
+        <option value="">Your business</option>
+        {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      {selected && <a className="underline" href={`#/brand?client=${encodeURIComponent(client)}`}>Brand kit</a>}
+    </label>}
+    {client && !selected ? <p role="alert">This client is unavailable. <a className="underline" href="#/my-clients">Open My clients</a></p>
+      : <React.Fragment key={client}>{children(client, briefFor(selected?.profile))}</React.Fragment>}
+  </>;
 }

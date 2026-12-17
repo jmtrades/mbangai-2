@@ -8,16 +8,16 @@ import { api, send } from "@/lib/api";
 
 interface Item { file: string; w: number; h: number; kind: "ad" | "mockup" | "carousel" | "thumbnail"; n?: number; name: string; hook?: string; size?: string; size_name?: string; pixels?: string }
 interface Doc { base: string; label: string; pptx: string; pdf: string; pages: number }
-interface SetView { id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; previews: number; carousel: number; thumbnail: number } }
+interface SetView { review?: string; id: string; title: string; items: Item[]; docs: Doc[]; zip: string; counts: { ads: number; sizes: number; previews: number; carousel: number; thumbnail: number } }
 
 const SIZES: [string, string][] = [["feed", "Feed 4:5"], ["story", "Story 9:16"], ["square", "Square 1:1"]];
 const btn = "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 hover:text-foreground";
 
 /* The member's saved sets (Brand kit page). Nothing is shown until they have one. */
-export function CreativeSets() {
+export function CreativeSets({ client }: { client: string }) {
   const [sets, setSets] = React.useState<{ id: string; title: string; created: number; counts: SetView["counts"] }[] | null>(null);
   const [open, setOpen] = React.useState("");
-  const load = React.useCallback(() => { api<{ sets: { id: string; title: string; created: number; counts: SetView["counts"] }[] }>(`${ASK_API}/creative-sets`).then((r) => setSets(r.sets)).catch(() => setSets([])); }, []);
+  const load = React.useCallback(() => { api<{ sets: { id: string; title: string; created: number; counts: SetView["counts"] }[] }>(`${ASK_API}/creative-sets?client=${encodeURIComponent(client)}`).then((r) => setSets(r.sets)).catch(() => setSets([])); }, [client]);
   React.useEffect(() => { load(); }, [load]);
   const remove = async (id: string) => {
     if (!window.confirm("Delete this creative set and its files? This can't be undone.")) return;
@@ -74,9 +74,10 @@ export function CreativeSet({ id }: { id: string }) {
     <section data-testid="creative-set" aria-label="Ad creatives" className="w-full min-w-0 rounded-[12px] border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[14px] font-medium">{v.title}</p>
+      {v.review && <p role="note" className="mt-2 text-[13px] leading-5">{v.review}</p>}
         <a href={url(v.zip)} download className={btn} data-testid="creative-zip"><Download size={13} />Download everything (.zip)</a>
       </div>
-      <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">{v.counts.ads} ad designs in {v.counts.sizes} sizes and {v.counts.previews} mockups. Made in-house from your own words. Nothing has been posted.</p>
+      <p className="mt-1 text-[12.5px] leading-[1.5] text-muted-foreground">{v.counts.ads} ad designs in {v.counts.sizes} sizes{v.counts.previews ? ` and ${v.counts.previews} mockups` : ""}. Made in-house from your own words. Nothing has been posted.</p>
       <div role="tablist" aria-label="Ad size" className="mt-3 flex flex-wrap gap-1.5">
         {SIZES.map(([k, label]) => <button key={k} type="button" role="tab" aria-selected={size === k} data-testid={`creative-size-${k}`} onClick={() => setSize(k)}
           className={`min-h-[36px] rounded-full border px-3 py-1.5 text-[12.5px] font-medium ${size === k ? "border-foreground bg-foreground text-background" : "border-border text-foreground/80 hover:border-foreground/30"}`}>{label}</button>)}

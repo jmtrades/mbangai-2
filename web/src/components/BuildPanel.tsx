@@ -19,7 +19,7 @@ interface Job { id: string; kind: string; status: string; stage?: string; progre
 const LIVE = ["queued", "generating", "checking"];
 const SOFT = "Generation isn't available right now. The brief and prompt are ready above; try again in a minute.";
 
-export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone, match }: { match?: string; skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
+export function BuildPanel({ skill, title, button, hint, defaultText, extra, onDone, match, client }: { client?: string; match?: string; skill: string; title: string; button: string; hint: string; defaultText: string; extra?: (d: Deliverable) => React.ReactNode; onDone?: (d: Deliverable) => void }) {
   const [text, setText] = React.useState(defaultText);
   React.useEffect(() => setText((t) => (match !== undefined ? defaultText : t || defaultText)), [defaultText, match]);
   const [run, setRun] = React.useState<RunD | null>(null); const [doc, setDoc] = React.useState<Deliverable | null>(null);
@@ -27,15 +27,15 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
   React.useEffect(() => { if (!busy) return; const t = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(t); }, [busy]);
   React.useEffect(() => {   // show the latest one already built so the tab is never empty
     setDoc(null);   // with `match` (e.g. a client name) only a deliverable built for that one is shown
-    api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?skill=${skill}`).then((r) => {
+    api<{ items: { id: number; request?: string; title?: string }[] }>(`${ASK_API}/deliverables?skill=${skill}${client === undefined ? "" : "&for_client=" + encodeURIComponent(client)}`).then((r) => {
       const m = match?.toLowerCase(); const it = m ? r.items.find((x) => `${x.request ?? ""} ${x.title ?? ""}`.toLowerCase().includes(m)) : r.items[0];
       return it && api<Deliverable>(`${ASK_API}/deliverables/${it.id}`).then(setDoc);
     }).catch(() => null);
-  }, [skill, match]);
+  }, [skill, match, client]);
   const go = async () => {
     setBusy(true); setMsg(null); setRun(null);
     try {
-      const { run_id } = await api<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill] });
+      const { run_id } = await api<{ run_id: number }>(`${ASK_API}/ask`, { text: text.trim() || defaultText, skills: [skill], for_client: client });
       for (;;) {
         await new Promise((z) => setTimeout(z, 900));
         let r: RunD; try { r = await api<RunD>(`/api/runs/${run_id}`); } catch { continue; }
@@ -91,7 +91,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
 }
 
 /** Ad package cards: one per finished ad, each with its own "Generate image" / "Generate video" (Higgsfield via the in-app generator). */
-export function AdCards({ did }: { did: number }) {
+export function AdCards({ did, client }: { did: number; client?: string }) {
   const [items, setItems] = React.useState<AdItem[] | null>(null); const [jobs, setJobs] = React.useState<Record<number, Job>>({});
   const [configured, setConfigured] = React.useState<boolean | null>(null);
   React.useEffect(() => { api<{ items: AdItem[] }>(`${ASK_API}/deliverables/${did}/ads`).then((r) => setItems(r.items)).catch(() => setItems([])); }, [did]);
@@ -108,7 +108,7 @@ export function AdCards({ did }: { did: number }) {
   const gen = async (i: number, a: AdItem) => {
     const kind = a.kind === "video" ? "video" : "image"; const aspect = kind === "video" ? "9:16" : (["1:1", "9:16", "16:9"].includes(a.aspect) ? a.aspect : a.aspect === "4:5" ? "1:1" : "16:9");
     setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "queued", stage: "Starting…" } }));
-    try { const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
+    try { const j = await api<Job>(`${ASK_API}/creatives/generate`, { kind, aspect, for_client: client, prompt: `${a.image_prompt}${a.headline ? ` On-image headline: "${a.headline}".` : ""}` }); setJobs((c) => ({ ...c, [i]: j })); }
     catch (e) { setJobs((c) => ({ ...c, [i]: { id: "", kind, status: "failed", message: e instanceof Error && e.message ? e.message : SOFT } })); }
   };
   return (

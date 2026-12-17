@@ -36,10 +36,15 @@ async function uploadFile(f: File, role: string, client: string): Promise<Asset>
   return j.asset;
 }
 
+import { useClientRoute } from "@/components/AdClient";
 import { CreativeSets } from "@/components/CreativeSet";
 
 export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
-  const [client, setClient] = React.useState("");
+  const [client, setClient] = useClientRoute("brand");
+  return <BrandEditor key={client} client={client} setClient={setClient} />;
+}
+
+function BrandEditor({ client, setClient }: { client: string; setClient: (id: string) => void }) {
   const q = client ? `?client=${encodeURIComponent(client)}` : "";
   const view = useAsync(() => api<View>(`${ASK_API}/brand${q}`), [client]);
   const clients = useAsync(() => api<{ clients: ClientRow[] }>(`${ASK_API}/clients`).catch(() => ({ clients: [] as ClientRow[] })), []);
@@ -97,7 +102,7 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
       {active.length > 0 && (
         <div className="mb-4 max-w-sm">
           <Field label="Whose brand">
-            <Select data-testid="brand-subject" value={client} onChange={(e) => setClient(e.target.value)}>
+            <Select data-testid="brand-subject" disabled={!!busy} value={client} onChange={(e) => setClient(e.target.value)}>
               <option value="">My brand</option>
               {active.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
@@ -175,7 +180,7 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
             <Select data-testid="brand-role" value={role} onChange={(e) => setRole(e.target.value)}>{v.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>
           </Field>
           <div>
-            <input ref={file} data-testid="brand-file" type="file" multiple className="sr-only" id="brand-file-input"
+            <input ref={file} data-testid="brand-file" type="file" multiple hidden aria-label="Choose brand files" id="brand-file-input"
               accept={role === "brand_file" ? "application/pdf" : "image/png,image/jpeg,image/webp"} onChange={(e) => pick(e.target.files)} />
             <Button onClick={() => file.current?.click()} disabled={!!busy}>{busy === "upload" ? "Adding…" : "Choose files"}</Button>
           </div>
@@ -183,11 +188,11 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
         {upErrs.length > 0 && <ul role="alert" data-testid="brand-upload-errors" className="mt-3 list-disc space-y-1 pl-5 text-[12.5px] text-bad">{upErrs.map((x) => <li key={x} className="break-words">{x}</li>)}</ul>}
         {v.assets.length === 0 ? <p className="mt-4 text-[13px] text-muted-foreground">No files yet. Add your logo and two or three photos to start.</p> : (
           <ul data-testid="brand-assets" className="mt-4 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {v.assets.map((a) => (
+            {v.assets.map((a, index) => (
               <li key={a.id} className="min-w-0 rounded-[10px] border border-border p-2">
                 {a.ext === "pdf"
                   ? <a href={a.url} target="_blank" rel="noreferrer" className="grid aspect-square place-items-center rounded-[8px] bg-muted text-[12px] text-muted-foreground">PDF</a>
-                  : <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.name} loading="lazy" className="aspect-square w-full rounded-[8px] bg-muted object-contain" /></a>}
+                  : <a href={a.url} target="_blank" rel="noreferrer"><img src={a.url} alt={a.name} loading={index < 4 ? "eager" : "lazy"} width={240} height={240} className="aspect-square h-auto w-full rounded-[8px] bg-muted object-contain" /></a>}
                 <p className="mt-1.5 truncate text-[12px]" title={a.name}>{a.name}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   {(a.id === kit.logo || a.id === kit.photo) && <Badge tone="ok">{a.id === kit.logo ? "Main logo" : "Main photo"}</Badge>}
@@ -204,7 +209,7 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
           </ul>
         )}
       </Card>
-      <CreativeSets />
+      <CreativeSets client={client} />
     </>
   );
 }

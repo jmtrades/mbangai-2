@@ -1125,6 +1125,9 @@ def _fb_prof(user):
 
 def save(owner, skill, title, request, md, used, meta, run_id, demo):
     init()
+    from . import member_context
+    if member_context.FOR_CLIENT.get():
+        meta = {**(meta or {}), "built_for_client": member_context.FOR_CLIENT.get()}
     from . import outbound_filter as _of
     if tenancy.is_client() and _of.is_fallback(md):   # L-02: a member never gets a template standing in for an AI draft
         db.audit(owner or "", "deliverable_not_saved", skill, "template fallback text")
@@ -1556,11 +1559,14 @@ def _meta_of(raw):
     except (TypeError, ValueError): return {}
     return m if isinstance(m, dict) else {}
 
-def deliverables(owner=None, skill=None, limit=60):
+def deliverables(owner=None, skill=None, limit=60, *, for_client=None):
     init()
     sql, a = "SELECT id,owner,skill,title,request,created,demo,meta,run_id FROM deliverables WHERE 1=1", []
     if owner: sql += " AND owner=?"; a.append(owner)
     if skill: sql += " AND skill=?"; a.append(skill)
+    if for_client is not None:
+        sql += " AND COALESCE(CASE WHEN json_valid(meta) THEN json_extract(meta, '$.built_for_client') END, '')=?"
+        a.append(for_client)
     rows = db.q(sql + " ORDER BY id DESC LIMIT ?", (*a, int(limit)))
     from . import sample_scope; _hid = sample_scope.hidden("deliv")
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]
