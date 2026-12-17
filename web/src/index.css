@@ -231,6 +231,8 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
    on a phone, any table that does not (and never an sr-only one) scrolls inside itself, and long unbroken strings wrap. */
 @media (max-width: 640px) {
   table:not(.sr-only table) { display: block; max-width: 100%; overflow-x: auto; }
+  /* Keep one focusable scroll area. A second scrollbar inside the table traps keyboard users. */
+  .overflow-x-auto[tabindex="0"] > table { display: table; overflow: visible; }
   main, footer, td, th, p, li { overflow-wrap: anywhere; }
   /* v5: table cells keep a readable minimum width and the table scrolls sideways, so headers never stack one letter per line */
   main table th { white-space: nowrap; overflow-wrap: normal; }

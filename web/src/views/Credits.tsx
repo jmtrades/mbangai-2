@@ -152,7 +152,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
       </Card>
       {(d.orders?.length ?? 0) > 0 && <Card>
         <CardHeader title="Orders" />
-        <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>
+        <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Orders"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">Placed</th><th className="font-medium">Pack</th><th className="font-medium">Price</th><th className="font-medium">Status</th><th /></tr></thead>
           <tbody>{d.orders!.map((o) => (
             <tr key={o.id} className="border-t border-rule">
               <td className="py-2.5">{when(o.created)}</td><td>{fmt(o.credits)} credits</td><td>{money(o.price_minor, o.currency)}</td>
@@ -164,7 +164,7 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
         <CardHeader title="Usage history" subtitle="Most recent first. Times are in your browser's time zone." />
         {usedLine(d.used_for) && <p className="mb-3 text-[13px] text-muted-foreground">This cycle: {usedLine(d.used_for)}.</p>}
         {!d.history?.length ? <Empty title="Nothing used yet" hint="Ask the coach a question or start a build from Home. Each one shows up here, so you can see what your credits bought." action={<Button size="sm" onClick={() => { location.hash = "#/agent"; }}>Ask the coach now</Button>} /> :
-          <div className="overflow-x-auto"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
+          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Usage history"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
             <tbody>{d.history.map((h, i) => (
               <tr key={i} className="border-t border-rule">
                 <td className="py-2.5 whitespace-nowrap">{when(h.ts)}</td><td>{h.label || (LEDGER[h.kind] ?? h.kind)}</td>

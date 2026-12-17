@@ -4,7 +4,7 @@ W = Path(__file__).resolve().parents[1] / "web" / "src"
 
 def test_setup_controls_labelled():
     s = (W / "views" / "Setup.tsx").read_text()
-    for needle in ['aria-label="Setup steps"', "aria-label={`Step ${i + 1} of", 'aria-label="Your business details"', 'aria-label="Assistant voice settings"',
+    for needle in ['aria-label="Setup steps"', "Step {i + 1} of {d.steps.length}", 'aria-current={x.key === cur ? "step"', 'className="sr-only">Not done yet', 'aria-label="Your business details"', 'aria-label="Assistant voice settings"',
                    'aria-label="Reset assistant voice to defaults"', "aria-controls={`integ-${x.id}`}", "aria-label={`Save ${x.label} key`}",
                    'aria-label="Integrations"', "aria-label={`Finish setup", 'role="note"', 'role="status"']:
         assert needle in s, needle

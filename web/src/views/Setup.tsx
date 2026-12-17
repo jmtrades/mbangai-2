@@ -41,10 +41,9 @@ export default function Setup({ me, go }: { me: Me; go: (k: string) => void }) {
       {ro && <p role="note" className="text-[13px] text-muted-foreground">This is the shared sample workspace, so setup is read-only. Create your own workspace to edit it.</p>}
       <ol className="grid gap-2 sm:grid-cols-5" aria-label="Setup steps">{d.steps.map((x, i) => (
         <li key={x.key}><button type="button" onClick={() => setStep(x.key)} aria-current={x.key === cur ? "step" : undefined}
-          aria-label={`Step ${i + 1} of ${d.steps.length}: ${LABEL[x.key]}${x.done ? ", done" : d.finished ? ", optional" : ", not done yet"}`}
           className={`w-full rounded-[12px] px-3 py-2.5 text-left ring-1 ${x.key === cur ? "ring-2 ring-ring" : "ring-border"}`}>
-          <span className="block text-[11.5px] text-muted-foreground">Step {i + 1}</span>
-          <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : null}</span>
+          <span className="block text-[11.5px] text-muted-foreground">Step {i + 1} of {d.steps.length}</span>{" "}
+          <span className="flex items-center justify-between gap-2 text-[13px] font-medium">{LABEL[x.key]}{" "}{x.done ? <Badge tone="ok">Done</Badge> : d.finished ? <Badge>Optional</Badge> : <span className="sr-only">Not done yet</span>}</span>
         </button></li>))}</ol>
       <p className="text-[13px] text-muted-foreground">Spending limits (ad cap, credits cap, standing approval) live in <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go("settings/autonomy")}>Settings → Autonomy</button>. Until you set them, every action waits for your approval.</p>
       <p className="text-[13px] text-muted-foreground">No mailbox to connect? Approved emails can go out on your behalf once you verify your reply-to address in <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => go("settings/sending")}>Settings → Sending</button>. Optional.</p>
@@ -63,7 +62,7 @@ export default function Setup({ me, go }: { me: Me; go: (k: string) => void }) {
 }
 
 function StepFoot({ onNext, ro, last }: { onNext: () => void; ro: boolean; last?: boolean }) {
-  return <div className="mt-5 flex justify-end border-t border-border pt-4"><Button onClick={onNext} disabled={ro} aria-label={last ? "Mark this setup step done" : "Mark this setup step done and go to the next step"}>{last ? "Mark this step done" : "Done, next step"}</Button></div>;
+  return <div className="mt-5 flex justify-end border-t border-border pt-4"><Button onClick={onNext} disabled={ro} aria-label={last ? "Mark this step done" : "Done, next step"}>{last ? "Mark this step done" : "Done, next step"}</Button></div>;
 }
 
 function Business({ d, ro, onSave }: { d: SetupState; ro: boolean; onSave: (b: Record<string, string>) => void }) {
@@ -98,7 +97,7 @@ function Voice({ d, ro, onSave, reload }: { d: SetupState; ro: boolean; onSave: 
   const [err, setErr] = React.useState<unknown>();
   const reset = async () => { setErr(undefined); try { const r = await api<SetupState>("/api/tenant/voice/reset", {}); setV(Object.fromEntries(Object.entries(r.voice).map(([k, x]) => [k, x ?? ""]))); reload(); } catch (e) { setErr(e); } };
   return (
-    <Card><CardHeader title="Assistant voice" subtitle="How the assistant introduces itself and sounds to your students and leads. Write it in your own words." actions={<Button size="sm" variant="ghost" onClick={reset} disabled={ro} aria-label="Reset assistant voice to defaults">Reset to defaults</Button>} />
+    <Card><CardHeader title="Assistant voice" subtitle="How the assistant introduces itself and sounds to your students and leads. Write it in your own words." actions={<Button size="sm" variant="ghost" onClick={reset} disabled={ro} aria-label="Reset assistant voice to defaults">Reset assistant voice to defaults</Button>} />
       <form className="grid gap-3" aria-label="Assistant voice settings" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Assistant name"><Input value={v.assistant_name} onChange={(e) => set("assistant_name", e.target.value)} maxLength={80} /></Field>

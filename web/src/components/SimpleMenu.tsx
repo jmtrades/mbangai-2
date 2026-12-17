@@ -117,7 +117,7 @@ export function SearchButton({ onClick, wide = false }: { onClick: () => void; w
   return wide ? (
     <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors"
       className="mb-1 flex w-full items-center gap-2.5 rounded-[10px] border border-border bg-background px-3 py-2 text-left text-[13.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
-      <Search size={15} aria-hidden /><span className="min-w-0 flex-1 truncate">Search settings, connectors…</span>
+      <Search size={15} aria-hidden /><span className="min-w-0 flex-1 truncate">Search screens, settings and connectors</span>
     </button>
   ) : (
     <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors" title="Search screens, settings and connectors"

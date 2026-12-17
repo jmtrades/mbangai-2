@@ -85,7 +85,7 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
           : <>Complete your business profile in {left} short step{left === 1 ? "" : "s"}.</>}
       </span>
       <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>{showThin ? "Add details" : "Continue"}</Button>
-      <button type="button" className="min-h-11 px-2 text-muted-foreground hover:text-foreground" onClick={() => showThin ? setThinHide(true) : setHide(true)} aria-label="Hide for now">Later</button>
+      <button type="button" className="min-h-11 px-2 text-muted-foreground hover:text-foreground" onClick={() => showThin ? setThinHide(true) : setHide(true)} aria-label="Later, hide for now">Later</button>
     </div>
   ) : null;
   return <><SetupNotice.Provider value={notice}>{children}</SetupNotice.Provider>{showWelcome && <Welcome canAddClient={["owner", "coach"].includes(me.user.role)} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });

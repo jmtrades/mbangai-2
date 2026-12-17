@@ -92,7 +92,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(d.balance)} credits left{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
         {d.allowance !== undefined && <p data-testid="monthly-allowance" className="mt-1 text-[13.5px] text-muted-foreground">Your {d.plan_label} plan's monthly allowance: {fmt(d.allowance)} credits each cycle.</p>}
         {d.lots.length > 0 && (
-          <div className="overflow-x-auto"><table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
+          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Credit expiry"><table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
             <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">From</th><th className="font-normal">Credits</th><th className="font-normal">Use by</th></tr></thead>
             <tbody>{mergeLots(d.lots).map((l, i) => <tr key={i}><td className="py-1">{LOT_LABEL[l.source] ?? l.source}</td><td className="tabular-nums">{fmt(l.remaining)}</td><td>{day(l.expires_at)}</td></tr>)}</tbody>
           </table></div>)}
