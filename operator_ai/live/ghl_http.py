@@ -91,6 +91,13 @@ def request(method, path, *, token, location_id, tenant="-", params=None, json=N
     return net.request(method, u, tenant=tenant, params=params, json=json, headers=headers(token, version), **kw)   # version: the Voice AI endpoints document their own
 
 
+def matches_location(payload, expected):
+    """A 200 alone can be an empty or unexpected account response."""
+    loc = payload.get("location") if isinstance(payload, dict) else None
+    return bool(expected and isinstance(loc, dict) and isinstance(loc.get("id"), str)
+                and loc["id"] == str(expected))
+
+
 def call(method, path, *, token, location_id, params=None, json=None, where="ghl", tenant="-"):
     """request() for callers that want (status, body) instead of an exception on a 4xx/5xx (the card's Test button). Refused still raises."""
     from . import net

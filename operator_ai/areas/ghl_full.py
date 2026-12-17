@@ -13,6 +13,8 @@ EMAIL = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 
 def _t(c):
     h = hub.Http("ghl_full", "live"); j = api(h, c, "GET", f"/locations/{c['location_id']}")
+    if not ghl_http.matches_location(j, c["location_id"]):
+        return False, "GoHighLevel did not confirm the selected sub-account."
     return True, f"sub-account '{(j.get('location') or {}).get('name', '?')}' reachable"
 
 # S9: there is ONE GoHighLevel card ("ghl" in connections.CONN). This area uses it; "ghl_full" is only an alias of the same vault entry.

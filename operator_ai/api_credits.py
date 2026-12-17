@@ -113,7 +113,12 @@ def _whop_view():
     try:
         from . import whop_billing
         t = tenancy.current()
-        return whop_billing.view(t["id"] if t and tenancy.is_client() else None)
+        view = whop_billing.view(t["id"] if t and tenancy.is_client() else None)
+        if view["provider"] == "commas" and t and tenancy.is_client():
+            from . import commas_billing
+            view["pending"] = {k: link for k in ("credits", "video")
+                               if (link := commas_billing.recent_order(t["id"], k))}
+        return view
     except Exception: return {"provider": "whop", "open": False, "monthly_url": None, "yearly_url": None, "yearly_open": False}
 
 

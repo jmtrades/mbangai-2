@@ -62,4 +62,4 @@ export function useCredits(enabled: boolean) {
 export const creditsChanged = () => dispatchEvent(new Event("credits-changed"));
 
 /** 3 Dec 2026: the Whop embedded checkout links for the membership (whop_billing.view). Null urls while it isn't open. */
-export interface WhopCheckout { provider: string; open: boolean; monthly_url: string | null; yearly_url: string | null; yearly_open: boolean }
+export interface WhopCheckout { pending?: { credits?: string; video?: string }; provider: string; open: boolean; monthly_url: string | null; yearly_url: string | null; yearly_open: boolean }

@@ -164,7 +164,7 @@ CLIENT_ALLOW = CLIENT_ALLOW + ("/api/autodial",)   # t991u: a member workspace's
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/journey", "/api/practice", "/api/avatar-call", "/video-call")   # video call with MBang (avatar_call.py): programme members only (the module checks)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/video-links", "/api/sending", "/api/autopilot")   # L-09: Settings consent + sending, Autopilot rules (own workspace)
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/security", "/api/operator")   # master e3: a member's own two-factor sign-in   # P9 #10/#12: the member's own journey + check-in targets, and objection/script practice
-CLIENT_ALLOW = CLIENT_ALLOW + ("/api/membership", "/api/billing/whop")   # t909u: the member's own membership state and the Join links
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/membership", "/api/billing/whop", "/api/billing/commas")   # t909u: the member's own membership state and the Join links
 CLIENT_ALLOW = CLIENT_ALLOW + ("/api/auth/link",)   # C-16: the door checks an emailed link (read-only) even when a session cookie is present
 CLIENT_DENY = ("/api/ops/errors", "/api/ops/grok-parity", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
@@ -731,6 +731,8 @@ app.include_router(_webinar_ops.router)   # OAB-57 P1: attendance, leavers, no-s
 from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import whop_billing as _whop_billing
+from . import commas_billing as _commas_billing
+app.include_router(_commas_billing.router)
 app.include_router(_whop_billing.router)   # 3 Dec 2026: Whop embedded checkout for the membership + signed webhook (whop_billing.py)
 from . import paywall as _paywall; app.include_router(_paywall.router)   # t909u: /membership (plain paywall page) and /api/membership
 from . import legal as _legal

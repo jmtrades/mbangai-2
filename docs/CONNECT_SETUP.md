@@ -575,12 +575,6 @@ Card operations:
 
 **Limitation:** Figma's REST API cannot draw or generate design content. MBang AI does not claim it can build a Figma file; use Canva for "build and push out". Writing variables and duplicating files are Enterprise-only and not requested.
 
-## Commas (formerly FanBasis): blocked on official API docs
+## Commas (formerly FanBasis)
 
-Commas has no public API reference (checked 10 Nov 2026):
-- Its enterprise page mentions a REST API with documentation, but the reference isn't published.
-- The public Zapier app exposes only triggers (sales, refunds, disputes, subscriptions, webinars), through OAuth.
-
-Per the build rules, no endpoints are guessed, so there is no Commas card yet.
-
-**Owner action:** ask Commas support for the API reference: base URL, auth header for the collected `COMMAS_API_KEY`, a read endpoint for the connection test, and the supported writes. The connector (vault field `api_key`, test hook, one write) is a small follow-up once that arrives.
+MBang's platform billing integration supports hosted checkout and signed payment events. Follow [Commas checkout and fulfilment](COMMAS_BILLING.md) for setup, test procedures and recovery. It operates separately from client CRM and payment connections.

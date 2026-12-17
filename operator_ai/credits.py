@@ -501,6 +501,9 @@ ANSWER_COST_DEFAULT = 13   # a coach answer measured live at 12-16 credits (F-00
 
 def paid_open():
     """J3 switch AND CM d2: never open paid checkout while a trader detail is missing or the legal review isn't recorded."""
+    from . import whop_billing
+    if whop_billing.provider() in ("commas", "disabled"):
+        return False
     if (os.environ.get("OPERATOR_PAID_PLANS_OPEN") or "").strip() != "1": return False
     try:
         from . import legal
@@ -512,7 +515,7 @@ def out_button():
     if paid_open(): return {"label": "Top up", "sub": "", "page": "/credits"}
     try:   # sweep t981u: a paying member is never told to "join the paid-plan list"
         from . import whop_billing
-        if whop_billing.provider() == "whop" and (_wallet() or {}).get("plan") == "membership":
+        if whop_billing.provider() in ("whop", "commas") and (_wallet() or {}).get("plan") == "membership":
             if whop_billing.pack_view(): return {"label": "Buy more credits", "sub": "", "page": "/credits"}
             return {"label": "See your credits", "sub": "Your allowance refreshes each month", "page": "/credits"}
     except Exception: pass
@@ -925,6 +928,9 @@ def stripe_mode():
     return "live" if oauth_connect.env("OPERATOR_CREDITS_STRIPE_LIVE") == "1" else "blocked"
 
 def checkout(pack_id, username, base_url, transport=None):
+    from . import whop_billing
+    if whop_billing.provider() in ("commas", "disabled"):
+        raise ValueError("This workspace uses hosted membership checkout.")
     if not _charged(): raise ValueError("This workspace isn't charged credits.")
     p = packs().get(pack_id)
     if not p: raise ValueError("no such credit pack")
@@ -1619,6 +1625,9 @@ def founding_eligible(now=None):
 
 def subscribe(plan_id, interval, currency, founding=False, username="-", base_url="", transport=None):
     """A Checkout Session in subscription mode for a paid plan (TEST mode while the live switch is off)."""
+    from . import whop_billing
+    if whop_billing.provider() in ("commas", "disabled"):
+        raise ValueError("This workspace uses hosted membership checkout.")
     if not _charged(): raise ValueError("This workspace isn't charged credits.")
     if not _v2(): raise ValueError("Plans are sold through billing v2, which is switched off.")
     c = config()
@@ -1650,6 +1659,9 @@ def subscribe(plan_id, interval, currency, founding=False, username="-", base_ur
 
 def portal(return_url, transport=None):
     """A Stripe Customer Portal session for this workspace (manage plan, card, invoices, cancel at period end)."""
+    from . import whop_billing
+    if whop_billing.provider() in ("commas", "disabled"):
+        raise ValueError("This workspace uses hosted membership checkout.")
     if not _charged(): raise ValueError("This workspace isn't charged credits.")
     w = _wallet()
     if not w.get("sub_customer"): raise ValueError("There's no billing account for this workspace yet.")

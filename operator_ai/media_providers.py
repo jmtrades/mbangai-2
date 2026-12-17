@@ -241,6 +241,8 @@ def credentials():
     if i and ":" in i and not s: return i   # the combined form pasted into the canonical name
     k = _secret("HIGGSFIELD_API_KEY")
     if k and ":" in k: return k
+    if k and _secret("HIGGSFIELD_API_SECRET"):
+        return f"{k}:{_secret('HIGGSFIELD_API_SECRET')}"
     i, s = _secret("HF_API_KEY_ID"), _secret("HF_API_KEY_SECRET")
     return f"{i}:{s}" if i and s else ""
 

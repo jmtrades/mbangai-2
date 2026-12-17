@@ -48,7 +48,7 @@ def pricing():
     from . import price_book
     b = price_book.current(); e = html.escape; m = price_book.MEMBERSHIP
     from . import whop_billing
-    wv = whop_billing.view(None) if whop_billing.provider() == "whop" else None
+    wv = whop_billing.view(None) if whop_billing.provider() != "stripe" else None
     live = bool(wv and wv["open"]) if wv is not None else _plans_live(b)
     join = ""
     if wv and wv["open"]:
@@ -57,6 +57,8 @@ def pricing():
                    else " &nbsp;·&nbsp; Yearly checkout opens shortly.") +
                 "</p><p id='same-email'><b>Use the same email you'll sign in with on MBang AI so your membership unlocks instantly.</b></p>"
                 "<p class='muted'>Secure checkout by Whop on this site. Use the same email as your MBang AI account.</p>")
+    if wv and wv["provider"] == "commas" and join:
+        join = join.split("<p id='same-email'>")[0] + "<p>Sign in or create your workspace before paying securely through Commas.</p>"
     status = (("<p>Membership is open: join below, or under Credits after you sign in.</p>" + join) if live else
               "<p><b>Card payments open shortly.</b> Membership is the only way in: there is no free plan. "
               "The membership price below is the price we will charge when payments open, and nothing is charged until then.</p>")

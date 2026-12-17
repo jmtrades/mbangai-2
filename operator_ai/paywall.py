@@ -29,6 +29,7 @@ MSG = "Your MBang AI membership isn't active. Join to unlock the app; your accou
 
 # A member session without a paid plan may open exactly these. Exact paths, then prefixes (a prefix ends with "/").
 UNPAID_EXACT = {
+    "/checkout/commas", "/checkout/commas/return", "/api/billing/commas/checkout", "/api/billing/commas/status",
     "/membership", "/api/membership", "/pricing", "/checkout/whop", "/checkout/whop/return", "/api/billing/whop/config",
     "/api/me", "/api/config", "/api/health", "/api/door", "/api/auth/logout", "/api/auth/sessions/revoke-others",
     "/health", "/healthz", "/ready", "/readyz", "/robots.txt", "/sitemap.xml", "/favicon.ico", "/icon.svg", "/icon-192.png",
@@ -91,6 +92,8 @@ def _plan_now(ten):
     from . import tenancy, credits, whop_billing
     try: whop_billing.claim_for(ten)   # a purchase made on the public page with this login's email lands first
     except Exception: pass
+    from . import commas_billing
+    commas_billing.sync(ten["id"])
     with tenancy.use(ten):
         return str((credits._wallet() or {}).get("plan") or "free")
 
@@ -123,7 +126,7 @@ def tenant_paid(ten):
 def join_links(tid=None):
     from . import whop_billing, price_book
     v = whop_billing.view(tid); m = price_book.MEMBERSHIP
-    return {"open": v["open"], "monthly_url": v["monthly_url"], "yearly_url": v["yearly_url"], "monthly": m["monthly"], "yearly": m["yearly"],
+    return {"provider": v["provider"], "open": v["open"], "monthly_url": v["monthly_url"], "yearly_url": v["yearly_url"], "monthly": m["monthly"], "yearly": m["yearly"],
             "currency": m["currency"], "pricing": "/pricing", "page": "/membership"}
 
 
@@ -206,6 +209,13 @@ def membership_page(request: Request):
             "try{if(/Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\\bLine\\/|; wv\\)/.test(navigator.userAgent||'')){var ib=document.getElementById('inapp');if(ib)ib.hidden=false;}}catch(e){}"
             + _MEMBERSHIP_SCRIPT +
             "</script></body></html>")
+    if j.get("provider") == "commas":
+        from . import commas_billing
+        check = commas_billing.recent_order(ten["id"], "membership")
+        if check:
+            body = body.replace("<div id='join'>", f"<p><a href='{e(check)}'>Already paid? Verify your Commas order</a></p><div id='join'>")
+        body = body.replace("Use your sign-in email at checkout to link your membership.",
+                            "Commas will process the payment for this workspace.").replace("Paid with a different email?", "Previous Whop payment?")
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
 

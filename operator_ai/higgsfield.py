@@ -6,6 +6,8 @@ Layers on media_providers (credentials + aliases, idempotent submit through ai_l
   safety + likeness rules enforced in code (no real people except a consenting member, no fake proof imagery, no logos)."""
 import base64, hashlib, hmac, json, random, re, threading, time, uuid
 from pathlib import Path
+from contextlib import contextmanager
+import os
 from . import higgsfield_models as HM
 from . import media_providers as MP
 
@@ -37,7 +39,29 @@ def _read(name, default):
     except Exception: return default
 
 
-def _write(name, v): (_dir() / name).write_text(json.dumps(v))
+def _write(name, v):
+    path = _dir() / name
+    tmp = path.with_suffix("." + uuid.uuid4().hex + ".tmp")
+    try:
+        tmp.write_text(json.dumps(v), encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def _exclusive(name="state"):
+    # Linux workers share the same on-disk store. Short updates share one
+    # lock. Downloading a job takes only that job's lock, never the global one.
+    with (_dir() / ("." + name + ".lock")).open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 def _log(event, **kw):
@@ -74,6 +98,28 @@ def state():
 
 def _set_state(s, note=""):
     _write("state.json", {"state": s, "at": time.time(), "note": note[:200]})
+
+
+def usage_check():
+    """Non-generating credentials check. No buyer data, usage rows, keys or account costs leave the server."""
+    if not enabled():
+        return {"ok": False, "state": state()}
+    now = time.time()
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    try:
+        r = _http("GET", API + "/models/usage", headers=MP._hdr(), timeout=10, allow_redirects=False,
+                  params={"start": time.strftime(fmt, time.gmtime(now - 86400)),
+                          "end": time.strftime(fmt, time.gmtime(now)), "timeframe": "day", "expand": "time_series"})
+        if r.status_code != 200:
+            # Analytics scope can be restricted separately from generation.
+            reason = {401: "invalid_credentials", 403: "usage_unavailable", 429: "rate_limited"}.get(r.status_code)
+            return {"ok": False, "state": reason or "unavailable"}
+        data = r.json()
+        if isinstance(data, dict) and isinstance(data.get("time_series"), list):
+            return {"ok": True, "state": "usage_verified"}
+        return {"ok": False, "state": "unexpected_response"}
+    except Exception:
+        return {"ok": False, "state": "unavailable"}
 
 
 def owner_panel():
@@ -165,7 +211,7 @@ class OverCap(HFError):
 
 
 def reserve(member, usd, key):
-    with _LOCK:
+    with _LOCK, _exclusive():
         left = remaining(member)
         if usd > left["member"]: raise OverCap(f"This would go over your monthly media budget (${left['member']:.2f} left). The owner can raise it.", "over_cap")
         if usd > left["platform"]: raise OverCap("The platform's monthly media budget is used up. The owner can raise it.", "over_cap")
@@ -174,7 +220,7 @@ def reserve(member, usd, key):
 
 
 def settle(key, actual_usd=None):
-    with _LOCK:
+    with _LOCK, _exclusive():
         c = _caps(); r = c["reserved"].pop(key, None)
         if not r: return
         usd = float(r["usd"] if actual_usd is None else actual_usd)
@@ -184,7 +230,7 @@ def settle(key, actual_usd=None):
 
 
 def release(key, why=""):
-    with _LOCK:
+    with _LOCK, _exclusive():
         c = _caps(); r = c["reserved"].pop(key, None); _write("caps.json", c)
     if r: _log("refund", key=key, usd=r["usd"], member=r["member"], why=why)
 
@@ -260,14 +306,14 @@ def propose(member, purpose, model_key, prompts, aspect="1:1", member_name="", r
     except HFError as e: return {"state": e.state, "message": MEMBER_FALLBACK, "owner_note": str(e)}
     card = {"id": uuid.uuid4().hex, "state": "awaiting_approval", "member": str(member), "tenant": _tenant(), "purpose": purpose, "model": model_key, "count": len(bodies),
             "estimate_usd": total, "remaining": remaining(member), "bodies": bodies, "created": time.time()}
-    cards = _read("cards.json", {}); cards[card["id"]] = card; _write("cards.json", cards)
+    _put_card(card)
     return card
 
 
 def approve(card_id, approved_by, sleep=time.sleep):
     """The member's tap on the card: reserve the estimate, write the job rows (Idempotency-Key first), submit.
     Only the card's own member, in the same workspace, can approve it (a foreign card id reads as not found)."""
-    with _LOCK:   # S0: claim the card first, so a double tap (or two workers) can never submit and pay for it twice
+    with _LOCK, _exclusive():   # S0: claim the card first, so a double tap (or two workers) can never submit and pay for it twice
         cards = _read("cards.json", {}); card = cards.get(card_id)
         if not card or card.get("tenant", "owner") != _tenant() or str(approved_by) != card["member"]:
             raise HFError("That card wasn't found.", "not_found")
@@ -285,24 +331,37 @@ def approve(card_id, approved_by, sleep=time.sleep):
                    "purpose": card["purpose"], "prompt_summary": b["prompt"][:120]}
             _save_job(job)                                     # the key is stored before anything is sent
             d = _call("POST", HM.path(card["model"]), b, idem=job["idem"], sleep=sleep)
+            if not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
+                raise HFError("Higgsfield returned no request identifier.", "invalid")
             job.update(request_id=d.get("request_id"), status="queued", correlation_id=d.get("_correlation_id"), status_url=d.get("status_url"))
             _save_job(job); jobs.append(job)
             _log("submit", job=jid, request_id=job["request_id"], model=card["model"], member=card["member"], purpose=card["purpose"])
     except HFError as e:
-        if not jobs: release(card_id, e.state)
-        card["state"] = "failed"; _put_card(card)
+        job.update(status="failed", error=e.state)
+        _save_job(job)
+        card["jobs"] = [j["id"] for j in jobs]
+        card["state"] = "partial" if jobs else "failed"
+        _put_card(card)
+        if not jobs:
+            release(card_id, e.state)
+        else:
+            _maybe_close_card(card_id)
         raise
     card["state"] = "approved"; card["approved_by"] = approved_by; card["jobs"] = [j["id"] for j in jobs]; _put_card(card)
+    _maybe_close_card(card_id)
     return jobs
 
 
 def _put_card(card):
-    with _LOCK:
+    with _LOCK, _exclusive():
         cards = _read("cards.json", {}); cards[card["id"]] = card; _write("cards.json", cards)
 
 
 def _save_job(job):
-    js = _read("jobs.json", {}); js[job["id"]] = job; _write("jobs.json", js)
+    with _LOCK, _exclusive():
+        js = _read("jobs.json", {})
+        js[job["id"]] = job
+        _write("jobs.json", js)
 
 
 def job(jid): return _read("jobs.json", {}).get(jid)
@@ -358,22 +417,42 @@ def webhook(headers, body):
     secret = MP._secret("OPERATOR_HIGGSFIELD_WEBHOOK_SECRET")
     if not verify_webhook(headers, body, secret): return 401, "bad signature"
     wid = {k.lower(): v for k, v in headers.items()}["webhook-id"]
-    with _LOCK:
-        seen = _read("webhooks_seen.json", [])
-        if wid in seen: return 200, "duplicate"
-        seen = (seen + [wid])[-5000:]; _write("webhooks_seen.json", seen)
-    try: d = json.loads(body)
-    except ValueError: return 400, "bad json"
-    rid = d.get("request_id")
+    try:
+        d = json.loads(body)
+    except ValueError:
+        return 400, "bad json"
+    rid = d.get("request_id") if isinstance(d, dict) else None
+    if not isinstance(rid, str) or not rid:
+        return 400, "missing request identifier"
+    if d.get("status") not in TERMINAL:
+        return 200, "pending"
+    if wid in _read("webhooks_seen.json", []):
+        return 200, "duplicate"
     j = next((x for x in _read("jobs.json", {}).values() if x.get("request_id") == rid), None)
-    if j and j["status"] not in TERMINAL: complete(j["id"], d)
+    if not j:
+        return 200, "unknown request"
+    # Record completion only after successful processing. A transient media
+    # fetch failure must leave both the poller and a redelivery able to retry.
+    complete(j["id"], d)
+    with _LOCK, _exclusive():
+        seen = _read("webhooks_seen.json", [])
+        if wid not in seen:
+            _write("webhooks_seen.json", (seen + [wid])[-5000:])
     return 200, "ok"
 
 
 def complete(jid, d, fetch=None, gate=None):
+    with _exclusive("result-" + hashlib.sha256(str(jid).encode()).hexdigest()[:16]):
+        return _complete(jid, d, fetch, gate)
+
+
+def _complete(jid, d, fetch=None, gate=None):
     """Terminal status -> download now (outputs expire after 7 days), creative_gate, store, settle; or release on failure."""
     j = job(jid)
-    if j["status"] in TERMINAL: return j
+    if j["status"] in TERMINAL or d.get("status") not in TERMINAL:
+        return j
+    if d.get("request_id") and d["request_id"] != j.get("request_id"):
+        return j
     st = d.get("status")
     if st != "completed":
         j.update(status=st if st in TERMINAL else "failed", error=str(d.get("error") or st)[:200]); _save_job(j)
@@ -390,8 +469,9 @@ def complete(jid, d, fetch=None, gate=None):
         if a: assets.append(a)
     j.update(status="completed" if assets else "failed", assets=[a["id"] for a in assets], error=None if assets else "quality check failed"); _save_job(j)
     _log("complete", job=jid, request_id=j.get("request_id"), assets=len(assets))
-    try: _http("DELETE", f"{API}/requests/{j['request_id']}", headers=MP._hdr(), timeout=15)
-    except Exception: pass
+    if assets:
+        try: _http("DELETE", f"{API}/requests/{j['request_id']}", headers=MP._hdr(), timeout=15)
+        except Exception: pass
     _maybe_close_card(j["card"])
     return j
 
@@ -402,13 +482,16 @@ def _maybe_close_card(card_id):
     js = [job(x) for x in card.get("jobs") or []]
     if not js or any(x["status"] not in TERMINAL for x in js): return
     ok = sum(1 for x in js if x["status"] == "completed")
-    if ok: settle(card_id, round(card["estimate_usd"] * ok / len(js), 4))
+    if ok: settle(card_id, round(card["estimate_usd"] * ok / len(card.get("bodies") or js), 4))
     else: release(card_id, "no successful generations")
-    card["state"] = "done"; cards[card_id] = card; _write("cards.json", cards)
+    card["state"] = "done"; _put_card(card)
 
 
 def _fetch(url):
-    r = _http("GET", url, timeout=180); return r.content
+    r = _http("GET", url, timeout=180)
+    if r.status_code != 200 or not r.content:
+        raise HFError("The generated file is not available yet.", "unavailable", retryable=True)
+    return r.content
 
 
 # ---------------------------------------------------------------- asset library

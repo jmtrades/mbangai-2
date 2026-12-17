@@ -125,28 +125,30 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           {d.membership.checkout.yearly_url
             ? <a className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" href={d.membership.checkout.yearly_url}>Join yearly · {d.membership.symbol}{d.membership.yearly.toLocaleString("en-US")}</a>
             : <span className="text-[12.5px] text-muted-foreground">Yearly checkout opens shortly.</span>}
-          <span className="text-[12px] text-muted-foreground">Secure checkout by Whop.</span>
+          <span className="text-[12px] text-muted-foreground">Secure checkout by {d.membership?.checkout?.provider === "commas" ? "Commas" : "Whop"}.</span>
         </div>}
       </Card>}
       {d.studio_video && <Card data-testid="studio-video-ads">
         <CardHeader title="Studio Video Ads" subtitle={d.studio_video.line} />
         <p className="text-[13.5px] text-muted-foreground">Every paid month includes 3 Studio Video Ads. Extras are pay per video. A motion preview uses no Studio Video Ad. Standard workspace credits may apply.</p>
+        {d.membership?.checkout?.pending?.video && <p><a className="underline" href={d.membership.checkout.pending.video}>Check your last video order</a></p>}
         {d.studio_video.buy_url ? <a className="mt-3 inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={d.studio_video.buy_url}>Buy extra Studio Video Ad</a> : null}
       </Card>}
       <Card>
-        <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once Whop confirms the payment." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
+        <CardHeader title="Buy more credits" subtitle={(d.whop_credit_packs?.length ?? 0) > 0 ? "One-off packs, added to your balance once your payment clears." : d.membership?.checkout?.provider === "commas" ? "No extra packs are available right now." : !d.paid_open ? "Paid plans open soon. Join the list and we'll tell you here when you can buy." : owner ? "One-off packs, added straight to your balance." : "Only the workspace owner can buy credits."} />
         {msg && <p role="status" className={`mb-4 border-l-2 py-1 pl-4 text-[13.5px] ${msg.tone === "ok" ? "border-ok" : "border-warn"}`}>{msg.text}</p>}
         {err !== undefined && <div className="mb-4"><ErrorBox error={err} onRetry={() => { setErr(undefined); c.reload(); }} /></div>}
+        {d.membership?.checkout?.pending?.credits && <p><a className="underline" href={d.membership.checkout.pending.credits}>Check your last credit order</a></p>}
         {(d.whop_credit_packs?.length ?? 0) > 0 ? <div className="grid gap-3 sm:grid-cols-3" data-testid="whop-credit-packs">
           {d.whop_credit_packs!.map((p) => (
             <div key={p.plan_id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
               <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>
               <p className="text-[13px] text-muted-foreground">credits{p.price == null ? "" : ` · ${p.currency === "usd" ? "$" : p.currency.toUpperCase() + " "}${p.price.toLocaleString("en-US")}`}</p>
               <a className="inline-flex h-8 items-center justify-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={p.checkout_url}>Buy more credits</a>
-              <span className="text-[12px] text-muted-foreground">Secure checkout by Whop.</span>
+              <span className="text-[12px] text-muted-foreground">Secure checkout by {d.membership?.checkout?.provider === "commas" ? "Commas" : "Whop"}.</span>
             </div>
           ))}
-        </div> : <div className="grid gap-3 sm:grid-cols-3">
+        </div> : d.membership?.checkout?.provider === "commas" ? null : <div className="grid gap-3 sm:grid-cols-3">
           {packs.map(([id, p]) => (
             <div key={id} className="grid gap-3 rounded-[14px] p-5 ring-1 ring-[color-mix(in_oklab,var(--foreground)_10%,transparent)]">
               <p className="font-display text-[28px] leading-none tabular-nums">{fmt(p.credits)}</p>

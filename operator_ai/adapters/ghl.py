@@ -220,6 +220,8 @@ class LiveGHL:
         return r.json() if r.content else {}
     def verify(self):
         j = self._req("GET", f"/locations/{self.loc}")
+        if not ghl_http.matches_location(j, self.loc):
+            raise GHLDisabled("GoHighLevel did not confirm this location.")
         return {"ok": True, "mode": "live", "location": (j.get("location") or {}).get("name", self.loc)}
     CONTACT_KEYS = ("id", "firstName", "lastName", "contactName", "email", "phone", "tags", "source", "dnd", "dndSettings", "dateAdded", "isExample")
     def contacts(self, query="", limit=50, filters=None):

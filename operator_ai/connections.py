@@ -231,9 +231,13 @@ def _t_gcal(c):
     now = _dt.datetime.now(_dt.timezone.utc); gcal.GoogleCalendar(c).busy(now, now + _dt.timedelta(hours=1)); return True, "calendar availability readable"
 def _t_ghl(c):
     from .live import ghl_http   # S1: the Test button goes through the one guarded GHL chokepoint (refused before any request)
-    try: code, _ = ghl_http.call("GET", f"/locations/{c['location_id']}", token=c.get("private_token") or c.get("token"), location_id=c["location_id"], where="card_test")
+    try: code, data = ghl_http.call("GET", f"/locations/{c['location_id']}", token=c.get("private_token") or c.get("token"), location_id=c["location_id"], where="card_test")
     except ghl_http.Refused as e: return False, str(e)
-    return code == 200, "location readable" if code == 200 else f"HTTP {code}"
+    if code != 200:
+        return False, f"HTTP {code}"
+    if not ghl_http.matches_location(data, c["location_id"]):
+        return False, "GoHighLevel did not confirm this location. Reconnect the correct sub-account."
+    return True, "location readable"
 def _t_whatsapp(c):
     code, _ = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
     return code == 200, "phone number readable" if code == 200 else f"HTTP {code}"

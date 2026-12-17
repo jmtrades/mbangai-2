@@ -53,7 +53,7 @@ Nothing is green: a row turns green only after Junior's own test workspace reall
 | xAI | `XAI_API_KEY` | AMBER: key accepted (spend stays behind the AI budget ledger) |
 | Discord bot | `OPERATOR_DISCORD_BOT_TOKEN` | RED: missing in Render |
 | LiveKit | `OPERATOR_LIVEKIT_URL`, `OPERATOR_LIVEKIT_API_KEY`, `OPERATOR_LIVEKIT_API_SECRET` | RED: missing in Render |
-| Commas | `COMMAS_API_KEY` (collected) | BLOCKED: no public API reference; ask Commas for docs (see CONNECT_SETUP.md) |
+| Commas | Merchant key, webhook signing secret, mode, public URL | Platform checkout. [Configuration and verification](COMMAS_BILLING.md) required before activation. |
 
 ## Final lists
 

@@ -308,6 +308,14 @@ def higgsfield_panel(u=Depends(R("mbang"))):
     pn = higgsfield.owner_panel()
     return {"configured": bool(pn.get("keys_present")), **pn}
 
+@router.post("/api/mbang/render/check")
+def check_render_account(u=Depends(R("mbang"))):
+    from . import higgsfield
+    if u["role"] != "owner" or tenancy.is_client():
+        raise HTTPException(403, "Only the platform owner can test render availability.")
+    return higgsfield.usage_check()
+
+
 @router.post("/api/higgsfield/webhook", include_in_schema=False)
 async def higgsfield_webhook(request: __import__("fastapi").Request):
     """Standard Webhooks delivery from Higgsfield: verified, deduplicated, answered fast. Polling stays the recovery path."""

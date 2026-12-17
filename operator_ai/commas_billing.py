@@ -1,0 +1,554 @@
+"""Commas hosted payments for MBang. Contract: https://commasdocs.com/
+
+Every checkout is anchored to an authenticated workspace before the network
+call. Neither a browser return nor an email supplied by a buyer grants access.
+"""
+from contextlib import closing, contextmanager
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+import hashlib
+import hmac
+import html
+import json
+import os
+import re
+import secrets
+import time
+from urllib.parse import urlparse
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse
+from starlette.concurrency import run_in_threadpool
+
+from . import auth, db, price_book, tenancy
+
+router = APIRouter()
+BASES = {"sandbox": "https://api-sandbox.commas.net", "production": "https://www.fanbasis.com"}
+HOSTS = {"sandbox": {"sandbox.commas.net", "api-sandbox.commas.net"},
+         "production": {"www.fanbasis.com", "fanbasis.com", "commas.com", "www.commas.com"}}
+MEMBERSHIPS = {"monthly": 30, "yearly": 365}
+PAYMENTS = {"payment.succeeded", "subscription.created", "subscription.renewed", "subscription.recovered"}
+
+
+def _env(name):
+    return (os.getenv("OPERATOR_" + name) or os.getenv(name) or "").strip()
+
+
+def mode():
+    return _env("COMMAS_MODE").lower()
+
+
+def origin():
+    return _env("PUBLIC_URL").rstrip("/")
+
+
+def configured():
+    host = urlparse(origin())
+    if (mode() not in BASES or host.scheme != "https" or not host.hostname or
+            host.username or host.password or host.path or host.query or host.fragment):
+        return False
+    if mode() == "sandbox" and host.hostname.rstrip(".") in ("mbangai.com", "www.mbangai.com"):
+        return False
+    return bool(_env("COMMAS_API_KEY") and _env("COMMAS_WEBHOOK_SECRET"))
+
+
+def ready():
+    from . import whop_billing
+    return whop_billing.provider() == "commas" and configured() and not whop_billing.checkout_paused()
+
+
+def catalog():
+    """Only explicit USD amounts. Never turn a Stripe test price or a Whop plan ID into a new charge."""
+    items = {}
+    for name, days in MEMBERSHIPS.items():
+        m = price_book.MEMBERSHIP
+        if m["currency"].lower() == "usd":
+            items[name] = dict(title=f"MBang AI {name} membership", cents=int(Decimal(str(m[name])) * 100),
+                               kind="membership", units=days)
+    try:
+        addons = json.loads(_env("COMMAS_ADDONS") or "{}")
+    except ValueError:
+        return items
+    if isinstance(addons, dict):
+        for code, info in addons.items():
+            if code in items or not re.fullmatch("[a-z0-9_-]{1,48}", code) or not isinstance(info, dict):
+                continue
+            kind, units, cents = (info.get(k) for k in ("kind", "units", "amount_cents"))
+            if kind not in ("credits", "video") or type(units) is not int or type(cents) is not int:
+                continue
+            if not (1 <= units <= (100 if kind == "video" else 10_000_000) and 100 <= cents <= 10_000_000):
+                continue
+            title = f"{units:,} credits" if kind == "credits" else f"{units} Studio Video Ad" + ("s" if units > 1 else "")
+            items[code] = dict(title=title, cents=cents, units=units, kind=kind)
+    return items
+
+
+def link(code):
+    return "/checkout/commas?item=" + code
+
+
+def view():
+    opened = ready() and all(k in catalog() for k in MEMBERSHIPS)
+    return {"provider": "commas", "open": opened, "yearly_open": opened,
+            **{k + "_url": link(k) if opened else None for k in MEMBERSHIPS}}
+
+
+def packs():
+    if not ready():
+        return []
+    return [dict(plan_id=code, credits=p["units"], price=p["cents"] / 100, currency="usd",
+                 label=p["title"], checkout_url=link(code)) for code, p in catalog().items() if p["kind"] == "credits"]
+
+
+def video():
+    if ready():
+        for code, p in catalog().items():
+            if p["kind"] == "video":
+                return {"open": True, "plan_id": code, "videos": p["units"], "checkout_url": link(code)}
+    return {"open": False, "checkout_url": None, "videos": 0}
+
+
+@contextmanager
+def _store():
+    with db.use(db.DB), closing(db.conn()) as c, c:
+        c.execute("BEGIN IMMEDIATE")
+        c.execute("""CREATE TABLE IF NOT EXISTS commas_orders(
+            ref TEXT PRIMARY KEY, tenant TEXT NOT NULL, env TEXT NOT NULL, sku TEXT NOT NULL,
+            kind TEXT NOT NULL, units INTEGER NOT NULL, cents INTEGER NOT NULL, created REAL NOT NULL,
+            item TEXT, session TEXT, link TEXT, last_check REAL DEFAULT 0, subscription TEXT,
+            paid_until REAL DEFAULT 0, closed REAL DEFAULT 0, paid TEXT, applied INTEGER DEFAULT 0,
+            UNIQUE(env,item), UNIQUE(env,paid))""")
+        c.execute("CREATE INDEX IF NOT EXISTS commas_tenant ON commas_orders(tenant,kind,created)")
+        c.execute("""CREATE TABLE IF NOT EXISTS commas_events(
+            id TEXT PRIMARY KEY, ref TEXT, kind TEXT, payment TEXT, occurred REAL, result TEXT)""")
+        c.execute("CREATE INDEX IF NOT EXISTS commas_payment ON commas_events(ref,payment,result)")
+        yield c
+
+
+def _api(method, path, **kwargs):
+    import requests
+    try:
+        r = requests.request(method, BASES[mode()] + "/public-api/" + path,
+                             headers={"x-api-key": _env("COMMAS_API_KEY"), "Accept": "application/json"},
+                             timeout=(4, 12), allow_redirects=False, **kwargs)
+        if 200 <= r.status_code < 300:
+            j = r.json()
+            if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), list if path == "webhook-subscriptions" else dict):
+                return j["data"]
+    except (requests.RequestException, ValueError):
+        pass
+    raise HTTPException(502, "Commas could not confirm this request. Check your payment status before trying again.")
+
+
+def connection_check():
+    """Check the merchant wiring without opening checkout or making a charge."""
+    expected = PAYMENTS | {"subscription.canceled", "subscription.completed", "refund.created",
+                           "dispute.created", "dispute.updated", "subscription.past_due"}
+    if mode() not in BASES or not _env("COMMAS_API_KEY"):
+        return {"ok": False, "state": "needs_api_key_or_mode"}
+    try:
+        hooks = _api("GET", "webhook-subscriptions")
+    except HTTPException:
+        return {"ok": False, "state": "provider_unverified"}
+    # One signing secret serves this endpoint. A second subscription can have
+    # a different key and must not silently count toward event coverage.
+    active_hooks = [h for h in hooks if isinstance(h, dict) and h.get("is_active") is True
+                    and h.get("webhook_url") == origin() + "/api/webhooks/commas"]
+    if len(active_hooks) != 1:
+        return {"ok": False, "state": "check_webhook_subscription"}
+    events = active_hooks[0].get("event_types")
+    missing = sorted(expected.difference(v for v in events if isinstance(v, str))) if isinstance(events, list) else sorted(expected)
+    ok = configured() and not missing
+    return {"ok": ok, "state": "registered" if ok else "configuration_incomplete", "missing_events": missing}
+
+
+def _valid_link(url, item):
+    try:
+        p = urlparse(url)
+        return (p.scheme == "https" and p.netloc in HOSTS[mode()] and p.path.startswith("/agency-checkout/")
+                and p.path.rstrip("/").endswith("/" + item) and not p.fragment)
+    except (ValueError, TypeError):
+        return False
+
+
+def start(tid, sku):
+    from . import credits
+    if not ready():
+        raise HTTPException(503, "Commas checkout is not available yet.")
+    p = catalog().get(sku)
+    if not p:
+        raise HTTPException(404, "This product is unavailable.")
+    member = p["kind"] == "membership"
+    paid_plan = (credits._wallet() or {}).get("plan") not in ("free", "", None)
+    if member and paid_plan:
+        raise HTTPException(409, "This workspace already has a plan.")
+    if not member and not paid_plan:
+        raise HTTPException(403, "Activate your membership before adding extras.")
+    ref, now = secrets.token_hex(16), time.time()
+    with _store() as c:
+        # Two tabs or a repeated tap must not issue two concurrent checkout requests.
+        old = c.execute("""SELECT * FROM commas_orders WHERE tenant=? AND env=? AND
+            (sku=? OR (kind='membership' AND ?)) AND paid IS NULL AND created>? ORDER BY created DESC LIMIT 1""",
+                        (tid, mode(), sku, member, now - 900)).fetchone()
+        if old and not old["item"] and now - old["created"] < 30:
+            raise HTTPException(409, "Checkout is already being prepared. Please wait a moment.")
+        if old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units")):
+            if not _valid_link(old["link"], old["item"]):
+                raise HTTPException(502, "Please contact billing support.")
+            return {"checkout_url": old["link"]}
+        c.execute("""INSERT INTO commas_orders(ref,tenant,env,sku,kind,units,cents,created)
+                     VALUES(?,?,?,?,?,?,?,?)""", (ref, tid, mode(), sku, p["kind"], p["units"], p["cents"], now))
+    body = {"type": "subscription" if member else "onetime_non_reusable",
+            "product": {"title": p["title"]}, "amount_cents": p["cents"],
+            "metadata": {"mbang_order": ref}, "success_url": origin() + "/checkout/commas/return?order=" + ref}
+    if member:
+        body["subscription"] = {"frequency_days": p["units"]}
+    if not connection_check()["ok"]:
+        with _store() as c:
+            c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
+        raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
+    result = _api("POST", "checkout-sessions", json=body)
+    url, item = result.get("payment_link"), result.get("id")
+    if (not isinstance(item, str) or not re.fullmatch("[A-Za-z0-9_-]{1,96}", item) or
+            not isinstance(url, str) or not _valid_link(url, item) or not result.get("checkout_session_id")):
+        raise HTTPException(502, "Commas returned an unexpected checkout. Please contact support.")
+    with _store() as c:
+        c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
+                  (item, str(result["checkout_session_id"]), url, ref))
+    return {"checkout_url": url}
+
+
+def _time(value):
+    if not isinstance(value, str):
+        return 0
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return stamp.timestamp() if stamp.tzinfo else 0
+    except (ValueError, OverflowError, OSError):
+        return 0
+
+
+def _amount_ok(value, cents):
+    try:
+        return Decimal(str(value)) == Decimal(cents) / 100
+    except (ValueError, InvalidOperation):
+        return False
+
+
+def _record(c, row, kind, data, occurred):
+    ref = row["ref"]
+    sub = data.get("subscription") or {}
+    subid = str(sub.get("id") or "")
+    payment = str(data.get("payment_id") or "")
+    metadata = (data.get("api_metadata") or {}).get("data") or {}
+    if metadata.get("mbang_order", ref) != ref or (row["subscription"] and subid and row["subscription"] != subid):
+        return "review"
+    if kind in ("subscription.completed", "subscription.canceled"):
+        if row["kind"] != "membership" or not subid:
+            return "review"
+        # A cancellation ends automatic renewal. Honor the period already paid for.
+        c.execute("UPDATE commas_orders SET closed=max(closed,?),subscription=? WHERE ref=?", (occurred, subid, ref))
+        return "closed"
+    if kind in ("refund.created", "dispute.created", "dispute.updated"):
+        # These deliveries have no original order ID. Never take unrelated
+        # credits from a customer, or automatically regrant a disputed order.
+        return "review"
+    if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+        return "review"
+    if kind == "subscription.past_due":
+        return "past_due"
+    if kind == "subscription.recovered" and not payment:
+        # The recovery notice alone has no currency or charge ID. Recheck
+        # the merchant's ledger, just as we would for a lost delivery.
+        return "reconcile"
+    if kind not in PAYMENTS:
+        return "review"
+    if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
+            or not _amount_ok(data.get("amount"), row["cents"]) or data.get("quantity", 1) != 1
+            or sub.get("is_free_trial") or occurred < row["created"] - 300 or occurred > time.time() + 300):
+        return "review"
+    if c.execute("SELECT 1 FROM commas_events WHERE payment=? AND result='paid'", (payment,)).fetchone():
+        return "duplicate"
+    if row["kind"] == "membership":
+        if not subid or sub.get("status") != "active" or (row["closed"] and occurred > row["closed"]):
+            return "review"
+        if data.get("payment_type", "subscription") != "subscription":
+            return "review"
+        end = _time(sub.get("end_date")) or occurred + row["units"] * 86400
+        if end <= occurred or end > occurred + (row["units"] + 4) * 86400:
+            return "review"
+        c.execute("""UPDATE commas_orders SET subscription=?, paid_until=max(paid_until,?),
+                     paid=coalesce(paid,?),applied=0 WHERE ref=?""", (subid, end, payment, ref))
+    else:
+        if kind != "payment.succeeded" or data.get("payment_type") != "onetime" or subid:
+            return "review"
+        if row["paid"]:
+            return "duplicate" if row["paid"].startswith("txn:") else "review"
+        c.execute("UPDATE commas_orders SET paid=? WHERE ref=?", (payment, ref))
+    return "paid"
+
+
+def handle(ev):
+    eid, kind, data = ev.get("id"), ev.get("type"), ev.get("data")
+    if not isinstance(data, dict) or not isinstance(eid, str) or not eid or not isinstance(kind, str):
+        raise HTTPException(400, "Incomplete event.")
+    item = (data.get("item") or {}).get("id")
+    if not isinstance(item, str) or not item:
+        return "ignored"
+    occurred = _time(ev.get("created_at"))
+    with _store() as c:
+        row = c.execute("SELECT * FROM commas_orders WHERE env=? AND item=?", (mode(), item)).fetchone()
+        if not row:
+            return "ignored"
+        if c.execute("SELECT 1 FROM commas_events WHERE id=?", (eid,)).fetchone():
+            result = "duplicate"
+        else:
+            result = _record(c, row, kind, data, occurred) if occurred else "review"
+            c.execute("INSERT INTO commas_events VALUES(?,?,?,?,?,?)",
+                      (eid, row["ref"], kind, str(data.get("payment_id") or ""), occurred, result))
+    if result in ("paid", "duplicate", "closed"):
+        apply(row["ref"])
+    return result
+
+
+@router.post("/api/webhooks/commas", include_in_schema=False)
+async def webhook(request: Request):
+    key = _env("COMMAS_WEBHOOK_SECRET")
+    if not key or mode() not in BASES or (mode() == "sandbox" and not configured()):
+        raise HTTPException(503, "Commas webhook is not configured.")
+    raw = await request.body()
+    if len(raw) > 512_000:
+        raise HTTPException(413, "Event too large.")
+    sig = request.headers.get("x-webhook-signature", "")
+    if not re.fullmatch("[0-9a-fA-F]{64}", sig) or not hmac.compare_digest(
+            hmac.new(key.encode(), raw, hashlib.sha256).hexdigest(), sig.lower()):
+        raise HTTPException(401, "Invalid Commas signature.")
+    try:
+        event = json.loads(raw, parse_float=Decimal)
+        result = await run_in_threadpool(handle, event)
+    except (ValueError, TypeError, AttributeError):
+        raise HTTPException(400, "Invalid payment event.") from None
+    return {"ok": True, "result": result}
+
+
+def _credit(row):
+    from . import credits, credit_lots
+    ref = "commas:" + row["ref"]
+    amount, now = row["units"], time.time()
+    with tenancy.use(row["tenant"]):
+        credits._init()
+        credits._wallet()
+        if credits._v2():
+            days = int(price_book.current().get("topup_expiry_days", 365))
+            with credit_lots.txn() as c:
+                credit_lots.grant(c, "topup", amount, now + 86400 * days, ref, kind="topup",
+                                  now=now, actor="commas", reason="Commas purchase")
+                credit_lots.settle_overdraft(c, now)
+        else:
+            with closing(db.conn()) as c, c:
+                c.execute("BEGIN IMMEDIATE")
+                if c.execute("SELECT 1 FROM credit_ledger WHERE ref=? AND kind='topup'", (ref,)).fetchone():
+                    return
+                c.execute("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (amount, now))
+                c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
+                          (now, "topup", amount, "topup", "commas", ref, "Commas purchase"))
+
+
+def _video(row):
+    from . import studio_video
+    with db.use(db.DB):
+        studio_video._ensure()
+        with closing(db.conn()) as c, c:
+            c.execute("BEGIN IMMEDIATE")
+            now = time.time()
+            if c.execute("INSERT OR IGNORE INTO studio_video_grants(ref,tenant,n,created) VALUES(?,?,?,?)",
+                         ("commas:" + row["ref"], row["tenant"], row["units"], now)).rowcount:
+                c.execute("""INSERT INTO studio_video_ledger(tenant,period,purchased,updated) VALUES(?,?,?,?)
+                          ON CONFLICT(tenant) DO UPDATE SET purchased=purchased+excluded.purchased,updated=excluded.updated""",
+                          (row["tenant"], studio_video.period(), row["units"], now))
+
+
+def _access(tid):
+    with db.use(db.DB):
+        if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
+            return None
+        return db.q("""SELECT max(paid_until) AS expires FROM commas_orders
+                       WHERE tenant=? AND kind='membership' AND paid IS NOT NULL GROUP BY tenant""", (tid,), one=True)
+
+
+def active(tid):
+    row = _access(tid)
+    return bool(row and row["expires"] > time.time())
+
+
+def sync(tid):
+    """A missed cancellation cannot leave an indefinite paid plan. Honor other providers and owner grants."""
+    from . import whop_billing
+    row = _access(tid)
+    if row:
+        whop_billing._set(tid, row["expires"] > time.time(), "paid period", source="commas")
+
+
+def apply(ref):
+    with db.use(db.DB):
+        row = db.q("SELECT * FROM commas_orders WHERE ref=?", (ref,), one=True)
+    if not row or not row["paid"] or row["applied"]:
+        return
+    if row["kind"] == "membership":
+        sync(row["tenant"])
+    elif row["kind"] == "credits":
+        _credit(row)
+    else:
+        _video(row)
+    # A crash before this marker is safe. The grant itself has a durable, unique reference.
+    with db.use(db.DB):
+        db.x("UPDATE commas_orders SET applied=1 WHERE ref=? AND paid_until=?", (ref, row["paid_until"]))
+
+
+def reconcile(tid, ref):
+    """Check only the caller's order, using the provider's session-scoped transaction list."""
+    with _store() as c:
+        order = c.execute("SELECT * FROM commas_orders WHERE tenant=? AND ref=? AND env=? AND item IS NOT NULL",
+                          (tid, ref, mode())).fetchone()
+        if not order:
+            raise HTTPException(404, "Order not found.")
+        if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+            raise HTTPException(409, "This payment needs review. Please contact support.")
+        lookup = not order["paid"] or (order["kind"] == "membership" and order["paid_until"] <= time.time())
+        if lookup and time.time() - order["last_check"] < 12:
+            return {"confirmed": False}
+        c.execute("UPDATE commas_orders SET last_check=? WHERE ref=?", (time.time(), ref))
+    if lookup:
+        path = "checkout-sessions/" + order["item"]
+        transactions = _api("GET", path + "/transactions", params={"per_page": 100})
+        rows = transactions.get("transactions") or []
+        # Ambiguous, reversed or multi-buyer payments require support review.
+        if not rows or len(rows) != 1 and order["kind"] != "membership":
+            return {"confirmed": False}
+        if len(rows) > 1:
+            buyers = {(r.get("fan") or {}).get("id") for r in rows}
+            if len(buyers) != 1 or not all(buyers):
+                return {"confirmed": False}
+        sale = max(rows, key=lambda x: _time(x.get("transaction_date")))
+        when = _time(sale.get("transaction_date"))
+        if (not sale.get("id") or sale.get("refunds") != [] or not _amount_ok(sale.get("amount"), order["cents"])
+                or (sale.get("product") or {}).get("id") != order["item"]
+                or sale.get("currency", "USD") != "USD" or sale.get("status", "succeeded") not in ("success", "succeeded")
+                or not order["created"] - 300 <= when <= time.time() + 300):
+            return {"confirmed": False}
+        end = 0
+        if order["kind"] == "membership":
+            subs = _api("GET", path + "/subscriptions").get("subscriptions") or []
+            if len(subs) != 1 or subs[0].get("subscription_status") != "active":
+                return {"confirmed": False}
+            if subs[0].get("user_id") and subs[0]["user_id"] != (sale.get("fan") or {}).get("id"):
+                return {"confirmed": False}
+            end = _time(subs[0].get("next_renewal_date"))
+            if not time.time() < end <= when + (order["units"] + 4) * 86400:
+                return {"confirmed": False}
+        with _store() as c:
+            if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+                return {"confirmed": False}
+            c.execute("""UPDATE commas_orders SET paid=coalesce(paid,?),paid_until=max(paid_until,?),applied=0
+                      WHERE ref=? AND (paid IS NULL OR paid_until<?)""",
+                      ("txn:" + str(sale["id"]), end, ref, end))
+    apply(ref)
+    with db.use(db.DB):
+        result = db.q("SELECT applied,kind,paid_until FROM commas_orders WHERE ref=?", (ref,), one=True)
+    return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
+
+
+def recent_order(tid, kind):
+    if not configured():
+        return None
+    with db.use(db.DB):
+        if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
+            return None
+        r = db.q("""SELECT ref FROM commas_orders WHERE tenant=? AND env=? AND kind=? AND item IS NOT NULL
+                 AND ((paid IS NULL AND created>?) OR (paid IS NOT NULL AND (applied=0 OR (kind='membership' AND paid_until<=?))))
+                 ORDER BY created DESC LIMIT 1""", (tid, mode(), kind, time.time() - 7*86400, time.time()), one=True)
+    return "/checkout/commas/return?order=" + r["ref"] if r else None
+
+
+def _workspace():
+    if not tenancy.is_client():
+        raise HTTPException(403, "Open your member workspace first.")
+    return tenancy.current()["id"]
+
+
+@router.post("/api/billing/commas/checkout")
+def create(p: dict, u=Depends(auth.require("usage_admin"))):
+    return start(_workspace(), str(p.get("item") or ""))
+
+
+@router.post("/api/billing/commas/status")
+def check(p: dict, u=Depends(auth.require("usage_admin"))):
+    if not configured():
+        raise HTTPException(503, "Payment verification is unavailable.")
+    return reconcile(_workspace(), str(p.get("order") or ""))
+
+
+def _page(title, content, script=""):
+    from . import public_style, legal
+    nonce = secrets.token_urlsafe(18)
+    csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+    body = (f"<!doctype html><html lang='en'><meta charset='utf-8'><title>{title} · MBang AI</title>"
+            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}</style>"
+            f"<main><p class='muted'>MBang AI · Commas</p><h1>{title}</h1>{content}"
+            f"<p class='muted'>{html.escape(legal.OPERATED_BY)}</p></main><script nonce='{nonce}'>{script}</script></html>")
+    return HTMLResponse(body, headers={"Content-Security-Policy": csp, "Cache-Control": "no-store",
+                                      "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
+
+
+_SCRIPT = """
+const action = document.querySelector('#go'), msg = document.querySelector('#msg');
+async function go() {
+  if (action.disabled) return;
+  action.disabled = true;
+  const checking = action.dataset.mode === 'status';
+  msg.textContent = checking ? 'Checking your payment…' : 'Preparing your secure checkout…';
+  try {
+    const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
+    const r = await fetch('/api/billing/commas/' + action.dataset.mode, {
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
+      body:JSON.stringify(checking ? {order:action.dataset.id} : {item:action.dataset.id})
+    });
+    const data = await r.json();
+    if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
+    if (checking) {
+      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      msg.textContent = 'Still awaiting confirmation. Please check again in a moment. Do not pay twice.';
+    } else if (data.checkout_url) {location.assign(data.checkout_url); return;}
+  } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
+  action.disabled = false;
+}
+action.addEventListener('click',go);
+if (action.dataset.mode === 'status') go();
+"""
+
+
+def _button(mode, ident, label):
+    return (f"<button class='btn' type='button' id='go' data-mode='{mode}' data-id='{html.escape(ident, quote=True)}'>{label}</button>"
+            "<p role='status' id='msg'></p><p><a href='/support'>Contact support</a></p>")
+
+
+@router.get("/checkout/commas", include_in_schema=False)
+def page(request: Request, item: str):
+    p = catalog().get(item)
+    if not ready() or not p:
+        return _page("Checkout unavailable", "<p>Nothing was charged. <a href='/support'>Contact support</a></p>")
+    if not auth.current(request) or not tenancy.is_client():
+        return _page("Choose your workspace", "<p>Sign in or create an account before paying so we can apply the purchase to the right workspace.</p>"
+                     "<p><a class='btn' href='/#/signin'>Sign in</a></p><p><a href='/#/signup'>Create an account</a></p>")
+    terms = f"every {p['units']} days until canceled" if p["kind"] == "membership" else "one time"
+    name = html.escape(tenancy.current().get("name") or "your workspace")
+    return _page(html.escape(p["title"]), f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
+                 "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
+                 + _button("checkout", item, "Continue to Commas"), _SCRIPT)
+
+
+@router.get("/checkout/commas/return", include_in_schema=False)
+def result_page(request: Request, order: str):
+    if not auth.current(request) or not tenancy.is_client():
+        return _page("Sign in to check your order", "<p><a class='btn' href='/#/signin'>Sign in</a></p>")
+    return _page("Check your payment", _button("status", order, "Check again") + "<a href='/#/credits'>Open workspace</a>", _SCRIPT)

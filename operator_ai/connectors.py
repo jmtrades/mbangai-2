@@ -92,7 +92,13 @@ class GHLLive:
         except ghl_http.Refused as e: raise ValueError(f"GHL read refused: {e}") from None
         except net.LiveError as e: raise ValueError(f"GHL read failed: HTTP {getattr(e, 'status', '?')}") from None
         return r.json()
-    def verify(self): j = self._get(f"locations/{self.c['location_id']}"); return {"ok": True, "mode": "live", "location": {"id": self.c["location_id"], "name": (j.get("location") or {}).get("name")}}
+    def verify(self):
+        from .live import ghl_http
+        expected = self.c["location_id"]
+        data = self._get(f"locations/{expected}")
+        if not ghl_http.matches_location(data, expected):
+            raise ValueError("GoHighLevel did not confirm this location.")
+        return {"ok": True, "mode": "live", "location": {"id": expected, "name": data["location"].get("name")}}
     def pipeline(self):
         ps = self._get("opportunities/pipelines", locationId=self.c["location_id"]).get("pipelines", [])
         ops = self._get("opportunities/search", location_id=self.c["location_id"], limit=100).get("opportunities", [])

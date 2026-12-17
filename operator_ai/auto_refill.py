@@ -98,7 +98,9 @@ def _notice(kind, body, ref):
 
 def run(transport=None, now=None):
     """Buy one pack if allowed. One run at a time per workspace; concurrent crossings give one charge."""
-    from . import price_book
+    from . import price_book, whop_billing
+    if whop_billing.provider() in ("commas", "disabled"):
+        return {"skipped": "automatic card charging disabled"}
     tid = _tid()
     with _glock: lk = _locks.setdefault(tid, threading.Lock())
     if not lk.acquire(blocking=False): return {"skipped": "already running"}

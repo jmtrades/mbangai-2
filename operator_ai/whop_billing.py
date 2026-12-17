@@ -71,7 +71,7 @@ STUCK_S = 300   # a webhook row left 'processing' this long was interrupted (dep
 
 def provider():
     v = (os.environ.get("OPERATOR_BILLING_PROVIDER") or "whop").strip().lower()
-    return v if v in ("whop", "stripe") else "whop"
+    return v if v in ("whop", "stripe", "commas") else "disabled"
 
 
 def _secret():
@@ -96,6 +96,9 @@ def fulfilment_ready():
 
 
 def view(tid=None):
+    if provider() == "commas":
+        from . import commas_billing
+        return commas_billing.view()
     """What the pricing page and the Billing card show: whether each interval can be bought, and the checkout link."""
     from urllib.parse import urlencode
     ready = fulfilment_ready(); p = plans(); out = {"provider": provider(), "open": ready, "monthly_url": None, "yearly_url": None,
@@ -262,7 +265,7 @@ def _tenant_for(f):
     return None
 
 
-def _set(tid, active, why, mid=None):
+def _set(tid, active, why, mid=None, *, source="whop"):
     """Move one workspace onto the membership plan (active) or back to Free. A no-op when it is already there.
     sweep t981u: ending ONE membership (mid) never downgrades a workspace that still has another active Whop membership (monthly
     cancelled after buying yearly), nor one whose membership plan was last set by the owner (a comped account)."""
@@ -277,6 +280,9 @@ def _set(tid, active, why, mid=None):
         if cur == want: return {"plan": want, "changed": False}
         if not active and cur != "membership": return {"plan": cur, "changed": False}   # never downgrade a plan Whop didn't give
         if not active:
+            from . import commas_billing
+            if commas_billing.active(tid):
+                return {"plan": cur, "changed": False, "kept": "active Commas membership"}
             try:
                 with db.use(db.DB):
                     other = db.q("SELECT membership_id FROM whop_memberships WHERE tenant=? AND membership_id<>? AND status='active' LIMIT 1", (tid, mid or ""), one=True)
@@ -284,9 +290,9 @@ def _set(tid, active, why, mid=None):
             if other: return {"plan": cur, "changed": False, "kept": "another active membership"}
             try: last = db.q("SELECT actor FROM audit WHERE action='credits_plan_set' AND detail='membership' ORDER BY id DESC LIMIT 1", one=True)
             except Exception: last = None
-            if last and not str(last.get("actor") or "").startswith("whop"): return {"plan": cur, "changed": False, "kept": "set by the owner"}
-        credits.set_plan(want, by=f"whop ({why})")
-        db.audit("whop", "membership_" + ("granted" if active else "revoked"), tid, why[:200])
+            if last and not str(last.get("actor") or "").startswith(("whop (", "commas (")): return {"plan": cur, "changed": False, "kept": "set by the owner"}
+        credits.set_plan(want, by=f"{source} ({why})")
+        db.audit(source, "membership_" + ("granted" if active else "revoked"), tid, why[:200])
     return {"plan": want, "changed": True}
 
 
@@ -726,6 +732,9 @@ def claim_by_email(tid, email):
 
 
 def video_offer(tid=None):
+    if provider() == "commas":
+        from . import commas_billing
+        return commas_billing.video()
     from urllib.parse import urlencode
     vids = video_plans()
     if not vids or not fulfilment_ready() or checkout_paused():
@@ -814,6 +823,9 @@ def _base():
 
 def pack_view(tid=None):
     """Packs the Credits page can sell. Empty until WHOP_CREDIT_PACKS is set and the webhook secret is configured."""
+    if provider() == "commas":
+        from . import commas_billing
+        return commas_billing.packs()
     from urllib.parse import urlencode
     packs = credit_packs()
     if not packs or not fulfilment_ready(): return []
@@ -914,6 +926,9 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
     ?preview=1 renders the element anyway so the owner can check it before then (a payment there would still be recorded by Whop)."""
     from . import legal as _legal   # the operator line on every public page (legal.OPERATED_BY)
     from . import price_book, tenancy, public_style
+    if provider() in ("commas", "disabled"):
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/#/credits" if (pack or video) else "/membership", status_code=303)
     if video:
         vids = video_plans()
         pid = video if video in vids else (next(iter(vids), "") if video in ("1", "true", "yes") else "")

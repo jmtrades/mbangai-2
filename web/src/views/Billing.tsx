@@ -77,6 +77,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   // t980u: a membership with no subscription behind it (a comped or invited workspace) is "Included", not "Free": it has the paid plan's credits
   const included = d.plan !== "free" && !d.subscription?.linked && (!d.state || d.state === "free");
   const stateKey = included ? "included" : (d.state || "");
+  const commas = d.membership?.checkout?.provider === "commas";
   const ar = d.auto_refill && d.auto_refill.enabled ? d.auto_refill : null;
   const roi = Object.entries(d.roi || {});
   return (
@@ -84,7 +85,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
       <PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} />
       {msg && <p role="status" className="text-[13.5px]">{msg}</p>}
       {err ? <ErrorBox error={err} /> : null}
-      {d.state && ["past_due", "grace", "downgraded", "paused"].includes(d.state) && (
+      {!commas && d.state && ["past_due", "grace", "downgraded", "paused"].includes(d.state) && (
         <Card><CardHeader title={STATE[d.state]} /><p className="text-[13.5px] text-muted-foreground">Your credits and data are safe. Update your card in Manage billing and everything comes straight back.</p>
           <div className="mt-3"><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div></Card>)}
 
@@ -101,7 +102,13 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           </table></div>)}
       </Card>
 
-      <Card data-testid="manage-payment-method">
+      {d.membership?.checkout?.provider === "commas" ? (
+        <Card data-testid="manage-payment-method">
+          <CardHeader title="Manage your payments" subtitle="Commas processes new payments. Use your receipt to manage your subscription." />
+          <a href="/support" className="underline">Get billing support</a>
+          <p className="mt-2 text-[13px]"><a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener noreferrer" className="underline">Manage an earlier Whop purchase</a></p>
+        </Card>
+      ) : <Card data-testid="manage-payment-method">
         <CardHeader title="Manage billing & payment method" subtitle="Update your card, add a new payment method, download invoices, or manage your subscription directly in Whop." />
         <div className="flex flex-wrap items-center gap-2">
           <a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener noreferrer"
@@ -109,7 +116,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           {d.subscription?.linked ? <Button variant="ghost" size="sm" onClick={portal} disabled={!!busy}>Open billing portal</Button> : null}
         </div>
         <p className="mt-2 text-[12.5px] text-muted-foreground">Opens Whop in a new tab. Sign in with the email you paid with.</p>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader title="What things cost" subtitle="What each one is charged. “Up to” means it's charged for the AI work it uses, never more than that." />
@@ -133,7 +140,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <Card><Stat label={included ? "Credits refresh" : d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
         <Card><Stat label="Status" value={STATE[stateKey] || "-"} /></Card>
       </div>
-      {d.subscription?.linked && <div><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div>}
+      {!commas && d.subscription?.linked && <div><Button onClick={portal} disabled={!!busy}>Manage billing</Button></div>}
 
       {d.upgrade_hint && <Card><p className="text-[13.5px]">{d.upgrade_hint.label} would have saved you {cur("usd", d.upgrade_hint.saved_usd)} this month, based on your top-ups.</p></Card>}
 
@@ -142,7 +149,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
           <span className="text-muted-foreground">Prices in {ccy.toUpperCase()}</span></div> : undefined} />
         {d.currency_note ? <p data-testid="currency-note" className="mb-3 text-[13px] text-muted-foreground">{d.currency_note}</p> : null}
-        {closed && !d.membership?.checkout?.open && <p className="mb-3 text-[13px] text-muted-foreground">Membership checkout runs through Whop. Use Manage billing & payment method above to update your card, add a new one, or download invoices.</p>}
+        {closed && d.membership?.checkout?.provider !== "commas" && !d.membership?.checkout?.open && <p className="mb-3 text-[13px] text-muted-foreground">Membership checkout runs through Whop. Use Manage billing & payment method above to update your card, add a new one, or download invoices.</p>}
         {d.membership ? (
           <div className="rounded-lg p-5 ring-1 ring-border" data-testid="membership">
             <h3 className="font-medium">{d.membership.label}</h3>
@@ -169,7 +176,10 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         )}
       </Card>
 
-      <Card>
+      {commas ? <Card>
+        <CardHeader title="Extra credits and Studio Video Ads" subtitle="See current prices and available packs on the Credits page." />
+        <a className="underline" href="#/credits">Open Credits</a>
+      </Card> : <Card>
         <CardHeader title="Credit packs" />
         <div className="grid gap-3 sm:grid-cols-3">
           {Object.entries(d.packs_book).filter(([, p]) => onPaid || p.free_ok).map(([id, p]) => (
@@ -188,7 +198,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
           {!ar && arOn && consent && (<div className="grid gap-2 rounded-lg p-3 ring-1 ring-border"><p>{consent}</p>
             <div className="flex gap-2"><Button size="sm" onClick={enableAr} disabled={!!busy}>Turn on</Button><Button size="sm" variant="ghost" onClick={() => loadConsent(arPack, false)}>Not now</Button></div></div>)}
         </div>
-      </Card>
+      </Card>}
 
       <Card>
         <CardHeader title="Monthly spend cap" />
