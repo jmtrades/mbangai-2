@@ -6,7 +6,7 @@ depend on the request's tenant binding. CONTROLLED: TestClient, no network, no A
 import json
 import pytest
 from fastapi.testclient import TestClient
-from tests.store_ready import unhydrated
+from tests.store_ready import expected_hydration, unhydrated
 
 PW = "ready-test-password-1"
 
@@ -32,7 +32,7 @@ def test_C05_ready_same_signed_in_and_out(member):
         assert r.json()["ready"] == anon.json()["ready"] and r.json().get("index") == anon.json().get("index")
         assert r.json().get("ks_hydration") == anon.json().get("ks_hydration")
     if unhydrated():
-        assert anon.status_code == 503 and anon.json()["ready"] is False and anon.json().get("ks_hydration") == "pointer_files", anon.text
+        assert anon.status_code == 503 and anon.json()["ready"] is False and anon.json().get("ks_hydration") == expected_hydration(), anon.text
     else:
         assert anon.status_code == 200 and anon.json()["ready"] is True and anon.json()["index"] is True, anon.text
 
@@ -49,3 +49,25 @@ def test_C05_ready_does_not_depend_on_tenant_binding(member):
     assert json.loads(r.body)["ready"] == json.loads(outside.body)["ready"]
     if not unhydrated():
         assert r.status_code == 200, r.body
+
+
+@pytest.mark.parametrize("state", ["missing_files", "pointer_files", "unknown", "ok"])
+def test_readiness_checks_required_files_even_after_a_good_probe(member, monkeypatch, state):
+    from types import SimpleNamespace
+    from operator_ai import app, lfs_check
+    def status():
+        if state == "unknown":
+            raise OSError("unavailable")
+        return dict(required=8, missing=int(state == "missing_files"), pointers=int(state == "pointer_files"),
+                    filters_installed=None, ok=state == "ok")
+    monkeypatch.setattr(lfs_check, "state", status)
+    monkeypatch.setattr(app, "_READY", dict(app._READY, body={"ready": True}, code=200))
+    monkeypatch.setattr(app.index, "get_index", lambda: SimpleNamespace(N=5))
+    monkeypatch.setattr(app, "_job_workers", lambda: (1, "test"))
+    monkeypatch.setattr(app, "_leader_blip", lambda *_: True)
+    code, body = app._ready_compute()
+    assert body["ks_hydration"] == state
+    assert code == (200 if state == "ok" else 503)
+    assert body["ready"] is (state == "ok")
+    if state != "ok":
+        assert body["reason"]

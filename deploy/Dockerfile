@@ -5,7 +5,7 @@
 FROM node:20-bookworm-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --include=dev --no-audit --no-fund && test -x node_modules/.bin/tsc && test -x node_modules/.bin/vite
 COPY web/ ./
 # The last build step (web/scripts/door-assets.mjs) reads the shared brand rule at ../../operator_ai/brand_rule.json, i.e.
 # /operator_ai/brand_rule.json here. Without this line the build exits 1 (Render, 15f58089). tests/test_docker_web_stage_inputs.py.

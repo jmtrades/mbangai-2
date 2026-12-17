@@ -1053,18 +1053,24 @@ def _ready_compute():
         if _ls.get("message"): checks["lfs"]["message"] = _ls["message"]
         # review of 5f971863, item 15: one word for the store's hydration (the cheap form of scripts/ks_hydration_check.py)
         checks["ks_hydration"] = "pointer_files" if _ls.get("pointers") else "missing_files" if _ls.get("missing") else "ok"
-    except Exception: _ls = {"pointers": 0}; checks["ks_hydration"] = "unknown"
-    ok = checks["db"] and checks["index"] and checks["workers"] > 0 and not _ls.get("pointers")
-    if _ls.get("pointers"): checks["reason"] = _ls.get("message")
-    if not ok and checks["db"] and checks["index"] and not _ls.get("pointers"):   # P0-11: only the worker count is missing, and only because the heartbeat is late
+    except Exception:
+        _ls = {}
+        checks["ks_hydration"] = "unknown"
+    # A missing required file is just as unusable as a Git LFS pointer. A stale
+    # worker heartbeat may be tolerated only while the library remains healthy.
+    library_ok = checks["ks_hydration"] == "ok" and _ls.get("ok") is True
+    ok = checks["db"] and checks["index"] and checks["workers"] > 0 and library_ok
+    if not library_ok:
+        checks["reason"] = _ls.get("message") or "Could not verify the required knowledge files."
+    if not ok and checks["db"] and checks["index"] and library_ok:
         hit = _READY["body"]; age = time.time() - _READY["at"]
         if hit is not None and _leader_blip(src, age):
             return 200, {**hit, "workers_source": "leader_stale", "age_s": round(age, 1)}   # the cache and its age are left as they are
     code = 200 if ok else 503
     body = {"ready": ok, **checks}
-    # A not-ready answer caused by pointer files is cached too: the next probe serves it at once and refreshes in the
+    # A not-ready answer caused by incomplete files is cached too: the next probe serves it at once and refreshes in the
     # background (C-24). A not-ready answer because the leader is gone is not cached, so the next call recomputes (P0-11).
-    if ok or _ls.get("pointers"): _READY.update(at=time.time(), body=body, code=code)
+    if ok or not library_ok: _READY.update(at=time.time(), body=body, code=code)
     else: _READY.update(at=0.0, body=None, code=503)
     return code, body
 def _sys_metrics():

@@ -92,7 +92,7 @@ def test_the_clean_context_build_check_replays_the_web_stage_in_order():
     spec = importlib.util.spec_from_file_location("_wsbc", ROOT / "scripts" / "web_stage_build_check.py"); m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
     steps = m.parse_stage(DOCKERFILE)
     kinds = [s[0] for s in steps]; runs = [s[1] for s in steps if s[0] == "run"]
-    assert steps[0] == ("workdir", "/web") and runs == ["npm ci --no-audit --no-fund", "npm run build"]
+    assert steps[0] == ("workdir", "/web") and runs == ["npm ci --include=dev --no-audit --no-fund && test -x node_modules/.bin/tsc && test -x node_modules/.bin/vite", "npm run build"]
     rule = next(i for i, s in enumerate(steps) if s[0] == "copy" and s[1] == ["operator_ai/brand_rule.json"])
     assert steps[rule][2] == "/operator_ai/brand_rule.json" and rule < len(kinds) - 1 - kinds[::-1].index("run")
     wf = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
