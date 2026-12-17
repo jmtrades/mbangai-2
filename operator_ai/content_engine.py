@@ -190,6 +190,15 @@ def script_for(pillar, prof, network="instagram"):
     prof = prof or {}; offer = _s(prof.get("offer"), 90) or "the programme"; who = _s(prof.get("avatar"), 60) or "people I work with"
     res = _s(prof.get("result"), 90) or "the result they came for"; me = _s(prof.get("business_name"), 50) or "us"
     k = pillar.get("key"); rnd = int(pillar.get("round") or 0)   # t976u: the same 4 hooks were repeated word for word every week of a 30-day calendar
+    if k == "demonstration":
+        from .teaching_example import lesson
+        plan = lesson(offer, prof.get("mechanism") or offer, who, res)
+        beat = plan.beats[rnd % 3]
+        angle = _s(pillar.get("angle"), 80)
+        prompt = [plan.question, plan.opening, f"{plan.title} — {offer}"][rnd % 3]
+        return {"hook": f"{angle} · {prompt}" if angle else prompt,
+                "body": f"{beat[0]}. {beat[2]}",
+                "cta": [f"Which part would you try first with {offer}?", plan.bring, f"What would you ask {me} about {offer}?"][rnd % 3]}
     if k == "objection":
         ob = pillar["objection"]
         return {"hook": f"\"{ob}\" I hear this a lot. Here's what's usually behind it.",

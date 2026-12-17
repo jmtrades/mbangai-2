@@ -127,7 +127,7 @@ def member_voice(prof):
     return {"offer": offer, "who": who, "result": result, "pain": pain, "mechanism": _clean(p.get("mechanism"), 60),
             "tone": _clean(p.get("tone"), 60), "name": _clean(p.get("business_name"), 60), "sells_webinars": sells_webinars, "missing": missing}
 
-def _lc(t): return t[:1].lower() + t[1:] if t.strip() and not any(c.isupper() for c in t.split()[0][1:]) else t
+def _lc(t): return t[:1].lower() + t[1:] if t and t.strip() and not any(c.isupper() for c in t.split()[0][1:]) else t
 
 # B13: the rules-only (built-in) lines must read as clean sentences whatever shape the member typed: an observation may be a noun
 # phrase ("your last post") or a clause ("their booking page has no prices"); a result may be a verb phrase ("get through the workday")
@@ -294,7 +294,7 @@ def draft_booking(brand, slots=None, profile=None):
             "rule": "Book the call after a reply. No price in DMs. Owner sends after approval."}
 
 
-def draft_ladder(brand, call_at=None):
+def draft_ladder(brand, call_at=None, *, profile=None):
     """Show-up ladder drafts (same steps as beyond.booking_ladder), prospect-facing, no price."""
     brand = scrub((brand or "your programme").strip())[:80]
     steps = [
@@ -306,6 +306,15 @@ def draft_ladder(brand, call_at=None):
         ("no-show, same day", "Missed you today. No problem. Want to pick a new time this week?"),
         ("no-show, +2 days", "Last nudge from me on this one: happy to find a slot if it's still useful."),
     ]
+    if profile is not None:
+        voice = member_voice(profile)
+        topic = voice["offer"]
+        prep = voice["mechanism"] or topic
+        steps = [
+            ("on booking", f"Thanks for booking a call about {topic}. What would you like us to cover first?"),
+            ("24 hours before", f"Tomorrow we'll discuss {prep}. Bring one question and an example of what you've tried."),
+            ("1 hour before", f"Our call about {topic} starts in an hour. Your calendar invite has the details. Reply if you need another time."),
+        ]
     out = []
     for when, text in steps:
         g = guardrails.check(text, prospect=True)

@@ -1,7 +1,6 @@
 """CLAUDE_MASTER_COMPLETE_f630ce8f LB-08 (N12) / AUTOPILOT_TRAINING AP-01 + AP-06: a brain `draft` decision builds the REAL artefact with the
 domain's own builder (no AI), starting from the best memory item, and queues exactly one approval card whose text matches what approving
-does (NEW-02). Ads -> the ad-pack builder (deliverable kind "ad_pack", skill "ads"). The other domains are xfail(strict) until their
-builders are wired, so the gap stays visible."""
+does (NEW-02). Ads -> the ad-pack builder (deliverable kind "ad_pack", skill "ads"). All domains build reviewable drafts without external delivery."""
 import json, uuid
 import pytest
 from operator_ai import tenancy, db, llm, workers, mbang
@@ -54,8 +53,43 @@ def test_ads_draft_is_a_real_ad_pack_from_the_best_creative_with_one_card(ws):
     assert c["subject"].startswith("Ad pack ready") and B.DRAFT_APPROVE_NOTE in c["body"], dict(c)
 
 
-@pytest.mark.xfail(strict=True, reason="LB-08: show-up reminders, openers, posts, titles and page versions still save the generic brief, not the real builder's artefact")
-def test_every_other_domain_draft_uses_its_real_builder(ws):
-    j = {"member": ws, "domain": "funnel", "id": 990801}
-    did, _q = B._make_draft(j, "page:Page two", {"kind": "page"}, "I'm drafting a new page version (judgement).")
-    assert mbang.deliverable(did)["skill"] != "operator_draft"
+@pytest.mark.parametrize("domain,kind,builder,marker", [
+    ("funnel", "page", "landing_page", "## Headline to test"),
+    ("webinar", "title", "webinar_title", "## Webinar title"),
+    ("funnel", "show-up reminders", "booking_reminders", "## 1 hour before"),
+    ("outreach", "opener", "outreach_opener", "## Opening message"),
+    ("outreach", "messages", "outreach_sequence", "## Day 14"),
+    ("organic", "posts", "organic_posts", "## Post 3"),
+])
+def test_every_other_domain_draft_uses_its_real_builder(ws, domain, kind, builder, marker):
+    j = {"member": ws, "domain": domain, "id": 990801}
+    key = {"posts": "angle", "messages": "opener"}.get(kind, kind)
+    B._mem(j, key, "Kitchen counter", "won", "views", 30)
+    params = {"kind": kind}
+    did, qid = B._make_draft(j, "page:Page two", params, "I'm drafting a new version.")
+    doc = mbang.deliverable(did)
+    assert doc["skill"] == params.get("builder") == builder, (doc["skill"], params)
+    assert params["memory_id"] == B.best_memory(ws, domain, key)["id"]
+    assert "Kitchen counter" in doc["markdown"] and marker in doc["markdown"]
+    assert "dads" in doc["markdown"] and B.DRAFT_APPROVE_NOTE in doc["markdown"]
+    cards = db.q("SELECT * FROM queue WHERE json_extract(meta,'$.brain.job')=?", (j["id"],))
+    assert len(cards) == 1 and cards[0]["id"] == qid
+    assert json.loads(cards[0]["meta"])["internal"]
+
+
+def test_operator_draft_uses_saved_client_and_its_own_winning_version(ws):
+    from operator_ai import client_memory as CM, member_context as MC
+    client, _ = CM.add(ws, "Quiet Studio", research=False)
+    for key, value in (("audience", "book designers"), ("offer", "cover illustration"),
+                       ("result", "create a jacket"), ("mechanism", "a pencil study")):
+        CM.set_field(ws, client["id"], key, value)
+    with MC.for_saved_client(ws, client["id"]):
+        job = B.job(B.start(ws, "funnel", "Studio"))
+    B._mem({"domain": "funnel", "member": ws}, "page", "Private winner", "won", "opt-ins", 90)
+    B._mem(job, "page", "Jacket sketch", "won", "opt-ins", 10)
+    did, _ = B._make_draft(job, "page:New cover", {"kind": "page"}, "Draft")
+    doc = mbang.deliverable(did)
+    assert doc["skill"] == "landing_page"
+    assert "book designers" in doc["markdown"] and "Jacket sketch" in doc["markdown"]
+    assert "dads" not in doc["markdown"] and "Private winner" not in doc["markdown"]
+    assert MC.FOR_CLIENT.get() is None

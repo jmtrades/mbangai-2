@@ -306,6 +306,11 @@ def start(member, domain, name, *, goal=None, caps=None, source=None, now=None):
     """A new job: no question asked beyond what onboarding already set (goal / caps). First check runs immediately."""
     if domain not in EVERY: raise ValueError("Unknown job type.")
     init(); now = time.time() if now is None else now
+    from . import member_context
+    goal = dict(goal or {})
+    goal.pop("_draft_client", None)
+    if member_context.FOR_CLIENT.get():
+        goal["_draft_client"] = member_context.FOR_CLIENT.get()
     jid = db.x("INSERT INTO brain_jobs(member, domain, name, goal, caps, source, status, blocked, next_check, started, created, updated) "
                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (member, domain, name[:80], json.dumps(goal or {}), json.dumps(caps or {}), json.dumps(source or {}),
                                                    "running", "{}", now, now, now, now))
@@ -726,8 +731,14 @@ DRAFT_APPROVE_NOTE = "Approving marks this draft ready for you to use. Nothing g
 DRAFT_APPROVED = "Marked ready. Nothing was published or sent."
 
 
-# LB-08 (N12) / AP-01: the real builder per draft kind (no AI). Kinds not listed here still save the brief below (xfail-tracked in
-# tests/test_master_f630_lb08_real_builders.py) until their builder is wired.
+# Keep measured winners in the workspace that produced them. Existing member
+# jobs retain their original kind keys and use the personal workspace.
+def _memory_kind(j, kind):
+    key = {"posts": "angle", "messages": "opener"}.get(kind, kind)
+    cid = (j.get("goal") or {}).get("_draft_client")
+    return f"client:{cid}:{key}" if cid else key
+
+
 def _real_builder(j, kind, vname, best):
     """-> (deliverable_id, builder, card_subject) or (None, None, question_or_None)."""
     if kind == "creative" and j.get("domain") == "ads":
@@ -744,10 +755,31 @@ def _real_builder(j, kind, vname, best):
                 except Exception: pass
             return pk["deliverable_id"], "ad_pack", f"Ad pack ready: {vname}"
         return None, None, pk.get("question")
+    from . import member_context as mc, operator_drafts, mbang
+    if kind in operator_drafts.DOMAINS and j.get("domain") == operator_drafts.DOMAINS[kind]:
+        ctx = mc.get(j["member"])
+        unconfirmed = set((ctx.get("client") or {}).get("unverified", ()))
+        profile = {k: v for k, v in mc.public(ctx).items() if k not in unconfirmed}
+        builder, body = operator_drafts.checked(kind, profile, best)
+        if not builder:
+            return None, None, body
+        source = f"\n\nBest recorded version — {best}" if best else ""
+        md = mc.stamp(f"# {vname}{source}\n\n{body}\n\n{DRAFT_APPROVE_NOTE}", ctx)
+        title = f"Draft {kind} ready: {vname}"
+        did = mbang.save(j["member"], builder, title[:90], f"operator brain {j['domain']} job {j['id']}", md, [],
+                         {"kind": builder, "brain": {"job": j["id"], "kind": kind, "variant": vname}}, None, bool(db.is_demo_db()))
+        if not did: raise RuntimeError("draft not saved")
+        return did, builder, title
     return None, None, None
 
 
 def _make_draft(j, variant, params, entry):
+    from . import member_context
+    with member_context.for_saved_client(j["member"], (j.get("goal") or {}).get("_draft_client")):
+        return _save_draft(j, variant, params, entry)
+
+
+def _save_draft(j, variant, params, entry):
     """N12: a `draft` decision really builds the draft (an internal step, no ask) and queues ONE approval card that marks it ready (NEW-02:
     approving it publishes and sends nothing).
     Built from the member's own results and the best version so far (OB-8); no AI, no invented figures. Returns (deliverable_id, queue_id)."""
@@ -755,12 +787,11 @@ def _make_draft(j, variant, params, entry):
     kind = str(params.get("kind") or "version")
     vname = variant.split(":", 1)[-1] if ":" in str(variant) else str(variant)
     best = params.get("from")
-    try: mem = best_memory(j["member"], j.get("domain"), kind)
+    try: mem = best_memory(j["member"], j.get("domain"), _memory_kind(j, kind))
     except Exception: mem = None
     if mem and not best: best = mem.get("value")
     params["memory_id"] = mem["id"] if mem else None
-    try: rdid, builder, subj_or_q = _real_builder(j, kind, vname, best)
-    except Exception: rdid, builder, subj_or_q = None, None, None
+    rdid, builder, subj_or_q = _real_builder(j, kind, vname, params.get("angle") or best)
     if rdid:
         params["builder"] = builder
         qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, subj_or_q,
@@ -773,11 +804,14 @@ def _make_draft(j, variant, params, entry):
                     "## Start from", (f"Your best version so far: \"{best}\"." if best else "Your current version (no earlier winner recorded yet)."), "",
                     "## What changes", DRAFT_CHANGE.get(kind, f"one change to the {kind}, nothing else, so the next numbers show what worked"), "",
                     "## Next", DRAFT_APPROVE_NOTE])
+    if subj_or_q:
+        md = f"## Input needed\n{subj_or_q}\n\n" + md
     did = mbang.save(j["member"], "operator_draft", f"Draft {kind}: {vname}"[:90], f"operator brain {j['domain']} job {j['id']}", md, [],
                      {"brain": {"job": j["id"], "kind": kind, "variant": variant}, "source_label": "Built from your results"}, None, bool(db.is_demo_db()))
     if not did: raise RuntimeError("draft not saved")
+    intro = f"Brief only. {subj_or_q}" if subj_or_q else f"Review the {kind} brief for {vname}."
     qid = db.enqueue(None, "operator_brain", "brain-draft", f"your {j['domain']}", vname, f"Draft {kind} ready: {vname}",
-                     f"Draft {kind} for {vname} is ready (deliverable #{did}). {DRAFT_APPROVE_NOTE}",
+                     f"{intro} (deliverable #{did}). {DRAFT_APPROVE_NOTE}",
                      meta={"brain": {"job": j["id"], "deliverable": did, "kind": kind, "variant": variant}, "prospect_facing": False, "internal": True,
                            "deliverable_id": did})
     return did, qid
@@ -788,8 +822,10 @@ def _decide(j, day, now, *, stage, variant, rule, action, params, shown, entry, 
         try:
             did_, qid_ = _make_draft(j, variant, params, entry)
             params = {**params, "deliverable_id": did_, "queue_id": qid_}; queue_id = queue_id or qid_; approval = "queued"
-            entry = (entry.replace("I'm drafting", "I've drafted").replace("so I'm drafting", "so I've drafted")
-                     + " The draft is saved in your Deliverables and its card is in your queue.")   # the id lives in the trail (params), not the text
+            if params.get("builder_question"):
+                entry = entry.replace("I'm drafting", "I've outlined") + f" Brief only. {params['builder_question']}"
+            else:
+                entry = entry.replace("I'm drafting", "I've drafted") + " The draft is in Deliverables and its card is in your queue."
         except Exception as e:
             status = "failed"; params = {**params, "error": type(e).__name__}
             entry = f"I tried to draft a new {params.get('kind') or 'version'} for {variant}, but it didn't save, so nothing is waiting for you yet."
@@ -1027,11 +1063,11 @@ def _ads(j, c, data, day, now):
 
 def _draft(j, day, now, v, kind, stage):
     """An internal step (no ask): brief a fresh version, starting from the best one this member has had so far (OB-8)."""
-    best = best_memory(j["member"], j["domain"], kind)
+    best = best_memory(j["member"], j["domain"], _memory_kind(j, kind))
     base = f" I'm starting from your best one so far, \"{best['value']}\"." if best else ""
     return _decide(j, day, now, stage=stage, variant=v["id"], rule="ads.ctr_low" if j["domain"] == "ads" else None, action="draft",
                    params={"kind": kind, "from": (best or {}).get("value")}, shown={},
-                   entry=f"I'm drafting a new {kind} for {v['name']}.{base} It goes live only after you approve it.", status="applied")
+                   entry=f"I'm drafting a new {kind} for {v['name']}.{base} Approval marks it ready for you to use.", status="applied")
 
 
 # ================================================================ funnel / webinar / outreach / organic
@@ -1109,7 +1145,7 @@ def _outreach(j, c, data, day, now):
             n = int(round((v.get("sent") or 0) / max(day, 1) * (1 + step / 100.0))) or 1
             out.append(_decide(j, day, now, stage="volume", variant=v["id"], rule="outreach.scale", action="draft", params={"kind": "messages", "count": n},
                                shown={"step_pct": step, "count": n},
-                               entry=f"I'm drafting {step}% more messages with {v['name']} for the next round ({n} a day). Each one still waits for your approval before it's sent.",
+                               entry=f"I'm drafting a sequence for {v['name']}. Suggested volume is up {step}% ({n} a day). It waits for your approval and stays internal.",
                                status="applied"))
     return out
 
@@ -1131,7 +1167,7 @@ def _organic(j, c, data, day, now):
             _mem(j, "angle", a, "won", "views", avg)
             out.append(_decide(j, day, now, stage="reach", variant=key, rule="organic.winner", action="draft", params={"kind": "posts", "angle": a},
                                shown={"views": round(avg), "median": round(med)},
-                               entry=f"Posts on \"{a}\" average {avg:,.0f} views against your usual {med:,.0f}, so I'm drafting more on that angle. They're posted only after you approve them.",
+                               entry=f"Posts on \"{a}\" average {avg:,.0f} views against your usual {med:,.0f}, so I'm drafting more on that angle. Approval keeps the drafts internal.",
                                status="applied"))
         elif len(vs) >= lose["min_posts"] and avg < lose["vs_median"] * med:
             _mem(j, "angle", a, "lost", "views", avg)
@@ -1145,7 +1181,7 @@ def _organic(j, c, data, day, now):
 # ================================================================ memory (OB-8)
 def _mem(j, kind, value, outcome, metric, score):
     db.x("INSERT INTO brain_memory(member, domain, kind, value, outcome, metric, score, ts) VALUES(?,?,?,?,?,?,?,?)",
-         (j["member"], j["domain"], kind, str(value)[:200], outcome, metric, score, time.time()))
+         (j["member"], j["domain"], _memory_kind(j, kind), str(value)[:200], outcome, metric, score, time.time()))
     return None
 
 
