@@ -542,8 +542,9 @@ def test_typography_stays_with_its_client(project):
 
 
 @MEDIA
+@pytest.mark.parametrize("position", ["top", "bottom"])
 def test_non_overlapping_selections_from_longer_clip_and_frame_position(
-    project, monkeypatch
+    project, monkeypatch, position
 ):
     folder = studio.folder(project)
     folder.mkdir()
@@ -561,7 +562,7 @@ def test_non_overlapping_selections_from_longer_clip_and_frame_position(
     p["aspect"] = "1:1"
     for i, shot in enumerate(p["shots"]):
         shot.update(
-            upload=clip.name, start=i * 3, focus=("left", "right")[i], caption=""
+            upload=clip.name, start=i * 3, focus=("left", "right")[i], caption="", position=position
         )
     f = studio.revise(OWNER, f, dict(plan=p))
     assert studio.quote(f)["upscale"] == [1, 2]
@@ -572,7 +573,7 @@ def test_non_overlapping_selections_from_longer_clip_and_frame_position(
     studio._worker(OWNER, None, f, 0)
     assert f["status"] == "done", f["message"]
 
-    def pixel(t):
+    def pixel(t, y):
         return tuple(
             subprocess.check_output(
                 [
@@ -584,7 +585,7 @@ def test_non_overlapping_selections_from_longer_clip_and_frame_position(
                     "-i",
                     str(folder / "final.mp4"),
                     "-vf",
-                    "crop=2:2:180:180,scale=1:1,format=rgb24",
+                    f"crop=2:2:180:{y},scale=1:1,format=rgb24",
                     "-frames:v",
                     "1",
                     "-f",
@@ -594,7 +595,13 @@ def test_non_overlapping_selections_from_longer_clip_and_frame_position(
             )
         )
 
-    assert pixel(1)[2] > 200 and pixel(4)[0] > 200
+    # The final call to action remains even with empty captions. Its gradient
+    # can cover the centre of a 360px frame, depending on the selected font.
+    clear, shaded = (340, 20) if position == "top" else (20, 340)
+    left, right = pixel(1, clear), pixel(4, clear)
+    assert left[2] > 200 and left[0] < 40
+    assert right[0] > 200 and right[2] < 40
+    assert pixel(4, shaded)[0] < right[0] - 80
 
 
 def test_replacing_film_during_playback_keeps_original_range(tmp_path):
