@@ -268,7 +268,12 @@ def test_every_table_sits_in_an_overflow_wrapper():
 
 def test_credits_tables_are_wrapped():
     t = (WEB / "views" / "Credits.tsx").read_text(encoding="utf-8")
-    assert t.count('<div className="overflow-x-auto"><table') == 2
+    wrappers = re.findall(r'<div\b([^>]*)>\s*<table\b', t)
+    assert len(wrappers) == 2
+    for attrs in wrappers:
+        assert "overflow-x-auto" in attrs and "tabIndex={0}" in attrs
+        assert 'role="region"' in attrs
+    assert {re.search(r'aria-label="([^"]+)"', attrs)[1] for attrs in wrappers} == {"Orders", "Usage history"}
 
 
 def test_server_pages_wrap_tables_and_long_strings(lc):
