@@ -300,7 +300,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
             ch.sent()
             r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
             d = r.json()
-            if not d.get("request_id"):
+            if not isinstance(d, dict) or not isinstance(d.get("request_id"), str) or not d["request_id"].strip():
                 ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")
             ch.settle(None, {"jobs": 1, "request_id": str(d.get("request_id"))[:80]})
     except ai_ledger.LedgerHeld as e:
@@ -328,12 +328,22 @@ def finish_job(sub, ok, why=""):
 
 def status(request_id):
     from .live import net
-    return net.request("GET", f"{API}/requests/{request_id}/status", headers=_hdr(), timeout=30, rate=1.0).json()
+    reply = net.request("GET", f"{API}/requests/{request_id}/status", headers=_hdr(), timeout=30, rate=1.0).json()
+    if not isinstance(reply, dict) or reply.get("request_id") != request_id:
+        raise ValueError("Higgsfield did not confirm the submitted request.")
+    return reply
 
-def output_url(d):
-    if d.get("video", {}) and d["video"].get("url"): return d["video"]["url"]
-    imgs = d.get("images") or []
-    return imgs[0]["url"] if imgs and imgs[0].get("url") else None
+def outputs(d, kind):
+    """Only accept the requested medium. A video response can include image previews."""
+    if not isinstance(d, dict): return []
+    media = [d.get("video")] if kind == "video" else d.get("images")
+    if not isinstance(media, list): return []
+    return [item["url"].strip() for item in media if isinstance(item, dict)
+            and isinstance(item.get("url"), str) and item["url"].strip()]
+
+def output_url(d, kind=None):
+    urls = outputs(d, kind) if kind else outputs(d, "video") or outputs(d, "image")
+    return urls[0] if urls else None
 
 def download(url, dest):
     from .live import net

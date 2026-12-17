@@ -94,7 +94,8 @@ def request(method, path, *, token, location_id, tenant="-", params=None, json=N
 def matches_location(payload, expected):
     """A 200 alone can be an empty or unexpected account response."""
     loc = payload.get("location") if isinstance(payload, dict) else None
-    return bool(expected and isinstance(loc, dict) and isinstance(loc.get("id"), str)
+    return bool(expected and isinstance(loc, dict) and not payload.get("error") and payload.get("success") is not False
+                and isinstance(loc.get("id"), str)
                 and loc["id"] == str(expected))
 
 

@@ -554,6 +554,11 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
         else: _ctx = contextvars.copy_context(); threading.Thread(target=lambda: _ctx.run(run, jid), daemon=True, name=f"higgsfield-{jid}").start()
     return get(jid)
 
+class RenderUnconfirmed(Exception):
+    """The transport retries the same request. Never submit a new paid job on an uncertain outcome."""
+    abort = True
+
+
 class NoCredits(Exception):
     abort = True   # creative_gate stops the retry ladder: retrying can't succeed until the balance is topped up
 
@@ -598,7 +603,14 @@ NOCRED_COOLDOWN = 600
 def _poll(jid, kind, request_id, n):
     t0, delay = time.time(), 2.0
     while True:
-        s = M.status(request_id); st = s.get("status")
+        try:
+            s = M.status(request_id)
+        except Exception as exc:
+            raise RenderUnconfirmed("Could not confirm the submitted render.") from exc
+        st = s.get("status") if isinstance(s, dict) else None
+        if (not isinstance(st, str) or st not in M.TERMINAL | {"queued", "in_progress", "running", "pending"}
+                or s.get("request_id", request_id) != request_id):
+            raise RenderUnconfirmed("Unexpected status for the submitted render.")
         el = time.time() - t0
         _set(jid, stage=f"Rendering ({st or 'working'})", progress=min(90, 10 + int(80 * el / (TIMEOUT[kind] * 0.5))))
         if st in M.TERMINAL: return s
@@ -670,21 +682,32 @@ def _run_hf(jid):
                     sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
         except Exception as e:
             if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
-            raise
+            if isinstance(e, (M.NoKey, M.SpendBlocked, NoCredits)): raise
+            if CREDIT_RX.search(str(e)): raise NoCredits("Media provider balance unavailable.") from None
+            raise RenderUnconfirmed("Could not confirm the render order.") from e
         subs[sub["request_id"]] = sub
         _set(jid, request_id=str(sub.get("request_id") or "")[:80], cost_usd=sub.get("_cost"))
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
             M.finish_job(sub, False, str(s.get("status") or "failed")); subs.pop(sub["request_id"], None)
             if CREDIT_RX.search(str(s.get("error") or "")): raise NoCredits(str(s.get("error"))[:200])
+            if s.get("status") in ("timeout", "canceled", "nsfw"):
+                raise RenderUnconfirmed("The render stopped or timed out.")
             return (None, s.get("status"), sub["request_id"])
-        url = M.output_url(s)
-        if not url: return (None, "no_output", sub["request_id"])
+        url = M.output_url(s, kind)
+        if not url: raise RenderUnconfirmed("The completed render has no matching media.")
         _set(jid, status="checking", stage="Checking quality", progress=92)
         ext = Path(url.split("?")[0]).suffix.lower().lstrip(".")
         ext = ext if ext in (("mp4", "mov", "webm") if kind == "video" else ("png", "jpg", "jpeg", "webp")) else ("mp4" if kind == "video" else "png")
         dest = C.FILES / f"{jid}_{n['i']}.{ext}"
-        return (M.download(url, dest), "completed", sub["request_id"])
+        try:
+            path = M.download(url, dest)
+            if not path or not Path(path).is_file() or not Path(path).stat().st_size:
+                raise ValueError("No file received")
+        except Exception as exc:
+            dest.unlink(missing_ok=True)
+            raise RenderUnconfirmed("Could not retrieve the completed render.") from exc
+        return (path, "completed", sub["request_id"])
 
     def _finish(passed=None):
         for rid, sub in list(subs.items()):

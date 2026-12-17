@@ -12,6 +12,8 @@ from tests.test_higgsfield_layer import keys, R, _sign, _card  # noqa: F401
 
 @pytest.mark.parametrize("answer,expected", [
     ({}, False), ([], False), ({"location": None}, False), ({"location": {"name": "Studio"}}, False),
+    ({"location": {"id": "requested"}, "error": "unauthorized"}, False),
+    ({"location": {"id": "requested"}, "success": False}, False),
     ({"location": {"id": "other"}}, False), ({"location": {"id": "requested"}}, True)
 ])
 def test_verify_exact_ghl_location(monkeypatch, answer, expected):

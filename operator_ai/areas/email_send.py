@@ -29,7 +29,11 @@ def _t_email(c):
     p = _prov(c); h = hub.Http("email_send", "live")
     if p == "sendgrid":
         if not c.get("sendgrid_api_key"): return False, "add the SendGrid API key"
-        h.req("GET", "https://api.sendgrid.com/v3/scopes", headers={"Authorization": f"Bearer {c['sendgrid_api_key']}"}); return True, "SendGrid key works"
+        j = h.req("GET", "https://api.sendgrid.com/v3/scopes", headers={"Authorization": f"Bearer {c['sendgrid_api_key']}"})
+        scopes = j.get("scopes") if isinstance(j, dict) else None
+        if not isinstance(scopes, list) or "mail.send" not in scopes:
+            return False, "SendGrid did not confirm mail.send permission."
+        return True, "SendGrid confirmed mail.send permission."
     if p == "gmail":
         # t943u: gmail.send can't call users.getProfile (that needs a read scope). Check the token with the OpenID userinfo the connect
         # flow already asks for (openid email); a hand-made gmail.send-only token just proves it refreshes.
@@ -58,6 +62,8 @@ connections.CONN.setdefault("email_send", dict(
 
 def _gmail_headers(h, c):
     t = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"), "refresh_token": c.get("refresh_token")})
+    if h.mode == "live" and (not isinstance(t, dict) or not str(t.get("access_token") or "").strip()):
+        raise hub.ExError("Google did not confirm Gmail access.", "Reconnect Gmail.", "auth")
     return {"Authorization": f"Bearer {t.get('access_token')}", "Content-Type": "application/json"}
 
 def _smtp(c):

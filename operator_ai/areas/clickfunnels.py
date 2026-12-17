@@ -32,7 +32,7 @@ def _t(c):
     u = str(c.get("team_url") or "").rstrip("/"); w = str(c.get("workspace_id") or "")
     if not team_ok(u) or not w.isdigit(): return (False, "Add your ClickFunnels team URL and workspace id")
     j = hub.Http("clickfunnels", "live").req("GET", f"{u}/api/v2/workspaces/{w}", headers={"Authorization": f"Bearer {c['token']}"}) or {}
-    return (True, f"ClickFunnels workspace {j.get('name') or w} connected") if j.get("id") else (False, "ClickFunnels didn't return that workspace")
+    return (True, f"ClickFunnels workspace {j.get('name') or w} connected") if str(j.get("id") or "") == w else (False, "ClickFunnels didn't return that workspace")
 
 connections.CONN.setdefault("clickfunnels", dict(label="ClickFunnels", rows=[], login="Your ClickFunnels account",
     how="Press Connect, then paste your team URL and workspace id.",

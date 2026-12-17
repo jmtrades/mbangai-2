@@ -221,9 +221,17 @@ def _http(method, url, headers=None, data=None, auth=None, timeout=15, redirects
     r = requests.request(method, url, headers=headers or {}, data=data, auth=auth, timeout=timeout, allow_redirects=redirects)
     return r.status_code, (r.json() if "json" in r.headers.get("content-type", "") else {})
 
+def _confirmed(code, valid, success, item):
+    """An HTTP success can still be a sign-in page, an error envelope or the wrong resource."""
+    if code != 200: return False, f"HTTP {code}"
+    if not valid: return False, f"The provider did not confirm {item}. Check this connection and test again."
+    return True, success
+
 def _t_meta(c):
     from .live import meta
     acct = meta.MetaClient(c["access_token"], c.get("app_secret") or None).ad_account(c["ad_account_id"])
+    if str(acct.get("id") or "").removeprefix("act_") != str(c["ad_account_id"]).removeprefix("act_"):
+        return False, "Meta did not return the selected ad account."
     return True, f"ad account readable ({acct.get('account_status_label', 'status ' + str(acct.get('account_status')))})"
 def _t_gcal(c):
     from .live import gcal
@@ -239,32 +247,43 @@ def _t_ghl(c):
         return False, "GoHighLevel did not confirm this location. Reconnect the correct sub-account."
     return True, "location readable"
 def _t_whatsapp(c):
-    code, _ = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
-    return code == 200, "phone number readable" if code == 200 else f"HTTP {code}"
+    code, j = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
+    return _confirmed(code, isinstance(j, dict) and str(j.get("id") or "") == str(c["phone_number_id"]),
+                      "phone number readable", "the selected phone number")
 def _t_hubspot(c):
     code, j = _http("GET", "https://api.hubapi.com/account-info/v3/details", {"Authorization": f"Bearer {c['token']}"})
-    return code == 200, f"token valid (account {j.get('portalId')})" if code == 200 else f"HTTP {code}"
+    return _confirmed(code, isinstance(j, dict) and j.get("portalId"), "HubSpot account readable", "the HubSpot account")
 def _t_telegram(c):
     code, j = _http("GET", f"https://api.telegram.org/bot{c['bot_token']}/getMe")
-    return code == 200 and j.get("ok"), "bot token valid" if code == 200 else f"HTTP {code}"
+    bot = j.get("result") if isinstance(j, dict) else None
+    return _confirmed(code, isinstance(bot, dict) and bot.get("id") and j.get("ok") is True, "bot token valid", "the Telegram bot")
 def _t_slack(c):
     code, j = _http("POST", "https://slack.com/api/auth.test", {"Authorization": f"Bearer {c['bot_token']}"})
-    return bool(j.get("ok")), "bot token valid" if j.get("ok") else f"Slack said: {j.get('error', code)}"
+    if isinstance(j, dict) and j.get("error"): return False, f"Slack said: {j['error']}"
+    return _confirmed(code, isinstance(j, dict) and j.get("ok") is True and (j.get("user_id") or j.get("user")),
+                      "bot token valid", "the Slack bot")
 def _t_stripe(c):
-    code, _ = _http("GET", "https://api.stripe.com/v1/balance", {"Authorization": f"Bearer {c['restricted_key']}"})
-    return code == 200, "restricted key valid (read)" if code == 200 else f"HTTP {code}"
+    code, j = _http("GET", "https://api.stripe.com/v1/balance", {"Authorization": f"Bearer {c['restricted_key']}"})
+    return _confirmed(code, stripe_balance(j), "restricted key valid (read)", "the Stripe balance")
+def stripe_balance(j):
+    return isinstance(j, dict) and j.get("object") == "balance" and isinstance(j.get("livemode"), bool)
 def _t_twilio(c):
-    code, _ = _http("GET", f"https://api.twilio.com/2010-04-01/Accounts/{c['account_sid']}.json", auth=(c["account_sid"], c["auth_token"]))
-    return code == 200, "account readable" if code == 200 else f"HTTP {code}"
+    code, j = _http("GET", f"https://api.twilio.com/2010-04-01/Accounts/{c['account_sid']}.json", auth=(c["account_sid"], c["auth_token"]))
+    return _confirmed(code, isinstance(j, dict) and j.get("sid") == c["account_sid"],
+                      "account readable", "the selected Twilio account")
 def _t_voice(c):
     prov = (c.get("provider") or "elevenlabs").strip().lower()   # master I-4: blank means the default voice service
-    if prov == "deepgram": code, _ = _http("GET", "https://api.deepgram.com/v1/projects", {"Authorization": f"Token {c['api_key']}"})
-    elif prov == "elevenlabs": code, _ = _http("GET", "https://api.elevenlabs.io/v1/user", {"xi-api-key": c["api_key"]})
+    if prov == "deepgram": code, j = _http("GET", "https://api.deepgram.com/v1/projects", {"Authorization": f"Token {c['api_key']}"})
+    elif prov == "elevenlabs": code, j = _http("GET", "https://api.elevenlabs.io/v1/user", {"xi-api-key": c["api_key"]})
     else: return False, "that voice service isn't supported yet; leave it blank for the default"
-    return code == 200, "key valid" if code == 200 else f"HTTP {code}"
+    valid = isinstance(j, dict) and (isinstance(j.get("projects"), list) if prov == "deepgram" else
+                bool(j.get("user_id") or j.get("subscription") or j.get("email")))
+    return _confirmed(code, valid, "key valid", "the voice account")
 def _t_drive(c):
-    code, _ = _http("GET", f"https://www.googleapis.com/drive/v3/files/{c['folder_id']}?fields=id,name", {"Authorization": f"Bearer {c['access_token']}"})
-    return code == 200, "folder readable" if code == 200 else f"HTTP {code}"
+    code, j = _http("GET", f"https://www.googleapis.com/drive/v3/files/{c['folder_id']}?fields=id,mimeType&supportsAllDrives=true", {"Authorization": f"Bearer {c['access_token']}"})
+    return _confirmed(code, isinstance(j, dict) and j.get("id") and (c["folder_id"] == "root" or j["id"] == c["folder_id"])
+                      and j.get("mimeType") == "application/vnd.google-apps.folder",
+                      "folder readable", "the selected Google Drive folder")
 def _t_mailbox(c):
     import imaplib
     try: host = guard_host(c["imap_host"], c.get("imap_port") or 993, IMAP_PORTS)
@@ -282,8 +301,8 @@ def _t_hosting(c):
         from . import browser_service as _B
         _B.guard_url(url + "/api/health")                # public https name on the normal port only
     except Exception as e: return False, str(e) or "that address is refused"
-    code, _ = _http("GET", url + "/api/health", redirects=False)   # a redirect could point anywhere, so it is not followed
-    return code == 200, "public URL reaches this app" if code == 200 else f"HTTP {code} (is the app deployed there?)"
+    code, j = _http("GET", url + "/api/health", redirects=False)   # a redirect could point anywhere, so it is not followed
+    return _confirmed(code, isinstance(j, dict) and j.get("ok") is True, "public URL reaches this app", "app health")
 
 F = lambda i, label, secret=True, required=True: {"id": i, "label": label, "secret": secret, "required": required}
 # S9: the one written approval policy for GoHighLevel. exec_hub.GHL_POLICY applies it; this is the same table in the owner's words.

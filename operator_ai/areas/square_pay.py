@@ -58,7 +58,12 @@ def _t(c):
     if code == 401:
         return (False, "Square rejected this token (401). Paste an access token from Developer Dashboard > Credentials, or press Connect again.")
     if code != 200: return (False, f"HTTP {code}")
-    locs = [l for l in (j or {}).get("locations") or [] if (l or {}).get("status", "ACTIVE") == "ACTIVE"]
+    locations = j.get("locations") if isinstance(j, dict) else None
+    if not isinstance(locations, list): return False, "Square did not return your locations."
+    locs = [l for l in locations if isinstance(l, dict) and l.get("id") and l.get("status") == "ACTIVE"
+            and (not l.get("merchant_id") or l["merchant_id"] == c.get("merchant_id"))]
+    if not locs or (c.get("location_id") and not any(l["id"] == c["location_id"] for l in locs)):
+        return False, "Square did not confirm an active location for this merchant. Check the selected location."
     pick = "" if c.get("location_id") or len(locs) == 1 else "; pick a location on this card"
     return (True, f"Square answered: {len(locs)} active location{'s' if len(locs) != 1 else ''} ({'live' if live_mode() else 'sandbox'}){pick}")
 

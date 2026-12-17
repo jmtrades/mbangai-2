@@ -11,7 +11,10 @@ def _H(ctx): return {"Authorization": f"Bearer {ctx['conn'].get('token')}"} if c
 
 def _t(c):
     j = hub.Http("calendly", "live").req("GET", f"{API}/users/me", headers={"Authorization": f"Bearer {c['token']}"}) or {}
-    return True, f"Calendly account {(j.get('resource') or {}).get('name') or ''} connected".strip()
+    user = j.get("resource") if isinstance(j, dict) else None
+    if not isinstance(user, dict) or not (user.get("uri") or user.get("email")):
+        return False, "Calendly did not return the signed-in user."
+    return True, "Calendly account readable"
 
 connections.CONN.setdefault("calendly", dict(
     label="Calendly (booking links)", rows=[], login="Your Calendly account",

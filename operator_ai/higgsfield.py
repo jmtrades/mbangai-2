@@ -460,7 +460,7 @@ def _complete(jid, d, fetch=None, gate=None):
         if st == "nsfw": _log("nsfw_discarded", job=jid)
         _maybe_close_card(j["card"])
         return j
-    urls = [x.get("url") for x in (d.get("images") or []) if x.get("url")] + ([d["video"]["url"]] if (d.get("video") or {}).get("url") else [])
+    urls = MP.outputs(d, HM.kind(j["model"]))
     assets = []
     for u in urls:
         data = (fetch or _fetch)(u)

@@ -8,11 +8,28 @@ F = connections.F
 CHANNELS = ("slack", "telegram", "whatsapp")
 NOTE = "(sent by your AI assistant)"
 
+def _test_bot(h, ch, token):
+    if ch == "slack":
+        j = _ok_slack(h.req("POST", "https://slack.com/api/auth.test", headers={"Authorization": f"Bearer {token}"}))
+        if j.get("ok") is not True or j.get("error") or not (j.get("user_id") or j.get("user")):
+            return False, "Slack did not confirm this bot."
+        return True, f"Slack bot '{j.get('user') or j['user_id']}' valid"
+    j = _ok_tg(h.req("GET", f"https://api.telegram.org/bot{token}/getMe"))
+    bot = j.get("result")
+    if j.get("ok") is not True or not isinstance(bot, dict) or not bot.get("id"):
+        return False, "Telegram did not confirm this bot."
+    return True, f"Telegram bot @{bot['username']} valid" if bot.get("username") else "Telegram bot valid"
+
+
 def _t(c):
     h = hub.Http("notify", "live"); ch = (c.get("channel") or "").lower()
-    if ch == "slack": j = h.req("POST", "https://slack.com/api/auth.test", headers={"Authorization": f"Bearer {c['token']}"}); _ok_slack(j); return True, f"Slack bot '{j.get('user', '?')}' valid"
-    if ch == "telegram": j = h.req("GET", f"https://api.telegram.org/bot{c['token']}/getMe"); _ok_tg(j); return True, f"Telegram bot @{(j.get('result') or {}).get('username', '?')} valid"
-    if ch == "whatsapp": h.req("GET", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c.get('phone_number_id')}", headers={"Authorization": f"Bearer {c['token']}"}); return True, "WhatsApp number readable"
+    if ch in ("slack", "telegram"):
+        return _test_bot(h, ch, c["token"])
+    if ch == "whatsapp":
+        j = h.req("GET", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c.get('phone_number_id')}", headers={"Authorization": f"Bearer {c['token']}"})
+        if not c.get("phone_number_id") or str((j or {}).get("id") or "") != str(c["phone_number_id"]):
+            return False, "WhatsApp did not confirm this phone number."
+        return True, "WhatsApp number readable"
     return False, "Channel must be slack, telegram or whatsapp"
 
 connections.CONN.setdefault("notify", dict(

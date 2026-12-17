@@ -85,3 +85,44 @@ def test_busy_guard_and_unsupported_aspect_falls_back():
     assert J.start("video", "9:16", "a brief")["status"] == "busy"
     path, body = M.body_for("image", C.locked("image", "1:1"), "p"); assert body["aspect_ratio"] == "1:1"
     with pytest.raises(ValueError): M.body_for("image", C.locked("image", "4:5"), "p")
+
+
+@pytest.mark.parametrize("fault", ["submit", "poll", "mismatch", "wrong_media", "download", "canceled", "nsfw"])
+def test_uncertain_delivery_never_starts_another_paid_order(fault):
+    posts = []
+    reads = []
+
+    def request(req):
+        if req.method == "POST":
+            posts.append(req.headers["idempotency-key"])
+            if fault == "submit":
+                return httpx.Response(200, json={"status": "queued"})
+            return httpx.Response(200, json={"request_id": "first", "status": "queued"})
+        if req.url.host == "cdn.higgsfield.ai":
+            reads.append(req.url.path)
+            return httpx.Response(503)
+        assert req.url.path == "/requests/first/status"
+        if fault == "poll":
+            return httpx.Response(503)
+        data = {"request_id": "another" if fault == "mismatch" else "first",
+                "status": fault if fault in ("canceled", "nsfw") else "completed",
+                "images": [{"url": "https://cdn.higgsfield.ai/cover.jpg"}]}
+        if fault != "wrong_media":
+            data["video"] = {"url": "https://cdn.higgsfield.ai/film.mp4"}
+        return httpx.Response(200, json=data)
+
+    net.set_transport(httpx.MockTransport(request))
+    result = J.start("video", "9:16", "A ceramic bowl on a moving turntable", sync=True)
+    assert len(posts) == 1
+    assert result["status"] not in ("queued", "generating", "done") and not result.get("url")
+    if fault == "download":
+        assert reads and set(reads) == {"/film.mp4"}
+    else:
+        assert not reads
+
+
+def test_higgsfield_output_is_specific_to_the_requested_media():
+    data = {"images": [None, {"url": ""}, {"url": "still.jpg"}], "video": {"url": "film.mp4"}}
+    assert M.output_url(data, "image") == "still.jpg"
+    assert M.output_url(data, "video") == "film.mp4"
+    assert M.output_url({"images": data["images"]}, "video") is None

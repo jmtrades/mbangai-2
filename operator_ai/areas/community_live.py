@@ -20,10 +20,8 @@ SL = "https://slack.com/api"
 
 def _t(c):
     h = hub.Http("community_live", "live"); p = (c.get("platform") or "").lower()
-    if p == "telegram":
-        j = notify._ok_tg(h.req("GET", f"{TG}{c['token']}/getMe")); return True, f"Telegram bot @{(j.get('result') or {}).get('username', '?')} valid"
-    if p == "slack":
-        j = notify._ok_slack(h.req("POST", f"{SL}/auth.test", headers={"Authorization": f"Bearer {c['token']}"})); return True, f"Slack bot '{j.get('user', '?')}' valid"
+    if p in ("telegram", "slack"):
+        return notify._test_bot(h, p, c["token"])
     return False, "Platform must be telegram or slack"
 
 

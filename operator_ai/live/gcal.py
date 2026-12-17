@@ -87,7 +87,9 @@ class GoogleCalendar:
                         json={"timeMin": _iso(start), "timeMax": _iso(end), "items": [{"id": self.calendar_id}]})
         cal = (r.json().get("calendars") or {}).get(self.calendar_id) or {}
         if cal.get("errors"): raise net.LiveError(f"freeBusy error for calendar: {cal['errors'][0].get('reason')}")
-        return [(_parse(b["start"]), _parse(b["end"])) for b in cal.get("busy", [])]
+        if not isinstance(cal.get("busy"), list):
+            raise net.LiveError("Google did not confirm availability for the selected calendar.")
+        return [(_parse(b["start"]), _parse(b["end"])) for b in cal["busy"]]
     def get_event(self, eid): return net.request("GET", f"{self._cal()}/events/{eid}", tenant=self.tenant, headers=self._h()).json()
     def create_event(self, eid, summary, description, start, end, tz, attendee, send_updates="all"):
         body = {"id": eid, "summary": summary, "description": description, "start": {"dateTime": _iso(start), "timeZone": tz},

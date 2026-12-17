@@ -65,7 +65,18 @@ def _H(h, ctx):
 def _t(c):
     m = str(c.get("merchant_id") or "")
     if not re.fullmatch(r"[A-Z0-9]{8,20}", m): return (False, "PayPal didn't return a merchant id: press Connect again")
-    return (True, f"PayPal merchant {c.get('email') or m} connected ({'live' if live_mode() else 'sandbox'}); payments need PayPal onboarding")
+    if c.get("token") == "partner_onboarded":
+        from .. import paypal_onboard
+        state = paypal_onboard.status()
+        if state.get("merchant_id") != m or not state.get("ready"):
+            return False, "PayPal did not confirm merchant permissions. Check your partner onboarding."
+        return True, "PayPal confirmed the connected merchant and onboarding."
+    # Ordinary PayPal sign-in proves identity only. Never submit an order as a test.
+    user = hub.Http("paypal_pay", "live").req("GET", f"{api()}/v1/identity/oauth2/userinfo?schema=paypalv1.1",
+        headers={"Authorization": f"Bearer {c['token']}"})
+    if not isinstance(user, dict) or user.get("payer_id") != m:
+        return False, "PayPal did not confirm the selected merchant. Reconnect this account."
+    return True, "PayPal identity confirmed. Payments require partner onboarding."
 
 
 connections.CONN.setdefault("paypal_pay", dict(label="PayPal", rows=[], login="Your PayPal business account",

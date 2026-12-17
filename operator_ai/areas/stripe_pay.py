@@ -12,7 +12,9 @@ SYM = {"£": "gbp", "$": "usd", "€": "eur"}
 ZERO_DEC = {"jpy", "krw", "vnd"}
 
 def _t(c):
-    h = hub.Http("stripe_pay", "live"); j = h.req("GET", f"{B}/balance", headers=_hd(c, h)); return True, f"key valid ({'live' if j.get('livemode') else 'test'} mode)"
+    h = hub.Http("stripe_pay", "live"); j = h.req("GET", f"{B}/balance", headers=_hd(c, h))
+    if not connections.stripe_balance(j): return False, "Stripe did not confirm the balance."
+    return True, f"key valid ({'live' if j.get('livemode') else 'test'} mode)"
 
 connections.CONN.setdefault("stripe_pay", dict(
     label="Stripe (payment links + invoices)", rows=[], login="Stripe account owner or admin",

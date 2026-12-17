@@ -14,7 +14,9 @@ TABS = {"Weekly numbers": ["Date", "Built", "Creatives", "Sourced answers", "Cha
 def _tok(h, c):
     if h.mode != "live": return {}
     t = h.req("POST", TOKEN_URL, data={"grant_type": "refresh_token", "client_id": c.get("client_id"), "client_secret": c.get("client_secret"), "refresh_token": c.get("refresh_token")})
-    return {"Authorization": f"Bearer {t.get('access_token')}"}
+    if not isinstance(t, dict) or not str(t.get("access_token") or "").strip():
+        raise hub.ExError("Google did not confirm Sheets access.", "Reconnect Google Sheets.", "auth")
+    return {"Authorization": f"Bearer {t['access_token']}"}
 
 def _t(c):
     h = hub.Http("sheets", "live"); _tok(h, c)   # raises when the token cannot be refreshed

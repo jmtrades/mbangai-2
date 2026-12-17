@@ -14,7 +14,9 @@ WINDOW = 24 * 3600
 
 def _t(c):
     h = hub.Http("social_meta", "live")
-    j = g(h, c, "GET", c["page_id"], params={"fields": "name,instagram_business_account"})
+    j = g(h, c, "GET", c["page_id"], params={"fields": "id,name,instagram_business_account"})
+    if str(j.get("id") or "") != str(c["page_id"]):
+        return False, "Meta did not return the selected Page."
     ig = (j.get("instagram_business_account") or {}).get("id")
     return True, f"Page '{j.get('name')}' reachable" + (f", Instagram account {ig} linked" if ig else ", no Instagram account linked")
 

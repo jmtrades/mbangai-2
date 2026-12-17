@@ -13,7 +13,8 @@ DOMAIN = re.compile(r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[
 
 def _t(c):
     j = hub.Http("publish_site", "live").req("GET", f"{API}/user", headers={"Authorization": f"Bearer {c['token']}"})
-    return True, f"Netlify account {j.get('email') or j.get('full_name') or ''} connected".strip()
+    if not isinstance(j, dict) or not j.get("id"): return False, "Netlify did not confirm the signed-in user."
+    return True, "Netlify account readable"
 
 connections.CONN.setdefault("netlify", dict(
     label="Netlify (publish funnels + custom domain)", rows=[], login="Your Netlify account",
