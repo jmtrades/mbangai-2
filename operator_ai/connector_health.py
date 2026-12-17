@@ -115,7 +115,7 @@ def check(cid, by="system"):
     res = connections.test(cid, by)
     return {**health(cid), "test": {"ok": bool(res.get("ok")), "ran": bool(res.get("ran")), "message": res.get("message")}}
 
-def note_failure(cid, kind=None, code=None, message="", by="exec_hub"):
+def note_failure(cid, kind=None, code=None, message="", by="exec_hub", *, expected_gen=None):
     """An action just failed at the provider because of the login or a permission: store that as the connection's latest check, once.
     Only auth / permission failures are recorded (a busy provider or a bad id says nothing about the connection)."""
     if not on() or not cid: return None
@@ -123,13 +123,15 @@ def note_failure(cid, kind=None, code=None, message="", by="exec_hub"):
     if st not in ("needs_reconnect", "missing_permission"): return None
     cid = connections.canon(cid)
     try:
-        v = connections._load()
-        t = (v.get("_tests") or {}).get(cid) or {}
-        gen = int((v.get(connections.GEN_KEY) or {}).get(cid) or 0)
-        if t and not t.get("ok") and int(t.get("gen") or 0) == gen and t.get("health") == st: return st   # already recorded: never a loop of notices
-        v.setdefault("_tests", {})[cid] = {"ok": False, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "gen": gen, "health": st,
-                                          "message": TEXT[st]}
-        connections._save(v)
+        with connections.writing():
+            v = connections._load()
+            t = (v.get("_tests") or {}).get(cid) or {}
+            gen = int((v.get(connections.GEN_KEY) or {}).get(cid) or 0)
+            if expected_gen is not None and expected_gen != gen: return None
+            if t and not t.get("ok") and int(t.get("gen") or 0) == gen and t.get("health") == st: return st   # already recorded: never a loop of notices
+            v.setdefault("_tests", {})[cid] = {"ok": False, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "gen": gen, "health": st,
+                                              "message": TEXT[st]}
+            connections._save(v)
         connections.add_notice(cid, st, f"{connections.CONN[cid]['label']}: {LABEL[st].lower()}. {TEXT[st]}", by)
         db.audit(by, "connection_health", f"connection:{cid}", st)
     except Exception: return None
@@ -226,12 +228,13 @@ def nightly(now=None, force=False):
     if not force and (not os.environ.get("RENDER") or os.environ.get("PYTEST_CURRENT_TEST")): return 0
     now = now or time.time(); t = _uk(now); day = t.strftime("%Y-%m-%d")
     if not force and not (NIGHT_FROM <= t.hour < NIGHT_TO): return 0
-    try: v = connections._load()
-    except Exception: return 0
-    prev = v.get(NIGHT_KEY) if isinstance(v.get(NIGHT_KEY), dict) else {}
-    if not force and prev.get("day") == day: return 0
-    v[NIGHT_KEY] = {**prev, "day": day, "at": now}   # claimed first: a slow provider can never make the same night run twice
-    try: connections._save(v)
+    try:
+        with connections.writing():
+            v = connections._load()
+            prev = v.get(NIGHT_KEY) if isinstance(v.get(NIGHT_KEY), dict) else {}
+            if not force and prev.get("day") == day: return 0
+            v[NIGHT_KEY] = {**prev, "day": day, "at": now}
+            connections._save(v)
     except Exception: return 0
     before = prev.get("flags") if isinstance(prev.get("flags"), dict) else {}
     flags, n, ws = {}, 0, _ws_name()
@@ -255,7 +258,8 @@ def nightly(now=None, force=False):
     for cid in before:
         if not cid.startswith("~") and cid not in flags: _owner_clear(f"connector:{ws}:{cid}")
     try:
-        v = connections._load(); v[NIGHT_KEY] = {"day": day, "at": now, "checked": n, "flags": flags}; connections._save(v)
+        with connections.writing():
+            v = connections._load(); v[NIGHT_KEY] = {"day": day, "at": now, "checked": n, "flags": flags}; connections._save(v)
     except Exception: pass
     try: db.audit("nightly-check", "connector_nightly", f"workspace:{ws}", f"checked={n} flagged={sum(1 for k in flags if not k.startswith('~'))}")
     except Exception: pass

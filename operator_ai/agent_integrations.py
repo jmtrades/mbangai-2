@@ -488,8 +488,8 @@ def _ask_key(tid): return f"area_ask:{tid}"
 def ask_set(tid, aid, text, slot=""):
     if not tid: return
     try:
-        from . import settings
-        settings.put(_ask_key(tid), json.dumps({"area": aid, "text": (text or "")[:1500], "slot": slot or "", "at": time.time()}), by="agent")
+        from . import settings, member_context
+        settings.put(_ask_key(tid), json.dumps({"client": member_context.FOR_CLIENT.get(), "generation": _area_gen(aid), "area": aid, "text": (text or "")[:1500], "slot": slot or "", "at": time.time()}), by="agent")
     except Exception: pass
 
 def ask_get(tid):
@@ -519,6 +519,10 @@ def followup(t, tid, user):
     if not t or len(t) > 300 or "[Attached " in t or (user or {}).get("role") not in ("owner", "coach"): return None
     hub.load_areas()
     if p["area"] not in hub.AREAS or _CANCEL.match(t) or named_area(t): return None
+    from . import member_context
+    if (p.get("client") != member_context.FOR_CLIENT.get() or not p.get("generation")
+            or p["generation"] != _area_gen(p["area"])):
+        return None
     if _CHAT.match(t) or (not p.get("text") and not (ACTION.search(t) or READ.search(t))): return None   # after the menu, only a request
     if t.endswith("?") or (p.get("slot") != "title" and WRITING.search(t) and not _Q.search(t)): return None
     return {"action": "tools", "say": "", "calls": [{"tool": "area_do", "area": p["area"], "carry": p.get("text") or "", "slot": p.get("slot") or ""}]}, "fast"
@@ -688,11 +692,17 @@ DIGEST = {   # area -> (read op, payload(), line(result)) ; reads only, never a 
 WEEKLY_KEY = "weekly_tool_lines"
 WEEKLY_REUSE_S = 15 * 60
 
+def _weekly_key():
+    from . import member_context
+    client = member_context.FOR_CLIENT.get()
+    return f"{WEEKLY_KEY}:{client}" if client else WEEKLY_KEY
+
+
 def weekly_cached():
     """The lines from the last real read of the connected tools in this workspace: {"at": ts, "lines": [...]} or None."""
     try:
         from . import settings as _st
-        c = _st.get(WEEKLY_KEY)
+        c = _st.get(_weekly_key())
         return c if isinstance(c, dict) and isinstance(c.get("lines"), list) else None
     except Exception: return None
 
@@ -705,17 +715,25 @@ def _area_gen(aid):
         hub.load_areas()
         if aid not in hub.AREAS: return None
         conn = hub.AREAS[aid].get("conn")
-        return str(hub.generation(conn)) if conn else "app"
+        if not conn: return "app"
+        from . import connections
+        conn = connections.canon(conn)
+        if connections._flag(conn) == "revoked": return None
+        # The integer changes even when only the token changed. Scheduled
+        # rotations keep it, so a routine refresh does not lose the report.
+        stamp = hub.conn_stamp(conn)
+        if stamp.get("gen") is None: return None
+        return f"{stamp['gen']}:{stamp.get('account') or '-'}"
     except Exception: return None
 
 
-def _weekly_store(lines):
+def _weekly_store(lines, gens=None):
     """Keep the lines of a real read, each with the generation of its tool's connection, so a tool that is disconnected or reconnected
     later drops out of the kept lines."""
     try:
         from . import settings as _st, db as _db
-        gens = {x.get("area"): _area_gen(x.get("area")) for x in lines if isinstance(x, dict) and x.get("area")}
-        _st._init(); _db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (WEEKLY_KEY, json.dumps({"at": time.time(), "lines": lines, "gens": gens})))
+        if gens is None: gens = {x.get("area"): _area_gen(x.get("area")) for x in lines if isinstance(x, dict) and x.get("area")}
+        _st._init(); _db.x("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (_weekly_key(), json.dumps({"at": time.time(), "lines": lines, "gens": gens})))
     except Exception: pass
 
 
@@ -728,9 +746,7 @@ def _weekly_kept(c):
     for x in c.get("lines") or []:
         if not isinstance(x, dict): continue
         aid = x.get("area")
-        if aid and aid in gens and gens[aid] is not None:
-            now = _area_gen(aid)
-            if now is not None and now != gens[aid]: continue
+        if aid and (not gens.get(aid) or gens[aid] != _area_gen(aid)): continue
         line = str(x.get("line") or "")
         if age >= WEEKLY_STALE_S and line:
             days = int(age // 86400)
@@ -752,20 +768,26 @@ def weekly_lines(user=None, fresh=True):
     and lines older than a day say how old they are. A fresh read made in the last 15 minutes is reused."""
     c = weekly_cached()
     if not fresh: return _weekly_kept(c) if c else []
-    if c and time.time() - float(c.get("at") or 0) < WEEKLY_REUSE_S: return _weekly_kept(c)
     hub.load_areas(); user = user or {"role": "owner", "username": "weekly-report"}
+    current = {aid: _area_gen(aid) for aid in sorted(set(chat_areas()) | {"stripe_pay"})
+               if aid in hub.AREAS and not hub.AREAS[aid].get("hidden") and hub.mode(aid) == "live"}
+    if c and c.get("gens") == current and time.time() - float(c.get("at") or 0) < WEEKLY_REUSE_S:
+        return _weekly_kept(c)
     out = []
-    for aid in sorted(set(chat_areas()) | {"stripe_pay"}):
-        if aid not in hub.AREAS or hub.AREAS[aid].get("hidden") or hub.mode(aid) != "live": continue
+    for aid, gen in current.items():
+        if gen is None: continue
         label = hub.AREAS[aid]["label"]; d = DIGEST.get(aid)
         if not d or d[0] not in hub.AREAS[aid]["ops"]: out.append({"area": aid, "line": f"{label}: connected, nothing to report."}); continue
         try:
             a = hub.propose(aid, d[0], d[1](), user, None)
             line = f"{label}: {d[2](a['result'])}." if a["status"] == "done" else f"{label}: connected, but I couldn't read it this week ({(a.get('error') or {}).get('message') or 'no answer'})."
-        except Exception as e:
-            line = f"{label}: connected, but I couldn't read it this week ({str(e)[:80] or type(e).__name__})."
+        except Exception:
+            line = f"{label}: I couldn't read this report. Test the connection and try again."
         out.append({"area": aid, "line": line})
-    _weekly_store(out)
+    # A grant may have been changed during a provider read. Never associate
+    # those figures with the replacement account, even for the first viewer.
+    out = [x for x in out if current[x["area"]] == _area_gen(x["area"])]
+    _weekly_store(out, {x["area"]: current[x["area"]] for x in out})
     return out
 
 # ------------------------------------------------------------------ router

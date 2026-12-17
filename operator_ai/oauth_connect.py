@@ -548,7 +548,8 @@ def _callback_row(p, params, user, row):
 # ------------------------------------------------------------------ exchanges (each stores into the areas' existing fields)
 def _meta(conn, **kw):
     conn = connections.canon(conn)
-    v = connections._load(); m = v.setdefault("_oauth", {}).setdefault(conn, {}); m.update({k: x for k, x in kw.items() if x is not None}); connections._save(v)
+    with connections.writing():
+        v = connections._load(); m = v.setdefault("_oauth", {}).setdefault(conn, {}); m.update({k: x for k, x in kw.items() if x is not None}); connections._save(v)
 def oauth_meta(conn): return (connections._load().get("_oauth") or {}).get(connections.canon(conn)) or {}
 
 def _google(code, cid, sec, ru, row, aid, by):
@@ -908,7 +909,9 @@ def _paypal(code, cid, sec, ru, row, aid, by):
 
 def _exp(j):
     """Expiry as epoch seconds: expires_in (seconds) or an ISO expires_at (Square); default one hour."""
-    if j.get("expires_in"): return time.time() + int(j["expires_in"])
+    if j.get("expires_in"):
+        try: return time.time() + int(j["expires_in"])
+        except (TypeError, ValueError, OverflowError): pass
     try: return datetime.datetime.fromisoformat(str(j["expires_at"]).replace("Z", "+00:00")).timestamp()
     except Exception: return time.time() + 3600
 
@@ -1173,13 +1176,17 @@ def fresh(conn, values):
     """Called when an area runs live: swaps in a new access token if it expires within 5 minutes. Never raises (the call itself
     reports auth errors). Single-flight per (tenant, connection); after REFRESH_MAX_ATTEMPTS consecutive failures no retry until
     the back-off passes (state refresh_failed); invalid_grant marks the grant revoked and tells the owner (state revoked)."""
+    conn = connections.canon(conn)
+    generation = connections.generation(conn)
     m = oauth_meta(conn); p = m.get("provider")
     if p not in TOKEN_FIELD or not _needs_refresh(m): return values
     if connections._flag(conn) == "revoked" or (m.get("refresh_block_until") or 0) > time.time(): return values
     field = TOKEN_FIELD[p][1]
     with _rlock((connections._scope(), conn)):
         m = oauth_meta(conn)                                                      # re-read: another thread may have just refreshed
-        if not _needs_refresh(m): return {**values, field: connections.get(conn, field) or values.get(field)}
+        if generation != connections.generation(conn) or connections._flag(conn) == "revoked": return {}
+        if m.get("provider") != p: return {}
+        if not _needs_refresh(m): return _refreshed_values(conn, values, field, connections.get(conn, field) or values.get(field))
         if (m.get("refresh_block_until") or 0) > time.time(): return values
         try:
             cid, sec = creds(p)
@@ -1194,25 +1201,65 @@ def fresh(conn, values):
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid, "client_secret": sec})   # t963u: Whop answers invalid_client "client_secret is required" without it
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
-            if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
-            connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
-            _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=_exp(j), refresh_fail_n=0, refresh_block_until=0)
-            if connections._flag(conn) == "refresh_failed": connections.set_state(conn, None, "oauth-refresh")   # t963u: a good refresh clears the flag (it was sticky: live steps stayed blocked)
-            db.audit("oauth-refresh", "oauth_refreshed", p, conn)
-            return {**values, field: j["access_token"]}
-        except Exception as e:
+            for key in ("access_token", "refresh_token"):
+                value = j.get(key)
+                if key == "refresh_token" and value is None:
+                    continue
+                if not isinstance(value, str) or not value.strip() or value.strip().startswith(connections.PLATFORM_PREFIX):
+                    raise OAuthError("invalid token in the refresh response")
+        except Exception as exc:
+            return _finish_refresh(conn, generation, m, field, values, error=exc)
+        return _finish_refresh(conn, generation, m, field, values, response=j)
+
+
+def _refreshed_values(conn, values, field, token):
+    result = {**values, field: token}
+    if conn == "ghl" and field == "private_token":
+        result["token"] = token
+    return result
+
+
+def _finish_refresh(conn, generation, before, field, values, *, response=None, error=None):
+    """Commit a rotation together with its metadata only if the grant still matches."""
+    p = before["provider"]
+    notice = None
+    with connections.writing():
+        v = connections._load()
+        meta = (v.get("_oauth") or {}).get(conn)
+        if (int((v.get(connections.GEN_KEY) or {}).get(conn) or 0) != generation
+                or connections._flag(conn, v) == "revoked" or not v.get(conn) or meta != before):
+            return {}
+        flags = v.setdefault(connections.STATE_KEY, {})
+        if response is not None:
+            v[conn][field] = response["access_token"]
+            meta.update(refresh_token=response.get("refresh_token") or before["refresh_token"],
+                        expires_at=_exp(response), refresh_fail_n=0, refresh_block_until=0)
+            flags.pop(conn, None)
+            event, detail = "oauth_refreshed", conn
+        else:
             label = PROV[p]["label"]
-            if isinstance(e, OAuthError) and e.code == "invalid_grant":
-                connections.set_state(conn, "revoked", "oauth-refresh", "provider said invalid_grant")
-                connections.add_notice(conn, "grant_revoked", f"{label} no longer accepts this connection (the grant was revoked or expired at the provider). Connect {label} again to continue.", "oauth-refresh")
-                _meta(conn, refresh_fail_n=0, refresh_block_until=0)
-                db.audit("oauth-refresh", "oauth_grant_revoked", p, conn); return values
-            n = int(m.get("refresh_fail_n") or 0) + 1
-            block = time.time() + REFRESH_BACKOFF_S if n >= REFRESH_MAX_ATTEMPTS else 0
-            _meta(conn, refresh_fail_n=n, refresh_block_until=block)
-            connections.set_state(conn, "refresh_failed", "oauth-refresh", f"{type(e).__name__} (attempt {n})")
-            if block: connections.add_notice(conn, "refresh_failed", f"{label} token refresh failed {n} times; paused for {REFRESH_BACKOFF_S // 60} minutes. If it keeps failing, disconnect and connect again.", "oauth-refresh")
-            db.audit("oauth-refresh", "oauth_refresh_failed", p, f"{type(e).__name__} attempt {n}"); return values
+            if isinstance(error, OAuthError) and error.code == "invalid_grant":
+                state, detail = "revoked", "provider said invalid_grant"
+                event = "oauth_grant_revoked"
+                notice = ("grant_revoked", f"{label} no longer accepts this connection (the grant was revoked or expired at the provider). Connect {label} again to continue.")
+                meta.update(refresh_fail_n=0, refresh_block_until=0)
+            else:
+                n = int(before.get("refresh_fail_n") or 0) + 1
+                block = time.time() + REFRESH_BACKOFF_S if n >= REFRESH_MAX_ATTEMPTS else 0
+                meta.update(refresh_fail_n=n, refresh_block_until=block)
+                state, detail = "refresh_failed", f"{type(error).__name__} (attempt {n})"
+                event = "oauth_refresh_failed"
+                if block:
+                    notice = ("refresh_failed", f"{label} token refresh failed {n} times; paused for {REFRESH_BACKOFF_S // 60} minutes. If it keeps failing, disconnect and connect again.")
+            flags[conn] = {"state": state, "at": time.time(), "by": "oauth-refresh", "reason": detail}
+        connections._save(v)
+    if notice:
+        connections.add_notice(conn, *notice, "oauth-refresh")
+    db.audit("oauth-refresh", event, p, detail)
+    if response is None:
+        return values
+    return _refreshed_values(conn, values, field, response["access_token"])
+
 
 # ------------------------------------------------------------------ generation binding (disconnect during an in-flight action)
 def bind_generation(cid):
@@ -1224,7 +1271,11 @@ def check_generation(cid, gen):
     if gen is not None and connections.generation(cid) != gen: raise OAuthError("The account connection changed while the action was running; the action stopped.", "Retry the action.", kind="revoked")
 def live_values(cid, gen=None):
     """Vault values for a live call bound to a generation: refuses a revoked/changed grant, then refreshes a near-expiry token."""
-    check_generation(cid, gen); return fresh(cid, connections.get(cid))
+    if gen is None: gen = bind_generation(cid)
+    check_generation(cid, gen)
+    result = fresh(cid, connections.get(cid))
+    check_generation(cid, gen)
+    return result
 def inventory():
     """Every supported integration with scopes, identity, state and capability for the bound tenant (connections.inventory)."""
     return connections.inventory()

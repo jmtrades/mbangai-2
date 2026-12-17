@@ -72,3 +72,24 @@ def test_k11_anonymous_gets_401(owner):
         for aid in ("notion", "square_pay"):
             assert anon.post(f"/api/mbang/exec/areas/{aid}/connect", json={"values": {}}).status_code == 401
             assert anon.get("/api/mbang/exec/areas").status_code == 401
+
+
+def test_every_card_handles_success_outage_recovery_and_disconnect(owner, monkeypatch):
+    """Walk the owner API with provider check outcomes supplied at the adapter boundary."""
+    passed = []
+    for cid, card in list(connections.CONN.items()):
+        url = f"/api/owner/connections/{cid}"
+        record = owner.post(url, json={"values": _vals(cid)})
+        assert record.status_code == 200 and record.json()["ready"], cid
+        for ok in (True, False, True):
+            monkeypatch.setitem(card, "test", lambda values, ok=ok: (ok, "Account verified." if ok else "HTTP 503"))
+            check = owner.post(url + "/test", json={})
+            assert check.status_code == 200, cid
+            state = check.json()
+            assert state["ran"] and state["ok"] is ok, cid
+            assert (state["badge"]["state"] == "connected") is ok, cid
+        cleared = owner.delete(url)
+        assert cleared.status_code == 200 and not cleared.json()["ready"], cid
+        assert not owner.post(url + "/test", json={}).json()["ran"], cid
+        passed.append(cid)
+    assert len(passed) >= 58

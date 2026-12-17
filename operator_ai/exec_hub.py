@@ -335,11 +335,11 @@ def _health(cid):
     except Exception:
         _sw.note("exec_hub.health"); return None
 
-def _note_conn_failure(aid, e):
+def _note_conn_failure(aid, e, expected_gen=None):
     """Phase H: a live action stopped on the login or a permission: the card says so once (Needs reconnecting / Missing permission)."""
     try:
         from . import connector_health
-        connector_health.note_failure(AREAS[aid]["conn"], getattr(e, "kind", None), getattr(e, "code", None))
+        connector_health.note_failure(AREAS[aid]["conn"], getattr(e, "kind", None), getattr(e, "code", None), expected_gen=expected_gen)
     except Exception: _sw.note("exec_hub.note_conn_failure")
 
 def _member_view(cid, connected=None):
@@ -900,7 +900,7 @@ def _run(xid):
         else:
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
-            if r["mode"] == "live": _note_conn_failure(aid, e)
+            if r["mode"] == "live": _note_conn_failure(aid, e, stamp.get("gen"))
     except SG.Duplicate:
         _sw.note("exec_hub._run")
         return   # already ran / running elsewhere: change nothing

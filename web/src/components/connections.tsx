@@ -40,9 +40,29 @@ function badgeOf(c: Conn): BadgeT {
     : c.ready ? { state: "untested", tone: "neutral", text: "Saved, not tested yet" } : { state: "not_connected", tone: "warn", text: `Not connected: ${c.needs}` };
 }
 
+const filters = { all: "All", attention: "Needs attention", working: "Working", available: "Available", later: "Coming soon" };
+type Filter = keyof typeof filters;
+function groupFor(c: Conn): Filter {
+  const k = c.connect ?? {kind: "key" as const};
+  const state = badgeOf(c).state;
+  if (state === "connected") return "working";
+  if (c.ready || c.pick || c.setup_note || state === "reconnect" || state === "error") return "attention";
+  if (soonBroken(c, k) || (k.kind === "oauth" && !k.available)) return "later";
+  return c.fields.some(f => f.set) ? "attention" : "available";
+}
+
 export function Connections({ page = false }: { page?: boolean }) {
   const c = useAsync(() => api<List>("/api/owner/connections"), []);
   const [q, setQ] = React.useState(() => new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") ?? "");
+  const [filter, setFilter] = React.useState<Filter>("all");
+  const [report, setReport] = React.useState("");
+  const [testing, setTesting] = React.useState(false);
+  const stop = React.useRef(false);
+  const mounted = React.useRef(false);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; stop.current = true; };
+  }, []);
   if (c.error) return <ErrorBox error={c.error instanceof ApiError && c.error.status === 403 ? "Connections are for the workspace owner." : c.error} />;
   if (!c.data) return <LoadingBlock label="Loading your connections…" className="h-64" />;
   const all = c.data.connections; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
@@ -52,17 +72,63 @@ export function Connections({ page = false }: { page?: boolean }) {
     : all.map((x) => ({ key: `card:${x.id}`, group: x.group || "Other", title: x.title || x.label, ids: [x.id], unlocks: [] }));
   const t = q.trim().toLowerCase();
   const hit = (p: ProviderT) => !t || [p.title, p.group, ...p.unlocks, ...p.ids, ...p.ids.map((i) => { const x = byId.get(i) as Conn | undefined; return x ? `${x.label} ${x.title ?? ""}` : ""; })].join(" ").toLowerCase().includes(t);
-  const groups = order.map((g) => [g, provs.filter((x) => (x.group || "Other") === g && hit(x))] as const).filter(([, xs]) => xs.length);
+  const checkable = all.filter(x => x.ready && badgeOf(x).state !== "reconnect");
+  async function checkSaved() {
+    if (testing || !checkable.length) return;
+    stop.current = false;
+    setTesting(true);
+    const retry: string[] = [];
+    let count = 0;
+    for (const item of checkable) {
+      if (stop.current) break;
+      setReport(`Checking ${item.title || item.label} · ${count + 1} of ${checkable.length}`);
+      let ok = false;
+      try {
+        const result = await api<{ok: boolean; badge?: BadgeT}>(`/api/owner/connections/${item.id}/test`, {});
+        ok = result.ok && result.badge?.state === "connected";
+      } catch { /* Keep the other checks running. A failed request does not prove the account is offline. */ }
+      if (!ok) retry.push(item.title || item.label);
+      count++;
+    }
+    if (!mounted.current) return;
+    setReport(`${stop.current ? "Stopped. " : ""}${count - retry.length} of ${count} checks passed.${retry.length ? " Review or retry " + retry.join(", ") + "." : ""}`);
+    setTesting(false);
+    c.reload();
+  }
+  const visible = provs.map(p => {
+    const ids = p.ids.filter(id => {
+      const card = byId.get(id);
+      return card && (filter === "all" || groupFor(card) === filter);
+    });
+    return {...p, ids, unlocks: ids.map(id => p.unlocks[p.ids.indexOf(id)] || byId.get(id)!.label)};
+  }).filter(p => p.ids.length);
+  const groups = order.map((g) => [g, visible.filter((x) => (x.group || "Other") === g && hit(x))] as const).filter(([, xs]) => xs.length);
   return (
     <Card data-testid="connections">
       <CardHeader title={page ? "Your connected tools" : "Connections"} subtitle={`${ready} of ${all.length} connected and tested. ${c.data.storage} ${c.data.tests}`} />
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        {!!checkable.length && (testing ?
+          <Button size="sm" onClick={() => { stop.current = true; setReport("Stopping after the current check…"); }}>Stop checks</Button>
+          : <Button size="sm" onClick={checkSaved}>Test saved connections ({checkable.length})</Button>)}
+        <span role="status" className="min-w-0 break-words text-xs text-muted-foreground">{report}</span>
+      </div>
+      <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by connection status">
+        {(Object.keys(filters) as Filter[]).map(key => {
+          const number = key === "all" ? all.length : all.filter(x => groupFor(x) === key).length;
+          if (!number && key !== filter && key !== "all") return null;
+          return <button type="button" key={key} aria-pressed={filter===key} onClick={() => setFilter(key)}
+            className="min-h-10 rounded-lg border border-border px-3 text-[13px] hover:border-foreground/50 aria-pressed:bg-foreground aria-pressed:text-background">
+            {filters[key]} <span className="tabular-nums">{number}</span>
+          </button>;
+        })}
+      </div>
       <label className="mt-1 mb-2 flex items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-[13.5px] focus-within:border-ring" data-testid="conn-search">
         <Search size={15} className="shrink-0 text-muted-foreground" aria-hidden />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (Google, Whop, Calendly, Meta…)" aria-label="Search connectors" autoFocus={page}
           className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
         {q && <button type="button" onClick={() => setQ("")} className="text-[12px] text-muted-foreground underline">Clear</button>}
       </label>
-      {!groups.length && <p className="py-6 text-center text-[13px] text-muted-foreground" data-testid="conn-search-empty">No connector matches “{q}”.</p>}
+      {!groups.length && <p className="py-6 text-center text-[13px] text-muted-foreground" data-testid="conn-search-empty">{q ? <>No connector matches “{q}”.</> : "No connections in this group."} <button className="underline" type="button" onClick={() => { setFilter("all"); setQ(""); }}>Show all connections</button></p>}
       {groups.map(([g, xs]) => (
         <section key={g} className="mt-2" data-testid={`conn-group-${g}`}>
           <h3 className="text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">{g}</h3>
@@ -96,7 +162,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   const test = async () => { setErr(undefined); setBusy("test");
     try { const r = await api<{ ok: boolean; ran: boolean; message: string; badge?: BadgeT }>(`/api/owner/connections/${c.id}/test`, {});
       if (r.badge) setB(r.badge); setMsg({ ok: r.ok, text: r.message }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };   // K-4: always re-list
-  const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; try { await send("DELETE", `/api/owner/connections/${c.id}`); setMsg(null); onDone(); } catch (e) { setErr(e); } };
+  const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; setBusy("remove"); setErr(undefined); try { await send("DELETE", `/api/owner/connections/${c.id}`); setVals({}); setOpen(false); setMsg({ok:true,text:"Connection removed."}); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const connect = async () => { setErr(undefined); setBusy("connect");   // the provider's own login page, then back here, connected
     try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "" });
       rememberOAuthReturn(); window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
@@ -124,7 +190,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="primary" onClick={save} disabled={!!busy || !Object.values(vals).some((v) => v.trim())}>{busy === "save" ? "Saving…" : "Save"}</Button>
         <Button size="sm" onClick={test} disabled={!!busy || !c.ready} title={c.ready ? "One read-only call" : c.needs}>{busy === "test" ? "Testing…" : "Test connection"}</Button>
-        {c.ready && <Button size="sm" variant="danger" onClick={clear}>Remove</Button>}
+        {c.ready && <Button size="sm" variant="danger" onClick={clear} disabled={!!busy}>Remove</Button>}
       </div>
     </div>);
   let action: React.ReactNode;

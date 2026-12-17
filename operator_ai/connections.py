@@ -5,6 +5,7 @@ Storage: data/secrets/vault.bin, encrypted at rest with a local key (data/secret
 plus an HMAC-SHA256 tag. Directory 700, files 600, both gitignored (data/). Values are never returned by the API, never logged,
 never printed: the API only says which fields are set. Nothing here sends a message, posts, buys or writes to any account:
 every test is a read (who-am-I / account lookup). Demo accounts cannot read or write the vault."""
+import contextlib
 import base64, hashlib, hmac, json, logging, os, re, secrets, time
 from pathlib import Path
 from . import config, db
@@ -135,6 +136,22 @@ def _is_practice_token(m):
     tok, mark = str(m.get("verify_token") or ""), m.get("practice_token_sha")
     if mark: return practice_token_sha(tok) == str(mark)
     return len(tok) == 32 and all(ch.isascii() and (ch.isalnum() or ch in "_-") for ch in tok)
+@contextlib.contextmanager
+def writing():
+    """Serialize brief read/modify/replace sections per workspace, across workers.
+    Do not hold this over a provider request. Readers see the previous complete file.
+    """
+    with (_dir() / ".write.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        yield  # Closing the descriptor releases the lock, including on exceptions.
+
+
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
 
@@ -643,21 +660,22 @@ def save(cid, values, by, platform=False, bump=True):
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     ids = {f["id"] for f in CONN[cid]["fields"]}
     _ghl_location_gate(cid, values, by)
-    v = _load(); cur = v.setdefault(cid, {})
-    if not platform:
-        if any(isinstance(x, str) and x.strip().startswith(PLATFORM_PREFIX) for x in (values or {}).values()):
-            raise ConnValueError("That value isn't allowed here.")
-        if any(isinstance(x, str) and x.startswith(PLATFORM_PREFIX) for x in cur.values()):
-            pinned = [k for k in PINNED_WITH_PLATFORM.get(cid, ()) if k in (values or {}) and (values[k] or "").strip() != cur.get(k)]
-            if pinned: raise ConnValueError("This account was connected with one-click sign-in; disconnect and connect again to change it.")
-    before = dict(cur)   # an identical re-save is not a new grant: the generation only moves when a stored value changes
-    for k, val in (values or {}).items():
-        if k in ids and isinstance(val, str):
-            if val.strip(): cur[k] = val.strip()
-            else: cur.pop(k, None)
-    v.setdefault("_tests", {}).pop(cid, None)
-    if bump and cur != before: _bump(v, cid)
-    v.setdefault(STATE_KEY, {}).pop(cid, None); _save(v)
+    with writing():
+        v = _load(); cur = v.setdefault(cid, {})
+        if not platform:
+            if any(isinstance(x, str) and x.strip().startswith(PLATFORM_PREFIX) for x in (values or {}).values()):
+                raise ConnValueError("That value isn't allowed here.")
+            if any(isinstance(x, str) and x.startswith(PLATFORM_PREFIX) for x in cur.values()):
+                pinned = [k for k in PINNED_WITH_PLATFORM.get(cid, ()) if k in (values or {}) and (values[k] or "").strip() != cur.get(k)]
+                if pinned: raise ConnValueError("This account was connected with one-click sign-in; disconnect and connect again to change it.")
+        before = dict(cur)   # an identical re-save is not a new grant: the generation only moves when a stored value changes
+        for k, val in (values or {}).items():
+            if k in ids and isinstance(val, str):
+                if val.strip(): cur[k] = val.strip()
+                else: cur.pop(k, None)
+        v.setdefault("_tests", {}).pop(cid, None)
+        if bump and cur != before: _bump(v, cid)
+        v.setdefault(STATE_KEY, {}).pop(cid, None); _save(v)
     db.audit(by, "connection_saved", f"connection:{cid}", f"fields set: {sorted(k for k in cur)}; generation {(v.get(GEN_KEY) or {}).get(cid, 0)}")   # names only, never values
     return status(cid)[0]
 
@@ -665,11 +683,13 @@ def clear(cid, by):
     cid = canon(cid)
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
-    v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
-    v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); v.setdefault(IDENT_KEY, {}).pop(cid, None)
-    _bump(v, cid)
-    if had: v.setdefault(STATE_KEY, {})[cid] = {"state": "revoked", "at": time.time(), "by": by, "reason": "disconnected"}
-    _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
+    with writing():
+        v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
+        v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); v.setdefault(IDENT_KEY, {}).pop(cid, None)
+        _bump(v, cid)
+        if had: v.setdefault(STATE_KEY, {})[cid] = {"state": "revoked", "at": time.time(), "by": by, "reason": "disconnected"}
+        _save(v)
+    db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
     return status(cid)[0]
 
 def _health_kind(ok, message="", kind=None, code=None):
@@ -683,11 +703,19 @@ def test(cid, by):
     K-3: the message is always a plain sentence (never a bare exception name, never a stored value)."""
     cid = canon(cid)
     if not has(cid): return {"ok": False, "ran": False, "message": needs(cid), "badge": badge(cid)}
+    started_gen = generation(cid)
+    started_at = time.time()
+
+    def changed():
+        return {"ok": False, "ran": False, "message": "The connection changed during this check. Test the current connection again.", "badge": badge(cid)}
+
     vals = get(cid)
     try:   # sweep t981u: an expired access token is refreshed first, so a healthy sign-in is not shown as "Error" after an hour or two
         from . import oauth_connect as _oc
         vals = _oc.fresh(cid, vals) or vals
     except Exception: pass
+    if generation(cid) != started_gen or not has(cid):
+        return changed()
     import concurrent.futures as _cf, contextvars as _cv
     ex = _cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"conn-test-{cid}")
     fut = ex.submit(_cv.copy_context().run, CONN[cid]["test"], vals)
@@ -703,8 +731,18 @@ def test(cid, by):
         _hk = _health_kind(False, msg, getattr(e, "kind", None), getattr(e, "code", None))
     finally:
         ex.shutdown(wait=False)
-    v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": msg, "health": _hk or ("working" if ok else "needs_setup"),
-                                                   "gen": int((v.get(GEN_KEY) or {}).get(cid) or 0)}; _save(v)   # readiness binds a pass to this time and generation
+    with writing():
+        v = _load()
+        previous = (v.get("_tests") or {}).get(cid) or {}
+        if (int((v.get(GEN_KEY) or {}).get(cid) or 0) != started_gen or _flag(cid, v) == "revoked"
+                or (previous.get("started_at") or previous.get("ts") or 0) > started_at):
+            return changed()
+        v.setdefault("_tests", {})[cid] = {
+            "ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(),
+            "started_at": started_at, "message": msg, "health": _hk or ("working" if ok else "needs_setup"),
+            "gen": started_gen,
+        }
+        _save(v)
     db.audit(by, "connection_test", f"connection:{cid}", "ok" if ok else "failed")
     return {"ok": bool(ok), "ran": True, "message": msg, "badge": badge(cid)}
 
@@ -740,32 +778,39 @@ def set_state(cid, state, by, reason=""):
     """Mark a lifecycle flag (revoked / refresh_failed) or clear it (state=None). Flags never carry values."""
     if state is not None and state not in ("revoked", "refresh_failed"): raise ValueError(state)
     cid = canon(cid)
-    v = _load(); flags = v.setdefault(STATE_KEY, {})
-    if state is None: flags.pop(cid, None)
-    else: flags[cid] = {"state": state, "at": time.time(), "by": by, "reason": str(reason)[:200]}
-    _save(v); db.audit(by, "connection_state", f"connection:{cid}", state or "cleared")
+    with writing():
+        v = _load(); flags = v.setdefault(STATE_KEY, {})
+        if state is None: flags.pop(cid, None)
+        else: flags[cid] = {"state": state, "at": time.time(), "by": by, "reason": str(reason)[:200]}
+        _save(v)
+    db.audit(by, "connection_state", f"connection:{cid}", state or "cleared")
 def set_identity(cid, provider, account, verified, scopes_requested=(), scopes_granted=(), by="oauth"):
     """Record who the grant belongs to. `verified` is True only when a separate authenticated readback answered; a token
     exchange alone never counts (a fake exchange must not look like a connected account)."""
     cid = canon(cid)
-    v = _load()
-    v.setdefault(IDENT_KEY, {})[cid] = {"provider": provider, "account": (str(account).strip() if account else "") or UNKNOWN, "verified": bool(verified),
-                                       "scopes_requested": sorted({str(x) for x in scopes_requested or ()}), "scopes_granted": sorted({str(x) for x in scopes_granted or ()}),
-                                       "at": time.time(), "by": by}
-    _save(v); db.audit(by, "connection_identity", f"connection:{cid}", "verified" if verified else "unverified")
+    with writing():
+        v = _load()
+        v.setdefault(IDENT_KEY, {})[cid] = {"provider": provider, "account": (str(account).strip() if account else "") or UNKNOWN, "verified": bool(verified),
+                                           "scopes_requested": sorted({str(x) for x in scopes_requested or ()}), "scopes_granted": sorted({str(x) for x in scopes_granted or ()}),
+                                           "at": time.time(), "by": by}
+        _save(v)
+    db.audit(by, "connection_identity", f"connection:{cid}", "verified" if verified else "unverified")
 def identity(cid): return dict((_load().get(IDENT_KEY) or {}).get(canon(cid)) or {})
 
 def add_notice(cid, kind, text, by="system"):
     """Owner notification about a grant (e.g. revoked by the provider). Stored in the vault (per tenant), bounded, no values."""
-    v = _load(); ns = v.setdefault(NOTICE_KEY, [])
-    ns.append({"cid": cid, "kind": kind, "text": str(text)[:300], "at": time.time(), "by": by, "read": False})
-    del ns[:-50]; _save(v); db.audit(by, "connection_notice", f"connection:{cid}", kind)
+    with writing():
+        v = _load(); ns = v.setdefault(NOTICE_KEY, [])
+        ns.append({"cid": cid, "kind": kind, "text": str(text)[:300], "at": time.time(), "by": by, "read": False})
+        del ns[:-50]; _save(v)
+    db.audit(by, "connection_notice", f"connection:{cid}", kind)
 def notices(cid=None, unread_only=False):
     return [dict(n) for n in (_load().get(NOTICE_KEY) or []) if (not cid or n.get("cid") == cid) and (not unread_only or not n.get("read"))]
 def mark_notices_read(by):
-    v = _load()
-    for n in v.get(NOTICE_KEY) or []: n["read"] = True
-    _save(v)
+    with writing():
+        v = _load()
+        for n in v.get(NOTICE_KEY) or []: n["read"] = True
+        _save(v)
 
 def _wiring(cid):
     """(provider, area id) for a connection that an executor area connects through one-click sign-in; (None, None) otherwise."""

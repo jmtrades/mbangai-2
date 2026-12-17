@@ -234,10 +234,11 @@ def provision(tid, name, kind="client", kb_scope=None, owner_username=None, owne
         if not connections.get("meta_ads", "verify_token") and not connections.get("meta_ads", "practice_verify_token"):
             # practice signing material: random, per tenant, never shown. Replaced by the real app secret when Meta is connected.
             # v4 N-9: kept under practice_* keys, so the member's own "verify token" field reads Not set
-            v = connections._load(); m = v.setdefault("meta_ads", {})
-            m.setdefault("practice_app_secret", secrets.token_hex(32)); m.setdefault("practice_verify_token", secrets.token_urlsafe(24))
-            m["practice_token_sha"] = connections.practice_token_sha(m["practice_verify_token"])   # the marker: which token provisioning made
-            connections._save(v)
+            with connections.writing():
+                v = connections._load(); m = v.setdefault("meta_ads", {})
+                m.setdefault("practice_app_secret", secrets.token_hex(32)); m.setdefault("practice_verify_token", secrets.token_urlsafe(24))
+                m["practice_token_sha"] = connections.practice_token_sha(m["practice_verify_token"])   # the marker: which token provisioning made
+                connections._save(v)
         db.audit(by, "tenant_provisioned", f"tenant:{tid}", json.dumps({"kind": kind, "kb_scope": kb_scope}))
     return t
 
