@@ -1,7 +1,7 @@
 name: container (linux, on request)
 
 # The deploy image, built and started for real on Linux. ON REQUEST ONLY: it runs when a commit is pushed to the
-# `container-check` branch (git push origin <sha>:refs/heads/container-check) and never on a push to the working or deploy
+# `container-check` branch or a dedicated `container-check-*` branch and never on a push to the working or deploy
 # branches, because it downloads the 8 required knowledge-store payloads from Git LFS (about 970 MiB, cached by content after
 # the first run) and builds the full image (several minutes of runner time). workflow_dispatch is kept, but GitHub only offers
 # that button for workflows on the default branch (`main`), where this file is not.
@@ -14,7 +14,7 @@ name: container (linux, on request)
 
 on:
   push:
-    branches: [container-check]
+    branches: [container-check, 'container-check-*']
   workflow_dispatch:
 
 env:

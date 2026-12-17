@@ -7,7 +7,7 @@ name: tests (linux)
 
 on:
   push:
-    branches: [windows-local-setup, master, staging]   # G7: staging is tested before it is promoted to master
+    branches: [windows-local-setup, master, staging, 'mbang-launch-*']   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
 
 env:
@@ -36,6 +36,16 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Install Python deps
         run: python -m pip install -r requirements.lock -r requirements-dev.txt
+      - name: Ensure video and PDF checks can decode real media
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null || ! command -v pdftoppm >/dev/null || ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils
+          fi
+          pdftoppm -v
+          pdftotext -v
+          ffprobe -version
+          ffmpeg -version
       - name: Playwright browser (browser-agent tests)
         run: python -m playwright install --with-deps chromium
       - name: Build web
@@ -48,20 +58,46 @@ jobs:
           print("\n".join(files[${{ matrix.shard }}::8]))
           EOF
           wc -l shard.txt
-      - name: pytest (one file per process, 300 s cap per file)
-        # Launch day P0-06: the same gate as the local one. A file that fails, errors or runs past 300 s fails the shard;
-        # a stack dump is printed at 240 s so a slow file shows what it waits on.
+      - name: Run Python tests with isolated reports
+        env:
+          # The watchdog test clones this checkout. Only the container workflow needs the LFS payloads.
+          GIT_LFS_SKIP_SMUDGE: "1"
         run: |
-          mkdir -p junit; fail=0; : > pytest-${{ matrix.shard }}.txt
-          for f in $(cat shard.txt); do
+          mkdir -p junit
+          report=pytest-${{ matrix.shard }}.txt
+          : > "$report"
+          fail=0
+          run_case() {
+            local file="$1" name="$2" rc=0
+            shift 2
+            # Capture pytest's exit code before Actions' bash -e can stop the rest of the shard.
+            timeout 300 python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 \
+              --junitxml="junit/$name.xml" "$file" "$@" > one.txt 2>&1 || rc=$?
+            if [ "$rc" -eq 124 ]; then
+              echo "== $file $* :: TIMEOUT300" | tee -a "$report"
+              fail=1
+            elif [ "$rc" -eq 0 ] || { [ "$rc" -eq 5 ] && grep -Eq '[0-9]+ skipped' one.txt; }; then
+              echo "== $file $* :: $(tail -1 one.txt)" >> "$report"
+            else
+              echo "== $file $* :: rc=$rc $(tail -1 one.txt)" | tee -a "$report"
+              cat one.txt
+              fail=1
+            fi
+          }
+          while IFS= read -r f; do
             n=$(basename "$f" .py)
-            timeout 300 python -m pytest -q -rfEs -p no:cacheprovider -o faulthandler_timeout=240 --junitxml=junit/$n.xml "$f" > one.txt 2>&1; rc=$?
-            if [ $rc -eq 124 ]; then echo "== $f :: TIMEOUT300" | tee -a pytest-${{ matrix.shard }}.txt; fail=1
-            elif [ $rc -ne 0 ] && [ $rc -ne 5 ]; then echo "== $f :: rc=$rc $(tail -1 one.txt)" | tee -a pytest-${{ matrix.shard }}.txt; cat one.txt; fail=1
-            else echo "== $f :: $(tail -1 one.txt)" >> pytest-${{ matrix.shard }}.txt; fi
-          done
-          grep -c "::" pytest-${{ matrix.shard }}.txt; grep -E "TIMEOUT300|rc=" pytest-${{ matrix.shard }}.txt || true
-          exit $fail
+            if [ "$n" = test_ui_headless ]; then
+              # Each full viewport and the remaining cases get their own 300 s budget.
+              run_case "$f" "${n}_desktop" -k desktop
+              run_case "$f" "${n}_mobile" -k 'mobile and not desktop'
+              run_case "$f" "${n}_other" -k 'not desktop and not mobile'
+            else
+              run_case "$f" "$n"
+            fi
+          done < shard.txt
+          grep -c "::" "$report"
+          grep -E "TIMEOUT300|rc=" "$report" || true
+          exit "$fail"
       - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
