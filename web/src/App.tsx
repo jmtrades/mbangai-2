@@ -475,8 +475,8 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   if (simple) return (   // t858u: no second sidebar. A slim bar: back to the chat, this page's name, and the same one menu.
     <div className="min-h-screen bg-background" data-testid="simple-shell">
       <header className="sticky top-0 z-30 flex h-14 items-center gap-1 border-b border-border/60 bg-background/90 px-1 sm:gap-3 sm:px-4 backdrop-blur lg:px-8">
-        <a href="#/agent" aria-label="Back to chat" className="inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowLeft size={15} aria-hidden /> <span className="max-[480px]:sr-only">Back to chat</span></a>
-        <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{cur?.label}</p>
+        <a href="#/agent" aria-label="Back to chat" className="max-[380px]:mr-auto inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground"><ArrowLeft size={15} aria-hidden /> <span className="max-[480px]:sr-only">Back to chat</span><span className="hidden max-[380px]:inline" aria-hidden>Chat</span></a>
+        <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium max-[380px]:sr-only">{cur?.label}</p>
         {metered && <CreditsChip credits={cr.credits} onOpen={() => go("credits")} />}
         <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
       </header>
