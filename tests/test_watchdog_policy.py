@@ -20,10 +20,16 @@ class H(http.server.BaseHTTPRequestHandler):
         if slow or os.path.exists(os.environ["SLOW_FLAG"] + ".now"):            # slow but BUSY (CPU moving): the slow policy
             t = time.time()
             while time.time() - t < 5: pass
-        if os.path.exists(os.environ["SLOW_FLAG"] + ".hang"): time.sleep(30)    # wedged: no answer, no CPU (hardening3 fast path)
         self.send_response(200); self.end_headers(); self.wfile.write(b"{}")
     def log_message(self, *a): pass
-http.server.ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()
+class StubServer(http.server.ThreadingHTTPServer):
+    def process_request(self, request, client_address):
+        # Block the accept loop itself. Sleeping in a handler still let a second
+        # health request start another thread, using CPU in the idle-worker test.
+        if os.path.exists(os.environ["SLOW_FLAG"] + ".hang"):
+            time.sleep(30)
+        super().process_request(request, client_address)
+StubServer(("127.0.0.1", port), H).serve_forever()
 '''
 
 def _port():
