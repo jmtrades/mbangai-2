@@ -69,6 +69,11 @@ def test_setup_add_edit_and_reopen():
             pw.expect(pg.get_by_label("What to build").first).to_have_value("Make ads for this client.\nOffer: Private dance lessons")
             pg.goto(s.base + "/#/my-clients")
             tango.get_by_text("Start client chat").click()
+            cost = pg.locator('span[aria-live="polite"]').filter(has_text="credits per reply").first
+            pw.expect(cost).to_be_visible(timeout=12000)
+            pw.expect(cost).to_contain_text("Clarifications, pause and stop are free.")
+            assert cost.evaluate("""el => el.scrollHeight <= el.clientHeight + 1 &&
+                el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().right <= innerWidth""")
             picker = pg.get_by_label("Who this chat is for").first
             pw.expect(picker).to_have_value(z, timeout=10000)
             r = pg.request.post(s.base + "/api/assistant/agent/threads", data={"for_client": a}, headers=s.write_headers(ctx))

@@ -107,7 +107,12 @@ def test_web_only_fixes_are_in_place():
     assert "replace(/£/g, sym())" in _src("views/Capabilities.tsx")                # 8: example prompts carry the workspace currency
     assert '</Button>{" "}{!consentId' in _src("views/Calls.tsx")                       # 10: a space between the button and its hint
     assert "Asked by your students" not in _src("views/Coach.tsx")                      # 12
-    assert "max-sm:line-clamp-2" in _src("views/Agent.tsx")                             # 13: the cost line wraps to two lines on a phone
+    # At 320 px the full cost and free-action notice wraps onto three lines.
+    # The browser check in test_creator_ui measures the final rendered box.
+    agent = _src("views/Agent.tsx")
+    import re
+    status = re.search(r'status \? "(text-signal [^"]+)"', agent)
+    assert status and not any(k in status[1] for k in ("line-clamp", "truncate", "hidden"))
     from operator_ai import public_pages
     assert "&nbsp;·&nbsp; <a class='btn'" not in inspect.getsource(public_pages)   # 13: no lone separator between the two join links
 
