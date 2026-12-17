@@ -115,6 +115,8 @@ def test_cite_path_for_files_inside_and_outside_the_store_view(tmp_path):
     from operator_ai import autofunnel as F
     assert F._cite_path(tmp_path / "views" / "current" / "sops" / "x.txt") == "sops/x.txt"
     assert F._cite_path(tmp_path / "elsewhere" / "y.txt") == "y.txt"
+    assert F._cite_path(tmp_path / "workspace" / "drafts" / "y.txt") == "y.txt"
+    assert F._cite_path(tmp_path / "workspace" / "views" / "c0012" / "sops" / "y.txt") == "sops/y.txt"
 
 
 def _server_file():

@@ -49,8 +49,7 @@ def _cite_path(p):
     """The name an owner citation shows: store-relative, or just the file name when the file is outside the store view. Never a server path."""
     from pathlib import Path
     from . import knowledge_store
-    shown = knowledge_store.display_path(p)
-    return Path(shown).name if Path(shown).is_absolute() else shown
+    return knowledge_store.display_path(p, outside_view=Path(p).name)
 
 def ground(kind, owner=True, k=4):
     """Course KB + SOP grounding for the funnel. Owner view: cited (title, path:lines). Member view: neutral 'built-in guide' labels, names scrubbed."""

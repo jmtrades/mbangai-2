@@ -1278,8 +1278,7 @@ def source(doc: str = "", start: int = 1, end: int = 0, u=Depends(R("source"))):
     end = max(start, min(end, start + SOURCE_MAX_LINES - 7))   # the 3 lines of context either side count towards the 60
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
     from . import knowledge_store as _ks
-    shown = _ks.display_path(path)
-    if Path(shown).is_absolute(): shown = allowed[doc].get("title") or doc   # a file outside the store view has no relative name to show
+    shown = _ks.display_path(path, outside_view=allowed[doc].get("title") or doc)
     return {"path": shown, "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
 
 # ---- agents ----

@@ -1122,12 +1122,17 @@ def stats(store=None):
 
 def view_root(): return ROOT / "views" / "current"
 
-def display_path(p):
+def display_path(p, *, outside_view=None):
     """Citation path for a read-view file: 'course/transcripts/x.txt' rather than the store's internal location."""
     s = str(p).replace(os.sep, "/") if os.sep != "/" else str(p); marker = "/views/current/"   # Windows: '\' separators
     if marker in s: return s.split(marker, 1)[1]
     m = re.search(r"/views/c\d+/(.*)$", s)
-    return m.group(1) if m else s.replace("/workspace/", "")
+    if m:
+        return m.group(1)
+    # Resolve the caller's display label before the legacy workspace prefix is stripped.
+    if outside_view is not None and Path(s).is_absolute():
+        return outside_view
+    return s.replace("/workspace/", "")
 
 def audit_authorship(view_dir=None, index_path=None):
     """Read-only audit: re-derive the authorship tag of every SOP in the hydrated view and compare it with what the index stores.
