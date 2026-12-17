@@ -62,10 +62,13 @@ def _hooks(p, member):
 
 def _creative(v, kit):
     fmt, first = FORMAT[v["awareness"]]
+    if v.get("shot"):
+        first = v["shot"]
+        fmt = {"problem_aware": "9:16 · scene", "solution_aware": "9:16 · walkthrough", "product_aware": "4:5 · detail"}[v["awareness"]]
     words = re.sub(r"[^\w' -]", "", v["hook"]).split()
-    return {"format": fmt, "first_3_seconds": first + f' Line: "{v["hook"]}"',
+    return {"format": fmt, "first_3_seconds": first if v.get("shot") else first + f' Line: "{v["hook"]}"',
             "visuals": "Real footage or photos of the work and the people it is for; no stock 'success' shots, no screenshots of income.",
-            "on_screen_text": " ".join(words[:8]), "brand": {"name": kit.get("name") or "", "accent": kit.get("accent"), "ink": kit.get("ink")}}
+            "on_screen_text": v.get("overlay") or " ".join(words[:8]), "brand": {"name": kit.get("name") or "", "accent": kit.get("accent"), "ink": kit.get("ink")}}
 
 
 def _plan(ctx, user):
@@ -81,7 +84,8 @@ def _plan(ctx, user):
         if p and p.get("status") == "ok":
             m = lambda x: AM._gbp(x, p["currency"])
             return {"basis": "from your figures", "daily_budget": m(p["daily"]), "target_cost_per_booking": m(p["per_booking"]),
-                    "cut_rule": f"Cut an ad that spends {m(p['kill_after'])} without a booking.",
+                    "cut_rule": f"Pause at {m(p['kill_after'])} with no bookings.",
+                    "assumption": p["why_ceiling"].split(", so the first sale")[0],
                     "scale_rule": f"Once cost per booking stays under {m(p['per_booking'])} for a week, raise the budget about 20% every 3 to 4 days.",
                     "test_days": p["test_days"], "why": p["why_ceiling"], "rules": rules, "label": p.get("label", "")}
     return {"basis": "rule of thumb (add your price and goal to get your own numbers)", "daily_budget": None, "target_cost_per_booking": None,
@@ -114,7 +118,6 @@ def pack(user, client_id=None, action="book_call"):
                 "missing": need, "built_from": ctx.get("built_from")}
     from . import ad_design as AD
     kit = AD.kit(ctx.get("user"), profile=p, fetch=lambda u: None)
-    hooks = _hooks(p, member)
     ads = []
     for r in reasons:
         for aw in AWARE:
@@ -122,7 +125,12 @@ def pack(user, client_id=None, action="book_call"):
             v["creative"] = _creative(v, kit)
             v["pack_checks"] = _checks(" ".join((v["hook"], v["body"], v["cta"])), member)
             ads.append(v)
-    top = next((a for a in ads if a["pack_checks"]["ok"]), ads[0])
+    if all(a.get("shot") for a in ads):
+        hooks = [{"hook": a["hook"], "angle_label": a["reason_category"], "awareness": a["awareness"]}
+                 for a in ads if a["pack_checks"]["ok"] and a["ok"]]
+    else:
+        hooks = _hooks(p, member)
+    top = next((a for a in ads if a["pack_checks"]["ok"] and a["ok"]), ads[0])
     script = CB.script_for(top, seconds=60)
     static = {"sizes": ["1080x1080", "1080x1350", "1080x1920"], "headline": top["hook"], "sub": top["cta"],
               "palette": {k: kit.get(k) for k in ("accent", "accent2", "ink")}, "name": kit.get("name") or "",
@@ -138,21 +146,28 @@ def pack(user, client_id=None, action="book_call"):
 
 
 def markdown(pk):
-    L = [f"## Ad pack: {len(pk['reasons'])} reasons to buy, {len(pk['ads'])} whole ads (draft)", "", pk["approval"], ""]
+    L = [f"## Ad pack · {len(pk['ads'])} drafts.", "", pk["approval"], ""]
     if pk["needs_evidence"]: L += ["**Left out until you add evidence:** " + "; ".join(x["reason"] for x in pk["needs_evidence"]), ""]
     for r in pk["reasons"]:
-        L += [f"### Reason: {r['reason']}", f"_Backed by: {', '.join(r['evidence'])}_", ""]
+        L += [f"### {r['reason']}.", f"_Source: {', '.join(r['evidence'])}._", ""]
         for a in [x for x in pk["ads"] if x["reason_id"] == r["id"]]:
             c = a["creative"]; ok = a["pack_checks"]["ok"]
-            L += [f"**{a['awareness'].replace('_', ' ').capitalize()}** ({c['format']})", f"- Hook: {a['hook']}", f"- Body: {a['body']}", f"- CTA: {a['cta']}",
+            L += [f"**{a['awareness'].replace('_', ' ').capitalize()}** ({c['format']}).", f"- Hook: {a['hook']}", f"- Body: {a['body']}", f"- CTA: {a['cta']}",
                   f"- First 3 seconds: {c['first_3_seconds']}", f"- On-screen text: {c['on_screen_text']}", f"- Checks: {'all pass' if ok else 'needs a fix before use'}", ""]
-    if pk["hooks"]:
+    if pk["hooks"] and any(not a.get("shot") for a in pk["ads"]):
         L += ["### More hooks to test"] + [f"- ({h['angle_label']}) {h['hook']}" for h in pk["hooks"][:12]] + [""]
-    s = pk["static"]; L += ["### Static ad", f"Sizes {', '.join(s['sizes'])}. Headline: {s['headline']}. Under it: {s['sub']}", s["images"], ""]
+    s = pk["static"]; L += ["### Static ad", f"Sizes {', '.join(s['sizes'])}. Headline: {s['headline'].rstrip('.')}. Under it: {s['sub']}", "Use original brand photos.", ""]
     L += ["### 60-second video script"] + [f"- {b['from']}-{b['to']}s **{b['beat']}:** {b['line']}" for b in pk["video_script"]["beats"]] + [""]
-    c = pk["campaign"]; L += [f"### Campaign rules ({c['basis']})"]
-    if c.get("daily_budget"): L += [f"- Start at {c['daily_budget']} a day; target cost per booking {c['target_cost_per_booking']} ({c['why']})."]
-    L += [f"- {c['cut_rule']}", f"- {c['scale_rule']}", f"- Test for {c['test_days']} days before judging."] + [f"- {x}" for x in c["rules"]]
+    c = pk["campaign"]
+    L += [f"### Campaign · {c['basis']}."]
+    if c.get("daily_budget"):
+        L += [f"- Daily test budget {c['daily_budget']}. Booking target {c['target_cost_per_booking']}.",
+              f"- Ceiling estimate — {c.get('assumption') or c['why']}. Check margins before spending.", f"- {c['cut_rule']}"]
+    else:
+        L += ["- Estimate only. Set a booking target first. Pause at twice that without a booking."]
+    L += [f"- Review after {c['test_days']} days. Measure cost per booking.",
+          "- Under target for a week? Consider +20% every 3–4 days.",
+          "- Change one variable per test. Hook swaps count as refreshes."]
     return "\n".join(L) + "\n"
 
 

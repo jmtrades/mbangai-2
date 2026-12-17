@@ -57,7 +57,7 @@ _STOP = HL._STOP | {"their", "them", "what", "when", "where", "which", "about", 
                     "gets", "getting", "need", "needs", "right", "thing", "things", "something", "someone", "anyone", "everyone", "offer"}
 
 def _t(v, n=160): return re.sub(r"\s+", " ", str(v or "")).strip().rstrip(".")[:n]
-def _lc(v): v = _t(v); return v[:1].lower() + v[1:] if v and not re.match(r"^[A-Z]{2,}|^I\b", v) else v
+def _lc(v): v = _t(v); return v[:1].lower() + v[1:] if v and not re.match(r"^[A-Z]\w*[A-Z]|^I\b", v) else v
 def _cap(v): v = _t(v); return v[:1].upper() + v[1:]
 def _words(t): return re.findall(r"[a-z0-9]+", (t or "").lower())
 def _anchors(text): return sorted({w for w in re.findall(r"[a-z]{4,}", (text or "").lower()) if w not in _STOP})
@@ -84,7 +84,7 @@ def buying_reasons(member):
     def add(rid, cat, reason, aim, ev):
         out.append({"id": rid, "category": cat, "reason": reason, "aim": aim, "evidence": ev, "anchors": _anchors(reason + " " + " ".join(e["text"] for e in ev))})
     if p.get("pain"): add("avoid_pain", "avoid a cost they already feel", f"stop {_lc(p['pain'])}", f"stop {_lc(p['pain'])}", [{"source": "profile:pain", "text": _t(p["pain"])}])
-    if p.get("result"): add("outcome", "get the result they want", f"get {_lc(p['result'])}", f"get {_lc(p['result'])}", [{"source": "profile:result", "text": _t(p["result"])}])
+    if p.get("result"): add("outcome", "get the result they want", _lc(p['result']), _lc(p['result']), [{"source": "profile:result", "text": _t(p["result"])}])
     if p.get("mechanism"): add("mechanism", "a method that works differently", f"a different way of doing it: {_t(p['mechanism'])}", f"use {_t(p['mechanism'])}", [{"source": "profile:mechanism", "text": _t(p["mechanism"])}])
     if p.get("avatar"): add("fit", "built for people like them", f"made for {_lc(p['avatar'])}, not a general audience", f"work from a plan made for {_lc(p['avatar'])}", [{"source": "profile:avatar", "text": _t(p["avatar"])}])
     if p.get("timeframe_days") not in (None, ""):
@@ -178,7 +178,7 @@ def _hook(reason, awareness, p, action):
     ph = reason.get("aim") or _phrase(reason); cat = reason["category"]
     if cat.startswith("what a client said"):
         lead = {"unaware": f"{_cap(avatar)}: here's what one client told us, in their words.",
-                "problem_aware": f"Still {_gerund(pain)}? One client said this." if pain else f"One client said this about {offer}.",
+                "problem_aware": f"{_cap(pain)}? A client perspective on {offer}." if pain else f"One client said this about {offer}.",
                 "solution_aware": f"Here's what one client said after trying {_lc(mech or offer)}.",
                 "product_aware": f"{offer}, in one client's own words.",
                 "most_aware": f"{offer} is open. One client's words, then {ACTIONS[action][0]}."}
@@ -196,7 +196,7 @@ def _body(reason, p):
     ev = reason["evidence"][0]
     if cat.startswith("what a client said"):
         return (f"Member-provided testimonial: \"{ev['text']}\" "
-                f"That is the one reason this ad is about. {_cap(offer)} is built for {avatar} who want the same thing.")
+                f"{_cap(offer)} is for {avatar}.")
     if reason["id"] == "avoid_pain":
         return (f"Most {avatar} are told to keep going the same way, and {_lc(p.get('pain'))} is the cost. "
                 f"{_cap(offer)} is built to {ph}: that is the one thing it is for. If that is the cost you feel most, this is for you.")
@@ -221,19 +221,86 @@ def _body(reason, p):
 def _cta(action, reason, p, urgency=None):
     phrase, _ = ACTIONS.get(action, ACTIONS["book_call"])
     tail = reason.get("aim") or _phrase(reason)
-    line = f"{_cap(phrase)} to {tail}. One link below, nothing else to do."
+    line = f"{_cap(phrase)} to {tail}." if reason["id"] != "outcome" and not reason["id"].startswith("client_words_") else f"{_cap(phrase)}."
     if isinstance(urgency, dict) and _t(urgency.get("text")) and _t(urgency.get("basis")):
         line += f" {_cap(urgency['text'])} because {_lc(urgency['basis'])}."
     return line
+
+def _directed(p, reason, awareness):
+    """Write an evidenced angle, then select the shot for this stage of awareness."""
+    from .teaching_example import lesson
+    offer, method, who, goal, pain = (_t(p.get(k)) for k in ("offer", "mechanism", "avatar", "result", "pain"))
+    plan = lesson(offer, method, who, goal)
+    if not plan or not pain:
+        return None
+    key = reason["id"]
+    subject = reason["evidence"][0]["text"]
+    first = _t(re.split(r"[,;]", _t(p.get("deliverables")))[0])
+    # A full ad is a scene, an argument and an action. Change the demonstration
+    # as well as the lead when the audience already knows the method or product.
+    if key.startswith("client_words_"):
+        return None
+    lead = {"avoid_pain": f"{_cap(pain)}? {plan.question}",
+            "outcome": f"One goal after {pain} — {goal}.",
+            "mechanism": f"{_cap(method)} in practice. The problem — {pain}.",
+            "fit": f"For {who}. Does this sound familiar — {pain}?",
+            "included": f"{_cap(first)}. What does that mean for {pain}?",
+            "timeframe": f"{_cap(pain)}? What fits in a {subject}-day plan?"}.get(key)
+    if not lead:
+        return None
+    focus = {"included": first, "timeframe": f"{subject}-day plan"}.get(key, subject)
+    stage = {"unaware": 0, "problem_aware": 0, "solution_aware": 1, "product_aware": 2, "most_aware": 2}[awareness]
+    angle = {"avoid_pain": 0, "outcome": 2, "mechanism": 1, "fit": 2, "included": 1, "timeframe": 0}[key]
+    title, shot, demo = plan.beats[(angle + stage) % 3]
+    if awareness == "solution_aware":
+        lead = f"{_cap(method)}. {plan.question}" if key == "mechanism" else f"{_cap(method)} in practice — {focus}."
+    elif awareness == "product_aware":
+        lead = f"Inside {offer} — {focus}."
+    elif awareness == "unaware":
+        lead = f"For {who}. " + (plan.opening if key == "fit" else f"Today's focus — {focus}.")
+    else:
+        if awareness == "most_aware":
+            return None
+    point = {"avoid_pain": f"That's a starting point for discussing {pain} in {offer}.",
+             "outcome": f"Start with the outcome you want — {goal}.",
+             "mechanism": f"This is a way to explore {method}.",
+             "fit": f"We designed {offer} for {who}.",
+             "included": f"Included in {offer} — {subject}.",
+             "timeframe": f"The plan covers {subject} days."}[key]
+    if key not in ("avoid_pain", "fit", "included") and awareness != "product_aware":
+        point += f" That's our focus in {offer}."
+    if awareness == "product_aware":
+        body = f"{point} {plan.bring} {demo}"
+    elif awareness == "solution_aware":
+        body = f"{demo} {point}" if key == "mechanism" else f"{demo} {point} {plan.question}"
+    else:
+        if key == "avoid_pain":
+            body = f"{plan.opening} {demo} {point}"
+        elif key in ("included", "fit"):
+            body = f"{point} {plan.bring} {demo}"
+        elif key == "mechanism":
+            body = f"{demo} {point}"
+        else:
+            body = f"{point} {demo}"
+    return lead, body, shot, title
+
 
 def variant(member, reason, awareness="problem_aware", action="book_call", vid=None, presenter="", background="", competitors=None, others=None):
     """One whole ad around ONE evidenced reason. Editable fields: hook, body, cta (presenter/background are presentation only)."""
     m = member or {}; p = m.get("profile") or {}
     awareness = awareness if awareness in AWARENESS else "problem_aware"; action = action if action in ACTIONS else "book_call"
     hook, body, cta = _hook(reason, awareness, p, action), _body(reason, p), _cta(action, reason, p, m.get("urgency"))
+    scene = _directed(p, reason, awareness)
+    if scene:
+        hook, body, shot, overlay = scene
+        cta = _cap(ACTIONS[action][0]) + "."
+        urgency = m.get("urgency")
+        if isinstance(urgency, dict) and _t(urgency.get("text")) and _t(urgency.get("basis")):
+            cta += f" {_cap(urgency['text'])} because {_lc(urgency['basis'])}."
     v = {"id": vid or f"v_{reason['id']}", "reason_id": reason["id"], "reason": reason["reason"], "reason_category": reason["category"], "evidence": reason["evidence"],
          "awareness": awareness, "awareness_rule": AWARENESS[awareness], "intended_action": action, "hook": hook, "body": body, "cta": cta,
          "presenter": _t(presenter), "background": _t(background), "editable": ["hook", "body", "cta"], "label": "new_reason"}
+    if scene: v.update(shot=shot, overlay=overlay)
     v["checks"] = run_checks(v, m, reason, competitors=competitors, others=others)
     v["ok"] = all(c["ok"] for c in v["checks"].values())
     return v
@@ -358,15 +425,16 @@ def brief(member, awareness="problem_aware", action="book_call", max_variants=No
             "demo": bool(m.get("demo"))}
 
 def brief_markdown(b):
-    L = [f"## Creative brief: {len(b['variants'])} whole ads, {b['diversity']['distinct_reasons']} distinct buying reasons", "",
+    L = [f"## Creative brief · {len(b['variants'])} ads.", "",
          f"Market awareness: {b['awareness'].replace('_', ' ')}. One intended action: {ACTIONS[b['intended_action']][0]}.", "",
-         f"**Cadence ({b['cadence']['status']}):** {b['cadence']['target']}. {b['cadence']['note']}", ""]
+         f"**Cadence ({b['cadence']['status']}):** " + ("Confirm team, spend and output first." if b["cadence"]["status"] == "uncertain" else b["cadence"]["target"]), ""]
     if b["needs_evidence"]: L += ["**Left out until you add evidence:** " + "; ".join(x["reason"] for x in b["needs_evidence"]), ""]
     for v in b["variants"]:
         tag = "" if v["label"] == "new_reason" else f" _(presentation refresh: {v.get('label_why', '')})_"
-        L += [f"### {v['id']} · {v['reason_category']}{tag}", f"Reason: {v['reason']}", f"- **Hook (edit):** {v['hook']}", f"- **Body (edit):** {v['body']}", f"- **CTA (edit):** {v['cta']}"]
+        L += [f"### {v['reason']}{tag}.", f"- **Hook (edit):** {v['hook']}", f"- **Body (edit):** {v['body']}", f"- **CTA (edit):** {v['cta']}"]
+        if v.get("shot"): L.append(f"- Opening shot: {v['shot']}")
         bad = [k for k, c in v["checks"].items() if not c["ok"]]
         L += [f"- Checks: {'all pass' if not bad else 'fix: ' + ', '.join(bad)}", ""]
-    L += ["**Before anything is published:**"] + [f"{i}. {s}" for i, s in enumerate(APPROVAL_STEP["what"], 1)]
-    L += ["", "**Uncertainty:**"] + [f"- {u}" for u in b["uncertainty"]]
+    L += ["**Before anything is published**", "Check customer language. Verify figures, quotes and deadlines. Approve in the spend guard.",
+          "**Uncertainty**", "Historical cadence only. Untested on your account."]
     return "\n".join(L) + "\n"

@@ -327,7 +327,7 @@ def _clear_pending(tid):
 
 # ---------------------------------------------------------------- copy (AI with a rules fallback) ---------------------------------------------
 VERBS = {"lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
-         "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn"}
+         "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn", "hold", "speak", "write", "deliver", "complete", "improve", "manage", "lead", "return", "use"}
 def _res(result):
     r = (result or "").strip().rstrip(".")
     w = (r.split() or [""])[0].lower()
@@ -341,7 +341,84 @@ SECTIONS = ["Hook", "Credibility", "Opportunity", "Offer", "Objections", "Who it
 TIMES = {"short": ["0:00–0:30", "0:30–1:15", "1:15–2:15", "2:15–3:15", "3:15–4:15", "4:15–4:45", "4:45–5:00", "5:00–5:30", "5:30–6:00"],
          "long": ["0:00–1:00", "1:00–3:00", "3:00–7:00", "7:00–11:00", "11:00–15:00", "15:00–16:00", "16:00–16:30", "16:30–18:30", "18:30–20:00"]}
 
+def _lesson_copy(a, brand, demo):
+    """A worked example through the nine VSL beats and the application follow-up."""
+    who, offer, method, outcome = (str(a[k]).strip().rstrip(".") for k in ("who", "offer", "mechanism", "result"))
+    price = a.get("price") or ""
+    cost = f" Price — {price}." if price else ""
+    scope = f"{_cap(offer)}.{cost}"
+    timing = f" in {a['timeframe']}" if a.get("timeframe") else ""
+    headline = f"We help {who} {_res(outcome)}{timing}."
+    wrong = a.get("not_for") or demo.boundary
+    issue = str(a.get("pain") or "").strip().rstrip(".")
+    included = str(a.get("deliverables") or "").strip().rstrip(".")
+    details = f" Includes {included}." if included else ""
+    intro, middle, last = demo.beats
+    trailer = f"For {who}. {demo.opening} We'll walk through {method}."
+    invite = f"Apply below to discuss {method}. Then choose a call time."
+    concern = next((text.strip() for text in re.split(r"[;\n]", str(a.get("objections") or ""))
+                    if text.strip().endswith("?") and not bad_text(text)), "")
+    objection = concern or f"Is {offer} the right fit?"
+    answer = f"Consider this example. {middle[2]} {demo.question}"
+    proof = f"[Proof for {offer}. Use a verified result with permission. Otherwise omit.]"
+    script = {}
+    for length in TIMES:
+        more = length == "long"
+        say = [
+            trailer,
+            f"At {brand} we work with {who}. {demo.bring}" + (f" {intro[2]}" if more else ""),
+            f"Our starting point — {issue}. {demo.question} " + (middle[2] if more else intro[2]),
+            f"{scope}{details} Our approach uses {method}." + (f" {last[2]}" if more else ""),
+            f"{objection} Before committing, ask how much time {method} would take. {demo.bring}" if more else f"{objection} {answer}",
+            f"{_cap(offer)} is for {who}. Who should skip it? {_cap(wrong)}." if a.get("not_for") else
+            f"{_cap(offer)} is for {who}. What falls outside the scope? {demo.boundary}.",
+            invite,
+            proof,
+            f"{demo.takeaway}. That's one way to work towards your goal — {outcome}. {scope} " + (f"{a['refund']} " if a.get("refund") else "") + "Apply below for a call.",
+        ]
+        # Time the actual narration at roughly 135 words per minute. Reserve an
+        # editable hold for verified proof instead of reading the cue aloud.
+        def stamp(seconds):
+            return f"{seconds // 60}:{seconds % 60:02d}"
+
+        elapsed = 0
+        script[length] = []
+        for i, title in enumerate(SECTIONS):
+            pauses = len(re.findall(r"[.?!]\s", say[i]))
+            duration = 8 if say[i] == proof else max(3, round(len(say[i].split()) * 60 / 135 + pauses / 2))
+            slot = f"{stamp(elapsed)}–{stamp(elapsed + duration)}"
+            script[length].append({"n": i + 1, "section": title, "time": slot, "say": say[i]})
+            elapsed += duration
+    topics = [(demo.question, intro[2]), (f"What does {offer} involve?", scope + details),
+              (f"How do we explore {method}?", middle[2]), ("What should I bring?", demo.bring)]
+    return {
+        "headlines": [headline, f"{demo.title} — {offer}", f"For {who}. {demo.question}"],
+        "headline": headline, "eyebrow": demo.title, "sub": f"{demo.opening} A closer look at {method}.",
+        "chapters": [b[0] for b in demo.beats] + [_cap(offer)],
+        "bullets": [b[2] for b in demo.beats] + [demo.takeaway],
+        "for": [_cap(who), f"Your aim — {outcome}", f"You want to explore {method}"],
+        "not_for": [_cap(wrong)],
+        "letter": [{"h": demo.title, "p": f"{demo.opening} Think about {issue}."},
+                   {"h": intro[0], "p": intro[2]}, {"h": middle[0], "p": middle[2]},
+                   {"h": last[0], "p": f"{last[2]} {scope}{details}"}],
+        "faq": [{"q": q, "a": answer} for q, answer in topics[1:]],
+        "cta": "Apply for a call", "script": script,
+        "confirm": {"headline": f"Your call with {brand} is booked", "welcome": f"{demo.bring} We'll discuss {method}.",
+                    "breakouts": [{"q": q, "say": answer, "answer": answer} for q, answer in topics],
+                    "survey": [demo.question, f"What have you tried for {issue}?", f"What should we cover about {offer}?"]},
+        "received": {"headline": f"{brand} received your application.", "line": f"Thanks for your interest in {offer}.",
+                     "resource": {"title": demo.title, "points": [b[2] for b in demo.beats]}},
+        "questions": {"q2": f"Does this describe you — {who}?", "q3": demo.question, "q6": f"Can you set aside time for {method}?"},
+        "emails": [{"subject": question, "body": f"{answer}\n\n{brand}"} for question, answer in topics],
+        "nurture": {"subject": demo.title, "body": f"{demo.opening} {intro[2]} {demo.question}"},
+    }
+
+
 def rules_copy(a, brand):
+    from .teaching_example import lesson
+    demo = lesson(a.get("offer"), a.get("mechanism"), a.get("who"), a.get("result"))
+    if demo and a.get("pain"):
+        return _lesson_copy(a, brand, demo)
     offer, who, result = a.get("offer") or "my programme", a.get("who") or "people like you", a.get("result") or "the result you want"
     price, mech, tf = a.get("price") or "", a.get("mechanism") or "", a.get("timeframe") or ""
     not_for = a.get("not_for") or f"people looking for a quick fix or someone to do it all for them"

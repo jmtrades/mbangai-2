@@ -428,6 +428,7 @@ def likely_objection(a, prof=None):
     from .. import member_context as _mc, outreach_loop as _ol
     prof = prof if prof is not None else (_ol.member_profile() or {})
     saved = _mc._items(prof.get("objections"), 2)
+    if len(saved) == 1: return f'One past concern was "{saved[0][:120]}". Ask if it applies here.'
     if saved: return "the ones you hear most: " + "; ".join(f"\"{s[:120]}\"" for s in saved) + ". Ask which one is true for them"
     return "not known yet. Ask what has stopped them before"
 

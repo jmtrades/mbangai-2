@@ -120,6 +120,35 @@ def _facts(intake, ev):
 def fallback(sec, f, bp):
     t = sec["type"]; mech = f["mechanism"]; chap = "chapter_label" in (sec.get("elements") or [])
     roman = {"learn": "I. ", "host": "II. ", "proof_dashboard": "III. "}.get(t, "") if chap else ""
+    from ..teaching_example import lesson
+    demo = lesson(f["offer"], mech, f["audience"], f["outcome"])
+    if demo:
+        host = f["host"] if f["host"] != "your host" else f["brand"]
+        if t == "hero":
+            meta = ["Free session", f"{f['minutes']} minutes" if f["minutes"] else "", f["replay"]]
+            return {"eyebrow": f["event_line"] or demo.title, "h1_pre": "Your goal —", "h1_em": f["outcome"],
+                    "h1_post": f"in {f['timeframe']}" if f["timeframe"] else "",
+                    "sub": f"{demo.opening} A workshop for {f['audience']} using {mech}.",
+                    "cta": "Save my seat", "micro": " · ".join(filter(None, meta)) + "."}
+        if t == "learn":
+            return {"label": roman + "What you'll learn", "h2": demo.question,
+                    "bullets": f["learn_points"] or [line.split(". ")[0].rstrip(".") for _, _, line in demo.beats] + [demo.takeaway],
+                    "cta": "Save my seat", "micro": demo.bring}
+        if t == "host":
+            return {"label": roman + "Session host", "h2": host or demo.title, "bio": [f["bio"] or f"A session on {mech} for {f['audience']}."]}
+        if t == "mechanism":
+            return {"h2": f"The method · {mech}", "steps": [(title, line.partition(". ")[2] or line) for title, _, line in demo.beats]}
+        if t == "who_for":
+            return {"h2": "Who this is for", "for": [f["audience"], demo.takeaway], "not_for": [demo.boundary]}
+        if t == "faq":
+            items = [("What should I bring?", demo.bring), ("What will we cover?", demo.takeaway)]
+            if f["replay"]: items.append(("Will there be a replay?", f["replay"]))
+            return {"h2": "Questions before the session", "items": items}
+        if t == "challenge_close":
+            return {"h2": f"Ready to try {mech}?", "body": [demo.bring], "cta": "Save my seat", "micro": f["replay"]}
+        if t == "final_cta":
+            return {"h2": demo.title, "label": f["event_line"] or "Free session",
+                    "cta": "Save my seat", "micro": f["replay"] or demo.takeaway + "."}
     if t == "hero":
         return {"eyebrow": f["event_line"] or "Free training", "h1_pre": f"How {f['audience']} can", "h1_em": f["outcome"],
                 "h1_post": (f"in {f['timeframe']}" if f["timeframe"] else "") + (f" with {mech}" if mech else ""),
@@ -236,10 +265,15 @@ tick();setInterval(tick,1000);
 if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px'});
 d.querySelectorAll('.rv').forEach(function(x){io.observe(x);});}else{d.querySelectorAll('.rv').forEach(function(x){x.classList.add('in');});}
 var dlg=d.getElementById('register');d.querySelectorAll('[data-open=register]').forEach(function(a){a.addEventListener('click',function(e){if(dlg&&dlg.showModal){e.preventDefault();dlg.showModal();}});});
-var f=d.querySelector('form[data-register]');if(f){f.addEventListener('submit',function(e){e.preventDefault();var er=f.querySelector('.err');er.textContent='';
+var dismiss=dlg&&dlg.querySelector('[data-dismiss]');
+if(dismiss){dismiss.addEventListener('click',function(){dlg.close();});}
+var f=d.querySelector('form[data-register]');if(f){f.addEventListener('submit',function(e){e.preventDefault();
+var submit=f.querySelector('button[type=submit]');if(submit.disabled)return;submit.disabled=true;f.setAttribute('aria-busy','true');
+var er=f.querySelector('.err');er.textContent='';
 fetch(f.getAttribute('action'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))}).then(function(r){return r.json().then(function(j){return {r:r,j:j};});})
 .then(function(x){if(x.r.ok&&x.j&&x.j.ok){/*CONVERSION*/location.href=x.j.next||f.getAttribute('data-next');}else{er.textContent=(x.j&&x.j.error)||'Please check your details and try again.';}})
-.catch(function(){er.textContent='Something went wrong. Please try again.';});});}
+.catch(function(){er.textContent='Something went wrong. Please try again.';})
+.finally(function(){if(er.textContent){submit.disabled=false;f.removeAttribute('aria-busy');}});});}
 })();</script>"""
 CONVERSION = "if(window.fbq){fbq('track','Lead');fbq('track','CompleteRegistration');}if(window.dataLayer){dataLayer.push({event:'webinar_registration'});}"
 
@@ -285,7 +319,7 @@ def _form(bp, ctx):
     ins = "".join(f'<input name="{labels[f][0]}" type="{labels[f][2]}" autocomplete="{labels[f][3]}" placeholder="{labels[f][1]}" aria-label="{labels[f][1]}" required>' for f in fields)
     consent = '<label class="ck"><input type="checkbox" name="consent" value="1" required><span>Email me the link and reminders. Unsubscribe any time.</span></label>'
     return (f'<dialog id="register" aria-label="Register"><form class="fm" method="post" action="{S.E(ctx.get("register_action") or "register")}" data-register '
-            f'data-next="{S.E(ctx.get("confirm_url") or "confirm")}"><h3>Reserve your free seat</h3>{ins}{consent}<p class="err" role="alert"></p>'
+            f'data-next="{S.E(ctx.get("confirm_url") or "confirm")}"><div class="form-head"><h3>Free registration · {S.E(ctx.get("brand") or "Training")}</h3><button type="button" class="dismiss" aria-label="Close registration" data-dismiss>×</button></div>{ins}{consent}<p class="err" role="alert"></p>'
             f'<button class="btn" type="submit">Reserve my seat</button></form></dialog>')
 
 
@@ -320,7 +354,7 @@ def _ctx(intake, member, bp, ev):
 
 
 def disclaimer_lines(intake):
-    lines = ["This site is not part of, or endorsed by, Meta or Google.", "Results vary. Any results shown are real but not typical, and depend on your effort and circumstances."]
+    lines = ["Independent of Meta and Google. Neither company endorses this site.", "Results vary. Examples are not typical. Outcomes depend on your effort and circumstances."]
     if re.search(r"trad|forex|crypto|invest|stock|financ|property", f"{intake.get('niche')} {intake.get('offer')}", re.I):
         lines.append("Nothing here is financial advice. Capital is at risk.")
     if intake.get("legal_name"): lines.append(f"© {intake['legal_name']}")
@@ -332,6 +366,11 @@ def build(bp, intake, member=None, use_llm=True):
     ev = event_info(intake)
     f = _facts(intake, ev)
     ctx = _ctx(intake, member, bp, ev)
+    if not ctx["photos"] and not ctx["authority"]:
+        from ..teaching_example import lesson
+        plan = lesson(f["offer"], f["mechanism"], f["audience"], f["outcome"])
+        if plan:
+            ctx["agenda"] = [heading for heading, _, _ in plan.beats]
     allowed = numbers(intake, member, ev, structural=("3",))
     aiw = _ai_words()
     pages, copies, todos = {}, {}, list(bp.get("todos") or [])

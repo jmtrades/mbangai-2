@@ -128,6 +128,7 @@ def line(username):
         d = describe(rules(username))
     except Exception: return ""
     if not d: return ""
+    if len(d) == 1 and d[0]["text"].startswith("Tone:"): return d[0]["text"] + "."
     return "HOW THIS MEMBER WANTS THINGS WRITTEN (their own rules, follow every one): " + "; ".join(x["text"] for x in d) + "."
 
 _HYPE = re.compile(r"\b(?:game[- ]?chang(?:er|ing)|revolutionary|mind[- ]?blowing|insane|crazy|unbelievable|skyrocket(?:s|ed|ing)?|explosive|jaw[- ]dropping|life[- ]changing|secret sauce|10x)\b", re.I)

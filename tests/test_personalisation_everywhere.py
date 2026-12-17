@@ -117,16 +117,8 @@ def _fails(texts, asset):
 def _alike(f): return " too alike " in f or "-word run" in f
 
 
-# (a) "differs materially" on the OFFLINE template paths. These assets are fixed sentence frames with the member's words in the slots, so
-# three members share most of the frame (Jaccard 0.5-0.9, shared runs of 9-45 words) even though every slot is their own. With AI on
-# they are written fresh (scored by evals/personal/run_personal_eval.py). Open item for Junior: rewrite the template frames per voice,
-# or accept the AI path as the bar. strict=True: the moment one of these starts passing, this test fails so the mark is removed.
-TEMPLATE_ALIKE = {"ad_pack", "hooks", "creative_brief", "webinar_plan_and_deck", "vsl_script", "funnel_blueprint", "landing_copy", "opener",
-                  "follow_up", "booking_ask", "call_script", "objection_answers", "offer_doc", "plan_30_60_90", "weekly_targets", "checkin_nudge"}
-
-
-@pytest.mark.parametrize("asset", [pytest.param(a, marks=pytest.mark.xfail(strict=True, reason="offline template frame shared across members (open item, AGENT_LOG P9 batch 2)"))
-                                   if a in TEMPLATE_ALIKE else a for a in ASSETS])
+# The offline paths must also pass the cross-member similarity checks.
+@pytest.mark.parametrize("asset", ASSETS)
 def test_materially_different(texts, asset):
     fails = [f for f in _fails(texts, asset) if _alike(f)]
     assert not fails, "\n".join(fails)
@@ -155,3 +147,21 @@ def test_ad_packs_share_no_hook_or_headline(texts):
     ks = sorted(lines)
     for i, a in enumerate(ks):
         for b in ks[i + 1:]: assert not lines[a] & lines[b], (a, b, lines[a] & lines[b])
+
+
+def test_same_specialty_uses_each_creators_actual_teaching_sequence():
+    from operator_ai.teaching_example import lesson
+    from operator_ai import creative_brief as CB
+    offer = "A pricing workshop"
+    audience = "illustrators preparing their first estimate"
+    goal = "choose a fee for a commission"
+    methods = ["List the uses → Model a renewal → Price the rights",
+               "Review the sketch → Estimate materials → Set a deposit"]
+    examples = [lesson(offer, m, audience, goal) for m in methods]
+    assert not lesson(offer, "", audience, goal)
+    for i, plan in enumerate(examples):
+        assert [title for title, _, _ in plan.beats] == methods[i].split(" → ")
+        profile = dict(avatar=audience, offer=offer, result=goal, mechanism=methods[i], pain="uncertain estimates")
+        ad = CB.brief({"profile": profile})["variants"][0]
+        assert plan.beats[0][0] in ad["shot"] and plan.beats[0][0] in ad["body"]
+        assert examples[1 - i].beats[0][0] not in str(ad)

@@ -127,7 +127,7 @@ def member_voice(prof):
     return {"offer": offer, "who": who, "result": result, "pain": pain, "mechanism": _clean(p.get("mechanism"), 60),
             "tone": _clean(p.get("tone"), 60), "name": _clean(p.get("business_name"), 60), "sells_webinars": sells_webinars, "missing": missing}
 
-def _lc(t): return t[:1].lower() + t[1:] if t and not t[:2].isupper() else t
+def _lc(t): return t[:1].lower() + t[1:] if t.strip() and not any(c.isupper() for c in t.split()[0][1:]) else t
 
 # B13: the rules-only (built-in) lines must read as clean sentences whatever shape the member typed: an observation may be a noun
 # phrase ("your last post") or a clause ("their booking page has no prices"); a result may be a verb phrase ("get through the workday")
@@ -168,8 +168,9 @@ def _what(v):
 def member_opener_line(brand, v, observation=""):
     """One statement, no question, no pleasantry, no figure: what the member does, for whom, and why this prospect."""
     obs = _observed(observation)
-    focus = f"I noticed {obs}" if obs else f"I think it could be a good fit for {brand or 'your business'}"
-    line = f"{_what(v)}, and {focus}."
+    line = f"{_what(v)}, and I noticed {obs}." if obs else f"{_what(v)}."
+    if not obs and brand and brand != "your business":
+        line = f"A thought for {brand} — {line}"
     return re.sub(r"\s{2,}", " ", line).replace(",,", ",").replace("..", ".")
 
 def _member_ask(v):
@@ -228,9 +229,15 @@ def _member_followup(brand, day, prof, observation=""):
     who = _lc(v["who"]) or "people in your position"; prob = _lc(v["pain"])
     offer = _lc(v["offer"])
     # B13: every line is a whole sentence whatever the profile's wording ("use to avoid no clients yet" read as broken copy)
-    sticking = f"One sticking point I see a lot with {who}: {prob}." if prob else f"The same few sticking points come up again and again for {who}."
+    method = v["mechanism"] or offer or "my approach"
+    if re.search(r"direct|blunt|concise", v["tone"], re.I):
+        note = f"Where I'd start for {brand} — {prob or method}.\nReply 'map' for a breakdown of {method}."
+    elif re.search(r"playful|fun|casual", v["tone"], re.I):
+        note = f"A little experiment for {who}.\nReply 'try' and I'll send a quick exercise based on {method}."
+    else:
+        note = f"If {prob or method} sounds familiar, I can share an example of {method}.\nReply 'notes' for a copy."
     assets = {
-        3: f"{l1}\n{sticking}\nI can send over three practical fixes for it, in order. Reply 'notes' and I'll send them.",
+        3: f"{l1}\n{note}",
         7: f"{l1}\n" + (f"I can sketch how {offer} would work for {brand}, kept simple." if offer else f"I can sketch a simple first step for {brand}.")
            + "\nReply 'sketch' and I'll send it.",
         14: f"{l1}\nLast note from me on this.\nIf it becomes a priority for {brand}, reply here and I'll pick it up.",
@@ -270,7 +277,15 @@ def draft_booking(brand, slots=None, profile=None):
         v = member_voice(prof)
         rp = _result_phrase(v["result"]) if v["result"] else ""
         what = (f"how {_lc(v['offer'])} would work for {brand}" if v["offer"] else f"how {brand} could {rp}" if rp and not rp.startswith("with ") else f"what would help {brand} most")
-        body = f"Let's look at {what}.\n{a} or {b} both work for a 15-minute call."
+        times = f"{a} or {b}" if a != b else str(a)
+        method = v["mechanism"]
+        if method and re.search(r"direct|blunt|concise", v["tone"], re.I):
+            body = f"15 minutes for {brand}. I'll walk through {method} and scope {_lc(v['offer']) or 'the work'}.\nI have {times}."
+        elif method and re.search(r"playful|fun|casual", v["tone"], re.I):
+            body = f"Let's give {method} a 15-minute test run with {brand}.\nPick {times} for a taste of {_lc(v['offer']) or 'the session'}."
+        else:
+            agenda = f" We can start with {method}." if method else ""
+            body = f"Let's look at {what}.{agenda}\nI'm free for a 15-minute call at {times}."
     else: body = (f"Let me help {brand} grow through webinars, starting with the one leak on your page.\n"
             f"{a} or {b} both work for a 15-minute look.")
     g = guardrails.check(body, prospect=True)

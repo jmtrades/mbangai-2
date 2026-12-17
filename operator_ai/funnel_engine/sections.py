@@ -68,11 +68,20 @@ figure{{margin:0}}figcaption{{font-size:13px;color:var(--muted);margin-top:8px}}
 .cal a{{display:inline-block;margin:6px 8px 0 0;padding:10px 14px;min-height:44px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:15px}}
 .foot{{font-size:13px;color:var(--muted);padding:40px 0 60px}}.foot a{{margin-right:14px}}
 dialog{{border:0;border-radius:var(--r);padding:0;max-width:440px;width:calc(100% - 32px);background:var(--surface);color:var(--ink)}}dialog::backdrop{{background:rgba(0,0,0,.7)}}
-.fm{{padding:28px;display:grid;gap:12px}}.fm input{{min-height:50px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px var(--bf)}}
+.fm{{padding:clamp(18px,6vw,28px);display:grid;gap:12px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}}
+.form-head{{display:flex;align-items:center;justify-content:space-between;gap:10px}}.form-head h3{{margin:0}}
+.dismiss{{background:transparent;cursor:pointer;font:26px/1 var(--bf);color:inherit;border:1px solid var(--line);border-radius:50%;flex:none;width:44px;height:44px}}
+.fm button:disabled{{cursor:wait;opacity:.7}}.fm input::placeholder{{color:var(--muted);opacity:1}}
+.fm input{{min-width:0;min-height:50px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px var(--bf)}}
 .fm label.ck{{display:flex;gap:10px;font-size:13px;color:var(--muted);align-items:flex-start}}.fm label.ck input{{min-height:auto;margin-top:3px}}
-.err{{color:#f87171;font-size:14px;min-height:1em}}
-.rv{{opacity:0;transform:translateY(14px);transition:opacity .8s ease,transform .8s ease}}.rv.in{{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){{.rv{{opacity:1;transform:none;transition:none}}}}
+.err{{color:var(--ink);font-size:14px;font-weight:600;margin:0}}.err:empty{{display:none}}
+.wrap{{overflow-wrap:anywhere}}.split>*{{min-width:0}}
+@media(prefers-reduced-motion:no-preference){{.rv.in{{animation:arrive .4s ease-out}}@keyframes arrive{{from{{transform:translateY(6px)}}to{{transform:none}}}}}}
+.agenda{{padding:clamp(22px,3.8vw,48px);border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}}
+.agenda ol{{list-style:none;margin:24px 0 0;padding:0;counter-reset:part}}
+.agenda li{{display:flex;gap:16px;align-items:baseline;border-top:1px solid var(--line);padding:18px 0;font:600 clamp(20px,2vw,28px)/1.16 var(--hf);letter-spacing:-.02em}}
+.agenda li:before{{counter-increment:part;content:counter(part,decimal-leading-zero);color:var(--muted);font:500 13px/1 var(--bf)}}
+@media(max-width:759px){{.agenda{{margin-top:28px}}.cd{{gap:5px}}.cd span{{flex:1;min-width:0;padding-inline:2px}}}}
 .demo{{position:sticky;top:0;z-index:9;background:#b45309;color:#fff;text-align:center;font:700 13px/2.2 var(--bf);letter-spacing:.12em}}
 """
 
@@ -116,6 +125,9 @@ def hero(c, v, ctx):
     cd, auth = _countdown(ctx), _authority(ctx)
     if v == 1:   # split: copy left, authority or photo right
         side = auth or _photo(ctx)
+        if ctx.get("agenda") and not auth and not ctx.get("photos"):
+            rows = "".join(f"<li>{E(title)}</li>" for title in ctx["agenda"])
+            side = f'<aside class="agenda"><p class="label">{E(ctx.get("brand") or "Workshop")} · Agenda</p><ol>{rows}</ol></aside>'
         return f'<header class="s"><div class="wrap split"><div>{eyebrow}{h1}{sub}{cd}{_cta(c)}</div><div class="rv">{side}</div></div></header>'
     if v == 2:   # band: centred copy, authority under the CTA
         return f'<header class="s center"><div class="wrap">{eyebrow}{h1}{sub}{cd}{_cta(c)}<div class="rv" style="max-width:720px;margin:48px auto 0">{auth}</div></div></header>'
@@ -138,6 +150,8 @@ def learn(c, v, ctx):
 def host(c, v, ctx):
     lab = f'<p class="label">{E(c.get("label"))}</p>' if c.get("label") else ""
     txt = "".join(f"<p>{E(p)}</p>" for p in (c.get("bio") or [])[:3])
+    if not ctx.get("photos"):
+        return f'<section class="s rv"><div class="wrap center" style="max-width:760px">{lab}<h2>{E(c.get("h2"))}</h2>{txt}</div></section>'
     if v == 1: return f'<section class="s rv"><div class="wrap split"><div>{_photo(ctx)}</div><div>{lab}<h2>{E(c.get("h2"))}</h2>{txt}</div></div></section>'
     if v == 2: return f'<section class="s rv"><div class="wrap center" style="max-width:760px">{lab}<div style="max-width:260px;margin:0 auto 28px">{_photo(ctx)}</div><h2>{E(c.get("h2"))}</h2>{txt}</div></section>'
     return f'<section class="s rv"><div class="wrap split"><div>{lab}<h2>{E(c.get("h2"))}</h2>{txt}</div><div>{_photo(ctx)}</div></div></section>'

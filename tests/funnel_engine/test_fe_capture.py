@@ -50,6 +50,13 @@ class _H(http.server.SimpleHTTPRequestHandler):
 def site(tmp_path_factory):
     d = tmp_path_factory.mktemp("site")
     for f in ("register.html", "thanks.html"): shutil.copy(os.path.join(FIX, f), d / f)
+    # The archived reference expires. Serve a future deadline only on this local copy.
+    import datetime as dt
+    import re
+    page = d / "register.html"
+    deadline = dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)
+    page.write_text(re.sub(r'data-deadline="[^"]+"', f'data-deadline="{deadline.isoformat()}"',
+                           page.read_text(encoding="utf-8")), encoding="utf-8")
     (d / "robots.txt").write_text("User-agent: *\nDisallow: /private/\n")
     (d / "private").mkdir(); (d / "private" / "x.html").write_text("<h1>no</h1>")
     (d / "posty.html").write_text("<html><body><header><h1>Hi</h1></header><script>fetch('/collect',{method:'POST',body:'x'});"

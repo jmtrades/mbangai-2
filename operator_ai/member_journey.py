@@ -160,8 +160,8 @@ def targets(username, p=None):
         try: t.update({k: int(v) for k, v in json.loads(fix["data"]).items() if k in t and str(v).isdigit()})
         except Exception: pass
     return {"targets": t, "clients_90d": clients, "capped_by_capacity": capped, "used": used, "focus": one_action(p, t),
-            "assumptions": {k: f"{round(rates[k] * 100)}% ({ASSUME_NOTE})" for k in assumed},
-            "label": "Your targets (from your own goal; edit them any time). Not programme benchmarks.", "edited": bool(fix)}
+            "assumptions": {k: f"{k.replace('_', ' ').title()} {round(rates[k] * 100)}% ({ASSUME_NOTE})." for k in assumed},
+            "label": f"90-day plan for {clients} sales. Focus on {p.get('mechanism') or p.get('offer') or 'your offer'}. Not programme benchmarks.", "edited": bool(fix)}
 
 
 ACTION = {"cold_calling": "{n} calls to {who}", "dms": "{n} DMs to {who}", "content": "one post written for {who}", "webinars": "one webinar invite to {who}",
@@ -431,6 +431,16 @@ def nudge(username):
     """P9 #32: a missed week gets a gentle in-app nudge and a 'restart small' plan; no guilt, nothing sent."""
     wk = weeks_view(username, 2)
     if "record" not in wk[0]: return None
-    act = one_action(profile(username))
-    return {"in_app": True, "sent": False, "text": f"No check-in yet this week. That's fine: restart small. Log what you did, even if it's zero, then do one thing today: {act[:1].lower() + act[1:]}.",
-            "restart": ["Log this week's numbers (zeros are fine)", "Do 15 minutes of the one next action", "Check in again next week"]}
+    p = profile(username) or {}
+    channel = str(p.get("lead_gen") or "").split(",")[0].strip()
+    steps = {
+        "cold_calling": ("Count calls and answered calls", "Try one call first", "Save the exact objection you heard"),
+        "dms": ("Log messages and replies", "Write one opener about a real observation", "Track which opener earns a reply"),
+        "content": ("Record posts and enquiries", "Draft a demonstration of " + str(p.get("mechanism") or "your method"), "Save one audience question for next week"),
+        "webinars": ("Count registrations and attendees", "Invite one person", "Ask what they want to practise"),
+        "referrals": ("Count introductions", "Pick a past contact", "Describe who you can help"),
+        "ads": ("Record spend and enquiries", "Review one ad", "Choose one change to test"),
+    }
+    restart = steps.get(channel, ("Log this week's numbers", "Set aside 15 minutes", "Check in next week"))
+    return {"in_app": True, "sent": False, "text": f"Missed a check-in? Zeros are fine. {one_action(p)}.",
+            "restart": list(restart)}

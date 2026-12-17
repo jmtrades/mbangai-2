@@ -277,6 +277,29 @@ def slides_for(a, c, priv=None, pr=None):
         f"So: this is for {who} who are ready to put the work in. If that's you, tap the button and apply. {vo['close']}", "")
     add(7, 70, "Open Q&A" if pr["live_qa"] else "More questions, answered", ["Ask anything in the chat"] if pr["live_qa"] else ["Type your question in the chat: it goes to the team"],
         "I'll stay on for a few more questions. Ask anything in the chat." if pr["live_qa"] else "A few more questions people ask, answered. Type yours in the chat and the team " + ("answers it now." if pr["chat_qa"] else "will come back to you by email."), "")
+    from .teaching_example import lesson
+    example = lesson(offer, a.get("mechanism"), a.get("who"), a.get("result"))
+    if example and len(P) >= 3 and len(S) == 13:
+        if not AI:
+            S[0]["say"] = f"{vo['welcome']} Today we're working with {who}. Our goal — {r}. {example.bring}"
+            S[1].update(title=example.title, say=f"{example.opening} We'll explore {a['mechanism']} over {pr['duration_min']} minutes.")
+            S[2].update(title=example.question, bullets=[_cap(pain) or example.title, example.takeaway],
+                        say=f"Our starting point — {pain or example.title}. {example.question}")
+            S[3]["say"] = f"I'm here from {brand}. Our focus is {a['mechanism']}. " + (W_.get("story") or example.bring)
+            for slide, pillar, beat in zip(S[4:7], P, example.beats):
+                slide["say"] = beat[2] if pillar['t'] == beat[0] else f"{pillar['t']}. {beat[2]}"
+                slide["tip"] += " " + beat[1]
+            S[7].update(title=example.takeaway, say=f"{vo['recap']} {example.beats[-1][0]} is the part to try next.")
+        # Keep the supplied offer, objections, staffing and event mode in sync with the room.
+        S[8]["say"] = " ".join(filter(None, [W_.get("transition"), _cap(offer) + ".",
+            "Includes " + ", ".join(dl) + "." if dl else "", f"Price — {price}." if price else ""]))
+        S[9]["say"] = f"Interested in {offer}? Apply below. Answer the questions and choose a call time."
+        S[10]["say"] = (" ".join(f"{o['q']} {o['a']}" for o in OB) if OB else f"How would {a['mechanism']} fit into your week? {example.bring}") + " " + (
+            "I'll take questions live." if pr["live_qa"] else "Send questions in chat. " + ("Our team is here." if pr["chat_qa"] else "We'll respond by email afterwards."))
+        if not OB: S[10]["bullets"] = [example.question, example.bring]
+        S[11]["say"] = f"Is {offer} right for you? Apply below to discuss {a['mechanism']}. {vo['close']}"
+        S[12]["say"] = f"Questions about {offer}? " + (
+            "Ask me in the chat." if pr["live_qa"] else "Send questions in chat. " + ("The team is here." if pr["chat_qa"] else "Expect an email afterwards."))
     return S
 
 def run_of_show():
@@ -621,6 +644,17 @@ def build(user, a, thread_id=None, demo=False):
         extra["art_direction"] = _profile_field(user, "brand_style")
     j = ai_web(a, brand, extra)
     if j: web = _merge_ai(web, j, c0)
+    from .teaching_example import lesson
+    example = lesson(a.get("offer"), a.get("mechanism"), a.get("who"), a.get("result"))
+    if example and not web.get("slides"):
+        # A short outline sometimes contains empty instructions instead of teaching points.
+        thin = any(re.fullmatch(r"step (one|two|three|[1-3])[.!]?", b.strip(), re.I)
+                   for pillar in web["pillars"] for b in pillar.get("b", []))
+        if thin or not j:
+            period = f" over {_tf(a)}" if _tf(a) else ""
+            web["learn"] = [f"The starting point — {a['pain']}" if a.get("pain") else example.question, f"A practical example of {a['mechanism']}{period}", example.takeaway]
+            web["pillars"] = [{"t": name, "b": [text.strip(".") for text in re.split(r"(?<=\.)\s+", line)][:3]}
+                              for name, _, line in example.beats]
     if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
         from . import fallback as _fb; _fb.void_charge()
     w = sites.parse_when(a.get("when") or "") if not re.match(r"^\d{4}-\d{2}-\d{2}T", a.get("when") or "") else {"iso": a["when"], "picked": True}
