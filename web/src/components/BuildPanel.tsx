@@ -57,7 +57,7 @@ export function BuildPanel({ skill, title, button, hint, defaultText, extra, onD
     <div className="grid gap-4">
       <Card>
         <CardHeader title={title} subtitle={hint} />
-        <textarea aria-label="What to build" rows={2} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <textarea aria-label="What to build" rows={client ? 5 : 2} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-[10px] bg-card p-2.5 text-[13.5px] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button variant="primary" disabled={busy} onClick={go}>{busy ? <><Loader2 size={14} className="mr-1.5 animate-spin" />Building… {secs.toFixed(0)}s</> : button}</Button>
           <span className="text-[12px] text-muted-foreground">Drafts only. Nothing is sent or published.</span>

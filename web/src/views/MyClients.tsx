@@ -102,7 +102,7 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
   }, [running]); // eslint-disable-line
   return (
     <>
-      <PageHeader title="Clients" subtitle="The businesses you work with or build for, with the research on each. In chat, pick “For: <client>” and every ad, webinar or funnel uses that client's offer and audience, never yours." />
+      <PageHeader title="Clients" subtitle="Save each client’s offer, audience and style here. Choose their name in chat to use those details for ads, webinars and funnels." />
       {note && <p role="status" className="mb-3 text-[12.5px] text-ok">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
       <Card className="mb-4">
@@ -111,9 +111,9 @@ export default function MyClients(_: { me: Me; go: (k: string) => void }) {
           <Field label="Client name or creator"><Input ref={nameRef} maxLength={80} disabled={adding} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Harbour Dental" /></Field>
           <Field label="Website or public profile (optional)"><Input disabled={adding} maxLength={300} value={site} onChange={(e) => setSite(e.target.value)} placeholder="https://" /></Field>
           <Button type="submit" disabled={adding || !name.trim()}>{adding ? "Adding…" : "Add client"}</Button>
-          <label className="flex items-start gap-2 text-sm text-muted-foreground sm:col-span-3">
+          <label className="flex items-start gap-2 pr-8 text-sm text-muted-foreground sm:col-span-3 sm:pr-0">
             <input className="mt-1" type="checkbox" checked={research} onChange={(e) => setResearch(e.target.checked)} />
-            Research public pages automatically, even with just a name. Review any matches before using them.
+            Research public pages automatically. I’ll review matches before using them.
           </label>
         </form>
       </Card>

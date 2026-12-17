@@ -42,7 +42,7 @@ export default function AdsOps({ me, go }: { me: Me; go: (k: string) => void }) 
       </Card>
       <AdClient>{(client, initialBrief) => <>
       <div className="mb-6"><BuildPanel client={client} skill="ads" title="Make ads" button="Make ads"
-        hint="Builds the full package: 3 angles with 3 finished ads each (hook, primary text, headline, CTA per placement), video scripts with shot lists, creative briefs, a hook bank and a test plan. Then generate the images and videos right here."
+        hint="Draft three angles with three ads each, video scripts, shot lists and a test plan. Pick a concept below to make the visuals."
         defaultText={client ? `Make ads for this client.\n${initialBrief}` : "Make ads for my main offer: cold traffic to the webinar / booked call"} extra={(d) => <AdCards did={d.id} client={client} />} /></div>
       {(me.user.role === "owner" || me.user.role === "coach") && <YourAds client={client} initialBrief={initialBrief} />}
       {!ws && (me.user.role === "owner" || me.user.role === "coach") ? <AdGenerator client={client} initialBrief={initialBrief} /> : null}

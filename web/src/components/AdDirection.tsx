@@ -58,14 +58,14 @@ export function AdDirection({ client, value, onChange, video }: {
         onClick={() => onChange({ ...value, angle: a.id, reason: a.reason })}>{a.label}</button>)}
     </div>}
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <label>Hook<input className={input} maxLength={90} placeholder="The question or detail that stops the scroll"
+      <label>Hook<input className={input} maxLength={90} placeholder="One opening line"
         value={value.hook ?? ""} onChange={(e) => onChange({ ...value, hook: e.target.value })} /></label>
-      <label>Reason to buy<input className={input} maxLength={160} placeholder="A specific advantage you can demonstrate"
+      <label>Reason to buy<input className={input} maxLength={160} placeholder="A benefit you can show"
         value={value.reason ?? ""} onChange={(e) => onChange({ ...value, reason: e.target.value })} /></label>
       <label>{video ? "Opening shot" : "Scene"}<textarea className={input} rows={2} maxLength={165}
         placeholder="What can someone see that makes the reason believable?"
         value={value.scene ?? ""} onChange={(e) => onChange({ ...value, scene: e.target.value })} /></label>
-      <label>One next step<input className={input} maxLength={48} placeholder="The action on your landing page"
+      <label>One next step<input className={input} maxLength={48} placeholder="What to do next"
         value={value.cta ?? ""} onChange={(e) => onChange({ ...value, cta: e.target.value })} /></label>
     </div>
     {plan?.angles.find((a) => a.id === value.angle)?.shot && <p className="mt-2">{plan.angles.find((a) => a.id === value.angle)?.shot}</p>}
@@ -73,7 +73,7 @@ export function AdDirection({ client, value, onChange, video }: {
       <summary className="cursor-pointer font-medium">Find public ad references {plan?.references.length ? `(${plan.references.length})` : ""}</summary>
       <p className="mt-2 text-muted-foreground">Search with a public market category. Reading external pages may use workspace credits. Ad longevity and placement don’t establish sales results.</p>
       <div className="my-2 flex flex-wrap items-center gap-2">
-        <input aria-label="Public market category" className="min-w-0 flex-1 rounded border p-2" placeholder="Market category"
+        <input aria-label="Public market category" className="min-w-0 grow basis-full rounded border p-2 sm:basis-48" placeholder="Market category"
           maxLength={80} value={market} onChange={(e) => setMarket(e.target.value)} />
         <select aria-label="Market country" className="rounded border p-2" value={country} onChange={(e) => setCountry(e.target.value)}>
           {["GB", "US", "CA", "AU", "NZ", "IE", "ZA", "FR", "DE", "IN"].map((c) => <option key={c}>{c}</option>)}

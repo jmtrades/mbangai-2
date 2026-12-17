@@ -86,6 +86,7 @@ def test_setup_add_edit_and_reopen():
             pg.goto(thread)
             pg.reload()
             pw.expect(picker).to_have_value(a, timeout=10000)
+            pg.route("**/api/assistant/creatives/limits", lambda route: route.fulfill(json={"image_available": False}))
             # Have an active render for one of the two clients at the point the gallery loads.
             pg.route("**/api/assistant/creatives?for_client=*", lambda route: route.fulfill(json={"done": [], "queued": [
                 {"id": "demo-job", "kind": "video", "aspect": "9:16", "status": "paused", "for_client": z,
@@ -96,10 +97,16 @@ def test_setup_add_edit_and_reopen():
             brief = pg.get_by_label("What the ad is about")
             pw.expect(brief).to_have_value("Offer: Private dance lessons")
             pw.expect(pg.get_by_text("Tango draft pending")).to_be_visible()
+            formats = pg.get_by_label("Format", exact=True).first
+            pw.expect(formats).to_have_value("image")
+            pw.expect(pg.get_by_role("button", name="Make it", exact=True).first).to_be_enabled()
+            formats.select_option("photo")
+            pw.expect(pg.get_by_role("button", name="Make it", exact=True).first).to_be_disabled()
             pg.get_by_label("Hook", exact=True).fill("Try your first step")
             pg.get_by_label("One next step", exact=True).fill("Join the class")
             pg.get_by_text("Find public ad references", exact=False).first.click()
             pw.expect(pg.get_by_label("Public market category")).to_have_value("Social dance")
+            assert pg.get_by_label("Public market category").bounding_box()["width"] >= 155
             pg.get_by_label("Study an ad you found").fill("Where does the beat go? Learn the steps with Example XYZ.")
             pg.get_by_role("button", name="Use this ad’s structure").click()
             structure = pg.get_by_text("Selected structure", exact=False)
@@ -109,6 +116,8 @@ def test_setup_add_edit_and_reopen():
             target.select_option(a)
             pw.expect(structure).to_have_count(0)
             pw.expect(pg.get_by_text("Tango draft pending")).to_have_count(0)
+            pw.expect(formats).to_have_value("image")
+            formats.select_option("photo")
             pw.expect(pg.get_by_label("Hook", exact=True)).to_have_value("")
             pw.expect(pg.get_by_label("One next step", exact=True)).to_have_value("")
             pw.expect(brief).to_have_value("")

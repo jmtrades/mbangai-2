@@ -20,7 +20,8 @@ const VIDEO = ["video", "presenter"];
 export default function YourAds({ client, initialBrief }: { client: string; initialBrief: string }) {
   const [list, setList] = React.useState<List | null>(null);
   const [live, setLive] = React.useState<Job[]>([]);
-  const [kind, setKind] = React.useState("photo");
+  const [selection, setKind] = React.useState<string | null>(null);
+  const kind = selection ?? "image";
   const [direction, setDirection] = React.useState<Direction>({});
   const directed = kind === "photo" || kind === "video";
   const [aspect, setAspect] = React.useState("1:1");
@@ -46,8 +47,13 @@ export default function YourAds({ client, initialBrief }: { client: string; init
       });
     }, (e) => { if (active) setErr(e); });
     api<Limits>(`${ASK_API}/creatives/limits`).then(
-      (limits) => { if (active) setLim(limits); },
-      () => { if (active) setLim(null); },
+      (limits) => {
+        if (!active) return;
+        setLim(limits);
+        // Pick an available format on first load only. Job polling must never override a member's choice.
+        setKind((current) => current ?? (limits.image_available ? "photo" : "image"));
+      },
+      () => { if (active) { setLim(null); setKind((current) => current ?? "image"); } },
     );
     return () => { active = false; };
   }, [client, revision]);
@@ -89,13 +95,13 @@ export default function YourAds({ client, initialBrief }: { client: string; init
       <CardHeader title="Your ads" subtitle="Ads for the selected business. Open, download or make another cut. Nothing is uploaded to any ad account." />
       <div className="mb-3 grid min-w-0 grid-cols-1 gap-2 text-[13px]">
         <div className="flex flex-wrap items-center gap-2">
-          <select aria-label="Format" className="rounded border px-1 py-1" value={kind}
+          <select aria-label="Format" className="min-w-0 max-w-full rounded border px-1 py-1" value={kind}
             onChange={(e) => { const k = e.target.value; setKind(k); setAspect((KINDS.find((x) => x[0] === k)?.[2] ?? [""])[0] ?? ""); setConfirm(false); }}>
             {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
           {aspects.length > 0 && <select aria-label="Aspect ratio" className="rounded border px-1 py-1" value={aspect} onChange={(e) => { setAspect(e.target.value); setConfirm(false); }}>{aspects.map((a) => <option key={a}>{a}</option>)}</select>}
           {!confirm
-            ? <Button disabled={pending || (kind === "photo" && lim?.image_available === false) || (kind === "video" && lim?.video_available === false) || (kind === "presenter" ? (!pres?.consented || !script.trim()) : kind !== "ugc" && !brief.trim())} onClick={() => (kind === "ugc" ? make({ kind }) : setConfirm(true))}>Make it</Button>
+            ? <Button disabled={pending || !selection || (kind === "photo" && lim?.image_available === false) || (kind === "video" && lim?.video_available === false) || (kind === "presenter" ? (!pres?.consented || !script.trim()) : kind !== "ugc" && !brief.trim())} onClick={() => (kind === "ugc" ? make({ kind }) : setConfirm(true))}>Make it</Button>
             : <><Button variant="primary" onClick={() => make(kind === "presenter" ? { kind, script, look, for_client: client || null } : { kind: kind === "preview" ? "video" : kind === "photo" ? "image" : kind, direction: directed ? direction : undefined, graphic: kind === "image", preview: kind === "preview", aspect, prompt: brief, for_client: client || null })}>Confirm{cost ? ` (${cost} credits)` : ""}</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Cancel</Button></>}
           {kind === "presenter" && pres?.looks?.length ? <select aria-label="Presenter look" className="rounded border px-1 py-1" value={look} onChange={(e) => setLook(e.target.value)}>{pres.looks.map((l) => <option key={l}>{l}</option>)}</select> : null}
         </div>
@@ -106,7 +112,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           ? "AI video is unavailable. Choose Motion preview to animate your copy instead."
           : "Generate one short shot. For a full script with timed scenes, use Make ads above."}</p>
           : kind === "preview" ? <p className="text-muted-foreground">Add three photos to the selected brand kit for a photo preview with captions. With fewer photos, the preview uses animated text.</p>
-          : kind === "image" ? <p className="text-muted-foreground">Use the saved brand kit and a designed layout without an AI photograph.</p>
+          : kind === "image" ? <p className="text-muted-foreground">Create a graphic using the selected brand’s colours, type and available photos.</p>
           : lim?.on ? <p className="text-muted-foreground">Professional renders today: {lim.used ?? 0} of {lim.limit} used{(lim.global_left ?? 1) <= 0 ? " (today's shared limit is reached, so ads are designed in-house)" : ""}. Resets {lim.resets ?? "00:00 UTC"}.</p>
           : lim ? <p className="text-muted-foreground">Ads are designed in-house (simple layouts set in real type).</p> : null}
         {kind === "presenter" ? (
