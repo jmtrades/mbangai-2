@@ -823,9 +823,9 @@ def _decide(j, day, now, *, stage, variant, rule, action, params, shown, entry, 
             did_, qid_ = _make_draft(j, variant, params, entry)
             params = {**params, "deliverable_id": did_, "queue_id": qid_}; queue_id = queue_id or qid_; approval = "queued"
             if params.get("builder_question"):
-                entry = entry.replace("I'm drafting", "I've outlined") + f" Brief only. {params['builder_question']}"
+                entry = entry.replace("I'm drafting", "I've outlined") + f" The draft is saved as a brief only. {params['builder_question']}"
             else:
-                entry = entry.replace("I'm drafting", "I've drafted") + " The draft is in Deliverables and its card is in your queue."
+                entry = entry.replace("I'm drafting", "I've drafted") + " The draft is saved in Deliverables and its card is in your queue."
         except Exception as e:
             status = "failed"; params = {**params, "error": type(e).__name__}
             entry = f"I tried to draft a new {params.get('kind') or 'version'} for {variant}, but it didn't save, so nothing is waiting for you yet."
