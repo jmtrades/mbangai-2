@@ -92,7 +92,7 @@ def t_creative_set(turn, sid, c, user):
             turn.say(e.text if isinstance(e, I.RenderFailed) else "I couldn't load this client's brief. Check My clients and try again.")
             return {"tool": "creative_set", "status": "failed", "final": True}
         copy, ai, niche = I.default_copy(), False, "business owners"
-    turn.step(sid, label="Drawing and checking each design", status="running", detail="three sizes each, plus mockups")
+    turn.step(sid, label="Drawing and checking each design", status="running", detail="feed, story and square")
     want = CS.plan(ask)
     try:   # upgrade round D: the member's own writing rules hold on every picture (no emojis, words they never use, short when they asked for short)
         from . import member_style as MS
@@ -121,18 +121,27 @@ def t_creative_set(turn, sid, c, user):
         turn.say("These ideas are already in this client's saved sets. I've opened the original. "
                  "For a new angle, add a customer question, a different step in the method or a new photo.")
         return {"tool": "creative_set", "id": rec["id"], "reused": True, "final": True}
-    n = rec["counts"]; turn.step(sid, label=f"{n['ads']} ad designs in {n['sizes']} sizes, {n['previews']} mockups", status="done")
+    n = rec["counts"]
+    summary = f"{n['ads']} ad designs in {n['sizes']} sizes"
+    if n["previews"]:
+        summary += f", {n['previews']} mockups"
+    turn.step(sid, label=summary, status="done")
     turn.emit({"t": "card", "kind": "creative_set", "id": rec["id"], "title": rec["title"]})
     names = [it["name"].lower() for it in rec["items"] if it["kind"] == "mockup"]
-    extra = ("" if not n["carousel"] else f" There is also a {n['carousel']}-slide carousel.") + ("" if not n["thumbnail"] else " And a thumbnail.")
-    previews = f"plus **{n['previews']} mockups**: {A.safe(', '.join(names))}." if names else ""
-    review = rec.get("review") or ""
-    turn.say(f"Your creative set includes: **{n['ads']} ad designs**, each with a different hook and a different look, in three sizes (feed 4:5, story 9:16, square 1:1). "
-             f"{previews}{extra} {review}\n\n"
-             "Every picture downloads as a PNG. Each size also comes as an editable PowerPoint with a matching PDF, and there is one zip of everything. "
-             "Each design passed the design check before I showed it (no cut-off text, readable contrast, nothing overlapping). "
-             "Nothing has been posted or sent anywhere, and no ad account was touched.\n\n"
-             "Want other words on them? Tell me the hook or the offer line to change and I'll redraw the set.")
+    lines = [f"Your creative set is ready for review. **{n['ads']} ad designs** in three sizes "
+             "(feed 4:5, story 9:16, square 1:1)."]
+    if names:
+        lines.append(f"**{n['previews']} mockups** showing {A.safe(', '.join(names))}.")
+    if n["carousel"]:
+        lines.append(f"A {n['carousel']}-slide carousel is included.")
+    if n["thumbnail"]:
+        lines.append("A thumbnail is included.")
+    if rec.get("review"):
+        lines.append(rec["review"])
+    lines.append("Download the PNGs, editable PowerPoint files and PDFs separately or together in one ZIP. "
+                 "Nothing has been posted or sent.")
+    lines.append("To revise a design, tell me which hook, image or offer to change.")
+    turn.say("\n\n".join(lines))
     return {"tool": "creative_set", "id": rec["id"], "ads": n["ads"], "previews": n["previews"], "ai": bool(ai), "final": True}
 
 
