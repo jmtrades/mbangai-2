@@ -1,6 +1,8 @@
 """Private storyboard, render and download endpoints."""
 
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
+import os
+import anyio
 import secrets
 import io
 
@@ -94,6 +96,36 @@ async def attach(
                 path.unlink(missing_ok=True)
 
 
+class FilmResponse(FileResponse):
+    """Keep the selected clip open while Starlette streams byte ranges.
+
+    A concurrent edit can retire the upload between stat and the first read.
+    Always serve the descriptor we opened, even if the name is reused.
+    """
+
+    def __init__(self, stream):
+        self.stream = anyio.wrap_file(stream)
+        super().__init__(
+            stream.name,
+            stat_result=os.fstat(stream.fileno()),
+            media_type="video/mp4",
+            headers={"Cache-Control": "private, no-store"},
+        )
+
+    @asynccontextmanager
+    async def _open_file(self):
+        yield self.stream
+
+    async def __call__(self, scope, receive, send):
+        try:
+            extensions = dict(scope.get("extensions", {}))
+            extensions.pop("http.response.pathsend", None)
+            await super().__call__({**scope, "extensions": extensions}, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self.stream.aclose()
+
+
 @router.get("/{fid}/file/{slot}")
 def media(fid: str, slot: str, client: str = "", v: int | None = None, user=member):
     with access(user, client):
@@ -122,8 +154,12 @@ def media(fid: str, slot: str, client: str = "", v: int | None = None, user=memb
             path = studio.take(f, f["plan"]["shots"][int(slot)])
         else:
             path = None
-        if not path or not path.is_file():
-            raise HTTPException(404, "This scene is unavailable.")
-        return FileResponse(
-            path, media_type="video/mp4", headers={"Cache-Control": "private, no-store"}
-        )
+        if path:
+            try:
+                return FilmResponse(path.open("rb"))
+            except FileNotFoundError:
+                if v is not None and v < studio.get(user, fid)["revision"]:
+                    return Response(
+                        status_code=204, headers={"Cache-Control": "private, no-store"}
+                    )
+        raise HTTPException(404, "This scene is unavailable.")

@@ -595,3 +595,22 @@ def test_non_overlapping_selections_from_longer_clip_and_frame_position(
         )
 
     assert pixel(1)[2] > 200 and pixel(4)[0] > 200
+
+
+def test_replacing_film_during_playback_keeps_original_range(tmp_path):
+    path = tmp_path / "active.mp4"
+    path.write_bytes(b"original")
+    app = FastAPI()
+    stream = path.open("rb")
+
+    @app.get("/movie")
+    def movie():
+        response = api_films.FilmResponse(stream)
+        path.unlink()
+        path.write_bytes(b"replacement")
+        return response
+
+    result = TestClient(app).get("/movie", headers={"Range": "bytes=1-4"})
+    assert result.status_code == 206 and result.content == b"rigi"
+    assert result.headers["content-range"] == "bytes 1-4/8"
+    assert stream.closed
