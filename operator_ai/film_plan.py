@@ -11,6 +11,7 @@ from . import (
     creatives,
     film_edit,
     film_direction,
+    film_story,
     llm,
     member_context,
     member_method,
@@ -113,6 +114,8 @@ def validate(data):
         raise ValueError("Choose an accent colour.")
     if "titles" in data:
         p["titles"] = film_direction.validate(data["titles"])
+    if "cast" in data:
+        p["cast"] = film_story.check_cast(data["cast"])
     shots = data.get("shots")
     if not isinstance(shots, list) or not 2 <= len(shots) <= 12:
         raise ValueError("Choose 2 to 12 scenes.")
@@ -122,7 +125,7 @@ def validate(data):
         if (
             not isinstance(s, dict)
             or type(s.get("seconds")) is not int
-            or not 3 <= s["seconds"] <= 5
+            or not (2 if p.get("cast") else 3) <= s["seconds"] <= 5
             or s.get("position") not in ("top", "bottom")
         ):
             raise ValueError(f"Check scene {i} duration and placement.")
@@ -137,8 +140,12 @@ def validate(data):
             caption=field(s, "caption", 88, False),
             position=s["position"],
         )
+        if "cast" in p:
+            film_story.check_line(s, shot, i, p["cast"])
         p["shots"].append(shot)
         film_edit.slate(p, shot, i == len(shots))
+    if sum(s["seconds"] for s in p["shots"]) < 6:
+        raise ValueError("Use at least six seconds across your scenes.")
     if len(creative_brief.one_action_check(p["cta"])["actions"]) > 1:
         raise ValueError("Keep a single call to action.")
     ok, _ = ad_research.preflight(
@@ -150,6 +157,21 @@ def validate(data):
         }
     )
     direction = " ".join([p["world"]] + [s["prompt"] for s in p["shots"]])
+    if "cast" in p:
+        from . import higgsfield
+
+        extra = " ".join(
+            [v["look"] for v in p["cast"]] + [s["line"] for s in p["shots"]]
+        )
+        direction += " " + extra
+        if higgsfield._DENY.search(direction) or higgsfield._STYLE_OF.search(direction):
+            raise ValueError(
+                "Use original fictional characters without real identities or impersonation."
+            )
+        if any(len(film_story.prompt(p, s)) > 900 for s in p["shots"]):
+            raise ValueError(
+                "Shorten the scene or cast descriptions so they fit the render brief."
+            )
     if (
         not ok
         or creatives._BANNED.search(direction)
@@ -162,6 +184,8 @@ def validate(data):
 
 
 def prompt(p, s):
+    if p.get("cast"):
+        return film_story.prompt(p, s)
     return (
         f'{s["prompt"]} Continuity: {p["world"]}. Keep {s["position"]} clear. '
         "Single unbroken take. Realistic optics and physics. No cuts, words, graphics or typography."
@@ -205,12 +229,25 @@ def draft(user, request, *, saved=None, used=()):
     count = len(lines) if request.get("script") else (duration + 4) // 5
     if count < 2 or count > 12 or not 3 * count <= duration <= 5 * count:
         raise ValueError("Use 2–12 lines, with 3–5 seconds available for each.")
+    animated = request.get("treatment") == "animation"
+    cues = request.get("reference", {}).get("cues", [])
+    if animated and not request.get("script"):
+        count = max(count, min(len(cues) or round(duration / 4), 12, duration // 3))
     facts = facts_for(user)
-    steps = [s.strip() for s in re.split(r"→|->|[;•\n]", facts.get("mechanism", "")) if s.strip()]
+    steps = [
+        s.strip()
+        for s in re.split(r"→|->|[;•\n]", facts.get("mechanism", ""))
+        if s.strip()
+    ]
     if not request.get("script"):
         # Prefer one shot per action within the chosen runtime and the provider's limits.
         count = max(count, min(len(steps), 12, duration // 3))
-    lengths = [duration // count + int(i < duration % count) for i in range(count)]
+    cast_size = film_story.roles(brief) if animated else 0
+    if animated and not request.get("script"):
+        count = max(cast_size, count)
+        lengths = film_story.beats(duration, count, request.get("reference", {}))
+    else:
+        lengths = [duration // count + int(i < duration % count) for i in range(count)]
     rng = random.Random(secrets.randbits(96))
     avoid = field(request, "avoid", 900, False)
     identity = film_direction.identity(
@@ -230,7 +267,7 @@ def draft(user, request, *, saved=None, used=()):
             notes = member_method.writer_notes("video", brief)
             out, _ = member_method.writer_chat(
                 notes,
-                SYSTEM,
+                film_story.SYSTEM if animated else SYSTEM,
                 dict(
                     brief=brief,
                     facts=facts,
@@ -240,8 +277,10 @@ def draft(user, request, *, saved=None, used=()):
                     aspect=aspect,
                     duration=duration,
                     shot_count=count,
+                    cast_size=cast_size,
                     seconds=lengths,
-                    idea=idea,
+                    idea=None if animated else idea,
+                    timing_hints=request.get("reference", {}),
                     camera_suggestion=identity["direction"],
                     brand_accent=identity["accent"],
                     avoid=avoid,
@@ -253,6 +292,17 @@ def draft(user, request, *, saved=None, used=()):
             if isinstance(out, dict) and len(out.get("shots", [])) == count:
                 for s, t in zip(out["shots"], lengths):
                     s["seconds"] = t
+                if animated:
+                    if len(out.get("cast") or []) != cast_size or not set(
+                        "ABC"[:cast_size]
+                    ).issubset({s.get("speaker") for s in out["shots"]}):
+                        raise ValueError("Give every character a speaking turn.")
+                    out["narration"] = ""
+                    for s in out["shots"]:
+                        if s.get("line") and not s.get("caption"):
+                            s["caption"] = s["line"][:88]
+                else:
+                    out.pop("cast", None)
                 checked = validate(
                     dict(
                         out,
@@ -272,6 +322,20 @@ def draft(user, request, *, saved=None, used=()):
             from . import swallowed
 
             swallowed.note("film_plan.draft", exc)
+    if animated:
+        out = film_story.outline(brief, facts, lengths, rng, avoid)
+        if request.get("script"):
+            for s, line in zip(out["shots"], lines):
+                s.update(prompt=line, line="", speaker="", caption="")
+        return validate(
+            dict(
+                out,
+                aspect=aspect,
+                style=identity["style"],
+                titles=identity["titles"],
+                accent=identity["accent"],
+            )
+        ), "script" if request.get("script") else "outline"
     subject = facts.get("offer") or facts.get("business_name") or lines[0]
     palette = facts.get("brand_style") or rng.choice(
         (
@@ -299,7 +363,9 @@ def draft(user, request, *, saved=None, used=()):
         # actions across the entire method, including the final result.
         steps = [steps[round(i * (len(steps) - 1) / (count - 1))] for i in range(count)]
     for i, step in enumerate(steps):
-        idx = round(i * (count - 1) / (len(steps) - 1)) if len(steps) > 1 else count // 2
+        idx = (
+            round(i * (count - 1) / (len(steps) - 1)) if len(steps) > 1 else count // 2
+        )
         details[idx] = step[:170]
     if not details[0]:
         details[0] = (facts.get("messaging") or facts.get("pain") or "")[:170]
@@ -315,7 +381,9 @@ def draft(user, request, *, saved=None, used=()):
                 beats[i] = "Isolate the next action and show the change as it happens"
     moves = rng.sample(MOVES, len(MOVES))
     if avoid and not request.get("script"):
-        unused = next((move for move in moves if move.casefold() not in avoid.casefold()), None)
+        unused = next(
+            (move for move in moves if move.casefold() not in avoid.casefold()), None
+        )
         if unused:
             moves.remove(unused)
             moves.insert(0, unused)
@@ -361,7 +429,7 @@ def requested(text):
         re.I,
     ):
         return False
-    return bool(
+    return film_story.intent(text) or bool(
         re.search(
             r"\b(?:video ad(?:vert(?:isement)?)?|ad video|multi[- ](?:scene|shot)|full (?:film|commercial)|(?:[6-9]|[1-9]\d)\s*-?\s*(?:seconds?|secs?|s)\s+(?:video|reel))\b",
             text,
@@ -387,7 +455,20 @@ def for_chat(turn, sid, user, aspect):
             raise ValueError(
                 "Add the offer and a visual brief to start your film. Nothing was charged."
             )
-        f = film_studio.create(user, dict(brief=text, duration=duration, aspect=aspect))
+        f = film_studio.create(
+            user,
+            dict(
+                brief=text,
+                duration=duration,
+                aspect=aspect,
+                match_timing=not m,
+                match_format=not re.search(
+                    r"\b(?:9:16|16:9|1:1|square|landscape|vertical|wide|horizontal|portrait)\b",
+                    text,
+                    re.I,
+                ),
+            ),
+        )
     except (ValueError, LookupError) as exc:
         turn.step(sid, label="Check your film brief", status="blocked")
         turn.say(str(exc))
@@ -407,7 +488,14 @@ def for_chat(turn, sid, user, aspect):
             message=str(exc),
             final=True,
         )
+    duration = sum(s["seconds"] for s in f["plan"]["shots"])
     msg = f"Saved a {duration}-second storyboard with {len(f['plan']['shots'])} scenes. Review the shots and cost before rendering. No footage has been ordered."
+    if f.get("reference", {}).get("status") == "unavailable":
+        msg += " TikTok didn't provide reference details. Review the draft against your example before ordering."
+    if f["plan"].get("cast"):
+        msg += (
+            " Edit the cast and lines, then enable dialogue if you want spoken audio."
+        )
     turn.step(sid, label="Storyboard saved", status="done")
     turn.emit(
         {

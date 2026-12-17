@@ -633,6 +633,9 @@ def _provider_prompt(job):
         from . import ad_direction
         brief = ad_direction.direct(job["kind"], job["aspect"], brief, job["direction"], job.get("copy"))
         brief = C._BANNED.sub("", brief)
+    if job.get("kind")=="video" and (job.get("film_take") or {}).get("animation") is True:
+        return brief + (" Original stylized animation of fictional adult characters only. Never photoreal people, "
+                        "real likenesses, existing franchise characters, logos, endorsements or written text.")
     return brief + C.SAFE
 
 
@@ -648,6 +651,8 @@ def _run_hf(jid):
     subs = {}   # billing v2: one credit hold per attempt; only the attempt that passes the gate is charged
 
     def gen(params):
+        if j.get("film_take"):
+            params = {**params,"multi_shots":False}
         if j.get("studio_duration"):
             params = {**params, "duration": int(j["studio_duration"])}
             if j.get("studio_mode") in ("std", "pro", "4k"): params = {**params, "mode": j["studio_mode"]}

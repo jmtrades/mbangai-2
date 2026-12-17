@@ -103,12 +103,12 @@ class FilmResponse(FileResponse):
     Always serve the descriptor we opened, even if the name is reused.
     """
 
-    def __init__(self, stream):
+    def __init__(self, stream, media_type="video/mp4"):
         self.stream = anyio.wrap_file(stream)
         super().__init__(
             stream.name,
             stat_result=os.fstat(stream.fileno()),
-            media_type="video/mp4",
+            media_type=media_type,
             headers={"Cache-Control": "private, no-store"},
         )
 
@@ -136,9 +136,11 @@ def media(fid: str, slot: str, client: str = "", v: int | None = None, user=memb
             return Response(
                 status_code=204, headers={"Cache-Control": "private, no-store"}
             )
-        if slot.startswith("titles-") and slot[7:].isdigit() and len(slot) <= 9:
+        if slot.startswith("titles-") and slot[7:].isdecimal() and len(slot) <= 9:
             i = int(slot[7:])
             shots = f["plan"]["shots"]
+            if i >= len(shots):
+                raise HTTPException(404, "This scene is unavailable.")
             buf = io.BytesIO()
             studio.film_edit.slate(f["plan"], shots[i], i == len(shots) - 1).save(
                 buf, format="PNG"
@@ -148,15 +150,21 @@ def media(fid: str, slot: str, client: str = "", v: int | None = None, user=memb
                 media_type="image/png",
                 headers={"Cache-Control": "private, no-store"},
             )
-        if slot == "final" and f["status"] == "done":
+        media_type = "video/mp4"
+        if slot.startswith("line-") and slot[5:].isdecimal() and len(slot) <= 7:
+            path = studio.saved_lines(f).get(int(slot[5:]))
+            media_type = "audio/mpeg"
+        elif slot == "final" and f["status"] == "done":
             path = studio.folder(f) / "final.mp4"
-        elif slot.isdigit() and len(slot) <= 2 and int(slot) < len(f["plan"]["shots"]):
+        elif (
+            slot.isdecimal() and len(slot) <= 2 and int(slot) < len(f["plan"]["shots"])
+        ):
             path = studio.take(f, f["plan"]["shots"][int(slot)])
         else:
             path = None
         if path:
             try:
-                return FilmResponse(path.open("rb"))
+                return FilmResponse(path.open("rb"), media_type)
             except FileNotFoundError:
                 if v is not None and v < studio.get(user, fid)["revision"]:
                     return Response(

@@ -1529,6 +1529,9 @@ def plan(text, tid, user):
                 pass
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
+    from . import film_story
+    if film_story.intent(t0):
+        return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
     try:   # a pasted Ad Library link, creative-center link, or "replicate a winning ad" is that workflow, before other ad tools
         from . import ad_replicate as _adrp
         rp = _adrp.route(t0)

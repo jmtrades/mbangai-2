@@ -115,8 +115,11 @@ def speakable(text, limit=TTS_MAX_CHARS):
         cut = t[:limit]; t = cut[:max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "), 200) + 1].strip()
     return t
 
-def tts(text: str):
+def tts(text: str, *, stock_voice=None):
     import httpx
+    selected=VOICE if stock_voice is None else stock_voice
+    if selected not in STOCK_VOICES:
+        raise VoiceError("Choose a stock voice.")
     t = speakable(text)
     if not t: raise VoiceError("Nothing to read out.")
     if not available(): raise VoiceError("offline")
@@ -128,7 +131,7 @@ def tts(text: str):
             ch.sent()
             try:
                 r = httpx.post(f"{BASE}/tts", headers={"Authorization": f"Bearer {llm._load_key()}", "Content-Type": "application/json"}, timeout=90,
-                               json={"text": t, "voice_id": VOICE, "language": "en"})
+                               json={"text": t, "voice_id": selected, "language": "en"})
             except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                 ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
             if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")

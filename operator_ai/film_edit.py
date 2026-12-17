@@ -285,12 +285,24 @@ def _location_sound(shots, paths, inputs, filters, labels):
         if mode == "mute":
             chain = f"anullsrc=r=48000:cl=stereo:d={seconds}"
         else:
-            inputs.extend(["-protocol_whitelist", "file", "-ss", shot.get("start", 0),
-                           "-t", seconds, "-i", path])
+            inputs.extend(
+                [
+                    "-protocol_whitelist",
+                    "file",
+                    "-ss",
+                    shot.get("start", 0),
+                    "-t",
+                    seconds,
+                    "-i",
+                    path,
+                ]
+            )
             gain = 0.18 if mode == "background" else 1
-            chain = (f"[{source}:a:0]aresample=48000:async=1:first_pts=0,"
-                     f"aformat=channel_layouts=stereo,apad,atrim=duration={seconds},"
-                     f"volume={gain},afade=t=in:d=0.012,afade=t=out:st={seconds - .025}:d=0.025")
+            chain = (
+                f"[{source}:a:0]aresample=48000:async=1:first_pts=0,"
+                f"aformat=channel_layouts=stereo,apad,atrim=duration={seconds},"
+                f"volume={gain},afade=t=in:d=0.012,afade=t=out:st={seconds - .025}:d=0.025"
+            )
             source += 1
         pieces.append(f"[sound{i}]")
         filters.append(f"{chain},asetpts=PTS-STARTPTS{pieces[-1]}")
@@ -298,14 +310,65 @@ def _location_sound(shots, paths, inputs, filters, labels):
     labels.append("[location]")
 
 
-def assemble(plan, paths, dest, narration=None, music=None):
+def check_line_time(path, seconds, number):
+    duration = inspect(path, True)[1]
+    speed = max(1, duration / (seconds - 0.18))
+    if speed > 1.12:
+        raise EditError(
+            f"Shorten the spoken line in scene {number} or lengthen its shot. Saved audio will be reused."
+        )
+    return speed
+
+
+def dialogue_mix(shots, lines, dest):
+    """Hold a voice in its shot, including reaction beats, without clipping words."""
+    inputs, filters, labels = [], [], []
+    idx = 0
+    for i, s in enumerate(shots):
+        duration = s["seconds"]
+        if i in lines:
+            speed = check_line_time(lines[i], duration, i + 1)
+            inputs.extend(["-protocol_whitelist", "file", "-i", lines[i]])
+            chain = (
+                f"[{idx}:a:0]aresample=48000,aformat=channel_layouts=stereo,"
+                f"atempo={speed:.6f},adelay=80:all=1,apad,atrim=end_sample={duration*48000}"
+            )
+            idx += 1
+        else:
+            chain = f"anullsrc=r=48000:cl=stereo:d={duration}"
+        labels.append(f"[line{i}]")
+        filters.append(f"{chain},asetpts=N/SR/TB{labels[-1]}")
+    filters.append(
+        "".join(labels) + f"concat=n={len(labels)}:v=0:a=1,asetpts=N/SR/TB[mix]"
+    )
+    temp = dest.with_suffix(".tmp.m4a")
+    _ff(
+        *inputs,
+        "-filter_complex",
+        ";".join(filters),
+        "-map",
+        "[mix]",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        temp,
+    )
+    check(temp, sum(s["seconds"] for s in shots), True)
+    temp.replace(dest)
+
+
+def assemble(plan, paths, dest, narration=None, music=None, *, timed_dialogue=False):
     w, h = SIZE[plan["aspect"]]
     total = sum(s["seconds"] for s in plan["shots"])
     if len(paths) != len(plan["shots"]):
         raise EditError("Missing footage.")
     if music:
         check(music, total, True)
-    if narration and inspect(narration, True)[1] > total - 0.15:
+    if timed_dialogue:
+        if not narration or abs(inspect(narration, True)[1] - total) > 0.06:
+            raise EditError("Dialogue is out of sync. Review the scene lengths.")
+    elif narration and inspect(narration, True)[1] > total - 0.15:
         raise EditError("Shorten the narration to fit the edit.")
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         d = Path(tmp)

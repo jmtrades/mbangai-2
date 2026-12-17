@@ -122,6 +122,9 @@ def get(user, fid, rev=None):
 
 
 def create(user, body):
+    from . import film_story
+
+    body = film_story.prepare(body)
     if not body.get("script"):
         credits.require("image")
     if not body.get("script") and not body.get("avoid"):
@@ -164,6 +167,8 @@ def create(user, body):
             message="",
             plan=p,
             mode=mode,
+            reference=body.get("reference", {}),
+            dialogue=False,
             brief=body["brief"],
             jobs={},
             uploads=[],
@@ -241,12 +246,24 @@ def revise(user, f, body):
             if orig.get("sound", "mute") != "mute":
                 s["sound"] = orig["sound"]
                 film_edit.check_clip_sound(path, s, number)
+    dialogue = body.get("dialogue") is True
+    if dialogue and (not p.get("cast") or not any(s.get("line") for s in p["shots"])):
+        raise ValueError("Add at least one line of dialogue.")
+    if dialogue and body.get("voice"):
+        raise ValueError("Choose character dialogue or a single voice-over.")
     if body.get("voice") and not p["narration"]:
         raise ValueError("Write the narration first.")
     return _save_edit(
         user,
         f,
-        dict(f, plan=p, voice=bool(body.get("voice")), status="draft", message=""),
+        dict(
+            f,
+            plan=p,
+            voice=bool(body.get("voice")),
+            dialogue=dialogue,
+            status="draft",
+            message="",
+        ),
     )
 
 
@@ -315,6 +332,49 @@ def speech(f):
     return folder(f) / (digest(f["plan"]["narration"]) + ".mp3")
 
 
+def _dialogue_lines(f, indices):
+    """Cache only within this film, independent of scene order or caption edits."""
+    if not f.get("dialogue"):
+        return {}
+    p = f["plan"]
+    lines = {}
+    for index in indices:
+        scene = p["shots"][index]
+        if not scene.get("line"):
+            continue
+        speaker = p["cast"]["ABC".index(scene["speaker"])]["voice"]
+        text = voice.speakable(scene["line"])
+        if not text:
+            raise ValueError(f"Check the spoken line in scene {index+1}.")
+        name = digest(json.dumps([speaker, text, voice.TTS_MODEL]))
+        lines[index] = (folder(f) / (name + ".mp3"), speaker, text)
+    return lines
+
+
+def saved_lines(f):
+    return {
+        i: line[0]
+        for i, line in _dialogue_lines(f, range(len(f["plan"]["shots"]))).items()
+        if line[0].is_file()
+    }
+
+
+def _speak(f, indices):
+    for i, (path, speaker, text) in _dialogue_lines(f, indices).items():
+        if not path.exists():
+            try:
+                data, _ = voice.tts(text, stock_voice=speaker)
+            except voice.VoiceError as exc:
+                raise film_edit.EditError(
+                    f"Voice unavailable for scene {i+1}. Retry or turn off character dialogue."
+                ) from exc
+            temp = path.with_suffix(".tmp")
+            temp.write_bytes(data)
+            film_edit.inspect(temp, True)
+            temp.replace(path)
+        film_edit.check_line_time(path, f["plan"]["shots"][i]["seconds"], i + 1)
+
+
 def quote(f, one=False):
     if not film_edit.available():
         raise ValueError("The video editor is unavailable on this server.")
@@ -368,6 +428,35 @@ def quote(f, one=False):
     costs = estimate(len(missing))
     if one and costs["batch"] > 1:
         costs.update(batch=1, credits=costs["per_scene"])
+    if f.get("dialogue"):
+        from . import ai_ledger
+
+        indices = missing[: costs["batch"]] if missing else range(len(p["shots"]))
+        if missing and costs["batch"] == len(missing):
+            indices = range(len(p["shots"]))
+        requested = _dialogue_lines(f, indices)
+        new = {}
+        for i, (path, speaker, text) in requested.items():
+            if path.exists():
+                film_edit.check_line_time(path, p["shots"][i]["seconds"], i + 1)
+            else:
+                new[path] = text
+        costs["spoken_scenes"] = list(requested)
+        if new:
+            tts_chars = sum(len(v) for v in new.values())
+            estimates = [
+                ai_ledger.estimate_units(voice.TTS_MODEL, len(v) / 1000)
+                for v in new.values()
+            ]
+            if (
+                not voice.available()
+                or None in estimates
+                or voice.status()["tts_left"] < tts_chars
+            ):
+                raise ValueError(
+                    "Character voices are unavailable. Turn off dialogue or add a recorded soundtrack."
+                )
+            tts_usd = round(sum(estimates), 8)
     return dict(
         costs,
         one=one,
@@ -379,11 +468,17 @@ def quote(f, one=False):
     )
 
 
-def _worker(user, cid, f, batch):
+def _worker(user, cid, f, batch, approved=None):
     try:
         folder(f).mkdir(exist_ok=True)
         p = f["plan"]
         with member_context.for_saved_client(user, cid):
+            # Recheck footage and cached audio before spending. A changed batch
+            # needs a fresh approval, even when its total price is the same.
+            if approved is not None and quote(f, approved["one"]) != approved:
+                raise Conflict(
+                    "The available scenes changed. Review render cost again."
+                )
             audio = speech(f) if f["voice"] else None
             if audio:
                 if not audio.exists():
@@ -399,10 +494,17 @@ def _worker(user, cid, f, batch):
                     raise film_edit.EditError(
                         "Shorten the narration to fit. No new scenes were ordered."
                     )
+            if f.get("dialogue"):
+                _speak(f, (approved or quote(f))["spoken_scenes"])
             for i, s in enumerate(p["shots"]):
                 if take(f, s):
                     continue
-                if batch <= 0:
+                if approved is not None and i not in approved["scenes"]:
+                    raise Conflict("A scene is unavailable. Review render cost again.")
+                if batch <= 0 or (
+                    approved is not None
+                    and i not in approved["scenes"][: approved["batch"]]
+                ):
                     f.update(
                         status="paused",
                         message="Batch saved. Review the remaining scenes to continue.",
@@ -419,7 +521,11 @@ def _worker(user, cid, f, batch):
                         user=user["username"],
                         pro=tenancy.is_client(),
                         quality="1080p",
-                        film_take={"id": f["id"], "seconds": s["seconds"]},
+                        film_take={
+                            "id": f["id"],
+                            "seconds": s["seconds"],
+                            "animation": bool(p.get("cast")),
+                        },
                         fallback=False,
                     )
                 f["jobs"][key(p, s)] = j["id"]
@@ -436,12 +542,19 @@ def _worker(user, cid, f, batch):
             f["message"] = "Finishing picture and sound"
             save(user, f)
             quote(f)
+            if f.get("dialogue"):
+                audio = folder(f) / "dialogue.m4a"
+                lines = _dialogue_lines(f, range(len(p["shots"])))
+                film_edit.dialogue_mix(
+                    p["shots"], {i: data[0] for i, data in lines.items()}, audio
+                )
             film_edit.assemble(
                 p,
                 [take(f, s) for s in p["shots"]],
                 folder(f) / "final.mp4",
                 audio,
                 folder(f) / f["music"] if f["music"] else None,
+                timed_dialogue=bool(f.get("dialogue")),
             )
             f.update(status="done", message="Export ready")
     except Exception as exc:
@@ -477,6 +590,7 @@ def render(user, f, approved):
             member_context.FOR_CLIENT.get(),
             json.loads(json.dumps(f)),
             q["batch"],
+            dict(q, revision=f["revision"]),
         ),
         daemon=True,
         name="film-" + f["id"],
@@ -509,6 +623,9 @@ def public(f):
         )
     }
     out["music"] = bool(f["music"])
+    out["dialogue"] = bool(f.get("dialogue"))
+    out["spoken"] = list(saved_lines(f))
+    out["reference"] = f.get("reference", {})
     available = []
     for i, s in enumerate(f["plan"]["shots"]):
         try:

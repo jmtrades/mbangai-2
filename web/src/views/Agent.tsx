@@ -585,7 +585,7 @@ function UserMsg({ m }: { m: Msg }) {
   return (
     <div className="mb-7 flex flex-col items-end">
       <MsgAttachments items={m.meta.attachments} />
-      <div className="max-w-[85%] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
+      <div className="max-w-[85%] [overflow-wrap:anywhere] rounded-[18px] rounded-br-[6px] bg-primary-soft px-4 py-2.5 text-[14.5px] leading-[1.6] whitespace-pre-wrap">
         {long && !all ? m.text.slice(0, 600) + "…" : m.text}
         {long && <button onClick={() => setAll(!all)} className="mt-1 block text-[12px] text-muted-foreground underline">{all ? "Show less" : `Show all (${m.text.split(/\s+/).length} words)`}</button>}
       </div>
@@ -969,14 +969,30 @@ function ComputerCard({ c }: { c: Record<string, unknown> }) {
     </div>);
 }
 
+const InlineFilm = React.lazy(() => import("@/components/FilmStudio"));
+
+function FilmReview({ card }: { card: Ev }) {
+  const [expanded, setExpanded] = React.useState(false);
+  const client = String(card.client || "");
+  const film = String(card.film || "new");
+  const params = new URLSearchParams({client,film});
+  return <div className="my-3 grid min-w-0 gap-3 rounded-xl border border-foreground/20 p-3 text-sm">
+    <strong className="break-words">{String(card.title || "Full video ad")}</strong>
+    <div className="flex flex-wrap items-center gap-3">
+      {!expanded && <button type="button" className="rounded-lg bg-foreground px-3 py-2 text-background" onClick={()=>setExpanded(true)}>
+        {card.film ? "Review storyboard" : "Add brief"}</button>}
+      <a className="underline" href={"#/ads?" + params.toString()}>Open in Ads ops</a>
+    </div>
+    {expanded && <React.Suspense fallback={<p role="status">Opening film…</p>}>
+      <InlineFilm key={film+client} client={client} initialFilm={film} initialBrief="" />
+    </React.Suspense>}
+  </div>;
+}
+
 function InfoCard({ c, onReply }: { c: Ev; onReply?: (t: string) => void }) {
   const [more, setMore] = React.useState(false);
   const ownerWs = !React.useContext(WorkspaceContext);
-  if (c.kind === "film_plan") {
-    const params = new URLSearchParams({ client: String(c.client || ""), film: String(c.film || "new") });
-    return <a className="block rounded-lg border p-3 font-medium hover:underline" href={"#/ads?" + params.toString()}>
-      {String(c.title)} · {c.film ? "Review storyboard" : "Add brief"} →</a>;
-  }
+  if (c.kind === "film_plan") return <FilmReview card={c} />;
   if (c.kind === "cut_plan") return <CutPlanCard c={c} owner={ownerWs} onReply={onReply} />;
   if (c.kind === "nav") return <NavCard c={c} />;
   if (c.kind === "video_ads") return <VideoAdsCard c={c} onReply={onReply} />;
