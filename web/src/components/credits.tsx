@@ -46,15 +46,16 @@ export function CostLines({ items, className }: { items: { key: string; label: s
   const { credits: c } = useCredits(true);
   if (!c?.charged) return null;
   const bal = c.balance ?? 0;
+  const available = c.available ?? bal;
   const rows = items.map((i) => ({ ...i, credits: c.actions?.[i.key]?.credits ?? c.estimates?.[i.key]?.credits })).filter((i) => (i.credits ?? 0) > 0);
   if (!rows.length) return null;
   return (
     <div data-testid="cost-lines" className={cn("grid gap-1 text-[13px]", className)}>
-      {rows.map((i) => { const need = shortfall(i.credits!, bal); return (
+      {rows.map((i) => { const need = c.unlimited ? 0 : shortfall(i.credits!, available); return (
         <p key={i.key} data-testid={`cost-${i.key}`}><span className="font-medium">{i.label}</span>: about {fmt(i.credits)} credits{i.note ? ` (${i.note})` : ""}.{" "}
           {need > 0 ? <span className="text-warn">You need {fmt(need)} more credits. <a href="#/credits" className="font-medium underline underline-offset-2">Top up</a></span>
             : <span className="text-muted-foreground">Your balance covers it.</span>}</p>); })}
-      <p className="text-muted-foreground" data-testid="cost-balance">Your balance: {fmt(bal)} credits.</p>{/* P1-7: the header pill's store */}
+      <p className="text-muted-foreground" data-testid="cost-balance">Your balance: {fmt(bal)} credits.{!!c.reserved && ` ${fmt(available)} available now.`}</p>{/* P1-7: the header pill's store */}
     </div>
   );
 }

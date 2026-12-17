@@ -8,7 +8,7 @@ export interface Ledger { ts: number; kind: string; amount: number; bucket: stri
 export interface Order { id: string; pack: string; credits: number; price_minor: number; currency: string; mode: string; status: string; created: number; paid: number | null }
 export interface Credits {
   charged: boolean; message: string; plan?: string; plan_label?: string; allowance?: number; allowance_left?: number; topup_left?: number;
-  balance?: number; reserved?: number; low?: boolean; out?: boolean; cycle_start?: number; cycle_end?: number;
+  balance?: number; available?: number; reserved?: number; reserved_note?: string; unlimited?: boolean; low?: boolean; out?: boolean; cycle_start?: number; cycle_end?: number;
   topup?: { packs: Record<string, Pack> }; subscription?: { linked: boolean; status: string; renews: number | null; awaiting_renewal: boolean };
   history?: Ledger[]; orders?: Order[]; payments?: "setup" | "test" | "live" | "blocked"; rates?: Record<string, number>;
   studio_video?: { line: string; included_remaining: number; included_allowance: number; purchased: number; buy_url?: string | null } | null;

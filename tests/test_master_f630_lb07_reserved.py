@@ -85,3 +85,13 @@ def test_a_research_goal_hold_is_never_more_than_the_estimate_and_the_balance_do
     assert seen["during"]["balance"] == b0["balance"] and seen["during"]["reserved"] == seen["hold"]   # reserved, not spent
     b2 = credits.balance()
     assert b2["reserved"] == 0 and b0["balance"] - b2["balance"] == credits.cost("browser_minute", 1) <= est   # one started minute charged
+
+
+def test_build_estimates_use_spendable_credits_and_preserve_zero(ws):
+    from operator_ai.api_credits import _build_needs
+    total = price_book.action_credits("webinar_build")
+    assert _build_needs({"balance": total}) == {}
+    held = _build_needs({"balance": total, "reserved": total, "available": 0})
+    assert set(held) == {"funnel_build", "webinar_build"}
+    assert all("you have 0" in message for message in held.values())
+    assert _build_needs({"available": 0, "unlimited": True}) == {}

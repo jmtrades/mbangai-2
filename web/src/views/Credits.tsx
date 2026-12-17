@@ -79,24 +79,34 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Credits"
-        subtitle={`Your ${d.plan_label ? d.plan_label + " plan" : "plan"} includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups.`}
+        subtitle={d.unlimited ? "Unlimited credits are included with your account." : `Your ${d.plan_label ? d.plan_label + " plan" : "plan"} includes ${fmt(d.allowance)} credits each billing cycle. Paid actions use the allowance first, then any top-ups.`}
         actions={<Demo title="Sample workspace: example data" />} />
       {d.launch_grant && <p role="status" className="border-l-2 border-ok py-1 pl-4 text-[13.5px]"><span className="font-medium">{d.launch_grant.label}</span>{d.launch_grant.covers && <> · {d.launch_grant.covers}</>}</p>}
-      {Object.values(d.build_needs ?? {}).map((t) => <p key={t} className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{t}</p>)}
       {confirming && <p role="status" className="flex items-center gap-2 border-l-2 border-warn py-1 pl-4 text-[13.5px]">
         <span aria-hidden className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent" />{confirming}</p>}
       {toast && <div role="status" className="fixed inset-x-4 top-4 z-50 rounded-[10px] bg-ok px-4 py-3 text-[14px] font-medium text-background shadow-lg sm:left-auto sm:right-4 sm:w-[360px]">{toast}</div>}
       {params.get("cancelled") && <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">Checkout cancelled. Nothing was charged.</p>}
       {d.out ? <OutOfCredits message={d.out_message} button={d.button} />
         : d.low ? <p role="status" className="border-l-2 border-warn py-1 pl-4 text-[13.5px]">{d.message}</p> : null}
-      {d.answer_cost !== undefined && <p className="text-[13.5px] text-muted-foreground">
-        {(d.chat_max ?? d.actions?.chat_quick?.credits) ? `A chat answer uses up to ${fmt(d.chat_max ?? d.actions?.chat_quick?.credits ?? 0)} credits and never more; a question back to you is free. ` : ""}{d.read_max ? `Reading a page you link uses up to ${fmt(d.read_max)} credits, all in. ` : ""}{d.web_max ? `An answer that searches the live web uses up to ${fmt(d.web_max)}. ` : ""}A coach answer uses up to {fmt(d.answer_max ?? d.answer_cost)} credits{d.answer_max && d.answer_max !== d.answer_cost ? ` (yours average ${fmt(d.answer_cost)})` : ""}. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <Card><Stat label="Credits available" value={fmt(d.balance)} tone={d.out ? "bad" : d.low ? "warn" : undefined} /></Card>
+        <Card><Stat label="Credits available" value={d.unlimited ? "Unlimited" : fmt(d.available ?? d.balance)} tone={d.out ? "bad" : d.low ? "warn" : undefined} /></Card>
         <Card><Stat label={`Allowance left of ${fmt(d.allowance)}`} value={fmt(d.allowance_left)} /></Card>
         <Card><Stat label="Top-up credits (roll over)" value={fmt(d.topup_left)} /></Card>
         <Card><Stat label="Reserved by actions in progress" value={fmt(d.reserved)} /></Card>
       </div>
+      {d.reserved_note && <p role="status" className="text-sm">Total balance {fmt(d.balance)}. {d.reserved_note}</p>}
+      {Object.keys(d.build_needs ?? {}).length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Object.entries(d.build_needs ?? {}).map(([key, message]) => (
+            <div key={key} className="border-l-2 border-warn pl-4 text-[13px]">
+              <p className="font-medium">{ACTION[key] ?? "Build"}</p>
+              <p className="mt-1 text-muted-foreground">{message}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {!d.unlimited && d.answer_cost !== undefined && <p className="text-[13.5px] text-muted-foreground">
+        {(d.chat_max ?? d.actions?.chat_quick?.credits) ? `A chat answer uses up to ${fmt(d.chat_max ?? d.actions?.chat_quick?.credits ?? 0)} credits and never more; a question back to you is free. ` : ""}{d.read_max ? `Reading a page you link uses up to ${fmt(d.read_max)} credits, all in. ` : ""}{d.web_max ? `An answer that searches the live web uses up to ${fmt(d.web_max)}. ` : ""}A coach answer uses up to {fmt(d.answer_max ?? d.answer_cost)} credits{d.answer_max && d.answer_max !== d.answer_cost ? ` (yours average ${fmt(d.answer_cost)})` : ""}. You have about {fmt(d.answers_left ?? 0)} answer{d.answers_left === 1 ? "" : "s"} left.</p>}
       <Card>
         <CardHeader title="Billing cycle" subtitle={sub?.linked
           ? (sub.awaiting_renewal ? `Your subscription period ended${day(sub.renews) ? ` on ${day(sub.renews)}` : ""}. The new allowance arrives when the renewal payment goes through. Top-ups still work.` : `Follows your subscription. ${day(sub.renews) ? `The allowance refreshes when it renews on ${day(sub.renews)}.` : "The allowance refreshes each time it renews."} ${d.rollover_text ?? ""}`.trim())
@@ -147,7 +157,23 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           ))}
         </div>}
         {/* addendum c87a9f85 P0-9: the same price book as /pricing (Image 140, not the old per-render rate) */}
-        {d.actions && Object.keys(d.actions).length ? <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.actions).filter(([k, v]) => (v.credits ?? 0) > 0 && ACTION[k]).map(([k, v]) => `${ACTION[k]} ${k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits ?? 0)}` : k === "work_review" ? `up to ${fmt(v.credits ?? 0)}` : priceText(v as { mode?: string; credits?: number })}${v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}`).join(" · ")}. Settings are free.{d.currency_note ? ` ${d.currency_note}` : ""}</p>
+        {d.actions && Object.keys(d.actions).length ? (
+          <div className="mt-6 text-[13px]">
+            <h3 className="font-medium">Credit costs by action</h3>
+            <dl className="mt-2 grid gap-x-8 lg:grid-cols-2">
+              {Object.entries(d.actions).filter(([k, v]) => v.credits > 0 && ACTION[k]).map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-3 border-t border-rule py-2">
+                  <dt>{ACTION[k]}</dt>
+                  <dd className="shrink-0 text-right tabular-nums text-muted-foreground">
+                    {k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits)}` : priceText(v)}
+                    {v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-muted-foreground">Settings are free.{d.currency_note ? ` ${d.currency_note}` : ""}</p>
+          </div>
+        )
           : d.rates && <p className="mt-5 text-[12.5px] leading-[1.6] text-muted-foreground">What things cost: {Object.entries(d.rates).filter(([, v]) => v > 0).map(([k, v]) => `${KIND[k] ?? k} ${k === "tokens" ? `${fmt(v * 1000)} per 1,000` : fmt(v)}`).join(" · ")}. Chat messages, tool calls and settings are free.</p>}
       </Card>
       {(d.orders?.length ?? 0) > 0 && <Card>
@@ -164,11 +190,18 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
         <CardHeader title="Usage history" subtitle="Most recent first. Times are in your browser's time zone." />
         {usedLine(d.used_for) && <p className="mb-3 text-[13px] text-muted-foreground">This cycle: {usedLine(d.used_for)}.</p>}
         {!d.history?.length ? <Empty title="Nothing used yet" hint="Ask the coach a question or start a build from Home. Each one shows up here, so you can see what your credits bought." action={<Button size="sm" onClick={() => { location.hash = "#/agent"; }}>Ask the coach now</Button>} /> :
-          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Usage history"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="py-2 font-medium">When</th><th className="font-medium">What</th><th className="font-medium">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
+          <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Usage history"><table className="w-full text-left text-[13px]"><thead className="text-muted-foreground"><tr><th className="hidden py-2 font-medium sm:table-cell">When</th><th className="py-2 font-medium">What</th><th className="hidden font-medium sm:table-cell">Detail</th><th className="text-right font-medium">Credits</th></tr></thead>
             <tbody>{d.history.map((h, i) => (
               <tr key={i} className="border-t border-rule">
-                <td className="py-2.5 whitespace-nowrap">{when(h.ts)}</td><td>{h.label || (LEDGER[h.kind] ?? h.kind)}</td>
-                <td className="max-w-[44ch] truncate text-muted-foreground" title={h.detail}>{h.detail || h.ref}</td>
+                <td className="hidden whitespace-nowrap py-2.5 sm:table-cell">{when(h.ts)}</td>
+                <td className="py-2.5 pr-3 [overflow-wrap:anywhere]">
+                  {h.label || (LEDGER[h.kind] ?? h.kind)}
+                  <div className="mt-1 text-xs text-muted-foreground sm:hidden">
+                    {when(h.ts)}
+                    {(h.detail || h.ref) !== h.label && <div>{h.detail || h.ref}</div>}
+                  </div>
+                </td>
+                <td className="hidden max-w-[44ch] truncate text-muted-foreground sm:table-cell" title={h.detail}>{h.detail || h.ref}</td>
                 <td className={`text-right tabular-nums ${h.amount < 0 ? "" : "text-ok"}`}>{h.amount > 0 ? "+" : ""}{fmt(h.amount)}</td>
               </tr>))}</tbody></table></div>}
       </Card>

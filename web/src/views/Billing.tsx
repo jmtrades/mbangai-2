@@ -11,7 +11,7 @@ interface Plan { id: string; label: string; credits: number; highlight: boolean;
 interface PackBook { credits: number; prices: Record<string, number>; free_ok?: boolean }
 interface AutoRefill { enabled: number; pack_id: string; threshold: number; monthly_cap: number; used_this_month: number }
 interface Summary {
-  charged: boolean; message?: string; plan?: string; plan_label?: string; balance?: number; allowance?: number; cycle_end?: number;
+  charged: boolean; message?: string; plan?: string; plan_label?: string; balance?: number; available?: number; reserved_note?: string; allowance?: number; cycle_end?: number;
   state?: string | null; frozen?: boolean; interval?: string; term_end?: number | null; founding?: boolean;
   lots: { source: string; remaining: number; expires_at: number }[]; plans: Plan[]; actions: Record<string, ActionPrice>;
   packs_book: Record<string, PackBook>; pack_prices?: Record<string, { currency: string; price_minor: number | null; price_pending: boolean }>; member_discount_pct?: number | null; auto_refill: AutoRefill | null;
@@ -39,7 +39,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
   const leaving = React.useRef(false);   // sweep t981u: once the browser is on its way to checkout the buttons stay off (a second tap started a second checkout)
   if (s.error) return <ErrorBox error={s.error} />;
   if (!s.data) return <PageLoading eyebrow="Workspace" title="Plan and billing" />;   // G33: the title paints at once
+  // Quotes and resume decisions need the amount that is still spendable.
   const d = s.data;
+  const available = d.available ?? d.balance ?? 0;
   // C3/B7 (248be6d9 retest): one currency per workspace (the workspace's billing currency, GBP unless the owner set USD), never the browser locale
   const wsCcy = currencyCode().toLowerCase();   // QA audit 8 Dec: no stored billing currency yet -> the workspace's own currency, never a guessed pound sign
   const ccy: "usd" | "gbp" = d.currency === "usd" ? "usd" : d.currency === "gbp" ? "gbp" : wsCcy === "usd" || wsCcy === "gbp" ? wsCcy : defaultCurrency("GB");
@@ -88,8 +90,9 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
 
       <Card>
         <CardHeader title="Your balance" />
-        <p className="text-[20px] font-medium">{outcomeSentence(d.balance ?? 0, d.actions) || `${fmt(d.balance)} credits`}</p>
-        <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(d.balance)} credits left{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
+        <p className="text-[20px] font-medium">{outcomeSentence(available, d.actions) || `${fmt(available)} credits`}</p>
+        <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(available)} credits available{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
+        {d.reserved_note && <p className="mt-2 text-[13px]">{d.reserved_note}</p>}
         {d.allowance !== undefined && <p data-testid="monthly-allowance" className="mt-1 text-[13.5px] text-muted-foreground">Your {d.plan_label} plan's monthly allowance: {fmt(d.allowance)} credits each cycle.</p>}
         {d.lots.length > 0 && (
           <div className="overflow-x-auto" role="region" tabIndex={0} aria-label="Credit expiry"><table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
@@ -110,7 +113,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
 
       <Card>
         <CardHeader title="What things cost" subtitle="What each one is charged. “Up to” means it's charged for the AI work it uses, never more than that." />
-        <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, d.balance ?? 0) : 0; return (
+        <ul className="grid gap-1 text-[13.5px]">{PRICE_ROWS.map(([k, label]) => [k, label, chargeOf(d, k)] as const).filter(([, , r]) => r.mode === "free" || r.credits > 0).map(([k, label, r]) => { const need = r.mode === "fixed" ? shortfall(r.credits, available) : 0; return (
           <li key={k} data-testid={`price-${k}`} className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{label}</span>
             <span className="tabular-nums">{priceText(r, true)}{need > 0 ? <span className="ml-2 text-warn">You need {fmt(need)} more</span> : null}</span></li>); })}</ul>
         {d.rollover_text ? <p data-testid="rollover-text" className="mt-3 text-[12.5px] text-muted-foreground">{d.rollover_text}</p> : null}
@@ -118,10 +121,10 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
 
       {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting" />
         <ul className="grid gap-2 text-[13.5px]">{d.paused_jobs.map((j) => j.status === "awaiting_confirm"
-          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. {shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0
-                ? <span className="text-warn">You need {fmt(shortfall(j.need_credits ?? 0, d.balance ?? 0))} more credits for this. Top up first{j.kind === "webinar" ? ", or ask in the AI chat for the script and slides only (a much smaller build)" : ""}.</span>
+          ? <li key={j.id} className="flex flex-wrap items-center justify-between gap-3"><span>Your {j.title || j.kind} uses about {fmt(j.need_credits)} credits. {shortfall(j.need_credits ?? 0, available) > 0
+                ? <span className="text-warn">You need {fmt(shortfall(j.need_credits ?? 0, available))} more credits for this. Top up first{j.kind === "webinar" ? ", or ask in the AI chat for the script and slides only (a much smaller build)" : ""}.</span>
                 : "Waiting for your OK; nothing used yet."}</span>
-              <span className="flex gap-2"><Button size="sm" variant="primary" disabled={shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0 || !!busy} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
+              <span className="flex gap-2"><Button size="sm" variant="primary" disabled={shortfall(j.need_credits ?? 0, available) > 0 || !!busy} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/confirm`, {}); setMsg(`Building your ${j.kind}.`); s.reload(); })}>Go ahead</Button>
                 <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => run("b" + j.id, async () => { await api(`/api/assistant/builds/${j.id}/cancel`, {}); setMsg("Cancelled. Nothing was used."); s.reload(); })}>Cancel</Button></span></li>
           : <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span>{closed || noPrice("pack_1k") ? <span className="text-[13px] text-muted-foreground">Top-ups aren't on sale yet. It resumes when your allowance refreshes.</span> : <Button size="sm" disabled={!!busy} onClick={() => buy("pack_1k")}>Top up & resume</Button>}</li>)}</ul></Card>}
 

@@ -140,7 +140,10 @@ def _launch_grant(b):
 def _build_needs(b):
     """L-41: "This build needs N credits; you have M. Paid plans open soon." for each fixed-price build the balance can't cover."""
     from . import credit_grants as G, price_book
-    bal = float(b.get("balance") or 0); out = {}
+    if b.get("unlimited"):
+        return {}
+    bal = float(b.get("available", b.get("balance")) or 0)
+    out = {}
     for k in ("funnel_build", "webinar_build"):
         try:
             line = G.needs_line(k, price_book.action_credits(k), bal)

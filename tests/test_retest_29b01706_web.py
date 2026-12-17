@@ -66,7 +66,8 @@ def test_item8_credits_payload_carries_the_price_list_and_the_script_only_estima
 
 def test_item8_every_webinar_cost_surface_shows_the_shortfall_before_starting():
     cl = _read("components/credits.tsx")
-    assert "export function CostLines" in cl and "You need {fmt(need)} more credits" in cl and "shortfall(i.credits!, bal)" in cl
+    assert "const available = c.available ?? bal" in cl
+    assert "export function CostLines" in cl and "You need {fmt(need)} more credits" in cl and "shortfall(i.credits!, available)" in cl
     ops = _read("views/WebinarOps.tsx")
     assert "<CostLines" in ops and 'key: "webinar_script"' in ops and 'key: "webinar_build"' in ops
     assert ops.index("<CostLines") < ops.index("<BuildPanel")   # shown before the member starts a build
@@ -78,7 +79,8 @@ def test_item8_every_webinar_cost_surface_shows_the_shortfall_before_starting():
 
 def test_item8_billing_waiting_build_price_list_and_allowance():
     b = _read("views/Billing.tsx")
-    assert "shortfall(j.need_credits ?? 0, d.balance ?? 0) > 0" in b and "disabled={shortfall(j.need_credits" in b
+    assert "const available = d.available ?? d.balance ?? 0" in b
+    assert "shortfall(j.need_credits ?? 0, available) > 0" in b and "disabled={shortfall(j.need_credits" in b
     assert '"webinar_build"' in b and "You need {fmt(need)} more" in b
     assert 'data-testid="monthly-allowance"' in b and "fmt(d.allowance)" in b
     lib = _read("lib/billing.ts")
