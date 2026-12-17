@@ -175,6 +175,7 @@ function BrandEditor({ client, setClient }: { client: string; setClient: (id: st
       <Card className="mt-4">
         <CardHeader title="Your photos and files" />
         <p className="mb-3 text-[12.5px] text-muted-foreground">Logos, headshots, photos, product images, screenshots and testimonials you really have. PNG, JPG or WebP up to {v.limits.image_mb} MB each, or a PDF brand guide. Only you can open these.</p>
+        <p className="mb-3 text-[13px]">For creative sets and motion previews, choose three different photos at least 600 px on each side. Label the opening shot “Product image”, the action “Process detail” and the wider view “Setting”. You can change these labels below.</p>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,220px)_auto] sm:items-end">
           <Field label="What are you adding?">
             <Select data-testid="brand-role" value={role} onChange={(e) => setRole(e.target.value)}>{v.roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select>

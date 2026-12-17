@@ -5,7 +5,7 @@ visual style), never their words or images. Imagery is the person's own uploads 
 otherwise abstract art and a product-style mockup of their own programme drawn locally in CSS/SVG. Never stock people
 presented as customers, never proof, numbers or income claims. Brand colours come from their website when we can read it.
 """
-import base64, colorsys, html as _h, json, os, re, time
+import base64, colorsys, hashlib, html as _h, json, os, re, time
 from collections import Counter
 from pathlib import Path
 
@@ -112,7 +112,7 @@ def assets(user):
     try:   # upgrade round A: files the member put in their brand kit (and said what they are) come before the guess from chat uploads
         if BK.enabled():
             for a in BK.images(user if isinstance(user, str) else (user or {}).get("username"), subject):
-                role = "logo" if a["role"] == "logo" else "headshot" if a["role"] == "headshot" else "photo" if a["role"] in ("photo", "product") else None
+                role = "logo" if a["role"] == "logo" else "headshot" if a["role"] == "headshot" else "photo" if a["role"] in ("photo", "product", "process", "setting") else None
                 if role and role not in out and a.get("source") == "upload" and (a.get("bytes") or 0) <= 6_000_000:
                     fp = BK.asset_path(user if isinstance(user, str) else (user or {}).get("username"), a["id"])
                     if fp:
@@ -527,3 +527,43 @@ def feature(c, k, w, h):
             + (title + frame if bold or photo else frame + title)
             + f"<footer><div class='sub'>{E(c['sub'])}</div>{action}</footer></div>")
     return _wrap(k, w, h, body + _grain(.05), extra)
+
+
+def photo_story(kit):
+    """Select a product, process detail and location from uploaded brand assets."""
+    roles = {"question": "product", "demonstration": "process", "invitation": "setting"}
+    allowed = {"photo", "headshot", *roles.values()}
+    originals, seen = [], set()
+    # Explicit assignments take priority, even when a generic copy was uploaded later.
+    for a in sorted(kit.get("images") or [], key=lambda a: a.get("role") not in roles.values()):
+        if not a.get("own") or a.get("role") not in allowed or min(a.get("w") or 0, a.get("h") or 0) < 600:
+            continue
+        try:
+            with Path(a.get("path") or "").open("rb") as file:
+                digest = hashlib.file_digest(file, "sha256").digest()
+        except OSError:
+            continue
+        if digest not in seen:
+            originals.append(a)
+            seen.add(digest)
+    photos = [a["path"] for a in originals]
+    visual = {}
+    for angle, role in roles.items():
+        assigned = next((a["path"] for a in originals if a["role"] == role), None)
+        if assigned:
+            visual[angle] = assigned
+    # Only infer missing assignments. Reserve each labelled picture for its intended shot.
+    for angle in ("question", "invitation", "demonstration"):
+        if angle in visual:
+            continue
+        available = [a for a in originals if a["path"] not in visual.values()]
+        if not available:
+            continue
+        if angle == "question":
+            pick = max(available, key=lambda a: (a["role"] == "product", a["w"] * a["h"]))
+        elif angle == "invitation":
+            pick = max(available, key=lambda a: a["w"] / a["h"])
+        else:
+            pick = available[0]
+        visual[angle] = pick["path"]
+    return photos, visual

@@ -105,7 +105,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           : kind === "video" ? <p className="text-muted-foreground">{lim?.video_available === false
           ? "AI video is unavailable. Choose Motion preview to animate your copy instead."
           : "Generate one short shot. For a full script with timed scenes, use Make ads above."}</p>
-          : kind === "preview" ? <p className="text-muted-foreground">Animate your copy and captions without using a Studio Video Ad.</p>
+          : kind === "preview" ? <p className="text-muted-foreground">Add three photos to the selected brand kit for a photo preview with captions. With fewer photos, the preview uses animated text.</p>
           : kind === "image" ? <p className="text-muted-foreground">Use the saved brand kit and a designed layout without an AI photograph.</p>
           : lim?.on ? <p className="text-muted-foreground">Professional renders today: {lim.used ?? 0} of {lim.limit} used{(lim.global_left ?? 1) <= 0 ? " (today's shared limit is reached, so ads are designed in-house)" : ""}. Resets {lim.resets ?? "00:00 UTC"}.</p>
           : lim ? <p className="text-muted-foreground">Ads are designed in-house (simple layouts set in real type).</p> : null}

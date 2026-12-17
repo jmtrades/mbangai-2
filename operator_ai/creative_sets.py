@@ -486,23 +486,7 @@ def build(username, copy, title="", request="", nonce=0, want=None, topic=""):
         order.remove("callout")
     from . import member_context
     client = member_context.FOR_CLIENT.get()
-    originals = [a for a in kit.get("images", []) if a.get("own") and a.get("role") in ("photo", "product", "headshot")
-                 and min(a.get("w") or 0, a.get("h") or 0) >= 600 and Path(a.get("path") or "").is_file()]
-    photos = list(dict.fromkeys(a["path"] for a in originals))
-    # Prefer the product itself for the hook, a detail view for the process
-    # and the widest available scene for an invitation.
-    visual = {}
-    for angle in ("question", "invitation", "demonstration"):
-        available = [a for a in originals if a["path"] not in visual.values()]
-        if not available:
-            continue
-        if angle == "question":
-            pick = max(available, key=lambda a: (a["role"] == "product", a["w"] * a["h"]))
-        elif angle == "invitation":
-            pick = max(available, key=lambda a: a["w"] / a["h"])
-        else:
-            pick = available[0]
-        visual[angle] = pick["path"]
+    photos, visual = D.photo_story(kit)
     labels = {**ANGLES, **ART}
     if photos:
         order = list(ART) + [a for a in order if a not in ("promise", "note")]

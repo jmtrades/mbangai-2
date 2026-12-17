@@ -385,3 +385,38 @@ def test_ad_job_never_saves_default_copy_if_client_research_is_unconfirmed(works
     with mc.for_saved_client(OWNER, cid):
         result = agent_creatives.t_creative_set(turn, 1, {"prompt": "Create a set"}, OWNER)
     assert result["status"] == "failed" and "My clients" in alerts[0]
+
+
+def test_photo_preview_timing_and_media_selection(workspace, tmp_path):
+    from operator_ai import inhouse_ad as studio, ad_design
+    images = []
+    for name, role, width, own in [("public", "photo", 2200, False), ("tiny", "photo", 300, True),
+                                   ("studio", "photo", 1400, True), ("process", "photo", 900, True),
+                                   ("product", "product", 850, True)]:
+        p = tmp_path / (name + ".png")
+        p.write_bytes(name.encode())
+        images.append(dict(path=str(p), role=role, w=width, h=800, own=own))
+    photos, story = ad_design.photo_story({"images": images})
+    assert len(photos) == 3
+    from pathlib import Path
+    assert {k: Path(v).stem for k, v in story.items()} == {
+        "question": "product", "demonstration": "process", "invitation": "studio"}
+    # Respect the creator's direction even if the widest shot is the close-up.
+    images[2]["role"], images[3]["role"] = "process", "setting"
+    duplicate = tmp_path / "copy.png"
+    duplicate.write_bytes(b"studio")
+    photos, story = ad_design.photo_story({"images": [dict(images[2], path=str(duplicate), role="photo"), *images]})
+    assert len(photos) == 3 and str(duplicate) not in photos
+    assert story == {"question": images[4]["path"], "demonstration": images[2]["path"],
+                     "invitation": images[3]["path"]}
+    method = "Brush one coat on the first tile and two on the second"
+    c = studio.brief_copy(dict(offer="Two-tile lab", mechanism=method, pain="Why is this glaze darker?",
+                               funnel="Find a bench"), studio.default_copy())
+    kit = dict(ad_design.DEFAULT, name="Sample <Studio>", frames=["photo1", "photo2", "photo3"])
+    for w, h in studio.VIDEO_SIZES.values():
+        doc, caps = studio._video_html(c, w, h, 12, kit)
+        assert "Sample &lt;Studio&gt;" in doc and all(doc.count(f"src='photo{n}'") == 1 for n in (1, 2, 3))
+        assert caps[0][0] == 0 and caps[-1][1] == 12
+        assert caps[1][2] == method and caps[2][2].endswith("Find a bench")
+        assert all(prev[1] == nxt[0] for prev, nxt in zip(caps, caps[1:]))
+        assert caps[1][1] - caps[1][0] > caps[0][1]

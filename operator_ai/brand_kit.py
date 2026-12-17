@@ -23,8 +23,9 @@ from pathlib import Path
 from . import ad_design as D, upload_guard
 
 FLAG = "brand.kit"
-ROLES = ("logo", "headshot", "photo", "product", "screenshot", "testimonial", "brand_file")
-ROLE_NAMES = {"logo": "Logo", "headshot": "Headshot", "photo": "Photo", "product": "Product image", "screenshot": "Screenshot",
+ROLES = ("logo", "headshot", "photo", "product", "process", "setting", "screenshot", "testimonial", "brand_file")
+ROLE_NAMES = {"logo": "Logo", "headshot": "Headshot", "photo": "Photo", "product": "Product image",
+              "process": "Process detail", "setting": "Setting", "screenshot": "Screenshot",
               "testimonial": "Testimonial", "brand_file": "Brand file"}
 VIBES = ("bold", "minimal", "editorial", "luxury", "playful", "corporate", "high-energy")
 IMG_EXT = {"png", "jpg", "jpeg", "webp"}
@@ -271,7 +272,9 @@ def set_role(user, aid, role):
     k = get(user, m.get("subject") or "me")
     if role == "logo": k["logo"] = aid
     elif k.get("logo") == aid: k["logo"] = None
-    if role in ("headshot", "photo") and not k.get("photo"): k["photo"] = aid
+    if role in ("headshot", "photo"):
+        if not k.get("photo"): k["photo"] = aid
+    elif k.get("photo") == aid: k["photo"] = None
     _save(user, k); return m
 
 def delete_asset(user, aid):

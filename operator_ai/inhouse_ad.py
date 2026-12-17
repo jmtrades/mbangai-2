@@ -405,6 +405,68 @@ def _motion_kit(kit):
     return k
 
 
+def _photo_timeline(c, dur):
+    """Give the demonstration time to read. Keep the invitation and action together."""
+    title = c["headline"]
+    detail = c["sub"].removeprefix(c["offer"] + ". ")
+    end = c["offer"] + ". " + c["cta"]
+    if detail in (title, c["offer"]):
+        detail = next((x for x in c["bullets"] if x not in (title, c["offer"])), "")
+    if not detail or len(detail.split()) > max(12, dur * 1.6):
+        return []
+    weights = [max(4, len(line.split())) for line in (title, detail, end)]
+    first = dur * weights[0] / sum(weights)
+    last = dur - dur * weights[2] / sum(weights)
+    return [(0, first, title), (first, last, detail), (last, dur, end)]
+
+
+def _photo_film(c, k, w, h, dur, fonts, timeline):
+    """A photographic edit. The picture and title change on the same frame as the corresponding caption."""
+    landscape = w > h
+    scenes = []
+    for i, (start, stop, line) in enumerate(timeline):
+        photo = k["frames"][i]
+        call = f"<p>{E(c['cta'])} &#8594;</p>" if i == 2 else ""
+        words = E(c["offer"] if i == 2 else line).replace("-", "&#8209;")
+        scenes.append(
+            f"<section class='shot s{i}' style='--start:{start:.6f}s;--length:{stop-start:.6f}s'>"
+            f"<div class='picture'><img src='{E(photo)}' alt=''></div>"
+            f"<article><small>{E(k.get('name') or c['eyebrow'])}</small>"
+            f"<div class='copy'><div class='ln'>{words}</div></div>{call}</article></section>")
+    css = f"""
+    *{{margin:0;box-sizing:border-box}}
+    body{{background:{k['ink']};font-family:Text,sans-serif;overflow:hidden}}
+    .shot{{position:absolute;inset:0;display:grid;grid-template-rows:51% 49%;background:{k['ink']};
+        color:{k['paper']};visibility:hidden;animation:cut var(--length) steps(1) var(--start)}}
+    .shot:last-of-type{{animation-fill-mode:forwards}}
+    .picture{{overflow:hidden}}img{{display:block;object-fit:cover;width:100%;height:100%}}
+    .s1{{grid-template-rows:46% 54%;background:{k['paper']};color:{k['ink']}}}
+    .s2{{grid-template-rows:50% 50%}}
+    article{{min-height:0;min-width:0;padding:5vh 8vw 10vh;display:flex;flex-direction:column}}
+    small{{font-weight:700;font-size:3.2vmin;letter-spacing:.05em;overflow:hidden;
+        text-overflow:ellipsis;white-space:nowrap;flex:none}}
+    .copy{{display:flex;align-items:center;flex:1;min-height:0;min-width:0}}
+    .ln{{font:700 9vmin/1.06 Display,sans-serif;width:100%;letter-spacing:-.025em;text-wrap:balance;
+        animation:reveal .29s ease-out var(--start) both}}
+    p{{border-top:.18vmin solid {k['accent']};padding-top:1.6vh;font-weight:700;font-size:4.2vmin;color:{k['accent']};
+        animation:reveal .28s ease-out calc(var(--start) + .35s) both}}
+    .clock{{position:fixed;bottom:0;height:.55vmin;left:0;width:100%;background:{k['accent']};transform-origin:left;
+        animation:measure {dur}s linear both}}
+    @keyframes cut{{0%,100%{{visibility:visible}}}}
+    @keyframes reveal{{from{{opacity:.25;transform:translateY(1.1vh)}}to{{opacity:1;transform:none}}}}
+    @keyframes measure{{from{{transform:scaleX(0)}}to{{transform:scaleX(1)}}}}
+    """
+    if landscape:
+        css += """.shot{grid-template-columns:50% 50%;grid-template-rows:100%}
+        article{padding:12vh 5vw}.s1 article{order:-1}.ln{font-size:8vmin}"""
+    elif h / w < 1.45:
+        css += "article{padding:3vh 8vw 5vh}.ln{font-size:7.6vmin}"
+    else:
+        css += "article{padding:3.6vh 9vw 16vh}"
+    return ("<!doctype html><html><head><meta charset='utf-8'><style>" + "".join(fonts) + css +
+            "</style></head><body>" + "".join(scenes) + "<div class='clock'></div></body></html>"), timeline
+
+
 def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
     k = _motion_kit(kit)
     bg, fg, accent_colour = k["ink"], k["paper"], k["accent"]
@@ -412,6 +474,10 @@ def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
     for family, field, default in (("Display", "head_font", "archivo"), ("Text", "body_font", "inter")):
         uri = D._font_uri(k.get(field) or default)
         if uri: fonts.append(f"@font-face{{font-family:{family};src:url({uri});font-weight:100 900}}")
+    if k.get("frames") and len(k["frames"]) == 3:
+        timeline = _photo_timeline(c, dur)
+        if timeline:
+            return _photo_film(c, k, w, h, dur, fonts, timeline)
     lines = (c.get("hook_lines") or [])[:6]
     n = len(lines)
     seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card
@@ -511,6 +577,7 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
                         }
                     }
                     const end = document.querySelector('.end');
+                    if (!end) return;
                     const height = [...end.children].reduce((sum, el) =>
                         sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
                     if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
@@ -665,6 +732,15 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
     if kind == "video":
         dur = float(dur or 12.0)
         motion_kit = _motion_kit(kit or D.kit(user))
+        timeline = _photo_timeline(copy, dur) if user and copy.get("grounded") else []
+        if timeline and not why:
+            from . import brand_kit
+            try:
+                _, visual = D.photo_story(brand_kit.active_design(user))
+                if len(visual) == 3 and all(Path(path).stat().st_size <= 6_000_000 for path in visual.values()):
+                    motion_kit["frames"] = [D._uri(visual[angle]) for angle in ("question", "demonstration", "invitation")]
+            except OSError:
+                pass  # An asset was removed while the order was being prepared.
         mp4 = srt = None
         vsize = VIDEO_SIZES.get(aspect, VIDEO_SIZES["9:16"])   # fix 13 Nov v2: a 1:1 video is 1:1, not the 9:16 cut
         if not why:
@@ -675,11 +751,13 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
             except Exception as e:
                 code, text = explain(e)
                 raise RenderFailed(why[0] if why else code, (why[1] + " " if why else "") + "The simple video fallback failed too: " + text) from e
-        vo = add_voiceover(mp4, copy.get("vo") or "", dur=dur)
+        edited = bool(not why and motion_kit.get("frames") and timeline)
+        voice_text = " ".join(line if line.endswith((".", "?", "!")) else line + "." for _, _, line in timeline) if edited else copy.get("vo")
+        vo = add_voiceover(mp4, voice_text or "", dur=dur)
         return {"file": mp4.name, "variants": [{"label": "Captions (.srt)", "file": srt.name}], "copy": copy, "secs": dur,
                 "renderer": "basic" if why else "chrome", "renderer_note": why[1] if why else None,
                 "spec": ("Made in-house · simple text-on-colour motion cut (the full motion designer isn't available on this server) · "
-                         if why else "Made in-house · kinetic-type motion ad · ") + f"{vsize[0]}×{vsize[1]} · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent"),
+                         if why else "Made in-house · photo motion preview · " if edited else "Made in-house · kinetic-type motion ad · ") + f"{vsize[0]}×{vsize[1]} · {dur:g} s · captions burned in" + (" · neutral AI voice-over" if vo else " · silent"),
                 "aspect": aspect if aspect in VIDEO_SIZES else "9:16"}
     aspect = aspect if aspect in SIZES else "4:5"
     order, note = D.research_order(research)
@@ -727,7 +805,9 @@ def add_voiceover(mp4, text, dur=12.0):
         tmp.write_bytes(audio)
         r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(tmp)], capture_output=True, text=True, timeout=30)
         a = float((r.stdout or "0").strip() or 0)
-        tempo = min(1.3, max(1.0, a / (dur - 0.6))) if a else 1.0
+        if a <= 0 or a > 1.3 * (dur - 0.6):
+            return False  # Never cut off the final instruction or CTA to fit the time slot.
+        tempo = max(1.0, a / (dur - 0.6))
         af = f"adelay=300|300,atempo={tempo:.3f},apad,afade=t=out:st={dur-0.5}:d=0.5"
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(tmp), "-filter:a", af, "-t", str(dur), "-map", "0:v", "-map", "1:a",
                         "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(out)], check=True, timeout=120)
