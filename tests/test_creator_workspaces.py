@@ -517,3 +517,16 @@ def test_teaching_slide_layouts_and_offline_text(workspace):
             assert {expected, "summary"} <= {sc["kind"] for sc in deck["scenes"]}
             assert [sc["notes"] for sc in deck["scenes"]] == [s["notes"] for s in slides]
         assert "firing log" in decks.to_html(deck)
+
+
+def test_narrow_title_keeps_words_and_demo_advances_the_method():
+    from operator_ai import creative_sets as cs
+    title = "Turntable setup workshop"
+    _, lines = decks._fit(title, 181, 195, (54, 41, 30, 26, 20), True, "Arial")
+    assert " ".join(lines) == title
+    steps = ["Find your cartridge model", "Check the recommended range", "Measure the tracking force"]
+    copy = dict(offer=title, sub=". ".join(steps), bullets=steps, campaign=dict(steps=steps, items=["Gauge", "Alignment card"]))
+    hook, detail = cs._photo_options(copy)["demonstration"]
+    assert hook == steps[0] and hook not in detail and steps[-1] in detail
+    assert steps[0] not in cs._spread_options(copy)["pair"][1]
+    assert "Gauge" in cs._photo_options(copy)["invitation"][1]

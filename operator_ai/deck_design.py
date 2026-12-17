@@ -59,6 +59,10 @@ def _fit(t, w, hmax, sizes, bold, font):
     """The largest size in `sizes` whose wrapped text fits the box; the smallest when none does (check() then reports it)."""
     for s in sizes:
         ln = wrap(t, s, w, bold, font)
+        # The low-level wrapper will split a long word to fit a narrow column.
+        # First try smaller type that can preserve each word intact.
+        if " ".join(" ".join(ln).split()) != " ".join(t.split()):
+            continue
         if len(ln) * s * LH <= hmax and all(_width(x, s, bold, font) <= w + 0.5 for x in ln): return s, ln
     s = sizes[-1]; return s, wrap(t, s, w, bold, font)
 

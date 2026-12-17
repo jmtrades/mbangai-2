@@ -375,7 +375,10 @@ def _spread_options(c):
     facts = list(dict.fromkeys(t for t in c.get("bullets", []) if t and t not in excluded))
     if len(facts) < 2 or not method or not offer or method == offer:
         return {}
-    return {"pair": (facts[0], method), "detail": (facts[1], offer), "field": (method, offer)}
+    pair_detail = method
+    if facts[0].casefold() in method.casefold():
+        pair_detail = " · ".join(facts[1:3])
+    return {"pair": (facts[0], pair_detail), "detail": (facts[1], offer), "field": (method, offer)}
 
 
 def _spread(th, c, w, h, name, images, angle, title, detail, ratio=1):
@@ -530,7 +533,10 @@ def _photo_options(c, alternate=False):
     offer = c.get("offer") or ""
     method = str(c.get("sub") or "").removeprefix(offer + ". ")
     facts = [x for x in c.get("bullets") or [] if x and x not in (offer, method, c.get("eyebrow"))]
-    what = " · ".join(facts[:2])
+    campaign = c.get("campaign") or {}
+    items = campaign.get("items") or []
+    steps = campaign.get("steps") or []
+    what = " · ".join(items[:2] or facts[:2])
     title = c.get("headline") or ""
     if alternate:
         # The second pass leads with inclusions, a practical question and the audience.
@@ -540,9 +546,16 @@ def _photo_options(c, alternate=False):
             "demonstration": (title, method),
             "invitation": (who, offer + ". " + method) if who and who.lower() not in offer.lower() else (offer, method),
         }
+    # Use the caption to advance the demonstration. Repeating a step in
+    # both columns wastes the only supporting line in a short placement.
+    demo = (method, what or offer)
+    if len(steps) >= 2:
+        demo = (steps[0], " · ".join(steps[1:3]))
+    elif any(x.casefold() in method.casefold() for x in (items or facts)[:2]):
+        demo = (method, offer)
     return {
         "question": (title, method if title == offer else offer + ". " + method),
-        "demonstration": (method, what or offer),
+        "demonstration": demo,
         "invitation": (offer, what or method),
     }
 
