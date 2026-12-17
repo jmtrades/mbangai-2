@@ -8,7 +8,7 @@ import { OutOfCredits } from "@/components/out-of-credits";
 
 const KIND: Record<string, string> = { tokens: "AI replies (per token)", browser_page: "Page read", media_render: "Image / video render", send: "Send (email, post, message)" };
 const ACTION: Record<string, string> = { chat_quick: "Chat answer", coach_answer: "Coach answer", vsl_script: "VSL script", ad_review: "Ad review",
-  funnel_review: "Funnel page review", video_review: "Video review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
+  funnel_review: "Funnel page review", video_review: "Video review", work_review: "Loom link review", footage_ad: "Ad from your footage", funnel_build: "Funnel build",
   webinar_build: "Hosted webinar build", image: "Image", video_1080p: "Video", voice_minute: "Voice", browser_minute: "Web research",
   followup_message: "Follow-up message", report_weekly: "Weekly report", board_pack: "Board pack" };
 const USED: [string, string, string][] = [["webinars", "webinar build", "webinar builds"], ["funnels", "funnel build", "funnel builds"], ["ad_packs", "ad pack", "ad packs"],
@@ -76,6 +76,9 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
     catch (e) { setErr(e); } finally { setBusy(""); }
   };
   const sub = d.subscription;
+  // Link reviews are capped by the live estimates book, separately from video actions.
+  const prices: NonNullable<C["actions"]> = { ...d.actions };
+  if (d.estimates?.work_review) prices.work_review = d.estimates.work_review;
   return (
     <div className="grid gap-6">
       <PageHeader eyebrow="Workspace" title="Credits"
@@ -157,15 +160,16 @@ export default function Credits({ me }: { me: Me; go: (k: string) => void }) {
           ))}
         </div>}
         {/* addendum c87a9f85 P0-9: the same price book as /pricing (Image 140, not the old per-render rate) */}
-        {d.actions && Object.keys(d.actions).length ? (
+        {Object.keys(prices).length ? (
           <div className="mt-6 text-[13px]">
             <h3 className="font-medium">Credit costs by action</h3>
             <dl className="mt-2 grid gap-x-8 lg:grid-cols-2">
-              {Object.entries(d.actions).filter(([k, v]) => v.credits > 0 && ACTION[k]).map(([k, v]) => (
+              {Object.entries(prices).filter(([k, v]) => v.credits > 0 && ACTION[k]).map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-3 border-t border-rule py-2">
                   <dt>{ACTION[k]}</dt>
                   <dd className="shrink-0 text-right tabular-nums text-muted-foreground">
-                    {k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits)}` : priceText(v)}
+                    {k === "coach_answer" ? `up to ${fmt(d.answer_max ?? v.credits)}`
+                      : k === "work_review" ? `up to ${fmt(v.credits)}` : priceText(v)}
                     {v.unit && !["build", "answer", "reply", "image", "review", "script", "report"].includes(v.unit) ? ` per ${v.unit}` : ""}
                   </dd>
                 </div>
