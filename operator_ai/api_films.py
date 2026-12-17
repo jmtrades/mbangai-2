@@ -95,9 +95,15 @@ async def attach(
 
 
 @router.get("/{fid}/file/{slot}")
-def media(fid: str, slot: str, client: str = "", user=member):
+def media(fid: str, slot: str, client: str = "", v: int | None = None, user=member):
     with access(user, client):
         f = studio.get(user, fid)
+        # Browsers can still request ranges from a retired preview. Never
+        # serve a replacement client asset under a stale timeline revision.
+        if v is not None and v < f["revision"]:
+            return Response(
+                status_code=204, headers={"Cache-Control": "private, no-store"}
+            )
         if slot.startswith("titles-") and slot[7:].isdigit() and len(slot) <= 9:
             i = int(slot[7:])
             shots = f["plan"]["shots"]

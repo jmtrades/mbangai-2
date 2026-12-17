@@ -430,7 +430,7 @@ def start_presenter(line, look="friendly", user="-", sync=False, turn=None):
 
 
 def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
-          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None):
+          quality=None, turn=None, pro=False, batch=False, because=None, studio=None, preview=False, direction=None, film_take=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -469,6 +469,8 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
             **({"route": "member_pro", "source": "pro"} if member_pro else {}),
             "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {}),
             **({"turn_mid": turn.get("mid"), "turn_credits": float(turn.get("credits") or 0)} if isinstance(turn, dict) and turn.get("mid") else {})}
+    if film_take and kind == "video":
+        base["film_take"] = film_take
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         same_ws = (lambda x: x.get("tenant") == base["tenant"]) if member_pro else (lambda x: x.get("route") != "member_pro")   # 26 Nov: members don't block each other
@@ -701,6 +703,24 @@ def _run_hf(jid):
                                      mins_extra={"min_long": 1900}, max_retries=mr)
         else:
             r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
+        if r.get("ok") and j.get("film_take"):
+            # This check runs before _finish. Reject the take without
+            # automatically ordering a paid replacement.
+            r["ok"] = False
+            from . import film_edit
+            order = j["film_take"]
+            prior = [item["film_signature"] for item in _view().values()
+                     if item.get("status") == "done" and item.get("film_signature")
+                     and (item.get("film_take") or {}).get("id") == order["id"]
+                     and all(item.get(k) == j.get(k) for k in ("tenant", "user", "for_client"))]
+            try:
+                signature = film_edit.inspect_generated(Path(r["path"]), order["seconds"], prior)
+                _set(jid, film_signature=signature)
+                r["ok"] = True
+            except film_edit.EditError as exc:
+                r["film_error"] = str(exc)
+                r["attempts"][-1].update(ok=False, reasons=[str(exc)])
+                Path(r["path"]).unlink(missing_ok=True)
     except MemberOutOfCredits as e:
         _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
              message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
@@ -755,7 +775,9 @@ def _run_hf(jid):
              message=("Ready: your AI presenter clip passed the quality check. It shows an AI-generated person, so label it as AI in your ad." if presenter
                       else "Ready. Passed the quality gate."))
     elif _video_stop(jid, kind, j, "failed", gate_why or "quality gate"):
-        _set(jid, gate=gate_log); return
+        _set(jid, gate=gate_log)
+        if r.get("film_error"): _set(jid, message=r["film_error"])
+        return
     elif j.get("fallback"):
         _set(jid, gate=gate_log); return _give_up(jid, kind, "failed", gate_why or "quality gate")
     else:

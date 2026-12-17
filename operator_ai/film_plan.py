@@ -10,6 +10,7 @@ from . import (
     creative_brief,
     creatives,
     film_edit,
+    film_direction,
     llm,
     member_context,
     member_method,
@@ -110,6 +111,8 @@ def validate(data):
     }
     if not re.fullmatch("#[0-9a-fA-F]{6}", p["accent"]):
         raise ValueError("Choose an accent colour.")
+    if "titles" in data:
+        p["titles"] = film_direction.validate(data["titles"])
     shots = data.get("shots")
     if not isinstance(shots, list) or not 2 <= len(shots) <= 12:
         raise ValueError("Choose 2 to 12 scenes.")
@@ -192,7 +195,7 @@ def facts_for(user):
     }
 
 
-def draft(user, request):
+def draft(user, request, *, saved=None, used=()):
     brief = field(request, "brief", 2400)
     aspect = field(request, "aspect", 5)
     duration = request.get("duration")
@@ -206,6 +209,9 @@ def draft(user, request):
     facts = facts_for(user)
     rng = random.Random(secrets.randbits(96))
     avoid = field(request, "avoid", 900, False)
+    identity = film_direction.identity(
+        user, facts, brief, avoid, saved=saved, used=used
+    )
     choices = [idea for idea in IDEAS if idea[1] not in avoid]
     idea = rng.choice(choices or IDEAS)
     if (
@@ -232,6 +238,8 @@ def draft(user, request):
                     shot_count=count,
                     seconds=lengths,
                     idea=idea,
+                    camera_suggestion=identity["direction"],
+                    brand_accent=identity["accent"],
                     avoid=avoid,
                 ),
                 json_mode=True,
@@ -241,7 +249,15 @@ def draft(user, request):
             if isinstance(out, dict) and len(out.get("shots", [])) == count:
                 for s, t in zip(out["shots"], lengths):
                     s["seconds"] = t
-                checked = validate(dict(out, aspect=aspect))
+                checked = validate(
+                    dict(
+                        out,
+                        aspect=aspect,
+                        titles=identity["titles"],
+                        accent=identity["accent"],
+                        style=identity["style"],
+                    )
+                )
                 if (
                     avoid
                     and checked["shots"][0]["prompt"].casefold() in avoid.casefold()
@@ -260,6 +276,8 @@ def draft(user, request):
             "cool ambient skylight with a single warm practical",
         )
     )
+    if not request.get("script") and not facts.get("brand_style"):
+        palette = identity["direction"].split(".")[0]
     world = f"{subject[:90]}. {palette[:125]}"
     if not request.get("script"):
         world = f"{subject[:55]}. {brief[:110]}. {palette[:65]}"
@@ -292,6 +310,8 @@ def draft(user, request):
         line = (
             lines[i] if request.get("script") else f"{beats[i]}. {moves[i%len(moves)]}."
         )
+        if not request.get("script") and not facts.get("brand_style") and i == 0:
+            line += " " + identity["direction"]
         if not request.get("script") and details[i]:
             line = f"{line} Focus on {details[i]}."
         shots.append(
@@ -302,19 +322,15 @@ def draft(user, request):
                 position="top" if i == 0 else "bottom",
             )
         )
-    colour = re.search(r"#[0-9a-fA-F]{6}\b", palette)
     cta = facts.get("funnel", "")
     p = dict(
         title=subject[:85],
         aspect=aspect,
         world=world,
         shots=shots,
-        style="Editorial"
-        if re.search("editorial|serif|understated", palette, re.I)
-        else "Bold"
-        if re.search("bold|athletic|high.energy", palette, re.I)
-        else "Clean",
-        accent=colour[0] if colour else "#e7b567",
+        titles=identity["titles"],
+        style=identity["style"],
+        accent=identity["accent"],
         cta=cta
         if len(cta) <= 60 and creative_brief.one_action_check(cta)["ok"]
         else "Learn more",

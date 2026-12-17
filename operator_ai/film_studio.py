@@ -132,7 +132,29 @@ def create(user, body):
                 identity(user),
             )
             body = dict(body, avoid=" | ".join(row[0][:220] for row in past))
-    p, mode = film_plan.draft(user, body)
+    with store() as db:
+        # Only type IDs participate in cross-client collision avoidance.
+        # No private notes, prompts, images or contact details are shared.
+        recent = db.execute(
+            """SELECT json_extract(data,'$.plan.titles') FROM films
+            WHERE workspace=? AND username=? AND client=?
+            ORDER BY updated DESC LIMIT 1""",
+            identity(user),
+        ).fetchone()
+        used = {
+            row[0]
+            for row in db.execute(
+                """SELECT DISTINCT json_extract(data,'$.plan.titles.head')
+            FROM films WHERE workspace=? AND username=? AND client<>?""",
+                identity(user),
+            )
+        }
+    p, mode = film_plan.draft(
+        user,
+        body,
+        saved=json.loads(recent[0]) if recent and recent[0] else None,
+        used=used,
+    )
     return save(
         user,
         dict(
@@ -205,6 +227,16 @@ def revise(user, f, body):
             if orig["upload"] not in f["uploads"]:
                 raise ValueError("Choose a clip from this film.")
             s["upload"] = orig["upload"]
+            start = orig.get("start", 0)
+            focus = orig.get("focus", "center")
+            if (
+                type(start) not in (float, int)
+                or not 0 <= start < 3600
+                or focus not in ("left", "center", "right", "top", "bottom")
+            ):
+                raise ValueError("Check your trim time and crop position.")
+            s.update(start=round(start, 2), focus=focus)
+            film_edit.check(folder(f) / s["upload"], s["seconds"] + s["start"])
     if body.get("voice") and not p["narration"]:
         raise ValueError("Write the narration first.")
     return _save_edit(
@@ -224,6 +256,8 @@ def attach(user, f, slot, path):
         if not slot.isdigit() or not 0 <= int(slot) < len(f["plan"]["shots"]):
             raise ValueError("Choose a scene.")
         s = f["plan"]["shots"][int(slot)]
+        s.pop("start", None)
+        s.pop("focus", None)
         if path:
             film_edit.check(path, s["seconds"])
             s["upload"] = path.name
@@ -301,20 +335,30 @@ def quote(f, one=False):
         if len(p["narration"].split()) > duration * 2.5:
             raise ValueError("Shorten the narration to fit the film.")
     missing = []
-    seen = set()
+    seen = {}
+    framing = []
     for i, s in enumerate(p["shots"]):
         path = take(f, s)
         if not path:
             missing.append(i)
         else:
-            film_edit.check(path, s["seconds"])
+            start = s.get("start", 0)
+            end = start + s["seconds"]
+            stream = film_edit.check(path, end)
+            if s.get("upload") and stream:
+                w, h = film_edit.SIZE[p["aspect"]]
+                if min(stream["width"] / w, stream["height"] / h) < 0.98:
+                    framing.append(i + 1)
             with path.open("rb") as stream:
                 fingerprint = hashlib.file_digest(stream, "sha256").hexdigest()
-            if fingerprint in seen:
+            if any(
+                start < prev_end and end > prev_start
+                for prev_start, prev_end in seen.get(fingerprint, [])
+            ):
                 raise ValueError(
                     "Two scenes use identical footage. Change one before exporting."
                 )
-            seen.add(fingerprint)
+            seen.setdefault(fingerprint, []).append((start, end))
     costs = estimate(len(missing))
     if one and costs["batch"] > 1:
         costs.update(batch=1, credits=costs["per_scene"])
@@ -324,6 +368,7 @@ def quote(f, one=False):
         voice_estimate=tts_usd,
         revision=f["revision"],
         scenes=missing,
+        upscale=framing,
         narration=tts_chars,
     )
 
@@ -368,6 +413,7 @@ def _worker(user, cid, f, batch):
                         user=user["username"],
                         pro=tenancy.is_client(),
                         quality="1080p",
+                        film_take={"id": f["id"], "seconds": s["seconds"]},
                         fallback=False,
                     )
                 f["jobs"][key(p, s)] = j["id"]
@@ -465,4 +511,4 @@ def public(f):
                 available.append(i)
         except Conflict:
             pass
-    return dict(out, ready=available)
+    return dict(out, ready=available, title_options=film_plan.film_direction.OPTIONS)

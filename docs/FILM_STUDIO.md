@@ -5,10 +5,16 @@ Open Ads ops, select a business and open Film Studio. A chat request for a full 
 ## Workflow
 
 1. Describe a commercial or supply 2–12 shots, one per line. Choose 6–60 seconds and a vertical, square or horizontal format. Each scene uses 3–5 seconds. The shot list has to fit the duration.
-2. Check the subject, setting, light and materials. That shared description goes into every generation request. Edit the hook, direction, caption position and closing action. Save before uploading. Each saved title preview uses the export compositor.
-3. Attach H.264 MP4 footage for exact products, people or demonstrations. Confirm rights to the uploads. Source clips are centre-cropped, start at zero and play without their original audio. Use an MP3, M4A or WAV mix at least as long as the film, optional English stock narration, or both. Files are limited to 40 MiB each.
+2. Check the subject, setting, light and materials. That shared description goes into every generation request. Edit the hook, direction, caption position and closing action. Check both fonts, placement, entrance, size and accent colour. Save before uploading. Each saved title preview uses the export compositor.
+3. Attach H.264 MP4 footage for exact products, people or demonstrations. Confirm rights to the uploads. Clips default to a centre crop and start at zero. Set the start in seconds and choose the crop focus for uploads. A long clip can supply multiple non-overlapping takes. Check warnings about enlarging low-resolution crops. Source audio is muted. Use an MP3, M4A or WAV mix at least as long as the film, optional English stock narration, or both. Files are limited to 40 MiB each.
 4. Review costs. To check the look on one AI scene first, select the first missing shot only. Inspect each take for context, continuity, anatomy, physics and artifacts. A changed prompt, shared direction or caption placement can require new footage. Caption wording, scene order, title style and audio can change without replacing matching takes.
 5. Review the final cut on the target placement before posting. It exports 1080×1920, 1080×1080 or 1920×1080 H.264 at 30 fps. Audio, when requested, is AAC. The editor never posts to an ad account.
+
+## Art direction and quality review
+
+A supported font in the confirmed brand kit takes priority. New concepts can reuse typography from the same client's recent project. The planner considers other headline choices in the same member's library to reduce repetition. It varies the suggested lighting, framing, reveal, title layout and entrance. There are 27 bundled typefaces with Latin coverage. The renderer tries a system font for missing glyphs. Always check names and non-Latin titles in the saved preview. Changes to type, colour and motion can reuse approved takes.
+
+The scene check samples generated video for blank, frozen or near-duplicate takes within a film. Very still compositions can be flagged. Subtle defects can be missed. Check the actual footage, including product details, before approving more scenes. These checks cannot establish originality, conversion rates or performance at scale.
 
 ## Production dependencies and limits
 

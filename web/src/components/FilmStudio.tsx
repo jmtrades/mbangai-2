@@ -4,17 +4,46 @@ import { api } from "@/lib/api";
 import { ASK_API } from "@/lib/brand";
 import { Button, ErrorBox } from "./ui";
 
-type Shot = { seconds: number; caption: string; position: string; prompt: string; upload?: string };
-type Plan = { title: string; aspect: string; world: string; style: string; accent: string; shots: Shot[]; cta: string; narration: string };
-type Project = { id: string; status: string; revision: number; message: string; plan: Plan; brief: string;
+type Shot = { seconds: number; caption: string; position: string; prompt: string; upload?: string; start?: number; focus?: string };
+type Titles = {head: string; body: string; layout: string; entry: string; scale: string};
+type Choices = {head: Record<string,string>; body: Record<string,string>; layout: string[]; entry: string[]; scale: string[]};
+type Plan = { titles?: Titles; title: string; aspect: string; world: string; style: string; accent: string; shots: Shot[]; cta: string; narration: string };
+type Project = { title_options?: Choices; id: string; status: string; revision: number; message: string; plan: Plan; brief: string;
   voice: boolean; music: boolean; mode: string; ready: number[] };
-type Quote = { batch: number; credits: number; unit: string; studio: boolean; missing: number; note: string; scenes: number[]; narration: number; voice_estimate: number; one: boolean };
+type Quote = { upscale?: number[]; batch: number; credits: number; unit: string; studio: boolean; missing: number; note: string; scenes: number[]; narration: number; voice_estimate: number; one: boolean };
 type Item = { id: string; title: string; status: string };
 const input = "border-foreground/20 mt-1 w-full min-w-0 rounded-md border bg-background px-3 py-2 font-normal";
 const row = "flex flex-wrap items-center gap-2";
 const filmLink = () => new URLSearchParams(location.hash.split("?")[1]).get("film") || "";
 const length = (shots: Shot[]) => shots.reduce((a, b) => a + b.seconds, 0);
 const formats = [["9:16", "Vertical · 9:16"], ["1:1", "Square · 1:1"], ["16:9", "Wide · 16:9"]];
+
+function TitleLayer({src}: {src: string}) {
+  const [failed, setFailed] = React.useState(false);
+  const [attempt, retry] = React.useReducer((v: number) => v + 1, 0);
+  if (failed) return <div className="absolute inset-x-1 top-1/3 rounded bg-black/90 p-2 text-center text-xs text-white">
+    Title preview unavailable
+    <button type="button" className="block w-full py-2 underline" onClick={() => {setFailed(false);retry();}}>Retry preview</button>
+  </div>;
+  return <img alt="" src={src + "&attempt=" + attempt} onError={() => setFailed(true)}
+    className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+function Typography({choices, titles, update}: {choices: Choices; titles?: Titles; update: (next: Titles) => void}) {
+  if (!titles) return <Button onClick={() => update({head:"inter",body:"manrope",layout:"Open",entry:"Fade",scale:"Standard"})}>Customise typography</Button>;
+  const fields = [["head","Headline font"],["body","Action font"],["layout","Layout"],["entry","Entrance"],["scale","Type size"]] as const;
+  return <div className="grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-5">
+    {fields.map(([key,label]) => {
+      const options=choices[key];
+      const pairs=Array.isArray(options) ? options.map(x => [x,x]) : Object.entries(options).sort((a,b) => a[1].localeCompare(b[1]));
+      return <label key={key} className="min-w-0">{label}
+        <select className={input} value={titles[key]} onChange={e => update({...titles,[key]:e.target.value})}>
+          {pairs.map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+        </select>
+      </label>;
+    })}
+  </div>;
+}
 
 export default function FilmStudio({ client, initialBrief }: { client: string; initialBrief: string }) {
   const root = ASK_API + "/agent/films";
@@ -28,6 +57,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
   const [duration, setDuration] = React.useState(15);
   const [dirty, setDirty] = React.useState(false);
   const [rights, setRights] = React.useState(false);
+  const [removing, setRemoving] = React.useState<number | string>();
   const [busy, setBusy] = React.useState("");
   const [quote, setQuote] = React.useState<Quote>();
   const [error, setError] = React.useState<unknown>();
@@ -105,7 +135,9 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
     const music = slot === "music";
     const label = music ? "Soundtrack" : "Footage " + (Number(slot) + 1);
     return attached ? <Button size="sm" disabled={dirty} onClick={() => work("Removing file…", async () => {
-      accept(await post({ action: "remove", slot }));
+      setRemoving(slot);
+      try { accept(await post({ action: "remove", slot })); }
+      finally { setRemoving(undefined); }
     })}>Remove {music ? "soundtrack" : "clip"}</Button> :
       <label className="block min-w-0 text-xs text-muted-foreground">{music ? "Music or voice mix · MP3, WAV, M4A" : "Use your own clip · H.264 MP4"}
         <input aria-label={label} className="mt-1 block w-full min-w-0 max-w-full truncate disabled:opacity-50" disabled={!rights || dirty}
@@ -161,7 +193,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
           <span className="text-muted-foreground">{({ guided: "Course-guided draft", writer: "AI draft", outline: "Starter outline · writer unavailable, refine before ordering", script: "Your shot list" } as Record<string, string>)[f.mode]}</span>
         </div>
         {f.message && <p role="status">{f.message}</p>}
-        {f.status === "done" && !dirty && <div className="grid gap-2">
+        {f.status === "done" && !dirty && removing === undefined && <div className="grid gap-2">
           <video key={file("final")} controls playsInline className="mx-auto max-h-[60vh] w-full rounded-lg bg-black" src={file("final")} />
           <a className="font-semibold underline" href={file("final")} download={p.title + ".mp4"}>Download finished MP4</a>
         </div>}
@@ -178,8 +210,10 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
               {["Editorial","Clean","Bold"].map(s => <option key={s}>{s}</option>)}</select></label>
             <label className={row}>Accent <input type="color" value={p.accent} onChange={e => change({accent:e.target.value})} /></label>
           </div>
+          {f.title_options && <Typography choices={f.title_options} titles={p.titles} update={titles => change({titles})} />}
+          <p className="text-xs text-muted-foreground">Save to preview the title design. Font, colour and entrance changes reuse your existing footage.</p>
           <label><input type="checkbox" checked={rights} onChange={e => setRights(e.target.checked)} /> I have rights to use the files I upload. Each file must cover its runtime and fit within 40 MB.</label>
-          <p className="text-xs text-muted-foreground">Each clip starts at zero and is centre-cropped. AI scenes are for objects and environments. Editing a scene’s camera direction, placement or shared visual continuity can require new footage.</p>
+          <p className="text-xs text-muted-foreground">Set a start time and crop position for uploaded footage. AI scenes are for objects and environments. Editing a scene’s camera direction, placement or shared visual continuity can require new footage.</p>
           <div className="flex gap-1" aria-label="Scene timeline">
             {p.shots.map((s,i) => <div key={i} style={{flex:s.seconds, backgroundColor: f.ready.includes(i) && !dirty ? p.accent : undefined}}
               className="h-1 rounded bg-foreground/20" />)}
@@ -191,14 +225,14 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
                 <Button size="sm" aria-label="Move later" disabled={i===p.shots.length-1} onClick={() => move(i,i+1)}><ArrowDown size={14} /></Button>
                 <Button size="sm" aria-label="Delete scene" disabled={p.shots.length<=2} onClick={() => move(i,-1)}><Trash2 size={14} /></Button>
               </div>
-              {!dirty && !active && (f.ready.includes(i) || !!s.caption || i === p.shots.length-1) &&
+              {!dirty && !active && removing !== i && (f.ready.includes(i) || !!s.caption || i === p.shots.length-1) &&
                 <div className="relative mx-auto overflow-hidden rounded-md bg-zinc-800"
                   style={{aspectRatio:p.aspect.replace(":"," / "), width:"100%", maxWidth:p.aspect==="9:16" ? 175 : 340}}>
                   {f.ready.includes(i) && <video controls playsInline muted preload="metadata" aria-label={"Scene " + (i+1)}
-                    className="absolute inset-0 h-full w-full object-cover" src={file(i)} />}
+                    className="absolute inset-0 h-full w-full object-cover" style={{objectPosition:s.focus || "center"}}
+                    src={file(i) + "#t=" + (s.start || 0) + "," + ((s.start || 0)+s.seconds)} />}
                   {!f.ready.includes(i) && <span className="absolute inset-x-0 top-1/2 text-center text-xs text-white/70">Title preview</span>}
-                  {(!!s.caption || i === p.shots.length-1) && <img alt="" loading="lazy" src={file("titles-"+i)}
-                    className="pointer-events-none absolute inset-0 h-full w-full" />}
+                  {(!!s.caption || i === p.shots.length-1) && <TitleLayer key={file("titles-"+i)} src={file("titles-"+i)} />}
                 </div>}
               <label>Camera and action<textarea className={input} rows={4} maxLength={500} value={s.prompt} onChange={e => scene(i,{prompt:e.target.value})} /></label>
               <label>{!i ? "Opening hook" : "Caption"}<input className={input} maxLength={88} value={s.caption} onChange={e => scene(i,{caption:e.target.value})} /></label>
@@ -208,6 +242,12 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
                 <select aria-label="Caption position" className="rounded border p-1" value={s.position} onChange={e => scene(i,{position:e.target.value})}>
                   <option value="top">Top</option><option value="bottom">Bottom</option></select>
               </div>
+              {s.upload && <div className={row}>
+                <label>Start (s) <input className="w-20 rounded border p-1" type="number" step="0.01" min={0}
+                  value={s.start ?? 0} onChange={e => scene(i,{start:Number(e.target.value)})} /></label>
+                <label>Crop <select className="rounded border p-1" value={s.focus || "center"} onChange={e => scene(i,{focus:e.target.value})}>
+                  {["center","left","right","top","bottom"].map(edge => <option key={edge} value={edge}>{edge === "center" ? "centre" : edge}</option>)}</select></label>
+              </div>}
               {upload(i,!!s.upload)}
             </div>)}
           </div>
@@ -229,6 +269,7 @@ export default function FilmStudio({ client, initialBrief }: { client: string; i
             {quote.batch > 1 && <Button onClick={() => work("Checking cost…",async () => setQuote(await post<Quote>({action:"review",one:true})))}>
               Price the first missing shot only</Button>}
             {quote.one && <p>Review this take before paying for the remaining shots.</p>}
+            {!!quote.upscale?.length && <p>Scene(s) {quote.upscale.join(", ")} need enlarging after the crop. Higher resolution source footage will look sharper.</p>}
             {quote.note && <p>{quote.note}</p>}
             <div className={row}>
               <Button variant="primary" disabled={quote.missing>0 && !quote.batch} onClick={() => work("Starting…",async () => accept(await post({action:"render",approved:quote})))}>

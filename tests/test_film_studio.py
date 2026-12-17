@@ -190,6 +190,13 @@ def test_api_validation(project):
         == 422
     )
     assert c.get(url + "/file/final").status_code == 404
+    assert c.get(url + "/file/0?v=0").status_code == 204
+    assert c.get(url + "/file/final?v=0").status_code == 204
+    assert c.get(url + "/file/0?v=1").status_code == 404
+    layer = c.get(url + "/file/titles-0?v=1")
+    assert layer.headers["content-type"] == "image/png" and layer.content.startswith(
+        b"\x89PNG"
+    )
     assert c.get(url).json()["plan"]["aspect"] == "9:16"
     assert c.get(url + "?client=missing").status_code == 404
 
@@ -341,6 +348,12 @@ def test_one_scene_runs_actual_member_queue_and_gate(project, monkeypatch, tmp_p
     )
     assert options["credit"] == ("media_render", 1)
     assert studio.quote(current)["scenes"] == [1]
+    # The test provider repeats the first clip for a different prompt.
+    # Do not settle a second success or turn it into placeholder motion.
+    studio._worker(OWNER, None, current, 1)
+    assert settled == [True, False]
+    assert current["status"] == "paused" and "repeated" in current["message"]
+    assert studio.public(current)["ready"] == [0]
 
 
 def test_outline_uses_confirmed_action_order_and_honours_the_brand(
@@ -405,3 +418,180 @@ def test_member_coach_cannot_start_a_paid_film(project, monkeypatch):
         agent.t_creative(turn, "s", dict(kind="video"), coach)["status"]
         == "not_allowed"
     )
+
+
+def test_brand_faces_saved_and_reusable(project, monkeypatch):
+    from operator_ai import film_direction as direction
+
+    kit = {
+        "fonts": {"heading": "Playfair Display", "body": "Inter Tight"},
+        "colours": {"accent": "#235664"},
+        "vibe": "editorial",
+    }
+    monkeypatch.setattr(direction.brand_kit, "active_design", lambda user, profile: kit)
+    f = studio.create(OWNER, REQUEST)
+    p = f["plan"]
+    assert p["titles"]["head"] == "playfair" and p["titles"]["body"] == "intertight"
+    assert p["accent"] == "#235664" and p["style"] == "Editorial"
+    a = studio.key(p, p["shots"][0])
+    p["titles"].update(
+        head="syne", body="dmsans", entry="Cut", layout="Lower third", scale="Large"
+    )
+    f = studio.revise(OWNER, f, dict(plan=p))
+    saved = studio.get(OWNER, f["id"])["plan"]
+    assert saved["titles"] == p["titles"] and a == studio.key(saved, saved["shots"][0])
+    with pytest.raises(ValueError):
+        plan.validate(dict(p, titles=dict(p["titles"], head="../unknown")))
+    with pytest.raises(ValueError):
+        plan.validate(dict(p, titles=dict(p["titles"], entry="unknown")))
+
+
+def test_all_fonts_and_title_compositions(project):
+    from operator_ai import film_direction as direction
+    from hashlib import sha256
+
+    p = project["plan"]
+    hashes = set()
+    for family in direction.design.FONTS:
+        font = direction.load_font(family, 72, 620, "Mixed type", edit.face("Bold"))
+        hashes.add(sha256(bytes(font.getmask("Mixed type"))).digest())
+    assert len(hashes) == len(direction.design.FONTS)
+    for aspect in plan.SIZE:
+        treatments = set()
+        for layout in direction.LAYOUTS:
+            settings = dict(p["titles"], layout=layout, scale="Large")
+            image = edit.slate(
+                dict(p, aspect=aspect, titles=settings), p["shots"][0], True
+            )
+            treatments.add(sha256(image.tobytes()).digest())
+        assert len(treatments) == len(direction.LAYOUTS)
+
+
+def test_same_brief_different_public_context_and_private_scope(project, monkeypatch):
+    from operator_ai import film_direction as direction
+
+    monkeypatch.setattr(direction.brand_kit, "active_design", lambda user, profile: {})
+    cases = [
+        ("Cedar perfume", "Luxurious editorial"),
+        ("Trail running shoes", "Bold high energy"),
+        ("Interior design", "Minimal"),
+    ]
+    ideas = [
+        direction.identity(
+            OWNER, dict(offer=offer, brand_style=style), "Reveal the hero"
+        )
+        for offer, style in cases
+    ]
+    assert [i["category"] for i in ideas] == ["detail", "rhythm", "space"]
+    assert len({i["direction"] for i in ideas}) == 3
+    assert ideas[0]["titles"]["head"] != ideas[1]["titles"]["head"]
+    assert (
+        len(
+            {
+                direction.identity(dict(OWNER, username=f"creator{n}"), {}, "Reveal")[
+                    "titles"
+                ]["head"]
+                for n in range(30)
+            }
+        )
+        > 1
+    )
+
+
+@MEDIA
+def test_frozen_and_repeated_generations(tmp_path):
+    still = tmp_path / "static.mp4"
+    motion = tmp_path / "moving.mp4"
+    media(
+        "testsrc=size=480x480:rate=1:duration=1",
+        "-vf",
+        "tpad=stop_mode=clone:stop_duration=3,fps=12",
+        "-c:v",
+        "libx264",
+        "-threads",
+        1,
+        still,
+    )
+    media(
+        "testsrc2=size=480x480:rate=12:duration=4",
+        "-c:v",
+        "libx264",
+        "-threads",
+        1,
+        motion,
+    )
+    with pytest.raises(edit.EditError, match="frozen"):
+        edit.inspect_generated(still, 3)
+    fingerprint = edit.inspect_generated(motion, 3)
+    with pytest.raises(edit.EditError, match="repeated"):
+        edit.inspect_generated(motion, 4, [fingerprint])
+
+
+def test_typography_stays_with_its_client(project):
+    chosen = []
+    for i in range(5):
+        c, _ = client_memory.add(OWNER, f"Wood studio {i}", research=False)
+        with mc.for_saved_client(OWNER, c["id"]):
+            f = studio.create(OWNER, REQUEST)
+            head = f["plan"]["titles"]["head"]
+            chosen.append(head)
+            second = studio.create(OWNER, REQUEST)
+            assert head == second["plan"]["titles"]["head"]
+            assert f["plan"]["titles"]["entry"] != second["plan"]["titles"]["entry"]
+    assert len(set(chosen)) == len(chosen)
+
+
+@MEDIA
+def test_non_overlapping_selections_from_longer_clip_and_frame_position(
+    project, monkeypatch
+):
+    folder = studio.folder(project)
+    folder.mkdir()
+    clip = folder / "combined.mp4"
+    media(
+        "color=c=blue:s=720x360:d=6,drawbox=x=360:y=0:w=360:h=360:color=red:t=fill",
+        "-c:v",
+        "libx264",
+        "-threads",
+        1,
+        clip,
+    )
+    f = studio.attach(OWNER, project, "0", clip)
+    p = f["plan"]
+    p["aspect"] = "1:1"
+    for i, shot in enumerate(p["shots"]):
+        shot.update(
+            upload=clip.name, start=i * 3, focus=("left", "right")[i], caption=""
+        )
+    f = studio.revise(OWNER, f, dict(plan=p))
+    assert studio.quote(f)["upscale"] == [1, 2]
+    p["shots"][1]["start"] = 4
+    with pytest.raises(edit.EditError):
+        studio.revise(OWNER, f, dict(plan=p))
+    monkeypatch.setitem(edit.SIZE, "1:1", (360, 360))
+    studio._worker(OWNER, None, f, 0)
+    assert f["status"] == "done", f["message"]
+
+    def pixel(t):
+        return tuple(
+            subprocess.check_output(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-ss",
+                    str(t),
+                    "-i",
+                    str(folder / "final.mp4"),
+                    "-vf",
+                    "crop=2:2:180:180,scale=1:1,format=rgb24",
+                    "-frames:v",
+                    "1",
+                    "-f",
+                    "rawvideo",
+                    "-",
+                ]
+            )
+        )
+
+    assert pixel(1)[2] > 200 and pixel(4)[0] > 200
