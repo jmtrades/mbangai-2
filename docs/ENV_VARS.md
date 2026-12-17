@@ -538,7 +538,16 @@ Variables read by code that was added after the tables above were last completed
 | `CF_DISPATCH_NAMESPACE` | unset | Workers-for-Platforms dispatch namespace the Cloudflare adapter uploads member web apps into. |
 | `CF_ROUTES_KV_ID` | unset | Cloudflare KV namespace id that maps a custom hostname to the member's published app. |
 | `CF_SAAS_ZONE_ID` | unset | Cloudflare zone id used to create a custom hostname (SSL for SaaS) for a member's own domain. |
-| `OPERATOR_BILLING_PROVIDER` | `whop` | Billing provider for memberships: `whop` or `stripe`; any other value falls back to `whop`. |
+| `OPERATOR_BILLING_PROVIDER` | `whop` | Select `whop`, `commas` or `stripe` for new platform purchases. An unrecognised provider disables new checkout. |
+| `OPERATOR_COMMAS_MODE` | unset | Use `sandbox` in an isolated test deployment or `production` for the live merchant. No implicit live mode. |
+| `COMMAS_MODE` | unset | Commas uses this value when `OPERATOR_COMMAS_MODE` is unset. |
+| `OPERATOR_COMMAS_API_KEY` | unset | Merchant API key for the selected environment. |
+| `COMMAS_API_KEY` | unset | Commas uses this value when `OPERATOR_COMMAS_API_KEY` is unset. |
+| `OPERATOR_COMMAS_WEBHOOK_SECRET` | unset | Signing secret issued for the Commas webhook subscription. |
+| `COMMAS_WEBHOOK_SECRET` | unset | Commas uses this value when `OPERATOR_COMMAS_WEBHOOK_SECRET` is unset. |
+| `OPERATOR_COMMAS_ADDONS` | empty catalog | Approved credit and video packs in USD cents. See [Commas setup](COMMAS_BILLING.md). |
+| `COMMAS_ADDONS` | unset | Commas uses this value when `OPERATOR_COMMAS_ADDONS` is unset. |
+| `PUBLIC_URL` | unset | Commas uses this value when `OPERATOR_PUBLIC_URL` is unset. |
 | `OPERATOR_BROWSER_CONTROL_TIMEOUT_MS` | `10000` | How long (ms) a click, type or navigation in a member's supervised browser may take before it is reported as not responding. |
 | `OPERATOR_BROWSER_INTERNAL_LISTENER` | `1` | `0` stops the per-process loopback listener that lets pane and approve requests reach the web process holding a live browser session. |
 | `OPERATOR_BROWSER_MAX_LIVE` | `4` | Most supervised browsers alive at once across the box (sized for the 2 CPU / 4 GB Render instance). |

@@ -31,7 +31,7 @@ PAYMENTS = {"payment.succeeded", "subscription.created", "subscription.renewed",
 
 
 def _env(name):
-    return (os.getenv("OPERATOR_" + name) or os.getenv(name) or "").strip()
+    return (os.getenv(f"OPERATOR_{name}") or os.getenv(name) or "").strip()
 
 
 def mode():
@@ -313,14 +313,16 @@ def handle(ev):
 
 @router.post("/api/webhooks/commas", include_in_schema=False)
 async def webhook(request: Request):
+    sig = request.headers.get("x-webhook-signature", "")
+    if not re.fullmatch("[0-9a-fA-F]{64}", sig):
+        raise HTTPException(401, "Invalid Commas signature.")
     key = _env("COMMAS_WEBHOOK_SECRET")
     if not key or mode() not in BASES or (mode() == "sandbox" and not configured()):
         raise HTTPException(503, "Commas webhook is not configured.")
     raw = await request.body()
     if len(raw) > 512_000:
         raise HTTPException(413, "Event too large.")
-    sig = request.headers.get("x-webhook-signature", "")
-    if not re.fullmatch("[0-9a-fA-F]{64}", sig) or not hmac.compare_digest(
+    if not hmac.compare_digest(
             hmac.new(key.encode(), raw, hashlib.sha256).hexdigest(), sig.lower()):
         raise HTTPException(401, "Invalid Commas signature.")
     try:
@@ -478,14 +480,20 @@ def _workspace():
 
 @router.post("/api/billing/commas/checkout")
 def create(p: dict, u=Depends(auth.require("usage_admin"))):
-    return start(_workspace(), str(p.get("item") or ""))
+    sku = p.get("item")
+    if not isinstance(sku, str) or not re.fullmatch("[a-z0-9_-]{1,48}", sku):
+        raise HTTPException(422, "Choose a product to continue.")
+    return start(_workspace(), sku)
 
 
 @router.post("/api/billing/commas/status")
 def check(p: dict, u=Depends(auth.require("usage_admin"))):
+    order = p.get("order")
+    if not isinstance(order, str) or not re.fullmatch("[0-9a-f]{32}", order):
+        raise HTTPException(422, "Check the order link and try again.")
     if not configured():
         raise HTTPException(503, "Payment verification is unavailable.")
-    return reconcile(_workspace(), str(p.get("order") or ""))
+    return reconcile(_workspace(), order)
 
 
 def _page(title, content, script=""):

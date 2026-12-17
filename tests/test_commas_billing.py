@@ -247,3 +247,16 @@ def test_request_uses_selected_environment_and_no_redirects(merchant, monkeypatc
 
 
 REAL_API = C._api
+
+
+def test_invalid_input_rejected_before_provider_setup(app, merchant, monkeypatch):
+    client, _ = owner(app)
+    monkeypatch.delenv("OPERATOR_COMMAS_WEBHOOK_SECRET")
+    for value in (None, False, 123, ["monthly"], {"order": 1}, "", "z" * 100):
+        assert client.post(CHECK, json={"order": value}).status_code == 422
+        assert client.post(START, json={"item": value}).status_code == 422
+    public = TestClient(app)
+    assert public.post(HOOK, json={}).status_code == 401
+    assert public.post(HOOK, json={}, headers={"x-webhook-signature": "invalid"}).status_code == 401
+    assert client.post(CHECK, json={"order": "a" * 32}).status_code == 503
+    assert not merchant
