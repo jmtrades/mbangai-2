@@ -97,6 +97,21 @@ def test_setup_add_edit_and_reopen():
             brief = pg.get_by_label("What the ad is about")
             pw.expect(brief).to_have_value("Offer: Private dance lessons")
             pw.expect(pg.get_by_text("Tango draft pending")).to_be_visible()
+            # The support shortcut has a reserved slot in the mobile toolbar, away from the form.
+            help_button = pg.locator("[data-stuck-button]")
+            toolbar = pg.get_by_test_id("simple-shell").locator("header").first
+            pw.expect(toolbar).to_be_visible()
+            hb, tb = help_button.bounding_box(), toolbar.bounding_box()
+            assert hb["y"] >= tb["y"] and hb["y"] + hb["height"] <= tb["y"] + tb["height"]
+            for control in toolbar.locator("button:visible, a:visible").all():
+                bounds = control.bounding_box()
+                assert bounds["x"] + bounds["width"] <= hb["x"] + 1
+            help_button.click()
+            panel = pg.get_by_role("dialog", name="Get help")
+            pw.expect(panel).to_be_visible()
+            pg.keyboard.press("Escape")
+            pw.expect(panel).to_have_count(0)
+            pw.expect(help_button).to_be_focused()
             formats = pg.get_by_label("Format", exact=True).first
             pw.expect(formats).to_have_value("image")
             pw.expect(pg.get_by_role("button", name="Make it", exact=True).first).to_be_enabled()
