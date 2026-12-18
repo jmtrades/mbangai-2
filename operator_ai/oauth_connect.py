@@ -1203,7 +1203,11 @@ def fresh(conn, values):
         try:
             cid, sec = creds(p)
             d = {"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid}
-            if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
+            if p == "leadconnector":
+                loc = values.get("location_id")
+                if not loc or m.get("account") != loc:
+                    raise OAuthError("Reconnect the CRM to confirm the sub-account.", code="invalid_grant")
+                d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
@@ -1214,9 +1218,7 @@ def fresh(conn, values):
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
             if p == "leadconnector":
-                loc = values.get("location_id")
-                if (not loc or m.get("account", loc) != loc or j.get("locationId", loc) != loc
-                        or j.get("userType", "Location") != "Location"):
+                if j.get("locationId", loc) != loc or j.get("userType", "Location") != "Location":
                     raise OAuthError("The CRM refresh response did not match the connected location.", code="invalid_grant")
             for key in ("access_token", "refresh_token"):
                 value = j.get(key)

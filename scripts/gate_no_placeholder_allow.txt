@@ -67,5 +67,4 @@ web/src/views/Credits.tsx:Price coming soon  # shown for a credit pack whose pri
 operator_ai/chat_guards.py:FAKE_WORDS = re  # the detector regex that refuses made-up testimonials: it lists the words fake/imaginary/made-up on purpose, it is not placeholder content
 operator_ai/setter_answer.py:Coming soon  # honest capability copy: the live appointment setter and calling are not switched on, so the answer says Coming soon and that nothing was sent
 operator_ai/support.py:Coming soon  # the support assistant says live phone calling shows Coming soon until that line is switched on; honest, not a fake result
-web/src/components/OAuthReturn.tsx:Coming soon  # one-click connections that are not proven yet are labelled Coming soon instead of a Connect button that fails
 web/src/components/connections.tsx:Coming soon  # a connector that is not proven to round-trip shows Coming soon instead of a broken Connect button

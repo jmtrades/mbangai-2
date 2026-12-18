@@ -34,8 +34,12 @@ def _signed_in(p, expires_in=3600):
     cid, field = _conn(p)
     t = tenant()
     with tenancy.use(t):
-        connections.save(cid, {field: TOK}, "test")
-        oc._meta(cid, provider=p, refresh_token=RT, expires_at=time.time() + expires_in, account="DEMO account")
+        values = {field: TOK}
+        if p == "leadconnector":
+            values["location_id"] = "CUSTOMER_LOCATION"
+        connections.save(cid, values, "test")
+        oc._meta(cid, provider=p, refresh_token=RT, expires_at=time.time() + expires_in,
+                 account=values.get("location_id", "DEMO account"))
     return t, cid, field
 
 
@@ -97,3 +101,20 @@ def test_a_refresh_that_fails_for_another_reason_backs_off_instead_of_hammering(
         net.routes.clear(); net.on("POST", "", {"access_token": "tok_DEMO_new", "expires_in": 3600})
         oc._meta(cid, refresh_block_until=time.time() - 1)             # the back-off has passed
         assert oc.fresh(cid, connections.get(cid))[field] == "tok_DEMO_new" and connections._flag(cid) is None
+
+
+@pytest.mark.parametrize("location", [None, "UNEXPECTED_LOCATION"])
+def test_crm_refresh_fails_closed_before_exchange_on_missing_or_mismatched_location(net, location):
+    t, cid, field = _signed_in("leadconnector", expires_in=60)
+    with tenancy.use(t):
+        with connections.writing():
+            v = connections._load()
+            if location is None:
+                del v[cid]["location_id"]
+            else:
+                v[cid]["location_id"] = location
+            connections._save(v)
+        oc.fresh(cid, connections.get(cid))
+        assert not net.calls
+        assert connections.get(cid, field) == TOK
+        assert connections._flag(cid) == "revoked" and not connections.has(cid)

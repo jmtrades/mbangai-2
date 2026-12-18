@@ -32,14 +32,15 @@ def test_member_cannot_probe_and_inventory_is_plain(monkeypatch):
     class Rq: headers = {}
     with pytest.raises(HTTPException) as e: AO.probe(Rq(), {"username": "m", "role": "owner"})
     assert e.value.status_code == 403
-    # L-08 corrected: a connector hidden from members (HighLevel's "crm" here; Google is offered since t944u) is not listed at all; a
-    # connector that is offered (Stripe here) still comes back plain
-    monkeypatch.setattr(connections, "inventory", lambda: [{"id": "crm", "launch_reason": "Missing env: OPERATOR_GOOGLE_CLIENT_ID", "state_reason": "x", "missing_env": ["OPERATOR_GOOGLE_CLIENT_ID"]},
-                                                           {"id": "stripe", "launch_reason": "Missing env: OPERATOR_STRIPE_CLIENT_ID", "state_reason": "x", "missing_env": ["OPERATOR_STRIPE_CLIENT_ID"]}])
+    # CRM is available to workspace owners. TikTok is still hidden pending provider review.
+    def inventory():
+        return [{"id": cid, "launch_reason": "Missing env: OPERATOR_SECRET", "state_reason": "x",
+                 "missing_env": ["OPERATOR_SECRET"]} for cid in ("crm", "tiktok_ads", "stripe")]
+    monkeypatch.setattr(connections, "inventory", inventory)
     from operator_ai import connector_states as _CS
     monkeypatch.setattr(_CS, "member_view", lambda cid, v=None, connected=None: {"status": "available", "label": "Not connected", "text": ""})
     monkeypatch.setattr(connections, "notices", lambda unread_only=True: [])
     j = AO.inventory({"username": "m", "role": "owner"})
-    assert [r["id"] for r in j["integrations"]] == ["stripe"]
-    row = j["integrations"][0]
-    assert row["missing_env"] == [] and "OPERATOR_" not in row["launch_reason"] and row["member_status"] in ("connected", "available")
+    assert [r["id"] for r in j["integrations"]] == ["crm", "stripe"]
+    for row in j["integrations"]:
+        assert row["missing_env"] == [] and "OPERATOR_" not in row["launch_reason"] and row["member_status"] in ("connected", "available")
