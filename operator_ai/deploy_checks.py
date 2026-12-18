@@ -16,7 +16,7 @@ _started = False
 _RESULT = frozenset({
     "missing_price", "price_not_json", "price_response_error", "zero_estimate", "currency_mismatch",
     "conflicting_quotes", "no_recent_evidence", "recent_usage",
-    "quote_verified", "over_approved_price", "read_verified", "unavailable", "invalid_credentials", "usage_verified",
+    "catalog_verified", "quote_verified", "over_approved_price", "read_verified", "unavailable", "invalid_credentials", "usage_verified",
     "usage_unavailable", "rate_limited", "forbidden", "unexpected_response",
     "not_configured", "missing_access", "needs_key", "disabled", "scope_mismatch",
     "check_failed", "location_mismatch", "needs_api_key_or_mode", "registered",

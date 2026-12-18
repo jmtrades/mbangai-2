@@ -280,3 +280,44 @@ def test_ig_message_burst_and_utf8_limits(net):
         assert not net.urls("POST") and result["sent"] == 0
         assert "opted out" in result["skipped"][0]["why"]
         assert "byte limit" in result["skipped"][1]["why"]
+
+
+@pytest.mark.parametrize("fail", [True, False])
+def test_inbound_reply_receipt_or_owner_handoff(net, monkeypatch, fail):
+    from operator_ai import setter_policy as policy
+    from operator_ai.areas import social_meta as social
+
+    t = tenant("social_meta", dict(CONN, ig_user_id="888"), live=True, fund=True)
+    with tenancy.use(t):
+        now = time.time()
+        _mark_tested("social_meta")
+        monkeypatch.setattr(policy, "latest", lambda _: "approved")
+        D.configure(OWNER, {"check_policy": True})
+        D.configure(OWNER, {"review": "approved"})
+        D.configure(OWNER, {"enabled": True})
+        cfg = settings.get(D.KEY)
+        cfg["started"] = now - 60
+        settings.put(D.KEY, cfg)
+        data = {"data": [inbound("Can I schedule an appointment?")]}
+        net.on("GET", "/555/conversations", {"data": []}, data, {"data": []}, data)
+        net.on("POST", "/555/messages", {"message_id": "received"})
+        ctx = hub.ctx_for("social_meta", "live")
+        row = social.run_inbox(hub.Http("social_meta", "live"), {}, ctx, context=True)[
+            "unanswered"
+        ][0]
+        if fail:
+
+            def broken(*args):
+                raise ValueError()
+
+            monkeypatch.setattr(D, "_reply", broken)
+        assert D.process(row, OWNER, ctx, cfg, now) == 1
+        assert D.process(row, OWNER, ctx, cfg, now) == 0
+        assert not net.urls("POST")
+        if fail:
+            assert D.status(OWNER)["threads"][0]["state"] == "human"
+            return
+        aid = db.q("SELECT id FROM ex_actions WHERE op='reply'", one=True)["id"]
+        assert hub.decide(aid, "approved", OWNER)["result"]["sent"] == 1
+        hub.decide(aid, "approved", OWNER)
+        assert len(net.urls("POST")) == 1

@@ -39,8 +39,8 @@ function groupFor(c: Conn): Filter {
   const k = c.connect ?? {kind: "key" as const};
   const state = badgeOf(c).state;
   if (state === "connected") return "working";
-  if (c.ready || c.pick || c.setup_note || state === "reconnect" || state === "error") return "attention";
   if (unavailable(c, k)) return "later";
+  if (c.ready || c.pick || c.setup_note || state === "reconnect" || state === "error") return "attention";
   return c.fields.some(f => f.set) ? "attention" : "available";
 }
 
@@ -203,6 +203,7 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   let action: React.ReactNode;
   const soon = unavailable(c, k);
   if (soon) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
+  else if (oauth && !k.available && !c.ready && (c.private || k.alt_key)) action = <Button size="sm" aria-expanded={open} onClick={toggle} disabled={!!busy} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.private ? "Use a private key" : k.alt_key}</Button>;
   else if (oauth && k.available && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
@@ -214,12 +215,13 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).filter(a => c.ready || a.mode === "practice").map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!soon && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : /not set up/i.test(b.text) ? "Not connected" : b.text}</Badge></span>}
-          {c.id === "ghl" && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
+          {c.id === "ghl" && k.available && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
         </span>
       </div>
-      {soon && <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground" data-testid={`conn-preview-${c.id}`}>{c.preview || k.reason}</p>}
+      {oauth && !k.available && !soon && !c.ready && <p className="mt-1 text-[12.5px] text-muted-foreground">One-click sign-in · Coming soon. You can still verify your own credentials.</p>}
+      {soon && <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground" data-testid={`conn-preview-${c.id}`}>{k.reason || c.preview}</p>}
       {oauth && !c.ready && !soon && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
-      {oauth && (!c.ready || c.id === "ghl") && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: c.id === "ghl" ? "CRM sub-account verified and connected." : "Saved. Chat will use that business." }); onDone(); }} />}
+      {oauth && k.available && (!c.ready || c.id === "ghl") && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: c.id === "ghl" ? "CRM sub-account verified and connected." : "Saved. Chat will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !soon && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
       {oauth && !c.ready && c.id === "ghl" && k.available && !c.pick && (
         <div className="mt-2 grid justify-items-start gap-2">

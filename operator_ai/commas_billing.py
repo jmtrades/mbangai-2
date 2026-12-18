@@ -165,6 +165,8 @@ def _api(method, path, **kwargs):
     except ValueError:
         raise _MerchantError("unexpected_response") from None
     shape = list if method == "GET" and path == "webhook-subscriptions" else dict
+    if method == "DELETE" and path.startswith("checkout-sessions/") and isinstance(j, dict) and j.get("status") == "success" and j.get("data") == []:
+        return {}
     if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), shape):
         return j["data"]
     raise _MerchantError("unexpected_response")
@@ -205,6 +207,24 @@ def _valid_link(url, item):
         return False
 
 
+def session_body(p, ref):
+    member = p["kind"] == "membership"
+    body = {"type": "subscription" if member else "onetime_non_reusable",
+            "product": {"title": p["title"]}, "amount_cents": p["cents"],
+            "metadata": {"mbang_order": ref}, "success_url": origin() + "/checkout/commas/return?order=" + ref}
+    if member:
+        body["subscription"] = {"frequency_days": p["units"]}
+    return body
+
+
+def valid_session(result):
+    if not isinstance(result, dict):
+        return False
+    url, item = result.get("payment_link"), result.get("id")
+    return bool(isinstance(item, str) and re.fullmatch("[A-Za-z0-9_-]{1,96}", item) and
+                isinstance(url, str) and _valid_link(url, item) and result.get("checkout_session_id"))
+
+
 def start(tid, sku):
     from . import credits
     if not ready():
@@ -224,6 +244,8 @@ def start(tid, sku):
         old = c.execute("""SELECT * FROM commas_orders WHERE tenant=? AND env=? AND
             (sku=? OR (kind='membership' AND ?)) AND paid IS NULL AND created>? ORDER BY created DESC LIMIT 1""",
                         (tid, mode(), sku, member, now - 900)).fetchone()
+        if old and old["sku"] != sku:
+            raise HTTPException(409, "Another membership checkout was started recently. Finish it or wait 15 minutes before switching plans.")
         if old and not old["item"] and now - old["created"] < 30:
             raise HTTPException(409, "Checkout is already being prepared. Please wait a moment.")
         if old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units")):
@@ -232,20 +254,15 @@ def start(tid, sku):
             return {"checkout_url": old["link"]}
         c.execute("""INSERT INTO commas_orders(ref,tenant,env,sku,kind,units,cents,created)
                      VALUES(?,?,?,?,?,?,?,?)""", (ref, tid, mode(), sku, p["kind"], p["units"], p["cents"], now))
-    body = {"type": "subscription" if member else "onetime_non_reusable",
-            "product": {"title": p["title"]}, "amount_cents": p["cents"],
-            "metadata": {"mbang_order": ref}, "success_url": origin() + "/checkout/commas/return?order=" + ref}
-    if member:
-        body["subscription"] = {"frequency_days": p["units"]}
+    body = session_body(p, ref)
     if not connection_check()["ok"]:
         with _store() as c:
             c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
         raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
     result = _api("POST", "checkout-sessions", json=body)
-    url, item = result.get("payment_link"), result.get("id")
-    if (not isinstance(item, str) or not re.fullmatch("[A-Za-z0-9_-]{1,96}", item) or
-            not isinstance(url, str) or not _valid_link(url, item) or not result.get("checkout_session_id")):
+    if not valid_session(result):
         raise HTTPException(502, "Commas returned an unexpected checkout. Please contact support.")
+    url, item = result["payment_link"], result["id"]
     with _store() as c:
         c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
                   (item, str(result["checkout_session_id"]), url, ref))
@@ -413,7 +430,7 @@ def _access(tid):
         if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
             return None
         return db.q("""SELECT max(paid_until) AS expires FROM commas_orders
-                       WHERE tenant=? AND kind='membership' AND paid IS NOT NULL GROUP BY tenant""", (tid,), one=True)
+                       WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL GROUP BY tenant""", (tid,mode()), one=True)
 
 
 def active(tid):
@@ -498,6 +515,46 @@ def reconcile(tid, ref):
     return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
 
 
+def recover_pending(now=None):
+    """Repair interrupted fulfilment or a lost at-most-once delivery. Only read existing orders."""
+    from . import shutdown
+    if not configured():
+        return 0
+    now = now or time.time()
+    with _store() as c:
+        rows = c.execute("""SELECT tenant,ref FROM commas_orders o
+            WHERE env=? AND item IS NOT NULL AND last_check<? AND
+             ((paid IS NULL AND created>? AND created<?)
+              OR (paid IS NOT NULL AND applied=0)
+              OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?))
+             AND NOT EXISTS (SELECT 1 FROM commas_events e WHERE e.ref=o.ref
+                  AND e.kind IN ('refund.created','dispute.created'))
+            ORDER BY last_check, created LIMIT 12""",
+            (mode(),now-150,now-86400,now-60,now-2*86400,now)).fetchall()
+    n = 0
+    for row in rows:
+        if shutdown.requested(): break
+        try:
+            if reconcile(row["tenant"],row["ref"])["confirmed"]:
+                n += 1
+        except _MerchantError as exc:
+            if exc.reason in ("rate_limited","invalid_credentials","forbidden"): break
+        except Exception as exc:
+            db.audit("system","commas_recovery_held","order",type(exc).__name__)
+    return n
+
+
+def start_recovery():
+    import threading
+    from . import shutdown
+    if not configured() or os.getenv("PYTEST_CURRENT_TEST"): return
+    def poll():
+        while not shutdown.wait(180):
+            try: recover_pending()
+            except Exception as exc: print("commas recovery held",type(exc).__name__,flush=True)
+    threading.Thread(target=poll,name="commas-recovery",daemon=True).start()
+
+
 def recent_order(tid, kind):
     if not configured():
         return None
@@ -548,22 +605,31 @@ def _page(title, content, script=""):
 
 _SCRIPT = """
 const action = document.querySelector('#go'), msg = document.querySelector('#msg');
+let retries = 0, timer;
+
 async function go() {
   if (action.disabled) return;
+  clearTimeout(timer);
   action.disabled = true;
   const checking = action.dataset.mode === 'status';
   msg.textContent = checking ? 'Checking your payment…' : 'Preparing your secure checkout…';
   try {
     const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 35000);
     const r = await fetch('/api/billing/commas/' + action.dataset.mode, {
+      signal:controller.signal,
       method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
       body:JSON.stringify(checking ? {order:action.dataset.id} : {item:action.dataset.id})
     });
+    clearTimeout(timeout);
     const data = await r.json();
     if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
     if (checking) {
       if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
-      msg.textContent = 'Still awaiting confirmation. Please check again in a moment. Do not pay twice.';
+      msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
+      if (retries++ < 4) timer = setTimeout(go, 15000);
+      else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
     } else if (data.checkout_url) {location.assign(data.checkout_url); return;}
   } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
   action.disabled = false;

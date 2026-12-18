@@ -480,7 +480,13 @@ _SUPPORT_GUIDE = [
      "Use Forgot password on the sign-in page, or Continue with Google with the same email. Two-factor settings are under Security."),
 ]
 
+_PAYMENT_HELP = ("Commas handles new purchases. Open Plan and billing for your options. Use the link on your receipt to manage an existing subscription. "
+    "If you paid and access is missing, check the order from your membership page before paying again. Contact support with your receipt for a refund or help.")
+
+
 def _support_fallback(msg):
+    from . import whop_billing
+    if whop_billing.provider()=="commas" and _SUPPORT_GUIDE[0][0].search(msg or ""): return _PAYMENT_HELP
     for rx, ans in _SUPPORT_GUIDE:
         if rx.search(msg or ""): return ans
     return ("I can walk you through connecting your tools, billing and payment methods, building and publishing funnels and webinars, adding your videos "
@@ -518,7 +524,11 @@ def _support_answer(p):
     try:
         from . import llm
         if llm.available() or llm._proxied():
-            out, _ = llm.chat(SUPPORT_SYS, f"CONVERSATION SO FAR:\n{convo or '(new conversation)'}\n\nMEMBER ASKS: {msg}", max_tokens=600, temperature=0.3)
+            from . import whop_billing
+            prompt = SUPPORT_SYS
+            if whop_billing.provider()=="commas":
+                prompt = re.sub(r"(?m)^- Plan and billing:.*$", "- Plan and billing. "+_PAYMENT_HELP, prompt)
+            out, _ = llm.chat(prompt, f"CONVERSATION SO FAR:\n{convo or '(new conversation)'}\n\nMEMBER ASKS: {msg}", max_tokens=600, temperature=0.3)
             out = _support_scrub(out if isinstance(out, str) else "")
             if len(out) > 10: return {"reply": out, "mode": "ai"}
     except Exception as ex:

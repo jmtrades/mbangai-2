@@ -18,6 +18,8 @@ def _t(c):
     if str(j.get("id") or "") != str(c["page_id"]):
         return False, "Meta did not return the selected Page."
     ig = (j.get("instagram_business_account") or {}).get("id")
+    if c.get("ig_user_id") and str(ig or "") != str(c["ig_user_id"]):
+        return False, "The Instagram account is not linked to this Page. Check the Page and Instagram account IDs."
     return True, f"Page '{j.get('name')}' reachable" + (f", Instagram account {ig} linked" if ig else ", no Instagram account linked")
 
 connections.CONN.setdefault("social_meta", dict(
@@ -105,7 +107,8 @@ def run_inbox(h, p, ctx, *, context=False):
         for cv in j.get("data", []):
             m = ((cv.get("messages") or {}).get("data") or [{}])[0]; frm = m.get("from") or {}
             if str(frm.get("id")) in own or not frm.get("id"): continue           # we spoke last: nothing to answer
-            if any(o["recipient_id"] == frm.get("id") for o in out): continue
+            if any(o["recipient_id"] == frm.get("id") and
+                   (o["platform"] == plat or not m.get("id") or m.get("id") == o["message_id"]) for o in out): continue
             ts = _ts(m.get("created_time"))
             out.append({"platform": plat, "recipient_id": frm.get("id"), "name": frm.get("name") or frm.get("username") or "?", "last_message": (m.get("message") or "")[:300],
                         "last_user_at": ts, "message_id": m.get("id"), "can_reply": 0 <= time.time() - ts < WINDOW})

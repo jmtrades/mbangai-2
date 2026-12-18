@@ -24,7 +24,7 @@ HUMAN = re.compile(
     re.I,
 )
 STOP = re.compile(
-    r"\b(?:stop|unsubscribe|remove me|leave me alone|not interested|do not (?:contact|message)|don['’]t (?:contact|message)|no me escribas|darse de baja|désabonner)\b",
+    r"\b(?:stop|unsubscribe|remove me|leave me alone|not interested|do not (?:contact|message)|don['’]t (?:contact|message)|no me escribas|darse de baja|désabonner|do not (?:dm|text|email|call)|don[’']t (?:dm|text|email|call)|opt[ -]?out|no more messages|no me contactes|nicht mehr schreiben|não me envie|ne me contactez plus)\b",
     re.I,
 )
 BOOK = re.compile(
@@ -278,17 +278,23 @@ def process(row, user, ctx, cfg, now):
         if action.get("status") != "awaiting":
             raise RuntimeError("No draft created")
 
-    if cfg.get("ai"):
-        if not setter_draft.propose(user, row, kind, cfg, submit):
-            if db.xn(
-                "UPDATE setter_threads SET state='human' WHERE ref=? AND state!='suppressed' AND last_event=?",
-                (key, eid),
-            ):
-                return handoff()
-            return 0
-    else:
-        submit(_reply(user, row, kind))
-    return 1
+    try:
+        if cfg.get("ai"):
+            if setter_draft.propose(user, row, kind, cfg, submit):
+                return 1
+        else:
+            submit(_reply(user, row, kind))
+            return 1
+    except Exception as exc:
+        db.audit("system", "dm_draft_held", AREA, type(exc).__name__)
+    # A consumed event cannot be rescanned. Surface the failed conversation without
+    # overwriting a newer message, a manual takeover or an opt-out.
+    if db.xn(
+        "UPDATE setter_threads SET state='human' WHERE ref=? AND state IN ('book','qualify') AND last_event=?",
+        (key, eid),
+    ):
+        return handoff()
+    return 0
 
 
 def tick(now=None):

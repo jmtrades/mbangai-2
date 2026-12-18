@@ -10,26 +10,57 @@ const A = `${ASK_API}/agent`;
 type Ev = { t: string; [k: string]: unknown };
 
 /* ---------------- speaking replies ---------------- */
-let current: HTMLAudioElement | null = null;
-export function stopSpeaking() { try { current?.pause(); } catch { /* */ } current = null; try { speechSynthesis.cancel(); } catch { /* */ } }
+let playback: AbortController | null = null;
+export function stopSpeaking() {
+  playback?.abort();
+  playback = null;
+  try { speechSynthesis.cancel(); } catch { /* unsupported */ }
+}
 export async function speak(text: string, onEnd?: () => void) {
   stopSpeaking();
-  const t = text.trim(); if (!t) { onEnd?.(); return; }
-  try {
-    const r = await fetch(`${A}/tts`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
-    if (!r.ok) throw new Error(String(r.status));
-    const url = URL.createObjectURL(await r.blob());
-    const a = new Audio(url); current = a;
-    a.onended = () => { URL.revokeObjectURL(url); if (current === a) current = null; onEnd?.(); };
-    a.onerror = () => { URL.revokeObjectURL(url); onEnd?.(); };
-    await a.play();
-  } catch {
-    // browser voice as the fallback (also neutral; never a cloned voice)
+  const t = text.trim();
+  if (!t) { onEnd?.(); return; }
+  const session = new AbortController();
+  playback = session;
+  const done = () => {
+    if (playback !== session || session.signal.aborted) return;
+    playback = null;
+    onEnd?.();
+  };
+  let startedFallback = false;
+  const fallback = () => {
+    if (session.signal.aborted || startedFallback || playback !== session) return;
+    startedFallback = true;
     try {
-      const u = new SpeechSynthesisUtterance(t.replace(/\[[A-Z]{1,2}\d+\]/g, "").replace(/https?:\/\/\S+/g, "link").replace(/[#*_`>|]/g, " ").slice(0, 1500)); u.lang = "en-GB"; u.rate = 1.03;
-      u.onend = () => onEnd?.(); u.onerror = () => onEnd?.(); speechSynthesis.speak(u);
-    } catch { onEnd?.(); }
-  }
+      const u = new SpeechSynthesisUtterance(t.replace(/\[[A-Z]{1,2}\d+\]/g, "").replace(/https?:\/\/\S+/g, "link").replace(/[#*_`>|]/g, " ").slice(0, 1500));
+      u.lang = navigator.language || document.documentElement.lang || "en-GB";
+      const voices = speechSynthesis.getVoices().filter(v => v.lang.split("-")[0] === u.lang.split("-")[0]);
+      const score = (v: SpeechSynthesisVoice) => (v.lang === u.lang ? 4 : 0) + (/natural|premium|enhanced/i.test(v.name) ? 2 : 0) + Number(v.default);
+      const best = voices.sort((a,b) => score(b) - score(a))[0];
+      if (best) u.voice = best;
+      u.rate = 1;
+      u.onend = u.onerror = done;
+      speechSynthesis.speak(u);
+    } catch { done(); }
+  };
+  try {
+    const r = await fetch(`${A}/tts`, { method: "POST", signal: session.signal, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
+    if (!r.ok) throw new Error(String(r.status));
+    const blob = await r.blob();
+    if (session.signal.aborted) return;
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    const clear = () => {
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      URL.revokeObjectURL(url);
+      session.signal.removeEventListener("abort", clear);
+    };
+    session.signal.addEventListener("abort", clear, { once: true });
+    audio.onended = () => { clear(); done(); };
+    audio.onerror = () => { clear(); fallback(); };
+    try { await audio.play(); } catch { clear(); fallback(); }
+  } catch { fallback(); }
 }
 export function useSpeaker() {
   const [on, setOn] = React.useState(() => localStorage.getItem("agent.speak") === "1");
@@ -57,6 +88,7 @@ const pickMime = () => {
 export function useMic(onText: (t: string, auto: boolean) => void) {
   const [state, setState] = React.useState<MicState>(() => (typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function" && pickMime() !== null ? "idle" : "unsupported"));
   const [level, setLevel] = React.useState(0);
+  const pending = React.useRef<AbortController | null>(null);
   const [msg, setMsg] = React.useState<string | null>(null);
   const r = React.useRef<{ rec?: MediaRecorder; stream?: MediaStream; ctx?: AudioContext; raf?: number; auto?: boolean; chunks: Blob[]; spoke?: boolean; quietSince?: number; t0?: number; cancelled?: boolean }>({ chunks: [] });
   const cleanup = () => {
@@ -64,30 +96,44 @@ export function useMic(onText: (t: string, auto: boolean) => void) {
     x.stream?.getTracks().forEach((t) => t.stop()); try { x.ctx?.close(); } catch { /* */ }
     r.current = { chunks: [] }; setLevel(0);
   };
-  const stop = React.useCallback((cancel = false) => { const x = r.current; x.cancelled = cancel; if (x.rec && x.rec.state !== "inactive") x.rec.stop(); else cleanup(); }, []);
+  const stop = React.useCallback((cancel = false) => {
+    const x = r.current;
+    if (cancel) { x.cancelled = true; pending.current?.abort(); pending.current = null; }
+    if (x.rec && x.rec.state !== "inactive") x.rec.stop();
+    if (cancel) { cleanup(); setState(s => s === "listening" || s === "transcribing" ? "idle" : s); }
+  }, []);
   const start = React.useCallback(async (auto = false) => {
+    if (pending.current || r.current.rec) return;
     setMsg(null); stopSpeaking();
     if (state === "unsupported") { setMsg("This browser can't record audio here. Type instead, or open the app in Chrome or Safari."); return; }
+    const session = new AbortController();
+    pending.current = session;
+    const finish = () => { if (pending.current === session) pending.current = null; };
     let stream: MediaStream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
-    catch { setState("denied"); setMsg("Mic access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again."); return; }
+    catch { finish(); if (session.signal.aborted) return; setState("denied"); setMsg("Mic access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again."); return; }
+    if (session.signal.aborted) { stream.getTracks().forEach(t => t.stop()); return; }
     const mime = pickMime() || undefined;
-    const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    let rec: MediaRecorder;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+    catch { finish(); stream.getTracks().forEach(t => t.stop()); setMsg("Couldn’t start recording. Check your microphone."); return; }
     const x = r.current = { rec, stream, auto, chunks: [] as Blob[], t0: Date.now() } as typeof r.current;
     rec.ondataavailable = (e) => { if (e.data.size) x.chunks.push(e.data); };
     rec.onstop = async () => {
       const blob = new Blob(x.chunks, { type: rec.mimeType || mime || "audio/webm" }); const cancelled = x.cancelled; const wasAuto = !!x.auto;
+      if (session.signal.aborted) return;
       cleanup();
-      if (cancelled || blob.size < 800) { setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Tap the mic, speak clearly for a second, then tap again."); return; }
+      if (cancelled || blob.size < 800) { finish(); setState("idle"); if (!cancelled && !wasAuto) setMsg("Didn't catch that. Tap the mic, speak clearly for a second, then tap again."); return; }
       setState("transcribing");
       try {
-        const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
+        const res = await fetch(`${A}/stt`, { method: "POST", credentials: "same-origin", signal: session.signal, headers: { "Content-Type": blob.type || "audio/webm" }, body: blob });
         const j = await res.json().catch(() => ({}));
+        if (session.signal.aborted) return;
         if (!res.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Voice typing hit a snag. Try again, or type it.");
         setState("idle");
         const t = String(j.text ?? "").trim();
         if (t) onText(t, wasAuto); else setMsg("I didn't hear any words there. Try again.");
-      } catch (e) { setState("idle"); setMsg(e instanceof Error ? e.message : "Voice typing hit a snag."); }
+      } catch (e) { if (!session.signal.aborted) { setState("idle"); setMsg(e instanceof Error ? e.message : "Voice typing hit a snag."); } } finally { finish(); }
     };
     // level meter + silence detection
     try {
@@ -106,14 +152,15 @@ export function useMic(onText: (t: string, auto: boolean) => void) {
       };
       x.raf = requestAnimationFrame(tick);
     } catch { /* meter is optional */ }
-    rec.start(250); setState("listening");
+    try { rec.start(250); setState("listening"); }
+    catch { finish(); cleanup(); setState("idle"); setMsg("Recording failed. Check your microphone and try again."); }
   }, [state, onText]);
-  React.useEffect(() => () => { r.current.cancelled = true; try { r.current.rec?.stop(); } catch { /* */ } cleanup(); }, []);
+  React.useEffect(() => () => { pending.current?.abort(); pending.current = null; r.current.cancelled = true; try { r.current.rec?.stop(); } catch { /* */ } cleanup(); }, []);
   return { state, level, msg, setMsg, start, stop, listening: state === "listening", busy: state === "transcribing" };
 }
 
 export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: ReturnType<typeof useMic>; handsFree: boolean; setHandsFree: (v: boolean) => void; disabled?: boolean }) {
-  const down = () => { if (disabled || mic.busy) return; if (mic.listening) { mic.stop(); return; } mic.start(handsFree); };
+  const down = () => { if (mic.listening) { mic.stop(); return; } if (disabled || mic.busy) return; mic.start(handsFree); };
   return (
     <span className="inline-flex items-center gap-1">
       <button type="button" onClick={down} disabled={disabled && !mic.listening} aria-pressed={mic.listening}
@@ -122,7 +169,7 @@ export function MicButton({ mic, handsFree, setHandsFree, disabled }: { mic: Ret
         {mic.listening && <span className="absolute inset-0 rounded-full bg-signal/40" style={{ transform: `scale(${1 + mic.level * 0.6})`, transition: "transform 80ms" }} />}
         <span className="relative">{mic.busy ? <Loader2 size={16} className="animate-spin" /> : mic.listening ? <Square size={13} fill="currentColor" /> : <Mic size={17} />}</span>
       </button>
-      <button type="button" onClick={() => { const v = !handsFree; setHandsFree(v); if (v && !mic.listening && !disabled) mic.start(true); if (!v && mic.listening) mic.stop(true); }} aria-pressed={handsFree}
+      <button type="button" onClick={() => { const v = !handsFree; setHandsFree(v); if (v && !mic.listening && !disabled) mic.start(true); if (!v) { mic.stop(true); stopSpeaking(); } }} aria-pressed={handsFree}
         title={handsFree ? "Conversation mode on: I listen, answer out loud, then listen again" : "Conversation mode: talk hands-free"}
         className={cn("inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11.5px] transition", handsFree ? "bg-signal/10 text-signal" : "text-muted-foreground hover:bg-muted")}>
         <AudioLines size={13} /> <span className="hidden sm:inline">{handsFree ? "Talking" : "Talk mode"}</span>

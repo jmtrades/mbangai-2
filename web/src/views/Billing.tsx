@@ -106,7 +106,7 @@ export default function Billing(_: { me: Me; go: (k: string) => void }) {
         <Card data-testid="manage-payment-method">
           <CardHeader title="Manage your payments" subtitle="Commas processes new payments. Use your receipt to manage your subscription." />
           <a href="/support" className="underline">Get billing support</a>
-          <p className="mt-2 text-[13px]"><a href="https://whop.com/@me/settings/orders/" target="_blank" rel="noopener noreferrer" className="underline">Manage an earlier Whop purchase</a></p>
+          <p className="mt-2 text-[13px]">For earlier subscriptions, use the management link on your original receipt.</p>
         </Card>
       ) : <Card data-testid="manage-payment-method">
         <CardHeader title="Manage billing & payment method" subtitle="Update your card, add a new payment method, download invoices, or manage your subscription directly in Whop." />

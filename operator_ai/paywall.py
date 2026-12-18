@@ -215,7 +215,10 @@ def membership_page(request: Request):
         if check:
             body = body.replace("<div id='join'>", f"<p><a href='{e(check)}'>Already paid? Verify your Commas order</a></p><div id='join'>")
         body = body.replace("Use your sign-in email at checkout to link your membership.",
-                            "Commas will process the payment for this workspace.").replace("Paid with a different email?", "Previous Whop payment?")
+                            "Commas will process the payment for this workspace.")
+        before, _, after = body.partition("<div id='claim-box'>")
+        if after:
+            body = before + "<p>Need help with an earlier payment? <a href='/support'>Contact support</a></p>" + after.split("</div>",1)[1]
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
     return HTMLResponse(body, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Content-Security-Policy": csp})
 
@@ -234,7 +237,7 @@ _MEMBERSHIP_SCRIPT = r"""
     clearTimeout(timer);
     note.textContent = 'Your session has expired. Sign in again to check access.';
     el('signin').hidden = false;
-    again.disabled = claim.disabled = true;
+    again.disabled = true; if (claim) claim.disabled = true;
     el('join').hidden = true;
   }
   async function check(requested) {
@@ -286,7 +289,7 @@ _MEMBERSHIP_SCRIPT = r"""
     return fetch(url, {method:'POST', credentials:'same-origin', body:JSON.stringify(payload),
       headers:{'Content-Type':'application/json','X-CSRF-Token':match ? decodeURIComponent(match[1]) : ''}});
   }
-  claim.addEventListener('click', async () => {
+  if (claim) claim.addEventListener('click', async () => {
     const input = el('claim-email'), result = el('claim-note');
     if (!input.value.trim() || !input.checkValidity()) {
       result.textContent = 'Enter the email address you paid with.';

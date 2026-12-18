@@ -2,7 +2,7 @@
 Rules: a stock voice only (never cloned / custom voices, never anyone's real voice); a daily character cap on TTS; nothing is stored
 except a per-day usage counter. The browser's own speech APIs are the first choice; these endpoints are the fallback and the
 better-sounding option."""
-import json, os, re, subprocess, tempfile, threading, time
+import json, math, os, re, subprocess, tempfile, threading, time
 from pathlib import Path
 from . import config, llm
 
@@ -46,14 +46,26 @@ def _to_mp3(data, ext):
     """Anything the browser recorded (Safari gives mp4/aac) -> 16k mono mp3, which the STT accepts everywhere."""
     with tempfile.TemporaryDirectory() as d:
         src, dst = Path(d) / f"in.{ext}", Path(d) / "out.mp3"; src.write_bytes(data)
-        r = subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", "900", str(dst)],
+        r = subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-i", str(src), "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k", "-t", "900", str(dst)],
                            capture_output=True, timeout=180)
         if r.returncode != 0 or not dst.exists(): raise VoiceError("Couldn't read that recording. Try again, or type it.")
         return dst.read_bytes()
 
 # Domain hint so marketing terms (VSL, CPA, webinar, Meta ads) aren't misheard as everyday words.
-STT_PROMPT = ("MBang AI voice note from a UK business owner. Likely words: webinar, VSL, funnel, Meta ads, Facebook, Instagram, "
-              "CPA, ROAS, CPM, CTR, booking call, show rate, high ticket, application, opt-in, CRM, ClickFunnels, GoHighLevel.")
+STT_TERMS = ("MBang AI", "GoHighLevel", "Higgsfield", "Commas", "ROAS", "CRM", "VSL", "webinar", "Meta Ads")
+
+
+def _transcript(r):
+    try:
+        j=r.json()
+        duration=float(j["duration"])
+        text=j["text"]
+        if not isinstance(text,str) or not math.isfinite(duration) or not 0<duration<=905:
+            raise ValueError()
+        return text.strip(), duration
+    except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
+        raise VoiceError("The recording could not be verified. Try a shorter voice note.") from None
+
 
 def stt(data: bytes, content_type: str = "audio/webm"):
     import httpx
@@ -76,21 +88,21 @@ def stt(data: bytes, content_type: str = "audio/webm"):
             ch.sent()
             try:
                 r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                               data={"model": STT_MODEL, "language": "en", **({"prompt": STT_PROMPT} if prompt else {})},
+                               data={"model": STT_MODEL, **({"keyterm": list(STT_TERMS), "vad_threshold":"0.25"} if prompt else {})},
                                files={"file": (f"voice.{e}", blob, c)})
             except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                 ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
             if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")
             elif r.status_code >= 400: ch.not_billed(f"HTTP {r.status_code}: refused")
             else:
-                try: secs = float(r.json().get("duration") or 0)
-                except Exception: secs = 0.0
+                try: _, secs = _transcript(r)
+                except VoiceError: secs = 0.0
                 if secs > 0: ch.settle(ai_ledger.estimate_units(STT_MODEL, secs), {"seconds": secs})
                 else: ch.outcome_unknown("no duration in the reply: cannot price")
             return r
     try:
         r = call(data, ext, ct)
-        if 400 <= r.status_code < 500 and "prompt" in (r.text or "").lower():   # older API without prompt: refused (not billed), retry plain
+        if r.status_code in (400,422) and re.search("keyterm|vad_threshold",r.text or "",re.I):   # older API without prompt: refused (not billed), retry plain
             r = call(data, ext, ct, prompt=False)
     except VoiceError: raise
     except Exception as e:
@@ -98,21 +110,24 @@ def stt(data: bytes, content_type: str = "audio/webm"):
         if isinstance(e, ai_ledger.LedgerHeld): raise VoiceError(ai_ledger.blocked_message(e) + ". Type it instead.") from None
         raise VoiceError("Voice typing hit a snag. Try again, or type it.") from e
     if r.status_code >= 400: raise VoiceError("Voice typing hit a snag. Try again, or type it.")
-    j = r.json(); text = (j.get("text") or "").strip()
+    text, seconds = _transcript(r)
     # Drop pure noise / filler-only transcripts so the chat doesn't send garbage
     if text and re.fullmatch(r"(?:\.+|uh+|um+|erm+|hmm+|ah+|oh+)[.!?\s]*", text, re.I):
         text = ""
-    _bump(stt_s=float(j.get("duration") or 0), stt_n=1)
-    return {"text": text, "duration": j.get("duration")}
+    _bump(stt_s=seconds, stt_n=1)
+    return {"text": text, "duration": seconds}
 
 _MD = [(re.compile(r"```.*?```", re.S), " "), (re.compile(r"(?:\s*\[(?:[A-Z]{1,2}\d+)\])+"), ""), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), " "), (re.compile(r"\[([^\]]+)\]\([^)]*\)"), r"\1"),
        (re.compile(r"https?://\S+"), " link "), (re.compile(r"[#*_`>|~]+"), " "), (re.compile(r"^\s*[-•]\s+", re.M), ""), (re.compile(r"\s+"), " ")]
 def speakable(text, limit=TTS_MAX_CHARS):
     t = text or ""
     for rx, rep in _MD: t = rx.sub(rep, t)
-    t = t.strip()
+    t = re.sub(r"\b(?:CRM|ASR|VSL|CPM|CTR|CPA|B2B|B2C|GHL)\b",lambda m:" ".join(m.group()),t.strip())
     if len(t) > limit:
-        cut = t[:limit]; t = cut[:max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "), 200) + 1].strip()
+        cut = t[:limit]
+        end=max(cut.rfind(mark) for mark in (". ","? ","! ","。","！","？"))
+        if end<min(200,limit//2): end=cut.rfind(" ")
+        t=cut[:end+1].strip() if end>0 else cut
     return t
 
 def tts(text: str, *, stock_voice=None):
@@ -131,7 +146,7 @@ def tts(text: str, *, stock_voice=None):
             ch.sent()
             try:
                 r = httpx.post(f"{BASE}/tts", headers={"Authorization": f"Bearer {llm._load_key()}", "Content-Type": "application/json"}, timeout=90,
-                               json={"text": t, "voice_id": selected, "language": "en"})
+                               json={"text": t, "voice_id": selected, "language": "auto"})
             except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
                 ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
             if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")
@@ -139,7 +154,7 @@ def tts(text: str, *, stock_voice=None):
             else: ch.settle(None, {"chars": len(t)})
     except ai_ledger.LedgerHeld as e: raise VoiceError(ai_ledger.blocked_message(e)) from None
     except Exception as e: raise VoiceError("snag") from e
-    if r.status_code >= 400 or not r.content or len(r.content) < 100: raise VoiceError("snag")
+    if r.status_code != 200 or not r.content or len(r.content) < 100 or not (r.headers.get("content-type") or "audio/mpeg").lower().startswith("audio/"): raise VoiceError("snag")
     _bump(tts_chars=len(t), tts_n=1)
     return r.content, (r.headers.get("content-type") or "audio/mpeg").split(";")[0]
 

@@ -134,7 +134,7 @@ def _price_usd(payload):
         currency = str(obj.get("currency", "")).strip().upper()
         if currency and currency != "USD":
             raise ValueError("currency_mismatch")
-        for key in ("usd", "price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
+        for key in ("usd", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
                     "data", "result", "price", "estimate", "cost", "amount"):
             if key not in obj:
                 continue
@@ -163,6 +163,20 @@ def _price_usd(payload):
     if len(set(prices)) != 1:
         raise ValueError("conflicting_quotes")
     return prices[0]
+
+
+def _live_price(result, path, body):
+    """Use the exact published tariff only when a successful estimate lacks a USD field."""
+    try:
+        return _price_usd(result), "account"
+    except ValueError as exc:
+        if str(exc) != "missing_price" or not isinstance(result, dict) or not result:
+            raise
+        from . import higgsfield_tariff
+        price = higgsfield_tariff.live(path, body)
+        if price is None:
+            raise
+        return price, "catalog"
 
 
 def _sample_request(kind):
@@ -232,11 +246,13 @@ def quote_check(kind):
         except ValueError:
             return "price_not_json"
         try:
-            usd = _price_usd(result)
+            usd, source = _live_price(result, path, body)
         except ValueError as err:
             return str(err) if str(err) in {"price_response_error", "missing_price", "zero_estimate", "currency_mismatch",
                                           "conflicting_quotes"} else "unexpected_response"
-        return "quote_verified" if usd <= Decimal(str(row["max_cost_usd"])) else "over_approved_price"
+        if usd > Decimal(str(row["max_cost_usd"])):
+            return "over_approved_price"
+        return "catalog_verified" if source == "catalog" else "quote_verified"
     except Exception:
         return "unavailable"
 
@@ -407,7 +423,7 @@ SAFE_SUFFIX = " No text overlays claiming results, no logos, no real people" + "
 # ---------------------------------------------------------------- estimate -> card -> submit
 def estimate(model_key, body):
     d = _call("POST", "/estimate" + HM.path(model_key), body)
-    try: usd = float(_price_usd(d))
+    try: usd = float(_live_price(d, HM.path(model_key), body)[0])
     except (TypeError, ValueError): raise HFError("Higgsfield didn't return a price estimate.", "invalid")
     import math
     if not math.isfinite(usd) or usd <= 0:

@@ -81,6 +81,9 @@ def _start():
         try:
             from . import commas_setup
             commas_setup.start()
+            from . import commas_billing, release_proof
+            commas_billing.start_recovery()
+            release_proof.start()
         except Exception:
             print("commas-setup startup unavailable", flush=True)
     from . import leader as _leader
