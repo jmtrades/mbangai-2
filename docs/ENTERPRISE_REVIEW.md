@@ -39,3 +39,9 @@ On review 98f7376f the CI container loaded 32,482 store entries, then missed its
 Connection card construction uses one short-lived workspace snapshot of readiness flags and test results. Card rendering restores the previous state in a finally block. The isolation test switches workspaces during rendering, interrupts it, revokes the original connection and verifies that all results remain local and current.
 
 The offline revenue-target exercise treats a target as a planning figure. The VSL test now also checks the engagement analysis a prospective accounting client sees and rejects a malformed headline found during phone review. No generated income proof is supplied.
+
+## Additional gates and checks
+
+The 60th control command used to exhaust the member's allowance for asking a question in the same minute. Job controls now use a separate bounded allowance. The chat, ask and coach endpoints share the aggregate IP budget. Each has its own per-workspace and per-member enforcement. test_L01_control_free_at_zero retains its full loop for every entry point. test_landing_page_t974u previously inherited the same simulated IP and member's prior bursts across independent test cases. The new fixture gives each test its own empty local window. It changes neither the enforcement function nor any cap. test_window_blocks_message_61_but_reserves_safety_controls additionally verifies both limits with 122 HTTP requests.
+
+Market questions use a sector search. With browser research enabled, configured search providers keep their own route. Keyless mode can also look up dated public headlines. It treats headlines as possible leads for hypotheses. It never treats them as customer proof. The feed is not a full article reader. test_market_research checks date, subject, unsafe link, duplication, private detail and disabled-search behavior.

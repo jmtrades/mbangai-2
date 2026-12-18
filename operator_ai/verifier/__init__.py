@@ -105,3 +105,12 @@ def progress(text):
     ):
         return "Checking the recommendations"
     return t
+
+
+def coach_answer(text):
+    """Preserve the coverage decision without describing internal material to a member."""
+    return re.sub(
+        r"(?i)the programme doesn['’]t cover [^.!?\n]{1,200}\.",
+        "I don’t have enough reliable information to answer that yet. Share a concrete example or the figures you’re working with.",
+        text or "",
+    )

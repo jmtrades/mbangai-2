@@ -131,7 +131,7 @@ async def guard(request: Request):
         "auth"
         if path in _AUTH
         else "chat"
-        if _CHAT.fullmatch(path)
+        if _CHAT.fullmatch(path) or path == "/api/coach"
         else "build"
         if _BUILD.fullmatch(path)
         else ""
@@ -149,6 +149,29 @@ async def guard(request: Request):
     member = await run_in_threadpool(auth.current, request)
     if not member:
         return  # endpoint auth returns its normal 401
+    if kind == "chat":
+        # Reserve a bounded window for safety controls. Ordinary messages cannot
+        # spend that allowance, and control bursts do not block subsequent work.
+        # The three entry points still share the aggregate IP window above.
+        from . import control_intent
+
+        try:
+            data = await request.json()
+        except (ValueError, UnicodeError):
+            data = None
+        field = "question" if path == "/api/coach" else "text"
+        text = data.get(field) if isinstance(data, dict) else None
+        if (
+            isinstance(text, str)
+            and len(text) <= 300
+            and not path.endswith("/regenerate")
+            and control_intent.is_control(text)
+        ):
+            kind = "control"
+        elif path == "/api/mbang/ask":
+            kind = "ask"
+        elif path == "/api/coach":
+            kind = "coach"
     workspace = (tenancy.current() or {}).get("id") or "platform"
     _block(
         await _take(
