@@ -137,3 +137,14 @@ def test_browser_refuses_partial_identity_and_stale_confirmation():
         lambda *_: {"do": "done", "summary": "Sent", "evidence": "Request submitted"}
     )(s, Driver())
     assert proof["do"] == "expect_text"
+
+
+def test_chat_ads_use_actual_counts(monkeypatch):
+    o = client("owner")
+    _no_ai(monkeypatch)
+    _, answer = turn(
+        o,
+        "Find my ad bottleneck. 10,000 impressions, 67 link clicks, spent $120, 3 leads",
+    )
+    text = answer["text"]
+    assert "67/10000" in text and "120 ÷ 3 = 40" in text, text

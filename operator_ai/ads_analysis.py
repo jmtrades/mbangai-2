@@ -478,7 +478,7 @@ def _meta_metrics(r):
                _act(acts, "offsite_conversion.fb_pixel_purchase", "purchase"), _act(acts, "schedule", "offsite_conversion.fb_pixel_complete_registration"))
     has_lpv = any(a.get("action_type") == "landing_page_view" for a in acts)
     return {"spend": _f(r.get("spend")), "impressions": _f(r.get("impressions")), "clicks": _f(r.get("clicks")),
-            "link_clicks": _f(r.get("inline_link_clicks")) or _act(acts, "link_click"), "lpv": _act(acts, "landing_page_view"), "lpv_known": has_lpv,
+            "link_clicks": _f(r["inline_link_clicks"]) if r.get("inline_link_clicks") not in (None, "") else _act(acts, "link_click"), "lpv": _act(acts, "landing_page_view"), "lpv_known": has_lpv,
             "conversions": conv, "value": _act(r.get("action_values"), "offsite_conversion.fb_pixel_purchase", "purchase"),
             "v3": _act(acts, "video_view"), "thru": _act(r.get("video_thruplay_watched_actions"), "video_view"),
             "video": any(a.get("action_type") == "video_view" for a in acts)}

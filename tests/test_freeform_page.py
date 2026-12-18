@@ -77,3 +77,46 @@ def test_live_editor_contract(app, monkeypatch):
     after = c.get(url).json()["model"]
     assert after["structure"] == model["structure"]
     assert (after["headingFace"] or ds.PAIR[after["font"]][1]) == a
+
+
+def test_chat_landing_never_uses_action_as_customer_result(monkeypatch):
+    from operator_ai import site_ask
+
+    ask = "make a landing page for an appointment setter that books more sales calls for clinics"
+    prof = site_ask.facts(ask)
+    doc = site_ask._md("website", prof, ask)
+    monkeypatch.setattr(sites.llm, "budget_zero", lambda: True)
+    copy, used = sites.copy_for("vsl", doc, prof, {}, "Landing page", ask)
+    assert not used
+    assert "clinics" in copy["eyebrow"]
+    assert "enquiry" in copy["sub"]
+    assert "get book a call" not in str(copy).lower()
+    assert copy["brand"] != "Your programme"
+    assert "bookings" in str(copy["how"]).lower()
+
+
+def test_page_writer_cannot_corrupt_editor_fields(monkeypatch):
+    from operator_ai import site_ask
+
+    monkeypatch.setattr(sites.llm, "budget_zero", lambda: False)
+    monkeypatch.setattr(sites.llm, "available", lambda: True)
+    malformed = {
+        "faq": [None, {"q": "No answer"}],
+        "how": 123,
+        "bullets": "abc",
+        "sub": {"text": "x"},
+        "headline": "A small studio",
+    }
+    monkeypatch.setattr(sites.llm, "chat", lambda *a, **kw: (malformed, None))
+    prof = {"business_name": "Bramble", "niche": "dancers"}
+    copy, used = sites.copy_for(
+        "vsl",
+        site_ask._md("website", prof, ""),
+        prof,
+        {},
+        "Landing page",
+        "a dance workshop",
+    )
+    assert used and copy["headline"] == "A small studio"
+    assert len(copy["how"]) == 3 and len(copy["faq"]) >= 2
+    assert isinstance(copy["sub"], str) and all(len(b) > 1 for b in copy["bullets"])

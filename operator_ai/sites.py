@@ -110,6 +110,8 @@ def _rules_copy(kind, md, prof, lock, title):
     # Without a saved result, use the build's own promise (the first plain line under the title), else a neutral phrase.
     para = next((l for l in lines if l and not l.startswith("#") and not re.match(r"^(?:[-*]|\d+[.)])\s", l) and 10 <= len(l) <= 140), "")
     para = re.sub(r"^(?:promise|hook|result)\s*:\s*", "", para, flags=re.I).rstrip(".")
+    if re.fullmatch(r"(?:book a call|request a time|apply now|register now|save my seat)", para, re.I):
+        para = ""
     result = prof.get("result") or (para[:1].lower() + para[1:] if para and not _INTERNAL_LINE.search(para) else "") or "the result they're after"
     result = re.sub(r"^(?:to|and|or)\s+", "", str(result).strip(), flags=re.I).rstrip(".") or "the result they're after"   # E-01: "want to and build"
     head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
@@ -147,11 +149,63 @@ def _asked_cta(instruction):
     t = _clean(m.group(1), 40).strip() if m else ""
     return t[:1].upper() + t[1:] if 1 <= len(t.split()) <= 6 else ""
 
+def _landing_brief(ask, prof, lock):
+    """Buyer-facing fallback for site_ask forms. A form label or CTA is never a promise."""
+    from . import funnel_studio
+    who = _clean(prof.get("avatar") or prof.get("niche") or prof.get("ideal_client"), 70)
+    offer = _clean(lock.get("offer") or prof.get("offer"), 82)
+    result = _clean(prof.get("result"), 110).rstrip(".")
+    if re.fullmatch(r"(?:book|request|schedule|apply for) (?:a|your|the) (?:free )?(?:call|consultation|time)", result, re.I):
+        result = ""
+    name = _clean(lock.get("brand") or prof.get("business_name") or prof.get("brand"), 60)
+    intent = funnel_studio.profile(ask, {"brand": name, "headline": offer, "sub": result})
+    audience = f"For {who}" if who else ""
+    label = offer or name
+    headline = label[:1].upper() + label[1:]
+    if intent == "appointments":
+        subject = "appointments" if re.search(r"appointments?|patients?|clinics?", ask, re.I) else "sales calls"
+        label = label or "Appointment setting"
+        headline = headline or f"Where do your enquiries go before they become {subject}?"
+        intro = "Follow an enquiry from the first reply to a place in the calendar. See where people stop responding and which follow-up to try first."
+        bullets = ["The gap between an enquiry and the first reply", "A clear way to tell which enquiries are a fit", "A next step for the people who stop replying"]
+        steps = ["Count last month’s enquiries and bookings.", "Walk through one conversation that went quiet.", "Choose one change and compare the next group’s booking rate."]
+        audience_fit = ["You already receive enquiries.", "People ask about availability, then disappear.", "You want to measure bookings separately from attendance."]
+        question = "What figures should I bring?"
+        answer = "Two totals from the same month are enough to start. Count new enquiries and the bookings that came from them. Leave names and private records out."
+        closing = "Talk through your booking numbers."
+    else:
+        training = intent in ("learning", "practice")
+        label = label or ("Training" if training else "Consultation")
+        headline = headline or (f"{label} for {who}" if who else "What would you like to work on?")
+        intro = ("Bring one skill you want to practise and an example of where you get stuck. We’ll talk through how to begin."
+                 if training else "Tell us what is taking up your time, what you’ve tried and where you need help. We’ll work out whether this is a fit.")
+        bullets = (["Your goal for the first session", "The part you can already do independently", "What to practise next and how to check your progress"]
+                   if training else [f"The scope of {label}", "What you can handle yourself", "Questions to settle before committing"])
+        steps = ["Describe one specific goal.", "Share the biggest obstacle you’ve run into.", "Decide together whether to go ahead."]
+        audience_fit = [audience or "You have a specific goal in mind.", "You want to understand what’s involved.", "You’re weighing up your next step."]
+        question = "What should I bring?"
+        answer = "One example of the problem you want to solve is enough. Leave out personal or confidential details."
+        closing = f"Is {label} right for you?"
+    if result:
+        intro = f"Your goal is to {result[3:]}. " + intro if result.lower().startswith("to ") else f"Your goal — {result}. " + intro
+    return {
+        "brand": name or label, "eyebrow": audience or "An introductory call",
+        "headline": headline, "sub": intro, "bullets": bullets, "how": steps, "for_who": audience_fit,
+        "apply_head": closing, "apply_sub": "Tell us what you’d like to discuss. Leave out private customer details.",
+        "optin_head": headline, "optin_sub": "Enter your details to continue.",
+        "faq": [{"q": question, "a": answer}, {"q": "How do I get started?", "a": "Use the button to open the short form and tell us what you want to discuss."}],
+    }
+
+
 def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, mode=""):
     from . import freeform_page
     plan = {}
     landing = kind=="vsl" and not current and not _wants_video(ask,title,md)
-    base = _rules_copy(kind, md, prof, lock, title); used_ai = False
+    rb = _rules_copy(kind, md, prof, lock, title)
+    if kind == "vsl" and re.search(r"(?m)^## Call to action\n(?:Book a call|Request a time)\s*$", md or ""):
+        rb.update(_landing_brief(ask or "", prof or {}, lock or {}))
+    base = dict(rb)
+    used_ai = False
     if not llm.budget_zero() and (llm.available() or llm._proxied()):
         try:
             j, _ = llm.chat(COPY_SYS.format(what="webinar funnel (registration, thank-you, replay and application pages)" if kind == "webinar" else "landing page with application" if landing else "VSL page with application") + (freeform_page.PROMPT if landing else ""),
@@ -165,8 +219,21 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
                 if landing:
                     plan = freeform_page.hint(j.get("composition_plan"))
                 for k, v in j.items():
-                    if k in base and v: base[k] = v
-                used_ai = True
+                    if k not in base or not v:
+                        continue
+                    if isinstance(base[k], list):
+                        if not isinstance(v, list):
+                            continue
+                        if k == "faq":
+                            v = [row for row in v if isinstance(row,dict) and
+                                 all(isinstance(row.get(field),str) and row[field].strip() for field in ("q","a"))]
+                        else:
+                            v = [item for item in v if isinstance(item,str) and item.strip()]
+                    elif not isinstance(v,str) or not v.strip():
+                        continue
+                    if v:
+                        base[k] = v
+                        used_ai = True
         except Exception: _sw.note("sites.copy_for")
     out = {}
     for k, v in base.items():
@@ -174,7 +241,6 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
             if k == "faq": out[k] = [{"q": _clean(x.get("q"), 120), "a": _clean(x.get("a"), 300)} for x in v if isinstance(x, dict) and _clean(x.get("q"))][:4]
             else: out[k] = [c for c in (_clean(x, 160) for x in v) if c][:5]
         else: out[k] = _clean(v, 240)
-    rb = _rules_copy(kind, md, prof, lock, title)
     for k, v in rb.items():   # anything the scrub emptied falls back to the rules copy
         if isinstance(v, str) and not out.get(k): out[k] = _clean(v, 240)
     def _generic(b):   # "Webinar plan & script", "VSL Landing Page Map": a document label, not a name; "The Done-For-You Webinar System" is a real name

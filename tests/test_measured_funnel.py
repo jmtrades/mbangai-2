@@ -169,3 +169,25 @@ def test_saved_zero_needs_an_explicit_entry():
     assert scan._checkins(u)["facts"]["latest"]["shown"] == 0
     journey.from_chat(u, "I booked 35 calls")
     assert "closed" not in scan._checkins(u)["facts"]["latest"]
+
+
+def test_query_scope_uncertain_and_mixed_periods():
+    assert not mf.from_message("20 booked last month, 4 showed this week")
+    assert not mf.from_message("100 booked in May, 15 showed in June")
+    assert not mf.from_message("spent £500, cash collected $600")
+    assert mf.from_message("I want to know what happened. 50 booked, 0 showed")
+    scans = [scan._src("checkins", "used", {"latest": {"booked": 90, "shown": 30}})]
+    assert not mf.select(scans, "Find my webinar bottleneck")[0]["outbound"]
+    data, source = mf.select(
+        scans, "Find my ad bottleneck. 50 impressions, 0 link clicks"
+    )
+    result = scan._public_diagnosis(diagnostic.analyse(data), data)
+    reply = mf.explain({"diagnosis": result, "measurement_sources": source})
+    assert "95%" in reply and "Collect more" in reply and "0/50" in reply
+
+
+def test_date_only_ads_request_keeps_connected_account_flow():
+    assert not mf.requests_calculation("diagnose my campaigns in the last 30 days")
+    assert not mf.requests_calculation("make 3 ads for my business")
+    assert not mf.from_message("10,000 impressions, 100 total clicks")
+    assert mf.requests_calculation("audit my ads. 30,000 impressions, 174 link clicks")

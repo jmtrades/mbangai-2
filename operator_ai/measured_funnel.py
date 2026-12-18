@@ -49,13 +49,59 @@ LABELS = {
 MONEY = {"spend", "cash_collected", "target_cpl", "target_cpa"}
 
 
+def reported_metrics(text):
+    """An audit with pasted figures is a calculation, even if the ad account is in practice mode."""
+    if not text or not re.search(r"\d", text):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:booked|bookings?|shows?|closed|showed|clicks?|impressions|sales|spent|spend|purchases|visitors|"
+            r"attendees|registrations|leads|outreach|conversations?|cash collected|messages sent|opened|links? sent)\b",
+            text,
+            re.I,
+        )
+    )
+
+
+def requests_calculation(text):
+    if not reported_metrics(text):
+        return False
+    if re.search(
+        r"\b(?:bottlenecks?|diagnose|where am i leaking|what (?:should|do) i fix)\b",
+        text,
+        re.I,
+    ):
+        return True
+    return bool(
+        re.search(r"\b(?:analy[sz]e|audit|calculate|work out|check)\b", text, re.I)
+        and re.search(
+            r"\b(?:my ads?|ads?|campaigns?|funnel|cpl|ctr|cpa|conversion rates?|figures|numbers)\b",
+            text,
+            re.I,
+        )
+        and not re.search(r"\b(?:make|write|build|create|draft|launch)\b", text, re.I)
+    )
+
+
 def from_message(text):
     """Literal labelled counts only. Reject ranges, targets, duplicates and percentages."""
     text = str(text or "")[:4000].lower().replace("’", "'")
+    windows = set(
+        re.findall(
+            r"\b(?:(?:last|previous|this|past|next) (?:\d+ )?(?:days?|weeks?|months?|years?|quarters?)|"
+            r"today|yesterday|tomorrow|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|"
+            r"aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b",
+            text,
+        )
+    )
+    if len(windows) > 1 or len(set(re.findall(r"[$£€]", text))) > 1:
+        return {}
+    if re.search(r"\b(?:total|all|outbound|profile) clicks?\b", text):
+        return {}
     if re.search(r"\d\s*(?:[-–/]|to)\s*\d", text):
         return {}
     if re.search(
-        r"\b(goal|targets?|example|suppose|imagine|assume|what if|hypothetical|projected|forecast|want|expect|vs|versus|instead of)\b",
+        r"\b(goals?|targets?|example|suppose|imagine|assume|what if|hypothetical|projected|forecast|want(?! to know)|expect|vs|versus|instead of|next (?:week|month|year)|tomorrow)\b",
         text,
     ):
         return {}
@@ -191,11 +237,7 @@ def select(sources, message=""):
     if typed:
         out.update(typed)
         return out, {k: "Counts supplied in this message" for k in typed}
-    if re.search(r"\d", message or "") and re.search(
-        r"\b(booked|closed|showed|clicks|impressions|sales|spend|visitors|attendees)\b",
-        message,
-        re.I,
-    ):
+    if reported_metrics(message):
         return out, {}
     row = used.get("checkins", {}).get("latest") or {}
     saved = {
@@ -226,6 +268,9 @@ def select(sources, message=""):
     if re.search(r"\b(?:ad|ads|ctr|campaign|paid traffic)\b", message, re.I):
         out["outbound"] = {}
         notes.pop("outbound", None)
+    if re.search(r"\bwebinar\b", message, re.I):
+        # Unrelated calendar or ad results cannot answer a webinar question.
+        return {g: {} for g in LABELS}, {}
     return out, notes
 
 
