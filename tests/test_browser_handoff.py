@@ -65,6 +65,34 @@ def start(m, tmp_path, user="alice", tenant="owner", plan=None, **kw):
 
 
 # ------------------------------------------------------------------ transitions table
+@pytest.mark.parametrize("state", ["login_required", "permission_required"])
+def test_prompt_visible_on_first_observation(mgr, tmp_path, monkeypatch, state):
+    s = start(mgr, tmp_path)
+    observations = []
+    record = mgr._record
+
+    def observe(session, old, new, by, reason):
+        # This is when the waiting state first becomes visible. Reading here
+        # reproduces a poll during history persistence without timing a thread.
+        if new == state:
+            observations.append(session.public())
+        return record(session, old, new, by, reason)
+
+    monkeypatch.setattr(mgr, "_record", observe)
+    if state == "login_required":
+        mgr._needs_human(s, s.driver, ["password"])
+    else:
+        mgr._ask_permission(s, s.driver, {"do": "click", "label": "Send enquiry"})
+    assert len(observations) == 1 and observations[0]["state"] == state
+    prompt = observations[0]["needs_you"]
+    assert prompt and prompt["since"] == s.since and prompt["host"] == "fixture.example"
+    if state == "permission_required":
+        assert prompt["step"] == s.cursor and prompt["label"] == "Send enquiry"
+        assert not s.permits and not s.driver.clicks
+    else:
+        assert prompt["kinds"] == ["password"]
+
+
 def test_transition_table_is_explicit_and_terminals_are_final():
     assert set(bsn.TRANSITIONS) == set(bsn.STATES)
     # New policy (addendum s.9): a terminal state never returns to a live state; its only exit is the member's explicit choice to keep

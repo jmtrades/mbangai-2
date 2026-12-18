@@ -810,6 +810,10 @@ class Session:
 
     def public(self) -> dict:
         """What the member's own UI sees. No lease token, no field values, no profile path."""
+        with self.lock:
+            return self._snapshot()
+
+    def _snapshot(self) -> dict:
         now = time.time()
         return {"id": self.id, "state": self.state, "reason": self.reason, "why": _why(self.reason) if self.reason else "", "controller": self.controller,
                 "task_id": self.task_id, "goal": self.goal, "runtime": self.runtime, "app": self.app, "live": True,
@@ -987,16 +991,23 @@ class Manager:
         return s
 
     # ---- transitions
-    def _to(self, s: Session, new, by, reason=""):
+    def _to(self, s: Session, new, by, reason="", *, needs=None):
         with s.lock:
             old = s.state
             if new not in TRANSITIONS.get(old, set()):
                 raise BrowserError("bad_transition", f"Can't go from {old} to {new}.", 409)
-            s.state, s.reason, s.since = new, str(reason or "")[:200], time.time()
+            # Pollers and transition callbacks must see the prompt as soon as
+            # the waiting state is visible, even while history is being saved.
+            if new in WAITING_STATES and not needs:
+                raise BrowserError("missing_prompt", "The browser needs a prompt before pausing for a member.", 409)
+            s.reason, s.since = str(reason or "")[:200], time.time()
+            if new in WAITING_STATES:
+                s.needs = {**needs, "since": s.since}
             s.controller = CONTROLLER.get(new)
             if s.controller != "student": s.lease_hash, s.lease_expires = None, 0.0
             if new not in ("login_required", "student_control", "paused", "permission_required", "disconnected", "reconnecting"): s.needs = None
             if new in _ENDS: s.ended = s.ended or time.time(); s.view_epoch += 1   # old viewer tokens die with the session
+            s.state = new
             self._record(s, old, new, by, reason)
             self._transition_event(s, old, new, reason)
         if new in TERMINAL: self._close(s)
@@ -1562,8 +1573,8 @@ class Manager:
                               body=f"Your {s.runtime} task is waiting for your go-ahead before '{label}' on {host or s.start_host}. Open the pane to approve or cancel.")
         with s.lock:
             if s.state not in AGENT_STATES: return
-            self._to(s, "permission_required", "agent", "confirm_step")
-            s.needs = {"kinds": ["permission"], "step": s.cursor, "label": label, "host": host or s.start_host, "since": s.since}
+            self._to(s, "permission_required", "agent", "confirm_step",
+                     needs={"kinds": ["permission"], "step": s.cursor, "label": label, "host": host or s.start_host})
             _in_ctx(s, go)
         self._emit(s, "approval_requested", f"Waiting for your go-ahead before: {label} ({host or s.start_host}). Nothing is submitted until you approve.",
                    key=f"perm{s.cursor}h{len(s.history)}", source_seq=len(s.history))
@@ -1649,8 +1660,8 @@ class Manager:
         shot = self._agent_shot(s, d, "needs_you")
         with s.lock:
             if s.state not in AGENT_STATES: return
-            self._to(s, "login_required", "agent", ",".join(kinds))
-            s.needs = {"kinds": list(kinds), "host": host or s.start_host, "since": s.since, "shot": shot}
+            self._to(s, "login_required", "agent", ",".join(kinds),
+                     needs={"kinds": list(kinds), "host": host or s.start_host, "shot": shot})
             self._notify(s, kinds, host)   # under the session lock: anyone who sees login_required also finds the notification
         words = {"password": "a sign-in", "otp": "a one-time code", "captcha": "a CAPTCHA check", "two_factor": "a 2-step verification"}
         what = ", ".join(words.get(k, k) for k in kinds) or "a verification"
