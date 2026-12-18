@@ -1,10 +1,8 @@
-"""CLAUDE_JUNIOR_ITEMS_d108d5db JI-03: Privacy tells the truth about voice. Speech-to-text runs locally (voice_agent._Stt, faster-whisper)
-and the stock voice is local (piper / espeak), so xAI is never described as doing transcription; ElevenLabs is mentioned only as the
-opt-in voice it is."""
+"""Privacy must cover the chat API, browser dictation and optional voice services."""
 import os, re
 import pytest
 from fastapi.testclient import TestClient
-from operator_ai import app as A, db, legal, voice_agent
+from operator_ai import app as A, db, legal
 
 
 @pytest.fixture
@@ -14,19 +12,20 @@ def c(monkeypatch):
     return TestClient(A.app)
 
 
-def test_xai_is_not_described_as_transcribing(c):
-    t = c.get("/privacy").text
-    row = re.search(r"<li data-sp='xAI Corp\.'.*?</li>", t, re.S).group(0)
-    assert "transcri" not in row.lower() and "speech" not in row.lower(), row
-    assert "the language model that drafts answers, copy and reports" in row
+def test_chat_voice_is_disclosed_separately_from_calls(c):
+    for path in ("/privacy", "/subprocessors"):
+        t = c.get(path).text
+        assert "xAI may process the recording" in t and "browser dictation" in t
+        assert "audio is not sent to a third party" not in t
+        assert "self-hosted on our servers, no third party" not in t
 
 
-def test_local_stt_is_claimed_only_when_the_engine_is_local(c, monkeypatch):
-    claim = "Speech-to-text and the stock voice run on our own servers; audio is not sent to a third party."
-    assert "local" in voice_agent.stt_status()["engine"]
-    assert claim in c.get("/privacy").text
-    monkeypatch.setattr(voice_agent, "stt_status", lambda: {"engine": "remote service"})
-    assert claim not in c.get("/privacy").text
+def test_commas_checkout_disclosures(c, monkeypatch):
+    monkeypatch.setenv("OPERATOR_BILLING_PROVIDER", "commas")
+    for path in ("/privacy", "/subprocessors"):
+        t = c.get(path).text
+        assert "Commas (FanBasis)" in t and "Card details are handled by Stripe." not in t
+    assert "Commas processes new MBang AI purchases" in c.get("/privacy").text
 
 
 def test_elevenlabs_is_mentioned_only_as_the_opt_in_voice(c):

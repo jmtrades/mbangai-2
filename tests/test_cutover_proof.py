@@ -181,3 +181,42 @@ def test_speech_rejects_invalid_durations():
     assert (
         voice.speakable("**CRM** [book now](https://example.org)") == "C R M book now"
     )
+
+
+def test_chat_voice_preflight_respects_separate_prices(monkeypatch):
+    from operator_ai import ai_ledger
+
+    monkeypatch.setattr(voice, "available", lambda: True)
+    monkeypatch.setattr(voice, "_usage", lambda: {})
+    monkeypatch.setattr(
+        ai_ledger, "pricing_verified", lambda model, unit: model == voice.STT_MODEL
+    )
+    checks = []
+    monkeypatch.setattr(
+        ai_ledger, "check", lambda cost, purpose, **kw: checks.append(kw["model"])
+    )
+    assert voice.status()["transcription"]
+    assert not voice.status()["playback"]
+    assert checks == [voice.STT_MODEL] * 2
+    monkeypatch.setattr(voice, "_usage", lambda: {"stt_s": voice.STT_DAILY_S})
+    assert not voice.status()["transcription"]
+    assert checks == [voice.STT_MODEL] * 2
+
+
+def test_diagnostic_webhook_is_signed_and_cannot_be_a_payment(
+    app, merchant, monkeypatch
+):
+    from fastapi.testclient import TestClient
+    from tests.test_commas_billing import HOOK
+    import json
+
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "production")
+
+    def send(url, headers, data, allow_redirects, timeout):
+        assert url == proof.ORIGIN + HOOK and allow_redirects is False
+        assert list(json.loads(data)) == ["mbang_diagnostic"]
+        return TestClient(app).post(HOOK, headers=headers, content=data)
+
+    monkeypatch.setattr(proof.requests, "post", send)
+    assert proof.ingress() == "self_signed_ignored"
+    assert merchant == []

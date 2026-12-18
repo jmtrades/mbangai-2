@@ -47,6 +47,7 @@ import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out
 import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
+import { BrowserDictation } from "@/components/BrowserDictation";
 import { AttachButton, AttachChips, MemoryCard, MicButton, MsgAttachments, PageCard, SpeakerToggle, Suggest, WebCard, fetchLibrary, speak, stopSpeaking, useAttachments, useMic, useSpeaker, type LibItem } from "@/components/AgentExtras";
 import { amount, example, hasSymbol } from "@/lib/currency";
 
@@ -324,13 +325,20 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     if (!last || last.role !== "assistant" || last.meta.status === "running" || !mine.current.has(last.id)) return;
     mine.current.delete(last.id);
     if (!(speakOn || handsFree)) return;
-    speak(last.text, () => { if (handsFree) mic.start(true); });
+    speak(last.text, () => { if (handsFree) mic.start(true); }, !!speech.playback);
   }, [last?.id, last?.meta.status]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!handsFree) return; setSpeakOn(true); }, [handsFree]);   // eslint-disable-line react-hooks/exhaustive-deps
   const busyAll = sending || th.running || loadingClient;
-  // launch v2 C6 / UX-04: no mic when speech-to-text isn't available on this server; chat still answers in text
-  const [sttOk, setSttOk] = React.useState(false);
-  React.useEffect(() => { api<{ stt?: { installed?: boolean } }>("/api/voice/agent").then((r) => setSttOk(!!r.stt?.installed), () => setSttOk(false)); }, []);
+  // The chat mic uses the chat transcription endpoint. Call sessions have a separate speech worker.
+  const [speech, setSpeech] = React.useState<{ transcription?: boolean; playback?: boolean }>({});
+  React.useEffect(() => {
+    let mounted = true;
+    api<typeof speech>(`${A}/voice`).then(v => { if (mounted) setSpeech(v); }, () => {});
+    return () => { mounted = false; };
+  }, []);
+  React.useEffect(() => {
+    return () => { mic.stop(true); stopSpeaking(); };
+  }, [forClient, mic.stop]);
   // P9 #15: "For: me / <client>". Builds in this chat use the chosen client's offer and audience (My clients); "" = your own business.
   const [myClients, setMyClients] = React.useState<{ id: string; name: string }[]>([]);
   React.useEffect(() => {
@@ -348,7 +356,10 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const tools = (
     <>
       <AttachButton att={att} disabled={busyAll} />
-      {sttOk && <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />}
+      {speech.transcription && mic.state !== "unsupported"
+        ? <MicButton mic={mic} handsFree={handsFree} setHandsFree={setHandsFree} disabled={busyAll} />
+        : <BrowserDictation key={JSON.stringify([cur, forClient])} disabled={busyAll}
+            append={text => setDraft(value => value.trim() ? `${value.trimEnd()} ${text}` : text)} />}
     </>
   );
   const composerFor = (big?: boolean) => (

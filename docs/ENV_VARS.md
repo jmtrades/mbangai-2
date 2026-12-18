@@ -612,6 +612,7 @@ These checks are disabled unless the verification switch matches the exact host 
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `OPERATOR_LAUNCH_CHECK_SHA` | unset | Exact 40-character production revision on mbangai.com. Enables one check per release on the leader. Creates temporary Commas checkout links for both plans, checks amounts and removes verified links without charging anyone. Requests a signed webhook test. Tries a stock speech round trip and one five-second silent video at a live quote of at most USD 0.357, subject to existing spend controls. Clear after verification. |
 | `OPERATOR_VERIFY_PROVIDERS_SHA` | unset | Full 40-character revision matching `RENDER_GIT_COMMIT`. Requests one leader check per matching process. Clear after verification. |
 | `GHL_LOCATION_ID` | unset | Location bound to the platform private integration. Must also pass the owner sandbox allowlist. |
 | `GHL_PRIVATE_INTEGRATION_TOKEN` | unset | Secret for the exact platform location read. Never used for customer workspaces. |

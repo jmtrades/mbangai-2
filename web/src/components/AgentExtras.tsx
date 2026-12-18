@@ -16,7 +16,7 @@ export function stopSpeaking() {
   playback = null;
   try { speechSynthesis.cancel(); } catch { /* unsupported */ }
 }
-export async function speak(text: string, onEnd?: () => void) {
+export async function speak(text: string, onEnd?: () => void, remote = true) {
   stopSpeaking();
   const t = text.trim();
   if (!t) { onEnd?.(); return; }
@@ -43,6 +43,7 @@ export async function speak(text: string, onEnd?: () => void) {
       speechSynthesis.speak(u);
     } catch { done(); }
   };
+  if (!remote) { fallback(); return; }
   try {
     const r = await fetch(`${A}/tts`, { method: "POST", signal: session.signal, credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: t }) });
     if (!r.ok) throw new Error(String(r.status));

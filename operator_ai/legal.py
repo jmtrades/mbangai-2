@@ -22,8 +22,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
 router = APIRouter()
-UPDATED = "5 December 2026"
-VERSION = "2026-12-05"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+UPDATED = "18 December 2026"
+VERSION = "2026-12-18"   # bump on any wording change; the hash of each page body is recorded in legal_versions
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
@@ -251,7 +251,23 @@ SUBPROCESSORS = [
     {"company": "Sentry", "purpose": "Error reports, once error tracking is switched on", "data": "Technical error details", "location": "United States", "category": "on_use", "active": _sentry_on},
     {"company": "backup", "purpose": "Encrypted off-site backups, once configured", "data": "Encrypted database backups", "location": "Depends on the storage region", "category": "on_use", "active": _offsite_on},
 ]
-SPEECH_LINE = "Speech-to-text and the stock voice: self-hosted on our servers, no third party."
+def _commas():
+    from . import whop_billing
+    return whop_billing.provider() == "commas"
+
+
+def _billing_notice():
+    if _commas():
+        return "Commas processes new MBang AI purchases on its hosted checkout. We receive the order reference, payment status and subscription details. We do not receive your full card number."
+    return "Your payment provider handles your card details on its hosted checkout."
+
+
+def _speech_notice():
+    return ("If you use chat voice or send audio for transcription, xAI may process the recording or the text to read aloud. "
+            "If you choose browser dictation or playback, your device or browser provider may process the audio or text. "
+            "Browser dictation puts words in your draft for review. "
+            "If you choose an ElevenLabs voice, the text to be spoken is sent to ElevenLabs.")
+
 
 def subprocessors():
     out = []
@@ -259,6 +275,13 @@ def subprocessors():
         d = {k: v for k, v in s.items() if k != "active"}
         fn = s.get("active")
         d["active"] = True if fn is None else bool(fn())
+        if s["company"] == "Stripe" and _commas():
+            d.update(purpose="Earlier Stripe purchases and related records", category="on_use")
+            out.append({"company": "Commas (FanBasis)", "purpose": "Hosted checkout for new MBang AI purchases",
+                        "data": "Payment details entered at checkout, order reference, amount and subscription details",
+                        "location": "United States", "category": "on_use", "active": True})
+        if s["company"] == "xAI Corp.":
+            d["data"] += ". Audio or text when you use chat voice or send a recording for transcription."
         if s["company"] == "backup":
             bp = backup_provider() if d["active"] else None
             d["company"] = f"Backup storage ({bp})" if bp else "Backup storage (not configured)"
@@ -270,18 +293,11 @@ def member_connected():
     from . import oauth_connect
     return sorted(((k, v.get("label") or k) for k, v in oauth_connect.PROV.items()), key=lambda x: x[1].lower())
 
-def _stt_local():
-    try:
-        from . import voice_agent
-        return "local" in str(voice_agent.stt_status().get("engine") or "").lower()
-    except Exception: return False
-
 def _processors():
     e = html.escape
     items = "".join(f"<li data-sp='{e(s['company'])}'><b>{e(s['company'])}</b> ({e(s['purpose'])}{'' if s['active'] else '; not active on this server'}).</li>"
                     for s in subprocessors())
-    stt = ("<li>Speech-to-text and the stock voice run on our own servers; audio is not sent to a third party. If you choose an ElevenLabs voice, "
-           "the text to be spoken is sent to ElevenLabs.</li>") if _stt_local() else ""
+    stt = f"<li>{e(_speech_notice())}</li>"
     return (f"<ul>{items}{stt}<li>The services you connect yourself (for example Meta, Google, Microsoft, TikTok, GoHighLevel, Calendly, Slack), which "
             "receive only what you ask the app to send them.</li></ul><p>The full list, with what each one receives and where, is on the "
             "<a href='/subprocessors'>Subprocessors</a> page.</p>")
@@ -391,8 +407,8 @@ def privacy():
 <li><b>Workspace content</b>: what you type into the app, files you upload, leads and contacts you add, drafts, approvals and an audit log of actions.</li>
 <li><b>Connected accounts</b>: when you connect a service (for example Meta, Google, TikTok, GoHighLevel, Stripe, a mailbox), its access token or key. Tokens are stored encrypted per workspace and are never shown back to you or anyone else.</li>
 <li><b>Advertising data you authorise</b>: if you connect Meta, Google Ads or TikTok, the app reads your ad accounts, campaigns, ad sets, ads, Pages and performance insights so it can report results and, only after you approve each change, create, pause or edit ads. Spending money or publishing always waits for your explicit approval unless you turn on a standing permission with a daily cap.</li>
-<li><b>Calls and voice</b>: only if you use calls or voice features, the audio is processed to produce transcripts and replies{' on our own servers' if _stt_local() else ''}.</li>
-<li><b>Billing</b>: your plan, credit balance and history, and invoices. Card details are handled by Stripe.</li>
+<li><b>Calls and voice</b>: only if you use calls or voice features, the audio is processed to produce transcripts and replies.</li>
+<li><b>Billing</b>: your plan, credit balance and history, and invoices. {_billing_notice()}</li>
 <li><b>Abuse prevention</b>: to stop free credits being claimed twice, we keep one-way keyed hashes (not the raw values) of the email, phone, card fingerprint, device and network range used.</li>
 <li><b>Technical data</b>: basic server logs (time, path, status code) for security and reliability.</li></ul>
 <h2>Why, and the lawful basis (UK GDPR / EU GDPR)</h2>
@@ -432,7 +448,7 @@ def subprocessors_page():
 <p>Your workspace data is stored on servers run by Render in the {e(hosting_region())}.</p>
 <h2>Core</h2><div class='tw'><table>{head}{core}</table></div>
 <h2>Only when used</h2><div class='tw'><table>{head}{on}</table></div>
-<p>{e(SPEECH_LINE.split(':')[0])}: self-hosted on our servers, no third party.</p>
+<p>{e(_speech_notice())}</p>
 <h2>Services you connect yourself</h2><p>These are not our subprocessors: you connect them to your own workspace and they receive only what you ask the app to send. Listed for transparency.</p><ul>{mc}</ul>
 <p>Questions: {_contact()}</p>""", "subprocessors", "The companies that process data for MBang AI, what each one receives and where.")
 

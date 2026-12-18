@@ -35,9 +35,27 @@ def usage(): return _usage()
 
 def available(): return (not config.DISABLE_LLM) and bool(llm._load_key())
 
+def _speech_ready(model, unit, purpose):
+    """Read-only preflight. A key alone does not authorize a voice request."""
+    if not available():
+        return False
+    try:
+        from . import ai_ledger
+        if not ai_ledger.pricing_verified(model, unit):
+            return False
+        b = ai_ledger.current_binding(purpose)
+        ai_ledger.check(ai_ledger.estimate_units(model, 1), b["purpose"], provider="xai", model=model,
+                        unit=unit, tenant=b["tenant"], member=b["member"], run=b.get("run"), ad=b.get("ad"))
+        return True
+    except Exception:
+        return False
+
+
 def status():
     u = _usage()
-    return {"server": available(), "voice": VOICE, "tts_left": max(0, TTS_DAILY - u.get("tts_chars", 0)), "stt_left_s": max(0, STT_DAILY_S - int(u.get("stt_s", 0)))}
+    return {"server": available(), "voice": VOICE,
+            "transcription": u.get("stt_s", 0) < STT_DAILY_S and _speech_ready(STT_MODEL, "audio_second", "stt"),
+            "playback": u.get("tts_chars", 0) < TTS_DAILY and _speech_ready(TTS_MODEL, "tts_kchar", "tts"), "tts_left": max(0, TTS_DAILY - u.get("tts_chars", 0)), "stt_left_s": max(0, STT_DAILY_S - int(u.get("stt_s", 0)))}
 
 EXT = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/wav": "wav", "audio/x-wav": "wav", "audio/mp4": "m4a",
        "audio/x-m4a": "m4a", "audio/aac": "m4a", "video/webm": "webm", "video/mp4": "mp4", "video/quicktime": "mov"}

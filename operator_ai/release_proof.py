@@ -3,6 +3,7 @@ Only an explicitly selected production revision can run the fixed checks.
 """
 
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -93,6 +94,33 @@ def checkout(sku):
     finally:
         billing._api("DELETE", path)
     return verdict
+
+
+def ingress():
+    """Verify our public route and signer, separately from the merchant's delivery.
+    A flat diagnostic payload has no payment, account, item or event identity.
+    """
+    if not billing.ready() or billing.mode() != "production":
+        return "not_ready"
+    secret = billing._signer().get("secret")
+    if not secret:
+        return "no_signer"
+    raw = json.dumps({"mbang_diagnostic": secrets.token_hex(16)}).encode()
+    sig = hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+    r = requests.post(
+        ORIGIN + "/api/webhooks/commas",
+        headers={"Content-Type": "application/json", "X-Webhook-Signature": sig},
+        data=raw,
+        allow_redirects=False,
+        timeout=(4, 10),
+    )
+    if r.status_code != 200:
+        return "http_" + str(r.status_code)
+    return (
+        "self_signed_ignored"
+        if r.json() == {"ok": True, "result": "ignored"}
+        else "unconfirmed"
+    )
 
 
 def webhook():
@@ -379,6 +407,7 @@ def run(sha):
         return
     with db.use(db.DB):
         for name, fn in (
+            ("ingress", ingress),
             ("webhook", webhook),
             ("monthly", lambda: checkout("monthly")),
             ("yearly", lambda: checkout("yearly")),

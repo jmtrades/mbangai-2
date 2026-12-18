@@ -29,7 +29,7 @@ def test_page_is_public_and_names_every_core_company(c):
     assert "United States (Oregon)" in r.text
     assert "30 days before adding a new core subprocessor" in r.text
     assert f"Version {legal.VERSION}" in r.text
-    assert "self-hosted on our servers, no third party" in r.text   # speech-to-text and the stock voice (JI-03)
+    assert "xAI may process the recording" in r.text and "browser dictation" in r.text
     assert "href='/subprocessors'" in c.get("/privacy").text          # linked from Privacy and the legal footer
     assert "href='/subprocessors'" in c.get("/terms").text
 
