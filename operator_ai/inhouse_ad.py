@@ -76,6 +76,8 @@ def norm_copy(c, base=None):
     # confirmed brief with generic benefits, invented problems or a second CTA.
     grounded = bool(c.get("grounded") or b.get("grounded"))
     out = {"grounded": True} if grounded else {}
+    if grounded and c.get("outline_brand"):
+        out["outline_brand"] = clean(c["outline_brand"],48)
 
     def entries(key):
         seq = c.get(key)
@@ -748,12 +750,15 @@ def _make_carousel(copy, jid, aspect, k):
 def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
     from . import inhouse_basic as B
     copy = norm_copy(copy)
+    if copy.get("outline_brand"):
+        from .outline_angles import artwork
+        kit = artwork(copy, kit or D.kit(user))
     if kind == "carousel": return _make_carousel(copy, jid, aspect, kit or D.kit(user))
     why = None if chrome_ok() else explain(RenderFailed("renderer_missing", "This server has no headless browser to lay the ad out."))
     if kind == "video":
         dur = float(dur or 12.0)
         motion_kit = _motion_kit(kit or D.kit(user))
-        timeline = _photo_timeline(copy, dur) if user and copy.get("grounded") else []
+        timeline = _photo_timeline(copy, dur) if user and copy.get("grounded") and not (kit or {}).get("independent_artwork") else []
         if timeline and not why:
             from . import brand_kit
             try:
@@ -787,7 +792,7 @@ def _make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, r
     others = [a for a in SIZES if a != aspect]
     w, h = SIZES[aspect]
     if not why:
-        if k.get("client"):
+        if k.get("client") or copy.get("outline_brand"):
             order = D.client_layouts(order, note)
             if lead not in order: lead = order[0]
         alts = [l for l in order if l != lead]

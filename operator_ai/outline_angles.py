@@ -184,6 +184,7 @@ def package(request, profile):
         copy = design.norm_copy(
             {
                 "grounded": True,
+                "outline_brand": title,
                 "headline": headline,
                 "sub": hook,
                 "eyebrow": title,
@@ -218,3 +219,35 @@ def package(request, profile):
             )
         )
     return result
+
+
+def artwork(copy, kit):
+    """A brief for a different business must not pick up the active client's photos or logo."""
+    from hashlib import sha256
+    from . import ad_design
+
+    title = copy.get("outline_brand")
+    if not title:
+        return kit
+    if title.casefold() == _line(kit.get("name"), 48).casefold():
+        return dict(kit, name=title)
+    seed = sha256(title.casefold().encode()).digest()
+    palettes = [
+        ("#172823", "#f4f2e4", "#ae422a", "#e49056"),
+        ("#20203b", "#fff7eb", "#3b4ec0", "#f29940"),
+        ("#2d182a", "#faf4f9", "#974052", "#e4939f"),
+        ("#0d232d", "#f6f1e9", "#096b72", "#8ed8bf"),
+        ("#241e18", "#f3f1e9", "#725626", "#ddaf55"),
+    ]
+    ink, paper, accent, accent2 = palettes[seed[0] % len(palettes)]
+    return dict(
+        ad_design.DEFAULT,
+        name=title,
+        ink=ink,
+        paper=paper,
+        accent=accent,
+        accent2=accent2,
+        style=("bold-type", "minimal-frame", "sticker")[seed[1] % 3],
+        images={},
+        independent_artwork=True,
+    )
