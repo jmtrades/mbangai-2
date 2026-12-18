@@ -3,6 +3,10 @@
 import re
 import unicodedata
 
+from ..rubrics import AI_WORDS
+
+GENERIC = re.compile(r"\b(?:" + "|".join(map(re.escape, AI_WORDS)) + r")\b", re.I)
+
 WRAPPER = re.compile(
     r"earlier in this chat the (?:owner|member) said|locked names from the offer|\b(?:MEMBER MEMORY|SYSTEM PROMPT|SAVED PROFILE)\s*:",
     re.I,
@@ -49,10 +53,17 @@ def inspect(text, proof=""):
         return ["empty"]
     if LEAK.search(text) or INTERNAL.search(text) or WRAPPER.search(text):
         issues.append("internal wording")
-    if SLOP.search(text) or text.count("—") > max(2, len(text) // 500):
+    if (
+        SLOP.search(text)
+        or GENERIC.search(text)
+        or text.count("—") > max(2, len(text) // 500)
+    ):
         issues.append("generic or unfinished wording")
+    supplied = {
+        " ".join(match[0].casefold().split()) for match in CLAIMS.finditer(str(proof))
+    }
     if any(
-        match[0].casefold() not in str(proof).casefold()
+        " ".join(match[0].casefold().split()) not in supplied
         for match in CLAIMS.finditer(text)
     ):
         issues.append("unsupported outcome")

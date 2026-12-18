@@ -36,7 +36,8 @@ async def lifespan(application):
         await asyncio.to_thread(request_log.stop_buffer)
 
 
-app = FastAPI(title=config.BRAND, lifespan=lifespan)
+from . import workspace_limits
+app = FastAPI(title=config.BRAND, lifespan=lifespan, dependencies=[Depends(workspace_limits.guard)])
 STATIC = Path(__file__).parent / "static"
 STATE = {"started": time.time(), "embeddings": "loading"}
 

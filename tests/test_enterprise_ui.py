@@ -1,0 +1,106 @@
+"""Signed-in local Chromium tests. No paid service, send or external workspace."""
+
+from pathlib import Path
+import re
+
+import pytest
+from playwright.sync_api import sync_playwright, expect
+from operator_ai import screens
+from tests._ui_server import Server
+from tests.test_enterprise_operator import COACH, HOOK, ROI
+from tests.test_member_momentum_ui import _ctx, BANNED
+
+
+@pytest.fixture(scope="module")
+def student():
+    service = Server(prefix="DEMO_member_ui_")
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=screens.CHROME,
+                headless=True,
+                args=screens.chrome_quiet(offline_proxy=True),
+            )
+            try:
+                yield service, browser, service.session("student")
+            finally:
+                browser.close()
+    finally:
+        service.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_student_conversation_and_projection(student, size, tmp_path):
+    server, browser, session = student
+    ctx = _ctx(browser, server, size, session)
+    errors = []
+    try:
+        assert (
+            ctx.request.get(server.base + "/api/me").json()["user"]["role"] == "student"
+        )
+        for key, text, result in (
+            ("coach", COACH, "342.86"),
+            ("hook", HOOK, "setter sequence"),
+            ("roi", ROI, "Revenue calculator"),
+        ):
+            pg = ctx.new_page()
+            pg.on("pageerror", lambda exc: errors.append(type(exc).__name__))
+            pg.goto(server.base + "/#/agent")
+            field = pg.get_by_role("textbox", name="Message", exact=True)
+            field.wait_for(timeout=35000)
+            if key == "hook":
+                pg.get_by_role("button", name="Switch to light mode").first.click()
+            field.fill(text)
+            with pg.expect_response(
+                lambda r: r.url.endswith("/api/assistant/agent/threads")
+                and r.request.method == "POST",
+                timeout=30000,
+            ) as created:
+                field.press("Enter")
+            assert created.value.status == 200
+            expect(pg.locator("body")).to_contain_text(
+                re.compile(re.escape(result), re.I), timeout=55000
+            )
+            assert not BANNED.search(pg.locator("body").inner_text())
+            assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            pg.screenshot(path=str(Path(tmp_path) / f"{size}-{key}.png"))
+            if key == "roi":
+                data = created.value.json()
+                api = f"/api/assistant/agent/threads/{data['id']}/messages/{data['message_id']}"
+                doc = ctx.request.get(server.base + api).json()
+                target = re.search(r"/s/[a-z0-9]+/app", doc["text"])[0]
+                response = pg.goto(server.base + target)
+                assert response.status == 200
+                policy = response.headers["content-security-policy"]
+                assert "script-src 'nonce-" in policy and "connect-src 'none'" in policy
+                assert (
+                    "Peak Ledger Coaching" in pg.locator("body").inner_text()
+                    or "PEAK LEDGER COACHING" in pg.locator("body").inner_text()
+                )
+                for name, amount in (
+                    ("current", "10000"),
+                    ("fee", "2000"),
+                    ("wins", "2"),
+                ):
+                    pg.locator("#i_" + name).fill(amount)
+                assert [pg.locator(f"#o{i}").inner_text() for i in range(3)] == [
+                    "$24,000",
+                    "$60,000",
+                    "$84,000",
+                ]
+                assert pg.locator("svg rect").count() == 6
+                assert (
+                    pg.locator("svg rect").last.get_attribute("data-amount")
+                    == "$24,000"
+                )
+                assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                pg.screenshot(
+                    path=str(Path(tmp_path) / f"{size}-calculator.png"), full_page=True
+                )
+                pg.locator("#i_wins").fill("-2")
+                assert pg.locator("#o0").inner_text() == "—"
+                assert pg.locator("[role=alert]").inner_text()
+            pg.close()
+        assert not errors
+    finally:
+        ctx.close()

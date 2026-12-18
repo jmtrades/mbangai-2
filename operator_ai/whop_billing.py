@@ -980,7 +980,7 @@ function view(h,p,href,label){const title=document.createElement('h1'),copy=docu
 function go(h){try{location.replace(h);}catch(e){}}
 function ok(){done=true;var h=PACK?'/#/credits':'/#/agent';view("Thanks, you're in",PACK?'Your credits have been added. Taking you back to MBang AI...':'Your membership is active. Taking you to your setup...',h,'Continue');setTimeout(function(){go(h);},1200);}
 function signin(){done=true;const links=view("Payment received. Create your account","Use the email you paid with and your membership unlocks the moment you are in, then setup starts.","/#/signup","Create my account");const a=document.createElement("a");a.href="/#/signin";a.textContent="I already have one: sign in";links.append(" ",a);}
-function late(){if(done)return;done=true;el.innerHTML="<h1>Still confirming</h1><p>Still confirming. Check your email for the Whop receipt, then open Credits. If it's not there in 5 minutes, email hello@mbangai.com.</p>";}
+function late(){if(done)return;done=true;view("Still confirming","Still confirming. Check your email for the Whop receipt, then open Credits. If it's not there in 5 minutes, email hello@mbangai.com.","/#/credits","Check my balance");}
 function confirmed(j){
 if(!PACK)return j.charged===true&&j.plan==='membership';
 var t=Number(j.topup_left)||0;if(base===null)base=t;if(t>base+0.0001)return true;

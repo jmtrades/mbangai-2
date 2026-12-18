@@ -98,8 +98,9 @@ def test_demo_pages_use_each_business_own_words_and_carry_no_other_business_name
     pages = DV.demo_pages("webinar", "register")
     for p in DV.DEMO_PROFILES:
         h = pages[p["username"]]
-        assert p["business_name"] in h and p["niche"] in h
-        assert not any(o["business_name"] in h for o in DV.DEMO_PROFILES if o is not p)
+        assert p["business_name"].removeprefix("DEMO ") in h and p["niche"] in h
+        assert "DEMO " not in h
+        assert not any(o["business_name"].removeprefix("DEMO ") in h for o in DV.DEMO_PROFILES if o is not p)
 
 
 @browser

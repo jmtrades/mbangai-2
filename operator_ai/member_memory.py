@@ -274,6 +274,10 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
     turn was running: `started` = when the turn began). Key/password-like text is refused (ValueError) with an audit line."""
     if not user or kind not in KINDS: raise ValueError("Unknown memory type.")
     ensure(); _migrate(user)
+    if kind == "deliverable" and source == "auto":
+        ref = _presentation.reference({"kind": kind, "text": str(text), "key": key})
+        if ref and not key: key = f"dl:{ref['deliverable_id']}"
+        text = _presentation.visible(text) or "Saved work"
     text = _clean(text, 600 if kind in ("conversation", "coaching") else 300)
     text = scrub(text)
     if text is None: return None   # a policy placeholder / template slot, not something the member said
@@ -596,11 +600,13 @@ def block(user, text, tid=None, limit=1600):
 
 LAST_TIME = re.compile(r"\b(?:what did (?:we|i) (?:talk|chat) about|last (?:time|chat|session)|(?:our|my) (?:past|previous|last|earlier) (?:chats?|conversations?|sessions?)|what (?:do|did) you remember(?: about me)?|what have we (?:done|worked on))\b", re.I)
 _DL_REF = re.compile(r"\s*\(deliverable #(\d+), /api/[^)\n]{0,40}?/deliverables/\d+\)")
-def _shown(text):
+def _shown(text, deliverable_id=None):
     """14 Dec real-user round: "what did we do last time" listed each saved piece with its raw address, which the name scrub then broke
     ("/api/the programme/deliverables/12"), and a review with nothing to score read "score None/100". The member gets a link that opens
     the piece, and the plain words for an unscored review (rows saved before this fix included)."""
     t = _DL_REF.sub(lambda m: f" ([open it](#/deliverables?id={m.group(1)}))", str(text or ""))
+    if isinstance(deliverable_id, int) and deliverable_id > 0 and "[open it]" not in t:
+        t += f" ([open it](#/deliverables?id={deliverable_id}))"
     return t.replace("score None/100", "no score (too little shown to check)")
 
 def recall_answer(user, tid=None):
@@ -611,7 +617,7 @@ def recall_answer(user, tid=None):
     if about: parts.append("**What you've told me:**\n" + "\n".join(f"- {echo(r['text'])}" for r in about))
     if conv: parts.append("**Our recent chats:**\n" + "\n".join(f"- {r['text']}" for r in conv))
     if coach: parts.append("**Recent coaching:**\n" + "\n".join(f"- {r['text']}" for r in coach))
-    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'])}" for r in dls))
+    if dls: parts.append("**Things I've built for you:**\n" + "\n".join(f"- {_shown(r['text'], r.get('deliverable_id'))}" for r in dls))
     recs = list_(user, ["recommendation"], 3)
     if recs: parts.append("**My recommendations for you:**\n" + "\n".join(f"- {r['text']}" for r in recs))
     return "\n\n".join(parts) + "\n\nYou can see, edit or delete any of this in your memory settings (Office > Memory)."

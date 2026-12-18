@@ -177,8 +177,19 @@ def publish(turn, user, title, body, sid):
 
 
 def dispatch(turn, text, user):
-    from .. import agent
+    from .. import agent, thread_followups, nav_intent
 
+    if nav_intent.match(text) or nav_intent.unknown(text):
+        return False
+
+    # Resolving a missing edit target is free. A model cannot edit an
+    # artefact that does not exist, or infer one from another thread.
+    if (
+        turn.tid
+        and thread_followups.is_followup(text)
+        and not thread_followups.last_artefact(turn.tid)
+    ):
+        return False
     intent = router.classify(text, turn.tid, user)
     if not intent:
         return False

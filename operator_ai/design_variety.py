@@ -232,7 +232,9 @@ def demo_pages(kind="webinar", page="register", tokens=None, profiles=None):
     profiles = profiles or DEMO_PROFILES; tokens = tokens or demo_tokens(profiles); out = {}
     for p in profiles:
         t = tokens[p["username"]]
-        c = {**sites._rules_copy(kind, "", p, None, ""), "brand": p["business_name"], "accent": t["accent"]}
+        md = "\n".join("- " + point for point in p.get("outline", ()))
+        c = {**sites._rules_copy(kind, md, p, None, p.get("headline", "")),
+             "brand": p["business_name"].removeprefix("DEMO "), "accent": t["accent"]}
         out[p["username"]] = FD.apply(sites.render(kind, page, c, lambda x: f"/{x}"), t)
     return out
 

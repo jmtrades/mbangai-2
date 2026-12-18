@@ -114,12 +114,20 @@ def _rules_copy(kind, md, prof, lock, title):
         para = ""
     result = prof.get("result") or (para[:1].lower() + para[1:] if para and not _INTERNAL_LINE.search(para) else "") or "the result they're after"
     result = re.sub(r"^(?:to|and|or)\s+", "", str(result).strip(), flags=re.I).rstrip(".") or "the result they're after"   # E-01: "want to and build"
-    head = h1 if len(h1) > 20 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else f"How {niche} get {result} without guessing"
-    learn = bullets[:3] or [f"The one shift that makes {niche} stop guessing", f"The {mech or 'step-by-step'} plan, start to finish", "The first move to make this week"]
-    return {"brand": offer, "eyebrow": ("Free live training" if kind == "webinar" else "Watch the short video") + f" for {niche}",
-            "headline": head, "highlight": "", "sub": f"{offer[:1].upper() + offer[1:]} shows {niche} exactly how to get {result}, step by step." + (f" Built around {mech}." if mech else ""),
-            "bullets": learn, "for_who": [f"{niche.capitalize()} who want {result}", "You've tried posting and hoping, and want a plan", "You'll act on a clear plan this month"],
-            "cta": "Save my free seat" if kind == "webinar" else "Book a call", "steps": ["Watch for the reminder before it starts", "Block the time in your calendar", "Bring one question about your business"],
+    audience = str(prof.get("audience") or prof.get("avatar") or niche)
+    goal = result if result != "the result they're after" else ""
+    head = h1 if 20 < len(h1) <= 110 and not re.search(r"webinar|funnel|vsl|script|deck|package", h1, re.I) else (
+        f"{goal[:1].upper()}{goal[1:]}" if goal else f"{offer[:1].upper()}{offer[1:]} for {audience}")
+    learn = bullets[:3] or [f"How {offer} works for {audience}", f"Where {mech} fits" if mech else f"What to prepare for {offer}",
+                            f"A first step to {goal}" if goal else f"Deciding whether {offer} fits your needs"]
+    sub = (f"Use {mech}" if mech else f"See how {offer} works") + (f" to {goal}." if goal else f" in {niche}.")
+    return {"brand": offer, "eyebrow": ("Live workshop" if kind == "webinar" else "Short video") + f" for {audience}",
+            "headline": head, "highlight": "", "sub": sub,
+            "bullets": learn, "for_who": [f"Designed for {audience}", f"Your aim is to {goal}." if goal else f"You’re considering {offer}.",
+                                          f"You want to try {mech}." if mech else "You want to see what the work involves."],
+            "cta": "Save my free seat" if kind == "webinar" else "Book a call",
+            "steps": [f"Set aside time for {offer}.", f"Bring a question about {mech}." if mech else f"Note what you want from {offer}.",
+                      f"Think about where you could {goal}." if goal else "Write down one decision you want to make."],
             "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
             "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
             "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
@@ -1462,12 +1470,12 @@ def _site_page(slug, page, request, e=""):
     if page not in m["pages"] or m.get("archived"): raise HTTPException(404, "not found")
     if m.get("kind") == "tool":   # 'build me a tool': sandboxed mini-app (tools_builder.py), opaque origin, no cookies/API/network
         from . import tools_builder, app_logins
-        h = tools_builder.html_for(m, page)
+        h, csp = tools_builder.hosted(m, page)
         if app_logins.on(m):   # optional sign-in (app_logins.py): the owner chose who can use this app
             name = app_logins.who(m, request.cookies.get(app_logins.cookie_name(slug)))
             if not name: return RedirectResponse(f"/s/{slug}/login", status_code=303)
             h = app_logins.decorate(m, h, name)
-        return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
+        return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": csp})
     if m.get("engine") and page in ("register", "confirm"):
         f = _dir(slug) / "engine" / f"{page}.html"
         if f.is_file():
