@@ -63,6 +63,8 @@ _BARE_CC = re.compile(r"^\s*(?:the\s+)?" + CLIENT_CREDITS + r"(?:\s+(?:screen|pa
 def match(text):
     t = (text or "").strip()
     if not t or len(t) > 90 or len(t.split()) > 12 or _BUILDY.search(t): return None
+    # Limit the "show my" shorthand to explicit, existing destinations.
+    t = re.sub(r"^show my (?:saved )?(approvals|deliverables)(?=[.?!]*$)", r"show me my \1", t, flags=re.I)
     if _BARE_CC.match(t): return {"href": "#/client-credits", "feature": "usage_admin", "label": "Client credits"}
     for h, f, l, rx in _RX:
         if rx.search(t): return {"href": "#/" + h, "feature": f, "label": l}

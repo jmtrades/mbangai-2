@@ -81,9 +81,13 @@ jobs:
       - name: Wait for verified storage, index and worker readiness
         run: |
           for i in $(seq 1 180); do
-            if curl -fsS -m 5 http://127.0.0.1:8850/ready >/dev/null 2>&1; then
+            if curl -fsS -m 5 http://127.0.0.1:8850/ready >ready.json 2>/dev/null; then
+              python3 -c 'import json; r=json.load(open("ready.json")); assert r["ready"] and r["db"] and r["index"] and r["workers"] > 0 and r["ks_hydration"] == "ok"'
               echo "Ready on check $i"
               exit 0
+            fi
+            if (( i % 6 == 0 )); then
+              curl -sS -m 5 http://127.0.0.1:8850/ready | python3 -c 'import json,sys; r=json.load(sys.stdin); print({k:r.get(k) for k in ["status","ready","db","index","workers","ks_hydration"]})'
             fi
             [ "$(docker inspect -f '{{.State.Running}}' opai)" = true ] || break
             curl -fsS -m 5 http://127.0.0.1:8850/health >/dev/null || break
