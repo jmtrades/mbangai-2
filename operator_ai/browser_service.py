@@ -336,6 +336,8 @@ class Session:
     def __init__(self, tenant=None, max_pages=SESSION_PAGES, deadline_s=SESSION_DEADLINE_S, page_timeout_s=PAGE_TIMEOUT_S, viewport=(1366, 900), wait_s=90):
         self.tenant = _tenant_key(tenant); self.max_pages, self.deadline_s, self.page_timeout_s = max_pages, deadline_s, page_timeout_s
         self.wait_s = wait_s; self._wd = None; self.killed = False
+        self._finished = threading.Event()
+        self._driver = None
         self.viewport = viewport; self.pages = 0; self.read_ok = 0; self.blocked: list[str] = []; self._pw = self._b = self._ctx = None
         self.context_id = hashlib.sha1(f"{self.tenant}{time.time()}{os.getpid()}{id(self)}".encode()).hexdigest()[:12]
 
@@ -361,6 +363,12 @@ class Session:
             from . import pin_proxy   # N-3: Chrome AND route.fetch go through the pin proxy; no second lookup of a checked name
             from .inhouse_ad import _chrome_env   # writable HOME/XDG for Chromium (same fix as ad rendering, 13 Nov)
             self._pw = sync_playwright().start()
+            # This specific sync_playwright instance owns a single driver subprocess.
+            # No browser pool, shared transport or lookup by process name.
+            try:
+                self._driver = self._pw._impl_obj._connection._transport._proc
+            except AttributeError:
+                self._driver = None
             self._b = self._pw.chromium.launch(executable_path=CHROME if Path(CHROME).exists() else None, headless=True, proxy=pin_proxy.playwright_proxy(),
                                                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio", "--disable-extensions",
                                                      "--disable-background-networking", "--disable-sync", "--no-first-run", "--js-flags=--max-old-space-size=256",
@@ -381,6 +389,8 @@ class Session:
     def __exit__(self, *a): self._close()
 
     def _kill(self):
+        if self._finished.is_set():
+            return
         self.killed = True
         if os.name == "nt":   # no pkill; the browser object is closed by _close instead (no headless browser runs here anyway)
             try: self._b and self._b.close()
@@ -389,8 +399,17 @@ class Session:
         try: subprocess.run(["pkill", "-9", "-f", f"opai-session={self.context_id}"], timeout=10, capture_output=True)
         except Exception: pass
 
+        # Chromium can die while the driver is still blocked on a disconnected
+        # renderer. Leave time for normal close before breaking that local pipe.
+        driver = self._driver
+        if driver is not None and not self._finished.wait(2):
+            try:
+                if driver is self._driver and driver.returncode is None:
+                    driver.kill()
+            except (OSError, RuntimeError):
+                pass
+
     def _close(self):
-        if self._wd: self._wd.cancel()
         m, self._meter = getattr(self, "_meter", None), None
         if m:
             try:   # AG-19 (DFY A1): a session that read no page (browser didn't start, every page failed) costs 0
@@ -400,7 +419,9 @@ class Session:
         for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
             try: f()
             except Exception: pass
-        self._ctx = self._b = self._pw = None
+        self._finished.set()
+        if self._wd: self._wd.cancel()
+        self._driver = self._ctx = self._b = self._pw = None
         try: _GLOBAL.release()
         except ValueError: pass
         _pool.forget(f"opai-session={getattr(self, 'context_id', '')}")

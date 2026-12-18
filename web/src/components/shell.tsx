@@ -26,20 +26,51 @@ export function applyTheme(t: Theme) {
   document.documentElement.classList.toggle("dark", dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#030303" : "#fafafa");
 }
+function readTheme(): Theme {
+  try {
+    const value = localStorage.getItem("mb-theme");
+    if (value === "light" || value === "system") return value;
+  } catch { /* storage may be disabled */ }
+  return "dark";
+}
+let preference = readTheme();
+function changeTheme(t: Theme) {
+  preference = t;
+  try { localStorage.setItem("mb-theme", t); } catch { /* keep the selection in memory */ }
+  window.dispatchEvent(new Event("mb-theme-change"));
+}
+function subscribeTheme(update: () => void) {
+  const synced = (event: StorageEvent) => {
+    if (event.key === "mb-theme" || event.key === null) { preference = readTheme(); update(); }
+  };
+  const query = matchMedia("(prefers-color-scheme: dark)");
+  query.addEventListener("change", update);
+  window.addEventListener("storage", synced);
+  window.addEventListener("mb-theme-change", update);
+  return () => {
+    query.removeEventListener("change", update);
+    window.removeEventListener("storage", synced);
+    window.removeEventListener("mb-theme-change", update);
+  };
+}
+function themeSnapshot() {
+  if (preference !== "system") return preference;
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "system-dark" : "system-light";
+}
 export function useTheme() {
-  const [t, set] = React.useState<Theme>(() => {
-    try { return (localStorage.getItem("mb-theme") as Theme) || "dark"; } catch { return "dark"; }   // v5: dark by default
-  });
-  React.useEffect(() => {
-    applyTheme(t);
-    try { localStorage.setItem("mb-theme", t); } catch { /* private mode */ }
-    if (t !== "system") return;
-    const q = matchMedia("(prefers-color-scheme: dark)");
-    const on = () => applyTheme("system");
-    q.addEventListener("change", on);
-    return () => q.removeEventListener("change", on);
-  }, [t]);
-  return [t, set] as const;
+  const value = React.useSyncExternalStore(subscribeTheme, themeSnapshot, () => "dark");
+  const t: Theme = value === "dark" || value === "light" ? value : "system";
+  React.useEffect(() => { applyTheme(t); }, [t, value]);
+  return [t, changeTheme, value.endsWith("dark")] as const;
+}
+
+export function QuickTheme() {
+  const [, set, dark] = useTheme();
+  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  return <button type="button" title={label} aria-label={label} onClick={() => set(dark ? "light" : "dark")}
+    className="inline-grid size-10 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted">
+    {dark ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
+  </button>;
 }
 
 export function ThemeSwitch({ onDark }: { onDark?: boolean }) {

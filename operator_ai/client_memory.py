@@ -21,7 +21,7 @@ from . import db
 SYNC = False                      # tests: run research inline
 SEARCH = None                     # tests inject: fn(query) -> [{title,url,snippet}]
 FETCH = None                      # tests inject: fn(url) -> {url,title,text} | None
-BRIEF_FIELDS = ("offer", "audience", "niche", "pain", "mechanism", "result", "tone", "voice_samples", "brand_style", "funnel", "ads", "deliverables", "objections")
+BRIEF_FIELDS = ("offer", "audience", "niche", "pain", "mechanism", "result", "tone", "voice_samples", "brand_style", "funnel", "ads", "deliverables", "objections", "audience_language", "target_country")
 FIELDS = (*BRIEF_FIELDS, "notes")
 MAX_CLIENTS = 200
 MAX_NOTES, PROFILE_BYTES, VERSIONS_KEPT = 50, 24_000, 5   # pkg20 caps: notes per client, serialised profile size, field versions kept

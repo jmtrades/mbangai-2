@@ -1,3 +1,4 @@
+import { useChatLanguage } from "@/components/ChatLanguage";
 /* t858u: the ONE menu of the simple layout. Everything that isn't the chat lives here, in plain words, so the chat screen itself stays empty.
    Only screens this role can open are listed (can()). Agentic features that aren't proven end to end yet are listed as "Coming soon" and can't
    be clicked from here (their #/routes still open if typed or linked, so nothing that worked before is broken). */
@@ -25,6 +26,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
   can: (k: string) => boolean; videoCall?: boolean; name: string; onLogout?: () => void; place?: "up" | "down";
   onLibrary?: () => void; onSchedules?: () => void; onAssistants?: () => void; speak?: { on: boolean; set: (v: boolean) => void }; className?: string;
 }) {
+  const language = useChatLanguage();
   const [open, setOpen] = React.useState(false);
   const [find, setFind] = React.useState(false);
   const box = React.useRef<HTMLDivElement>(null);
@@ -62,7 +64,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
     <button key={i.key} type="button" role="menuitem" onClick={i.onClick ?? (() => nav(i.key))}
       className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13.5px] text-foreground hover:bg-muted focus-visible:bg-muted focus-visible:outline-none">
       <i.icon size={15} className="shrink-0 text-muted-foreground" aria-hidden />
-      <span className="min-w-0 flex-1"><span className="block truncate">{i.label}</span>{i.hint && <span className="block truncate text-[11.5px] text-muted-foreground">{i.hint}</span>}</span>
+      <span className="min-w-0 flex-1"><span className="block truncate">{language.t(i.label)}</span>{i.hint && language.t(i.label)===i.label && <span className="block truncate text-[11.5px] text-muted-foreground">{i.hint}</span>}</span>
     </button>
   );
   const ok = (i: Item) => i.key.startsWith("_") || can(i.key);
@@ -81,7 +83,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
           place === "up" ? "bottom-full left-0 mb-2" : "top-full right-0 mt-2")}>
           <button type="button" role="menuitem" onClick={() => { setOpen(false); setFind(true); }} data-testid="menu-search"
             className="mb-1 flex w-full items-center gap-3 rounded-[8px] border border-border px-3 py-2 text-left text-[13.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
-            <Search size={15} aria-hidden /> Search screens, settings, connectors…
+            <Search size={15} aria-hidden /> {language.t("Search screens, settings, connectors…")}
           </button>
           {work.filter(ok).map(row)}
           <div className="my-1.5 h-px bg-border" />
@@ -104,7 +106,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
           ))}
           <div className="my-1.5 h-px bg-border" />
           {onLogout && <button type="button" role="menuitem" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
-            <LogOut size={15} aria-hidden /> Sign out
+            <LogOut size={15} aria-hidden /> {language.t("Sign out")}
           </button>}
         </div>
       )}

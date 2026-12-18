@@ -267,8 +267,11 @@ def test_proxy_chat_send_when_every_worker_dies_says_retry(monkeypatch):
 def test_ui_sends_a_client_id_and_retries_only_restart_errors():
     api = (ROOT / "web/src/lib/api.ts").read_text(); ag = (ROOT / "web/src/views/Agent.tsx").read_text()
     assert "export async function sendOnce" in api and "st === 503" in api and "i >= 3" in api
-    assert "client_id: newClientId()" in ag and ag.count("sendOnce<") == 2
-    assert "The app was restarting, so that didn't go through" in ag
+    assert 'retryKey.current?.request === request ? retryKey.current.id : newClientId()' in ag
+    assert ag.count("sendOnce<") == 2 and ag.count(", body, retryNotice)") == 2
+    assert "attachments, client_id," in ag and "retryKey.current = null" in ag
+    assert "We lost the connection. Your draft is safe." in ag
+    assert 'language.t("Dismiss notice")' in ag and 'setDraft(current => current || t)' in ag
 
 # ------------------------------------------------------------------ 4. watchdog: frozen < 30s, no restart through a host pause
 def test_watchdog_frozen_detection_budget_and_pause_hold():

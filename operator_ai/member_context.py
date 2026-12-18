@@ -173,7 +173,7 @@ PRIVATE = {"monthly_revenue", "clients", "bottleneck", "ad_spend", "close_rate",
 PLAIN = {"business_name": "business name", "avatar": "audience", "timeframe_days": "timeframe", "goal_90d": "90-day goal", "voice_samples": "voice samples",
          "brand_style": "brand look", "offer_type": "offer type", "lead_gen": "how you find clients", "monthly_revenue": "revenue",
          "close_rate": "close rate", "show_rate": "show rate", "ad_spend": "ad spend"}
-ORDER = ("business_name", "niche", "offer", "price", "currency", "offer_type", "mechanism", "avatar", "result", "pain", "timeframe_days",
+ORDER = ("business_name", "niche", "audience_language", "target_country", "offer", "price", "currency", "offer_type", "mechanism", "avatar", "result", "pain", "timeframe_days",
          "deliverables", "objections", "competitors", "messaging", "channels", "lead_gen", "funnel", "website", "links", "assets", "brand_style",
          "tone", "stage", "goal_90d", "bottleneck", "monthly_revenue", "clients", "ad_spend", "close_rate", "show_rate", "capacity", "team")
 SETTINGS_MAP = (("name", "business_name"), ("offer", "offer"), ("icp", "avatar"), ("audience", "channels"), ("price", "price"), ("goal", "goal_90d"))

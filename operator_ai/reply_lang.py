@@ -33,10 +33,12 @@ def target(user_text):
     return translate.detect(t)
 
 
-def apply(text, user_text):
+def apply(text, user_text, preference=None):
     """Returns (text, lang, translated). Never raises; falls back to the original text."""
     try:
         lang = target(user_text)
+        if preference in translate.NAMES and not EXPLICIT_EN.search(user_text or ""):
+            lang = preference
         if lang == "en" or not text or len(text) > MAX_CHARS or len(text.split()) < 3: return text, lang, False
         if translate.detect(text) != "en": return text, lang, False   # already in another language
         parts, outp = _chunks(text), []

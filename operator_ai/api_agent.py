@@ -58,6 +58,10 @@ def threads_new(request: Request, p: dict = Body(default={}), u=Depends(R("mbang
     if "for_client" in p:   # P9 #15: the "For: me / <client>" picker on the first message of a new chat
         try: agent.set_for(tid, u, p.get("for_client"))
         except ValueError as e: raise HTTPException(400, str(e))
+    if isinstance(p.get("reply_language"), str):
+        from .audience_locale import NATIVE
+        if p["reply_language"] in NATIVE:
+            u = {**u, "_reply_language": p["reply_language"]}
     try: mid = agent.post(tid, u, text if isinstance(text, str) else "", [str(a)[:40] for a in atts][:6], regen=regen) if has else None
     except ValueError as e: raise HTTPException(400, str(e))
     if cid and mid: agent.cid_done(u, cid, mid)
@@ -110,6 +114,10 @@ def message_post(tid: int, p: dict = Body(...), u=Depends(R("mbang"))):
             prev = agent.cid_resume(u, cid)
             if prev and prev[1]: return {"message_id": prev[1], "replayed": True}
             raise HTTPException(409, "Still sending that one. Give it a moment.")
+    if isinstance(p.get("reply_language"), str):
+        from .audience_locale import NATIVE
+        if p["reply_language"] in NATIVE:
+            u = {**u, "_reply_language": p["reply_language"]}
     try: mid = agent.post(tid, u, p.get("text") if isinstance(p.get("text"), str) else "", [str(a)[:40] for a in atts][:6], regen=regen)
     except ValueError as e:
         if str(e) == agent.BUSY_MSG: raise HTTPException(429, str(e), headers={"Retry-After": "5"})   # Launch FINAL A-14

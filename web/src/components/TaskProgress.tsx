@@ -3,7 +3,7 @@
    unknown outcomes. Delivery is deduplicated by seq (see taskProgressModel.ts); after a reconnect the client asks only for newer events.
    A task whose heartbeat stops reads "No recent activity", never "working". Showing an event never re-runs anything. */
 import * as React from "react";
-import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Hand, Loader2, OctagonX, ShieldQuestion, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDashed, CircleHelp, Hand, Loader2, OctagonX, X, ShieldQuestion, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { emptyProgress, mergeEvents, taskView, tasksForThread, KIND_TEXT, type ProgressEvent, type ProgressState, type TaskProjection } from "@/components/taskProgressModel";
 
@@ -35,9 +35,10 @@ export function useTaskProgress(active = true, threadId: number | null = null) {
             get<{ events: ProgressEvent[]; last_seq: number; server_time: number }>(`${P}/events?after=${lastSeq.current}`),
             get<{ tasks: TaskProjection[]; server_time: number }>(`${P}/tasks?limit=8&thread=${encodeURIComponent(threadQ)}`),
           ]);
+          if (stop) return;
           setSt((s) => { const n = mergeEvents(s, e.events); lastSeq.current = n.lastSeq; return n; });
           setTasks(tasksForThread(k.tasks, threadId)); setSkew(k.server_time - Date.now() / 1000); setLost(false);
-        } catch { setLost(true); }
+        } catch { if (!stop) setLost(true); }
       }
       if (!stop) t = setTimeout(tick, 2500);
     };
@@ -62,7 +63,9 @@ export function TaskProgressFeed({ progress, onOpenComputer }: { progress: Retur
   const [, re] = React.useState(0);
   React.useEffect(() => { const i = setInterval(() => re((x) => x + 1), 5000); return () => clearInterval(i); }, []);
   const now = Date.now() / 1000 + skew;
-  const shown = tasks.filter((t) => !t.final || now - (t.updated ?? 0) < RECENT_S).slice(0, 4);
+  const [hidden, hide] = React.useState<string[]>([]);
+  const key = (t: TaskProjection) => t.task_id + "/" + t.updated;
+  const shown = tasks.filter((t) => !t.final || (!hidden.includes(key(t)) && now - (t.updated ?? 0) < RECENT_S)).slice(0, 4);
   if (!shown.length) return null;
   return (
     <section aria-label="Task progress" className="my-5 grid w-full min-w-0 max-w-full grid-cols-1 gap-3">
@@ -75,6 +78,8 @@ export function TaskProgressFeed({ progress, onOpenComputer }: { progress: Retur
               {v.working ? <Loader2 size={15} className="animate-spin text-signal" aria-hidden /> : <CircleDashed size={15} className="text-muted-foreground" aria-hidden />}
               <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{v.title}</p>
               <span role="status" className={cn("text-[12px] font-medium", TONE[v.label] ?? "text-muted-foreground")}>{v.label}</span>
+              {v.final && <button type="button" aria-label="Dismiss finished task" className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-muted"
+                onClick={() => hide((ids) => [...ids.slice(-31), key(t)])}><X size={16} /></button>}
             </header>
             <ol className="mt-2 grid gap-1.5">
               {v.lines.map((e) => {

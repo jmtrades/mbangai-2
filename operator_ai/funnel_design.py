@@ -228,6 +228,7 @@ def apply(html_doc, t, base=""):
     t = _full(t)
     h = jump_button(html_doc).replace("</head>", f"<style>{css(t, base)}</style></head>", 1)
     h = re.sub(r"<body(?:\s+class=\"([^\"]*)\")?>", lambda m: f'<body class="{(m.group(1) + " ") if m.group(1) else ""}{body_class(t)}">', h, count=1)
+    if 'class="sheet ' in h: return h   # authored section sequence is part of the preview
     o = t.get("order")
     return reorder(h, o.split(">") if isinstance(o, str) and ">" in o else (o if isinstance(o, list) else None))
 

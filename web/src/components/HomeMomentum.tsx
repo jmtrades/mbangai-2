@@ -1,3 +1,4 @@
+import { useChatLanguage } from "@/components/ChatLanguage";
 /* The home panel (upgrade round F): one calm card on the member's landing page.
    A first win for a brand-new member, pick up where you left off, today's next steps (each with the reason), progress and the
    days they were here, a milestone celebrated once, one weekly check-in question and last week's recap.
@@ -23,6 +24,7 @@ interface Home {
 const label = "text-[10.5px] font-medium tracking-[0.14em] text-muted-foreground uppercase";
 
 export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
+  const language = useChatLanguage();
   const [d, setD] = React.useState<Home | null>(null);
   const [said, setSaid] = React.useState("");
   const load = React.useCallback(() => { api<Home>(`${ASK_API}/home`).then(setD).catch(() => setD(null)); }, []);   // off or failing: the page is as it was
@@ -36,7 +38,7 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
   const quiet = !d.first_win && !d.resume && d.next.length === 0 && !d.recap && !d.checkin.due && fresh.length === 0;
   if (quiet) return null;
   return (
-    <section data-testid="home-momentum" aria-label="Your next steps and progress" className="mt-6 min-w-0 rounded-[18px] border border-border bg-card p-4 sm:p-5">
+    <section lang={language.code||"en"} dir={language.code==="ar"?"rtl":undefined} data-testid="home-momentum" aria-label="Your next steps and progress" className="mt-6 min-w-0 rounded-[18px] border border-border bg-card p-4 sm:p-5">
       {fresh.length > 0 && (
         <div data-testid="home-milestone" role="status" className="mb-4 flex items-start gap-3 rounded-[12px] border border-signal/30 bg-background px-3.5 py-3">
           <Award size={18} className="mt-0.5 shrink-0 text-signal" aria-hidden />
@@ -55,7 +57,7 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
       )}
       {d.resume && (
         <div data-testid="home-resume" className="mb-4">
-          <p className={label}>Pick up where you left off</p>
+          <p className={label}>{language.t("Pick up where you left off")}</p>
           <div className="mt-1.5 grid gap-1 text-[13.5px]">
             {d.resume.chat && <a href={d.resume.chat.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><History size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{d.resume.chat.title}</span><span className="shrink-0 text-[12px] text-muted-foreground">{d.resume.chat.when}</span></a>}
             {d.resume.made && <a href={d.resume.made.href} className="flex min-w-0 items-center gap-2 hover:text-signal"><Check size={14} className="shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 truncate">{d.resume.made.title}</span><span className="shrink-0 text-[12px] text-muted-foreground">made {d.resume.made.when}</span></a>}
@@ -64,13 +66,13 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
       )}
       {d.next.length > 0 && (
         <div data-testid="home-next" className="mb-4">
-          <p className={label}>Next best steps for you today</p>
+          <p className={label}>{language.t("Next best steps for you today")}</p>
           <ul className="mt-1.5 grid gap-2">
             {d.next.map((a) => (
               <li key={a.id} className="flex min-w-0 items-start gap-2 rounded-[12px] border border-border bg-background px-3 py-2.5">
-                <button type="button" onClick={() => go(a)} className="min-w-0 flex-1 text-left">
-                  <span className="block break-words text-[13.5px] font-medium">{a.title}</span>
-                  <span className="block break-words text-[12px] leading-[1.45] text-muted-foreground">{a.why}</span>
+                <button type="button" onClick={() => go(a)} className="min-w-0 flex-1 text-start">
+                  <span className="block break-words text-[13.5px] font-medium">{language.t(a.title)}</span>
+                  <span className="block break-words text-[12px] leading-[1.45] text-muted-foreground">{language.t(a.why)}</span>
                 </button>
                 <button type="button" onClick={() => dismiss(a.id)} aria-label={`Not now: ${a.title}`} title="Not now" className="tap-pad shrink-0 rounded-full p-1 text-muted-foreground hover:text-foreground"><X size={14} aria-hidden /></button>
               </li>
@@ -80,18 +82,18 @@ export function HomeMomentum({ onPick }: { onPick: (t: string) => void }) {
       )}
       <div data-testid="home-progress" className="grid gap-3 sm:grid-cols-2">
         <div className="min-w-0">
-          <p className={label}>Progress</p>
+          <p className={label}>{language.t("Progress")}</p>
           {d.progress.goal ? <p className="mt-1 break-words text-[13px] leading-[1.5]"><span className="text-muted-foreground">Your 90-day goal:</span> {d.progress.goal}</p> : null}
-          {!d.progress.goal && d.progress.made_total === 0 ? <p className="mt-1 text-[13px] text-muted-foreground">What you make will be counted here.</p> : null}
+          {!d.progress.goal && d.progress.made_total === 0 ? <p className="mt-1 text-[13px] text-muted-foreground">{language.t("What you make will be counted here.")}</p> : null}
           <p className={`mt-1 text-[13px] text-muted-foreground ${d.progress.made_total === 0 ? "hidden" : ""}`}><span className="text-foreground">{d.progress.made_total}</span> made so far{d.progress.made_this_week ? <>, <span className="text-foreground">{d.progress.made_this_week}</span> this week</> : null}.</p>
         </div>
         <div className="min-w-0">
-          <p className={label}>This week</p>
+          <p className={label}>{language.t("This week")}</p>
           <div data-testid="home-week" className="mt-1.5 flex gap-1.5" role="img" aria-label={d.momentum.line}>
             {d.momentum.week.map((w) => (
               <span key={w.date} data-on={w.on ? "1" : "0"} className="grid w-8 place-items-center gap-1 text-[10.5px] text-muted-foreground">
                 <span className={`block size-6 rounded-[7px] border ${w.on ? "border-signal bg-signal/80" : w.future ? "border-dashed border-border" : "border-border"}`} />
-                {w.day.slice(0, 2)}
+                {language.code && language.code !== "en" ? new Date(w.date+"T12:00:00").toLocaleDateString(language.code,{weekday:"narrow"}) : w.day.slice(0, 2)}
               </span>
             ))}
           </div>

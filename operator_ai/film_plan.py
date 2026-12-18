@@ -207,6 +207,8 @@ def facts_for(user):
             "brand_style",
             "tone",
             "niche",
+            "audience_language",
+            "target_country",
             "pain",
             "objections",
             "result",
@@ -264,7 +266,7 @@ def draft(user, request, *, saved=None, used=()):
             # Only use the selected client's matching market research. Patterns
             # describe the format and angle, never a competitor's wording.
             refs = ad_direction.plan(user).get("references", [])
-            from . import market_patterns
+            from . import market_patterns, audience_locale
             structure = market_patterns.direction(market_patterns.collect(user, brief=brief))
             if structure:
                 refs = [{"pattern": structure}, *refs]
@@ -273,6 +275,13 @@ def draft(user, request, *, saved=None, used=()):
                 notes,
                 film_story.SYSTEM if animated else SYSTEM,
                 dict(
+                    customer_language=audience_locale.guidance(*audience_locale.resolve(facts, brief)),
+                    continuity=(
+                        "Keep spoken words and captions in the audience language. Maintain a consistent subject, "
+                        "wardrobe, props and lighting across connected shots. Show the actual work at least once. "
+                        "Specify the change in action, camera position and sound at each cut. Avoid generic stock scenes, "
+                        "fake dashboards, artificial testimonials and text baked into the generated footage."
+                    ),
                     brief=brief,
                     facts=facts,
                     reference_structures=[

@@ -1,3 +1,4 @@
+import { PageComposer } from "./PageComposer";
 import * as React from "react";
 import { ArrowUpRight, ChevronDown, Copy, Globe2, ScanSearch, RefreshCw, Send } from "lucide-react";
 import { api } from "@/lib/api";
@@ -204,7 +205,7 @@ function CrmPanel({ slug }: {slug: string}) {
 }
 
 type Study = {
-  status: string; layout?: string; at?: number;
+  status: string; language?: string; region?: string; layout?: string; at?: number;
   sources: {host: string; url: string; signals: string[]; reference: boolean}[];
 };
 function ResearchPanel({slug}: {slug: string}) {
@@ -217,6 +218,7 @@ function ResearchPanel({slug}: {slug: string}) {
   if (!report) return <p role="status">Loading research…</p>;
   return <div className={panel}>
     <b>Research for this build</b>
+    {(report.region || report.language) && <p>Target audience · {[report.region, report.language?.toUpperCase()].filter(Boolean).join(" · ")}</p>}
     {report.layout && <p className="capitalize">{report.layout} layout</p>}
     {report.sources.length ? <>
       <p className={muted}>Public pages reviewed {report.at && new Date(report.at * 1000).toLocaleDateString()}. These features describe the pages. Their conversion rates are unknown.</p>
@@ -231,10 +233,11 @@ function ResearchPanel({slug}: {slug: string}) {
   </div>;
 }
 
-export function FunnelConnections({ slug, live }: {slug: string; live: boolean}) {
+export function FunnelConnections({ slug, live, landing, onSave }: {slug: string; live: boolean; landing?: boolean; onSave?: () => void}) {
   const [tab, setTab] = React.useState<"domain" | "crm" | "research" | null>(null);
   return <div className="min-w-0 border-t border-border/70 px-4 py-3 text-[13px] leading-normal [overflow-wrap:anywhere] sm:px-5">
     <div className={row}>
+      {landing && <PageComposer slug={slug} onSave={onSave}/>}
       {(["domain","crm","research"] as const).map(t => <button key={t} type="button" className={cn(btn, tab === t && "bg-muted")}
         aria-expanded={tab === t} onClick={() => setTab(tab === t ? null : t)}>
         {t === "domain" ? <Globe2 size={15}/> : t === "crm" ? <Send size={15}/> : <ScanSearch size={15}/>}{t === "domain" ? "Custom domain" : t === "crm" ? "CRM delivery" : "Research"}

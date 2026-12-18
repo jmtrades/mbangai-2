@@ -693,7 +693,7 @@ class Turn:
         if status == "done" and self.text and getattr(self, "user_text", None):   # t980u: answer in the language the member wrote in
             try:
                 from . import reply_lang as _rl
-                self.text, _lg, _tr = _rl.apply(self.text, self.user_text)
+                self.text, _lg, _tr = _rl.apply(self.text, self.user_text, self.user.get("_reply_language"))
             except Exception: traceback.print_exc()
         if status == "done" and self.text:   # live 300: no scrap left behind by a guard ("USD." opener, "using s."), no bracket placeholder or left-out note in an answer
             try:

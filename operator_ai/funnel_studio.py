@@ -27,14 +27,14 @@ const inputs=[...root.querySelectorAll('[data-number]')],out=root.querySelector(
 function estimate(){
  const v=inputs.map(el=>el.valueAsNumber);
  inputs.forEach((el,i)=>{const meter=el.nextElementSibling;if(meter&&meter.tagName==="PROGRESS")meter.value=Number.isFinite(v[i])?v[i]:0;});
- if(v.some(x=>!Number.isFinite(x))||inputs.some(el=>!el.validity.valid)){out.textContent='Check the numbers above.';return;}
+ if(v.some(x=>!Number.isFinite(x))||inputs.some(el=>!el.validity.valid)){out.textContent=out.dataset.invalid||'Check the numbers above.';return;}
  const [a,b,c]=v;
  if(root.dataset.offerExperience==='appointments'){
   const old=Math.round(a*b/100),next=Math.round(a*c/100);
-  out.textContent=old+' → '+next+' bookings per month';
+  out.textContent=old+' → '+next+' '+(out.dataset.month||'bookings per month');
  }else{
   const mins=a*b,hours=Math.floor(mins/60);
-  out.textContent=(hours?hours+' h ':'')+(mins%60||!hours?mins%60+' min ':'')+'per week';
+  out.textContent=(hours?hours+' h ':'')+(mins%60||!hours?mins%60+' min ':'')+(out.dataset.week||'per week');
  }
 }
 if(out){inputs.forEach(el=>el.addEventListener('input',estimate));estimate();}

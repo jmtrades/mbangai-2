@@ -1,3 +1,4 @@
+import { useChatLanguage } from "@/components/ChatLanguage";
 /* ux1: one short guided onboarding (every step in order, about 3 minutes). Answers save to the member's own profile on every step, so closing the
    tab loses nothing. Shown once: finished or skipped means it never appears again; everything stays editable on the Profile page. */
 import * as React from "react";
@@ -42,6 +43,7 @@ export function SetupReminder() {
 }
 
 export function OnboardGate({ me, children }: { me: Me; children: React.ReactNode }) {
+  const language = useChatLanguage();
   const [s, setS] = React.useState<OnboardState | null>(null);
   const [hold, setHold] = React.useState(false);
   const [open, setOpen] = React.useState(false);
@@ -81,11 +83,11 @@ export function OnboardGate({ me, children }: { me: Me; children: React.ReactNod
     <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-3 py-2 text-[13px]"
       data-testid={showThin ? "onboard-thin" : "onboard-banner"}>
       <span className="min-w-0 grow basis-full break-words sm:basis-48">
-        {showThin ? <>Add {km.length === 1 ? "one detail" : `${km.length} details`} to personalize your work<span className="hidden sm:inline"> ({km.map((x) => x.label.toLowerCase()).join(", ")})</span>.</>
+        {language.code && language.code!=="en" ? language.t("Personalize your work") : showThin ? <>Add {km.length === 1 ? "one detail" : `${km.length} details`} to personalize your work<span className="hidden sm:inline"> ({km.map((x) => x.label.toLowerCase()).join(", ")})</span>.</>
           : <>Complete your business profile in {left} short step{left === 1 ? "" : "s"}.</>}
       </span>
-      <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>{showThin ? "Add details" : "Continue"}</Button>
-      <button type="button" className="min-h-11 px-2 text-muted-foreground hover:text-foreground" onClick={() => showThin ? setThinHide(true) : setHide(true)} aria-label="Later, hide for now">Later</button>
+      <Button size="sm" onClick={() => { setReopen(false); setOpen(true); }}>{showThin ? language.t("Add details") : language.t("Finish setup")}</Button>
+      <button type="button" className="min-h-11 px-2 text-muted-foreground hover:text-foreground" onClick={() => showThin ? setThinHide(true) : setHide(true)} aria-label="Later, hide for now">{language.t("Later")}</button>
     </div>
   ) : null;
   return <><SetupNotice.Provider value={notice}>{children}</SetupNotice.Provider>{showWelcome && <Welcome canAddClient={["owner", "coach"].includes(me.user.role)} key={reopen ? "reopen" : "first"} initial={s!} reopen={reopen && open} onClose={() => { setHold(false); setHide(true); setOpen(false); setReopen(false); if (!reopen) setS({ ...s!, needed: false, banner: false });

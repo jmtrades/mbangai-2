@@ -9,7 +9,12 @@ import { Field, Input, TextArea } from "@/components/form";
 import { Md } from "@/components/agent";
 
 interface Sec { user?: string; web?: string | { summary?: string } }
+const choices = {
+  audience_language: {"en": "English", "es": "Español", "fr": "Français", "pt": "Português", "de": "Deutsch", "it": "Italiano", "nl": "Nederlands", "ar": "العربية", "ru": "Русский", "zh": "中文", "ja": "日本語", "ko": "한국어", "hi": "हिन्दी"},
+  target_country: Object.fromEntries(["Argentina", "Australia", "Austria", "Belgium", "Brazil", "Canada", "Chile", "China", "Colombia", "Egypt", "France", "Germany", "Hong Kong", "India", "Indonesia", "Ireland", "Italy", "Japan", "Mexico", "Morocco", "Netherlands", "New Zealand", "Nigeria", "Pakistan", "Peru", "Philippines", "Poland", "Portugal", "Qatar", "Saudi Arabia", "Singapore", "South Africa", "South Korea", "Spain", "Sweden", "Switzerland", "Taiwan", "United Arab Emirates", "United Kingdom", "United States"].map(k=>[k,k])),
+};
 const DETAILS = [
+  ["audience_language", "Language for customer-facing work"], ["target_country", "Target country for research"],
   ["niche", "Industry or niche"], ["pain", "What gets in their customers’ way"],
   ["mechanism", "Their method or distinctive process"], ["result", "The outcome they work towards"],
   ["tone", "Voice and words to avoid"], ["voice_samples", "Example of their writing"],
@@ -150,7 +155,13 @@ function ClientCard({ c, canMakeAds, onChange }: { c: Client; canMakeAds: boolea
     const update = (text: string) => { setMsg(""); setEdits((prev) => ({ ...prev, [id]: text })); };
     return <div key={id} className="grid gap-1">
       <Field label={label} hint={suggestion ? "Public research · check this before confirming" : undefined}>
-        <TextArea rows={2} maxLength={600} disabled={saving} value={edits[id] ?? val(value)} onChange={(e) => update(e.target.value)} />
+        {id === "audience_language" || id === "target_country" ?
+          <select className="min-h-11 w-full rounded-lg border border-border bg-card px-3 text-sm" aria-label={label} disabled={saving}
+            value={edits[id] ?? val(value)} onChange={e=>update(e.target.value)}>
+            <option value="">{id==="audience_language"?"Follow the brief":"No country preference"}</option>
+            {Object.entries(choices[id]).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+          </select>
+          : <TextArea rows={2} maxLength={600} disabled={saving} value={edits[id] ?? val(value)} onChange={(e) => update(e.target.value)} />}
       </Field>
       {suggestion && <button type="button" disabled={saving} className="justify-self-start text-xs underline" onClick={() => update(val(value))}>Use this suggestion</button>}
     </div>;

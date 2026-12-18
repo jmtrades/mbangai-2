@@ -9,7 +9,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
-from . import db, member_context
+from . import db, member_context, audience_locale
 
 SIGNALS = {
     "walkthrough": r"watch (?:the |our |a )?(?:demo|video)|see (?:it in action|how it works)|product tour",
@@ -21,6 +21,16 @@ SIGNALS = {
     "evidence": r"testimonials?|case stud(?:y|ies)|customer stories|client results|before and after",
     "application": r"apply now|start your application|apply for|join the waitlist|request an invite",
     "process": r"how (?:it|this|we) works?|our process|step (?:1|one)|getting started",
+}
+LOCAL_SIGNALS = {
+    "booking": "reservar|reserva una|prendre rendez-vous|réserver|agendar|termin buchen|prenota|afspraak maken|احجز|записаться|बुक करें|予約|预约|예약",
+    "calculator": "calculadora|simulateur|rechner|calcolatore|bereken|حاسبة|калькулятор|見積|计算器|계산기",
+    "questions": "preguntas frecuentes|questions fréquentes|perguntas frequentes|häufige fragen|domande frequenti|veelgestelde vragen|الأسئلة الشائعة|часто задаваемые|अक्सर पूछे|よくある質問|常见问题|자주 묻는 질문",
+    "comparison": "comparar planes|comparer les offres|preise vergleichen|comparar planos|料金プラン|比较方案|요금제 비교",
+    "lessons": "temario|plan de estudios|programme du cours|conteúdo do curso|kursinhalte|カリキュラム|课程大纲|커리큘럼",
+    "walkthrough": "ver demo|voir la démo|assistir à demonstração|demo ansehen|デモを見る|观看演示",
+    "process": "cómo funciona|comment ça marche|como funciona|so funktioniert|come funziona|hoe werkt|كيف يعمل|как это работает|कैसे काम|ご利用の流れ|如何使用|이용 방법",
+    "application": "solicita ahora|inscríbete|postuler|inscreva-se|jetzt bewerben|iscriviti|aanmelden|سجل الآن|отправить заявку|お申し込み|立即申请|신청하기",
 }
 MARKETS = {
     "appointment setting": r"appointment sett|booking assistant|inbound lead|sales calls|missed calls",
@@ -43,6 +53,11 @@ def topic(profile, brief=""):
     if (re.fullmatch(r"[A-Za-z][A-Za-z &'\-]{2,58}", niche) and len(niche.split()) <= 6
             and not re.search(r"\b(?:my|i|we|me|home address|private|personal data|client|name|secret|password|none|unknown|confidential)\b", niche, re.I)):
         return niche.lower()
+    # International categories use a closed list, not free-form personal details.
+    if niche.casefold() in {"clínica dental", "odontología", "peluquería canina", "cursos online", "immobilier", "coaching sportif",
+                            "cabinet dentaire", "zahnmedizin", "fitnessstudio", "consultório odontológico", "academia",
+                            "dentista", "tandarts", "ヨガ", "英会話", "歯科医院", "健身", "牙科", "치과", "عيادة أسنان", "стоматология", "योग"}:
+        return niche.casefold()
     text = " ".join((niche, str(brief), str(profile.get("offer") or "")))
     return next((k for k, rx in MARKETS.items() if re.search(rx, text, re.I)), "")
 
@@ -68,24 +83,27 @@ def _analyse(page, market, reference=False):
     if not url or page.get("status") != 200 or page.get("wall") or page.get("pdf") or len(text) < 160:
         return None
     if not reference:
-        terms = [t for t in re.findall(r"[a-z]{3,}", market.lower()) if t not in ("the", "and", "for", "with")]
+        terms = [t for t in re.findall(r"[^\W\d_]{2,}", market.casefold()) if t not in ("the", "and", "for", "with")]
         body = (str(page.get("title") or "") + " " + text).lower()
-        if not terms or sum(t.rstrip("s") in body for t in terms) < min(2, len(terms)):
+        if not terms or sum((t.rstrip("s") or t) in body for t in terms) < min(2, len(terms)):
             return None
     hits = [(m.start(), k) for k, rx in SIGNALS.items() if (m := re.search(r"\b(?:" + rx + r")\b", text, re.I))]
+    for k, rx in LOCAL_SIGNALS.items():
+        if (m := re.search(rx, text, re.I)) and not any(key == k for _, key in hits):
+            hits.append((m.start(), k))
     if not hits:
         return None
     return {"url": url, "host": urlsplit(url).hostname, "signals": [k for _, k in sorted(hits)[:6]],
             "reference": reference}
 
 
-def _run(market, refs, own, search, read, budget):
+def _run(market, refs, own, search, read, budget, lang="en", region=""):
     from .ad_research import _timed
     end = time.monotonic() + budget
     urls = list(refs)
     if market:
         try:
-            hits = _timed(lambda: search(market + " services how it works pricing book apply", 10), min(4.5, budget))
+            hits = _timed(lambda: search(" ".join(filter(None, (market, region, audience_locale.QUERIES[lang]))), 10), min(4.5, budget))
             urls.extend(_url(h.get("url")) for h in hits if isinstance(h, dict))
         except Exception:
             pass
@@ -97,7 +115,7 @@ def _run(market, refs, own, search, read, budget):
         "online courses": ("www.coursera.org", "www.udemy.com", "www.skillshare.com"),
         "fitness coaching": ("www.future.co", "www.trainwell.net", "www.freeletics.com"),
     }
-    if not urls or not any(urls[len(refs):]):
+    if lang == "en" and not region and (not urls or not any(urls[len(refs):])):
         urls.extend("https://" + h + "/" for h in seeds.get(market, ()))
     seen = set()
     if own:
@@ -132,25 +150,29 @@ def _run(market, refs, own, search, read, budget):
 
 def collect(user, profile=None, brief="", *, search=None, read=None, budget=12):
     """No global profile cache. A changed client, market or explicit reference has a separate record."""
+    locale = {}
     try:
         from . import browse, browser_service as browser
         profile = profile if profile is not None else member_context.profile(user)
+        lang, region = audience_locale.resolve(profile, brief)
+        locale = {"language": lang, "region": region} if lang != "en" or region else {}
         if (not browse.enabled() or (isinstance(user, dict) and user.get("demo"))
                 or re.search(r"\b(?:no (?:research|web)|do not (?:browse|search|research)|don.t (?:browse|search|research)|offline only)\b", brief, re.I)
                 or (not (search and read) and os.environ.get("OPERATOR_DISABLE_LLM") == "1")):
-            return {"status": "off", "sources": []}
+            return {"status": "off", "sources": [], **locale}
         if member_context.FOR_CLIENT.get() and not (search and read):
             client = member_context._client(user, member_context.FOR_CLIENT.get())
             profile = {k: v for k, v in client["facts"].items() if k not in client["unverified"]}
+        lang, region = audience_locale.resolve(profile, brief)
         market = topic(profile, brief)
         refs = []
         if re.search(r"competitor|reference|model (?:on|after)|similar to|like (?:this|https)|inspired by", brief, re.I):
             refs = [u for raw in re.findall(r"https://[^\s<>\"]+", brief) if (u := _url(raw.rstrip(".,)")) )][:2]
         if not market and not refs:
-            return {"status": "needs_niche", "sources": []}
+            return {"status": "needs_niche", "sources": [], **locale}
         own = urlsplit("//" + str(profile.get("website") or "").split("://")[-1]).hostname or ""
         who = user.get("username") if isinstance(user, dict) else user
-        key = hashlib.sha256(json.dumps([who, member_context.FOR_CLIENT.get(), market, refs, own]).encode()).hexdigest()
+        key = hashlib.sha256(json.dumps([who, member_context.FOR_CLIENT.get(), market, refs, own, lang, region]).encode()).hexdigest()
         db.x("CREATE TABLE IF NOT EXISTS funnel_market (scope TEXT PRIMARY KEY, created REAL, report TEXT)")
         hit = db.q("SELECT * FROM funnel_market WHERE scope=?", (key,), one=True)
         if hit:
@@ -162,18 +184,21 @@ def collect(user, profile=None, brief="", *, search=None, read=None, budget=12):
             return browser.search(query, limit, retries=0)
 
         result = _run(market, refs, own.removeprefix("www."), search or live_search,
-                      read or (lambda url: browser.fetch(url, timeout=3, main_only=True)), budget)
+                      read or (lambda url: browser.fetch(url, timeout=3, main_only=True)), budget, lang, region)
+        result.update(language=lang, region=region)
         db.x("DELETE FROM funnel_market WHERE created<?", (time.time() - TTL,))
         db.x("INSERT OR REPLACE INTO funnel_market(scope,created,report) VALUES(?,?,?)", (key, time.time(), json.dumps(result)))
         return result
     except Exception:
-        return {"status": "unavailable", "sources": []}
+        return {"status": "unavailable", "sources": [], **locale}
 
 
 def direction(report):
     signals = [k for k in report.get("patterns", []) if k in SIGNALS]
+    lang = report.get("language") or "en"
+    rule = audience_locale.guidance(lang, report.get("region", "")) if lang in audience_locale.NATIVE else ""
     if not signals:
-        return ""
-    return ("Observed features on public offer pages, in frequency order: " + ", ".join(signals) +
+        return rule
+    return ((rule + " " if rule else "") + "Observed features on public offer pages, in frequency order: " + ", ".join(signals) +
             ". Use only relevant structure. Explain this client's mechanism with one concrete example and handle the "
             "likely objection before the next step. Do not copy, attribute performance, invent evidence or promise unavailable features.")

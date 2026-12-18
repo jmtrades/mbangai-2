@@ -511,6 +511,12 @@ def render(kind, page, c, act):
                 f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
         if page == "watch" and c.get("landing") and not c.get("video") and c.get("experience") in ("appointments", "service", "practice", "learning"):
             from . import funnel_studio
+            from . import page_composer, page_stories
+            if c.get("composition") in page_composer.STORIES:
+                body = page_stories.render(c, _hl(c["headline"], c.get("highlight")), cta_href)
+                doc = _shell(c, "Landing page", body)
+                doc = re.sub(r"<nav>.*?</nav>", "", doc, count=1, flags=re.S)
+                return doc.replace("</head>", f"<style>{page_stories.CSS}</style></head>", 1)
             body = funnel_studio.landing(c, _hl(c["headline"], c.get("highlight")), cta_href, _faq(c), learn, who)
             return _shell(c, "Landing page", body, (c["cta"], cta_href)).replace("</head>", f"<style>{funnel_studio.CSS}</style></head>", 1)
         return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
@@ -595,6 +601,11 @@ def finish(m, h):
     if m.get("kind") == "webinar" and webinar_variant(m) not in (None, "live"): h = unlive(h)   # never call a recording live
     c = m.get("copy") or {}
     design = m.get("design")
+    if 'class="sheet ' in h:
+        from . import page_composer
+        h = page_composer.finish(m, h)
+        button = (design or {}).get("cta") or "pill"
+        h = h.replace('<main id="start"', f'<main id="start" data-button="{e(button)}"', 1)
     if design:
         try:
             from . import funnel_design as FD
@@ -621,6 +632,9 @@ def finish(m, h):
         h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI" if ai_footer_on() or (not m.get("ai") and m.get("kind") != "tool") else "")   # a template build becomes TEMPLATE_PUB below
     if not m.get("ai") and m.get("kind") != "tool":   # build1: never say 'drafted with AI' on a template (AI-off / sample) build
         h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_PUB if m.get("published") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
+    if c.get("language"):
+        from . import funnel_language
+        h = funnel_language.localize(h, c)
     return h
 
 TEMPLATE_NOTE = "built-in draft (AI writing was off): edit it anytime, before or after it goes live"
@@ -684,6 +698,14 @@ def edit(slug, user, changes):
         if _BAD_CLAIM.search(v): raise ValueError("Pages don't carry prices, income figures, guarantees or countdown pressure, so I left that line as it was.")
         if k == "headline" and c.get("highlight") and c["highlight"].lower() not in v.lower(): c["highlight"] = ""
         c[k] = v; done.append(f"{ {'sub': 'subheadline', 'cta': 'button text', 'order_head': 'order headline'}.get(k, k)} → “{v}”")
+    if changes.get("visual"):
+        from . import page_composer
+        if set(changes) != {"visual"}:
+            raise ValueError("Apply visual changes separately.")
+        updated = page_composer.prepare(m, changes["visual"])
+        c = m["copy"] = updated["copy"]
+        m["design"], m["brand"] = updated["design"], c["brand"]
+        done.append("Updated page design and content")
     if changes.get("brand"):
         v = _clean(changes["brand"], 48)
         if v: c["brand"] = v; m["brand"] = v; done.append(f"business name → “{v}”")
@@ -741,8 +763,11 @@ def customise(slug, user, instruction, mode=""):
         try:
             from . import mbang; md = mbang.deliverable(int(m["deliverable_id"])).get("markdown") or ""
         except Exception: md = ""
-    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label", "landing", "booking", "experience", "composition", "ornament", "flow", "emphasis") if old.get(k) is not None}
-    c, ai = copy_for(m["kind"], md or json.dumps(old), prof, {"brand": old.get("brand")} if old.get("brand") else {}, m["title"], instruction=instruction, current=old, mode=mode)
+    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label", "landing", "booking", "experience", "composition", "ornament", "flow", "emphasis", "sections", "photo", "focus", "alt", "note", "note_title", "responses", "language", "labels") if old.get(k) is not None}
+    from . import audience_locale
+    language = old.get("language", "en")
+    rule = audience_locale.guidance(language, (m.get("market_review") or {}).get("region", ""))
+    c, ai = copy_for(m["kind"], md or json.dumps(old), prof, {"brand": old.get("brand")} if old.get("brand") else {}, m["title"], instruction=(instruction + "\n" + rule).strip(), current={k:v for k,v in old.items() if k!="labels"}, mode=mode)
     if not ai: raise ValueError("AI didn't answer this time, so nothing was changed. Your pages are untouched; try again in a minute.")
     c.update(keep)
     vs = m.setdefault("versions", []); vs.append({"at": time.time(), "copy": old, "instruction": (m.get("last_instruction") or "")}); m["versions"] = vs[-10:]
@@ -1066,8 +1091,10 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
     if facts: prof = {**prof, **{k: v for k, v in facts.items() if v}}   # t936u (B): details the member spelled out in the ask win over the saved profile
-    from . import market_patterns
+    from . import market_patterns, audience_locale, funnel_language
+    lang, region = audience_locale.resolve(prof, ask)
     market = market_patterns.collect(user, prof, ask or "")
+    market.update(language=lang, region=region)
     c, ai = copy_for(kind, md, prof, lock or {}, title, ask, instruction=market_patterns.direction(market))
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
@@ -1091,13 +1118,16 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             design = DS.generate(prof, c["brand"], nonce=secrets.randbits(32), lock={**pins, **tweak})
             c["accent"] = design["accent"]
         funnel_studio.compose(c, ask or "", design, market, secrets.token_hex(12))
+        from . import page_composer
+        c["composition"] = page_composer.suggest(c, ask, market)
+    funnel_language.prepare(c, kind, lang)
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
     if c.get("landing") and str(title or "").strip().lower() in ("", "vsl page", "vsl funnel"):
         title = c.get("headline") or "Landing page"
-    meta = {"slug": slug, "kind": kind, "market_review": market, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
+    meta = {"slug": slug, "kind": kind, "for_client": member_context.FOR_CLIENT.get(), "market_review": market, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
             **({"design": design} if design else {})}
     if kind == "webinar" and engine_on():   # master prompt Appendix F: competitor-modelled engine (off unless OPERATOR_FUNNEL_ENGINE=1)
@@ -1547,6 +1577,70 @@ def site_when(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         if is_live(m): return _live_change(slug, u, "when", {"when": when})   # item 1: a live page's date changes on the owner's tap
         return set_when(slug, u, when)
     except ValueError as e: raise HTTPException(400, str(e))
+@router.get("/api/mbang/sites/{slug}/visual")
+def visual_settings(slug: str, u=Depends(R("mbang"))):
+    from . import page_composer
+    try:
+        return page_composer.form(_own(slug, u))
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from None
+
+
+@router.get("/api/mbang/sites/{slug}/visual/images")
+def visual_images(slug: str, u=Depends(R("mbang"))):
+    from . import page_composer
+    try:
+        return {"images": page_composer.images(_own(slug, u), u)}
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from None
+
+
+@router.post("/api/mbang/sites/{slug}/visual/photo")
+async def visual_photo(slug: str, request: Request, u=Depends(R("mbang"))):
+    from . import page_composer
+    from starlette.concurrency import run_in_threadpool
+    m = _own(slug, u)
+    buf = bytearray()
+    async for chunk in request.stream():
+        if len(buf) + len(chunk) > 6_000_000:
+            raise HTTPException(413, "Choose a photo under 6 MB.")
+        buf.extend(chunk)
+    try:
+        return await run_in_threadpool(page_composer.upload, m, bytes(buf))
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from None
+
+
+@router.post("/api/mbang/sites/{slug}/visual/preview")
+def visual_preview(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import page_composer
+    try:
+        m = page_composer.prepare(_own(slug, u), p)
+        doc = finish(m, _render_as_site(m, "watch", lambda _: "#start"))
+        return {"html": doc, "revision": page_composer.revision(m)}
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from None
+
+
+@router.post("/api/mbang/sites/{slug}/visual")
+def visual_save(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    from . import page_composer
+    try:
+        m = _own(slug, u)
+        data = p.get("model")
+        candidate = page_composer.prepare(m, data)
+        if not p.get("preview") or page_composer.revision(candidate) != p["preview"]:
+            raise HTTPException(409, "Wait for the latest preview, then review it before saving.")
+        if is_live(m):
+            if p.get("confirm") is not True:
+                raise HTTPException(409, "Confirm the change to this live page first.")
+            return _live_change(slug, u, "edit", {"changes": {"visual": data}, "what": "page design and copy"})
+        with _LOCK:
+            return edit(slug, u, {"visual": data})[0]
+    except ValueError as ex:
+        raise HTTPException(400, str(ex)) from None
+
+
 @router.post("/api/mbang/sites/{slug}/customise")
 def site_customise(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
     mode = p.get("mode") if p.get("mode") in ("scratch", "method") else ""

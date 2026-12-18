@@ -1,3 +1,5 @@
+import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
+import { QuickTheme } from "@/components/shell";
 import { FunnelConnections } from "@/components/FunnelConnections";
 import { ov, ASK_API, brandFor, AI_LINE } from "@/lib/brand";
 import { AssistantsView, SchedulesView, panelFromHash, type AgentPanel } from "@/components/AgentPanels";
@@ -100,13 +102,19 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
   const poll = React.useCallback((t: number, mid: number) => {
     stop(); live.current.mid = mid;
-    live.current.poll = window.setInterval(async () => {
+    let reading = false;
+    const timer = window.setInterval(async () => {
+      if (reading) return;
+      reading = true;
       try {
         const m = await api<Msg>(`${A}/threads/${t}/messages/${mid}`);
+        if (live.current.poll !== timer) return;
         patch(mid, () => m);
         if (m.meta.status !== "running") { stop(); onTurnDone(); if (!noteCreditEvent({ t: "done", credits: m.meta.credits })) creditsChanged(); }   // B12 / P1-7: every balance refetches after every turn
       } catch { /* keep polling quietly; the turn keeps running server-side */ }
+      finally { reading = false; }
     }, 900);
+    live.current.poll = timer;
   }, [onTurnDone]);
 
   const attach = React.useCallback((t: number, mid: number) => {
@@ -115,16 +123,18 @@ function useThread(id: number | null, onTurnDone: () => void) {
     if (typeof EventSource === "undefined") return poll(t, mid);
     const es = new EventSource(`${A}/threads/${t}/messages/${mid}/stream`);
     live.current.es = es; let got = 0, ended = false;
+    const request = generation.current;
     es.onmessage = (x) => {
+      if (live.current.es !== es) return;
       let e: Ev; try { e = JSON.parse(x.data); } catch { return; }
       got++; patch(mid, (m) => apply(m, e));
       if (e.t === "done") {
         ended = true; es.close(); live.current = {}; onTurnDone(); if (!noteCreditEvent(e)) creditsChanged();   // P1-7: a charge refetches the shared balance
         // t936u (A): read the saved row once at the end; if it is somehow still running, keep polling it instead of showing an empty reply
-        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
+        api<Msg>(`${A}/threads/${t}/messages/${mid}`).then((m) => { if (request !== generation.current || live.current.mid) return; if (m.meta.status === "running") poll(t, mid); else if (m.text) patch(mid, (x) => ({ ...x, text: m.text, meta: { ...x.meta, ...m.meta } })); }).catch(() => null);
       }
     };
-    es.onerror = () => { if (ended) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
+    es.onerror = () => { if (ended || live.current.es !== es) return; es.close(); poll(t, mid); };   // a buffering proxy or a dropped link: fall back to polling the saved state
     window.setTimeout(() => { if (!got && live.current.es === es) poll(t, mid); }, 4000);
   }, [poll, onTurnDone]);
 
@@ -147,6 +157,7 @@ function useThread(id: number | null, onTurnDone: () => void) {
 
 /* ---------- the screen ---------- */
 export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: string) => void; logout?: () => void; can?: (k: string) => boolean }) {
+  const language = useChatLanguage();
   const [simple] = useSimpleLayout();   // t858u: one chat, a thin rail and one menu (lib/layout.ts); "Classic layout" in the menu brings the old chrome back
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");   // the Shell's rule for the header pill
   const credits = useCredits(metered);
@@ -160,6 +171,14 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   const [sending, setSending] = React.useState(false);
   const [newClient, setNewClient] = React.useState(clientFromHash);   // P9 #15: "" = building for your own business
   const [note, setNote] = React.useState<string | null>(null);
+  const activeChat = React.useRef(cur);
+  React.useLayoutEffect(() => { activeChat.current = cur; }, [cur]);
+  const retryKey = React.useRef<{ request: string; id: string } | null>(null);
+  React.useEffect(() => { setNote(null); }, [cur]);
+  const notice = note ? <div role="status" className="my-1 flex items-center gap-2 rounded-xl bg-muted px-3 py-1 text-[13px]">
+    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{note}</span>
+    <button type="button" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-background" aria-label={language.t("Dismiss notice")}
+      onClick={() => setNote(null)}><X size={16}/></button></div> : null;
   const [outCr, setOutCr] = React.useState<{ message?: string; button?: OutButton } | null>(null);   // F-002: 402 out_of_credits
   const [showLib, setShowLib] = React.useState(() => location.hash.startsWith("#/agent?lib"));
   const [panel, setPanel] = React.useState<AgentPanel>(() => panelFromHash(location.hash));   // sweep 15 Dec: Schedules / My assistants are real views
@@ -248,30 +267,42 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
     // hardening3: one id per send. If the server restarts mid-send, the same send goes again with the same id and the server returns
     // the first one, so a message is never posted twice and the member doesn't have to resend it.
-    const body = { text: t, attachments: files.map((f) => f.id), client_id: newClientId(), for_client: forClient || null };
+    const attachments = files.map((f) => f.id);
+    const request = JSON.stringify([cur, forClient, t, attachments]);
+    // Keep the same id after an uncertain response. The server may have accepted the first send.
+    const client_id = retryKey.current?.request === request ? retryKey.current.id : newClientId();
+    retryKey.current = { request, id: client_id };
+    const retryNotice = () => {
+      if (activeChat.current === cur) setNote("Connection interrupted. Retrying this message…");
+    };
+    const body = { text: t, attachments, client_id, reply_language: language.code, for_client: forClient || null };
     try {
       let id = cur, mid: number;
       if (!id) {
-        const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, () => setNote("The app is restarting. Sending again in a moment...")); id = r.id; mid = r.message_id;
+        const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, retryNotice); id = r.id; mid = r.message_id;
+        if (activeChat.current !== cur) { refresh(); return; }
         th.setMsgs([{ id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
         setCur(id); setTid(id);
       } else {
-        const r = await sendOnce<{ message_id: number }>(`${A}/threads/${id}/messages`, body, () => setNote("The app is restarting. Sending again in a moment...")); mid = r.message_id;
+        const r = await sendOnce<{ message_id: number }>(`${A}/threads/${id}/messages`, body, retryNotice); mid = r.message_id;
+        if (activeChat.current !== cur) { refresh(); return; }
         th.setMsgs((ms) => [...(ms ?? []), { id: mid - 1, role: "user", text: shown, created: now, meta: umeta }, { id: mid, role: "assistant", text: "", created: now, meta: { status: "running", events: [] } }]);
       }
-      setNote(null); setOutCr(null); mine.current.add(mid);
-      setDraft(""); att.clear(); refresh();
-      const fid = id; setTimeout(() => th.attach(fid, mid), 0);
+      retryKey.current = null; setNote(null); setOutCr(null); mine.current.add(mid);
+      setDraft(current => current.trim() === t ? "" : current); att.clear(); refresh();
+      const fid = id; setTimeout(() => { if (activeChat.current === fid) th.attach(fid, mid); }, 0);
     } catch (e) {
+      if (activeChat.current !== cur) return;
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 409) retryKey.current = null;
       const oc = outOfCreditsBody(e);
       if (oc) { setOutCr(oc); setNote(null); return; }   // F-002: the out-of-credits card replaces the answer; the message stays in the box
       if (e instanceof ApiError && e.status === 409 && e.body && (e.body as { code?: string }).code === "confirm_cost") {   // live-fixes-3: the live-web cost dialog was cancelled or the credits don't cover it
         setNote((e.body as { short_text?: string }).short_text || "Not sent, and nothing was used. Your message is still in the box."); return;
       }
       setNote(e instanceof ApiError && e.status === 409 ? "Still finishing the last request. Give it a moment." : e instanceof ApiError && e.status === 400 && e.message ? e.message
-        : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "The app was restarting, so that didn't go through. Your message is still in the box; send it again in a few seconds."
-        : "That didn't go through. Your message is still in the box; try again.");
-      if (!t) setDraft("");
+        : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "We lost the connection. Your draft is safe. Try sending again."
+        : "We couldn’t confirm delivery. Try sending again.");
+      if (t) setDraft(current => current || t);
     } finally { setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
@@ -321,7 +352,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     </>
   );
   const composerFor = (big?: boolean) => (
-    <Composer value={draft} set={setDraft} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<>
+    <Composer value={draft} set={(value) => { setDraft(value); if (!sending) setNote(null); }} onSend={() => submit(draft)} busy={big ? sending || loadingClient : busyAll} onStop={th.running ? stopRun : undefined} autoFocus={big && typeof matchMedia !== "undefined" && matchMedia("(min-width: 768px)").matches} big={big} tools={tools} top={<>
       {(myClients.length > 0 || !!forClient) && (
         <select aria-label="Who this chat is for" title="Who this chat is for" value={forClient} onChange={(e) => {
           // Never carry another client's transcript or pending questions into a new brief.
@@ -337,7 +368,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         </select>
       )}
       <AttachChips att={att} /></>}
-      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
+      canEmpty={att.ready.length > 0 && !att.busy} onFiles={(f) => att.add(f)} status={mic.listening ? (handsFree ? "Listening… just talk, I'll send when you pause" : "Listening… tap the square to finish") : mic.busy ? "Turning your voice into text…" : (mic.msg || (metered && credits.credits?.chat_max ? language.code && language.code!=="en" && !(credits.credits.web_max && credits.credits.web_max>credits.credits.chat_max) ?
+        language.t("Up to % credits per reply. Clarifications, pause and stop are free.").replace("%",String(credits.credits.chat_max)) : `Up to ${credits.credits.chat_max} credits per reply${credits.credits.web_max && credits.credits.web_max > credits.credits.chat_max ? `, ${credits.credits.web_max} with web search (I ask first)` : ""}. Clarifications, pause and stop are free.` : undefined))} />
   );
   const empty = !cur || (th.msgs !== null && th.msgs.length === 0 && !th.err);
 
@@ -350,7 +382,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       </div>
       <div className="px-3">
         <button onClick={() => open(null)} className="group flex w-full items-center gap-2.5 rounded-[10px] border border-sidebar-border bg-white/[0.03] px-3 py-2.5 text-[13.5px] font-medium transition hover:border-white/20 hover:bg-white/[0.06]">
-          <MessageSquarePlus size={16} className="text-signal" /> New chat <span className="ml-auto text-[11px] text-sidebar-muted opacity-0 transition group-hover:opacity-100">Start fresh</span>
+          <MessageSquarePlus size={16} className="text-signal" /> {language.t("New chat")} <span className="ml-auto text-[11px] text-sidebar-muted opacity-0 transition group-hover:opacity-100">Start fresh</span>
         </button>
       </div>
       <ChatFilters q={q} setQ={setQ} folder={folder} setFolder={setFolder} folders={folders} reload={refresh} />
@@ -364,6 +396,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         <button data-testid="open-assistants" onClick={() => openPanel("asst")} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Bot size={15} className="text-sidebar-muted" /> My assistants</button>
         <a href="#/help" onClick={() => setDrawer(false)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><LifeBuoy size={15} className="text-sidebar-muted" /> Help &amp; guides</a>
         <a href="#/settings" className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Settings2 size={15} className="text-sidebar-muted" /> Settings</a>
+        <ChatLanguage />
         <button type="button" onClick={() => setSimple(true)} className="flex items-center gap-2.5 rounded-[8px] px-3 py-2 text-left text-[13px] text-sidebar-foreground/85 hover:bg-white/[0.05]"><Sparkles size={15} className="text-sidebar-muted" /> Simple layout</button>
         <div className="mt-2 flex items-center gap-2.5 rounded-[8px] px-3 py-2">
           <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-[12px] font-medium">{(me.user.display || me.user.username).slice(0, 1).toUpperCase()}</span>
@@ -386,16 +419,17 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <div className="grid gap-1 px-3">
         <ScreenSearch can={can ?? (() => true)} wide />{/* launch 11 Dec: Settings, Connections and every screen, one search away */}
         <button onClick={() => open(null)} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-[13.5px] font-medium hover:bg-muted">
-          <MessageSquarePlus size={16} className="text-signal" /> New chat
+          <MessageSquarePlus size={16} className="text-signal" /> {language.t("New chat")}
         </button>
         <label className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13.5px] text-muted-foreground focus-within:bg-muted hover:bg-muted">
-          <Search size={15} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search chats" aria-label="Search chats" className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
+          <Search size={15} aria-hidden /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={language.t("Search chats")} aria-label={language.t("Search chats")} className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
         </label>
       </div>
-      <ChatList threads={threads} heading={q ? "Results" : "Recent"} onChanged={refresh}
+      <ChatList threads={threads} heading={q ? "Results" : language.t("Recent")} onChanged={refresh}
         emptyText={q ? `No chats match “${q}”.` : "Your chats show up here."}
         renderItem={(t) => <ThreadItem t={liveRow(t)} active={t.id === cur} ago={ago(t.updated)} onOpen={() => open(t.id)} onChanged={refresh} onDeleted={() => { if (t.id === cur) open(null); refresh(); }} folders={folders.map((f) => f.name)} />} />
       <div className="shrink-0 border-t border-border px-2 py-2">{/* hotfix: always visible at the bottom of the rail; only the chat list above scrolls */}
+        <ChatLanguage />
         <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} speak={{ on: speakOn, set: setSpeakOn }}
           onLibrary={() => { setShowLib(true); setPanel(""); setDrawer(false); history.replaceState(null, "", "#/agent?lib=1"); }}
           onSchedules={() => openPanel("sched")} onAssistants={() => openPanel("asst")} />
@@ -415,11 +449,12 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       <main id="main" className="flex h-dvh min-h-0 min-w-0 flex-col">
         <header className={cn("relative z-30 flex h-14 shrink-0 items-center gap-1 bg-background/85 px-2 sm:gap-3 sm:px-4 backdrop-blur lg:px-8", !simple && "border-b border-border/70")}>
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
-          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
+          <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? language.t("Everything I've made") : panel === "sched" ? "Schedules and reports" : panel === "asst" ? "My assistants" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">{language.t("New chat")}</span>}</p>
 {!simple && <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>}
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !panel && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
           {(!simple || browserOpen || !!browser.session) && <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />}
+          <QuickTheme />
           {metered && <CreditsChip credits={credits.credits} onOpen={() => { location.hash = "#/credits"; }} />}{/* P1-7 (A20): the same pill as every other page */}
           {simple && <SimpleMenu can={can ?? (() => true)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto"
             onLibrary={() => { setShowLib(true); setPanel(""); history.replaceState(null, "", "#/agent?lib=1"); }}
@@ -436,10 +471,13 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
             : panel === "sched" ? <SchedulesView open={open} onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my schedules"); }} />
             : panel === "asst" ? <AssistantsView onAsk={askFromMenu} onManage={() => { open(null); setDraft("Show my assistants"); }} /> : empty ? (
             <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
-            <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} outCr={outCr} /></>
+            <Welcome simple={simple} hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={notice} outCr={outCr} /></>
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
-              {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
+              {th.err && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-[13.5px]">
+                <p className="min-w-0 flex-auto">{th.err}</p>
+                <button type="button" className="underline" onClick={() => cur && th.load(cur)}>{language.t("Try again")}</button>
+                <button type="button" className="underline" onClick={() => open(null)}>New chat</button></div>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
                 th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRegen={() => regen(m.id)} />)}
               <TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} />
@@ -451,7 +489,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
           <div className="shrink-0 bg-background px-4 pt-2 pb-4 sm:px-6">
             <div className="mx-auto w-full max-w-[780px]">
               {outCr && <OutOfCredits className="mb-2" message={outCr.message} button={outCr.button} />}
-              {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
+              {notice}
               {composerFor(false)}
               <p className="mt-2 text-center text-[11px] text-muted-foreground">{AI_LINE} Outreach is drafted into your approval queue; nothing is sent.</p>
             </div>
@@ -463,7 +501,8 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   );
 }
 
-function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: string | null; outCr: { message?: string; button?: OutButton } | null; simple?: boolean }) {
+function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hello: Hello | null; brand: string; onPick: (t: string) => void; composer: React.ReactNode; note: React.ReactNode; outCr: { message?: string; button?: OutButton } | null; simple?: boolean }) {
+  const {code,t} = useChatLanguage();
   const p = hello?.profile ?? {};
   const bits = [p.business_name && String(p.business_name).replace(/\s*\(DEMO\)$/, ""), p.niche, p.offer, p.price && amount(Number(p.price)), p.tone && `${p.tone} tone`].filter(Boolean) as string[];
   const hour = new Date().getHours();
@@ -472,15 +511,15 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
     <div className="mx-auto flex min-h-full w-full max-w-[720px] flex-col justify-center px-4 py-10 sm:px-6" data-testid="simple-home">
       <div className="page-enter">
         <div className="flex justify-center"><span className="rounded-[14px] p-1.5 ring-1 ring-border"><span className="block rounded-[11px] p-1 ring-1 ring-[color-mix(in_oklab,var(--signal)_35%,transparent)]"><BrandMark size={36} /></span></span></div>
-        <h1 className="font-display mt-6 text-center text-[28px] leading-[1.12] sm:text-[36px]">{hi}. <span className="text-muted-foreground">What can I help with?</span></h1>
+        <h1 className="font-display mt-6 text-center text-[28px] leading-[1.12] sm:text-[36px]" lang={code||"en"} dir="auto">{code && code!=="en" ? t("What can I help with?") : <>{hi}. <span className="text-muted-foreground">What can I help with?</span></>}</h1>
         <div className="mt-8">{composer}</div>
         {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
-        {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
+        {note}
         {hello && <HomeMomentum onPick={onPick} />}
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {STARTERS.filter((s) => SIMPLE_STARTERS.includes(s.title)).map((s) => (
             <button key={s.title} type="button" data-testid={s.title === "Replicate a winning ad" ? "replicate-winning-ad" : undefined} onClick={() => onPick(s.text)} title={s.hint} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] text-foreground/85 transition hover:border-foreground/25 hover:text-foreground">
-              <s.icon size={14} className="text-muted-foreground" aria-hidden /> {s.title}
+              <s.icon size={14} className="text-muted-foreground" aria-hidden /> {t(s.title)}
             </button>
           ))}
         </div>
@@ -499,7 +538,7 @@ function Welcome({ hello, brand, onPick, composer, note, outCr, simple }: { hell
         <p className="mt-5 max-w-[560px] text-[15px] leading-[1.6] text-muted-foreground">{ov("Tell me the finished thing you want. I pick the tools, show you every step and hand it back right here. Then tell me what to change. Simple.", "Ask for the finished thing. I pick the right tools, show you each step, and hand back the deck, script, emails or review right here. Then just tell me what to change.")}</p>
         <div className="mt-8">{composer}</div>
         {outCr && <OutOfCredits className="mt-2" message={outCr.message} button={outCr.button} />}
-        {note && <p className="mt-2 text-[12.5px] text-warn">{note}</p>}
+        {note}
         {bits.length > 0 && (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground">
             <span className="inline-flex items-center gap-1.5"><Target size={13} className="text-signal" /> Personalised to</span>
@@ -552,6 +591,7 @@ const STOP_RX = /^\s*(?:stop(?: all| it| now)?|unsubscribe|unsub|opt[ -]?out|end
 const isStop = (t: string) => STOP_RX.test(t || "");
 
 function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top, canEmpty, onFiles, status }: { value: string; set: (s: string) => void; onSend: () => void; onStop?: () => void; busy: boolean; autoFocus?: boolean; big?: boolean; tools?: React.ReactNode; top?: React.ReactNode; canEmpty?: boolean; onFiles?: (f: File[]) => void; status?: string | null }) {
+  const {code,t} = useChatLanguage();
   const ref = React.useRef<HTMLTextAreaElement>(null);
   const [drag, setDrag] = React.useState(false);
   React.useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "0px"; el.style.height = `${Math.min(el.scrollHeight, 260)}px`; }, [value]);
@@ -562,19 +602,19 @@ function Composer({ value, set, onSend, onStop, busy, autoFocus, big, tools, top
       onDrop={(e) => { if (!onFiles) return; e.preventDefault(); setDrag(false); if (e.dataTransfer.files.length) onFiles(Array.from(e.dataTransfer.files)); }}
       className={cn("rounded-[20px] border bg-card shadow-[0_1px_0_rgba(23,22,15,0.03),0_12px_40px_rgba(23,22,15,0.06)] transition focus-within:border-foreground/30 focus-within:shadow-[0_1px_0_rgba(23,22,15,0.03),0_16px_48px_rgba(23,22,15,0.09)]", drag ? "border-signal ring-2 ring-signal/20" : "border-border")}>
       {top}
-      <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} aria-label="Message"
+      <textarea ref={ref} value={value} autoFocus={autoFocus} rows={1} dir={code==="ar"&&!value?"rtl":"auto"} aria-label={t("Message")}
         onChange={(e) => set(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (can) onSend(); } }}
         onPaste={(e) => { const f = Array.from(e.clipboardData.files ?? []); if (f.length && onFiles) { e.preventDefault(); onFiles(f); } }}
-        placeholder={drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
+        placeholder={code && code !== "en" && !drag ? t("What can I help with?") : drag ? "Drop it here: screenshot, PDF, transcript or call recording" : big ? ov("One thing: build my webinar, make a video ad, review this page…", "Make me a video ad, build my webinar, review this page…") : ov("Reply, or tell me what to change: “make the hook punchier”", "Reply, or ask for a change: “make the hook punchier”")}
         className={cn("ask-input block w-full resize-none bg-transparent px-5 pt-4 text-[15px] leading-[1.55] outline-none placeholder:text-muted-foreground/80", big ? "min-h-[64px]" : "min-h-[28px]")} />
       <div className="flex items-center justify-between gap-2 px-3 pt-1 pb-3 pl-3">
         <span className="flex min-w-0 items-center gap-1">
           {tools}
           <span className={cn("ml-1 min-w-0 text-[11.5px]", status ? "text-signal leading-[1.35]" : "hidden truncate text-muted-foreground sm:inline")} aria-live="polite">
-            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {ov("On it…", "Working…")}</span> : <>Enter to send · drop files to attach</>}</span>
+            {status ? status : busy ? <span className="inline-flex items-center gap-1.5"><Loader2 size={12} className="animate-spin" /> {code && code!=="en" ? t("Working…") : ov("On it…", "Working…")}</span> : t("Enter to send · drop files to attach")}</span>
         </span>
         {onStop ? <button type="button" onClick={onStop} aria-label="Stop generating" title="Stop" className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background transition hover:bg-signal"><span className="size-3 rounded-[3px] bg-current" /></button> :
-        <button type="submit" disabled={!can} aria-label="Send" className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
+        <button type="submit" disabled={!can} aria-label={t("Send")} className={cn("grid size-9 shrink-0 place-items-center rounded-full transition", can ? "bg-foreground text-background hover:bg-signal" : "bg-muted text-muted-foreground")}><ArrowUp size={17} strokeWidth={2.2} /></button>}
       </div>
     </form>
   );
@@ -596,6 +636,8 @@ function UserMsg({ m }: { m: Msg }) {
 
 /* ---------- assistant message: prose interleaved with steps and cards in the order they happened ---------- */
 function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: { m: Msg; brand: string; onReply: (t: string) => void; busy: boolean; last?: boolean; tid?: number | null; onRegen?: () => void }) {
+  const [folded, fold] = React.useState<boolean | null>(null);
+  const failed = m.meta.status === "error" || m.meta.status === "failed";
   const evs = m.meta.events ?? [];
   const running = m.meta.status === "running";
   const final = evs.some((e) => e.t === "final_text");
@@ -640,6 +682,10 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
   }
   if (pos < text.length) parts.push(<Prose key={`p${pos}`} text={text.slice(pos)} caret={running} />);
   const nothing = !text && anchors.length === 0;
+  // Leave any real results, approvals and cost information visible.
+  const plainError = failed && !m.meta.credits && anchors.every(a => a.key === "steps");
+  if (plainError && (folded ?? !last)) return <button type="button" onClick={() => fold(false)}
+    className="mb-5 flex items-center gap-1 py-2 text-[13px] text-muted-foreground hover:text-foreground"><ChevronRight size={15}/>Show failed reply</button>;
   return (
     <div className="mb-9 flex gap-3.5">
       <div className="hidden shrink-0 pt-0.5 sm:block"><BrandMark size={26} /></div>
@@ -649,6 +695,11 @@ function AssistantMsg({ m, brand, onReply, busy, last, tid: thread, onRegen }: {
 </p>
         {nothing && running && <p className="inline-flex items-center gap-2 text-[14px] text-muted-foreground"><Shimmer text={String(status?.text ?? ov("On it", "Thinking"))} /></p>}
         {parts}
+        {plainError && <div className="flex flex-wrap items-center gap-2 text-[13px]">
+          {nothing && <span role="status">This reply didn’t finish.</span>}
+          <button type="button" className="flex min-h-10 items-center gap-1 text-muted-foreground hover:text-foreground" onClick={() => fold(true)}>
+            <X size={14}/>Dismiss error</button>
+        </div>}
         {running && !nothing && anchors.length > 0 && pos >= text.length && <p className="mt-2 text-[13px] text-muted-foreground"><Shimmer text={String(status?.text ?? "Working")} /></p>}
         {!running && (text || anchors.length > 0 || m.meta.status === "stopped") && <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {text && <CopyBtn text={text} />}
@@ -1171,7 +1222,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                     : x.status === "done" && x.url ? <a href={x.url} download className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> Download</a> : null}
                 </div>
               </div>
-              {x.type === "site" && x.kind !== "tool" && x.id && <FunnelConnections slug={String(x.id)} live={!!x.live} />}
+              {x.type === "site" && x.kind !== "tool" && x.id && <FunnelConnections slug={String(x.id)} live={!!x.live} landing={x.pages?.some(p=>p.url.endsWith("/landing") || p.label==="Landing page")} />}
             </div>
           ))}
         </div>}
