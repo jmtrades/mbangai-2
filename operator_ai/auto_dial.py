@@ -321,7 +321,8 @@ def plan_call(phone, now=None, kind="call"):
     from . import webinar_ops
     _init(); now = now or time.time(); p = norm_phone(phone); reasons = []; nxt = None
     if db.is_demo_db(): reasons.append("Auto-dial doesn't run in the sample workspace")
-    if kill_switch(): reasons.append("the owner kill switch is on: all dialling is stopped")
+    from . import autonomy
+    if kill_switch() or autonomy.paused(): reasons.append("the owner kill switch is on: all dialling is stopped")
     st = standing()
     if not st["on"]: reasons.append("Auto-dial is off")
     L = lead(p)
@@ -329,6 +330,8 @@ def plan_call(phone, now=None, kind="call"):
         reasons.append("no recorded opt-in to calls for this lead")
     elif p.startswith("+1") and not written_consent(L):
         reasons.append("US and Canada numbers need the ticked written consent statement (a \"call me\" message isn't enough for an AI call)")
+    if L and "(webinar:" in (L.get("consent_detail") or "") and kind != "webinar_rejoin":
+        reasons.append("webinar-only consent requires an active rejoin request")
     if on_dnc(p): reasons.append("the lead is on the do-not-call list")
     if not E164.match(p): reasons.append("no valid phone number")
     if not L or not _tz_ok(L.get("tz")):
@@ -354,7 +357,7 @@ def plan_call(phone, now=None, kind="call"):
     return {"allowed": not reasons, "reasons": reasons, "next_allowed": nxt, "connected": conn["connected"], "connection": conn["status_text"]}
 
 
-def attempt(phone, now=None, kind="call", p=None):
+def attempt(phone, now=None, kind="call", p=None, *, before_call=None):
     """One autonomous attempt: every guardrail, then the call bridge (a no-op that returns not_connected until the CRM is ready).
     Logged with its outcome either way."""
     from . import call_bridge
@@ -364,7 +367,7 @@ def attempt(phone, now=None, kind="call", p=None):
         L = lead(phone) or {}
         res = {"placed": False, "outcome": "blocked", "missing": [], "ref": None, "contact_id": None}
         if g["allowed"]:
-            res = call_bridge.place({"phone": norm_phone(phone), "name": L.get("name")}, f"{L.get('consent_source')}: {L.get('consent_detail') or ''}"[:200], p=p)
+            res = call_bridge.place({"phone": norm_phone(phone), "name": L.get("name")}, f"{L.get('consent_source')}: {L.get('consent_detail') or ''}"[:200], p=p, **({"before_call": before_call} if before_call else {}))
             if res.get("crm_dnd"): add_dnc(phone, "do-not-disturb set in the CRM", "crm")
         reasons = g["reasons"] + list(res.get("missing") or [])
         lid = db.x("INSERT INTO autodial_log(lead_id,phone,name,kind,outcome,reasons,dialled,disclosure,created,crm_contact,ref) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -392,11 +395,13 @@ def tick(now=None, p=None, max_calls=5):
     # calls already placed still get their result read and written to the CRM after Auto-dial is turned off or the kill switch goes on
     try: results = collect_results(now, p) if db.q("SELECT 1 FROM autodial_log WHERE outcome='dialling' LIMIT 1", one=True) else 0
     except Exception: results = 0
-    if kill_switch(): return {"ran": False, "why": "kill switch on"}
+    from . import autonomy
+    if kill_switch() or autonomy.paused(): return {"ran": False, "why": "kill switch on"}
     if not standing()["on"]: return {"ran": False, "why": "Auto-dial is off"}
     out = {"ran": True, "checked": 0, "queued": 0, "skipped": 0, "not_connected": 0, "results": results}
+    leads = db.q("SELECT * FROM autodial_leads WHERE (next_check IS NULL OR next_check<=?) AND coalesce(consent_detail,'') NOT LIKE '%(webinar:%' ORDER BY COALESCE(next_check,0), id LIMIT 200", (now,))
+    if not leads: return out
     ready = call_bridge.readiness(p=p)
-    leads = db.q("SELECT * FROM autodial_leads WHERE next_check IS NULL OR next_check<=? ORDER BY COALESCE(next_check,0), id LIMIT 200", (now,))
     for L in leads:
         out["checked"] += 1
         g = plan_call(L["phone"], now)
@@ -540,11 +545,11 @@ def api_tps(p: dict = Body(default={}), u=Depends(auth.require("auto_dial"))):
     return {"recorded": len(out), "registered": sum(1 for r in out if r["registered"])}
 
 
-# ---- scheduler thread: every workspace, every 5 minutes (leader process only) ----
+# ---- scheduler thread: every workspace, every minute (leader process only) ----
 _sched = {"started": False}
 
 
-def start_scheduler(interval=300):
+def start_scheduler(interval=60):
     if _sched["started"]: return
     _sched["started"] = True
     import traceback

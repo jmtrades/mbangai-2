@@ -4,11 +4,12 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
+import { InboxSetter } from "@/components/InboxSetter";
 import { AutopilotRules } from "@/components/AutopilotRules";
 
 interface Entry { at: number; text: string; status: string }
 interface Job { id: number; domain: string; name: string; status: string; next_check: number; blocked: { reason?: string; connect?: string; charged?: number; not_built?: boolean }; timeline: Entry[];
-  caps?: { daily_budget_cap?: number; monthly_spend_cap?: number; max_step_pct?: number }; goal?: { calls?: number; period?: string; currency?: string } }
+  caps?: { daily_budget_cap?: number; monthly_spend_cap?: number; max_step_pct?: number }; goal?: { calls?: number; period?: string; currency?: string; target_roas?: number } }
 interface Report { did: string[]; worked: string[]; killed: string[]; scaling: string[]; next: string[]; needs_you: string[] }
 
 const STATUS: Record<string, [string, "ok" | "warn" | undefined]> = {
@@ -42,10 +43,20 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
       else { setGoal(""); jobs.reload(); rep.reload(); }
     } catch (e) { setErr(e); } finally { setBusy(0); }
   };
+  const [source, setSource] = React.useState("leads");
+  const startRecovery = async () => {
+    setErr(undefined); setBusy(-3); setReply("");
+    try {
+      const j = await api<Job>("/api/operator/pipeline", { source });
+      setReply(j.status === "running" ? "Daily recovery is on. Review drafts in Approvals." : "Recovery is paused. Resume the existing job below.");
+      jobs.reload(); rep.reload();
+    } catch (e) { setErr(e); } finally { setBusy(0); }
+  };
   const capLine = (j: Job) => {
     const c = j.caps || {}; const code = String(j.goal?.currency || "").toUpperCase();   // C-14: a symbol, not "USD 3/day cap"
     const cur = ({ GBP: "£", USD: "$", EUR: "€", AUD: "A$", CAD: "C$", NZD: "NZ$" } as Record<string, string>)[code] ?? (code ? `${code} ` : "");
     const xs = [c.daily_budget_cap ? `${cur}${c.daily_budget_cap}/day cap` : "", c.monthly_spend_cap ? `${cur}${c.monthly_spend_cap}/month cap` : "",
+      j.goal?.target_roas ? `Target ${j.goal.target_roas}× ROAS` : "",
       j.goal?.calls ? `goal: ${j.goal.calls} calls${j.goal.period ? ` this ${j.goal.period}` : ""}` : ""].filter(Boolean);
     return xs.join(" · ");
   };
@@ -61,6 +72,7 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
   if (jobs.error) return <ErrorBox error={jobs.error} />;
   if (!jobs.data) return <Skeleton className="h-48" />;
   const list = jobs.data.jobs; const r = rep.data;
+  const recovery = list.find((j) => j.domain === "pipeline" && j.status !== "stopped" && j.name.endsWith(source === "leads" ? "Workspace leads" : "Connected CRM"));
   return (
     <>
       <PageHeader title="Autopilot" subtitle="What I'm running for you, what I decided and why. Changes to your accounts wait for your OK in Approvals." />
@@ -79,11 +91,31 @@ export default function AutopilotView({ me, go }: { me: Me; go: (k: string) => v
       <Card className="mb-4" data-testid="autopilot-start">
         <CardHeader title="Start Autopilot" subtitle="Your goal in your own words, with your spend cap. I set up one job per part and show it below." />
         <div className="flex flex-wrap items-center gap-2">
-          <input className="min-w-0 flex-1 basis-[220px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
+          <textarea rows={2} maxLength={300} className="min-w-0 flex-1 basis-[220px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={goal} aria-label="Your goal"
             placeholder="Book 5 calls this month with a $20/day ad spend cap" onChange={(e) => setGoal(e.target.value)} />
-          <Button disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
+          <Button variant="primary" disabled={busy === -1 || !goal.trim()} onClick={startGoal}>Start</Button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+          <button type="button" className="font-medium underline underline-offset-4" disabled={busy === -1}
+            onClick={() => setGoal("Manage my Meta ads, target 3x ROAS, $100/day cap")}>Try a return on ad spend goal</button>
+          <span className="text-muted-foreground">Edit the example before starting. I check three full days of Meta purchase data and draft new creative when returns fall short. You approve budget changes.</span>
         </div>
       </Card>
+      {me.user.role === "owner" && (
+        <Card className="mb-4" data-testid="lead-recovery">
+          <CardHeader title="Daily lead recovery" subtitle="Once a day, prepare up to 10 follow-ups for open leads quiet for at least three days. Each draft uses a resource from your profile and waits for approval." />
+          <div className="flex flex-wrap items-center gap-2">
+            <select className="min-w-0 flex-1 basis-[200px] rounded-md border border-border bg-background px-3 py-2 text-[13px]" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Lead source">
+              <option value="leads">Workspace leads</option>
+              <option value="crm">Connected CRM opportunities</option>
+            </select>
+            {recovery ? <Badge tone={recovery.status === "running" ? "ok" : "warn"}>{recovery.status === "running" ? "Running" : "Paused"}</Badge>
+              : <Button variant="primary" disabled={busy !== 0} onClick={startRecovery}>Start daily recovery</Button>}
+            <Button onClick={() => go("queue")}>Open Approvals</Button>
+          </div>
+        </Card>
+      )}
+      {me.user.role === "owner" && <InboxSetter go={go} />}
       {list.some((j) => j.status !== "stopped") && (
         <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="autopilot-all">
           <Button disabled={busy === -2} onClick={() => all("pause")}>Pause all</Button>

@@ -59,6 +59,7 @@ def test_inbox_and_reply_window(net):
     recent = time.strftime("%Y-%m-%dT%H:%M:%S+0000", time.gmtime(time.time() - 600))
     net.on("GET", "/555/conversations", {"data": [{"messages": {"data": [{"message": "Price?", "from": {"id": "77", "name": "Sam"}, "created_time": recent}]}},
                                                   {"messages": {"data": [{"message": "Thanks", "from": {"id": "555", "name": "Acme"}, "created_time": recent}]}}]})
+    net.on("GET", "/555", {"instagram_business_account": {"id": "888"}})
     net.on("POST", "/555/messages", {"message_id": "mid1"})
     t = tenant("social_meta", CONN, live=True)
     with tenancy.use(t):
@@ -71,7 +72,7 @@ def test_inbox_and_reply_window(net):
     m = [c for c in net.calls if c["url"].endswith("/messages")]; assert len(m) == 1
     assert m[0]["data"]["messaging_type"] == "RESPONSE" and json.loads(m[0]["data"]["recipient"]) == {"id": "77"}
     assert "AI assistant" in json.loads(m[0]["data"]["message"])["text"]
-    assert [c["params"]["platform"] for c in net.calls if c["url"].endswith("/conversations")] == ["messenger", "instagram"]
+    assert [c["params"]["platform"] for c in net.calls if c["url"].endswith("/conversations")] == ["messenger", "instagram"] * 2  # inbox and pre-send recheck
 
 def test_coach_cannot_approve(net):
     t = tenant()

@@ -24,16 +24,37 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
   const [text, setText] = React.useState(pitch ? DEMO_TEXT : "");
   const [mine, setMine] = React.useState<{ label: string; text: string }[]>([]);
   const [res, setRes] = React.useState<Result | null>(null);
-  const [busy, setBusy] = React.useState(false);
+  const [busy, setBusy] = React.useState(true);
+  const revision = React.useRef(0);
+  const edit = () => {
+    revision.current += 1;
+    setRes(null); setErr(undefined); setBusy(false);
+  };
   const [err, setErr] = React.useState<unknown>();
   const check = React.useCallback(async (t: string, k: string) => {
-    setBusy(true); setErr(undefined); setRes(null);   // G33: the old result goes as soon as a new check starts
-    try { setRes(await api<Result>("/api/critique", { text: t, kind: k })); } catch (e) { setErr(e); } finally { setBusy(false); }
+    const id = ++revision.current;
+    setBusy(true); setErr(undefined); setRes(null);
+    try {
+      const result = await api<Result>("/api/critique", { text: t, kind: k });
+      if (revision.current === id) setRes(result);
+    } catch (e) {
+      if (revision.current === id) setErr(e);
+    } finally {
+      if (revision.current === id) setBusy(false);
+    }
   }, []);
-  React.useEffect(() => {   // rules only: same input, same score, no AI
+  React.useEffect(() => {
     if (pitch) { check(DEMO_TEXT, "follow_up"); return; }
-    // real owner: pre-fill with one of your own sent openers (names removed), from the lead tracker
-    api<{ examples: { label: string; text: string }[] }>("/api/prefill/coaching").then((p) => { setMine(p.examples ?? []); const e = p.examples?.[0]; if (e) { setText(e.text); check(e.text, "dm_opener"); } }).catch(() => null);
+    let active = true;
+    api<{ examples: { label: string; text: string }[] }>("/api/prefill/coaching").then((p) => {
+      if (!active) return;
+      setMine(p.examples ?? []);
+      if (revision.current !== 0) return;
+      const e = p.examples?.[0];
+      if (e) { setText(e.text); setKind("dm_opener"); check(e.text, "dm_opener"); }
+      else setBusy(false);
+    }).catch(() => { if (active && revision.current === 0) setBusy(false); });
+    return () => { active = false; };
   }, [check, pitch]);
   const isDemo = pitch && text === DEMO_TEXT;
   const showSources = useStaffSources();
@@ -46,11 +67,11 @@ export default function Critique(_: { me: Me; go: (k: string) => void }) {
         <Card className="self-start">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind); }}>
             <label className="text-[12px] font-medium text-muted-foreground" htmlFor="ck">Draft type</label>
-            <select id="ck" value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 mb-3 h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
+            <select id="ck" value={kind} onChange={(e) => { edit(); setKind(e.target.value); }} className="mt-1 mb-3 h-9 w-full rounded-[10px] bg-card px-2.5 text-[13px] ring-1 ring-border">
               {KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
             <label className="text-[12px] font-medium text-muted-foreground" htmlFor="ct">Draft</label>
-            <textarea id="ct" value={text} onChange={(e) => setText(e.target.value)} className="mt-1 min-h-[160px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <textarea id="ct" value={text} onChange={(e) => { edit(); setText(e.target.value); }} className="mt-1 min-h-[160px] w-full rounded-[12px] bg-card p-3 text-[13.5px] leading-[1.55] ring-1 ring-border outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button type="submit" variant="primary" disabled={busy || text.trim().length < 10}>{busy ? "Checking…" : "Check"}</Button>
               {pitch && !isDemo && <button type="button" className="text-[12.5px] text-muted-foreground underline underline-offset-2" onClick={() => { setText(DEMO_TEXT); setKind("follow_up"); check(DEMO_TEXT, "follow_up"); }}>Load the demo draft</button>}

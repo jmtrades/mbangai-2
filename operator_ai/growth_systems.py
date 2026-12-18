@@ -9,6 +9,7 @@
 No testimonials, no income claims, no scarcity, nothing sent."""
 from __future__ import annotations
 import csv, datetime as dt, io, ipaddress, json, re, secrets, time
+from contextlib import closing
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Body, Depends, HTTPException
@@ -196,7 +197,7 @@ def _queue_step(s, e, step, user):
     if not to or _stop_reason(e):   # Package 14: an opted-out / never-contact person gets nothing from this path either
         return None
     meta = {"prospect_facing": True, "opener": False, "prior_contact": f"opted in via {e.get('source') or 'a form'}", "followup_system": s["id"], "step": step["n"],
-            "enrollment": e["id"], "send_at": e.get("next_at")}
+            "enrollment": e["id"], "lead_id": e.get("lead_id"), "send_at": e.get("next_at")}
     return db.enqueue(None, "followup_system", f"follow-up {step['ch']}", step["ch"], to, _fill(step.get("subject") or f"Step {step['n']}", lead, prof, user),
                       _fill(step["body"], lead, prof, user), meta, demo=bool(e.get("demo")))
 
@@ -209,52 +210,95 @@ def _webhook_item(s, e, event="lead.created"):
                       {"prospect_facing": False, "webhook_url_host": urlparse(url).hostname, "followup_system": s["id"]}, demo=bool(e.get("demo")))
 
 def enroll(lead, user=None, s=None):
-    """A new lead joins every active follow-up system: step 1 is queued for approval now; later steps queue as they fall due (tick)."""
+    """Enroll once in the selected active system, or the most recently built one."""
     _init(); s = s or latest()
-    if not s: return None
-    if not (lead.get("email") or lead.get("phone")): return None
-    if lead.get("email") and db.q("SELECT id FROM followup_enrollments WHERE system_id=? AND lower(email)=lower(?)", (s["id"], lead["email"]), one=True): return None
+    if not s or s["status"] != "active": return None
+    email = _s(lead.get("email"), 200).lower()
+    phone = re.sub(r"[() .-]", "", _s(lead.get("phone"), 30))
+    if not (email or phone): return None
     now = time.time()
-    eid = db.x("INSERT INTO followup_enrollments(system_id,lead_id,name,email,phone,source,step,next_at,status,created,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-               (s["id"], lead.get("id"), _s(lead.get("name"), 120), _s(lead.get("email"), 200), _s(lead.get("phone"), 30), _s(lead.get("source"), 120), 0, now, "active", now, int(bool(lead.get("demo")))))
+    # A form retry and a simultaneous webinar capture share this write lock.
+    with closing(db.conn()) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("""SELECT 1 FROM followup_enrollments WHERE system_id=? AND
+                         ((?!='' AND lower(trim(email))=?) OR (?!='' AND phone=?) OR lead_id=?) LIMIT 1""",
+                        (s["id"],email,email,phone,phone,lead.get("id"))).fetchone():
+            return None
+        eid = conn.execute("""INSERT INTO followup_enrollments(system_id,lead_id,name,email,phone,source,step,next_at,status,created,demo)
+                         VALUES(?,?,?,?,?,?,0,?,'active',?,?)""",
+                         (s["id"],lead.get("id"),_s(lead.get("name")),email,phone,_s(lead.get("source")),now,now,int(bool(lead.get("demo"))))).lastrowid
     if not user:   # users live in the auth store; the system row knows whose it is
         o = db.q("SELECT owner FROM followup_systems WHERE id=?", (s["id"],), one=True)
         user = {"username": (o or {}).get("owner") or "owner"}
     e = db.q("SELECT * FROM followup_enrollments WHERE id=?", (eid,), one=True)
     q = _advance(s, e, user)
-    wq = _webhook_item(s, e)
+    from . import autonomy
+    wq = None if autonomy.paused() or _stop_reason(e) else _webhook_item(s, e)
     return {"enrollment": eid, "queued": q, "webhook_queued": wq}
 
 def _advance(s, e, user, now=None):
-    """Queue every step that is due now for this person, then park them until the next one."""
-    queued = []; steps = s["steps"]; step = e["step"]; now = now or time.time()
+    """Claim this due step once. After downtime draft only the most recent
+    reachable step. A future check can retry an interrupted claim."""
+    from . import autonomy
+    if autonomy.paused() or s.get("status") != "active": return []
+    steps = s["steps"]; step = e["step"]; now = now or time.time()
+    if e.get("next_at") is None or e["next_at"] > now + 60: return []
+    claim = now + 600
+    if not db.xn("""UPDATE followup_enrollments SET next_at=? WHERE id=? AND status='active'
+                    AND step=? AND next_at=?""", (claim, e["id"], step, e["next_at"])):
+        return []
+    if _stop_reason(e):
+        db.x("UPDATE followup_enrollments SET status='stopped', next_at=NULL WHERE id=?", (e["id"],))
+        return []
+    due = None
     while step < len(steps) and e["created"] + steps[step]["delay_h"] * 3600 <= now + 60:
-        qid = _queue_step(s, e, steps[step], user)
-        if qid: queued.append(qid)
+        current = steps[step]
+        if e.get("email" if current["ch"]=="email" else "phone"): due = current
         step += 1
+    queued = []
+    if due:
+        existing = db.q("""SELECT id FROM queue WHERE agent='followup_system' AND json_valid(meta)
+                         AND json_extract(meta,'$.enrollment')=? AND json_extract(meta,'$.step')=? LIMIT 1""",
+                        (e["id"],due["n"]),one=True)
+        if not existing:
+            at = e["created"] + due["delay_h"] * 3600
+            qid = _queue_step(s, dict(e, next_at=at), due, user)
+            if qid: queued.append(qid)
     nxt = (e["created"] + steps[step]["delay_h"] * 3600) if step < len(steps) else None
-    db.x("UPDATE followup_enrollments SET step=?, next_at=?, status=? WHERE id=?", (step, nxt, "active" if nxt else "complete", e["id"]))
+    db.x("UPDATE followup_enrollments SET step=?, next_at=?, status=? WHERE id=? AND next_at=? AND status='active'",
+         (step,nxt,"active" if nxt else "complete",e["id"],claim))
     return queued
 
 def _stop_reason(e):
     """Why an enrolment must stop (Package 14: the same suppression in every path). The lead's own status (booked/won/lost/closed),
     its persisted lifecycle (replied/booked/opted_out), an opt-out status, the never-contact list or the email suppression list."""
     from . import lead_followups as LF
-    try:
-        if e.get("lead_id"):
-            l = db.q("SELECT * FROM leads WHERE id=?", (e["lead_id"],), one=True)
-            if l:
-                if (l.get("status") or "").lower() in ("booked", "time arranged", "won", "lost", "client", "closed", *LF.OPTED): return f"lead status {l.get('status')}"
-                if LF.suppressed(l): return LF.suppressed(l)
-                if LF.lifecycle(l) in ("replied", "booked", "opted_out"): return f"lifecycle {LF.lifecycle(l)}"
-        if e.get("email") and LF.suppressed({"id": e.get("lead_id") or 0, "email": e.get("email"), "status": ""}) in ("never_contact", "unsubscribed"):
-            return "email suppressed"
-    except Exception: return None
+    if e.get("lead_id"):
+        lead = db.q("SELECT * FROM leads WHERE id=?", (e["lead_id"],), one=True)
+        if not lead: return "lead unavailable"
+        if (lead.get("status") or "").lower() in (*LF.CLOSED, *LF.OPTED, "client"): return "lead closed"
+        if LF.suppressed(lead) or LF.lifecycle(lead) != "open": return "lead no longer open"
+        if e.get("email") and (lead.get("email") or "").strip().lower() != e["email"].lower(): return "address changed"
+    if e.get("email"):
+        from .areas.email_send import suppressed
+        if e["email"].lower() in {str(x).strip().lower() for x in suppressed()}: return "unsubscribed"
+        if LF.suppressed({"id": e.get("lead_id") or 0, "email":e["email"],"status":""}): return "email suppressed"
     return None
 
+def delivery_allowed(meta, channel, recipient):
+    from . import autonomy
+    e = db.q("""SELECT e.* FROM followup_enrollments e JOIN followup_systems s ON s.id=e.system_id
+               WHERE e.id=? AND e.system_id=? AND s.status='active' AND e.status IN ('active','complete')""",
+             (meta["enrollment"],meta["followup_system"]), one=True)
+    if not e or autonomy.paused() or _stop_reason(e): return False
+    address = e.get("email" if channel=="email" else "phone") or ""
+    return bool(address and address.lower() == recipient.lower())
+
 def tick(now=None):
+    from . import autonomy
+    if autonomy.paused(): return 0
     _init(); n = 0; now = now or time.time()
-    for e in db.q("SELECT * FROM followup_enrollments WHERE status='active' AND next_at IS NOT NULL AND next_at<=? LIMIT 200", (now + 60,)):
+    for e in db.q("SELECT * FROM followup_enrollments WHERE status='active' AND next_at IS NOT NULL AND next_at<=? ORDER BY next_at LIMIT 200", (now + 60,)):
         try:
             if _stop_reason(e):
                 db.x("UPDATE followup_enrollments SET status='stopped' WHERE id=?", (e["id"],)); continue
@@ -262,7 +306,8 @@ def tick(now=None):
             if not s or s["status"] != "active": continue
             u = {"username": (db.q("SELECT owner FROM followup_systems WHERE id=?", (s["id"],), one=True) or {}).get("owner") or "owner"}
             n += len(_advance(s, e, u, now))
-        except Exception: pass
+        except Exception as exc:
+            db.audit("system","followup_check_held",f"enrollment:{e['id']}",type(exc).__name__)
     return n
 
 def on_new_lead(lead_id, name, email, phone="", source="", demo=False):

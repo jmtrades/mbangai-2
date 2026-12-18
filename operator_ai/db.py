@@ -325,6 +325,9 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "").startswith("ex-"):   # executor hub (Google/TikTok ads, email, social, GHL, Stripe...): same owner tap as the chat card
         from . import exec_hub
         exec_hub.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if meta.get("pipeline_job"):
+        x("""UPDATE brain_decisions SET approval=?,status=? WHERE job_id=? AND queue_id=? AND action='follow_up'""",
+          (decision,decision,meta["pipeline_job"],item["id"]))
     if (item.get("kind") or "").startswith("brain-"):   # addendum c87a9f85 OB-5: the operator brain's account changes (owner tap)
         from . import operator_brain
         operator_brain.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)

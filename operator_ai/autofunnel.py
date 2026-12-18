@@ -193,7 +193,8 @@ def capture_lead(m, page, fields, answers):
         except Exception: pass
         try:   # Auto-dial: an explicit call-consent tick (or "call me") is recorded with its source; never fails the form
             from . import auto_dial
-            auto_dial.capture(fields, "booking" if (fields.get("when") or re.search(r"book", str(page), re.I)) else "form", src[:80])
+            where = "webinar:" + str(m["webinar"]) if m.get("webinar") else src[:80]
+            auto_dial.capture(fields, "booking" if (fields.get("when") or re.search(r"book", str(page), re.I)) else "form", where)
         except Exception: pass
         return r
     tid = m.get("tenant") or "main"; cur = tenancy.current()

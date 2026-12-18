@@ -997,6 +997,7 @@ def adapters():
 def _js(v):   # G1: JSON inside <script>: "</script>" in a slide or a ?r= value can't close the tag (was a reflected/stored XSS)
     return json.dumps(v).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 def room_html(ev, token="", replay=False, now=None):
+    from . import webinar_callback
     now = now or time.time(); st = ev["when"]["starts"]; dur = ev["plan"]["total_min"] * 60
     if ev.get("status") in ("superseded", "finished", "cancelled") and not replay:   # old links: a clear status, never a fake running showing
         nxt = ev.get("next_event")
@@ -1022,10 +1023,18 @@ button,.offer{{background:#4f7cff;color:#fff;border:0;border-radius:8px;padding:
 <div class="grid"><div class="stage"><div id="wait" style="display:{'none' if live else 'block'}"><h2>Starts {e(ev['when']['label'])}</h2><p id="cd"></p><p><a href="/w/{ev['id']}/event.ics" style="color:#8fb0ff">Add to calendar (.ics)</a></p></div>
 <div id="play" style="display:{'block' if live else 'none'}">{('<video id="v" controls playsinline src="' + e(vid) + '"></video>') if vid else '<div class="screen" id="scr"></div><div class="notes" id="nt"></div><button id="voice" style="margin-top:10px">Play presenter voice</button>'}</div></div>
 <div class="chat"><div id="log"></div><form id="cf"><input id="ci" maxlength="300" placeholder="Ask a question…" required><button>Send</button></form></div></div>
-<div class="foot">{e(DISCLOSE)} Automated (evergreen) presentation{'' if vid else ' of the slide deck'}. Chat and attendance are recorded for the host.</div>
+<div class="foot">{"" if replay else webinar_callback.field(ev,token,now)}{e(DISCLOSE)} Automated (evergreen) presentation{'' if vid else ' of the slide deck'}. Chat and attendance are recorded for the host.</div>
 <script>
 const E="{ev['id']}",T={_js(token)},S={st},D={dur},SL={_js(slides)},RP={'true' if replay else 'false'},VID={'true' if vid else 'false'};
 const post=(p,b)=>fetch('/w/'+E+'/'+p,{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(Object.assign({{r:T}},b||{{}}))}});
+const cb=document.getElementById('rejoinCall');
+if(cb)cb.onchange=async()=>{{
+ const label=document.getElementById('rejoinStatus');cb.disabled=true;
+ try{{const res=await post('ping',{{callback:cb.checked}});if(!res.ok||!(await res.json()).ok)throw Error();
+ label.textContent=cb.checked?'Callback requested.':'Callback off.';}}
+ catch{{cb.checked=!cb.checked;label.textContent='Could not confirm your preference. Please refresh and check.';}}
+ finally{{cb.disabled=false;}}
+}};
 let idx=-1;function show(i){{if(VID||i===idx||i<0||i>=SL.length)return;idx=i;const s=SL[i];document.getElementById('scr').innerHTML='<h2>'+esc(s.t)+'</h2><ul>'+s.b.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';document.getElementById('nt').textContent='Presenter: '+s.n;}}
 function esc(x){{return String(x).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c])}}
 function tick(){{const now=Date.now()/1000;if(!RP&&now<S){{document.getElementById('cd').textContent='Starts in '+Math.ceil((S-now)/60)+' min';return}}
@@ -1096,6 +1105,9 @@ def w_me(eid: str, r: str = ""):
     return {"name": p["name"], "email": p["email"], "when": ev["when"], "title": ev["plan"]["title"], "room": f"/w/{eid}/room?r={r}", "ics": f"/w/{eid}/event.ics", "attended": p["attended"]}
 @router.post("/w/{eid}/ping", include_in_schema=False)
 def w_ping(eid: str, b: dict = Body(...)):
+    if "callback" in b:
+        from . import webinar_callback
+        return {"ok":webinar_callback.request(load(eid),str(b.get("r") or ""),b["callback"])}
     _d(eid); r = mark(eid, str(b.get("r") or ""), watch=max(1, min(int(b.get("s") or 15), 30))); return {"ok": bool(r)}
 @router.post("/w/{eid}/offer", include_in_schema=False)
 def w_offer(eid: str, b: dict = Body(...)):

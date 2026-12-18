@@ -4,7 +4,7 @@ Posts and DM replies are one-tap approved (or covered by standing permission). D
 Needs a Page access token (pages_manage_posts, pages_read_engagement, pages_messaging; instagram_basic, instagram_content_publish,
 instagram_manage_messages) and the Page id; the IG professional account id is read from the Page."""
 from .. import plurals as _pl
-import re, time, uuid
+import json, re, time, uuid
 from .. import connections, exec_hub as hub
 
 G = "https://graph.facebook.com/" + connections.GRAPH_VERSION
@@ -93,15 +93,22 @@ def verify_post(h, p, res, ctx):
 
 def run_inbox(h, p, ctx):
     out = []
+    own = {str(_page(ctx))}
+    if ctx.get("conn",{}).get("ig_user_id"): own.add(str(ctx["conn"]["ig_user_id"]))
     for plat in ("messenger", "instagram"):
-        j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(1){message,from,created_time}", "limit": 25})
+        if plat=="instagram" and ctx["mode"]=="live" and not ctx["conn"].get("ig_user_id"):
+            page=g(h,ctx["conn"],"GET",_page(ctx),params={"fields":"instagram_business_account"})
+            linked=(page.get("instagram_business_account") or {}).get("id")
+            if not linked: continue
+            own.add(str(linked))
+        j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(1){id,message,from,created_time}", "limit": 25})
         for cv in j.get("data", []):
             m = ((cv.get("messages") or {}).get("data") or [{}])[0]; frm = m.get("from") or {}
-            if str(frm.get("id")) == str(_page(ctx)) or not frm.get("id"): continue           # we spoke last: nothing to answer
+            if str(frm.get("id")) in own or not frm.get("id"): continue           # we spoke last: nothing to answer
             if any(o["recipient_id"] == frm.get("id") for o in out): continue
             ts = _ts(m.get("created_time"))
             out.append({"platform": plat, "recipient_id": frm.get("id"), "name": frm.get("name") or frm.get("username") or "?", "last_message": (m.get("message") or "")[:300],
-                        "last_user_at": ts, "can_reply": (time.time() - ts) < WINDOW})
+                        "last_user_at": ts, "message_id": m.get("id"), "can_reply": 0 <= time.time() - ts < WINDOW})
     return {"unanswered": out}
 
 def _ts(s):
@@ -110,15 +117,34 @@ def _ts(s):
     except Exception: return 0.0
 
 def run_reply(h, p, ctx):
+    from .. import action_safety, dm_setter
     done, skipped = [], []
+    live = ctx["mode"]=="live"
+    verified = {}
+    if live:
+        for row in run_inbox(h,{},ctx)["unanswered"]:
+            verified[(row["platform"],str(row["recipient_id"]))]=row
     for r in p.get("replies") or []:
-        if time.time() - float(r.get("last_user_at") or 0) >= WINDOW: skipped.append({"name": r.get("name"), "why": "outside Meta's 24-hour reply window"}); continue
-        text = str(r.get("text") or "").strip()
-        if not text: skipped.append({"name": r.get("name"), "why": "empty reply"}); continue
-        j = g(h, ctx["conn"], "POST", f"{_page(ctx)}/messages", body={"recipient": f'{{"id":"{r["recipient_id"]}"}}', "messaging_type": "RESPONSE",
-                                                                       "message": f'{{"text":{__import__("json").dumps(text + DM_NOTE)}}}'})
-        done.append({"name": r.get("name"), "message_id": j.get("message_id")})
-    return {"sent": len(done), "skipped": skipped, "replies": done}
+        name=r.get("name")
+        if not 0 <= time.time() - float(r.get("last_user_at") or 0) < WINDOW:
+            skipped.append({"name":name,"why":"outside Meta's 24-hour reply window"}); continue
+        text=str(r.get("text") or "").strip()
+        if not text: skipped.append({"name":name,"why":"empty reply"}); continue
+        recipient=str(r.get("recipient_id") or "")
+        current=verified.get((r.get("platform"),recipient))
+        if live:
+            if not dm_setter.can_reply(r,current,ctx):
+                skipped.append({"name":name,"why":"Conversation changed, opted out or taken over. Review the inbox."}); continue
+            key="dm-response:"+dm_setter._key(current,ctx)+":"+dm_setter.event(current)
+            if not action_safety.once(key,"social_meta"):
+                skipped.append({"name":name,"why":"Already attempted. Check the inbox before another reply."}); continue
+        j=g(h,ctx["conn"],"POST",f"{_page(ctx)}/messages",body={
+           "recipient":json.dumps({"id":recipient}),"messaging_type":"RESPONSE",
+           "message":json.dumps({"text":text+DM_NOTE})})
+        if not j.get("message_id"):
+            raise hub.ExError("No message receipt returned.","Check your inbox before trying again.","unknown")
+        done.append({"name":name,"message_id":j["message_id"]})
+    return {"sent":len(done),"skipped":skipped,"replies":done}
 
 def practice(method, url, body):
     if url.endswith("/conversations"):
@@ -134,7 +160,7 @@ def practice(method, url, body):
 hub.area("social_meta", "Instagram + Facebook", "social_meta", {
     "post": {"gate": "post", "run": run_post, "verify": verify_post, "describe": lambda p: f"Publish to {p.get('network', 'facebook').title()}: \"{str(p.get('caption') or p.get('message') or '')[:80]}\"" + (" (scheduled)" if p.get("publish_at") else "")},
     "inbox": {"gate": None, "run": run_inbox,"describe": lambda p: "Read unanswered Messenger + Instagram DMs"},
-    "reply": {"gate": "send", "run": run_reply, "no_verify": "One approval can send several replies, and Meta has no single read that shows them all; each would need its own lookup by message id.", "describe": lambda p: f"Reply to {_pl.n(len(p.get('replies', [])), 'DM')}: " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
+    "reply": {"gate": "send", "always_ask": True, "run": run_reply, "no_verify": "One approval can send several replies, and Meta has no single read that shows them all; each would need its own lookup by message id.", "describe": lambda p: f"Reply to {_pl.n(len(p.get('replies', [])), 'DM')}: " + "; ".join(f"{r.get('name')}: \"{str(r.get('text'))[:60]}\"" for r in p.get('replies', [])[:3])},
 }, practice, live_note="Meta has no posting sandbox: use a test Page you own first. Practice mode publishes nothing.", test=_t)
 
 # ------------------------------------------------------------------ chat
@@ -207,7 +233,7 @@ def chat(X):
         dr = _llm("For each DM write a short, friendly, honest reply as JSON {replies:[{id,text}]}. Never invent prices, times or facts you weren't given: offer to confirm instead.",
                   json.dumps({"business": biz, "dms": [{"id": r["recipient_id"], "message": r["last_message"]} for r in rows]}), {}).get("replies") or []
         by = {str(d.get("id")): d.get("text") for d in dr if isinstance(d, dict)}
-        reps = [{**{k: r[k] for k in ("platform", "recipient_id", "name", "last_user_at")},
+        reps = [{**{k: r[k] for k in ("platform", "recipient_id", "name", "last_user_at", "message_id")},
                  "text": by.get(str(r["recipient_id"])) or f"Thanks for your message! I'll check and get back to you shortly. – {biz}"} for r in rows]
         a = X.propose_and_report(turn, sid, user, "social_meta", "reply", {"replies": reps}, "DM replies", lambda a: f"Replied under your standing permission. {X.mode_line('social_meta')}")
         return {"tool": "social_reply", "status": a["status"], "final": True}

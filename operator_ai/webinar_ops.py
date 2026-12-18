@@ -337,6 +337,8 @@ def practice_for_named(name):
 def leaver_tick(now=None):
     """While a light webinar with auto_rejoin on is live: queue a rejoin draft + call-back task once per person who left."""
     from . import webinar_system as W
+    from . import autonomy,webinar_callback
+    if autonomy.paused(): return 0
     now = now or time.time(); n = 0; tid = W._tid()
     try: dirs = list(W.root().iterdir())
     except OSError: return 0
@@ -351,6 +353,13 @@ def leaver_tick(now=None):
         if not evs: continue
         for e in evs:
             e["people"] = [p for p in e["people"] if p["status"] == "left_live"]
+            if ev.get("callback_binding"):
+                for person in e["people"]:
+                    try:
+                        if webinar_callback.attempt(e,person,now): person["phone"]=""
+                    except Exception as exc:
+                        from . import db
+                        db.audit("webinar_ops","callback_held",e["id"],type(exc).__name__)
         n += len(triage(user, evs, now=now)["queued"])
     return n
 
@@ -396,7 +405,7 @@ router = APIRouter()
 def api_attendance(u=Depends(auth.require("mbang"))):
     evs = collect(u)
     return {"webinars": [{"source": e["source"], "id": e["id"], "title": e["title"], "starts": e["starts"], "live": e["live"], "over": e["over"],
-                          "auto_rejoin": bool((e.get("event") or {}).get("auto_rejoin")), "auto_noshow": bool((e.get("event") or {}).get("auto_noshow")),
+                          "auto_rejoin": bool((e.get("event") or {}).get("auto_rejoin")), "auto_call": bool((e.get("event") or {}).get("callback_binding")), "auto_noshow": bool((e.get("event") or {}).get("auto_noshow")),
                           "counts": counts(e), "people": [{k: p[k] for k in ("name", "status", "watch_min", "demo")} for p in e["people"]]} for e in evs],
             "note": "Names and statuses only. Emails and phone numbers stay in each webinar's registrant list."}
 
@@ -419,7 +428,20 @@ def api_auto(eid: str, b: dict = Body(...), u=Depends(auth.require("mbang"))):
     try: ev = W._own(eid, u)
     except (OSError, ValueError): raise HTTPException(404, "not found")
     for k in ("auto_rejoin", "auto_noshow"):
-        if k in (b or {}): ev[k] = bool(b[k])
+        if k in (b or {}):
+            if not isinstance(b[k],bool): raise HTTPException(400,"Choose on or off.")
+            ev[k]=b[k]
+    if "auto_call" in b:
+        if u.get("role")!="owner": raise HTTPException(403,"Only the workspace owner can configure calls.")
+        if not isinstance(b["auto_call"],bool): raise HTTPException(400,"Choose on or off.")
+        if b["auto_call"]:
+            from . import call_bridge,webinar_callback
+            stamp=webinar_callback.binding()
+            if ev.get("demo") or not ev.get("auto_rejoin") or not stamp or not call_bridge.readiness(refresh=True)["ready"]:
+                raise HTTPException(409,"Enable rejoin drafts and finish the Auto-dial checklist with a rejoin workflow and AI voice disclosure first.")
+            ev["callback_binding"]=stamp
+        else: ev.pop("callback_binding",None)
+    if not ev.get("auto_rejoin"): ev.pop("callback_binding",None)
     W.save(ev)
     return {"id": eid, "auto_rejoin": bool(ev.get("auto_rejoin")), "auto_noshow": bool(ev.get("auto_noshow"))}
 

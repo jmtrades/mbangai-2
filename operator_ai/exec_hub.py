@@ -993,7 +993,12 @@ def _health_sweep(now):
 def _health_nightly(now):
     from . import connector_health
     return connector_health.nightly(now)
-TICKS = [lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
+def _check_setter(now):
+    from . import dm_setter
+    return dm_setter.tick(now)
+
+
+TICKS = [_check_setter, lambda now: expire_stale(now), _meta_expire, _spend_sweep, _health_sweep, _health_nightly]   # area functions run by the scheduler in each workspace: fn(now) -> int
 def tick(now=None):
     load_areas(); now = now or time.time(); n = 0
     for f in TICKS:

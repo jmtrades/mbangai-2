@@ -266,6 +266,18 @@ class LiveGHL:
         j = self._req("GET", "/calendars/events", params={"locationId": self.loc, "calendarId": calendar_id,
                                                           "startTime": int(start.timestamp() * 1000), "endTime": int(end.timestamp() * 1000)})
         return j.get("events") or []
+    def latest_activity(self, contact_id):
+        """Latest conversation direction. Never presume silence after an unreadable reply."""
+        j = self._req("GET", "/conversations/search", params={"locationId": self.loc, "contactId": contact_id})
+        latest = None
+        for cv in j.get("conversations") or []:
+            direction = str(cv.get("lastMessageDirection") or "").lower()
+            if direction not in ("inbound","outbound") or not cv.get("lastMessageDate"): return None
+            stamp = _ts(cv["lastMessageDate"])
+            if not latest or stamp > latest[1] or (stamp == latest[1] and direction == "inbound"):
+                latest = (direction,stamp)
+        return latest
+
     def last_outbound(self, contact_id):
         """Epoch seconds of the last message WE sent this contact (None when there is none): the conversation's own record, not dateAdded."""
         j = self._req("GET", "/conversations/search", params={"locationId": self.loc, "contactId": contact_id})

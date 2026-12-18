@@ -8,12 +8,14 @@ _SETTER = re.compile(r"\b(?:(?:ai|auto(?:mated|matic)?|virtual)\s+)?(?:appointme
                      r"|\brepl(?:y|ies)\s+to\s+(?:my\s+|all\s+|new\s+|every\s+)*(?:new\s+)?(?:leads?|enquir\w+|dms?)\b[^.?!]{0,60}\bbook", re.I)
 _WRITE = re.compile(r"\b(?:write|draft|script|scripts|template|role[- ]?play|practi[cs]e|hire|hiring|job|recruit|what (?:is|does)|how (?:do|does|to))\b", re.I)
 
-ANSWER = ("I can't run a live appointment setter for you yet: replying to leads by itself and phoning them are Coming soon, and nothing "
-          "goes out from here without your tap. Here's what works today:\n\n"
-          "- **Setter script**: your DM and phone script with the opener, qualifying questions and the booking line. Say \"write my setter script\".\n"
-          "- **Replies to new leads**: paste a lead's message and say \"draft a reply\". I'll write it for you to send.\n"
-          "- **Follow-ups**: say \"write follow-ups for leads who went quiet\" and I'll draft them for you to check.\n\n"
-          "Nothing was sent or charged.")
+ANSWER = ("Open **Autopilot** to start monitoring new Instagram and Messenger enquiries after connecting your Page. "
+          "I prepare qualifying questions or share your booking link in a draft. You review each reply in Approvals. "
+          "Use Take over to handle a conversation yourself.\n\n"
+          "**Daily lead recovery** prepares follow-ups for quiet workspace leads or open CRM opportunities. "
+          "Add a guide or training link to your profile first.\n\n"
+          "**AI calls** need a configured voice workflow, Auto-dial permission and recorded consent. "
+          "For webinar callbacks, enable rejoin drafts and calls in Attendance. The attendee must also request a call from the live room.\n\n"
+          "Nothing was sent, scheduled or charged by this message.")
 
 
 def asks_to_run(text):

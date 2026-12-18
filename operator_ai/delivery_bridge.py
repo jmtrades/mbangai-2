@@ -250,6 +250,15 @@ def _send_now(r, to):
     hub.load_areas()
     kn = kind(r); k = KINDS[kn]
     if kn == "sms": to = re.sub(r"[\s()-]", "", to or "")
+    meta = _meta(r)
+    if r.get("agent") == "followup_system" and meta.get("enrollment"):
+        from . import growth_systems
+        if not growth_systems.delivery_allowed(meta, kn, to):
+            return _out("This lead or sequence is no longer eligible. Nothing was sent.", "skipped")
+    if meta.get("pipeline_job"):
+        from . import revenue_pipeline
+        if not revenue_pipeline.delivery_allowed(meta, to):
+            return _out("The opportunity has changed or the job is paused. Nothing was sent.", "skipped")
     if _platform(r, hub): return _send_platform(r, to, hub)
     mode = hub.mode(k["area"])
     if mode == "setup":

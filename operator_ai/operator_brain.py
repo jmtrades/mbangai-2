@@ -28,7 +28,7 @@ import time
 
 from fastapi import APIRouter, Body, Depends, HTTPException
 
-from . import auth, db, playbook
+from . import auth, db, playbook, revenue_actions
 
 DAY = 86400.0
 EVERY = {"ads": 1.0, "funnel": 1.0, "webinar": 1.0, "outreach": 1.0, "organic": 1.0}   # days between checks
@@ -186,7 +186,7 @@ class AdsAccount:
 
     def connected(self): return True
 
-    def read(self, day):
+    def read(self, day, at=None):
         acct = self.ad.account() or {}
         cur = acct.get("currency") or "USD"
         if not hasattr(self.ad, "daily"):
@@ -196,16 +196,20 @@ class AdsAccount:
                                   "results": int(r.get("booked_calls") or r.get("leads") or 0)} for r in rows],
                     "warnings": [], "currency": cur}
         import datetime as _dt
+        verified = bool(acct.get("currency") and acct.get("timezone_name") and acct.get("id")
+                        and str(acct["id"]).removeprefix("act_") == str(self.spec.get("account")).removeprefix("act_"))
         try:
             from zoneinfo import ZoneInfo
             tz = ZoneInfo(acct.get("timezone_name") or "UTC")
-        except Exception: tz = _dt.timezone.utc
+        except Exception: tz, verified = _dt.timezone.utc, False
         start = _dt.datetime.fromtimestamp(float(job(self.jid)["started"]), tz).date()
-        today = start + _dt.timedelta(days=day)
+        today = _dt.datetime.fromtimestamp(at,tz).date() if at is not None else start + _dt.timedelta(days=day)
+        observations = {}
         since, until = today - _dt.timedelta(days=self.REREAD), today - _dt.timedelta(days=1)
         now = time.time()
         for r in self.ad.daily("adset", since.isoformat(), until.isoformat()) or []:
             if not r.get("id") or not r.get("date"): continue
+            observations.setdefault(r["id"], []).append(r)
             rec = {"spend": float(r.get("spend") or 0), "impressions": int(r.get("impressions") or 0), "clicks": int(r.get("clicks") or 0),
                    "link_clicks": int(r.get("link_clicks") or 0), "leads": int(r.get("leads") or 0), "purchases": int(r.get("purchases") or 0),
                    "revenue": float(r.get("revenue") or 0), "results": int(r.get("leads") or 0), "results_source": "platform"}
@@ -227,11 +231,12 @@ class AdsAccount:
             for x in db.q("SELECT data FROM brain_daily WHERE job_id=? AND variant=?", (self.jid, o.get("id"))):
                 for k, v in _j(x["data"], {}).items():
                     if isinstance(v, (int, float)): tot[k] = tot.get(k, 0) + v
-            out.append({"id": o.get("id"), "name": o.get("name"), "status": eff or "UNKNOWN", "budget": budget, **tot})
+            out.append({"id": o.get("id"), "name": o.get("name"), "status": eff or "UNKNOWN", "budget": budget, "shared_budget": o.get("daily_budget") is None, **tot})
         for o in self.ad.list_objects("ad") or []:
             eff = str(o.get("effective_status") or "").upper()
             if eff in self.BAD_STATUS: warnings.append(f"{o.get('name')}: {eff.replace('_', ' ').lower()}.")
-        return {"variants": out, "warnings": warnings, "currency": cur}
+        return {"variants": out, "warnings": warnings, "currency": cur, "observations": observations,
+                "verified_account": verified, "dates": [(since + _dt.timedelta(days=i)).isoformat() for i in range(self.REREAD)]}
 
     def get(self, vid):
         r = self.ad.get(vid) or {}; return {"id": vid, "status": r.get("status"), "budget": r.get("daily_budget")}
@@ -307,7 +312,11 @@ def start(member, domain, name, *, goal=None, caps=None, source=None, now=None):
     if domain not in EVERY: raise ValueError("Unknown job type.")
     init(); now = time.time() if now is None else now
     from . import member_context
+    if not isinstance(goal or {}, dict) or not isinstance(caps or {}, dict):
+        raise ValueError("Send the goal and limits as fields.")
     goal = dict(goal or {})
+    if domain == "ads":
+        revenue_actions.validate(goal, caps or {})
     goal.pop("_draft_client", None)
     if member_context.FOR_CLIENT.get():
         goal["_draft_client"] = member_context.FOR_CLIENT.get()
@@ -343,8 +352,11 @@ def goal_jobs(text):
     # no job (it's a build offer); a vague outcome ("more clients") makes none either (one question instead, goal_question). Areas
     # hidden at launch (member_features) are never created.
     if is_build_ask(t) and not RUN_ASK.search(t): return [], goal, caps
+    rate = revenue_actions.target(t)
+    if rate:
+        goal["target_roas"] = rate
     named = []
-    if _AD_AREA.search(t) or d or mo: named.append("ads")
+    if rate or _AD_AREA.search(t) or d or mo: named.append("ads")
     if re.search(r"\b(?:outreach|dms?|cold (?:email|messages?|outreach))\b", t, re.I): named.append("outreach")
     if re.search(r"\b(?:follow[\s-]?ups?|show[\s-]?(?:up|rate)|no[\s-]?shows?|my funnel)\b", t, re.I): named.append("funnel")
     if re.search(r"\bwebinars?\b", t, re.I): named.append("webinar")
@@ -412,7 +424,13 @@ def goal_question(text, symbol=None, member=None):
     """L-06: the one question for a goal that names no area to run (vague: "more clients"), or None when it names one or is a build."""
     t = text or ""
     if is_build_ask(t) and not RUN_ASK.search(t): return None
-    if goal_jobs(t)[0]: return None
+    if goal_jobs(t)[0]:
+        if re.search(r"\b(?:ROAS|return on ad spend)\b", t, re.I):
+            if not revenue_actions.target(t):
+                return "What return should I target? For example, manage Meta ads with a target of 3x ROAS."
+            if len(set(re.findall(r"[$£€]",t)))>1:
+                return "Which single currency does this Meta account use for its spend limits?"
+        return None
     sym = symbol or _symbol(member)
     return ("Which part should I run for that? Right now I can run your Meta ads toward it: tell me the result and the budget, "
             f"for example \"book 5 calls this month from Meta ads, {sym}20 a day max\".")
@@ -633,6 +651,9 @@ def check(jid, now=None):
     """One turn of the loop: measure -> decide -> act -> read back -> write down why -> next check."""
     j = job(jid); now = time.time() if now is None else now
     if not j or j["status"] not in ("running", "blocked"): return []
+    if j["domain"] == "pipeline":
+        from . import revenue_pipeline
+        return revenue_pipeline.check(j,now)
     day = _day(j, now)
     try: c = connector(j)
     except Blocked as b:
@@ -649,7 +670,9 @@ def check(jid, now=None):
         _set(jid, status="running", blocked={}); j["status"] = "running"
         _decide(j, day, now, stage="connect", variant="", rule=None, action="resumed", params={}, shown={},
                 entry="Your account is connected now, so I've picked this back up.", status="applied")
-    data = c.read(day)
+    data = c.read(day, at=now) if j["goal"].get("target_roas") and isinstance(c, AdsAccount) else c.read(day)
+    if job(jid)["status"] != "running":
+        return []
     for v in data["variants"]:
         db.x("INSERT OR REPLACE INTO brain_snaps(job_id, day, variant, data, ts) VALUES(?,?,?,?,?)", (jid, day, v["id"], json.dumps(v), now))
     j["currency"] = data.get("currency") or (j.get("goal") or {}).get("currency") or "USD"
@@ -955,6 +978,9 @@ def deliver(row):
     c = connector(j); day = int(d["day"])   # the change belongs to the check that decided it
     if isinstance(c, AdsAccount):
         from . import spend_guard as SG
+        if j["goal"].get("target_roas") and not revenue_actions.revalidate(j,c,d,time.time()):
+            db.x("UPDATE brain_decisions SET status='expired' WHERE id=?", (d["id"],))
+            raise RuntimeError("Ad measurements, limits or job status changed. Wait for a fresh review.")
         with SG.execute("operator_brain", f"brain:{d['id']}", _fp(j, d)):
             after = c.apply(d["action"], d["variant"], d["params"], day)
     else:
@@ -977,6 +1003,8 @@ def _cpr(x): return (x["spend"] / x["results"]) if x.get("results") else None
 
 def _ads(j, c, data, day, now):
     goal = j.get("goal") or {}; caps = j.get("caps") or {}
+    if goal.get("target_roas"):
+        return revenue_actions.run(j,c,data,day,now)
     target = float(goal.get("target_cpr") or 0)
     if target <= 0:
         return [_decide(j, day, now, stage="setup", variant="", rule=None, action="ask", params={}, shown={},
@@ -1189,7 +1217,7 @@ def best_memory(member, domain, kind):
     init()
     rows = db.q("SELECT * FROM brain_memory WHERE member=? AND domain=? AND kind=? AND outcome='won'", (member, domain, kind))
     if not rows: return None
-    low_wins = domain == "ads"   # cost per result: lower is better; rates and views: higher is better
+    low_wins = domain == "ads" and kind.split(":")[-1] != "roas_creative"   # cost per result: lower is better; rates and views: higher is better
     r = sorted(rows, key=lambda r: (r["score"] if r["score"] is not None else (1e18 if low_wins else -1e18)), reverse=not low_wins)[0]
     return dict(r)
 
@@ -1205,7 +1233,7 @@ def weekly_report(member, now=None, queue=True):
             line = d["entry"]
             for v in (d["shown"] or {}).values():
                 if isinstance(v, (int, float)): prov.append({"value": v, "source": f"read from your {jr['domain']} account"})
-            if d["status"] == "applied" and d["action"] in ("pause", "set_budget", "draft", "drop"): did.append(line)
+            if d["status"] == "applied" and d["action"] in ("pause", "set_budget", "draft", "drop", "review_pipeline"): did.append(line)
             if d["action"] in ("keep_winner",) or (d["rule"] == "ads.scale" and d["action"] == "set_budget"): worked.append(line)
             if d["action"] in ("pause", "drop") and d["status"] in ("applied", "queued"): killed.append(line)
             if d["action"] == "set_budget" and d["rule"] == "ads.scale" or d["rule"] in ("outreach.scale", "organic.winner"): scaling.append(line)
@@ -1240,7 +1268,7 @@ def _mine(jid, u):
 def _view(j):
     return {"id": j["id"], "domain": j["domain"], "name": j["name"], "status": j["status"], "next_check": j["next_check"],
             "caps": {k: v for k, v in (j.get("caps") or {}).items() if k in ("daily_budget_cap", "monthly_spend_cap", "max_step_pct")},
-            "goal": {k: v for k, v in (j.get("goal") or {}).items() if k in ("calls", "period", "currency", "target_cpr")},
+            "goal": {k: v for k, v in (j.get("goal") or {}).items() if k in ("calls", "period", "currency", "target_cpr", "target_roas")},
             "blocked": {k: v for k, v in (j.get("blocked") or {}).items() if k in ("reason", "connect", "charged", "not_built")},
             "timeline": [{"at": d["ts"], "text": d["entry"], "status": d["status"]} for d in decisions(j["id"])]}
 
@@ -1252,18 +1280,38 @@ def api_jobs(all: int = 0, u=Depends(_ME)):
     init(); rows = db.q("SELECT id, domain, status FROM brain_jobs WHERE member=? ORDER BY id DESC", (u["username"],))
     if not all:
         from . import member_features
-        ok = set(member_features.autopilot_domains())
+        ok = set(member_features.autopilot_domains()) | {"pipeline"}
         hide = [r for r in rows if r["status"] == "stopped" and r["domain"] not in ok]
         rows = [r for r in rows if r not in hide]
         return {"jobs": [_view(job(r["id"])) for r in rows], "hidden_stopped": len(hide)}
     return {"jobs": [_view(job(r["id"])) for r in rows], "hidden_stopped": 0}
 
 
+@router.get("/api/operator/setter")
+def api_setter(u=Depends(_ME)):
+    from . import dm_setter,exec_hub
+    exec_hub.load_areas()
+    return dm_setter.status(u)
+
+
+@router.post("/api/operator/setter")
+def api_setter_update(p: dict = Body(...),u=Depends(_ME)):
+    from . import dm_setter,exec_hub
+    exec_hub.load_areas()
+    return dm_setter.configure(u,p)
+
+
+@router.post("/api/operator/pipeline")
+def api_pipeline(p: dict = Body(...), u=Depends(_ME)):
+    from . import revenue_pipeline
+    return revenue_pipeline.start(u,p.get("source"))
+
+
 @router.post("/api/operator/jobs")
 def api_start(p: dict = Body(...), u=Depends(_ME)):
     dom = str(p.get("domain") or "")
     src = p.get("source") or {}
-    if src.get("kind") not in (None, "ads_account", "webinar"): raise HTTPException(400, "That source can't be used here.")
+    if not isinstance(src, dict) or src.get("kind") not in (None, "ads_account", "webinar"): raise HTTPException(400, "That source can't be used here.")
     try: jid = start(u["username"], dom, str(p.get("name") or dom.title()), goal=p.get("goal") or {}, caps=p.get("caps") or {}, source=src)
     except ValueError as e: raise HTTPException(400, str(e))
     check(jid)

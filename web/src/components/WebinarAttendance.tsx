@@ -7,7 +7,7 @@ import { Badge, Button, Card, Stat } from "@/components/ui";
 
 type Counts = { registered: number; demo: number; attended: number; show_rate: number; no_show: number; left_early: number; left_live: number; bought: number };
 type Person = { name: string; status: string; watch_min: number; demo: boolean };
-type W = { source: string; id: string; title: string; starts: number; live: boolean; over: boolean; auto_rejoin?: boolean; auto_noshow?: boolean; counts: Counts; people: Person[] };
+type W = { source: string; id: string; title: string; starts: number; live: boolean; over: boolean; auto_call?: boolean; auto_rejoin?: boolean; auto_noshow?: boolean; counts: Counts; people: Person[] };
 type TriageRes = { queued: { name: string; kind: string; subject: string; qid: number }[]; practice: number; skipped: [string, string][]; callback_tasks: number; sent: number };
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -41,7 +41,7 @@ export function AttendanceItem({ w, onChanged }: { w: W; onChanged: () => void }
       onChanged();
     } catch (x) { setErr(errText(x)); } finally { setBusy(""); }
   };
-  const setAuto = async (k: "auto_rejoin" | "auto_noshow", on: boolean) => {
+  const setAuto = async (k: "auto_rejoin" | "auto_noshow" | "auto_call", on: boolean) => {
     setBusy("auto"); setErr(""); setMsg("");
     try { await api(`/api/webinar/ops/${encodeURIComponent(w.id)}/auto`, { [k]: on }); onChanged(); }
     catch (x) { setErr(errText(x)); } finally { setBusy(""); }
@@ -71,6 +71,10 @@ export function AttendanceItem({ w, onChanged }: { w: W; onChanged: () => void }
             <input type="checkbox" checked={!!w.auto_rejoin} disabled={!!busy} onChange={(e) => setAuto("auto_rejoin", e.target.checked)} />
             Auto-draft a rejoin message when someone leaves the live room
           </label>
+          {w.auto_rejoin && <label className="inline-flex items-center gap-1.5">
+            <input type="checkbox" checked={!!w.auto_call} disabled={!!busy} onChange={(e) => setAuto("auto_call", e.target.checked)} />
+            Use my configured Auto-dial workflow for one rejoin call. Enable only if the workflow invites people back to this webinar. Attendees must consent in writing and request a callback in the room.
+          </label>}
           <label className="inline-flex items-center gap-1.5">
             <input type="checkbox" checked={!!w.auto_noshow} disabled={!!busy} onChange={(e) => setAuto("auto_noshow", e.target.checked)} />
             Auto-draft no-show follow-ups after it ends

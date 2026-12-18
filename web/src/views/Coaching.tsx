@@ -23,20 +23,41 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
   const [text, setText] = React.useState("");
   const [isDemo, setIsDemo] = React.useState(false);
   const [res, setRes] = React.useState<Result | null>(null);
-  const [busy, setBusy] = React.useState(false);
+  const [busy, setBusy] = React.useState(true);
+  const revision = React.useRef(0);
+  const edit = () => {
+    revision.current += 1;
+    setRes(null); setErr(undefined); setBusy(false);
+  };
   const [err, setErr] = React.useState<unknown>();
 
   const check = React.useCallback(async (t: string, k: string, d: boolean) => {
-    setBusy(true); setErr(undefined);
-    try { setRes(await api<Result>("/api/coaching", { text: t, kind: k, demo: d })); } catch (e) { setErr(e); } finally { setBusy(false); }
+    const id = ++revision.current;
+    setBusy(true); setErr(undefined); setRes(null);
+    try {
+      const result = await api<Result>("/api/coaching", { text: t, kind: k, demo: d });
+      if (revision.current === id) setRes(result);
+    } catch (e) {
+      if (revision.current === id) setErr(e);
+    } finally {
+      if (revision.current === id) setBusy(false);
+    }
   }, []);
   // Rules only, same input -> same fixes: open on the first DEMO example so the page shows what it does.
   React.useEffect(() => {
-    if (ws) { api<DemoSet>("/api/coaching/demo").then(setDemo, () => undefined); return; }   // P8 #5: kinds only, no owner example
+    let active = true;
+    const id = revision.current;
     api<DemoSet>("/api/coaching/demo").then((d) => {
-      setDemo(d); const e = d.examples[0];
+      if (!active) return;
+      setDemo(d);
+      if (revision.current !== id || id !== 0) return;
+      const e = !ws && d.examples?.[0];
       if (e) { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); }
-    }, setErr);
+      else setBusy(false);
+    }, (e) => {
+      if (active && revision.current === id) { setBusy(false); if (!ws) setErr(e); }
+    });
+    return () => { active = false; };
   }, [check, pitch, ws]);
   const load = (e: Example) => { setKind(e.kind); setText(e.text); setIsDemo(pitch); check(e.text, e.kind, pitch); };
 
@@ -48,13 +69,13 @@ export default function Coaching({ me }: { me: Me; go: (k: string) => void }) {
         <Card className="xl:sticky xl:top-6">
           <form onSubmit={(e) => { e.preventDefault(); check(text, kind, isDemo); }} className="grid gap-3">
             <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">What is it?
-              <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
+              <select value={kind} onChange={(e) => { edit(); setKind(e.target.value); }} className="h-9 w-full min-w-0 rounded-[10px] bg-card px-2.5 text-[13px] font-normal text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]">
                 <option value="auto">Work it out for me</option>
                 {Object.entries(demo?.kinds ?? {}).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
             <label className="grid gap-1.5 text-[12px] font-medium text-muted-foreground">Your draft
-              <textarea value={text} onChange={(e) => { setText(e.target.value); setIsDemo(false); }} rows={9} placeholder="Paste it here"
+              <textarea value={text} onChange={(e) => { edit(); setText(e.target.value); setIsDemo(false); }} rows={9} placeholder="Paste it here"
                 className="w-full resize-y rounded-[12px] bg-card px-3 py-2.5 text-[13.5px] font-normal leading-[1.6] text-foreground ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
             </label>
             <div className="flex flex-wrap items-center gap-2">

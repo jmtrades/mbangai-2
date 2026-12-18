@@ -187,7 +187,7 @@ def readiness(refresh=False, p=None):
 
 
 # ---------------------------------------------------------------- the only entry point that could start a call
-def place(lead: dict, consent: str, p: Optional[Provider] = None):
+def place(lead: dict, consent: str, p: Optional[Provider] = None, *, before_call=None):
     """{"placed", "outcome": not_connected | dialling | blocked | failed, "missing", "ref", "contact_id"}. No-op while anything is missing."""
     r = readiness(p=p)
     if not r["ready"]:
@@ -202,7 +202,10 @@ def place(lead: dict, consent: str, p: Optional[Provider] = None):
         c = p.find_or_create_contact(lead["phone"], lead.get("name") or "", consent)
         if p.contact_dnd(c): return {"placed": False, "outcome": "blocked", "missing": ["do-not-disturb is set on this contact in the CRM"], "ref": None,
                                      "contact_id": c.get("id"), "crm_dnd": True}
-        ref = p.place_call(c["id"], settings.get(WORKFLOW_KEY))
+        workflow = settings.get(WORKFLOW_KEY)
+        if before_call and not before_call():
+            return {"placed": False, "outcome": "blocked", "missing": ["webinar callback is no longer eligible"], "ref": None, "contact_id": c["id"]}
+        ref = p.place_call(c["id"], workflow)
     except Exception as ex:
         return {"placed": False, "outcome": "failed", "missing": [f"the CRM refused: {str(ex)[:120]}"], "ref": None, "contact_id": None}
     return {"placed": True, "outcome": "dialling", "missing": [], "ref": ref, "contact_id": c["id"]}

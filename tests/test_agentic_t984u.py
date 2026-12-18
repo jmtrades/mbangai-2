@@ -54,7 +54,7 @@ def test_setter_answer():
     for t in ("write an appointment setter script", "I want to hire an appointment setter", "what does a setter do", "how do I set up a setter team"):
         assert SA.reply(t) is None, t
     a = SA.ANSWER
-    assert "Coming soon" in a and "Nothing was sent" in a
+    assert all(x in a for x in ("Autopilot", "Take over", "recorded consent", "Approvals", "Nothing was sent"))
 
 
 def test_webapp_named_fields():
