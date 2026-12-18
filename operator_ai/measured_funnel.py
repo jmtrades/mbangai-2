@@ -285,18 +285,6 @@ TESTS = {
 }
 
 
-def interval(count, total):
-    """Wilson score interval. Flag comparisons the measured volume cannot resolve."""
-    z = 1.95996398454
-    p = count / total
-    center = count + z * z / 2
-    delta = z * math.sqrt(count * (1 - p) + z * z / 4)
-    return (
-        max(0, (center - delta) / (total + z * z)) * 100,
-        min(1, (center + delta) / (total + z * z)) * 100,
-    )
-
-
 def explain(scan):
     d = scan.get("diagnosis") or {}
     bn = d.get("bottleneck")
@@ -307,10 +295,10 @@ def explain(scan):
     if bn:
         n, den, goal = bn["numerator"], bn["denominator"], bn["min_pct"]
         short = max(0, math.ceil(den * goal / 100 - 1e-9) - n)
-        lo, hi = interval(n, den)
+        lo, hi = D.interval(n, den)
         uncertain = hi >= goal
         lines += [
-            f"**Check {bn['label']} first.** {n:g} of {den:g} ({bn['rate_pct']:g}%) against a {goal:g}% reference.",
+            f"**Check {bn['label']} first.** {n:g} of {den:g} ({D.display_rate(n,den):g}%) against a {goal:g}% reference.",
             f"At this volume, reaching that reference takes {short:g} additional {OUTCOMES[bn['key']].replace('_',' ')}. Actual results can vary.",
         ]
         if uncertain:
@@ -339,7 +327,7 @@ def explain(scan):
         }.get(r["status"])
         origin = sources.get(r["funnel"], "Reported figures")
         lines.append(
-            f"• {r['label']} — {n:g}/{den:g} = {r['rate_pct']:g}% · {origin}"
+            f"• {r['label']} — {n:g}/{den:g} = {D.display_rate(n,den):g}% · {origin}"
             + (" · " + label if label else "")
         )
     for cost in d.get("costs", []):

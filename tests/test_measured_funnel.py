@@ -191,3 +191,17 @@ def test_date_only_ads_request_keeps_connected_account_flow():
     assert not mf.requests_calculation("make 3 ads for my business")
     assert not mf.from_message("10,000 impressions, 100 total clicks")
     assert mf.requests_calculation("audit my ads. 30,000 impressions, 174 link clicks")
+
+
+def test_display_precision_and_uncertainty_do_not_round_into_another_decision():
+    def read(imp, clicks):
+        return diagnostic.analyse({"ads": {"impressions": imp, "clicks": clicks}})[
+            "bottleneck"
+        ]
+
+    assert read(10000, 67)["display_pct"] == 0.67
+    assert read(10000, 199)["display_pct"] == 1.99
+    assert read(10000, 199)["tentative"]
+    assert read(50, 0)["tentative"]
+    assert not read(10000, 67)["tentative"]
+    assert read(10000, 67)["range_pct"][1] < 2

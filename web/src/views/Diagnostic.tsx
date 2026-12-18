@@ -10,6 +10,7 @@ interface Cite { file?: string; line?: number; lines?: string; quote?: string; t
 interface Bench { min_pct: number; good_pct: number | null; context: string; cite: Cite[] }
 interface Stage {
   key: string; funnel: "outbound" | "webinar" | "ads"; label: string; numerator: number; denominator: number; rate_pct: number | null; channel: string | null;
+  display_pct?: number | null; range_pct?: [number,number]; tentative?: boolean;
   benchmark: Bench | string; status: string; note?: string; see?: Cite[]; uplift_factor?: number; if_fixed?: { extra_closes_at_benchmark_min: number; assumes: string };
 }
 interface AdCost { label: string; value: number; benchmark?: string; note?: string; reading?: string; see?: Cite[]; cite?: Cite[]; your_target?: number; vs_target?: string }
@@ -92,25 +93,35 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   );
 }
 
+function rateOf(s:Stage) {
+  return s.display_pct ?? s.rate_pct;
+}
+
 function BottleneckCard({ r }: { r: Result }) {
   const b = r.bottleneck;
   if (!b || typeof b.benchmark === "string") return (
     <Card><CardHeader title="Bottleneck" actions={r.demo ? <Demo /> : undefined} />
-      <p className="text-[14px]">{r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No measured stage needs a change against its benchmark. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
+      <p className="text-[14px]">{r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No clear shortfall in the measured steps. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
     </Card>
   );
   const others = r.others_below.map((k) => r.stages.find((s) => s.key === k)?.label).filter(Boolean);
   return (
     <Card>
-      <CardHeader title="Fix this first" subtitle={`${FUNNEL[b.funnel]}${b.channel ? ` · ${b.channel}` : ""}`} actions={r.demo ? <Demo /> : undefined} />
+      <CardHeader title={b.tentative ? "Check with more data" : "Check this first"} subtitle={`${FUNNEL[b.funnel]}${b.channel ? ` · ${b.channel}` : ""}`} actions={r.demo ? <Demo /> : undefined} />
       <p className="text-[18px] font-semibold tracking-[-0.015em]">{b.label}</p>
       <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-[34px] leading-none font-semibold tabular-nums tracking-[-0.02em] text-bad">{b.rate_pct}%</span>
+        <span className="text-[34px] leading-none font-semibold tabular-nums tracking-[-0.02em] text-bad">{rateOf(b)}%</span>
         <span className="text-[13px] text-muted-foreground">vs a {b.benchmark.min_pct}% minimum{b.benchmark.good_pct ? `, ${b.benchmark.good_pct}% good` : ""} · {n(b.numerator)} of {n(b.denominator)}</span>
       </div>
-      <Meter className="mt-4" rate={b.rate_pct ?? 0} bench={b.benchmark} status={b.status} big />
-      <p className="mt-3 text-[13px] text-muted-foreground">{cap(neutral(b.benchmark.context))}.</p>
-      {b.if_fixed && (
+      <Meter className="mt-4" rate={rateOf(b) ?? 0} bench={b.benchmark} status={b.status} big />
+      {b.range_pct && <p className="mt-3 text-[13px] text-muted-foreground">
+        The approximate 95% confidence interval runs from {b.range_pct[0]}% to {b.range_pct[1]}%.
+        {b.tentative && " This includes the reference rate."}
+      </p>}
+      <p className="mt-3 text-[13px] text-muted-foreground">{b.key==="ctr"
+        ? "Check your margin before changing profitable ads. A lower click rate can still bring in good customers."
+        : cap(neutral(b.benchmark.context))+"."}</p>
+      {!b.tentative && b.if_fixed && (
         <p className="border-l-2 border-rule pl-4 mt-3 py-2 text-[13px]">
           At the minimum this is about <span className="font-semibold tabular-nums">{b.if_fixed.extra_closes_at_benchmark_min}</span> more close{b.if_fixed.extra_closes_at_benchmark_min === 1 ? "" : "s"} on the same volume
           <span className="text-muted-foreground"> ({neutral(b.if_fixed.assumes)})</span>.
@@ -124,13 +135,18 @@ function BottleneckCard({ r }: { r: Result }) {
 
 function FixCard({ r }: { r: Result }) {
   const p = r.prescription;
-  if (!p) return <Card><CardHeader title="The fix" /><p className="text-[13px] text-muted-foreground">Nothing to fix from these numbers.</p></Card>;
+  if (r.bottleneck?.tentative) return <Card><CardHeader title="What to measure next" />
+    <p className="text-[14px] leading-[1.65]">The observed rate is low, but this sample is consistent with the reference rate too.
+      Keep the setup unchanged. Record the same step for a larger group over one complete period before moving spend or changing the offer.</p></Card>;
+  if (!p) return <Card><CardHeader title="Next check" /><p className="text-[13px] text-muted-foreground">
+    Compare two counts from the same period. Each benchmark needs at least 20 starting events. Missing counts stay unknown.
+  </p></Card>;
   return (
     <Card>
       <CardHeader title="The fix" subtitle="From these numbers, this is the next move" />
       <p className="text-[14px] leading-[1.65]">{neutral(p.rules_only_fix)}</p>
       {/* t963u: members never see lesson/SOP citations or a Related lessons panel */}
-      <p className="mt-4 text-[12px] text-muted-foreground">{p.ai_prescription.status === "inactive" ? "The fix above is your answer." : neutral(p.ai_prescription.reason)}</p>
+      {p.ai_prescription.status !== "inactive" && <p className="mt-4 text-[12px] text-muted-foreground">{neutral(p.ai_prescription.reason)}</p>}
     </Card>
   );
 }
@@ -168,10 +184,10 @@ function StagesCard({ r }: { r: Result }) {
                   </div>
                   <div className="grid content-start gap-1.5">
                     <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                      <span className="font-semibold tabular-nums">{s.rate_pct ?? "–"}%</span>
+                      <span className="font-semibold tabular-nums">{rateOf(s) ?? "–"}%</span>
                       <span className="text-[12px] text-muted-foreground">{bench ? `min ${bench.min_pct}%${bench.good_pct ? ` · good ${bench.good_pct}%` : ""}` : "No benchmark in your material"}</span>
                     </div>
-                    <Meter rate={s.rate_pct ?? 0} bench={bench} status={s.status} />
+                    <Meter rate={rateOf(s) ?? 0} bench={bench} status={s.status} />
                   </div>
                   <div className={cn("md:text-right", s.status === "no_benchmark" && "hidden md:block")}><Badge tone={(STATUS[s.status] ?? ["", "neutral"])[1]}>{(STATUS[s.status] ?? [label(s.status)])[0]}</Badge></div>
                 </li>

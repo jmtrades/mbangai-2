@@ -276,6 +276,8 @@ How to read the tables:
 | `OPERATOR_META_GRAPH_VERSION` | `v26.0` | Meta Graph API version. |
 | `OPERATOR_META_APP_ID` | unset | Meta app id for Facebook / Instagram login. |
 | `OPERATOR_META_APP_SECRET` | unset | **secret**. Meta app secret. |
+| `OPERATOR_META_SYSTEM_USER_TOKEN` | unset | **secret**. Optional Meta system user access token for the read-only identity lookup during a release check. No ad or campaign changes are made. |
+| `META_SYSTEM_USER_TOKEN` | unset | **secret**. Existing system user token used for the same check when the prefixed value is absent. |
 | `OPERATOR_META_LOGIN_CONFIG_ID` | unset | Meta Login for Business configuration id (full access). |
 | `OPERATOR_META_LOGIN_CONFIG_ID_READ` | unset | The read-only Meta login configuration id. |
 | `OPERATOR_META_AD_LIBRARY_TOKEN` | unset | **secret**. Token for the Meta Ad Library API (competitor research). |

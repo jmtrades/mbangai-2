@@ -83,6 +83,25 @@ def _bench(spec, channel):
     if channel in spec: return spec[channel]
     return {k: v for k, v in spec.items() if k not in ("warm",)}
 
+def interval(count, total):
+    """Wilson score interval. Flag comparisons the measured volume cannot resolve."""
+    z = 1.95996398454
+    p = count / total
+    center = count + z * z / 2
+    delta = z * math.sqrt(count * (1 - p) + z * z / 4)
+    return (
+        max(0, (center - delta) / (total + z * z)) * 100,
+        min(1, (center + delta) / (total + z * z)) * 100,
+    )
+
+
+def display_rate(n, d):
+    """Show sub-percent rates without rounding a below-target rate up to the target."""
+    if not d:
+        return None
+    return round(100 * n / d, 4)
+
+
 def _num(d, k):
     v = d.get(k)
     if isinstance(v, bool) or v in (None, ""):
@@ -116,6 +135,7 @@ def analyse(inp):
         rate = (n / d) if d > 0 else None
         b = _bench(spec, channel)
         row = {"key": key, "funnel": funnel, "label": label, "numerator": n, "denominator": d, "rate_pct": _pct(rate), "channel": channel if funnel == "outbound" else None}
+        row["display_pct"] = display_rate(n,d)
         if not b:
             row.update(benchmark=NO_BENCH, status="no_benchmark")
             if info: row.update(note=info["note"], see=info["see"])
@@ -138,6 +158,9 @@ def analyse(inp):
     # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
     bn = max(eligible, key=lambda r: (r["uplift_factor"] is None, r["uplift_factor"] or 0, order[r["key"]])) if eligible else None
     if bn:
+        low, high = interval(bn["numerator"], bn["denominator"])
+        bn["range_pct"] = [round(low, 2), round(high, 2)]
+        bn["tentative"] = high >= bn["benchmark"]["min_pct"]
         o = inp.get(bn["funnel"]) or {}
         closed = _num(o, "closed" if bn["funnel"] == "outbound" else "sales")
         if closed is not None and closed > 0 and bn["uplift_factor"] is not None:
