@@ -32,6 +32,14 @@ Register **one active** [webhook subscription](https://commasdocs.com/#wh-create
 
 The backend checks the subscription list before creating each new hosted session. A registration check alone cannot prove the signing secret is correct. Commas signs the raw body with HMAC-SHA256 in `x-webhook-signature`. Validate an actual signed sandbox transaction, including the redirect and subsequent account access.
 
+### One-time registration for mbangai.com
+
+For an installation without a webhook or signing secret, set `OPERATOR_COMMAS_SETUP_SHA` to the exact approved production commit before its deployment. The leader waits for the public health endpoint to serve that revision. It checks for existing subscriptions, creates at most one, checks the ID and events against the merchant API, and requests a signed synthetic payment. This setup leaves the checkout provider unchanged.
+
+Check the `commas-setup` state in the deployment log and then clear the setting. `signed_test_verified` confirms that MBang authenticated the delivery and ignored the test payload. `test_http_ok` confirms a successful response without verifying the exact acknowledgement. Neither tests a purchase. If an existing subscription is found, reconcile it in Commas and configure its signing secret manually. No subscription is deleted or replaced.
+
+The production signer is encrypted with AES-GCM in `secrets/commas-production.bin` under the platform data directory. State backups include the encrypted file. Escrow the platform `vault.key` separately and restore both together. A manually configured webhook secret takes priority. After an interrupted creation, check Commas before clearing any `.pending` marker on disk. A lost response may mean that a subscription was created but its secret was never stored. In that case recover or rotate its signing secret through Commas before attempting any further setup.
+
 ## Verification
 
 Run `python -m scripts.provider_preflight` on the target deployment to check configuration without calling a provider. Run `python -m scripts.provider_preflight --verify --workspace QA_TENANT_ID` for the authorized QA workspace. Omit the workspace argument for the platform account. The second command performs normal provider reads, can refresh OAuth tokens, and saves the connection test results. It reports states only. Missing connections cause a nonzero exit. The Higgsfield check queries the [usage API](https://docs.higgsfield.ai/docs/enterprise/usage-and-billing), which may require separate permissions. A successful read does not verify model access or available funds.

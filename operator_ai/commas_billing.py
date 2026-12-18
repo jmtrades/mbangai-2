@@ -29,6 +29,9 @@ HOSTS = {"sandbox": {"sandbox.commas.net", "api-sandbox.commas.net"},
 MEMBERSHIPS = {"monthly": 30, "yearly": 365}
 PAYMENTS = {"payment.succeeded", "subscription.created", "subscription.renewed", "subscription.recovered"}
 
+REQUIRED_EVENTS = PAYMENTS | {"subscription.canceled", "subscription.completed", "refund.created",
+                              "dispute.created", "dispute.updated", "subscription.past_due"}
+
 
 def _env(name):
     return (os.getenv(f"OPERATOR_{name}") or os.getenv(name) or "").strip()
@@ -42,6 +45,16 @@ def origin():
     return _env("PUBLIC_URL").rstrip("/")
 
 
+def _signer():
+    value = _env("COMMAS_WEBHOOK_SECRET")
+    if value:
+        return {"secret": value}
+    if mode() == "production" and origin() == "https://mbangai.com":
+        from . import commas_setup
+        return commas_setup.stored() or {}
+    return {}
+
+
 def configured():
     host = urlparse(origin())
     if (mode() not in BASES or host.scheme != "https" or not host.hostname or
@@ -49,7 +62,7 @@ def configured():
         return False
     if mode() == "sandbox" and host.hostname.rstrip(".") in ("mbangai.com", "www.mbangai.com"):
         return False
-    return bool(_env("COMMAS_API_KEY") and _env("COMMAS_WEBHOOK_SECRET"))
+    return bool(_env("COMMAS_API_KEY") and _signer().get("secret"))
 
 
 def ready():
@@ -151,15 +164,15 @@ def _api(method, path, **kwargs):
         j = r.json()
     except ValueError:
         raise _MerchantError("unexpected_response") from None
-    if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), list if path == "webhook-subscriptions" else dict):
+    shape = list if method == "GET" and path == "webhook-subscriptions" else dict
+    if isinstance(j, dict) and j.get("status") == "success" and isinstance(j.get("data"), shape):
         return j["data"]
     raise _MerchantError("unexpected_response")
 
 
 def connection_check():
     """Check the merchant wiring without opening checkout or making a charge."""
-    expected = PAYMENTS | {"subscription.canceled", "subscription.completed", "refund.created",
-                           "dispute.created", "dispute.updated", "subscription.past_due"}
+    expected = REQUIRED_EVENTS
     if mode() not in BASES or not _env("COMMAS_API_KEY"):
         return {"ok": False, "state": "needs_api_key_or_mode"}
     try:
@@ -173,6 +186,9 @@ def connection_check():
     active_hooks = [h for h in hooks if isinstance(h, dict) and h.get("is_active") is True
                     and h.get("webhook_url") == origin() + "/api/webhooks/commas"]
     if len(active_hooks) != 1:
+        return {"ok": False, "state": "check_webhook_subscription"}
+    bound = _signer().get("id")
+    if bound and str(active_hooks[0].get("id")) != bound:
         return {"ok": False, "state": "check_webhook_subscription"}
     events = active_hooks[0].get("event_types")
     missing = sorted(expected.difference(v for v in events if isinstance(v, str))) if isinstance(events, list) else sorted(expected)
@@ -334,7 +350,7 @@ async def webhook(request: Request):
     sig = request.headers.get("x-webhook-signature", "")
     if not re.fullmatch("[0-9a-fA-F]{64}", sig):
         raise HTTPException(401, "Invalid Commas signature.")
-    key = _env("COMMAS_WEBHOOK_SECRET")
+    key = _signer().get("secret")
     if not key or mode() not in BASES or (mode() == "sandbox" and not configured()):
         raise HTTPException(503, "Commas webhook is not configured.")
     raw = await request.body()
@@ -345,6 +361,10 @@ async def webhook(request: Request):
         raise HTTPException(401, "Invalid Commas signature.")
     try:
         event = json.loads(raw, parse_float=Decimal)
+        # The documented provider test is flat. A signed payload without an
+        # event envelope cannot identify a real order or grant account access.
+        if isinstance(event, dict) and "data" not in event and "type" not in event and event:
+            return {"ok": True, "result": "ignored"}
         result = await run_in_threadpool(handle, event)
     except (ValueError, TypeError, AttributeError):
         raise HTTPException(400, "Invalid payment event.") from None

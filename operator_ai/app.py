@@ -78,6 +78,11 @@ def _start():
             deploy_checks.start()
         except Exception:
             print("provider-check startup unavailable", flush=True)
+        try:
+            from . import commas_setup
+            commas_setup.start()
+        except Exception:
+            print("commas-setup startup unavailable", flush=True)
     from . import leader as _leader
     _leader.when_leader(_background)
     def warm():

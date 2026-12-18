@@ -541,6 +541,7 @@ Variables read by code that was added after the tables above were last completed
 | `CF_ROUTES_KV_ID` | unset | Cloudflare KV namespace id that maps a custom hostname to the member's published app. |
 | `CF_SAAS_ZONE_ID` | unset | Cloudflare zone id used to create a custom hostname (SSL for SaaS) for a member's own domain. |
 | `OPERATOR_BILLING_PROVIDER` | `whop` | Select `whop`, `commas` or `stripe` for new platform purchases. An unrecognised provider disables new checkout. |
+| `OPERATOR_COMMAS_SETUP_SHA` | unset | Explicit one-time opt-in for a matching production revision on mbangai.com. Register a missing Commas webhook and request one signed provider test. Clear after checking the result. See COMMAS_BILLING.md. |
 | `OPERATOR_COMMAS_MODE` | unset | Use `sandbox` in an isolated test deployment or `production` for the live merchant. No implicit live mode. |
 | `COMMAS_MODE` | unset | Commas uses this value when `OPERATOR_COMMAS_MODE` is unset. |
 | `OPERATOR_COMMAS_API_KEY` | unset | Merchant API key for the selected environment. |

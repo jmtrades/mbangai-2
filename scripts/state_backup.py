@@ -16,7 +16,7 @@ What a backup holds (archive format operator-ai-backup/2, MANIFEST.json at the r
   * application state files: tenants/ (whole tree), the member-content file sets (sites, uploads, deliverables, ...),
     the authoritative AI ledger (ai_ledger/), webinars, settings, the file-based ad-safety state and audit log, media and
     voice usage counters, credit config, goal artifacts and the signup outbox;
-  * vault files: every secrets/vault.bin (owner and per-tenant), which are encrypted at rest. The vault KEYS
+  * vault files: every secrets/vault.bin and the encrypted platform Commas registration. The vault KEYS
     (vault.key) are NOT included unless OPERATOR_BACKUP_INCLUDE_VAULT_KEYS=1: keys are escrowed separately (Builder-owned),
     and the manifest records whether they travelled. Other secrets (*.pem, secrets.env, *.key) are never included;
   * the knowledge store REFERENCE, not its 1.9 GB of content: store format, ledger entry count, head seq + head hash,
@@ -58,7 +58,7 @@ def _is_secret(rel, include_keys):
     name = rel.rsplit("/", 1)[-1]
     parts = rel.split("/")
     if name.endswith(NEVER): return True
-    if name == "vault.bin": return False
+    if name == "vault.bin" or rel == "secrets/commas-production.bin": return False
     if name == "vault.key": return not include_keys
     if name.endswith(".key"): return True
     if "secrets" in parts[:-1]: return True        # anything else in a secrets/ dir stays out
@@ -134,8 +134,8 @@ def collect(data):
         seen.add(rel); out.append((rel, p, kind))
 
     for p in sorted(data.glob("*.db")): add(p)
-    sv = data / "secrets" / "vault.bin"
-    if sv.is_file(): add(sv)
+    for encrypted in ("vault.bin", "commas-production.bin"):
+        add(data / "secrets" / encrypted)
     if include_keys and (data / "secrets" / "vault.key").is_file(): add(data / "secrets" / "vault.key")
     for rel in FILE_SETS:
         src = data / rel
