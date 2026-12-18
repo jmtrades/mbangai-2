@@ -51,7 +51,7 @@ def answer(programme=None):
             programme = (not tenancy.is_client()) or tenancy.is_programme()
         except Exception:
             programme = False
-    who = ("I'm MBang AI, an AI assistant built on the programme's method." if programme else
+    who = ("I'm MBang AI, an AI assistant for your business." if programme else
            "I'm MBang AI, an AI assistant for coaching and course businesses.")
     return (who + " I'm not a person and I don't speak for anyone. The AI services I run on are chosen and managed by MBang AI, and I don't "
             "name or compare them. Nothing I write goes out without your approval, and this answer cost nothing. What do you want built first?")

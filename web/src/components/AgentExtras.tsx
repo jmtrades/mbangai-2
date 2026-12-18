@@ -289,11 +289,16 @@ export function PageCard({ c }: { c: Ev }) {
     </div>
   );
 }
+export function topicLabel(value: unknown): string {
+  const words = String(value ?? "").replace(/\b(?:audience|problem|offer|query|market)\s*:\s*/gi, " ").trim().split(/\s+/).filter(Boolean);
+  return words.length ? words.slice(0, 8).join(" ") + (words.length > 8 ? "…" : "") : "your research";
+}
+
 export function WebCard({ c }: { c: Ev }) {
   const items = (c.items as { title: string; url: string; snippet: string }[]) ?? [];
   return (
     <details className="rounded-[12px] border border-border bg-card px-4 py-2.5 text-[13px]" open={items.length <= 3}>
-      <summary className="cursor-pointer text-muted-foreground"><Globe size={13} className="mr-1.5 inline text-signal" />{items.length} web source{items.length === 1 ? "" : "s"} for “{String(c.query ?? "").slice(0, 80)}”</summary>
+      <summary className="cursor-pointer text-muted-foreground"><Globe size={13} className="mr-1.5 inline text-signal" />{items.length} web source{items.length === 1 ? "" : "s"} for “{topicLabel(c.query)}”</summary>
       <ol className="mt-2 grid gap-2">
         {items.map((x, i) => { let h = x.url; try { h = new URL(x.url).hostname.replace(/^www\./, ""); } catch { /* */ } return (
           <li key={i} className="min-w-0"><a href={x.url} target="_blank" rel="noreferrer noopener" className="font-medium underline decoration-rule underline-offset-2 hover:text-signal">{x.title || h}</a>
@@ -315,7 +320,7 @@ export function MemoryCard({ c }: { c: Ev }) {
     </div>
   );
 }
-interface MemItem { id: number; kind: string; text: string; created: number }
+interface MemItem { deliverable_id?: number; id: number; kind: string; text: string; created: number }
 const KIND_LABEL: Record<string, string> = { fact: "About you", preference: "Preferences", goal: "Goals", progress: "Progress", coaching: "Coaching", deliverable: "Things I built", conversation: "Past chats", recommendation: "My recommendations" };
 /** Everything saved about this member, grouped by kind: edit or delete any line, or clear a group. Never expires; private to this member. */
 export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boolean; onChange?: () => void } = {}) {
@@ -343,7 +348,7 @@ export function MemoryManager({ startOpen = false, onChange }: { startOpen?: boo
                   <button className="text-signal" onClick={() => void act(async () => { await send("PATCH", `${A}/memory/${x.id}`, { text: edit.text }); setEdit(null); })}>Save</button>
                   <button className="text-muted-foreground" onClick={() => setEdit(null)}>Cancel</button></>
                 : <>
-                  <span className="min-w-0 flex-1 break-words">{x.text}</span>
+                  <span className="min-w-0 flex-1 break-words">{x.deliverable_id ? <a className="underline" href={`#/deliverables?id=${x.deliverable_id}`}>{x.text}</a> : x.text}</span>
                   <button className="text-[11.5px] text-muted-foreground hover:text-signal" onClick={() => setEdit({ id: x.id, text: x.text })}>Edit</button>
                   <button aria-label="Delete memory" className="text-muted-foreground hover:text-destructive" onClick={() => void act(() => send("DELETE", `${A}/memory/${x.id}`))}><X size={12} /></button></>}
               </li>))}</ul>

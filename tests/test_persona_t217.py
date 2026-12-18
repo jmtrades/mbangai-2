@@ -3,7 +3,7 @@ white-label tenants (single invites) never see the person's name. Fixed in both:
 fake testimonials or income claims. Run on its own.
 Addendum section 1 (8 Nov 2026) replaces the old t217u policy ("the programme's official AI ... exactly how he would", no caveat
 lines, buyers branded "Operator"): the product is "MBang AI" in EVERY workspace and its identity is honest and method-based (an AI
-assistant built on the programme's method, not a person, never speaking for anyone). The old assertions of the "exactly how he
+assistant for your business, not a person, never speaking for anyone). The old assertions of the "exactly how he
 would" answer, the no-caveat hello/disclosure and the buyer "Operator" brand were replaced by substantive checks of that policy;
 the product name passes every buyer name net while the person "MBang", "MBang's method", outside authors, paths and Junior go."""
 import json, re, time, pytest
@@ -11,7 +11,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 PW = "persona-test-password-1"
-ANSWER = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."
+ANSWER = "I'm MBang AI, an AI assistant for your business. I'm not a person and I don't speak for anyone."
 CAVEAT =re.compile(r"not mbang|i'?m not (?:him|really)|not a person|may differ from mbang|not the course owner", re.I)
 BRAND_LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|transcripts/", re.I)
 PERSON_LEAK = re.compile(r"m-?bang(?!\s+AI\b|ai\.com\b)|haynes|fladlien|devin\b|junior|transcripts/", re.I)   # the product name "MBang AI" is allowed
@@ -108,7 +108,7 @@ def test_persona_voice_in_every_prompt_and_byline(env):
         assert "MBang AI" in core.disclosure() and not CAVEAT.search(core.disclosure())
         assert console.personality()["assistant_name"] == "MBang AI" and not TEACHER_IDENTITY.search(" ".join(console.personality()["rules"]))   # addendum s.1: honest identity lines replace the old no-caveat rule
         ia = voice_style.identity_answer("MBang AI")
-        assert ia.startswith("I'm MBang AI, an AI assistant built on the programme's method.") and "not a person" in ia and not TEACHER_IDENTITY.search(ia), ia
+        assert ia.startswith("I'm MBang AI, an AI assistant for your business.") and "not a person" in ia and not TEACHER_IDENTITY.search(ia), ia
         assert voice_style.disclosure() == voice_style.PROGRAMME_DISCLOSURE and not TEACHER_IDENTITY.search(voice_style.disclosure())
     with tenancy.use(tenancy.get(env["btid"])):
         for p in (agent._ident(), voice_style.guard(), deep_review._disclosure(), core.disclosure(), agent.brand(), agent.disclosure()):

@@ -1667,7 +1667,7 @@ def owner_panel() -> dict:
         dep, was = current_candidate(), rec.get("candidate_commit")
         a = out["activation"]; a.update(state=act.get("state"), deploy_commit=(dep or "")[:8] or None, activated_commit=(str(was)[:8] if was else None))
         if act.get("state") == "ACTIVE":
-            a["message"] = f"Activation: commit {str(was)[:8] if was else 'not known'}, this deploy {(dep or '')[:8] or 'not known'}: OK"
+            a["message"] = "AI engine active and verified on the current release."
         else:
             moved = bool(was and dep and str(was) != str(dep))
             a["rerun_needed"] = moved or not was

@@ -428,7 +428,7 @@ SKILLS = {
  "offer_check": dict(name="Offer check", fn=sk_offer_check, roles={"owner", "coach", "student"}, group="Build", inputs=["offer_text"],
                     blurb="The offer against the programme's offer rules; reads the business profile if nothing is pasted."),
  "objection_library": dict(name="Objection library", fn=sk_objections, roles={"owner", "coach", "closer", "setter", "student"}, group="Sell", inputs=[],
-                          blurb="Common objections, the approach, and the course passages behind it."),
+                          blurb="Common objections and ways to address them."),
  "coaching_review": dict(name="Line-by-line coaching", fn=sk_coaching, roles={"owner", "coach", "student"}, group="Build", inputs=["text", "kind"],
                         blurb="A DM, follow-up, pitch, bio, caption or reminder, fixed line by line."),
  "cohort_report": dict(name="Cohort report", fn=sk_cohort_report, roles={"owner", "coach"}, group="Report", inputs=[],

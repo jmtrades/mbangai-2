@@ -20,6 +20,7 @@ from tests.test_L07_member_surface_clean import member, _gets, _fill  # noqa: F4
 
 # Case matters for the short ones: "sop" inside a key such as sop_timing is not a word a member reads, "SOP" is.
 BANNED = re.compile(
+    r"(?i:Lessons:|the course['’]s|course passage|programme['’]s method|LOCKED NAMES FROM THE OFFER|Earlier in this chat the owner said|/api/mbang/deliverables/|your your CRM|Activation: commit|\bcitations?\b)|"
     r"\bClaude\b|\bChatGPT\b|\bGPT(?:-?\d[\w.]*)?\b|\bGrok\b|\bAnthropic\b|\bOpenAI\b|\bxAI\b"
     r"|\bGoHighLevel\b|\bHighLevel\b|\bGHL\b|\bHaynes\b|\bSOPs?\b"
     r"|\b[Cc]ited\b|\b[Pp]rogramme library\b|\b(?:[Ll]esson|[Mm]odule)\s+#?\d+\b")
@@ -158,3 +159,22 @@ def test_the_growth_lab_hint_does_not_say_sop():
     f = ROOT / "web" / "src" / "views" / "Beyond.tsx"
     if not f.exists(): pytest.skip("web source not in this checkout")
     assert "webinar SOP" not in f.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("leak", [
+    "Lessons: objection handling", "the course’s setter guidance", "course passage", "programme's method",
+    "LOCKED NAMES FROM THE OFFER", "Earlier in this chat the owner said", "/api/mbang/deliverables/29",
+    "your your CRM", "Activation: commit launch-v", "Verify citations",
+])
+def test_enterprise_leak_variants_are_detected(leak):
+    assert hits(leak)
+
+
+def test_enterprise_progress_and_identity_text():
+    from operator_ai import runtime, agent, voice_style, mbang
+    for line in ("Retrieve the course's setter guidance", "Retrieve the course passage behind each rule",
+                 "Score each criterion with exact fixes + citations", "Verify citations and compute the score"):
+        for clean in (runtime.member_step, agent._member_step_text):
+            assert clean(line) and not hits(clean(line))
+    assert not hits(voice_style.PROGRAMME_DISCLOSURE + mbang.BYLINE)
+    assert "AI assistant" in voice_style.PROGRAMME_DISCLOSURE and "not a person" in voice_style.PROGRAMME_DISCLOSURE

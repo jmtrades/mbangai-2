@@ -147,3 +147,22 @@ def test_refund_script_returns_a_kept_render_charge_once(member):
     assert rows[0]["result"] == "refunded" and bal["balance"] == b0 and bal["reserved"] == 0
     rows, bal = RR.refund(member, ["hfold777"], apply=True)
     assert "nothing to refund" in rows[0]["result"] and bal["balance"] == b0          # never twice
+
+
+def test_enterprise_card_fallback_keeps_full_wallet(member, tmp_path, monkeypatch):
+    """Keep the paid standalone renderer tests above. The chat fallback is included, even when its copy uses tokens."""
+    from operator_ai import usage
+    monkeypatch.setattr(ia, "CHROME", str(tmp_path / "no-chrome"))
+    monkeypatch.setattr(ia.C, "FILES", tmp_path)
+    def copy(job):
+        usage.record("tokens", 12500, "DEMO copy")
+        return ia.default_copy("DEMO Coaching", "dads")
+    monkeypatch.setattr(cj, "_copy_for", copy)
+    jid = "hf" + uuid.uuid4().hex[:16]
+    cj._set(jid, id=jid, kind="image", aspect="1:1", status="queued", user="boss", tenant=member, created=time.time(), ask="DEMO")
+    before = credits.balance()["balance"]
+    cj._run_inhouse(jid, "no_credits")
+    row = cj._load()[jid]
+    assert row["status"] == "done" and (tmp_path / row["file"]).is_file()
+    assert row["source"] == "inhouse" and row["charged"] == 0 and row["copy_credits"] == 0
+    assert credits.balance()["balance"] == before and credits.balance()["reserved"] == 0

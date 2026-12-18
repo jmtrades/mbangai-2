@@ -149,7 +149,11 @@ def test_trusted_stamp_cli_flag_and_env(tmp_path, monkeypatch, capsys):
 def test_the_container_uses_the_fast_start_and_keeps_the_gate():
     docker = (ROOT / "deploy" / "Dockerfile").read_text(encoding="utf-8")
     entry = (ROOT / "deploy" / "entrypoint.sh").read_text(encoding="utf-8")
-    assert "scripts/ks_hydration_check.py && exec" in docker                  # the server still starts only behind the hydration gate
+    # Only liveness can precede hydration. The service and its schedulers must still wait.
+    boot = (ROOT / "operator_ai/container_app.py").read_text(encoding="utf-8")
+    assert 'CMD ["--serve"' in docker and "operator_ai.container_app:app" in docker
+    assert '"ks_hydration_check.py"' in boot and 'if not await hydrate()' in boot
+    assert boot.index("if not await hydrate()") < boot.index("self.inner.router.lifespan_context") < boot.index('self.state = "ready"')
     i, j = docker.index("COPY scripts/ scripts/"), docker.index("-m compileall -q operator_ai scripts")
     assert 0 < i < j < docker.index("ENTRYPOINT")                             # compiled after the code is copied in
     assert 'ks_promote_seed.py" --fast --store "$KS" --seed "$SEED"' in entry

@@ -217,12 +217,51 @@ def session_body(p, ref):
     return body
 
 
+def session_code(result):
+    item = result.get("id") if isinstance(result, dict) else None
+    if isinstance(item, (str, int)) and not isinstance(item, bool) and re.fullmatch("[A-Za-z0-9_-]{1,96}", str(item)):
+        return str(item)
+    return None
+
+
+def session_issue(result):
+    """Only categorical diagnostics. Never log the link, session identifiers or response."""
+    item = session_code(result)
+    if not item:
+        return "invalid_item"
+    url = result.get("payment_link")
+    if not isinstance(url, str) or not url:
+        return "missing_link"
+    if not _valid_link(url, item):
+        try:
+            return "unexpected_path" if urlparse(url).netloc in HOSTS[mode()] else "unexpected_host"
+        except (TypeError, ValueError):
+            return "invalid_link"
+    if not result.get("checkout_session_id"):
+        return "missing_session"
+    return None
+
+
 def valid_session(result):
-    if not isinstance(result, dict):
-        return False
-    url, item = result.get("payment_link"), result.get("id")
-    return bool(isinstance(item, str) and re.fullmatch("[A-Za-z0-9_-]{1,96}", item) and
-                isinstance(url, str) and _valid_link(url, item) and result.get("checkout_session_id"))
+    return session_issue(result) is None
+
+
+def confirm_session(result, ref, body):
+    """Recover incomplete creation metadata only from a matching provider readback."""
+    item = session_code(result)
+    if not item or session_issue(result) not in ("missing_session", "missing_link"):
+        return result
+    sale = _api("GET", "checkout-sessions/" + item)
+    if (not isinstance(sale, dict) or session_code(sale) != item
+            or (sale.get("metadata") or {}).get("mbang_order") != ref
+            or str(sale.get("amount_cents")) != str(body["amount_cents"])
+            or sale.get("type") != body["type"]
+            or (sale.get("subscription") or {}).get("frequency_days") != (body.get("subscription") or {}).get("frequency_days")):
+        return result
+    # Never construct a URL, follow a redirect, or allow a hostname supplied by a caller.
+    if valid_session(sale):
+        return sale
+    return result
 
 
 def start(tid, sku):
@@ -259,10 +298,10 @@ def start(tid, sku):
         with _store() as c:
             c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
         raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
-    result = _api("POST", "checkout-sessions", json=body)
+    result = confirm_session(_api("POST", "checkout-sessions", json=body), ref, body)
     if not valid_session(result):
         raise HTTPException(502, "Commas returned an unexpected checkout. Please contact support.")
-    url, item = result["payment_link"], result["id"]
+    url, item = result["payment_link"], session_code(result)
     with _store() as c:
         c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
                   (item, str(result["checkout_session_id"]), url, ref))

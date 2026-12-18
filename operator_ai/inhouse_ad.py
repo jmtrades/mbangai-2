@@ -650,12 +650,17 @@ def chrome_ok():
     return bool(CHROME) and os.path.isfile(CHROME)
 
 
-def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None):
+def make(kind, aspect, copy, jid, layout=None, dur=12.0, user=None, kit=None, research=None, *, included=False):
     """Render the in-house ad for a job id. Image: the requested size in the lead layout, plus the other sizes and layouts as variants.
     Layouts are ranked on the structure of the market's live winning ads; imagery and colours come from the person's own uploads and site.
     Billing (fix 13 Nov): the render's credits are HELD first and spent only when a file is delivered; any failure gives them back.
     If headless Chrome is missing or fails, the plainer Pillow/ffmpeg layout (inhouse_basic) still delivers, labelled."""
     from . import usage as _um
+    if included:
+        _um._check_limit("media_render", 1)
+        out = _make(kind, aspect, copy, jid, layout, dur, user, kit, research)
+        _um.record("media_render", 1, f"included {kind} {jid}", charge=False)
+        return {**out, "charged": 0, "duplicate_of": duplicate_of(out.get("file"), jid)}
     try:
         with _um.hold("media_render", 1, f"inhouse {kind} {jid}"):
             out = _make(kind, aspect, copy, jid, layout, dur, user, kit, research)

@@ -2,7 +2,7 @@ import * as React from "react";
 import { setOwnerVoice } from "@/lib/brand";
 import { api, ApiError, sessionSignal, type Me } from "@/lib/api";
 import { OWNER_DOOR, ASK_FEATURE } from "@/lib/brand";
-import { BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext, StaffSourcesContext } from "@/components/ui";
+import { clearWorkspaceQueries, Skeleton, BrandMark, Button, DemoContext, ErrorBox, NEUTRAL_BRAND, OWNER_BRAND, WorkspaceContext, NeutralContext, StaffSourcesContext } from "@/components/ui";
 import { OnboardGate, SetupReminder } from "@/components/Welcome";
 import { OfflineBanner, ScreenBoundary } from "@/components/Resilience";
 import { CheckCircle2 } from "lucide-react";
@@ -327,11 +327,34 @@ function OwnerSignIn({ onDone }: { onDone: () => void }) {
   );
 }
 
+const HUBS = [
+  ["Home & chat", "agent start today watch coach ask home command chat dayone diagnostic help support"],
+  ["Funnels & sites", "builder funnels webinars webinar deck chain growth-kit"],
+  ["Ads & creatives", "ads studio critique reviewer lab"],
+  ["Leads & CRM", "leads sales voice calls pipeline crm inbox channels my-channels my-practice practice-calls"],
+  ["Clients & fulfilment", "my-clients onboarding fulfilment students coaching accountability checkin client-ops board directory"],
+  ["Campaigns & automation", "goals goal-engine computer live flows workers autopilot rules actions playbooks capabilities tools"],
+  ["Deliverables & library", "deliverables knowledge workspace"],
+  ["Brand & business", "brand profile memory scorecard insights"],
+  ["Approvals", "queue approvals"],
+  ["Settings & connections", ""],
+] as const;
+const hub = (key: string) => HUBS.find(([, keys]) => keys.split(" ").includes(key))?.[0] ?? HUBS[9][0];
+const byHub = (a: {group:string}, b: {group:string}) => HUBS.findIndex(([g])=>g===a.group) - HUBS.findIndex(([g])=>g===b.group);
+
 export default function App() {
   const [me, setMe] = React.useState<Me | null | undefined>(undefined);
   const [err, setErr] = React.useState<unknown>();
-  const load = React.useCallback(() => api<Me>("/api/me").then((m) => (setCurrency(m?.currency), m)).then((m) => setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))), []);
-  React.useEffect(() => { load(); }, [load]);
+  const bootstrap = React.useRef<AbortController | null>(null);
+  const load = React.useCallback(() => {
+    bootstrap.current?.abort();
+    const current = new AbortController();
+    bootstrap.current = current;
+    setErr(undefined);
+    const deadline = setTimeout(() => { current.abort(); setErr(new Error("Loading your workspace took too long. Please try again.")); }, 8000);
+    return api<Me>("/api/me", undefined, undefined, current.signal).then((m) => (setCurrency(m?.currency), m)).then((m) => !current.signal.aborted && setMe(m && m.user ? { ...m, features: (m.features || []).map((f) => (f === "assistant" ? ASK_FEATURE : f)) } : null), (e) => !current.signal.aborted && (e instanceof ApiError && e.status === 401 ? setMe(null) : setErr(e))).finally(() => clearTimeout(deadline));
+  }, []);
+  React.useEffect(() => { void load(); return () => bootstrap.current?.abort(); }, [load]);
   const [ended, setEnded] = React.useState(false);   // sweep t981u: the sign-in screen says why it appeared
   const signedIn = React.useRef(false); signedIn.current = !!me;
   React.useEffect(() => sessionSignal.sub(() => { if (signedIn.current) setEnded(true); }), []);
@@ -341,8 +364,10 @@ export default function App() {
   // fix prompt v2 I-12: "#/settings/autonomy" opens Settings at its Autonomy section (a sub-path is an anchor on the screen, never a dead end)
   const [hash, sub] = full.includes("/") ? [full.split("/")[0], full.split("/").slice(1).join("/")] : [full, ""];
   React.useEffect(() => { if (!sub) return; const t = window.setTimeout(() => document.getElementById(sub)?.scrollIntoView({ block: "start" }), 400); return () => window.clearTimeout(t); }, [sub, me]);
-  if (err) return <main className="p-8"><ErrorBox error={err} /></main>;
-  if (me === undefined) return <main className="p-8 text-[13px] text-muted-foreground">Loading…</main>;
+  if (err) return <main className="p-8"><ErrorBox error={err} onRetry={load} /></main>;
+  if (me === undefined) return <main role="status" aria-busy="true" className="mx-auto grid max-w-3xl gap-5 px-5 py-16">
+    <span className="sr-only">Loading your workspace…</span><Skeleton className="h-8 w-40" /><Skeleton className="h-28" /><Skeleton className="h-10 w-2/3" />
+  </main>;
   if (me === null) return <SignedOut onDone={() => { setEnded(false); load(); }} ended={ended} />;
   const base = SCREENS.filter((s) => me.features.includes(s.feature) && (s.key !== "credits" || !!me.tenant) && !(me.tenant && MEMBER_HIDDEN.includes(s.key)) && !(s.key === "my-channels" && !me.tenant && me.features.includes("channels")));   // d3: the owner keeps the simulator screen
   // Members reads every real member workspace (/api/buyers/overview is the real owner account only), so a practice/demo owner never gets a menu item that can only show "Owner account only"
@@ -362,11 +387,12 @@ export default function App() {
   const cur = allowed.find((s) => s.key === hash) ?? (missing ? notHere(hash) : undefined) ?? first ?? allowed[0];
   const go = (k: string) => { location.hash = `/${k}`; };
   const logout = async () => {
+    clearWorkspaceQueries();
     await api("/api/auth/logout", {}).catch(() => null);
     try { if ("caches" in window) for (const k of await caches.keys()) await caches.delete(k); } catch { /* no cache API */ }
     location.replace("/");   // the public door bundle (the proxy serves it to anyone signed out); the local door shows SignIn
   };
-  setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: s.group, kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
+  setSearchScreens(allowed.filter((s) => s.key !== "ask").map((s) => ({ key: s.key, label: s.label, group: hub(s.key), kw: SCREEN_KEYWORDS[s.key] })));   // launch 11 Dec: visible Search
   const neutral = !!me.tenant && !me.tenant.programme;   // t216u: programme members (community code) see MBang AI; buyers stay neutral
   const staffSources = !me.tenant && (me.user.role === "owner" || me.user.role === "coach");
   setOwnerVoice(!neutral);
@@ -482,7 +508,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
         <SimpleMenu can={(k) => allowed.some((s) => s.key === k)} videoCall={videoCallOk(me)} name={me.user.display || me.user.username} onLogout={logout} place="down" className="w-auto" />
       </header>
       <div className="relative isolate min-w-0">{page}</div>
-      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, kw: SCREEN_KEYWORDS[s.key] }))} go={go} />
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, group: hub(s.key), kw: SCREEN_KEYWORDS[s.key] })).sort(byHub)} go={go} />
     </div>
   );
   return (
@@ -495,7 +521,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
           extra={metered ? <CreditsChip credits={cr.credits} onOpen={() => go("credits")} /> : undefined} />
         {page}
       </div>
-      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, kw: SCREEN_KEYWORDS[s.key] }))} go={go} />
+      <Finder open={find} onClose={() => setFind(false)} items={allowed.filter((s) => s.key !== "ask").map((s) => ({ ...s, group: hub(s.key), kw: SCREEN_KEYWORDS[s.key] })).sort(byHub)} go={go} />
     </div>
   );
 }

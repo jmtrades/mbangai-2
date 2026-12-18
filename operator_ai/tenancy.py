@@ -37,8 +37,8 @@ def private_dir(d) -> Path:
 def root() -> Path:
     return private_dir(Path(config.DATA_DIR) / "tenants")
 def _reg():
-    c = sqlite3.connect(root() / "registry.db", timeout=10); c.row_factory = sqlite3.Row
-    c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=10000")   # signup bursts: readers never wait on a writer
+    from . import storage
+    c = storage.connect(root() / "registry.db")
     c.execute("CREATE TABLE IF NOT EXISTS tenants(id TEXT PRIMARY KEY, name TEXT, kind TEXT, kb_scope TEXT, status TEXT, legacy INTEGER DEFAULT 0, created REAL)")
     return c
 def tenant_dir(tid) -> Path:

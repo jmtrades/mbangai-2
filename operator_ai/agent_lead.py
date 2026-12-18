@@ -46,6 +46,11 @@ def parse_lead(text):
         name = named.group(1).strip()
     else:
         name = nm.group(1) if nm else (re.split(r",|\.|\bowner\b|\bfrom\b", body.strip(), maxsplit=1)[0].strip()[:60] or "New lead")
+    name=name.strip()
+    if (not name or len(name.split())>5 or name.startswith(("'",'"',"“","‘")) or
+        any(c in name for c in "?@!\n:") or
+        re.match(r"^(?:qualify|help|how|who|what|please|book|draft|assess|score|new lead|write|i |we |they |are |can |is |need |my )\b",name,re.I)):
+        name="New lead"
     em = EMAIL.search(t)
     low = t.lower()
     from .agents.sales import money
@@ -131,6 +136,10 @@ def t_outreach_to(turn, sid, c, user):
 def t_qualify_lead(turn, sid, c, user):
     from .agents import sales
     from .agent import _tail, safe
+    from .router import eligible_lead
+    if not eligible_lead(turn.user_text):
+        turn.say("Paste a specific enquiry or identify the prospect you want assessed. No lead or message was created.")
+        return {"tool":"qualify_lead","final":True,"needs":True}
     lead = parse_lead(turn.user_text); lead["demo"] = 1 if (db.is_demo_db() or "/demo-" in str(db.path())) else 0
     from . import tenancy as _tn
     if _tn.is_client():   # fix6: a member's lead gets the member's own offer, price and voice, never the owner's agency house style

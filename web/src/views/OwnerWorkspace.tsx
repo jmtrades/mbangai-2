@@ -88,6 +88,7 @@ export function AiBudgetCard() {
   const d = b.data;
   return <Card className="sm:col-span-2"><CardHeader title="AI spend" subtitle="Real money spent on AI calls. Read-only here: spending caps are set in the server settings, not in the app." />
     {b.error !== undefined ? <p role="alert" className="text-[13px] text-muted-foreground">Couldn't load the AI spend just now. Refresh the page to try again.</p> : !d ? <LoadingOrSlow label="Loading your AI spend…" className="h-16" onRetry={b.reload} /> : <div data-testid="ai-budget-card">
+      {d.activation.deploy_commit && <details className="mb-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Release details</summary><p>Running {d.activation.deploy_commit} · Verified {d.activation.activated_commit ?? "pending"}</p></details>}
       {d.activation.message && <p role="alert" className="mb-3 rounded-[10px] border border-[var(--warn,#c98a1b)] px-3 py-2 text-[13px]">{d.activation.message}</p>}
       <dl className="grid gap-2 text-[13.5px] sm:grid-cols-2">
         <div className="flex justify-between gap-3"><dt>AI state</dt><dd className="font-medium">{d.state ?? "not known"}</dd></div>

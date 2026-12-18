@@ -36,8 +36,7 @@ ENV PATH="/app/.venv/bin:${PATH}" VIRTUAL_ENV=/app/.venv
 # libraries and fonts, in a shared path the app user can read (operator_ai/chrome_bin.py finds it there). If the download fails the
 # image still builds; ads then come out in the simpler Pillow/ffmpeg layout and say so (operator_ai/inhouse_basic.py).
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
-RUN (.venv/bin/python -m playwright install --with-deps chromium && chmod -R a+rX /opt/ms-playwright && rm -rf /var/lib/apt/lists/*) \
-    || echo "build: Chromium install failed; in-house ads will use the simple layout"
+RUN (.venv/bin/python -m playwright install --with-deps chromium && chmod -R a+rX /opt/ms-playwright && rm -rf /var/lib/apt/lists/*)
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
     || echo "build: fonts-dejavu-core not installed; the simple ad layout uses Pillow's built-in face"
 COPY operator_ai/ operator_ai/
@@ -68,6 +67,6 @@ RUN .venv/bin/python scripts/ks_lfs_fetch.py --store /opt/knowledge_store --dry-
 VOLUME ["/data"]
 EXPOSE 8850
 HEALTHCHECK --interval=30s --timeout=20s --start-period=600s --retries=4 CMD ["/app/deploy/healthcheck.sh"]
-# proxy headers carry the real client IP for sign-in throttling; the app refuses to start unless the store is hydrated
+# proxy headers carry the real client IP for sign-in throttling; the bootstrap serves liveness only until the store is hydrated
 ENTRYPOINT ["/app/deploy/entrypoint.sh"]
-CMD ["sh", "-c", ".venv/bin/python scripts/ks_hydration_check.py && exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${PORT:-${OPERATOR_PORT}} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]
+CMD ["--serve", "sh", "-c", "exec .venv/bin/uvicorn operator_ai.container_app:app --host 0.0.0.0 --port ${PORT:-${OPERATOR_PORT}} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]

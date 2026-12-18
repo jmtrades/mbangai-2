@@ -32,6 +32,8 @@ MEMBER_SAID = ("fact", "preference", "goal", "progress")   # kinds taken from th
 TOMBSTONE_TTL = 900.0             # seconds a deletion keeps cancelling automatic writes for that key (a long research/agent turn)
 EXPLICIT_SOURCES = ("remembered", "added", "edited", "manual")   # the member said it in so many words: overrides a tombstone and clears it
 _READY, _RL = set(), threading.Lock()
+from . import memory as _presentation
+from .verifier import normalized as _semantic_key
 SCHEMA = ["CREATE TABLE IF NOT EXISTS member_memory(id INTEGER PRIMARY KEY, username TEXT NOT NULL, kind TEXT NOT NULL, key TEXT, text TEXT NOT NULL, "
           "source TEXT, thread_id INTEGER, created REAL, updated REAL)",
           "CREATE INDEX IF NOT EXISTS member_memory_uk ON member_memory(username, kind, updated)",
@@ -182,7 +184,7 @@ def _prov(r):
     except Exception: extra = {}
     return {"source": r.get("source"), "thread": r.get("thread_id"), "timestamp": r.get("updated") or r.get("created"), "key": r.get("key"),
             "version": r.get("version") or 1, "lineage": r.get("lineage") or r.get("id"), "superseded_by": r.get("superseded_by"), **extra}
-def _row(r): return {"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
+def _row(r): return {**_presentation.reference(r),"id": r["id"], "kind": r["kind"], "text": r["text"], "fact": r["text"], "source": r["source"], "thread_id": r["thread_id"],
                      "at": r["updated"] or r["created"], "created": r["created"], "key": r.get("key"), "version": r.get("version") or 1,
                      "lineage": r.get("lineage") or r["id"], "superseded_by": r.get("superseded_by"), "provenance": _prov(r)}
 
@@ -288,9 +290,14 @@ def save(user, kind, text, source="chat", tid=None, key=None, started=None):
         if ts: _untomb(user, kind, key)   # the member said it again explicitly: that beats the deletion
         old = _head(user, kind, key)
         if old:
-            if old["text"].lower() == text.lower():
+            if _semantic_key(old["text"]) == _semantic_key(text):
                 db.x("UPDATE member_memory SET updated=?, source=?, thread_id=COALESCE(?, thread_id) WHERE id=? AND username=?", (now, source, tid, old["id"], user)); return old["id"]
             nid = _supersede(user, old, text, source, tid, now); _cap(user, kind); return nid
+    if kind in ("fact","preference","coaching") and not key:
+        for prev in db.q(f"SELECT id,text FROM member_memory WHERE username=? AND kind=? AND {LIVE} ORDER BY updated DESC LIMIT 500",(user,kind)):
+            if _semantic_key(prev["text"])==_semantic_key(text):
+                db.x("UPDATE member_memory SET updated=? WHERE id=? AND username=?",(now,prev["id"],user))
+                return prev["id"]
     dup = db.q(f"SELECT id FROM member_memory WHERE username=? AND kind=? AND lower(text)=lower(?) AND {LIVE} LIMIT 1", (user, kind, text), one=True)
     if dup:
         db.x("UPDATE member_memory SET updated=? WHERE id=? AND username=?", (now, dup["id"], user)); return dup["id"]
@@ -302,10 +309,17 @@ def list_(user, kinds=None, limit=500):
     kinds = [k for k in (kinds or KINDS) if k in KINDS]
     rows = db.q(f"SELECT * FROM member_memory WHERE username=? AND kind IN ({','.join('?' * len(kinds))}) AND {LIVE} ORDER BY updated DESC, id DESC LIMIT ?", (user, *kinds, limit))
     out = []
-    for r in rows:   # never surface a template slot (rows saved before the save-time filter)
-        x = _row(r); t = scrub(x["text"])
-        if t is None: continue
-        x["text"] = x["fact"] = t; out.append(x)
+    seen=set()
+    for r in rows:
+        if r["kind"]=="fact" and r["source"]=="auto" and _presentation.CONTEXT.search(r["text"]):continue
+        x=_row(r)
+        t=scrub(_presentation.visible(x["text"]))
+        if not t:continue
+        scope=(x["kind"],x.get("deliverable_id") or _semantic_key(t))
+        if scope in seen and x["kind"] in ("fact","preference","coaching","deliverable"):continue
+        seen.add(scope)
+        x["text"]=x["fact"]=t
+        out.append(x)
     return out
 
 def history(user, mid):
@@ -380,7 +394,7 @@ def _sentences(t):
 def extract(text):
     """[(kind, text, key)] picked up from what the member said about themselves. Questions and requests are skipped."""
     out = []
-    if not text or len(text) > 4000: return out
+    if not text or len(text) > 4000 or _presentation.CONTEXT.search(text): return out
     style_only = None
     for s in _sentences(text):
         if s.endswith("?") or _Q.match(s) or _QMID.search(s) or _secret(s): continue
@@ -436,19 +450,22 @@ def after_turn(turn, status="done"):
         evs = getattr(turn, "events", []) or []
         tools = {e.get("tool") for e in evs if e.get("tool")}
         pasted = is_pasted(txt, tools)   # t988u live: a pasted call / email / ad under review is someone else's words ("Our programme is 12 weeks, it's $3,000"), never the member's facts
+        if not pasted:
+            try: _presentation.save_client_note(u,txt)
+            except (ValueError, KeyError): pass
         for kind, t, key in ([] if pasted else extract(txt)): _auto(u, kind, t, "auto", turn.tid, key)
         if "coach" in tools and turn.text:
-            refs = []
-            for e in evs:
-                if e.get("t") == "card" and e.get("kind") == "sources":
-                    refs = [_clean(i.get("title") or i.get("file") or "", 60) for i in (e.get("items") or [])][:3]
             gist = _clean(re.sub(r"\[[A-Z]{1,2}\d+\]|[*#>`_]", "", turn.text), 220)
-            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}" + (f" Lessons: {'; '.join(r for r in refs if r)}." if refs else ""),
+            _auto(u, "coaching", f"Coaching ({time.strftime('%d %b %Y')}): you asked \"{_clean(txt, 140)}\". Gist: {gist}",
                  "auto", turn.tid)
         for e in evs:
             if e.get("t") == "deliverable" and e.get("id"):
-                _auto(u, "deliverable", f"{_clean(e.get('title') or (str(e.get('skill') or 'deliverable').replace('_', ' ').title()), 90)} (deliverable #{e['id']}, /api/mbang/deliverables/{e['id']})",
-                     "auto", turn.tid, key=f"dl:{e['id']}"); continue
+                label=_presentation.visible(e.get("title") or str(e.get("skill") or "deliverable").replace("_"," ").title())
+                mid=_auto(u,"deliverable",_clean(label,90) or "Saved work","auto",turn.tid,key=f"dl:{e['id']}")
+                if mid:
+                    db.x("UPDATE member_memory SET prov=json_set(COALESCE(prov,'{}'),'$.deliverable_id',?,'$.route',?) WHERE id=? AND username=?",
+                         (int(e["id"]),f"#/deliverables?id={e['id']}",mid,u))
+                continue
             if e.get("t") != "card": continue
             if e.get("kind") == "site" and isinstance(e.get("site"), dict):
                 s = e["site"]; link = ((s.get("published") or {}).get("url")) or s.get("url") or s.get("preview") or (f"/sites/{s['slug']}" if s.get("slug") else "")
