@@ -578,3 +578,22 @@ Card operations:
 ## Commas (formerly FanBasis)
 
 MBang's platform billing integration supports hosted checkout and signed payment events. Follow [Commas checkout and fulfilment](COMMAS_BILLING.md) for setup, test procedures and recovery. It operates separately from client CRM and payment connections.
+
+### CRM agency sign-in
+
+Use **Connect** for a single location. **Connect an agency** additionally requests
+`oauth.readonly` and `oauth.write` for the installation lookup and sub-account token
+exchange. Enable these permissions on the HighLevel app before using the agency option.
+Keep the registered callback at `https://mbangai.com/oauth/crm/callback`.
+
+A company grant is exchanged at `POST /oauth/locationToken`. The saved account must
+pass a separate `GET /locations/{id}` read using the location credential. When several
+locations qualify, the workspace owner has ten minutes to select one. Starting a new
+sign-in invalidates the previous choice. Neither agency credential becomes the
+workspace's active CRM token.
+
+For platform tests, `OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID` can select one of
+the existing approved sandboxes during an agency exchange. It cannot extend the
+allowlist, override a provider's explicit list or affect a regular customer workspace.
+If the provider refuses agency access, use the selected location's private
+integration with location read permission and the permissions the workspace needs.

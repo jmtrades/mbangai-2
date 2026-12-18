@@ -80,7 +80,10 @@ def _start_inner(provider, area, request, u, access=None):
                                                                  "message": "Meta app credentials are missing on the server.",
                                                                  "fix": "Set " + " and ".join(oc.missing("meta")) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
     try:
-        url = oc.start(provider, area, u, request)
+        if provider == "leadconnector" and access == "agency":
+            url = oc.start(provider, area, u, request, agency=True)
+        else:
+            url = oc.start(provider, area, u, request)
         return google_notice_url(url, area, request) if provider == "google" else url
     except oc.SetupNeeded as e:
         raise HTTPException(409, {"kind": "setup", "provider": provider, "label": oc.PROV[provider]["label"], "missing": e.missing,
@@ -209,6 +212,9 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
         except Exception: pass
         return RedirectResponse("/?" + urllib.parse.urlencode({"oauth_error": "provider", "provider": provider, "area": "",
                                                                "msg": f"{oc.PROV.get(provider, {}).get('label') or 'The provider'} didn't answer. Press Connect again."}), 303)
+    if provider == "leadconnector" and aid == "crm_pick":
+        return RedirectResponse("/?crm_pick=1#/connections?q=ghl", 303,
+                                headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     res, cid = {}, None
     try:
         cid = hub.AREAS[aid]["conn"] if hub.load_areas() or aid in hub.AREAS else None
@@ -246,6 +252,14 @@ def outcome(aid, res=None):
 def pick(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
     """t947u: the member's choice when Whop listed several businesses. Only an id Whop listed for this very login is accepted."""
     _owner(u)
+    if provider == "leadconnector":
+        from . import ghl_oauth
+        if u.get("demo"): raise _not_offered(provider)
+        try:
+            ghl_oauth.choose(p.get("selection"), u["username"])
+        except oc.OAuthError as e:
+            raise HTTPException(400, str(e)) from None
+        return {"ok": True, "message": "CRM sub-account verified and connected."}
     if provider != "whop": raise HTTPException(404, "Nothing to choose for that provider")
     try: hit = oc.pick(provider, p.get("company_id") or p.get("value"), u["username"])
     except ValueError as e: raise HTTPException(400, str(e))

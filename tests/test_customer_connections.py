@@ -149,3 +149,121 @@ def test_redirects_cannot_verify_or_issue_grants(net):
     with pytest.raises(oc.OAuthError):
         oc._post("https://example.invalid")
     assert all(not r["allow_redirects"] for r in net.calls)
+
+
+def _company(**response):
+    return {"companyId": "AGENCY_A", "userType": "Company", "access_token": "agency-token-example",
+            "refresh_token": "agency-refresh-example", "appId": "APP_A", "expires_in": 3600, **response}
+
+
+def _agency_start(c):
+    response = c.post("/api/oauth/leadconnector/start", json={"area": "ghl_full", "access": "agency"})
+    assert response.status_code == 200
+    params = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(response.json()["url"]).query))
+    assert {"oauth.readonly", "oauth.write"} <= set(params["scope"].split())
+    return params
+
+
+def test_ordinary_sign_in_with_company_grant_scopes_to_approved_sandbox(app, creds, net, monkeypatch):
+    from operator_ai import test_accounts as accounts
+    from operator_ai.live import net as live
+    monkeypatch.setattr(live, "request", lambda method, url, **kw: net(method, url, headers=kw.get("headers")))
+    c, tid = owner(app)
+    monkeypatch.setattr(accounts, "in_scope", lambda: True)
+    monkeypatch.setenv(accounts.GHL_LOCATION, "SANDBOX_ONE")
+    monkeypatch.setenv(accounts.GHL_ALLOWLIST, "SANDBOX_TWO")
+    monkeypatch.setenv("OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID", "SANDBOX_TWO")
+    net.on("POST", "/oauth/token", _company(isBulkInstallation=True))
+    net.on("POST", "/oauth/locationToken", _grant("SANDBOX_TWO", "sandbox-test"))
+    net.on("GET", "/locations/SANDBOX_TWO", {"location": {"id": "SANDBOX_TWO"}})
+    _, q = _go(c, "leadconnector", "ghl_full")
+    assert "oauth.write" not in q["scope"]
+    result = _callback(c, q)
+    assert result["ready"] == "1"
+    assert net.calls[0]["data"]["user_type"] == "Location"
+    exchange = net.calls[1]
+    assert exchange["method"] == "POST" and exchange["url"].endswith("/oauth/locationToken")
+    assert not exchange["allow_redirects"]
+    assert exchange["headers"]["Authorization"] == "Bearer agency-token-example"
+    assert exchange["headers"]["Version"] == "2021-07-28"
+    assert exchange["data"] == {"companyId": "AGENCY_A", "locationId": "SANDBOX_TWO"}
+    for r in net.calls[2:]:
+        assert r["headers"]["Authorization"] == "Bearer access-sandbox-test" and r["url"].endswith("/locations/SANDBOX_TWO")
+    with tenancy.use(tid):
+        assert oc.oauth_meta("ghl")["refresh_token"] == "rotate-sandbox-test"
+        assert C.get("ghl", "location_id") == "SANDBOX_TWO"
+        assert "agency-token-example" not in str(C._load())
+
+
+def test_installed_choices_are_private_expiring_and_single_use(app, creds, net, monkeypatch):
+    from operator_ai import db
+    a, tid = owner(app)
+    b, _ = owner(app)
+    monkeypatch.setenv("OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID", "OTHER")
+    net.on("POST", "/oauth/token", _company(approveAllLocations=True))
+    net.on("GET", "/oauth/installedLocations", {"locations": [
+        {"_id": "MY_LOC", "companyId": "AGENCY_A", "isInstalled": True, "name": "Shop"},
+        {"_id": "SECOND", "isInstalled": True, "name": "Bakery"},
+        {"_id": "IGNORED", "isInstalled": False, "name": "Old"},
+        {"_id": "WRONG", "companyId": "OTHER", "isInstalled": True}]})
+    net.on("POST", "/oauth/locationToken", _grant("SECOND", "chosen"))
+    net.on("GET", "/locations/SECOND", {"location": {"id": "SECOND"}})
+    assert _callback(a, _agency_start(a)) == {"crm_pick": "1"}
+    assert net.calls[0]["data"]["user_type"] == "Company"
+    query = urllib.parse.parse_qs(urllib.parse.urlsplit(net.calls[1]["url"]).query)
+    assert query["restrictToUserLocations"] == ["true"] and query["isInstalled"] == ["true"]
+    assert not net.calls[1]["allow_redirects"]
+    card, body = _card(a, "ghl")
+    pick = card["pick"]
+    assert not card["ready"] and "agency-token-example" not in body and "agency-refresh-example" not in body
+    assert [x["title"] for x in pick["choices"]] == ["Shop (MY_LOC)", "Bakery (SECOND)"]
+    payload = {"selection": pick["choices"][1]["id"]}
+    endpoint = pick["endpoint"]
+    assert not _card(b, "ghl")[0].get("pick")
+    assert b.post(endpoint, json=payload).status_code == 400
+    assert a.post(endpoint, json={"selection": "MY_LOC"}).status_code == 400
+    with tenancy.use(tid):
+        row = db.q("SELECT verifier FROM oauth_states WHERE provider='crm_location_choice'", one=True)
+        assert b"agency-token-example" not in row["verifier"]
+        assert not C.has("ghl")
+    assert len(net.calls) == 2
+    assert a.post(endpoint, json=payload).json()["ok"]
+    assert a.post(endpoint, json=payload).status_code == 400
+    assert len(net.calls) == 4
+    with tenancy.use(tid):
+        assert C.get("ghl", "location_id") == "SECOND"
+        assert C.get("ghl", "private_token") == "access-chosen"
+    assert _callback(a, _agency_start(a)) == {"crm_pick": "1"}
+    payload = {"selection": _card(a, "ghl")[0]["pick"]["choices"][0]["id"]}
+    with tenancy.use(tid):
+        db.x("UPDATE oauth_states SET created=0 WHERE provider='crm_location_choice'")
+    assert a.post(endpoint, json=payload).status_code == 400
+    with tenancy.use(tid):
+        assert C.get("ghl", "location_id") == "SECOND"
+
+
+def test_agency_refusals_never_overwrite_a_working_connection(app, creds, net, monkeypatch):
+    from operator_ai import test_accounts as accounts
+    c, tid = owner(app)
+    with tenancy.use(tid):
+        C.save("ghl", {"private_token": "preserved", "location_id": "OLD"}, "owner")
+    monkeypatch.setattr(accounts, "in_scope", lambda: True)
+    monkeypatch.setenv(accounts.GHL_LOCATION, "APPROVED")
+    monkeypatch.setenv(accounts.GHL_ALLOWLIST, "")
+    monkeypatch.setenv("OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID", "APPROVED")
+    approved = _company(approvedLocations=["APPROVED"])
+    net.on("POST", "/oauth/token", _company(approvedLocations=["OTHER"]), _company(approvedLocations=[]),
+           {"access_token": "missing-location", "userType": "Location", "companyId": "AGENCY_A"},
+           approved, approved, approved, approved, approved)
+    net.on("POST", "/oauth/locationToken", _grant("WRONG", "wrong"), _company(locationId="APPROVED"),
+           Resp(403, {"error": "unauthorized", "error_description": "agency-token-example"}),
+           dict(_grant("APPROVED", "bad"), companyId="WRONG"),
+           dict(_grant("APPROVED", "bad"), access_token="agency-token-example"))
+    for i in range(8):
+        redirect = _callback(c, _agency_start(c))
+        assert redirect["oauth_error"] == "crm_setup" and "agency-token-example" not in str(redirect)
+        with tenancy.use(tid):
+            assert C.get("ghl", "private_token") == "preserved"
+            assert not oc.oauth_meta("ghl")
+        assert len(net.calls) == i + 1 + max(0, i - 2)
+    assert not net.urls("GET")

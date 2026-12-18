@@ -56,6 +56,11 @@ export function Connections({ page = false }: { page?: boolean }) {
     mounted.current = true;
     return () => { mounted.current = false; stop.current = true; };
   }, []);
+  React.useEffect(() => {
+    if (!c.data || new URLSearchParams(location.hash.split("?")[1] ?? "").get("q") !== "ghl") return;
+    const frame = requestAnimationFrame(() => document.querySelector('[data-testid="conn-ghl"]')?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [c.data]);
   if (c.error) return <ErrorBox error={c.error instanceof ApiError && c.error.status === 403 ? "Connections are for the workspace owner." : c.error} />;
   if (!c.data) return <LoadingBlock label="Loading your connections…" className="h-64" />;
   const all = c.data.connections; const ready = all.filter((x) => badgeOf(x).state === "connected").length;
@@ -117,7 +122,7 @@ export function Connections({ page = false }: { page?: boolean }) {
       </div>
       <label className="mt-1 mb-2 flex items-center gap-2 rounded-[10px] border border-border bg-background px-3 py-2 text-[13.5px] focus-within:border-ring" data-testid="conn-search">
         <Search size={15} className="shrink-0 text-muted-foreground" aria-hidden />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (Google, Whop, Calendly, Meta…)" aria-label="Search connectors" autoFocus={page}
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search connectors (Google, Whop, Calendly, Meta…)" aria-label="Search connectors" autoFocus={page && !q}
           className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
         {q && <button type="button" onClick={() => setQ("")} className="text-[12px] text-muted-foreground underline">Clear</button>}
       </label>
@@ -165,8 +170,8 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
     try { const r = await api<{ ok: boolean; ran: boolean; message: string; badge?: BadgeT }>(`/api/owner/connections/${c.id}/test`, {});
       if (r.badge) setB(r.badge); setMsg({ ok: r.ok, text: r.message }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };   // K-4: always re-list
   const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; setBusy("remove"); setErr(undefined); try { await send("DELETE", `/api/owner/connections/${c.id}`); setVals({}); setOpen(false); setMsg({ok:true,text:"Connection removed."}); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
-  const connect = async () => { setErr(undefined); setBusy("connect");   // the provider's own login page, then back here, connected
-    try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "" });
+  const connect = async (agency = false) => { setErr(undefined); setBusy(agency ? "agency" : "connect");   // the provider's own login page, then back here, connected
+    try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "", ...(agency ? { access: "agency" } : {}) });
       rememberOAuthReturn(); window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
   const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");
     try { if (k.start === "meta" || !k.area) await send("DELETE", `/api/owner/connections/${c.id}`); else await api(`/api/oauth/${k.provider}/disconnect`, { area: k.area });
@@ -198,9 +203,9 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   let action: React.ReactNode;
   const soon = unavailable(c, k);
   if (soon) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
-  else if (oauth && k.available && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  else if (oauth && k.available && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
-  else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
+  else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={() => connect()} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
   else action = <Button size="sm" aria-expanded={open} disabled={!!busy} onClick={toggle} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
     <li className={sub ? "min-w-0 py-1.5" : "min-w-0 border-t border-rule py-3"} data-testid={`conn-${c.id}`}>
@@ -209,14 +214,20 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {(c.areas ?? []).filter(a => c.ready || a.mode === "practice").map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!soon && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : /not set up/i.test(b.text) ? "Not connected" : b.text}</Badge></span>}
-          {action}
+          {c.id === "ghl" && c.pick && !c.ready ? <Button size="sm" disabled={!!busy} onClick={() => connect()}>Restart sign-in</Button> : action}
         </span>
       </div>
       {soon && <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground" data-testid={`conn-preview-${c.id}`}>{c.preview || k.reason}</p>}
       {oauth && !c.ready && !soon && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
-      {oauth && !c.ready && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. Chat will use that business." }); onDone(); }} />}
+      {oauth && (!c.ready || c.id === "ghl") && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: c.id === "ghl" ? "CRM sub-account verified and connected." : "Saved. Chat will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !soon && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
-      {oauth && !c.ready && c.id === "ghl" && k.available && <p className="mt-1 text-[12.5px] text-muted-foreground">Select the sub-account you want to use in this workspace.</p>}
+      {oauth && !c.ready && c.id === "ghl" && k.available && !c.pick && (
+        <div className="mt-2 grid justify-items-start gap-2">
+          <p className="text-[13px] text-muted-foreground">Connect one sub-account. If you sign in as an agency, authorize access to the sub-accounts you manage, then choose one for this workspace.</p>
+          <Button size="sm" onClick={() => connect(true)} disabled={!!busy} data-testid="conn-agency-ghl">
+            {busy === "agency" ? "Opening sign-in…" : "Connect an agency"}
+          </Button>
+        </div>)}
       {oauth && !c.ready && c.private && k.available && <button type="button" className="mt-2 text-[13px] underline underline-offset-2" disabled={!!busy} aria-expanded={open} onClick={toggle} data-testid={`conn-private-${c.id}`}>{open ? "Hide details" : `Use ${/^[aeiou]/i.test(c.private.label) ? "an" : "a"} ${c.private.label.toLowerCase()} instead`}</button>}
       {oauth && !c.ready && c.private && open && (
         <div className="mt-3 grid min-w-0 gap-3 rounded-xl border border-border bg-muted/30 p-3" data-testid={`conn-verify-${c.id}`}>

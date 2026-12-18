@@ -15,7 +15,7 @@ export function PickChoice<T>({ pick, onDone }: { pick: PickT; onDone: (r: T) =>
       <div className="flex flex-wrap gap-2">
         {pick.choices.map((c) => (
           <button key={c.id} type="button" disabled={!!busy} onClick={() => choose(c.id)} data-testid={`oauth-pick-${c.id}`}
-            className="rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30 disabled:opacity-50">{busy === c.id ? "Saving…" : c.title}</button>))}
+            className="max-w-full break-words rounded-xl border border-border bg-card px-3 py-2.5 text-[12.5px] font-medium hover:border-foreground/30 disabled:opacity-50">{busy === c.id ? "Saving…" : c.title}</button>))}
       </div>
       {err && <span role="alert" className="text-[12px] text-warn">{err}</span>}
     </div>

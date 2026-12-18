@@ -609,6 +609,11 @@ def OWNER_REAL(request: Request):
 def conns(u=Depends(OWNER_REAL)):
     from . import connections
     cards = connections.status(for_member=None)
+    from . import ghl_oauth
+    choice = ghl_oauth.choices(u["username"])
+    if choice:
+        for card in cards:
+            if card["id"] == "ghl": card["pick"] = choice
     return {"connections": cards, "providers": connections.providers(cards), "groups": connections.GROUP_ORDER, "storage": "Saved values are encrypted and never shown again, logged or exported.",
             "tests": "Each test is a single read (who-am-I or account lookup). Nothing is sent, posted or bought."}
 @router.post("/api/owner/connections/{cid}")

@@ -29,6 +29,7 @@ export function returnHash(saved: string | null, current: string): string {
 export function noteFor(search: string): Note | null {
   const q = new URLSearchParams(search);
   const c = q.get("connected"), e = q.get("oauth_error"), m = q.get("meta");
+  if (q.get("crm_pick") === "1") return { ok: true, text: "Choose a CRM sub-account below to finish connecting." };
   if (c) {
     const label = q.get("label") || LABEL[c] || c, ready = q.get("ready"), msg = (q.get("msg") || "").trim();
     if (ready === "1") return { ok: true, text: msg || `${label} is connected and ready. Sends, spend and posts still wait for your tap.` };
@@ -40,7 +41,7 @@ export function noteFor(search: string): Note | null {
   }
   if (e) {
     const provider = q.get("provider") || "", area = q.get("area") || "";
-    const retry = provider && e !== "setup" ? (provider === "meta" ? "/api/oauth/meta/start" : `/api/oauth/${encodeURIComponent(provider)}/start${area ? `?area=${encodeURIComponent(area)}` : ""}`) : undefined;
+    const retry = provider && e !== "setup" && e !== "crm_setup" && !(provider === "leadconnector" && e === "scope") ? (provider === "meta" ? "/api/oauth/meta/start" : `/api/oauth/${encodeURIComponent(provider)}/start${area ? `?area=${encodeURIComponent(area)}` : ""}`) : undefined;
     return { ok: false, retry, text: e === "cancelled" ? "The sign-in was cancelled, so nothing was connected." : `Couldn't connect: ${q.get("msg") ?? "the sign-in didn't complete"}` };
   }
   if (m) return { ok: m === "connected", text: m === "connected" ? "Meta is connected. Pick the ad account, Page and pixel in the Meta card." : m === "cancelled" ? "The Meta sign-in was cancelled." : "The Meta sign-in didn't complete. Start Connect Meta again." };
@@ -52,11 +53,14 @@ export function OAuthReturn() {
   React.useEffect(() => {
     const n = noteFor(location.search);
     if (n) {
-      setNote(n); history.replaceState(null, "", location.pathname + location.hash);
+      const query = new URLSearchParams(location.search);
+      const crm = query.has("crm_pick") || (query.get("provider") === "leadconnector" && !n.ok);
+      if (!query.has("crm_pick")) setNote(n);
+      history.replaceState(null, "", location.pathname + location.hash);
       let saved: string | null = null;
       try { saved = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); } catch { saved = null; }
       // Launch 11 Dec: always land back on a real screen: the one Connect was pressed on, else Connections.
-      const back = returnHash(saved, location.hash) || (location.hash && location.hash !== "#" && location.hash !== "#/" ? "" : "#/connections");
+      const back = crm ? "#/connections?q=ghl" : returnHash(saved, location.hash) || (location.hash && location.hash !== "#" && location.hash !== "#/" ? "" : "#/connections");
       if (back) location.hash = back;   // fires hashchange: the app opens that screen (Connections or the same chat thread)
     }
   }, []);

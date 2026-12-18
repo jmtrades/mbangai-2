@@ -442,7 +442,7 @@ def _init():
     for col in ("tenant", "conn", "scopes"):   # older workspaces: add the lifecycle columns in place
         if col not in have: db.x(f"ALTER TABLE oauth_states ADD COLUMN {col} TEXT")
 
-def start(p, aid, user, request=None):
+def start(p, aid, user, request=None, *, agency=False):
     if p not in PROV or p == "meta": raise KeyError(p)
     if AREA_PROVIDER.get(aid) != p: raise ValueError("That area doesn't connect through " + PROV[p]["label"])
     if google_rolling_out(aid):   # G28: never send anyone to a Google consent screen asking for an unverified sensitive scope
@@ -457,6 +457,10 @@ def start(p, aid, user, request=None):
     if not redirect_allowed(ru, p): raise OAuthError("The redirect URI for this server isn't on the allow-list.", "Set OPERATOR_PUBLIC_URL or OPERATOR_ALLOWED_HOSTS.", kind="redirect")
     ver = secrets.token_urlsafe(64) if cfg.get("pkce") else ""
     sc = requested_scopes(aid)
+    if p == "leadconnector":
+        from . import ghl_oauth
+        db.x("DELETE FROM oauth_states WHERE provider=? AND by=?", (ghl_oauth.PICK, user["username"]))
+        if agency: sc.extend(ghl_oauth.AGENCY_SCOPES)
     conn = AREA_CONN.get(aid) or aid
     db.x("DELETE FROM oauth_states WHERE created<?", (time.time() - 900,))
     db.x("INSERT INTO oauth_states(state,provider,area,by,redirect,verifier,created,tenant,conn,scopes) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -538,9 +542,11 @@ def _callback_row(p, params, user, row):
     if not code: raise OAuthError("No authorisation code came back.")
     cid, sec = creds(p); ru = row["redirect"]; aid = row["area"]; by = user["username"]
     from . import connector_states as _cs
-    try: EXCH[p](code, cid, sec, ru, {**row, "realm_id": str(params.get("realmId") or "")}, aid, by)   # Intuit sends the company id with the code
+    try: result = EXCH[p](code, cid, sec, ru, {**row, "realm_id": str(params.get("realmId") or "")}, aid, by)   # Intuit sends the company id with the code
     except Exception as ex:
         _cs.record_rejected(p, ex); raise
+    if p == "leadconnector" and result == "crm_pick":
+        return "crm_pick"
     _cs.record_ok(p)
     db.audit(by, "oauth_connected", p, f"area {aid}")
     return aid
@@ -621,13 +627,24 @@ def _calendly(code, cid, sec, ru, row, aid, by):
     who = me.get("email") or me.get("uri"); _identity("calendly", "calendly", aid, who, bool(who), granted)
 
 def _ghl(code, cid, sec, ru, row, aid, by):
+    from . import ghl_oauth
     generation = connections.generation("ghl")
-    j = _post(PROV["leadconnector"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru, "user_type": "Location"})
-    token, loc, refresh = j.get("access_token"), j.get("locationId"), j.get("refresh_token")
-    if (not isinstance(token, str) or not token.strip() or token.strip().startswith(connections.PLATFORM_PREFIX)
-            or not isinstance(loc, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", loc)
-            or j.get("userType", "Location") != "Location"):
-        raise OAuthError("The CRM did not return a sub-account.", "Pick one sub-account when signing in.")
+    agency = "oauth.write" in json.loads(row.get("scopes") or "[]")
+    try:
+        grant = _post(PROV["leadconnector"]["token"], data={"grant_type": "authorization_code", "code": code,
+                      "client_id": cid, "client_secret": sec, "redirect_uri": ru, "user_type": "Company" if agency else "Location"})
+    except OAuthError as e:
+        raise OAuthError("The CRM declined the sign-in. Start again from Connections.", code=e.code) from None
+    j = ghl_oauth.resolve(grant, cid, row, by, generation)
+    if j is None:
+        return "crm_pick"
+    _save_ghl(j, row.get("created"), by, generation)
+
+
+def _save_ghl(j, started, by, generation):
+    from . import ghl_oauth
+    aid = "ghl_full"
+    token, loc, refresh = j["access_token"], ghl_oauth.location_id(j), j.get("refresh_token")
     from . import test_accounts as TA
     why = TA.ghl_location_reason(loc)
     if why: raise OAuthError(why, "Choose an approved sandbox sub-account.")
@@ -644,9 +661,10 @@ def _ghl(code, cid, sec, ru, row, aid, by):
     try:
         connections.save_verified("ghl", {"private_token": token, "location_id": loc}, by, generation,
                                   provider="leadconnector", account=loc, oauth=meta, requested=requested_scopes(aid),
-                                  granted=granted, started=row.get("created"))
+                                  granted=granted, started=started)
     except connections.ConnValueError as exc:
         raise OAuthError(str(exc), "Start the connection again.") from None
+    _log.info("crm-authorization result=location_verified")
 
 def _slack(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["slack"]["token"], data={"code": code, "redirect_uri": ru}, auth=(cid, sec))
@@ -1218,7 +1236,9 @@ def fresh(conn, values):
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
             if p == "leadconnector":
-                if j.get("locationId", loc) != loc or j.get("userType", "Location") != "Location":
+                from . import ghl_oauth
+                if (j.get("locationId", loc) != loc or j.get("location_id", loc) != loc
+                        or ghl_oauth.kind(j) not in ("", "location")):
                     raise OAuthError("The CRM refresh response did not match the connected location.", code="invalid_grant")
             for key in ("access_token", "refresh_token"):
                 value = j.get(key)
