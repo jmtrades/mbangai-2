@@ -80,8 +80,19 @@ def test_bug9_the_app_shows_the_reminder_with_its_own_later():
     src = (ROOT / "web/src/components/Welcome.tsx").read_text(encoding="utf-8")
     assert 'data-testid={showThin ? "onboard-thin"' in src and "s.thin" in src and "key_missing" in src
     assert "onboard_thin_later:" in src                           # closing it is remembered on its own; it never covers the screen
-    i = src.index('data-testid={showThin ? "onboard-thin"'); block = src[i - 400:i + 900]
-    assert "fixed" not in block and "inset-0" not in block and ">Later<" in block
+    start = src.index("const notice = showThin")
+    block = src[start:src.index(") : null;", start)]
+    assert "fixed" not in block and "inset-0" not in block
+    assert '>{language.t("Later")}</button>' in block
+    assert 'showThin ? setThinHide(true) : setHide(true)' in block
+    # Each locale needs a dismissal label in the same slot as the English fallback.
+    import re
+    catalog = (ROOT / "web/src/components/ChatLanguage.tsx").read_text(encoding="utf-8")
+    labels = {code: text.split("|") for code, text in re.findall(r'^  ([a-z]{2}): "([^"]+)"', catalog, re.M)}
+    later = labels["en"].index("Later")
+    assert len(labels) >= 13
+    for code, entries in labels.items():
+        assert len(entries) == len(labels["en"]) and entries[later].strip(), code
     for target in ["App.tsx", "views/Agent.tsx"]:
         assert "<SetupReminder />" in (ROOT / "web/src" / target).read_text(encoding="utf-8")
 

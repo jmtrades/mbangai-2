@@ -419,8 +419,12 @@ class Session:
         for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
             try: f()
             except Exception: pass
-        self._finished.set()
-        if self._wd: self._wd.cancel()
+        # Meter-only and partially constructed sessions may never have started a watchdog.
+        finished = getattr(self, "_finished", None)
+        if finished is not None:
+            finished.set()
+        if getattr(self, "_wd", None):
+            self._wd.cancel()
         self._driver = self._ctx = self._b = self._pw = None
         try: _GLOBAL.release()
         except ValueError: pass
