@@ -42,6 +42,9 @@ def parse_lead(text):
     body = t.split(":", 1)[1] if ":" in t[:80] else t
     nm = re.match(r"\s*((?:DEMO\s+)?[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*){0,2})\s*:", body)   # fix5: 'DEMO Sam: "Hi, saw your ad…"' -> DEMO Sam
     named = _NAMED_LEAD.search(t)   # t928u: "… Lead: Alex Rivera" later in the message, not the instruction "Qualify this enquiry"
+    if not named:
+        named = re.search(r"(?im)(?:^name\s*:\s*|\b(?:lead|prospect)\s+[-–—]\s+)"
+                          r"((?:DEMO )?[\w'’-]+(?: [\w'’-]+){0,3}?)(?=\s+from\b|[,;\n]|$)", t)
     if named:
         name = named.group(1).strip()
     else:

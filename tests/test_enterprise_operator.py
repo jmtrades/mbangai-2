@@ -283,3 +283,75 @@ def test_database_policy(tmp_path):
         c.execute("CREATE TABLE example(id INTEGER PRIMARY KEY)")
     with storage.connect(path, readonly=True) as ro:
         assert ro.execute("PRAGMA query_only").fetchone()[0] == 1
+
+
+AD_SET = (
+    "Generate 3 Meta ad images and a short motion ad for DEMO Peak Ledger Coaching."
+)
+
+
+def test_mixed_media_ad_prompt(monkeypatch):
+    from operator_ai import agent
+
+    _no_ai(monkeypatch)
+    client("owner")
+    with db.use(db.DB):
+        plan, _ = agent.plan(AD_SET, 0, {"username": "owner", "role": "owner"})
+        assert [(c.get("tool"), c.get("skill")) for c in plan.get("calls", [])] == [
+            ("build", "ads")
+        ], plan
+
+
+def test_confident_router_beats_metric_mentions(monkeypatch):
+    question = "Write a post on how to fix a 35% show rate"
+    monkeypatch.setattr(
+        router, "extract", lambda *_: router.Intent("other", {}, 0.95, "structured")
+    )
+    assert router.classify(question, None, {}) is None
+
+
+def test_unavailable_scope_must_not_open_sandbox(monkeypatch):
+    from operator_ai import test_accounts, tenancy, connections
+
+    def unavailable(*args):
+        raise RuntimeError("unknown workspace")
+
+    monkeypatch.setattr(tenancy, "is_client", unavailable)
+    assert test_accounts.ghl_location_reason("DEMO-production")
+    monkeypatch.setattr(connections, "get", unavailable)
+    assert test_accounts.propose_block("ghl_full", "ghl", "live", "read", {})
+
+
+def test_proof_and_generic_language():
+    from operator_ai import verifier, rubrics
+
+    for phrase in rubrics.AI_WORDS:
+        assert verifier.inspect("Try " + phrase + " today.")
+    assert verifier.inspect("A 5% conversion rate.", "35% conversion rate.")
+    assert not verifier.inspect("A 35% conversion rate.", "35% conversion rate.")
+
+
+def test_hosted_script_grant_changes_per_response(monkeypatch):
+    from operator_ai import tools_builder as tools
+    import re
+
+    _no_ai(monkeypatch)
+    m = {
+        "slug": "demo-local",
+        "tool": "calc",
+        "title": "DEMO calculator",
+        "params": {
+            "brand": "<script>untrusted</script>",
+            "currency": "$",
+            "spec": tools.revenue_scenario(ROI),
+        },
+    }
+    first, policy = tools.hosted(m, "app")
+    nonce = re.search(r"script-src \'nonce-([^\']+)\'", policy)[1]
+    assert first.count(nonce) == 1 and f'<script nonce="{nonce}">' in first
+    assert (
+        "<script>untrusted" not in first and "script-src 'unsafe-inline'" not in policy
+    )
+    again, policy2 = tools.hosted(m, "app")
+    assert nonce not in again + policy2
+    assert nonce not in tools.html_for(m, "app")

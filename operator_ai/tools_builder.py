@@ -4,7 +4,10 @@ ad budget / CPA planner, lead quiz, checklist, intake form, KPI tracker) with pa
 forms) go through the same /s/<slug>/submit store as funnels: kept in the owner's workspace only, nothing is emailed or sent.
 No brand names, no income claims, no testimonials: the numbers a calculator shows are the visitor's own inputs."""
 import html, json, re, secrets, time
+from contextvars import ContextVar
 from . import sites
+
+_HOSTED_NONCE = ContextVar("tool_script_nonce", default=None)
 
 # No form-action: inside the sandbox the page has an opaque origin, so 'self' would block its own submit. The only form target is our fixed /s/<slug>/submit.
 TOOL_CSP = ("sandbox allow-scripts allow-forms; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' data:; img-src data:; "
@@ -148,6 +151,9 @@ def build(user, text, thread_id=None, kind=None, spec=None, title=None):
         given = re.search(r"\b(?:for|branded)\s+([^,.\n]{2,68}?)\s+(?:with|showing|using|that|in\s+(?:USD|GBP|EUR))\b", text, re.I)
         brand = sites._clean(vslfunnel.public_name(given[1] if given else member_context.profile(user).get("business_name")), 60)
         if brand: p["brand"] = brand
+        if (p.get("spec") or {}).get("scenario"):
+            from .revenue_calculator import style_for
+            p["projection_style"] = style_for(user["username"], member_context.profile(user), brand)
     title = sites._clean(title or (p["form"]["title"] if kind == "form" else title_for(kind, p)), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
@@ -183,10 +189,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:#cfa14a}.grid{
 .opt:hover{border-color:#cfa14a}table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}td,th{text-align:left;padding:8px 6px;border-top:1px solid #23252d}th{color:#a8a59c;font-weight:500;font-size:12px}.muted{color:#a8a59c;font-size:13px}"""
 FOOT = "Preview · anything you submit is stored privately for the page owner, nothing is emailed · built with AI"
 
-def _page(title, eyebrow, sub, body, script=""):
+def _page(title, eyebrow, sub, body, script="", css=CSS):
+    nonce = _HOSTED_NONCE.get()
+    start = f'<script nonce="{nonce}">' if nonce else '<script>'
+
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><meta name='robots' content='noindex'>"
-            f"<title>{E(title)}</title><style>{CSS}</style></head><body><div class='wrap'><p class='eyebrow'>{E(eyebrow)}</p><h1>{E(title)}</h1>"
-            f"<p class='sub'>{E(sub)}</p>{body}<p class='foot'>{FOOT}</p></div>{('<script>' + script + '</script>') if script else ''}</body></html>")
+            f"<title>{E(title)}</title><style>{css}</style></head><body><div class='wrap'><p class='eyebrow'>{E(eyebrow)}</p><h1>{E(title)}</h1>"
+            f"<p class='sub'>{E(sub)}</p>{body}<p class='foot'>{FOOT}</p></div>{(start + script + '</script>') if script else ''}</body></html>")
 
 def _j(v): return json.dumps(v).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
@@ -236,6 +245,9 @@ def _render_raw(m, page):
         return _page(t, "Calculator", "Your daily calories and macros in ten seconds. Change anything and it updates.", body, js)
     if k == "calc" and p.get("spec"):
         sp = p["spec"]
+        if sp.get("scenario") and p.get("projection_style"):
+            from .revenue_calculator import render as projection
+            return projection(_page, t, p.get("brand"), sp, cur, p["projection_style"])
         ins = "".join(f"<div><label for='i_{x['id']}'>{E(x['label'])}</label><input id='i_{x['id']}' data-k='{x['id']}' type='number' step='any' value='{x['default']:g}'></div>" for x in sp["inputs"])
         outs = "".join(f"<div class='tile'><p>{E(o['label'])}</p><b id='o{i}'>-</b></div>" for i, o in enumerate(sp["outputs"]))
         body = (f"<div class='card'><div class='grid'>{ins}</div></div><div class='card'><div class='tiles'>{outs}</div>"
@@ -329,6 +341,19 @@ def render(m, page):
         return h.replace(FOOT, "Private calculation · Your inputs stay on this device.")
     ai = m.get("ai_spec") if "ai_spec" in m else m.get("tool") in ("calc", "custom")   # tools built before build1: AI-specced kinds keep the old line
     return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed · " + TEMPLATE_FOOT)
+
+def hosted(m, page):
+    # Only the fixed program emitted by _page gets a nonce. Never sweep over
+    # finished markup and grant permission to arbitrary tags inside it.
+    nonce = secrets.token_urlsafe(24)
+    token = _HOSTED_NONCE.set(nonce)
+    try:
+        doc = html_for(m, page)
+    finally:
+        _HOSTED_NONCE.reset(token)
+    csp = TOOL_CSP.replace("script-src 'unsafe-inline'", f"script-src 'nonce-{nonce}'; script-src-attr 'none'")
+    return doc, csp
+
 
 def html_for(m, page): return render(m, page).replace("/s/{slug}/submit", f"/s/{m['slug']}/submit")
 

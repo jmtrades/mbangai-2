@@ -102,7 +102,9 @@ def classify(text, tid, user):
     pred = extract(text, tid, user)
     # Corroborate structured predictions against the original request. No tool
     # that creates, sends or spends can be selected by this read-only dispatcher.
-    mode = pred.action if pred else ""
+    if pred:
+        return pred if pred.action != "other" else None
+    mode = ""
     if (
         "hook" in words
         and words.intersection({"critique", "rewrite", "review"})
@@ -123,17 +125,25 @@ def classify(text, tid, user):
         and "show_rate" in metrics(text)
     ):
         mode = "coach_metrics"
-    if not mode or mode == "other":
+    elif (
+        words.intersection(
+            {"calculate", "audit", "diagnose", "bottleneck", "benchmark"}
+        )
+        and not words.intersection(
+            {"write", "create", "draft", "build", "critique", "rewrite"}
+        )
+        and measured_funnel.requests_calculation(text)
+    ):
+        mode = "coach_metrics"
+    if not mode:
         return None
-    if pred and mode == pred.action:
-        return pred
     return Intent(mode, {}, 1.0, "local")
 
 
 def eligible_lead(text):
     from .. import agent_lead as lead
 
-    if not text or len(text) > 3000 or lead.howto_question(text):
+    if not text or len(text) >= 3000 or lead.howto_question(text):
         return False
     t = text.casefold()
     if any(

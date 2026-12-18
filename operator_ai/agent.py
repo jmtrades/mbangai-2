@@ -1531,9 +1531,6 @@ def plan(text, tid, user):
                 pass
             return {"action": "reply", "reply": "No problem. Nothing was scored or stored. Get everyone's OK on the recording first, then paste it back here and I'll review it."}, "consent"
     t0 = (text or "").strip()
-    from . import measured_funnel
-    if measured_funnel.requests_calculation(t0):
-        return {"action":"tools","calls":[{"tool":"coach","question":t0}]}, "metrics"
     from . import film_story
     if film_story.intent(t0):
         return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
@@ -2726,6 +2723,7 @@ def _enforce_lock(lock, dls):
 def _member_step_text(s):
     """t963u: a progress label/detail a member may see, with course/lesson counts and 'course lens' wording taken out."""
     from .verifier import progress
+    if re.match(r'(?i)^AI off: answered from the programme framework', s or ''): return 'Answer prepared.'
     s = progress(s)
     s = re.sub(r" through the course lens", "", s, flags=re.I)
     s = re.sub(r" \(course lens\)", "", s, flags=re.I)
@@ -2735,7 +2733,6 @@ def _member_step_text(s):
     s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
     s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
     s = re.sub(r"(?i)Finding the right lessons", "Finding what applies", s)   # 15 Dec next round: taking the word out left "Finding the right"
-    s = re.sub(r"(?im)^AI off: answered from the programme framework[^\n]*$", "Answered using your business context.", s)
     s = re.sub(r"(?im)^Programme method: the answer rests on[^\n]*$", "", s)
     s = re.sub(r"(?i)\bcited\b", "referenced", s)
     s = re.sub(r"(?i)Pulling the playbook from the SOPs and lessons", "Gathering what this needs", s)
@@ -2829,7 +2826,7 @@ def t_coach(turn, sid, c, user):
         q_ask = _cfu.resolve(q_ask, _prev[-1] if _prev else "")
         if _cl: q_ask = _cfu.balanced(q_ask, member_context.profile(user))
     except Exception: traceback.print_exc()
-    out, rid = _tail(turn, sid, "Thinking it through" if _cl else "Checking the programme's lessons", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
+    out, rid = _tail(turn, sid, "Checking the evidence", coach.run, q_ask, hist, user["username"], no_budget=llm.budget_zero())
     ans = _no_invented_deadline(safe(out.get("answer") or ""), q + " " + " ".join(h["text"] for h in hist if h["role"] == "student"))
     try:   # t980u: a rate the member never gave is an example to replace, never "assuming a 25% close rate" stated as theirs
         from . import coach_followup as _cfu2
@@ -5005,7 +5002,7 @@ def _wrap(turn, results, locked=None):
     if fails and len(fails) == len(results):
         if fb or not _said.strip(): turn.say(fallback)   # sweep 15 Dec: a failure already explained above is not followed by "Done."
         _once(_host); return
-    if getattr(turn, "render_summary", None) or not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
+    if isinstance(getattr(turn, "render_summary", None), str) or not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
     if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)

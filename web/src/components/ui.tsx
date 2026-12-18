@@ -261,9 +261,9 @@ export function useSlow(active: boolean, ms = 12000) {
   }, [active, ms]);
   return slow;
 }
-/** t985u: the loading state for a panel: a label and a skeleton, then after 12 seconds a plain line and a "Try again" button. */
+/** t985u: the loading state for a panel: a label and a skeleton, then after 3 seconds a plain line and a "Try again" button. */
 export function LoadingOrSlow({ label = "Loading…", className = "h-40", onRetry }: { label?: string; className?: string; onRetry?: () => void }) {
-  const slow = useSlow(true);
+  const slow = useSlow(true, 3000);
   return (
     <div aria-busy="true" className="grid gap-3" data-testid="loading-or-slow">
       <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground"><span aria-hidden className="live-dot" />{label}</p>

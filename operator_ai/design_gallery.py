@@ -1,6 +1,6 @@
 """Perfection round (16 Dec 2026), section 5: the owner's design gallery.
 
-One request, built for five fictional DEMO businesses (design_variety.DEMO_PROFILES), shown side by side with the numbers:
+One request, built for six fictional DEMO businesses, shown side by side with the numbers:
   * a screenshot of each page at laptop and phone width;
   * the variety score of every pair (design_variety, bar 0.5) with its parts;
   * the quality checks of each page at 390, 768 and 1440 px: no sideways scroll, no low-contrast text (WCAG AA), a button on the
@@ -28,10 +28,11 @@ from fastapi.responses import FileResponse, HTMLResponse
 from . import auth, tenancy
 from . import design_system as DS
 from . import design_variety as DV
+from .gallery_briefs import PROFILES
 
 router = APIRouter()
 PAGES = (("webinar", "register"), ("webinar", "confirm"))
-WIDTHS = ((1440, 900), (768, 1024), (390, 844))
+WIDTHS = ((1440, 900), (768, 1024), (390, 844), (320, 800))
 SHOT_WIDTHS = (1440, 390)                       # the two the variety score compares
 MAX_BYTES = 1_500_000                           # page weight bar (section 5F)
 ACTION_PAGES = {"register", "optin", "apply", "order", "watch"}   # pages whose job is one action; a thank-you page has none to put first
@@ -102,22 +103,29 @@ def measure(pages, out_dir):
     return out
 
 
-def build(out_dir=None):
+def pair_ok(pair, maximum=DV.MAX):
+    """No weighted average can conceal missing measurements or repeated designs."""
+    return all(pair["parts"].get(k) is not None and pair["parts"][k] < maximum
+               for k in ("layout", "copy", "picture")) and pair["score"] < maximum
+
+
+def build(out_dir=None, profiles=PROFILES):
     """Render, score and measure. Returns the summary that is also saved as gallery.json."""
     d = Path(out_dir) if out_dir else root()
-    toks = DV.demo_tokens(); res = {"built": True, "at": time.time(), "max": DV.MAX, "pictures": True, "profiles": [], "pages": []}
-    for p in DV.DEMO_PROFILES:
+    toks = DV.demo_tokens(profiles); res = {"built": True, "at": time.time(), "max": DV.MAX, "pictures": True, "profiles": [], "pages": []}
+    for p in profiles:
         t = toks[p["username"]]
         res["profiles"].append({"username": p["username"], "business": p["business_name"], "niche": p["niche"], "accent": t["accent"], "paper": t["paper"],
                                 "mode": t["mode"], "fonts": t["pair_label"], "hero": DS.HEROES[t["hero"]], "backdrop": DS.BACKDROPS[DS.backdrop_of(t)],
                                 "order": DS.ARCH[t["archetype"]][1], "button": DS.CTAS[t["cta"]], "aa": DS.aa_ok(t)})
     for kind, page in PAGES:
-        pages = DV.demo_pages(kind, page, toks)
+        pages = DV.demo_pages(kind, page, toks, profiles)
         named = {f"{page}-{u}": h for u, h in pages.items()}
         meas = measure(named, d)
         if meas is None: res["pictures"] = False
         assets = {u: DV.asset(toks[u], DV.token_layout(toks[u]), h, (meas or {}).get(f"{page}-{u}", {}).get("png")) for u, h in pages.items()}
         m = DV.matrix(assets)
+        m["ok"] = m["ok"] and all(pair_ok(q) for q in m["pairs"])
         res["pages"].append({"kind": kind, "page": page, "ok": m["ok"], "worst": m["worst"], "pairs": m["pairs"],
                              "members": {u: ({k: v for k, v in meas[f"{page}-{u}"].items() if k != "png"} | {"problems": problems(meas[f"{page}-{u}"], page)}
                                              if meas else {"widths": {}, "bytes": _weight(h), "shots": [], "problems": ["not rendered: no browser on this machine"]})
@@ -142,16 +150,16 @@ def page_html(res, base="/api/owner/design-gallery/file/"):
            "<title>Design gallery (owner)</title><style>",
            "body{font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;margin:0;background:#f6f7f9;color:#111827}main{max-width:1500px;margin:0 auto;padding:24px}",
            "h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:32px 0 10px}p.s{color:#4b5563;margin:0 0 16px}",
-           ".row{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.c{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px}",
+           ".row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(228px,100%),1fr));gap:14px}.c{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:12px}",
            ".c img{width:100%;height:auto;border:1px solid #e5e7eb;border-radius:6px;display:block}.c img.m{width:38%;margin-top:8px}.c b{display:block;margin-bottom:6px}",
            ".sw{display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid #d1d5db;vertical-align:-2px;margin-right:4px}",
            "table{border-collapse:collapse;background:#fff;border:1px solid #e5e7eb;border-radius:10px;font-size:14px}td,th{padding:6px 10px;border-bottom:1px solid #eef0f3;text-align:left}",
            ".ok{color:#166534;font-weight:600}.bad{color:#b91c1c;font-weight:600}small{color:#4b5563}</style></head><body><main>",
-           f"<h1>Design gallery</h1><p class=\"s\">The same request built for five fictional DEMO businesses. Built {e(when)}. "
-           f"Every pair must score under {e(res.get('max'))} (0 = nothing in common, 1 = the same page). "
+           f"<h1>Design gallery</h1><p class=\"s\">The same request built for {len(res.get('profiles') or [])} fictional DEMO businesses. Built {e(when)}. "
+           f"Each pair must score under {e(res.get('max'))} for picture, layout, copy and overall similarity. "
            + ("" if res.get("pictures") else "<span class=\"bad\">No browser on this machine: pictures were not compared.</span> ")
            + (f"<span class=\"ok\">All checks pass.</span>" if res.get("ok") else "<span class=\"bad\">Some checks fail: see below.</span>") + "</p>",
-           "<h2>The five looks</h2><table><tr><th>Business</th><th>Colours</th><th>Mode</th><th>Fonts</th><th>Top of page</th><th>Backdrop</th><th>Order</th><th>Button</th><th>Contrast (AA)</th></tr>"]
+           "<h2>Business designs</h2><table><tr><th>Business</th><th>Colours</th><th>Mode</th><th>Fonts</th><th>Top of page</th><th>Backdrop</th><th>Order</th><th>Button</th><th>Contrast (AA)</th></tr>"]
     for p in res.get("profiles") or []:
         out.append(f"<tr><td>{e(p['business'])}<br><small>{e(p['niche'])}</small></td><td><span class=\"sw\" style=\"background:{e(p['accent'])}\"></span>{e(p['accent'])} "
                    f"<span class=\"sw\" style=\"background:{e(p['paper'])}\"></span>{e(p['paper'])}</td><td>{e(p['mode'])}</td><td>{e(p['fonts'])}</td><td>{e(p['hero'])}</td>"
@@ -171,7 +179,7 @@ def page_html(res, base="/api/owner/design-gallery/file/"):
         out.append("</div><table style=\"margin-top:14px\"><tr><th>Pair</th><th>Score</th><th>Picture</th><th>Palette</th><th>Type</th><th>Layout</th><th>Copy</th></tr>")
         for q in sorted(pg["pairs"], key=lambda q: -q["score"]):
             pr = q["parts"]; f = lambda v: "not measured" if v is None else f"{v:.2f}"
-            out.append(f"<tr><td>{e(names.get(q['a'], q['a']))} and {e(names.get(q['b'], q['b']))}</td><td class=\"{'ok' if q['score'] < res.get('max', 0.5) else 'bad'}\">{q['score']:.3f}</td>"
+            out.append(f"<tr><td>{e(names.get(q['a'], q['a']))} and {e(names.get(q['b'], q['b']))}</td><td class=\"{'ok' if pair_ok(q, res.get('max', 0.5)) else 'bad'}\">{q['score']:.3f}</td>"
                        f"<td>{f(pr['picture'])}</td><td>{f(pr['palette'])}</td><td>{f(pr['type'])}</td><td>{f(pr['layout'])}</td><td>{f(pr['copy'])}</td></tr>")
         out.append("</table>")
     out.append("</main></body></html>")
