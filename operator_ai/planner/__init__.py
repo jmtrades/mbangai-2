@@ -20,17 +20,11 @@ def _market(text):
 
 def _hook(text, audience):
     accounting = "account" in audience.lower() or "accounting" in text.lower()
-    service = "monthly accounting engagements" if accounting else "repeat engagements"
-    detail = (
-        "the mix of tax returns and monthly retainers"
-        if accounting
-        else "which enquiries turn into repeat work"
-    )
-    buyer = (
-        "a business that needs monthly accounts"
-        if accounting
-        else "a buyer with a recurring need"
-    )
+    if not (accounting and "more clients" in text.casefold()):
+        return _goal_hook(text, audience)
+    service = "monthly accounting engagements"
+    detail = "the mix of tax returns and monthly retainers"
+    buyer = "a business that needs monthly accounts"
     return f"""**Hook critique**
 
 “More clients” could sell almost any service. A busy {audience or 'business owner'} may already have too many low-value enquiries. “Learn our system” asks for a click before explaining what the buyer gets. Show the decision they struggle with instead.
@@ -48,6 +42,65 @@ def _hook(text, audience):
 3. If they want help — “Would a short call to review your booking questions be useful? Tell me your time zone and I’ll suggest two options.”
 
 Draft only. Review the wording and the recipient’s permission before using it. Stop if they decline."""
+
+
+def _goal_hook(text, audience):
+    match = re.search(
+        r"\b(?:who |you )?(?:wants?|needs?|looking for|struggles? with)\s+([^?.!;:\n]{3,54})",
+        text,
+        re.I,
+    )
+    goal = verifier.ad_line(match[1].strip(" '’") if match else "")
+    subject = verifier.ad_line(audience)
+    if not goal:
+        goal = f"the next step for {subject}" if subject else "your next project"
+    opening = (
+        f"“{goal[:1].upper()+goal[1:]}” leaves the audience to guess what success looks like."
+        if match
+        else "Open on the decision someone is struggling with. A broad question gives them little reason to stop."
+    )
+    return f"""**Hook critique**
+
+{opening} Pick one problem a reader can recognise in their own work. Show how to compare two attempts before asking them to book.
+
+**Three rewrites**
+
+1. What did you change last time you tried to get {goal}? Change just one thing this time and compare the two results.
+2. Put your best attempt next to your most disappointing one. What’s different? Start there in your search for {goal}.
+3. Looking for {goal}? Bring one example you nearly gave up on. Which detail would you change first?
+
+**Three-step setter sequence**
+
+1. After an enquiry — “When you say you’re looking for {goal}, what difference would you want to see in your next attempt?”
+2. After their reply — “What have you tried so far? Which part was hardest to repeat?”
+3. With permission — “Would it help to talk through one example together? If so, what time zone are you in?”
+
+Draft only. Check permission before contacting anyone. Stop if they decline."""
+
+
+def _signals(audience, sources):
+    titles = " ".join(s.get("title", "") for s in sources)
+    ideas = []
+    if re.search(r"turnover|staffing|retention|talent shortage", titles, re.I):
+        ideas.append(
+            "When a team member leaves, which client files become a mystery? Try handing one file to a colleague and time the handover."
+        )
+    if re.search(r"\bAI\b|automation", titles, re.I):
+        ideas.append(
+            "What still needs a second pair of eyes after automation? Mark the tasks where a mistake could cost you a client."
+        )
+    if re.search(r"pricing|fees|margins", titles, re.I):
+        ideas.append(
+            "When did you last compare an invoice with the hours it actually took? Pick one project and calculate the gap."
+        )
+    if (
+        re.search(r"readiness|planning|next year", titles, re.I)
+        and "account" in audience.lower()
+    ):
+        ideas.append(
+            "Could you onboard another monthly client during filing season? Count the available review slots before accepting more work."
+        )
+    return ideas
 
 
 def _copy(turn, user, task, context, fallback):
@@ -102,9 +155,7 @@ def _market_angles(turn, user, intent):
         status="running",
     )
     try:
-        data = deep_research.run(
-            audience + " customer pain points and buying decisions", budget_s=35
-        )
+        data = deep_research.run(audience, market=True, budget_s=18)
     except Exception:
         data = {}
     sources = [
@@ -142,6 +193,7 @@ def _market_angles(turn, user, intent):
             "When did a referral last bring a firm that actually needed advisory work?",
             "What would change if prospects named their bookkeeping system before the discovery call?",
         ]
+    topics = (_signals(audience, sources) + topics)[:5]
     draft = (
         "Test these questions with "
         + audience
@@ -152,14 +204,26 @@ def _market_angles(turn, user, intent):
         answer = _copy(
             turn,
             user,
-            "Write exactly five numbered ad angles. For each use one specific pain supported by a supplied source, a hook and an action. Label assumptions as hypotheses. Do not assert results.",
-            {"audience": audience, "request": turn.user_text, "sources": sources},
+            "Write exactly five numbered ad angles. For each use one specific pain supported by a supplied source, a hook and an action. Headlines and snippets are leads only. Frame each as a hypothesis to test, never as a verified result. Do not report numbers, links or quotes.",
+            {
+                "audience": audience,
+                "request": turn.user_text,
+                "sources": [
+                    {k: s.get(k) for k in ("title", "snippet")} for s in sources
+                ],
+            },
             "",
         )
         if len(re.findall(r"(?m)^\s*(?:\*\*)?[1-5][.)]", answer)) == 5:
             draft = answer
         draft += "\n\n**Sources checked**\n" + "\n".join(
-            "- " + s["url"] for s in sources
+            "- "
+            + (
+                s["title"] + " (" + s["snippet"] + ")"
+                if s.get("kind") == "headline"
+                else s["url"]
+            )
+            for s in sources
         )
     else:
         draft = "I couldn’t verify current public sources. " + draft

@@ -211,9 +211,12 @@ def relevant_sources(sources, target):
     return [s for s in (sources or []) if isinstance(s, dict) and source_on_target(s, target)]
 
 # ---------------------------------------------------------------- the run
-def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=None, synth=None, budget_s=BUDGET_S, profile_reader=None):
+def run(text, step=None, search=None, fetch=None, fetch_raw=None, live=None, kb=None, synth=None, budget_s=BUDGET_S, profile_reader=None, market=False):
     """-> {target, brief, mode, sources[{n,title,url,snippet}], facts{}, profiles[], lessons[], limits[], secs, counts}.
     step(label, detail) streams progress. Everything injectable for offline tests."""
+    if market:
+        from . import market_research
+        return market_research.run(text, budget_s=budget_s)
     step = step or (lambda *a, **k: None)
     target = parse_target(text)
     B = _Budget(budget_s, MAX_SEARCHES, MAX_READS)

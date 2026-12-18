@@ -2867,6 +2867,9 @@ def t_coach(turn, sid, c, user):
     offer = _build_offer(q) if ans else None   # capmap: "how do I set up X?" coaches, then offers to build X now; "yes"/"do it" builds it
     if offer: ans = ans.rstrip() + "\n\n" + offer["text"]
     from . import coach_fix as _cfx; ans, cites = _cfx.before_say(turn, ans, cites, user)   # audit 596 item 18: course USD figures labelled; a sources card only with an inline [S#]
+    if _cl or user.get("role") == "student":
+        from .verifier import coach_answer
+        ans = coach_answer(ans)
     turn.say(ans)
     if cites: turn.emit({"t": "card", "kind": "sources", "items": cites, "covered": out.get("covered")})
     _stl = stills_card(out, [] if _cl else cites)   # live-fixes-4: a member's sources card is never shown, so a still that rode on it gets its own card

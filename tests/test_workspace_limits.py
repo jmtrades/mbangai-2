@@ -68,3 +68,59 @@ def test_authenticated_guard_observes_all_three_dimensions(monkeypatch):
     assert seen == ["ip", "workspace", "member"]
     assert c.get("/api/mbang/agent/threads").status_code == 200
     assert seen == ["ip", "workspace", "member"]
+
+
+def test_chat_controls_have_their_own_bounded_window(monkeypatch):
+    c = client("owner")
+    seen = []
+
+    async def record(caps):
+        seen.extend(
+            (key.split(":")[2], key.split(":")[3], cap) for key, cap in caps.items()
+        )
+        return 2 if len(caps) > 1 else 0
+
+    monkeypatch.setattr(limits, "_take", record)
+    for path, key, text, group in [
+        ("/api/mbang/agent/threads", "text", "pause autopilot", "control"),
+        ("/api/assistant/agent/threads", "text", "how do I pause autopilot?", "chat"),
+        ("/api/mbang/ask", "text", "build a sales page", "ask"),
+        ("/api/coach", "question", "Write an ad", "coach"),
+    ]:
+        seen.clear()
+        assert c.post(path, json={key: text}).status_code == 429
+        assert seen == [
+            ("chat", "ip", 300),
+            (group, "workspace", 240),
+            (group, "member", 60),
+        ]
+
+
+def test_window_blocks_message_61_but_reserves_safety_controls(monkeypatch):
+    import httpx
+    from fastapi import FastAPI, Depends
+    from operator_ai import auth
+
+    monkeypatch.setattr(auth, "current", lambda *a: {"id": 1})
+    probe = FastAPI(dependencies=[Depends(limits.guard)])
+    endpoint = "/api/mbang/agent/threads"
+
+    @probe.post(endpoint)
+    async def accepted():
+        return {"ok": True}
+
+    async def burst():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=probe), base_url="http://demo.invalid"
+        ) as c:
+            for text in ("Build a landing page", "pause autopilot"):
+                for _ in range(60):
+                    assert (
+                        await c.post(endpoint, json={"text": text})
+                    ).status_code == 200
+                limit = await c.post(endpoint, json={"text": text})
+                assert (
+                    limit.status_code == 429 and int(limit.headers["Retry-After"]) > 0
+                )
+
+    asyncio.run(burst())
