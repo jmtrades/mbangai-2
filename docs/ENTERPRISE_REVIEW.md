@@ -31,3 +31,11 @@ The original five-business design test runs against its five original profiles w
 The two local student UI cases run against a temporary server with no model or paid media. They enter prompts via the actual chat composer, check the displayed responses, exercise the light switch and open the hosted calculator. The projection counts each additional client once and makes the assumed number of new clients editable. The test verifies all three outputs, six bars, invalid input and the per-response script policy.
 
 Request limits apply to interactive submissions. A 60-second local window always runs. To share it across workers an owner can configure a dedicated Redis REST service supporting EVAL with OPERATOR_LIMITS_REDIS_REST_URL (HTTPS origin) and OPERATOR_LIMITS_REDIS_REST_TOKEN (secret). Only hashed bucket identifiers, random event IDs and limits go to the store. No credentials or account names go into keys. Without the shared service, each process enforces its own limit. Existing login and signup throttles are independent. Do not change production settings as part of a test.
+
+## Container and workspace checks
+
+On review 98f7376f the CI container loaded 32,482 store entries, then missed its five-second liveness probe while starting the application. The boot path now moves blocking startup work into a worker and joins it on cancellation. The readiness gate and the five-second probe remain unchanged. The regression test holds startup open during a liveness request.
+
+Connection card construction uses one short-lived workspace snapshot of readiness flags and test results. Card rendering restores the previous state in a finally block. The isolation test switches workspaces during rendering, interrupts it, revokes the original connection and verifies that all results remain local and current.
+
+The offline revenue-target exercise treats a target as a planning figure. The VSL test now also checks the engagement analysis a prospective accounting client sees and rejects a malformed headline found during phone review. No generated income proof is supplied.

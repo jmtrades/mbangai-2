@@ -22,11 +22,22 @@ from .rubrics import RUBRICS
 from contextlib import asynccontextmanager
 
 
+async def _boot_io(work):
+    # Keep the container's liveness socket responsive during schema, index and disk work.
+    # A thread cannot be cancelled halfway through migration. Join it before shutdown.
+    task = asyncio.create_task(asyncio.to_thread(work))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await task
+        raise
+
+
 @asynccontextmanager
 async def lifespan(application):
     from . import request_log
-    _start()
     try:
+        await _boot_io(_start)
         _browser_api.start_internal_listener(application)
         await _threads()
         request_log.start_buffer()
@@ -2290,7 +2301,7 @@ def _boot_warm():
         _thw.Thread(target=_warm_owner, daemon=True, name="owner-insights-warm").start()
     except Exception: pass
     return True
-async def _threads():
+def _boot_workers():
     try:
         from . import console as _con
         _con.thaw_frozen_voice()
@@ -2342,7 +2353,10 @@ async def _threads():
         except Exception as e: __import__("logging").getLogger("operator_ai.connectors").warning("connector probe failed: %s", e)
     if __import__("os").environ.get("RENDER") and not __import__("os").environ.get("PYTEST_CURRENT_TEST"):
         __import__("threading").Thread(target=_connector_probe, name="connector-probe", daemon=True).start()
+
+async def _threads():
     import anyio.to_thread
+    await _boot_io(_boot_workers)
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")
 def capacity(u=Depends(auth.require("console"))):

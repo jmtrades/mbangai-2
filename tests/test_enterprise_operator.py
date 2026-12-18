@@ -134,12 +134,16 @@ def test_funnel_published_facts_and_hero(monkeypatch):
         assert v.hero_ok(m["copy"]["headline"]) and not any(map(v.hero_ok, bad))
         page = v.render_page(m, "watch", {"utm": {}})
         assert "Peak Ledger Coaching" in page
+        assert "engagement letters" in page and "timesheets" in page
+        assert not v.hero_ok("How to get plan for monthly growth")
         for bad_fragment in (
             "[Proof",
             "[Video",
             "DEMO Peak",
             "treat the symptom",
             "30k/mo",
+            "get plan for",
+            "clear plan to plan",
         ):
             assert bad_fragment not in page
         qa = v.qa_score(m)
@@ -355,3 +359,77 @@ def test_hosted_script_grant_changes_per_response(monkeypatch):
     again, policy2 = tools.hosted(m, "app")
     assert nonce not in again + policy2
     assert nonce not in tools.html_for(m, "app")
+
+
+def test_connections_snapshot_is_bounded_and_isolated(monkeypatch):
+    import pytest
+    from tests.exec_fakes import tenant
+    from operator_ai import connections as c, tenancy
+
+    a, b = tenant(), tenant()
+    reads = []
+    original = c._load
+
+    def counted():
+        reads.append(c._scope())
+        return original()
+
+    with tenancy.use(a):
+        c.status(for_member=True)
+        monkeypatch.setattr(c, "_load", counted)
+        c.status(for_member=True)
+        assert 1 <= len(reads) <= 6
+        c.save("calendly", {"token": "DEMO"}, "test")
+
+        def inspect(*args):
+            assert c.has("calendly")
+            with tenancy.use(b):
+                assert not c.has("calendly")
+            assert c.has("calendly")
+            raise RuntimeError("interrupt card construction")
+
+        monkeypatch.setattr(c, "_status_cards", inspect)
+        with pytest.raises(RuntimeError, match="interrupt card"):
+            c.status()
+        assert getattr(c._CARD_READ, "ready", None) is None
+        c.set_state("calendly", "revoked", "test")
+        assert not c.has("calendly")
+
+
+def test_disk_boot_keeps_event_loop_available(monkeypatch):
+    import asyncio
+    import threading
+    from operator_ai import app, request_log
+
+    async def run():
+        release = threading.Event()
+        entered = asyncio.Event()
+        loop = asyncio.get_running_loop()
+
+        def schema():
+            loop.call_soon_threadsafe(entered.set)
+            assert release.wait(timeout=4)
+
+        monkeypatch.setattr(app, "_start", schema)
+        monkeypatch.setattr(app, "_boot_workers", lambda: None)
+        monkeypatch.setattr(app, "_stop_background", lambda: None)
+        monkeypatch.setattr(
+            app._browser_api, "start_internal_listener", lambda application: None
+        )
+        monkeypatch.setattr(request_log, "start_buffer", lambda: None)
+        monkeypatch.setattr(request_log, "stop_buffer", lambda: None)
+
+        async def start():
+            async with app.lifespan(app.app):
+                pass
+
+        startup = asyncio.create_task(start())
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=2)
+            assert not startup.done()
+            assert await app.health()
+        finally:
+            release.set()
+            await startup
+
+    asyncio.run(run())
