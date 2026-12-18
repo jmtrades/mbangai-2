@@ -105,6 +105,32 @@ def _html_404(brand):
             "<a href=\"/#/signin\" style=\"color:#ebe6da;text-decoration:underline\">Sign in</a></p></body></html>")
 
 
+def _highlevel_navigation(request, response):
+    """Handle a top-level connection link without changing the JSON API or replaying an OAuth callback."""
+    if (request.method != "GET" or "text/html" not in request.headers.get("accept", "").lower()
+            or request.headers.get("sec-fetch-mode", "navigate") != "navigate"):
+        return None
+    path = request.url.path
+    start = path in ("/oauth/crm/start", "/api/oauth/leadconnector/start")
+    callback = path in ("/oauth/crm/callback", "/api/oauth/callback/leadconnector")
+    if not start and not callback:
+        return None
+    if response.status_code == 401:
+        # A fixed marker only. Never bring a URL, old code, state or scope through sign-in.
+        return RedirectResponse("/#/signin?connect=ghl", 303,
+                                headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+    if response.status_code in (400, 403, 404, 409):
+        from .public_site import refusal_page
+        if response.status_code in (403, 404):
+            return refusal_page(response.status_code, "This connection needs the platform owner",
+                                "Sign out of this workspace, then reopen the connection link and sign in with the owner account.",
+                                "/", "Go to your workspace")
+        return refusal_page(response.status_code, "GoHighLevel setup needs attention",
+                            "Check the app settings in Connections before trying again. No account was connected.",
+                            "/#/connections", "Open Connections")
+    return None
+
+
 def install(app, brand=""):
     @app.middleware("http")
     async def _public_edge(request, call_next):
@@ -124,7 +150,9 @@ def install(app, brand=""):
             resp = JSONResponse(_short(path, inner), status_code=inner.status_code, headers={"Cache-Control": "no-store", **PROBE_HEADERS})   # F-102: /health carries the 2xx headers too
         else:
             resp = await call_next(request)
-            if resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered
+            if resp.status_code in (400, 401, 403, 404, 409) and (page := _highlevel_navigation(request, resp)) is not None:
+                resp = page
+            elif resp.status_code == 404 and request.method in ("GET", "HEAD") and path.rstrip("/") in REDIRECTS:   # only where no real route answered
                 resp = RedirectResponse(REDIRECTS[path.rstrip("/")], status_code=302)
             elif (resp.status_code == 401 and request.method in ("GET", "HEAD") and "text/html" in (request.headers.get("accept") or "")
                     and (path.startswith("/api/oauth/callback/") or (path.startswith("/oauth/") and path.endswith("/callback")) or path.endswith("/meta/oauth/callback"))):

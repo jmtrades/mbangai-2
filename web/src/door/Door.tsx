@@ -200,7 +200,7 @@ export function Door() {
       <main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
           <AuthShell key={view} view={view} brand={brand} cookieOpen={cookieOpen}>
-            {view === "signin" && <SignIn />}
+            {view === "signin" && <SignIn highLevel={params.get("connect") === "ghl"} />}
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
             {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
             {view === "reset" && <Reset />}
@@ -338,7 +338,7 @@ export function inAppBrowser(ua: string): boolean {
   return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\bLine\/|; wv\)/i.test(ua || "");
 }
 const STICKY_CTA = "max-sm:sticky max-sm:bottom-3 max-sm:z-30 max-sm:shadow-[0_0_0_8px_var(--background)]";   // phones: the main button stays in reach (390x664 without scrolling)
-function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
+function GoogleButton({ intent, highLevel = false }: { intent: "signin" | "signup"; highLevel?: boolean }) {
   const on = React.useContext(GoogleAvailable);
   const [inApp, setInApp] = React.useState(false);
   React.useEffect(() => { try { setInApp(inAppBrowser(navigator.userAgent)); } catch { /* leave the plain button */ } }, []);
@@ -351,7 +351,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
       {code && <Alert tone={code === "no_account" ? "info" : "bad"}>{GOOGLE_MSG[code] ?? GOOGLE_MSG.failed}</Alert>}
       {on && (
         <div className="grid gap-2" data-testid="google-signin">
-          <a href={`/api/auth/google/start?intent=${intent}`}
+          <a href={`/api/auth/google/start?intent=${highLevel ? "signin-ghl" : intent}`}
             className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-[12px] bg-white text-[15px] font-medium text-[#1f1f1f] ring-1 ring-black/15 hover:bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-offset-2">
             <svg aria-hidden width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
             Continue with Google
@@ -365,7 +365,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" }) {
   );
 }
 
-function SignIn() {
+function SignIn({ highLevel }: { highLevel: boolean }) {
   const [u, setU] = React.useState(""); const [pw, setPw] = React.useState(""); const [remember, setRemember] = React.useState(true);
   const [code, setCode] = React.useState(""); const [ask, setAsk] = React.useState(false);   // master e3: two-factor sign-in
   const s = useSubmit();
@@ -373,8 +373,13 @@ function SignIn() {
   return (
     <form className="grid gap-4" aria-label="Sign in" onSubmit={(e) => { e.preventDefault();
       if (!u.trim() || !pw) return s.setErr("Enter your email or username and your password.");
-      s.run(async () => { await post("/api/auth/login", { username: u.trim(), password: pw, remember, ...(ask ? { code: code.trim() } : {}) }); enter(); }); }}>
-      <GoogleButton intent="signin" />
+      s.run(async () => {
+        await post("/api/auth/login", { username: u.trim(), password: pw, remember, ...(ask ? { code: code.trim() } : {}) });
+        if (highLevel) location.replace("/oauth/crm/start?area=ghl_full");
+        else enter();
+      }); }}>
+      {highLevel && <Alert tone="info"><span data-testid="ghl-signin">Sign in as the platform owner to continue to GoHighLevel. Choose only the approved sandbox when prompted.</span></Alert>}
+      <GoogleButton intent="signin" highLevel={highLevel} />
       {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
       <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>
       <Field id="si-pw" label="Password"><Password id="si-pw" value={pw} onChange={setPw} autoComplete="current-password" /></Field>

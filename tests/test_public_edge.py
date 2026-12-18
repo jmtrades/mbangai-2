@@ -42,6 +42,29 @@ def test_api_me_signed_out_says_nothing(monkeypatch):
     assert me == {"user": None, "features": []}
 
 
+def test_highlevel_link_starts_over_after_signin_without_forwarding_user_input(monkeypatch):
+    c = _c(monkeypatch)
+    for path in ("/oauth/crm/start", "/api/oauth/leadconnector/start", "/oauth/crm/callback", "/api/oauth/callback/leadconnector"):
+        url = path + "?area=ghl_full&code=old&state=expired&next=//example.invalid&access=write"
+        nav = c.get(url, headers={"accept": "text/html,application/xhtml+xml", "sec-fetch-mode": "navigate"}, follow_redirects=False)
+        assert nav.status_code == 303 and nav.headers["location"] == "/#/signin?connect=ghl"
+        assert nav.headers["cache-control"] == "no-store" and nav.headers["referrer-policy"] == "no-referrer"
+        api = c.get(url, headers={"accept": "application/json"}, follow_redirects=False)
+        assert api.status_code == 401 and "location" not in api.headers
+    assert c.post("/api/oauth/leadconnector/start", json={}, headers={"accept": "text/html"}).status_code == 401
+    assert c.get("/oauth/crm/start", headers={"accept": "text/html", "sec-fetch-mode": "cors"}).status_code == 401
+
+
+def test_highlevel_link_does_not_authorize_a_demo_owner(monkeypatch):
+    from operator_ai import auth
+    c = _c(monkeypatch)
+    monkeypatch.setattr(auth, "current", lambda request: {"username": "demo", "role": "owner", "demo": True})
+    for path in ("/oauth/crm/start?area=ghl_full", "/oauth/crm/callback?state=stale&code=old"):
+        page = c.get(path, headers={"accept": "text/html"}, follow_redirects=False)
+        assert page.status_code == 404 and "needs the platform owner" in page.text
+        assert "location" not in page.headers and "stale" not in page.text
+
+
 def test_site_pages_allow_own_fonts():
     from operator_ai import sites
     assert "font-src 'self'" in sites._HDR["Content-Security-Policy"]

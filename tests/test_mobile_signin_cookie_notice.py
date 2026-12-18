@@ -84,6 +84,29 @@ def _overlap(pg, selector):
         return !(N.right <= B.left || N.left >= B.right || N.bottom <= B.top || N.top >= B.bottom); }""", [NOTICE, selector])
 
 
+def test_highlevel_signin_resumes_only_the_fixed_connection_after_mfa(server, browser):
+    ctx, pg = _page(browser, server, DEVICES["iphone_13"], google=True)
+    try:
+        pg.goto(server.base + "/oauth/crm/start?area=ghl_full&next=//example.invalid")
+        pg.get_by_test_id("ghl-signin").wait_for()
+        google = pg.get_by_test_id("google-signin").locator("a").first
+        assert google.get_attribute("href") == "/api/auth/google/start?intent=signin-ghl"
+        pg.route("**/api/auth/login", lambda r: r.fulfill(json={"ok": True}) if r.request.post_data_json.get("code") == "123456"
+                 else r.fulfill(status=401, json={"detail": "Enter your 6-digit code"}))
+        target = server.base + "/oauth/crm/start?area=ghl_full"
+        pg.route(target, lambda r: r.fulfill(content_type="text/plain", body="Resumed"))
+        pg.fill("#si-user", "test-owner")
+        pg.fill("#si-pw", "test-only")
+        button = pg.locator('form[aria-label="Sign in"] button[type="submit"]')
+        button.click()
+        pg.fill("#si-code", "123456")
+        button.click()
+        pg.wait_for_url(target)
+        assert pg.locator("body").inner_text().strip() == "Resumed"
+    finally:
+        ctx.close()
+
+
 @pytest.mark.timeout(300)
 @pytest.mark.parametrize("device", list(DEVICES))
 def test_sign_in_tap_fires_login_with_the_notice_showing(server, browser, device):

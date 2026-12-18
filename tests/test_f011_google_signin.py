@@ -80,6 +80,28 @@ def _flow(app, google, email, intent="signup", client=None, state=None, **kw):
 
 
 def _email(): return f"gsi-{uuid.uuid4().hex[:8]}@shop.example"
+
+
+def test_highlevel_resume_requires_verified_owner_and_signed_intent(env, google, monkeypatch):
+    from operator_ai import mfa, vip_access
+    email = "gsi-boss@owner.example"
+    monkeypatch.setattr(vip_access, "OWNER_GOOGLE_EMAIL", email)
+    c, target, _ = _flow(env, google, _email(), intent="signin-ghl")
+    assert target == "/#/signin?connect=ghl&google=not_here" and "opai_session" not in c.cookies
+    c, target, _ = _flow(env, google, email, intent="signin-ghl", state="wrong")
+    assert "expired" in target and "opai_session" not in c.cookies
+    start = c.get("/api/auth/google/start?intent=signin-ghl")
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+    cancelled = c.get("/api/auth/google/callback", params={"error": "access_denied", "state": state})
+    assert cancelled.headers["location"] == "/#/signin?connect=ghl&google=cancelled" and "opai_session" not in c.cookies
+    with monkeypatch.context() as patch:
+        patch.setattr(mfa, "enabled", lambda user: True)
+        c, target, _ = _flow(env, google, email, intent="signin-ghl")
+        assert target == "/#/signin?connect=ghl&google=mfa" and "opai_session" not in c.cookies
+    c, target, _ = _flow(env, google, email, intent="signin-ghl")
+    assert target == "/oauth/crm/start?area=ghl_full" and "opai_session" in c.cookies
+    _, target, _ = _flow(env, google, email, intent="signin&next=//example.invalid")
+    assert target == "/"
 def _tenants():
     from operator_ai import tenancy
     return {t["id"] for t in tenancy.all_tenants()}

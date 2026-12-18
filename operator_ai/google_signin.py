@@ -93,7 +93,8 @@ def _b64(b): return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
 
 def _door(code, view="signin"):
-    r = RedirectResponse(f"/#/{view}?google={code}", status_code=302)
+    target = "signin?connect=ghl&" if view == "signin-ghl" else f"{view}?"
+    r = RedirectResponse(f"/#/{target}google={code}", status_code=302)
     r.delete_cookie(COOKIE, path=PATH)
     return r
 
@@ -112,7 +113,8 @@ def start(request: Request, intent: str = "signin"):
                             f"<body style='font-family:system-ui;max-width:520px;margin:12vh auto;padding:0 16px'><p>{OFF_MSG}</p>"
                             "<p><a href='/#/signin'>Sign in with email</a> &middot; <a href='/#/signup'>Create an account</a></p></body>", status_code=200)
     if not enabled(): return _door("off")
-    intent = "signup" if intent == "signup" else "signin"
+    # Only a fixed purpose goes into the signed state cookie. No caller-provided redirect URL.
+    intent = intent if intent in ("signup", "signin-ghl") else "signin"
     twin = _twin(_base())
     if twin and (request.url.hostname or "").lower() == (urlsplit(twin).hostname or ""):
         # C1: started on the www/bare twin. Hop to the public URL first so the state cookie lives on the host Google sends the callback to.
@@ -221,11 +223,13 @@ def _owner_signin(email, sub, view):
         if not u: _audit("google_owner_missing", "no owner sign-in row"); return _door("not_here", view)
         from . import mfa
         if mfa.enabled(u):
-            db.audit(u["username"], "google_refused_mfa", f"user:{u['id']}", "owner"); return _door("mfa", "signin")
+            db.audit(u["username"], "google_refused_mfa", f"user:{u['id']}", "owner")
+            return _door("mfa", "signin-ghl" if view == "signin-ghl" else "signin")
         t = auth._session(u, "")
         db.audit(u["username"], "signed_in_google_owner", f"user:{u['id']}", "owner")
     _link(email, sub, "owner")
-    r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
+    r = RedirectResponse("/oauth/crm/start?area=ghl_full" if view == "signin-ghl" else "/", status_code=302)
+    r.delete_cookie(COOKIE, path=PATH)
     r.set_cookie("opai_session", t, httponly=True, samesite="lax", secure=auth.COOKIE_SECURE, max_age=int(auth.SESSION_TTL))   # as app._set_session_cookie
     return r
 
@@ -235,9 +239,10 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     from . import buyer
     ck = _read_cookie(request)
     if not enabled(): return _door("off")
-    if error: return _door("cancelled")
-    if not ck or not state or not hmac.compare_digest(ck["state"], state): _audit("google_state_mismatch", "state/cookie mismatch"); return _door("expired")
-    view = "signup" if ck["intent"] == "signup" else "signin"
+    matched = ck and state and state.isascii() and hmac.compare_digest(ck["state"], state)
+    if error: return _door("cancelled", "signin-ghl" if matched and ck["intent"] == "signin-ghl" else "signin")
+    if not matched: _audit("google_state_mismatch", "state/cookie mismatch"); return _door("expired")
+    view = ck["intent"] if ck["intent"] in ("signup", "signin-ghl") else "signin"
     if not code: return _door("failed", view)
     try:
         tok = exchange(code, ck["verifier"])
@@ -252,6 +257,7 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if not buyer.EMAIL_RX.match(email): return _door("unverified", view)
     from . import vip_access
     if vip_access.is_owner_google_email(email): return _owner_signin(email, str(c["sub"]), view)   # Junior 11 Dec 2026: the owner's own Google
+    if view == "signin-ghl": return _door("not_here", view)
     if _owner_address(email): _audit("google_refused_reserved", "reserved/never-contact address"); return _door("not_here", view)
     if not _sub_ok(email, str(c["sub"])): _audit("google_refused_sub", "different Google account for this address"); return _door("not_here", view)
     t = tenancy.login_tenant(email)

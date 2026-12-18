@@ -56,6 +56,7 @@ def _start(provider, area, request, u, access=None):
     if provider != "meta" and provider not in oc.PROV:   # Launch FINAL A-4: a connector id (google_calendar) starts through its provider (google)
         p2, a2 = connections._wiring(provider)
         if p2: provider, area = p2, (area or a2)
+    if provider == "leadconnector" and u.get("demo"): raise _not_offered(provider)
     if provider in oc.PROV and area and oc.AREA_PROVIDER.get(area) != provider:   # area given as a connector id
         a3 = next((a for a, c in oc.AREA_CONN.items() if c == area and oc.AREA_PROVIDER.get(a) == provider), "")
         if a3: area = a3
@@ -189,6 +190,9 @@ def callback_pretty(slug: str, request: Request, u=Depends(R("ads"))):
 @router.get("/api/oauth/callback/{provider}")
 def callback(provider: str, request: Request, u=Depends(R("ads"))):
     provider = _ALIAS.get(provider, provider)
+    if provider == "leadconnector":
+        _owner(u)
+        if u.get("demo"): raise _not_offered(provider)
     if provider == "meta":   # L-08: one callback pattern for every provider; the older Meta paths keep working too
         from . import api_meta
         q = request.query_params
