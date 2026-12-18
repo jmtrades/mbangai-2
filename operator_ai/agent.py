@@ -2600,6 +2600,11 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     pkg = full_build.ad_package(key) if key else []
     try: prof = member_context.profile(user)   # P9 #13
     except Exception: prof = {}
+    local_outline = False
+    if not pkg:
+        from . import outline_angles
+        pkg = outline_angles.package(getattr(turn, "user_text", "") or d.get("request") or "", prof or {})
+        local_outline = bool(pkg)
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
         niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
         pkg = [{"angle": "The problem", "hook": "What would you change first?", "headline": f"Where {niche} lose time", "aspect": "4:5"},
@@ -2634,12 +2639,12 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
               detail=_detail)
     jobs = []
     for it in picks:
-        cp = _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
-        prompt = _ad_set_prompt(it, cp, prof, "image")
+        cp = it["outline"] if local_outline else _ad_copy(it, prof); asp = it.get("aspect") if it.get("aspect") in ("1:1", "4:5", "9:16") else "4:5"
+        prompt = _ad_set_prompt(it, cp, {} if local_outline else prof, "image")
         jobs.append((_start_ad_creative(user, "image", asp, prompt, cp, str(it.get("hook") or "")[:300]), cp, it))
     if vid:
-        cp = _ad_copy(vid, prof)
-        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, prof, "video"), cp, str(vid.get("hook") or "")[:300]), cp, vid))
+        cp = vid["outline"] if local_outline else _ad_copy(vid, prof)
+        jobs.append((_start_ad_creative(user, "video", "9:16", _ad_set_prompt(vid, cp, {} if local_outline else prof, "video"), cp, str(vid.get("hook") or "")[:300]), cp, vid))
     cards = []
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
