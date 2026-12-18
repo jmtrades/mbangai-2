@@ -200,7 +200,7 @@ export function Door() {
       <main id="main" className={view === "home" ? undefined : "tech-grid"}>
         {view === "home" ? <Landing cookieOpen={cookieOpen} /> : view === "terms" || view === "privacy" ? <Legal page={view} brand={brand} /> : (
           <AuthShell key={view} view={view} brand={brand} cookieOpen={cookieOpen}>
-            {view === "signin" && <SignIn highLevel={params.get("connect") === "ghl"} />}
+            {view === "signin" && <SignIn connectCrm={params.get("connect") === "crm"} />}
             {view === "signup" && <SignUp invite={params.get("invite") ?? ""} />}
             {view === "join" && <Join code={params.get("code") ?? params.get("join") ?? ""} />}
             {view === "reset" && <Reset />}
@@ -338,7 +338,7 @@ export function inAppBrowser(ua: string): boolean {
   return /Instagram|FBAN|FBAV|FB_IAB|FBIOS|FB4A|Messenger|TikTok|musical_ly|BytedanceWebview|Bytedance|Snapchat|Pinterest|LinkedInApp|Discord|\bLine\/|; wv\)/i.test(ua || "");
 }
 const STICKY_CTA = "max-sm:sticky max-sm:bottom-3 max-sm:z-30 max-sm:shadow-[0_0_0_8px_var(--background)]";   // phones: the main button stays in reach (390x664 without scrolling)
-function GoogleButton({ intent }: { intent: "signin" | "signup" | "signin-ghl" }) {
+function GoogleButton({ intent }: { intent: "signin" | "signup" | "signin-crm" }) {
   const on = React.useContext(GoogleAvailable);
   const [inApp, setInApp] = React.useState(false);
   React.useEffect(() => { try { setInApp(inAppBrowser(navigator.userAgent)); } catch { /* leave the plain button */ } }, []);
@@ -365,7 +365,7 @@ function GoogleButton({ intent }: { intent: "signin" | "signup" | "signin-ghl" }
   );
 }
 
-function SignIn({ highLevel }: { highLevel: boolean }) {
+function SignIn({ connectCrm }: { connectCrm: boolean }) {
   const [u, setU] = React.useState(""); const [pw, setPw] = React.useState(""); const [remember, setRemember] = React.useState(true);
   const [code, setCode] = React.useState(""); const [ask, setAsk] = React.useState(false);   // master e3: two-factor sign-in
   const s = useSubmit();
@@ -375,11 +375,11 @@ function SignIn({ highLevel }: { highLevel: boolean }) {
       if (!u.trim() || !pw) return s.setErr("Enter your email or username and your password.");
       s.run(async () => {
         await post("/api/auth/login", { username: u.trim(), password: pw, remember, ...(ask ? { code: code.trim() } : {}) });
-        if (highLevel) location.replace("/oauth/crm/start?area=ghl_full");
+        if (connectCrm) location.replace("/oauth/crm/start?area=ghl_full");
         else enter();
       }); }}>
-      {highLevel && <Alert tone="info"><span data-testid="ghl-signin">Sign in as the platform owner to continue to GoHighLevel. Choose only the approved sandbox when prompted.</span></Alert>}
-      {highLevel ? <GoogleButton intent="signin-ghl" /> : <GoogleButton intent="signin" />}
+      {connectCrm && <Alert tone="info"><span data-testid="crm-signin">Sign in as the platform owner to connect your CRM. Choose only the approved sandbox when prompted.</span></Alert>}
+      {connectCrm ? <GoogleButton intent="signin-crm" /> : <GoogleButton intent="signin" />}
       {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
       <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>
       <Field id="si-pw" label="Password"><Password id="si-pw" value={pw} onChange={setPw} autoComplete="current-password" /></Field>

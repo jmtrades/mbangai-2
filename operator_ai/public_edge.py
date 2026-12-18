@@ -117,7 +117,7 @@ def _highlevel_navigation(request, response):
         return None
     if response.status_code == 401:
         # A fixed marker only. Never bring a URL, old code, state or scope through sign-in.
-        return RedirectResponse("/#/signin?connect=ghl", 303,
+        return RedirectResponse("/#/signin?connect=crm", 303,
                                 headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
     if response.status_code in (400, 403, 404, 409):
         from .public_site import refusal_page
@@ -125,7 +125,7 @@ def _highlevel_navigation(request, response):
             return refusal_page(response.status_code, "This connection needs the platform owner",
                                 "Sign out of this workspace, then reopen the connection link and sign in with the owner account.",
                                 "/", "Go to your workspace")
-        return refusal_page(response.status_code, "GoHighLevel setup needs attention",
+        return refusal_page(response.status_code, "CRM setup needs attention",
                             "Check the app settings in Connections before trying again. No account was connected.",
                             "/#/connections", "Open Connections")
     return None

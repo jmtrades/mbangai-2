@@ -88,9 +88,9 @@ def test_highlevel_signin_resumes_only_the_fixed_connection_after_mfa(server, br
     ctx, pg = _page(browser, server, DEVICES["iphone_13"], google=True)
     try:
         pg.goto(server.base + "/oauth/crm/start?area=ghl_full&next=//example.invalid")
-        pg.get_by_test_id("ghl-signin").wait_for()
+        pg.get_by_test_id("crm-signin").wait_for()
         google = pg.get_by_test_id("google-signin").locator("a").first
-        assert google.get_attribute("href") == "/api/auth/google/start?intent=signin-ghl"
+        assert google.get_attribute("href") == "/api/auth/google/start?intent=signin-crm"
         pg.route("**/api/auth/login", lambda r: r.fulfill(json={"ok": True}) if r.request.post_data_json.get("code") == "123456"
                  else r.fulfill(status=401, json={"detail": "Enter your 6-digit code"}))
         target = server.base + "/oauth/crm/start?area=ghl_full"

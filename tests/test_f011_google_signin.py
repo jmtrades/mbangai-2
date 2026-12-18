@@ -86,19 +86,19 @@ def test_highlevel_resume_requires_verified_owner_and_signed_intent(env, google,
     from operator_ai import mfa, vip_access
     email = "gsi-boss@owner.example"
     monkeypatch.setattr(vip_access, "OWNER_GOOGLE_EMAIL", email)
-    c, target, _ = _flow(env, google, _email(), intent="signin-ghl")
-    assert target == "/#/signin?connect=ghl&google=not_here" and "opai_session" not in c.cookies
-    c, target, _ = _flow(env, google, email, intent="signin-ghl", state="wrong")
+    c, target, _ = _flow(env, google, _email(), intent="signin-crm")
+    assert target == "/#/signin?connect=crm&google=not_here" and "opai_session" not in c.cookies
+    c, target, _ = _flow(env, google, email, intent="signin-crm", state="wrong")
     assert "expired" in target and "opai_session" not in c.cookies
-    start = c.get("/api/auth/google/start?intent=signin-ghl")
+    start = c.get("/api/auth/google/start?intent=signin-crm")
     state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
     cancelled = c.get("/api/auth/google/callback", params={"error": "access_denied", "state": state})
-    assert cancelled.headers["location"] == "/#/signin?connect=ghl&google=cancelled" and "opai_session" not in c.cookies
+    assert cancelled.headers["location"] == "/#/signin?connect=crm&google=cancelled" and "opai_session" not in c.cookies
     with monkeypatch.context() as patch:
         patch.setattr(mfa, "enabled", lambda user: True)
-        c, target, _ = _flow(env, google, email, intent="signin-ghl")
-        assert target == "/#/signin?connect=ghl&google=mfa" and "opai_session" not in c.cookies
-    c, target, _ = _flow(env, google, email, intent="signin-ghl")
+        c, target, _ = _flow(env, google, email, intent="signin-crm")
+        assert target == "/#/signin?connect=crm&google=mfa" and "opai_session" not in c.cookies
+    c, target, _ = _flow(env, google, email, intent="signin-crm")
     assert target == "/oauth/crm/start?area=ghl_full" and "opai_session" in c.cookies
     _, target, _ = _flow(env, google, email, intent="signin&next=//example.invalid")
     assert target == "/"

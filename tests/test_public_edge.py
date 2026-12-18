@@ -47,7 +47,7 @@ def test_highlevel_link_starts_over_after_signin_without_forwarding_user_input(m
     for path in ("/oauth/crm/start", "/api/oauth/leadconnector/start", "/oauth/crm/callback", "/api/oauth/callback/leadconnector"):
         url = path + "?area=ghl_full&code=old&state=expired&next=//example.invalid&access=write"
         nav = c.get(url, headers={"accept": "text/html,application/xhtml+xml", "sec-fetch-mode": "navigate"}, follow_redirects=False)
-        assert nav.status_code == 303 and nav.headers["location"] == "/#/signin?connect=ghl"
+        assert nav.status_code == 303 and nav.headers["location"] == "/#/signin?connect=crm"
         assert nav.headers["cache-control"] == "no-store" and nav.headers["referrer-policy"] == "no-referrer"
         api = c.get(url, headers={"accept": "application/json"}, follow_redirects=False)
         assert api.status_code == 401 and "location" not in api.headers
