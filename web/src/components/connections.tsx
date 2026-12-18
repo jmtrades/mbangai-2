@@ -3,7 +3,7 @@
    write-only fields (saved values are never shown again) and a read-only connection test that always answers (K-4). */
 import * as React from "react";
 import { Search } from "lucide-react";
-import { rememberOAuthReturn, oauthLive } from "@/components/OAuthReturn";
+import { rememberOAuthReturn } from "@/components/OAuthReturn";
 import { api, send, ApiError } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox, LoadingBlock, useAsync } from "@/components/ui";
 import { Field, Input } from "@/components/form";
@@ -17,17 +17,10 @@ interface AreaT { id: string; label: string; mode: "live" | "practice" | "setup"
 interface ConnectT { kind: "oauth" | "key"; guided?: boolean; provider?: string; provider_label?: string; area?: string | null; available?: boolean;
   button?: string; connected?: boolean; start?: "oauth" | "meta"; access?: string; status_text?: string; missing_env?: string[]; alt_key?: string;
   reason?: string; rolling_out?: boolean; alternative?: string }
-/* t1042u / live OAuth audit 11 Dec: these providers still reject the sign-in on their side (invalid client / unregistered redirect),
-   so a not-yet-connected card shows Coming soon instead of a Connect button that ends on a provider error. */
-const SOON_IDS = /^(?:clickfunnels|figma|close|closecrm|close_crm|close-crm|square|typeform)$/i;
-const SOON_LABEL = /\b(?:ClickFunnels|Figma|Typeform|Square)\b|^Close(?:\s+CRM)?$/i;
-function soonBroken(c: { id: string; label: string; title?: string; ready: boolean }, k: { kind?: string; provider?: string; provider_label?: string; start?: string }) {
-  if (c.ready) return false;
-  // launch 11 Dec (t1051u): a one-click sign-in that isn't proven to go there and straight back (Meta and the rest) is Coming soon
-  if (k.kind === "oauth" && (k.start === "meta" || !oauthLive(k.provider))) return true;
-  return SOON_IDS.test(c.id) || SOON_IDS.test(k.provider ?? "") || SOON_LABEL.test(c.label) || SOON_LABEL.test(c.title ?? "") || SOON_LABEL.test(k.provider_label ?? "");
+function unavailable(c: Conn, k: ConnectT) {
+  return !c.ready && k.kind === "oauth" && !k.available && !c.private && !k.alt_key;
 }
-interface Conn { id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; preview?: string; fields: CField[]; ready: boolean;
+interface Conn { private?: { label: string; help: string } | null; id: string; label: string; title?: string; group?: string; login: string; how: string; needs: string; preview?: string; fields: CField[]; ready: boolean;
   last_test: { ok: boolean; at: string; message: string } | null; badge?: BadgeT; health?: { state: string; label: string; text: string; ok: boolean; fix?: { action: string; label: string } | null } | null; areas?: AreaT[]; connect?: ConnectT; setup_note?: string; pick?: PickT }
 /* ui-search-fixes: one row per provider. A provider with several areas (Google, Microsoft 365, Meta, Pinterest, LinkedIn) is listed once,
    with what it unlocks; each area keeps its own Connect (its own OAuth scopes), shown as a line inside that one row. */
@@ -47,7 +40,7 @@ function groupFor(c: Conn): Filter {
   const state = badgeOf(c).state;
   if (state === "connected") return "working";
   if (c.ready || c.pick || c.setup_note || state === "reconnect" || state === "error") return "attention";
-  if (soonBroken(c, k) || (k.kind === "oauth" && !k.available)) return "later";
+  if (unavailable(c, k)) return "later";
   return c.fields.some(f => f.set) ? "attention" : "available";
 }
 
@@ -70,7 +63,7 @@ export function Connections({ page = false }: { page?: boolean }) {
   const byId = new Map(all.map((x) => [x.id, x] as const));
   const provs: ProviderT[] = c.data.providers?.length ? c.data.providers
     : all.map((x) => ({ key: `card:${x.id}`, group: x.group || "Other", title: x.title || x.label, ids: [x.id], unlocks: [] }));
-  const t = q.trim().toLowerCase();
+  const t = q.trim().toLowerCase().replace(/^(?:go\s*)?high\s*level$/, "crm");
   const hit = (p: ProviderT) => !t || [p.title, p.group, ...p.unlocks, ...p.ids, ...p.ids.map((i) => { const x = byId.get(i) as Conn | undefined; return x ? `${x.label} ${x.title ?? ""}` : ""; })].join(" ").toLowerCase().includes(t);
   const checkable = all.filter(x => x.ready && badgeOf(x).state !== "reconnect");
   async function checkSaved() {
@@ -157,6 +150,15 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
   const [b, setB] = React.useState<BadgeT>(badgeOf(c)); React.useEffect(() => setB(badgeOf(c)), [c]);
   const k = c.connect ?? { kind: "key" as const, guided: true };
   const oauth = k.kind === "oauth";
+  const toggle = () => { setOpen(!open); setVals({}); setErr(undefined); setMsg(null); };
+  const verify = async () => {
+    setErr(undefined); setMsg(null); setBusy("verify");
+    try {
+      const result = await api<{ badge: BadgeT }>(`/api/owner/connections/${c.id}/verify`, { values: vals });
+      setB(result.badge); setVals({}); setOpen(false);
+      setMsg({ ok: true, text: "Account verified and saved for this workspace." }); onDone();
+    } catch (e) { setErr(e); } finally { setBusy(""); }
+  };
   const save = async () => { setErr(undefined); setBusy("save");
     try { await api(`/api/owner/connections/${c.id}`, { values: vals }); setVals({}); setMsg({ ok: true, text: "Saved. The value is stored encrypted and won't be shown again. Press Test connection to check it." }); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const test = async () => { setErr(undefined); setBusy("test");
@@ -194,19 +196,18 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       </div>
     </div>);
   let action: React.ReactNode;
-  const soon = soonBroken(c, k) || (oauth && !c.ready && !k.available);
-  if (soonBroken(c, k)) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
-  else if (oauth && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
+  const soon = unavailable(c, k);
+  if (soon) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
+  else if (oauth && k.available && c.ready && b.state === "reconnect") action = <><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-reconnect-${c.id}`}>{busy === "connect" ? "Opening sign-in…" : (c.health?.fix?.action === "reconnect" && c.health.fix.label) || "Reconnect"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && c.ready) action = <><Button size="sm" onClick={test} disabled={!!busy}>{busy === "test" ? "Testing…" : "Test connection"}</Button><Button size="sm" variant="danger" onClick={disconnect} disabled={!!busy} data-testid={`conn-disconnect-${c.id}`}>{busy === "disc" ? "Disconnecting…" : "Disconnect"}</Button></>;
   else if (oauth && k.available) action = <span className="grid justify-items-end gap-1"><Button size="sm" variant="primary" onClick={connect} disabled={!!busy} data-testid={`conn-connect-${c.id}`} aria-label={k.button} title={k.button}>{busy === "connect" ? "Opening sign-in…" : "Connect"}</Button></span>;
-  else if (oauth) action = <span data-testid={`conn-soon-${c.id}`} className="max-w-full min-w-0"><Badge tone="neutral" className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 text-left leading-snug">Coming soon</Badge></span>;
-  else action = <Button size="sm" aria-expanded={open} onClick={() => setOpen((v) => !v)} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
+  else action = <Button size="sm" aria-expanded={open} disabled={!!busy} onClick={toggle} data-testid={`conn-open-${c.id}`}>{open ? "Close" : c.ready ? "Manage" : "Connect"}</Button>;
   return (
     <li className={sub ? "min-w-0 py-1.5" : "min-w-0 border-t border-rule py-3"} data-testid={`conn-${c.id}`}>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className="min-w-0"><span className={sub ? "text-[12.5px]" : "text-[13px] font-medium"}>{name}</span></span>
         <span className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-          {(c.areas ?? []).map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
+          {(c.areas ?? []).filter(a => c.ready || a.mode === "practice").map((a) => <ModeChip key={a.id} a={a} onDone={onDone} />)}
           {!soon && <span className="min-w-0 max-w-full" title={b.text} data-testid={`conn-badge-${c.id}`}><Badge tone={b.tone} className="h-auto min-h-[22px] max-w-full whitespace-normal py-0.5 leading-snug">{oauth && !c.ready ? "Not connected" : /not set up/i.test(b.text) ? "Not connected" : b.text}</Badge></span>}
           {action}
         </span>
@@ -215,7 +216,24 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       {oauth && !c.ready && !soon && c.setup_note && <p className="mt-1 text-[12.5px] font-medium text-warn" data-testid={`conn-setup-note-${c.id}`}>{c.setup_note}</p>}
       {oauth && !c.ready && !soon && c.pick && <PickChoice<unknown> pick={c.pick} onDone={() => { setMsg({ ok: true, text: "Saved. Chat will use that business." }); onDone(); }} />}
       {oauth && !c.ready && !soon && k.rolling_out && k.alternative && !sub && <p className="mt-0.5 text-[12px] text-muted-foreground">{k.alternative}</p>}
-      {oauth && k.alt_key && !c.ready && !soon && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={() => setOpen((v) => !v)}>{open ? "Hide" : k.alt_key}</button>}
+      {oauth && !c.ready && c.id === "ghl" && k.available && <p className="mt-1 text-[12.5px] text-muted-foreground">Select the sub-account you want to use in this workspace.</p>}
+      {oauth && !c.ready && c.private && k.available && <button type="button" className="mt-2 text-[13px] underline underline-offset-2" disabled={!!busy} aria-expanded={open} onClick={toggle} data-testid={`conn-private-${c.id}`}>{open ? "Hide details" : `Use ${/^[aeiou]/i.test(c.private.label) ? "an" : "a"} ${c.private.label.toLowerCase()} instead`}</button>}
+      {oauth && !c.ready && c.private && open && (
+        <div className="mt-3 grid min-w-0 gap-3 rounded-xl border border-border bg-muted/30 p-3" data-testid={`conn-verify-${c.id}`}>
+          <p className="text-[13px] leading-relaxed">{c.private.help}</p>
+          <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">{c.fields.filter(f => f.required || c.id === "ghl").map(f => (
+            <Field key={f.id} label={f.secret ? (c.id === "ghl" ? "Private integration token" : c.private?.label || f.label) : f.label.replace(/\s*\(filled in by Connect\)/i, "").replace(/\bid\b/gi, "ID")}>
+              <Input type={f.secret ? "password" : "text"} spellCheck={false} autoComplete="off" disabled={!!busy}
+                value={vals[f.id] ?? ""} onChange={e => setVals({ ...vals, [f.id]: e.target.value })} />
+            </Field>
+          ))}</div>
+          <p className="text-[12.5px] text-muted-foreground">We check the account with one read-only request before saving your details.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" onClick={verify} disabled={!!busy || c.fields.some(f => f.required && !vals[f.id]?.trim())}>{busy === "verify" ? "Checking…" : "Verify and connect"}</Button>
+            <Button size="sm" onClick={toggle} disabled={!!busy}>Cancel</Button>
+          </div>
+        </div>)}
+      {oauth && k.alt_key && k.available && !c.ready && !soon && <button type="button" className="mt-2 text-[12px] text-muted-foreground underline" onClick={toggle}>{open ? "Hide" : k.alt_key}</button>}
       {open && !soon && (!oauth || k.alt_key) && <div className="mt-3 border-t border-border pt-3">{keyForm}</div>}
       {msg && <p role="status" className={msg.ok ? "mt-2 text-[12.5px] text-ok" : "mt-2 text-[12.5px] text-warn"}>{msg.text}</p>}
       {err !== undefined && <div className="mt-2"><ErrorBox error={err} /></div>}

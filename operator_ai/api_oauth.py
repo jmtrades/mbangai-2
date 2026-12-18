@@ -214,7 +214,7 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
         cid = hub.AREAS[aid]["conn"] if hub.load_areas() or aid in hub.AREAS else None
         if cid and connections.has(cid): res = connections.test(cid, u["username"])
     except Exception: pass
-    ok = "ok" if (res or {}).get("ok", True) else "test_failed"
+    ok = "ok" if res and res.get("ran") and res.get("ok") else "test_failed"
     ident = "verified" if (cid and connections.identity(cid).get("verified")) else "unverified"   # a fake/unreadable account is never shown as connected
     ready, msg, label = outcome(aid, res)
     return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok, "identity": ident,

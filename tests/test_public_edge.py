@@ -61,7 +61,7 @@ def test_highlevel_link_does_not_authorize_a_demo_owner(monkeypatch):
     monkeypatch.setattr(auth, "current", lambda request: {"username": "demo", "role": "owner", "demo": True})
     for path in ("/oauth/crm/start?area=ghl_full", "/oauth/crm/callback?state=stale&code=old"):
         page = c.get(path, headers={"accept": "text/html"}, follow_redirects=False)
-        assert page.status_code == 404 and "needs the platform owner" in page.text
+        assert page.status_code == 404 and "needs the workspace owner" in page.text
         assert "location" not in page.headers and "stale" not in page.text
 
 

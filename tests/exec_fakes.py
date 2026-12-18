@@ -15,8 +15,8 @@ class FakeNet:
     def __init__(self): self.calls, self.routes = [], []
     def on(self, method, contains, *responses):
         self.routes.append([method, contains, list(responses)]); return self
-    def __call__(self, method, url, headers=None, json=None, data=None, params=None, auth=None, timeout=None):
-        self.calls.append({"method": method, "url": url, "headers": headers or {}, "json": json, "data": data, "params": params, "auth": auth})
+    def __call__(self, method, url, headers=None, json=None, data=None, params=None, auth=None, timeout=None, allow_redirects=True):
+        self.calls.append({"method": method, "url": url, "headers": headers or {}, "json": json, "data": data, "params": params, "auth": auth, "allow_redirects": allow_redirects})
         for r in self.routes:
             if r[0] == method and r[1] in url:
                 resp = r[2].pop(0) if len(r[2]) > 1 else r[2][0]

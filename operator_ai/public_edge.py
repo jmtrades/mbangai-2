@@ -122,8 +122,8 @@ def _highlevel_navigation(request, response):
     if response.status_code in (400, 403, 404, 409):
         from .public_site import refusal_page
         if response.status_code in (403, 404):
-            return refusal_page(response.status_code, "This connection needs the platform owner",
-                                "Sign out of this workspace, then reopen the connection link and sign in with the owner account.",
+            return refusal_page(response.status_code, "This connection needs the workspace owner",
+                                "Ask the owner of this workspace to open Connections and connect the CRM. Demo accounts cannot connect real accounts.",
                                 "/", "Go to your workspace")
         return refusal_page(response.status_code, "CRM setup needs attention",
                             "Check the app settings in Connections before trying again. No account was connected.",

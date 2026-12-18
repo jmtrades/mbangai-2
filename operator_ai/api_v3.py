@@ -617,6 +617,12 @@ def conn_save(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
     cid = connections.canon(cid)   # S9: "ghl_full" is the one GoHighLevel card
     if cid not in connections.CONN: raise HTTPException(404)
     return connections.save(cid, p.get("values") or {}, u["username"])
+@router.post("/api/owner/connections/{cid}/verify")
+def conn_verify(cid: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    from . import private_connections as private
+    if cid not in private.HELP: raise HTTPException(404)
+    return private.connect(cid, p.get("values"), u["username"])
+
 @router.post("/api/owner/connections/{cid}/test")
 def conn_test(cid: str, u=Depends(OWNER_REAL)):
     from . import connections

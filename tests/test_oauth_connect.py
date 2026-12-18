@@ -143,6 +143,7 @@ def test_calendly_ghl_refresh_and_revoke(app, net, creds):
     net.on("POST", "auth.calendly.com/oauth/token", {"access_token": "cal_a1", "refresh_token": "cal_r1", "expires_in": 7200, "owner": "https://api.calendly.com/users/U1"},
            {"access_token": "cal_a2", "refresh_token": "cal_r2", "expires_in": 7200})
     net.on("POST", "services.leadconnectorhq.com/oauth/token", {"access_token": "ghl_a1", "refresh_token": "ghl_r1", "expires_in": 86399, "locationId": "LOC1", "userType": "Location"})
+    net.on("GET", "/locations/LOC1", {"location": {"id": "LOC1"}})
     u, q = _go(c, "calendly", "calendly"); assert u.netloc == "auth.calendly.com" and q["code_challenge_method"] == "S256"
     _cb(c, "calendly", q)
     cx = [x for x in net.calls if "auth.calendly.com/oauth/token" in x["url"]][0]

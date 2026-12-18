@@ -378,7 +378,7 @@ function SignIn({ connectCrm }: { connectCrm: boolean }) {
         if (connectCrm) location.replace("/oauth/crm/start?area=ghl_full");
         else enter();
       }); }}>
-      {connectCrm && <Alert tone="info"><span data-testid="crm-signin">Sign in as the platform owner to connect your CRM. Choose only the approved sandbox when prompted.</span></Alert>}
+      {connectCrm && <Alert tone="info"><span data-testid="crm-signin">Sign in as the workspace owner to connect your CRM. Choose the sub-account for this workspace. Platform tests must use an approved sandbox.</span></Alert>}
       {connectCrm ? <GoogleButton intent="signin-crm" /> : <GoogleButton intent="signin" />}
       {s.err && <Alert>{s.err === "Wrong username or password" ? "That email or username and password don't match. Check for typos, or reset your password." : s.err}</Alert>}
       <Field id="si-user" label="Email or username"><TextInput id="si-user" value={u} onChange={(e) => setU(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} inputMode="email" required autoFocus /></Field>

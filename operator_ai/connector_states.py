@@ -219,7 +219,7 @@ def provider_state(p):
 # so a member could still land on a provider page that errors. Members see Coming soon until the owner names the provider in
 # OPERATOR_PROVIDERS_READY; the platform owner can still test the sign-in from their own workspace.
 REVIEW_GATED = ("google", "tiktok", "stripe", "figma", "clickfunnels", "square")
-_NOTE_CLEARED_BY_OWNER = ("google", "tiktok", "stripe")   # as before the sweep: Square's known note still clears only on a real sign-in
+_NOTE_CLEARED_BY_OWNER = ("google", "tiktok", "stripe", "close")   # as before the sweep: Square's known note still clears only on a real sign-in
 # t939u correction: the app credentials of these providers are checked live on the server (creds_check: a deliberately invalid code
 # at the token endpoint). invalid_client = our credentials are wrong -> Coming soon; invalid_grant / bad code = they are accepted.
 # t973u: Figma is checked at its REFRESH endpoint (invalid_client = wrong id/secret pair); its token endpoint answers invalid_grant for every bad input.
@@ -301,14 +301,15 @@ def creds_check_all(request=None):
 
 # Providers whose authorize page fails in a real browser although the server-side probe (no JavaScript) looks clean. Blocked until a real
 # sign-in records ok (record_ok).
-BROWSER_FAILED = ("typeform",)
+BROWSER_FAILED = ("typeform", "close")
 
 def start_blocked(p):
     """A member's Connect is refused (Coming soon) when a live probe or token exchange recorded a rejection, or the provider is still
     review-gated (Google until O-2, TikTok Ads). Static KNOWN notes only change what the row shows."""
     r = _row(p)
     if r and r.get("state") in _SOON: return True
-    if p in BROWSER_FAILED and not (r and r.get("state") == "ok"): return True
+    if p in BROWSER_FAILED and not (r and r.get("state") == "ok"):
+        return p not in _NOTE_CLEARED_BY_OWNER or p not in _confirmed()
     return p in REVIEW_GATED and p not in _confirmed()
 def _confirmed():
     """Providers the owner has confirmed ready (O-2 done): OPERATOR_PROVIDERS_READY=google,tiktok. Names only."""
@@ -368,6 +369,9 @@ def member_view(cid, v=None, connected=None):
         from . import connections as C
         p, _aid = C._wiring(cid)
         gated = bool(p) and p != "meta" and start_blocked(p)
+        if p and C._member_scope():
+            from . import member_features
+            gated = gated or member_features.connector_hidden(cid, p) or member_features.connector_hidden(_aid or "")
     except Exception: gated = False
     if gated or s in _SOON or (s == "setup_required" and ls["missing_env"]):
         return {"status": "coming_soon", "label": COMING_SOON, "text": "We're finishing setup with this provider. It will appear here as soon as it's ready."}

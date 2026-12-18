@@ -13,7 +13,8 @@ F = connections.F
 def team_ok(u):
     try: x = urllib.parse.urlparse(str(u or ""))
     except ValueError: return False
-    return x.scheme == "https" and not x.path.strip("/") and bool(re.fullmatch(r"[a-z0-9-]+\.myclickfunnels\.com", (x.hostname or "").lower()))
+    return (x.scheme == "https" and not x.path.strip("/") and not (x.params or x.query or x.fragment)
+            and bool(re.fullmatch(r"[a-z0-9-]+\.myclickfunnels\.com", x.netloc.lower())))
 
 def _base(ctx):
     if ctx["mode"] != "live": return "https://practice.myclickfunnels.com/api/v2"

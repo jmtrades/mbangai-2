@@ -193,3 +193,11 @@ def test_cross_tenant_and_a_different_google_account(env, google):
     # another Google account claiming A's address is refused (the first linked account wins)
     _, loc, _ = _flow(env, google, a, intent="signin", sub="sub-attacker")
     assert loc.endswith("google=not_here")
+
+
+def test_crm_resume_existing_customer(env, google):
+    email = _email()
+    _, target, _ = _flow(env, google, email, intent="signup")
+    assert target == "/"
+    _, target, _ = _flow(env, google, email, intent="signin-crm")
+    assert target == "/oauth/crm/start?area=ghl_full"

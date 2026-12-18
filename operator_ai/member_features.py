@@ -18,8 +18,8 @@ FEATURES = {
     "connect.meta": {"visible": True, "test": "tests/test_L08_oauth_visible_ones_work.py"},
     # t944u: Junior switched Google on for all members before Google's verification (unverified-app warning and 100-user cap accepted).
     "connect.google": {"visible": True, "test": "tests/test_t943u_google_verification.py"},
-    "connect.calendly": {"visible": False, "why": "Calendly callback not proven on live yet"},
-    "connect.ghl": {"visible": False, "why": "HighLevel connect path not proven on live yet"},
+    "connect.calendly": {"visible": True, "test": "tests/test_phase4_connectors.py"},
+    "connect.ghl": {"visible": True, "test": "tests/test_s09_one_ghl_card.py"},
     "connect.tiktok": {"visible": False, "why": "TikTok needs app review on MBang's side"},
     # Upgrade round, phase A: the brand kit (colours, fonts, logo, photos, tone, niche from public pages or the member) and the member's
     # own image uploads. Off = the routes answer 404, chat never offers it and every older path behaves as before.

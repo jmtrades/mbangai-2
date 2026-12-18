@@ -15,10 +15,16 @@ from .. import connections, exec_hub as hub
 F = connections.F
 API = "https://api.close.com/api/v1"
 
-def _H(ctx): return {"Authorization": f"Bearer {ctx['conn'].get('token')}"} if ctx["mode"] == "live" else {}
+def _H(ctx):
+    if ctx["mode"] != "live": return {}
+    token = str(ctx["conn"].get("token") or "")
+    if token.startswith("api_"):
+        import base64
+        return {"Authorization": "Basic " + base64.b64encode((token + ":").encode()).decode()}
+    return {"Authorization": "Bearer " + token}
 
 def _t(c):
-    j = hub.Http("close", "live").req("GET", f"{API}/me/", headers={"Authorization": f"Bearer {c['token']}"}) or {}
+    j = hub.Http("close", "live").req("GET", f"{API}/me/", headers=_H({"mode": "live", "conn": c})) or {}
     return (True, f"Close account {j.get('email')} connected") if j.get("id") else (False, "Close didn't return your account")
 
 connections.CONN.setdefault("close", dict(label="Close", rows=[], login="Your Close account",

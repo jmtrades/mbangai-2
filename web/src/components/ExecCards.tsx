@@ -2,7 +2,7 @@
  *  ex_connect: setup (exact login + fields, stored encrypted, never shown again), the "Run for real" switch and the optional standing permission.
  *  ex_action: one-tap approval for a send / spend / post, then the result. ex_table: results. */
 import * as React from "react";
-import { rememberOAuthReturn, oauthLive } from "@/components/OAuthReturn";
+import { rememberOAuthReturn } from "@/components/OAuthReturn";
 import { AlertTriangle, Check, KeyRound, Loader2, ShieldCheck, X } from "lucide-react";
 import { ASK_API } from "@/lib/brand";
 import { api, ApiError } from "@/lib/api";
@@ -18,7 +18,7 @@ const input = "w-full rounded-[10px] border border-border bg-background px-3 py-
 const errText = (e: unknown) => e instanceof ApiError ? e.message : "Something went wrong. Try again.";
 
 interface Field { id: string; label: string; secret: boolean; required: boolean; set: boolean; hidden?: boolean }
-interface Area { id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
+interface Area { conn?: string; private?: { label: string } | null; id: string; label: string; mode: string; connected: boolean; live_on: boolean; standing: { on: boolean; daily_cap?: number | null }; spend: boolean;
   login: string; how: string; fields: Field[]; last_test?: { ok: boolean; message: string } | null; live_note?: string; practice_label: string; practice_on?: boolean; mode_label?: string; gated_ops: string[]; setup_ops?: string[]; reconnect?: { needed: boolean; text: string } | null; conn_label: string; setup_note?: string; pick?: PickT | null;
   oauth?: { provider: string; label: string; ready: boolean; missing: string[]; redirect_uri: string; docs: string; account?: string | null; rolling_out?: boolean; alternative?: string } | null;
   connector?: { status: "connected" | "available" | "coming_soon"; label: string; text: string };
@@ -47,7 +47,9 @@ export function ExConnectCard({ c }: { c: Any }) {
   if (!a) return null;
   const missing = a.fields.filter((f) => f.required && !f.set && !f.hidden);
   const o = a.oauth;
-  const soon = !a.connected && (a.connector?.status === "coming_soon" || (!!o && !oauthLive(o.provider)));   // launch 11 Dec: unproven sign-ins are Coming soon   // Phase 4: platform side not finished; no setup steps for members
+  const soon = !a.connected && (a.connector?.status === "coming_soon" || (!!o && !o.ready && !o.rolling_out));
+  const privateLink = a.private && a.conn && !a.connected
+    ? <a href={`/#/connections?q=${encodeURIComponent(a.conn)}`} className={btn}><KeyRound size={13} /> Connect with {a.private.label.toLowerCase()}</a> : null;
   const fieldRow = (f: Field) => (
     <label key={f.id} className="grid gap-1 text-[12.5px]"><span className="text-muted-foreground">{f.label}{f.required && !f.hidden ? "" : " (optional)"}{f.set ? " · saved" : ""}</span>
       <input className={input} type={f.secret ? "password" : "text"} autoComplete="off" placeholder={f.set ? "Saved (leave blank to keep)" : ""} value={vals[f.id] ?? ""} onChange={(e) => setVals({ ...vals, [f.id]: e.target.value })} /></label>);
@@ -57,7 +59,7 @@ export function ExConnectCard({ c }: { c: Any }) {
     <div className={shell} data-testid="ex-connect">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>Connect · {a.label}</p><ModeTag mode={a.mode} /></div>
       <dl className="mt-3 grid grid-cols-[120px_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]">
-        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected && a.health && !a.health.ok && a.health.state !== "not_connected" ? <span className="text-warn" data-testid="ex-health">{a.health.label}{a.health.text ? `: ${a.health.text}` : ""}</span> : a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? "Coming soon" : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
+        <dt className="text-muted-foreground">Status</dt><dd data-testid="ex-status">{a.connected && a.health && !a.health.ok && a.health.state !== "not_connected" ? <span className="text-warn" data-testid="ex-health">{a.health.label}{a.health.text ? `: ${a.health.text}` : ""}</span> : a.connected ? (a.live_on ? "Connected · running for real" : "Connected · live switched off") : soon ? (privateLink ? "Not connected" : "Coming soon") : a.setup_note ? "Signed in · one step left" : `Not connected (${missing.length} item${missing.length === 1 ? "" : "s"} needed)`}</dd>
         <dt className="text-muted-foreground">Login needed</dt><dd>{a.login}</dd>
         <dt className="text-muted-foreground">Approval</dt><dd>{a.standing?.on ? `Standing permission ON${a.standing.daily_cap ? ` up to ${a.standing.daily_cap}/day` : ""}` : `${a.setup_ops?.length ? "Setting things up runs straight away; " : ""}every ${a.gated_ops.join(" / ").replace(/_/g, " ") || "send"} asks you first (default)`}</dd>
         {a.last_test && <><dt className="text-muted-foreground">Last check</dt><dd className={a.last_test.ok ? "text-ok" : "text-bad"}>{a.last_test.ok ? "OK: " : "Failed: "}{a.last_test.message}</dd></>}
@@ -72,7 +74,8 @@ export function ExConnectCard({ c }: { c: Any }) {
         </p>)}
       {canEdit ? (
         <div className="mt-4 grid gap-3">
-          {soon && (
+          {privateLink}
+          {soon && !privateLink && (
             <div className="grid gap-1 rounded-[12px] border border-border bg-muted/40 px-4 py-3 text-[13px]" data-testid="ex-coming-soon">
               <span className="font-medium">Coming soon</span>
               <span className="text-muted-foreground">We're finishing this connection. It will appear here as soon as it's ready.</span>
@@ -98,7 +101,7 @@ export function ExConnectCard({ c }: { c: Any }) {
               <span className="text-muted-foreground">Step by step: {o.docs}. Until then you can paste the details by hand below.</span>
             </div>
           ))}
-          {!soon && <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => setOpen(!open)}><KeyRound size={13} /> {a.connected ? "Replace details" : (o && o.ready && o.provider !== "meta" ? "Or paste the details by hand" : "Add the details")}</button></div>}
+          {!privateLink && !soon && <div className="flex flex-wrap gap-2"><button type="button" className={btn} onClick={() => setOpen(!open)}><KeyRound size={13} /> {a.connected ? "Replace details" : (o && o.ready && o.provider !== "meta" ? "Or paste the details by hand" : "Add the details")}</button></div>}
           {open && !soon && !a.pick && (
             <form className="grid gap-2 rounded-[12px] border border-border px-4 py-3" onSubmit={(e) => { e.preventDefault(); run("save", async () => {
               const r = await api<Area & { test?: { ran: boolean; ok?: boolean; message?: string } }>(`${E}/areas/${a.id}/connect`, { values: vals });

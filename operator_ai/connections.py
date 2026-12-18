@@ -395,11 +395,14 @@ def status(cid=None, *, for_member=False):
     v = _load(); out = []; cid = canon(cid) if cid else cid
     member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
     wiring = _wiring_map()
+    from .private_connections import HELP
     for k, c in CONN.items():
         if cid and k != cid: continue
         if member and not cid and k in PLATFORM_ONLY: continue
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
-        out.append({"id": k, "label": c["label"], "title": TITLES.get(k, c["label"]), "group": group_of(k), "platform": k in PLATFORM_ONLY,
+        title = "CRM" if k == "ghl" else TITLES.get(k, c["label"])
+        private = {"label": HELP[k][0], "help": HELP[k][1]} if k in HELP else None
+        out.append({"id": k, "label": c["label"], "title": title, "private": private, "group": group_of(k), "platform": k in PLATFORM_ONLY,
                     "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
                     "preview": will_do(k, TITLES.get(k, c["label"])),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
@@ -446,6 +449,9 @@ def connect_info(cid, wiring, member, v=None):
     miss = oc.missing(p) if p in oc.PROV else []
     rolling = bool(aid) and oc.google_rolling_out(aid)   # ui-search-fixes: Gmail/Calendar/Sheets/Ads need Google's verification first (start would 409)
     blocked = bool(miss) or rolling or (p != "meta" and cs.start_blocked(p))
+    if member and p == "meta":
+        from . import meta_ads
+        blocked = blocked or not meta_ads.app_config()["ready"]
     hidden = False
     if member and not blocked:   # t939u: start answers 404 not_offered for a member_features-hidden connector, so never show a dead Connect
         try:
@@ -453,7 +459,7 @@ def connect_info(cid, wiring, member, v=None):
             hidden = _mf.connector_hidden(cid, p) or _mf.connector_hidden(aid or "", "")
         except Exception: hidden = False
         blocked = hidden
-    label = provider_label(p)
+    label = "CRM" if cid == "ghl" else provider_label(p)
     out = {"kind": "oauth", "provider": p, "provider_label": label, "area": aid, "available": not blocked,
            "button": f"Connect with {label}", "connected": has(cid),
            "start": "meta" if p == "meta" else "oauth"}
@@ -674,6 +680,45 @@ def _ghl_location_gate(cid, values, by):
             raise ConnValueError(f"The test location isn't configured on this server ({TA.GHL_LOCATION}). Ask your admin to set it. Nothing was saved.")
         raise ConnValueError(TA.SANDBOX_ONLY_MSG)
 
+def save_verified(cid, values, by, generation_before, *, provider, account, oauth=None,
+                  requested=(), granted=(), started=None):
+    """Commit the verified identity, values, test and optional refresh grant in one vault replacement.
+    Verification happens before acquiring this lock. A concurrent disconnect/replacement always wins.
+    """
+    from . import live_guard
+    if cid in live_guard.PROTECTED_CONNECTIONS:
+        live_guard.check(_path(), f"connection {cid}")
+        live_guard.check_db(f"connection {cid}")
+    _ghl_location_gate(cid, values, by)
+    fields = {f["id"] for f in CONN[cid]["fields"]}
+    if not values or set(values) - fields or any(
+            not isinstance(x, str) or not x.strip() or x.strip().startswith(PLATFORM_PREFIX) for x in values.values()):
+        raise ConnValueError("Invalid connection details. Nothing was saved.")
+    with writing():
+        v = _load()
+        old = v.get(cid) or {}
+        state = (v.get(STATE_KEY) or {}).get(cid) or {}
+        identity_before = (v.get(IDENT_KEY) or {}).get(cid) or {}
+        if (int((v.get(GEN_KEY) or {}).get(cid, 0)) != generation_before
+                or (started and max(state.get("at") or 0, identity_before.get("at") or 0) > started)):
+            raise ConnValueError("This connection changed. Open Connections and try again.")
+        if cid == "ghl" and old.get("location_id") == values["location_id"]:
+            values = {**{k: old[k] for k in ("calendar_id", "pipeline_id") if old.get(k)}, **values}
+        v[cid] = values
+        v.setdefault("_oauth", {}).pop(cid, None)
+        if oauth: v["_oauth"][cid] = oauth
+        v.setdefault(STATE_KEY, {}).pop(cid, None)
+        gen = _bump(v, cid)
+        now = time.time()
+        v.setdefault(IDENT_KEY, {})[cid] = {"provider": provider, "account": str(account or UNKNOWN)[:180],
+            "verified": True, "scopes_requested": sorted(set(requested)), "scopes_granted": sorted(set(granted)),
+            "at": now, "by": by}
+        v.setdefault("_tests", {})[cid] = {"ok": True, "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "ts": now, "started_at": now, "gen": gen, "message": "Account access verified.", "health": "working"}
+        _save(v)
+    db.audit(by, "connection_saved", f"connection:{cid}", f"verified generation {gen}")
+
+
 def save(cid, values, by, platform=False, bump=True):
     """platform=True only from oauth_connect (the server writing its own references); typed values can never be references.
     bump=False only for a rotated access token on the SAME grant (oauth_connect.fresh): the generation tracks grant changes."""
@@ -697,7 +742,11 @@ def save(cid, values, by, platform=False, bump=True):
                 if val.strip(): cur[k] = val.strip()
                 else: cur.pop(k, None)
         v.setdefault("_tests", {}).pop(cid, None)
-        if bump and cur != before: _bump(v, cid)
+        if bump and cur != before:
+            _bump(v, cid)
+            if cid == "ghl" and any(before.get(k) != cur.get(k) for k in ("private_token", "location_id")):
+                v.setdefault("_oauth", {}).pop(cid, None)
+                v.setdefault(IDENT_KEY, {}).pop(cid, None)
         v.setdefault(STATE_KEY, {}).pop(cid, None); _save(v)
     db.audit(by, "connection_saved", f"connection:{cid}", f"fields set: {sorted(k for k in cur)}; generation {(v.get(GEN_KEY) or {}).get(cid, 0)}")   # names only, never values
     return status(cid)[0]

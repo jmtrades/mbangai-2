@@ -25,13 +25,6 @@ export function returnHash(saved: string | null, current: string): string {
   if (!/^#\/[\w\-\/?=&%.]{0,200}$/.test(s) || s === current) return "";
   return s;
 }
-/** Launch 11 Dec (Junior, t1051u): only sign-ins proven to go straight to the provider and straight back here keep a Connect button.
- *  Every other one-click connection (Meta and the rest) shows "Coming soon" until it is proven. */
-export const LIVE_OAUTH = new Set(["google", "whop", "calendly", "kit", "keap", "pipedrive", "salesforce", "clickup", "discord"]);
-/** Kept for older imports; one-click connect for the rest is Coming soon for launch. */
-export const GHL_POPUP_HINT = "";
-export function oauthLive(provider?: string | null): boolean { return !!provider && LIVE_OAUTH.has(provider.toLowerCase()); }
-
 /** Pure so it can be checked without a browser: the toast for one return address. */
 export function noteFor(search: string): Note | null {
   const q = new URLSearchParams(search);
@@ -69,7 +62,7 @@ export function OAuthReturn() {
   }, []);
   if (!note) return null;
   return (
-    <div role="status" data-testid="oauth-return" className={`fixed top-3 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-[13px] shadow-lg ${note.ok ? "border-ok/40 bg-card text-ok" : "border-warn/50 bg-card text-warn"}`}>
+    <div role="status" data-testid="oauth-return" className={`fixed top-3 left-1/2 z-50 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-2 break-words rounded-2xl border px-4 py-2 text-[13px] shadow-lg ${note.ok ? "border-ok/40 bg-card text-ok" : "border-warn/50 bg-card text-warn"}`}>
       {note.ok ? <Check size={14} /> : <AlertTriangle size={14} />}<span className="text-foreground">{note.text}</span>
       {note.retry && <a href={note.retry} data-testid="oauth-retry" className="shrink-0 rounded-full border border-border px-2.5 py-0.5 text-[12px] font-medium text-foreground underline">Try again</a>}
       <button type="button" aria-label="Dismiss" onClick={() => setNote(null)}><X size={14} /></button>

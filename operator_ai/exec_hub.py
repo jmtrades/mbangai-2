@@ -324,7 +324,7 @@ def area_status(aid):
             "reconnect": (lambda m: {"needed": True, "text": f"Reconnect {a['label']} to allow MBang AI to do more here (new access: "
                                      f"{', '.join(x.rsplit('/', 1)[-1] for x in m)[:160]})."} if m else None)(missing_scopes(aid) if st["ready"] else []),
             "oauth": _oauth_info(aid), "connector": _member_view(a["conn"], st["ready"]), "health": _health(a["conn"]),
-            "setup_note": st.get("setup_note") or "", "pick": st.get("pick")}
+            "private": st.get("private"), "setup_note": st.get("setup_note") or "", "pick": st.get("pick")}
 
 def _health(cid):
     """Phase H: proven-working state of the area's connection (None for areas the app runs itself)."""

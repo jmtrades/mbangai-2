@@ -420,8 +420,8 @@ def _tenant_id():
 def _get(url, headers=None, method="GET", data=None):
     """Identity readback (who-am-I). Any failure -> {} (the grant is stored but stays unverified)."""
     try:
-        r = requests.request(method, url, headers={"Accept": "application/json", **(headers or {})}, data=data, timeout=15)
-        if r.status_code >= 400: return {}
+        r = requests.request(method, url, headers={"Accept": "application/json", **(headers or {})}, data=data, timeout=15, allow_redirects=False)
+        if not 200 <= r.status_code < 300: return {}
         j = r.json(); return j if isinstance(j, dict) else {}
     except Exception: return {}
 def _identity(conn, p, aid, account, verified, granted):
@@ -488,10 +488,10 @@ def probe_url(p, request=None):
     return _url(p, "auth") + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
 def _post(url, *, data=None, json_body=None, headers=None, auth=None):
-    r = requests.request("POST", url, data=data, json=json_body, headers={"Accept": "application/json", **(headers or {})}, auth=auth, timeout=20)
+    r = requests.request("POST", url, data=data, json=json_body, headers={"Accept": "application/json", **(headers or {})}, auth=auth, timeout=20, allow_redirects=False)
     try: j = r.json()
     except ValueError: j = {}
-    if r.status_code >= 400 or (isinstance(j, dict) and (j.get("error") or j.get("ok") is False)):
+    if not 200 <= r.status_code < 300 or (isinstance(j, dict) and (j.get("error") or j.get("ok") is False)):
         j = j if isinstance(j, dict) else {}
         e = j.get("error_description") or j.get("error") or j.get("message") or f"HTTP {r.status_code}"
         code = j.get("error") if isinstance(j.get("error"), str) else ""
@@ -621,20 +621,32 @@ def _calendly(code, cid, sec, ru, row, aid, by):
     who = me.get("email") or me.get("uri"); _identity("calendly", "calendly", aid, who, bool(who), granted)
 
 def _ghl(code, cid, sec, ru, row, aid, by):
+    generation = connections.generation("ghl")
     j = _post(PROV["leadconnector"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru, "user_type": "Location"})
-    if not j.get("access_token") or not j.get("locationId"): raise OAuthError("HighLevel didn't return a sub-account token.", "Pick one sub-account (location) when HighLevel asks.")
-    from . import test_accounts as TA   # WIRING 2026-11-23: the owner / test workspace never stores a non-sandbox location's token
-    why = TA.ghl_location_reason(j["locationId"])
-    if why: raise OAuthError(why, "Pick the MBang AI Sandbox sub-account when HighLevel asks.")
+    token, loc, refresh = j.get("access_token"), j.get("locationId"), j.get("refresh_token")
+    if (not isinstance(token, str) or not token.strip() or token.strip().startswith(connections.PLATFORM_PREFIX)
+            or not isinstance(loc, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", loc)
+            or j.get("userType", "Location") != "Location"):
+        raise OAuthError("The CRM did not return a sub-account.", "Pick one sub-account when signing in.")
+    from . import test_accounts as TA
+    why = TA.ghl_location_reason(loc)
+    if why: raise OAuthError(why, "Choose an approved sandbox sub-account.")
     granted = _guard_scopes("leadconnector", aid, j.get("scope"))
-    connections.save("ghl", {"private_token": j["access_token"], "location_id": j["locationId"]}, by)   # S9: the one GoHighLevel card
-    _meta("ghl", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())
-    _lu = _ghl_http.url(f"/locations/{j['locationId']}")
-    try: _ghl_http.check(_lu, None, None, j["locationId"], "oauth_callback")   # S1: the same guard as every other GHL call
-    except _ghl_http.Refused as e: raise OAuthError(str(e), "Pick the MBang AI Sandbox sub-account when HighLevel asks.") from None
-    me = _get(_lu, {"Authorization": f"Bearer {j['access_token']}", "Version": _ghl_http.VERSION}).get("location") or {}
-    ok = str(me.get("id") or "") == str(j["locationId"])
-    _identity("ghl", "leadconnector", aid, (f"{me.get('name')} ({j['locationId']})" if me.get("name") else j["locationId"]) if ok else None, ok, granted)
+    url = _ghl_http.url(f"/locations/{loc}")
+    try: _ghl_http.check(url, None, None, loc, "oauth_callback")
+    except _ghl_http.Refused as e: raise OAuthError(str(e), "Choose an approved sandbox sub-account.") from None
+    result = _get(url, _ghl_http.headers(token))
+    if not _ghl_http.matches_location(result, loc):
+        raise OAuthError("The CRM could not confirm that sub-account. Nothing changed.",
+                         "Allow location read access or use a private integration in Connections.", kind="identity")
+    meta = {"provider": "leadconnector", "expires_at": _exp(j), "account": loc, "at": time.time()}
+    if isinstance(refresh, str) and refresh.strip(): meta["refresh_token"] = refresh
+    try:
+        connections.save_verified("ghl", {"private_token": token, "location_id": loc}, by, generation,
+                                  provider="leadconnector", account=loc, oauth=meta, requested=requested_scopes(aid),
+                                  granted=granted, started=row.get("created"))
+    except connections.ConnValueError as exc:
+        raise OAuthError(str(exc), "Start the connection again.") from None
 
 def _slack(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["slack"]["token"], data={"code": code, "redirect_uri": ru}, auth=(cid, sec))
@@ -1201,6 +1213,11 @@ def fresh(conn, values):
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid, "client_secret": sec})   # t963u: Whop answers invalid_client "client_secret is required" without it
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
+            if p == "leadconnector":
+                loc = values.get("location_id")
+                if (not loc or m.get("account", loc) != loc or j.get("locationId", loc) != loc
+                        or j.get("userType", "Location") != "Location"):
+                    raise OAuthError("The CRM refresh response did not match the connected location.", code="invalid_grant")
             for key in ("access_token", "refresh_token"):
                 value = j.get(key)
                 if key == "refresh_token" and value is None:

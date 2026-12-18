@@ -257,7 +257,6 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
     if not buyer.EMAIL_RX.match(email): return _door("unverified", view)
     from . import vip_access
     if vip_access.is_owner_google_email(email): return _owner_signin(email, str(c["sub"]), view)   # Junior 11 Dec 2026: the owner's own Google
-    if view == "signin-crm": return _door("not_here", view)
     if _owner_address(email): _audit("google_refused_reserved", "reserved/never-contact address"); return _door("not_here", view)
     if not _sub_ok(email, str(c["sub"])): _audit("google_refused_sub", "different Google account for this address"); return _door("not_here", view)
     t = tenancy.login_tenant(email)
@@ -268,11 +267,12 @@ def callback(request: Request, code: str = "", state: str = "", error: str = "")
             if not u: return _door("not_here", view)
             from . import mfa
             if mfa.enabled(u):   # sweep: two-factor is never skipped; this account signs in with its password and code
-                db.audit(email, "google_refused_mfa", f"user:{email}", ""); return _door("mfa", "signin")
+                db.audit(email, "google_refused_mfa", f"user:{email}", ""); return _door("mfa", "signin-crm" if view == "signin-crm" else "signin")
             db.audit(email, "signed_in_google", f"user:{email}", "")
         _link(email, str(c["sub"]), t["id"])
-        r = RedirectResponse("/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
+        r = RedirectResponse("/oauth/crm/start?area=ghl_full" if view == "signin-crm" else "/", status_code=302); r.delete_cookie(COOKIE, path=PATH)
         buyer._set_cookie(r, buyer._session_in(t, u)); return r
+    if view == "signin-crm": return _door("not_here", view)
     if not buyer._username_free(email): _audit("google_refused_taken", "address belongs to a non-member login"); return _door("not_here", view)
     if view != "signup": return _door("no_account", "signup")      # a new address only from the sign-up button (terms accepted there)
     if not buyer.SIGNUP_ENABLED(): return _door("closed", "signup")

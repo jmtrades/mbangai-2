@@ -123,7 +123,11 @@ def adapter():
     from .. import connections, tenancy
     if gates()["ok"]:
         t = tenancy.current() or {"id": "owner"}
-        return LiveGHL(connections.get("ghl"), tenant=t["id"])
+        from .. import oauth_connect
+        grant = oauth_connect.fresh("ghl", connections.get("ghl"))
+        if not grant or not connections.has("ghl"):
+            raise GHLDisabled("CRM access has changed. Reconnect the account before continuing.")
+        return LiveGHL(grant, tenant=t["id"])
     return MockGHL()
 
 class MockGHL:

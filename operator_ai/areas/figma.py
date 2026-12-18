@@ -16,7 +16,9 @@ FMTS = ("png", "jpg", "svg", "pdf")
 
 def _H(ctx):
     if ctx["mode"] != "live": return {}
-    return {"Authorization": f"Bearer {ctx['conn'].get('token')}", "Content-Type": "application/json"}
+    token = str(ctx["conn"].get("token") or "")
+    header = {"X-Figma-Token": token} if token.startswith("figd_") else {"Authorization": "Bearer " + token}
+    return {**header, "Content-Type": "application/json"}
 
 
 def _key(p):
@@ -37,7 +39,7 @@ def _nodes(p):
 
 
 def _t(c):
-    j = hub.Http("figma", "live").req("GET", f"{API}/me", headers={"Authorization": f"Bearer {c['token']}"}) or {}
+    j = hub.Http("figma", "live").req("GET", f"{API}/me", headers=_H({"mode": "live", "conn": c})) or {}
     return (True, f"Figma account {j.get('handle') or j.get('email')} connected") if j.get("id") else (False, "Figma didn't confirm the account")
 
 

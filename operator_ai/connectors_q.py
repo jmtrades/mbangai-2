@@ -55,7 +55,7 @@ def _ready(c):
 def _soon(c):
     """Same rule as the Connections page: an OAuth card with no working Connect button is Coming soon."""
     k = c.get("connect") or {}
-    return k.get("kind") == "oauth" and not _ready(c) and k.get("available") is False
+    return k.get("kind") == "oauth" and not _ready(c) and k.get("available") is False and not (c.get("private") or k.get("alt_key"))
 
 
 def _name(c):
@@ -71,7 +71,7 @@ def answer(cards=None):
         st, txt = _badge(c)
         if _ready(c):
             if st == "untested": saved.append(c)
-            elif st == "error": err.append((c, txt))
+            elif st in ("error", "reconnect"): err.append((c, txt))
             else: on.append(c)
             continue
         (soon if _soon(c) else can).append(c)
@@ -112,13 +112,14 @@ def one(text, cards=None):
     m = _ONE.match(str(text or "").strip())
     if not m: return ""
     want = re.sub(r"[^a-z0-9]", "", m.group(1).lower())
+    if want in ("ghl", "highlevel", "gohighlevel", "leadconnector"): want = "crm"
     if len(want) < 3: return ""
     if cards is None: cards = _page_cards()
     for c in [c for c in cards if not c.get("platform")]:
         n = _name(c); key = re.sub(r"[^a-z0-9]", "", n.lower())
         if want in key or (len(key) >= 4 and key in want):
             st, txt = _badge(c)
-            if _ready(c): return f"{n}: " + ("saved but not tested yet." if st == "untested" else f"needs attention ({txt})." if st == "error" else "yes, it's connected.")
+            if _ready(c): return f"{n}: " + ("saved but not tested yet." if st == "untested" else f"needs attention ({txt})." if st in ("error", "reconnect") else "yes, it's connected.")
             return f"{n}: no, it's not connected yet." + (" It isn't ready to connect yet." if _soon(c) else " You can connect it in Connections.")
     return f"I can't see {m.group(1).strip().title()} in your Connections list, so it isn't connected."
 
