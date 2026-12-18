@@ -6,7 +6,7 @@ plus an HMAC-SHA256 tag. Directory 700, files 600, both gitignored (data/). Valu
 never printed: the API only says which fields are set. Nothing here sends a message, posts, buys or writes to any account:
 every test is a read (who-am-I / account lookup). Demo accounts cannot read or write the vault."""
 import contextlib
-import base64, hashlib, hmac, json, logging, os, re, secrets, time
+import base64, hashlib, hmac, json, logging, os, re, secrets, time, threading
 from pathlib import Path
 from . import config, db
 
@@ -183,9 +183,25 @@ def get(cid, field=None):
     if cid == "ghl": c = _alias_out(c)   # S9: the one GoHighLevel card answers to `token` as well as `private_token`
     if field: return _resolve(c.get(field))
     return {k: _resolve(v) for k, v in c.items()}
+# Area mode checks call has() repeatedly while building a single response.
+# Share only booleans and test status during the synchronous read, never credentials, and
+# never propagate them to a background task or another tenant.
+_CARD_READ = threading.local()
+
+
+def _ready_in(v, cid):
+    if _flag(cid, v) == "revoked": return False
+    fields = v.get(cid, {})
+    if cid == "ghl": fields = _alias_out(fields)
+    return all(_resolve(fields.get(f["id"])) for f in CONN[cid]["fields"] if f.get("required", True))
+
+
 def has(cid):
     """Every required field is set AND the grant is not marked revoked (a revoked grant never counts as connected)."""
     cid = canon(cid)
+    snapshot = getattr(_CARD_READ, "ready", None)
+    if snapshot is not None and snapshot[0] == _scope() and cid in snapshot[1]:
+        return snapshot[1][cid]
     if _flag(cid) == "revoked": return False
     return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
@@ -392,7 +408,18 @@ def status(cid=None, *, for_member=False):
     K-5 field 'display_label' says "(optional)" once; K-7 'title' tells look-alike cards apart, 'group' sorts them, and a client
     workspace (for_member, default: the current tenant is a client) doesn't list platform-only cards; K-6 'areas' carries each
     executor area's live / practice state for the switch on the page."""
-    v = _load(); out = []; cid = canon(cid) if cid else cid
+    v = _load()
+    previous = getattr(_CARD_READ, "ready", None)
+    try:
+        _CARD_READ.ready = (_scope(), {k: _ready_in(v, k) for k in CONN},
+                            {"_tests": v.get("_tests"), GEN_KEY: v.get(GEN_KEY)})
+        return _status_cards(cid, for_member, v, key_blocked())
+    finally:
+        _CARD_READ.ready = previous
+
+
+def _status_cards(cid, for_member, v, blocked):
+    out = []; cid = canon(cid) if cid else cid
     member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
     wiring = _wiring_map()
     from .private_connections import HELP
@@ -408,7 +435,7 @@ def status(cid=None, *, for_member=False):
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
                     **_pending(k),
-                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": key_blocked(), "areas": _areas_for(k),
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": blocked, "areas": _areas_for(k),
                     "connect": connect_info(k, wiring.get(k), member, v)})
     return out
 
@@ -837,7 +864,9 @@ def test(cid, by):
 
 def last_test(cid):
     """The stored result of the last test of this connection at its CURRENT generation, or None."""
-    v = _load(); cid = canon(cid); t = (v.get("_tests") or {}).get(cid)
+    snapshot = getattr(_CARD_READ, "ready", None)
+    v = snapshot[2] if snapshot is not None and snapshot[0] == _scope() else _load()
+    cid = canon(cid); t = (v.get("_tests") or {}).get(cid)
     if not t or int(t.get("gen") or 0) != int((v.get(GEN_KEY) or {}).get(cid) or 0): return None
     return dict(t)
 
