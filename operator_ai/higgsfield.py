@@ -122,31 +122,121 @@ def usage_check():
         return {"ok": False, "state": "unavailable"}
 
 
-def quote_check(kind):
-    """Exercise the exact member endpoint and parameters without starting a render."""
+def _price_usd(payload):
+    """Read a single explicit USD quote. Never treat a usage cost, balance or credits as an estimate."""
     from decimal import Decimal, InvalidOperation
+    if not isinstance(payload, dict):
+        raise ValueError("missing_price")
+    prices = []
+    def visit(obj, depth=0):
+        if depth > 3 or not isinstance(obj, dict) or obj.get("error") or obj.get("success") is False:
+            raise ValueError("price_response_error")
+        currency = str(obj.get("currency", "")).strip().upper()
+        if currency and currency != "USD":
+            raise ValueError("currency_mismatch")
+        for key in ("usd", "price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
+                    "data", "result", "price", "estimate", "cost", "amount"):
+            if key not in obj:
+                continue
+            value = obj[key]
+            if isinstance(value, dict) and key in ("data","result","estimate","price","cost"):
+                visit(value, depth+1)
+                continue
+            if key in ("data","result","amount","cost","price","estimate") and (
+                    key in ("data","result") or currency!="USD"):
+                continue
+            raw = str(value).strip()
+            if len(raw)>48 or not re.fullmatch(r"(?:USD\s*|\$)?\d+(?:\.\d+)?(?:\s*USD)?", raw, re.I):
+                raise ValueError("unexpected_response")
+            try:
+                price = Decimal(re.sub("USD|\\$", "", raw, flags=re.I).strip())
+            except InvalidOperation:
+                raise ValueError("unexpected_response") from None
+            if not price.is_finite() or price < 0:
+                raise ValueError("unexpected_response")
+            if price == 0:
+                raise ValueError("zero_estimate")
+            prices.append(price)
+    visit(payload)
+    if not prices:
+        raise ValueError("missing_price")
+    if len(set(prices)) != 1:
+        raise ValueError("conflicting_quotes")
+    return prices[0]
+
+
+def _sample_request(kind):
+    from . import media_approval
+    params = media_approval.params(kind)
+    if not params or kind not in ("image", "video"):
+        return None
+    return MP.body_for(kind, {**params, "aspect_ratio":"9:16"},
+                       "A cobalt ceramic bowl turning in window light on a wooden potter's wheel. No text or people.")
+
+
+def history_check(kind):
+    """Evidence of a recent completion at the provider, never a claim about a new render or its delivery."""
+    from decimal import Decimal, InvalidOperation
+    if not enabled():
+        return "not_configured"
+    request = _sample_request(kind)
+    if not request:
+        return "disabled"
+    model = request[0].lstrip("/")
+    now, fmt = time.time(), "%Y-%m-%dT%H:%M:%SZ"
+    try:
+        reply = _http("GET", API + "/models/usage", headers=MP._hdr(), timeout=10, allow_redirects=False,
+                      params={"model":model, "start":time.strftime(fmt, time.gmtime(now-29*86400)),
+                              "end":time.strftime(fmt, time.gmtime(now)), "timeframe":"day","expand":"time_series"})
+        if reply.status_code != 200:
+            return "usage_unavailable"
+        periods = reply.json().get("time_series")
+        if not isinstance(periods, list):
+            return "unexpected_response"
+        for bucket in periods:
+            for item in bucket["results"]:
+                if str(item.get("model","")).lstrip("/") != model:
+                    continue
+                qty = Decimal(str(item["quantity"]))
+                if not qty.is_finite() or qty < 0:
+                    return "unexpected_response"
+                if qty > 0:
+                    return "recent_usage"
+        return "no_recent_evidence"
+    except (KeyError, TypeError, ValueError, AttributeError, InvalidOperation):
+        return "unexpected_response"
+    except Exception:
+        return "unavailable"
+
+
+def quote_check(kind):
+    """Validate the member request without starting a render. Expose only fixed diagnostic codes."""
+    from decimal import Decimal
     from . import media_approval
     if not enabled():
         return "not_configured"
-    params = media_approval.params(kind)
-    if not params or kind not in ("image","video"):
+    sample = _sample_request(kind)
+    if not sample:
         return "disabled"
-    path, body = MP.body_for(kind, {**params, "aspect_ratio":"9:16"},
-                             "A cobalt ceramic bowl turning in window light on a wooden potter's wheel. No text or people.")
+    path, body = sample
     row = media_approval.model_row("higgsfield:" + path, kind)
     if not row:
         return "missing_access"
     try:
-        r = _http("POST", API + "/estimate" + path, headers=MP._hdr(), json=body, timeout=12, allow_redirects=False)
+        r = _http("POST", API + "/estimate" + path, headers=MP._hdr({"Accept":"application/json"}), json=body, timeout=12, allow_redirects=False)
         if r.status_code != 200:
             return {401:"invalid_credentials",403:"forbidden",404:"unavailable",429:"rate_limited",
                     400:"request_rejected",422:"request_rejected"}.get(r.status_code,"provider_error")
-        usd = Decimal(str(r.json()["usd"]))
-        if not usd.is_finite() or usd <= 0:
-            return "unexpected_response"
+        try:
+            result = r.json()
+        except ValueError:
+            return "price_not_json"
+        try:
+            usd = _price_usd(result)
+        except ValueError as err:
+            return str(err) if str(err) in {"price_response_error", "missing_price", "zero_estimate", "currency_mismatch",
+                                          "conflicting_quotes"} else "unexpected_response"
         return "quote_verified" if usd <= Decimal(str(row["max_cost_usd"])) else "over_approved_price"
-    except (InvalidOperation,KeyError,TypeError,ValueError):
-        return "unexpected_response"
     except Exception:
         return "unavailable"
 
@@ -317,7 +407,7 @@ SAFE_SUFFIX = " No text overlays claiming results, no logos, no real people" + "
 # ---------------------------------------------------------------- estimate -> card -> submit
 def estimate(model_key, body):
     d = _call("POST", "/estimate" + HM.path(model_key), body)
-    try: usd = float(d.get("usd"))
+    try: usd = float(_price_usd(d))
     except (TypeError, ValueError): raise HFError("Higgsfield didn't return a price estimate.", "invalid")
     import math
     if not math.isfinite(usd) or usd <= 0:

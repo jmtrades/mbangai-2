@@ -19,7 +19,7 @@ def test_estimate_matches_member_job_without_submitting(monkeypatch, kind):
     from types import SimpleNamespace
 
     monkeypatch.setattr(hf, "enabled", lambda: True)
-    monkeypatch.setattr(hf.MP, "_hdr", lambda: {})
+    monkeypatch.setattr(hf.MP, "_hdr", lambda *args: {})
     path, expected = hf.MP.body_for(
         kind, {**media_approval.params(kind), "aspect_ratio": "9:16"}, ""
     )
@@ -148,3 +148,85 @@ def test_chat_ads_use_actual_counts(monkeypatch):
     )
     text = answer["text"]
     assert "67/10000" in text and "120 ÷ 3 = 40" in text, text
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"data": {"usd": "0.36"}},
+        {"price": {"amount": "0.36", "currency": "USD"}},
+        {"result": {"price_usd": "0.36"}},
+        {"estimate": {"usd": "$0.36"}},
+        {"usd": "0.360 USD"},
+    ],
+)
+def test_exact_usd_prices(data):
+    from operator_ai.higgsfield import _price_usd
+    from decimal import Decimal
+
+    assert _price_usd(data) == Decimal("0.36")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"balance": "0.36"},
+        {"credits": 10},
+        {"data": {"cost": 2}},
+        {"unit_price": "0.36", "currency": "USD"},
+        {"usd": 0},
+        {"usd": True},
+        {"usd": "-1"},
+        {"usd": "0.36", "currency": "EUR"},
+        {"price_usd": "0.75", "data": {"usd": "0.36"}},
+        {"usd": "0.36", "error": "invalid"},
+        {"result": [{"usd": 0.36}]},
+    ],
+)
+def test_ambiguous_prices_are_refused(data):
+    from operator_ai.higgsfield import _price_usd
+
+    with pytest.raises(ValueError):
+        _price_usd(data)
+
+
+def test_provider_history_is_specific_to_completed_model(monkeypatch):
+    from operator_ai import higgsfield as hf
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(hf, "enabled", lambda: True)
+    monkeypatch.setattr(hf.MP, "_hdr", lambda: {})
+    quantity = ["1"]
+
+    def lookup(method, url, **kw):
+        assert method == "GET" and url.endswith("/models/usage")
+        assert kw["allow_redirects"] is False and "model" in kw["params"]
+        rows = [
+            dict(model="some-other-model", quantity=99),
+            dict(model=kw["params"]["model"], quantity=quantity[0]),
+        ]
+        return SimpleNamespace(
+            status_code=200, json=lambda: {"time_series": [{"results": rows}]}
+        )
+
+    monkeypatch.setattr(hf, "_http", lookup)
+    assert hf.history_check("video") == "recent_usage"
+    quantity[0] = "0"
+    assert hf.history_check("video") == "no_recent_evidence"
+    quantity[0] = "NaN"
+    assert hf.history_check("image") == "unexpected_response"
+
+
+def test_route_configuration_is_not_authorization(monkeypatch):
+    from operator_ai import connections as cn, deploy_checks as dc
+
+    monkeypatch.setattr(cn, "_wiring_map", lambda: {})
+    monkeypatch.setattr(
+        cn, "connect_info", lambda *args, **kw: dict(kind="oauth", available=False)
+    )
+    assert dc._route("test") == "setup_blocked"
+    assert dc._route("figma") == "alternate_setup"
+    monkeypatch.setattr(
+        cn, "connect_info", lambda *args, **kw: dict(kind="oauth", available=True)
+    )
+    assert dc._route("test") == "oauth_eligible"

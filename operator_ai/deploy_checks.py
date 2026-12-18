@@ -14,6 +14,8 @@ from . import shutdown
 _lock = threading.Lock()
 _started = False
 _RESULT = frozenset({
+    "missing_price", "price_not_json", "price_response_error", "zero_estimate", "currency_mismatch",
+    "conflicting_quotes", "no_recent_evidence", "recent_usage",
     "quote_verified", "over_approved_price", "read_verified", "unavailable", "invalid_credentials", "usage_verified",
     "usage_unavailable", "rate_limited", "forbidden", "unexpected_response",
     "not_configured", "missing_access", "needs_key", "disabled", "scope_mismatch",
@@ -81,6 +83,9 @@ def _platform(cid):
             return "not_configured"
         return _read(f"https://graph.facebook.com/{meta.GRAPH_VERSION}/me?fields=id", {"Authorization":"Bearer "+key},
                      lambda j: isinstance(j.get("id"),str) and j["id"].isdigit())
+    if cid in ("recent_video","recent_image"):
+        from . import higgsfield
+        return higgsfield.history_check(cid.split("_")[1])
     if cid in ("higgsfield_video","higgsfield_image"):
         from . import higgsfield
         return higgsfield.quote_check(cid.split("_")[1])
@@ -134,7 +139,7 @@ def _platform(cid):
     return _read(url, {"Authorization": f"{scheme} {key}"}, validate, "POST" if cid == "slack" else "GET")
 
 
-PROVIDERS = ("higgsfield", "higgsfield_video", "higgsfield_image", "meta", "ghl", "commas", "slack", "discord", "sendgrid", "activecampaign",
+PROVIDERS = ("higgsfield", "higgsfield_video", "higgsfield_image", "recent_video", "recent_image", "meta", "ghl", "commas", "slack", "discord", "sendgrid", "activecampaign",
              "stripe", "xai", "cloudflare", "telegram")
 
 
@@ -157,6 +162,23 @@ def _saved(cid):
     return "check_failed"
 
 
+def _route(cid):
+    """Configuration eligibility only. Never create an authorization or read a member account."""
+    from . import connections
+    from .private_connections import HELP
+    try:
+        info = connections.connect_info(cid, connections._wiring_map().get(cid), member=True)
+        if info.get("kind") == "key":
+            return "key_setup"
+        if info.get("available"):
+            return "oauth_eligible"
+        if info.get("alt_key") or cid in HELP:
+            return "alternate_setup"
+        return "setup_blocked"
+    except Exception:
+        return "unverified"
+
+
 def _run(sha):
     from . import connections, db, exec_hub, tenancy
     if tenancy.current() is not None:
@@ -176,6 +198,8 @@ def _run(sha):
             for cid in sorted(connections.CONN):
                 if shutdown.requested():
                     return
+                if cid not in connections.PLATFORM_ONLY and re.fullmatch("[a-z0-9_]{1,48}", cid):
+                    emit("route." + cid, _route(cid))
                 state = _check(_saved, cid)
                 if state == "not_connected":
                     absent += 1
