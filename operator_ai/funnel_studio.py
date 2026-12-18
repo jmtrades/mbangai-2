@@ -261,6 +261,7 @@ nav .mark,nav .navcta{overflow-wrap:anywhere;max-width:100%;white-space:normal;l
 
 
 def landing(c, title_html, href, faq, learn, who):
+    from .sites import _nw
     mode = c["experience"]
     calc = calculator(mode)
     jump = '<a href="#planner">Try the calculator</a>' if calc else ""
@@ -272,12 +273,12 @@ def landing(c, title_html, href, faq, learn, who):
     if layout == "planner" and calc:
         stage, calc = calc, f'<section><div class="wrap process"><div class="stage">{stage}</div></div></section>'
     intro = f"""<header class="lead-in" id="top">{ornament(c)}
-<div class="wrap intro"><div><span class="tag">{e(c['eyebrow'])}</span><h1>{title_html}</h1><p>{e(c['sub'])}</p>{cta}
+<div class="wrap intro"><div><span class="tag">{e(c['eyebrow'])}</span><h1>{title_html}</h1><p>{_nw(e(c['sub']))}</p>{cta}
 <div class="links"><a href="#included">What’s included</a>{jump if layout != 'planner' else ''}{faq_link}</div></div>
 <div class="stage">{stage}</div></div></header>"""
     outcomes = f'<section id="included"><div class="wrap"><h2>What you&#39;ll get</h2><div class="cols">{learn}</div></div></section>'
     fit = f'<section><div class="wrap"><h2>Who this is for</h2><div class="list">{who}</div></div></section>'
-    close = f'<section><div class="wrap"><div class="band"><h2>{e(c.get("apply_head") or c["headline"])}</h2>{cta}</div></div></section>'
+    close = f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c.get("apply_head") or c["headline"]))}</h2>{cta}</div></div></section>'
     sections = [[outcomes, calc, fit], [calc, fit, outcomes], [fit, outcomes, calc]][c.get("flow", 0)]
     sections.insert(1 if c.get("emphasis") == "questions" else 3, questions)
     return f'<main class="studio" data-layout="{e(layout)}" data-offer-experience="{e(mode)}">{intro}{"".join(sections)}{close}</main><script>{BEHAVIOUR}</script>'

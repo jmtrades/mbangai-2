@@ -66,8 +66,10 @@ def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
 @router.post("/api/mbang/custom-domains/{domain}/approve")
 def cd_approve(domain: str, p: dict = Body(...), u=Depends(R("mbang"))):
     _domain_guard(domain, u)
-    if type(p.get("yes")) is not bool: raise HTTPException(400, "Confirm or decline the exact change on this card.")
-    try: return CD.approve(domain, u, str(p.get("hash") or ""), p["yes"])
+    # The original approve action supplies just the exact card hash. Reject ambiguous explicit decisions.
+    decision = p.get("yes", True)
+    if type(decision) is not bool: raise HTTPException(400, "Confirm or decline the exact change on this card.")
+    try: return CD.approve(domain, u, str(p.get("hash") or ""), decision)
     except CD.DomainError as e: raise _err(e)
 
 @router.post("/api/mbang/custom-domains/{domain}/remove")

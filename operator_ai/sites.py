@@ -1095,6 +1095,8 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
+    if c.get("landing") and str(title or "").strip().lower() in ("", "vsl page", "vsl funnel"):
+        title = c.get("headline") or "Landing page"
     meta = {"slug": slug, "kind": kind, "market_review": market, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
             **({"design": design} if design else {})}
