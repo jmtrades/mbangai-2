@@ -35,6 +35,7 @@ def _init():
             client TEXT, source TEXT, ts REAL)""")
     db.x("CREATE TABLE IF NOT EXISTS member_stage_fix(username TEXT PRIMARY KEY, stage TEXT, why TEXT, ts REAL)")
     db.x("CREATE TABLE IF NOT EXISTS member_targets_fix(username TEXT PRIMARY KEY, data TEXT, ts REAL)")
+    db.x("CREATE TABLE IF NOT EXISTS member_checkin_fields(username TEXT, week TEXT, fields TEXT, ts REAL, PRIMARY KEY(username, week))")
     _ready.add(p)
 
 
@@ -65,6 +66,17 @@ def _rate(v):
 
 
 # ------------------------------------------------------------------------------------------------------------------- check-ins
+def measured_fields(username, row):
+    """Before explicit field tracking a zero might mean the field was omitted."""
+    if not row:
+        return set()
+    meta = db.q("SELECT fields FROM member_checkin_fields WHERE username=? AND week=? AND ts=?",
+                (username, row["week"], row["ts"]), one=True)
+    if meta:
+        return set(meta["fields"].split())
+    return {k for k in CK_NUM if row.get(k)}
+
+
 def checkin(username, data):
     """Save (or replace) this week's check-in. Numbers are whole and >= 0; shown can't exceed booked; cash is the member's own figure."""
     _init()
@@ -74,11 +86,18 @@ def checkin(username, data):
     mood = max(1, min(5, int(_num(data.get("mood")) or 3)))
     wk = str(data.get("week") or week_of())[:10]
     cur = (profile(username).get("currency") or "")[:8]
-    db.x("""INSERT INTO member_checkins(username,week,outreach,calls_made,conversations,booked,shown,closed,cash,currency,blockers,mood,ts)
-            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(username,week) DO UPDATE SET outreach=excluded.outreach, calls_made=excluded.calls_made,
-            conversations=excluded.conversations, booked=excluded.booked, shown=excluded.shown, closed=excluded.closed, cash=excluded.cash,
-            currency=excluded.currency, blockers=excluded.blockers, mood=excluded.mood, ts=excluded.ts""",
-         (username, wk, *[v[k] for k in CK_NUM], cash, cur, str(data.get("blockers") or "")[:500], mood, time.time()))
+    from contextlib import closing
+    stamp = time.time()
+    fields = [k for k in CK_NUM if re.fullmatch(r"(?:\d{1,7}|\d{1,3}(?:,\d{3}){1,2})(?:\.0+)?", str(data.get(k)).strip())
+              and float(str(data[k]).replace(",", "")) <= 1_000_000]
+    with closing(db.conn()) as con, con:
+        con.execute("""INSERT INTO member_checkins(username,week,outreach,calls_made,conversations,booked,shown,closed,cash,currency,blockers,mood,ts)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(username,week) DO UPDATE SET outreach=excluded.outreach, calls_made=excluded.calls_made,
+                conversations=excluded.conversations, booked=excluded.booked, shown=excluded.shown, closed=excluded.closed, cash=excluded.cash,
+                currency=excluded.currency, blockers=excluded.blockers, mood=excluded.mood, ts=excluded.ts""",
+             (username, wk, *[v[k] for k in CK_NUM], cash, cur, str(data.get("blockers") or "")[:500], mood, stamp))
+        con.execute("INSERT OR REPLACE INTO member_checkin_fields(username,week,fields,ts) VALUES(?,?,?,?)",
+                    (username, wk, " ".join(fields), stamp))
     try: db.audit(username, "member_checkin", f"week:{wk}")
     except Exception: pass
     return history(username, 1)[0]
@@ -384,7 +403,7 @@ def from_chat(username, text):
     if not got: return None
     this = next(iter(history(username, 1)), None)
     this = this if this and this.get("week") == week_of() else {}
-    data = {k: (got[k] if k in got else (this or {}).get(k) or 0) for k in CK_NUM}
+    data = {k: got.get(k, this.get(k)) for k in measured_fields(username, this) | got.keys()}
     data.update({"mood": (this or {}).get("mood") or 3, "blockers": (this or {}).get("blockers") or "", "cash": (this or {}).get("cash")})
     try: row = checkin(username, data)
     except ValueError: return None

@@ -122,6 +122,35 @@ def usage_check():
         return {"ok": False, "state": "unavailable"}
 
 
+def quote_check(kind):
+    """Exercise the exact member endpoint and parameters without starting a render."""
+    from decimal import Decimal, InvalidOperation
+    from . import media_approval
+    if not enabled():
+        return "not_configured"
+    params = media_approval.params(kind)
+    if not params or kind not in ("image","video"):
+        return "disabled"
+    path, body = MP.body_for(kind, {**params, "aspect_ratio":"9:16"},
+                             "A cobalt ceramic bowl turning in window light on a wooden potter's wheel. No text or people.")
+    row = media_approval.model_row("higgsfield:" + path, kind)
+    if not row:
+        return "missing_access"
+    try:
+        r = _http("POST", API + "/estimate" + path, headers=MP._hdr(), json=body, timeout=12, allow_redirects=False)
+        if r.status_code != 200:
+            return {401:"invalid_credentials",403:"forbidden",404:"unavailable",429:"rate_limited",
+                    400:"request_rejected",422:"request_rejected"}.get(r.status_code,"provider_error")
+        usd = Decimal(str(r.json()["usd"]))
+        if not usd.is_finite() or usd <= 0:
+            return "unexpected_response"
+        return "quote_verified" if usd <= Decimal(str(row["max_cost_usd"])) else "over_approved_price"
+    except (InvalidOperation,KeyError,TypeError,ValueError):
+        return "unexpected_response"
+    except Exception:
+        return "unavailable"
+
+
 def owner_panel():
     """System panel: key presence (names only), balance state, month spend per member and platform, recent failures."""
     names = [n for n in ("OPERATOR_HIGGSFIELD_API_KEY", "OPERATOR_HIGGSFIELD_API_SECRET", "HIGGSFIELD_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET",
@@ -290,6 +319,9 @@ def estimate(model_key, body):
     d = _call("POST", "/estimate" + HM.path(model_key), body)
     try: usd = float(d.get("usd"))
     except (TypeError, ValueError): raise HFError("Higgsfield didn't return a price estimate.", "invalid")
+    import math
+    if not math.isfinite(usd) or usd <= 0:
+        raise HFError("Higgsfield didn't confirm a valid price.", "invalid")
     _log("estimate", model=model_key, usd=usd)
     return usd
 

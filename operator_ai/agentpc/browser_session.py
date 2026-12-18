@@ -1597,22 +1597,24 @@ class Manager:
         with s.lock:
             if s.state not in AGENT_STATES: return
             obs = d.observe(); s.result = {"url": obs["url"], "title": obs["title"]}; s.last_obs = dict(s.result)
+            pending = [e for e in s.effects if e["state"] != "verified"]
+            if pending:
+                s.summary = "The approved step ran, but the site did not confirm the result. Check the destination before trying again."
             if s.summary:   # launch-push: a chat web task ends with the planner's plain summary, in the timeline and as a notification
                 s.result["summary"] = s.summary
                 self._emit(s, "observation", s.summary[:600], key="summary")
                 def _tell():
                     from .. import notifications
-                    notifications.add(s.username, "Your web task finished", href=f"#/agent?browser={s.id}", kind="browser_done", body=s.summary[:600])
+                    notifications.add(s.username, "Check the result of your web task" if pending else "Your web task paused" if getattr(s,"unfinished",None) else "Your web task finished", href=f"#/agent?browser={s.id}", kind="browser_done", body=s.summary[:600])
                 _in_ctx(s, _tell)
             self._transcript(s, {"event": "done", "url": obs["url"], "title": obs["title"]})
-            pending = [e for e in s.effects if e["state"] != "verified"]
             n = len(s.history) + 1
             if pending:
                 self._emit(s, "outcome_unknown", "All steps ran, but nothing on the page confirmed: " + "; ".join(e["label"] for e in pending)
                            + ". Check it before doing it again.", key="final", final=True, source_seq=n,
                            action_id=pending[0]["action_id"], effect="unknown")
             elif getattr(s, "unfinished", None):   # t945u: a task the browser couldn't finish is never reported as "reached the expected end"
-                self._emit(s, "outcome_unknown", f"Stopped before the task was finished ({s.unfinished}). Nothing was submitted or sent; the summary says what was found.",
+                self._emit(s, "outcome_unknown", f"Stopped before the task was finished ({s.unfinished}). Review the summary before continuing.",
                            key="final", final=True, source_seq=n, effect="unknown")
             else:
                 ev = dict(s.verified or {}); ev.update({"steps": len(s.plan), "url": obs["url"], "title": obs["title"]})

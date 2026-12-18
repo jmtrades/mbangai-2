@@ -9,14 +9,16 @@ import { cn } from "@/lib/utils";
 type Line = "bullets" | "how" | "for_who";
 type TextKey = "brand" | "headline" | "cta" | "sub" | "eyebrow" | "apply_head" | "alt" | "note" | "note_title";
 type Model = Record<TextKey,string> & Record<Line,string[]> & {
+  structure:Record<string,string>; headingFace:string; bodyFace:string;
   revision: string; responses: string[]; layout: string; order: string[]; font: string; mode: string; accent: string; button: string;
   photo: string; focus: number; faq: {q: string; a:string}[];
 };
 type Choices = Record<string,string>;
-type Config = {model: Model; orders: Record<string,string[]>; live: boolean; photos: string[]; layouts: Choices; fonts: Choices; buttons: Choices};
+type Config = {model: Model; faces: Choices; hasCalculator:boolean; openings:Choices; treatments:Choices; orders: Record<string,string[]>; live: boolean; photos: string[]; layouts: Choices; fonts: Choices; buttons: Choices};
 type Preview = {html: string; revision: string};
 const sections: Choices = {offer:"What’s included", method:"How it works", audience:"Who it’s for", faq:"Questions", note:"Your section"};
 const stories: Choices = {
+  freeform:"Compose the opening, section styles and visitor journey independently.",
   atlas:"Lead with a full-height photograph and a scrolling story.",
   agenda:"Open with a programme, then show each step and the time commitment.",
   desk:"Put an interactive example ahead of the offer.",
@@ -192,7 +194,25 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
                 {model.layout===key?<Check size={17}/>:<ChevronRight size={15}/>}</button>)}
             </div>
             <Choice title="All layouts" value={model.layout} choices={data.layouts} set={chooseLayout}/>
-            <Choice title="Heading and body fonts" value={model.font} choices={data.fonts} set={font=>patch({font})}/>
+            {model.layout==="freeform" && <div className="grid gap-3 rounded-xl border border-border p-3">
+              <button className={button} type="button" onClick={()=>{
+                const seed = Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,"0")).join("");
+                patch({structure:{...model.structure,seed}});
+              }}>Try a new arrangement</button>
+              <p className={hint}>Keep your words, photo, section order and pinned choices. Preview each change before saving.</p>
+              <Choice title="Opening" value={model.structure.opening} choices={{auto:"Automatic",...data.openings}}
+                set={opening=>patch({structure:{...model.structure,opening}})}/>
+              {data.hasCalculator && <Choice title="Visitor calculator" value={model.structure.tool} choices={{auto:"Automatic",on:"Include",off:"Hide"}}
+                set={tool=>patch({structure:{...model.structure,tool}})}/>}
+              {model.order.filter(key=>["offer","method","audience"].includes(key)).map(key=>
+                <Choice key={key} title={sections[key]} value={model.structure[key]} choices={{auto:"Automatic",...data.treatments}}
+                  set={style=>patch({structure:{...model.structure,[key]:style}})}/>)}
+            </div>}
+            <Choice title="Heading and body fonts" value={model.font} choices={data.fonts} set={font=>patch({font,headingFace:"",bodyFace:""})}/>
+            <div className="grid grid-cols-2 gap-2">
+              <Choice title="Headings" value={model.headingFace} choices={{"":"Use pair",...data.faces}} set={headingFace=>patch({headingFace})}/>
+              <Choice title="Body text" value={model.bodyFace} choices={{"":"Use pair",...data.faces}} set={bodyFace=>patch({bodyFace})}/>
+            </div>
             <Choice title="Background" value={model.mode} choices={{light:"Light",tinted:"Tinted",dark:"Dark"}} set={mode=>patch({mode})}/>
             <label className="flex min-h-12 items-center justify-between gap-3">Accent colour
               <span className="flex items-center gap-2 font-mono text-[13px]">{model.accent}<input type="color" className="h-10 w-14 cursor-pointer" value={model.accent} onChange={e=>patch({accent:e.target.value})}/></span>

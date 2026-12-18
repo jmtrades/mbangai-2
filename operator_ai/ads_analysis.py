@@ -446,8 +446,10 @@ def add(a, b):
     for k in KEYS: a[k] += float(b.get(k) or 0)
     a["lpv_known"] |= bool(b.get("lpv_known")); a["video"] |= bool(b.get("video")); return a
 def derive(m, freq=None):
+    # A measured zero link clicks is distinct from clicks on the rest of an ad.
+    lc = m.get("link_clicks") if m.get("link_clicks") is not None else m.get("clicks") or 0
     m = {**blank(), **m}
-    imp, s = m["impressions"], m["spend"]; lc = m["link_clicks"] or m["clicks"]
+    imp, s = m["impressions"], m["spend"]
     d = dict(m); d["spend"] = round(m["spend"], 2)
     d["ctr"] = round(lc / imp * 100, 2) if imp else None
     d["cpc"] = round(s / lc, 2) if lc else None
@@ -457,7 +459,7 @@ def derive(m, freq=None):
     d["hook_rate"] = round(m["v3"] / imp * 100, 1) if imp and m["video"] else None
     d["hold_rate"] = round(m["thru"] / m["v3"] * 100, 1) if m["v3"] else None
     d["lp_rate"] = round(m["lpv"] / lc * 100, 1) if lc and m["lpv_known"] else None
-    base = m["lpv"] if m["lpv_known"] and m["lpv"] else lc
+    base = m["lpv"] if m["lpv_known"] else lc
     d["cvr"] = round(m["conversions"] / base * 100, 2) if base else None
     d["frequency"] = round(freq, 2) if freq else None
     return d
@@ -725,8 +727,9 @@ def sample_ok(m, *metrics):
     """-> (ok, reason). A rate read on fewer events than the house minimum is 'too few to judge', so it cannot be a bottleneck."""
     for key in metrics:
         what, need = SAMPLE_RULES[key]
-        if what == "base": n = (m.get("lpv") if m.get("lpv_known") and m.get("lpv") else None) or m.get("link_clicks") or m.get("clicks") or 0
-        elif "|" in what: n = next((m.get(k) for k in what.split("|") if m.get(k)), 0)
+        if what == "base":
+            n = (m.get("lpv") or 0) if m.get("lpv_known") else m.get("link_clicks",m.get("clicks")) or 0
+        elif "|" in what: n = next((m.get(k) for k in what.split("|") if m.get(k) is not None), 0)
         else: n = m.get(what) or 0
         if n < need: return False, f"{key} rests on {int(n)} {what.split('|')[0].replace('_', ' ')} (house minimum {need}): too few to judge"
     return True, ""

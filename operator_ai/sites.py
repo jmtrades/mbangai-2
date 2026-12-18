@@ -148,10 +148,13 @@ def _asked_cta(instruction):
     return t[:1].upper() + t[1:] if 1 <= len(t.split()) <= 6 else ""
 
 def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, mode=""):
+    from . import freeform_page
+    plan = {}
+    landing = kind=="vsl" and not current and not _wants_video(ask,title,md)
     base = _rules_copy(kind, md, prof, lock, title); used_ai = False
     if not llm.budget_zero() and (llm.available() or llm._proxied()):
         try:
-            j, _ = llm.chat(COPY_SYS.format(what="webinar funnel (registration, thank-you, replay and application pages)" if kind == "webinar" else "VSL page with application"),
+            j, _ = llm.chat(COPY_SYS.format(what="webinar funnel (registration, thank-you, replay and application pages)" if kind == "webinar" else "landing page with application" if landing else "VSL page with application") + (freeform_page.PROMPT if landing else ""),
                             (f"MEMBER INSTRUCTIONS (apply these to the copy, within the rules): {instruction}\n" if instruction else "") +
                             (f"CURRENT PAGE COPY (revise it; keep what the instructions don't touch): {json.dumps(current)[:4000]}\n" if current else "") +
                             ("MODE: write fully custom copy from scratch for this business and these instructions; the document is background.\n" if mode == "scratch" else
@@ -159,6 +162,8 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
                             (f"LOCKED NAMES: {json.dumps(lock)}\n" if lock else "") + f"PROFILE: {json.dumps({k: prof.get(k) for k in ('business_name','offer','niche','mechanism','result','avatar') if prof.get(k)})}\n\nDOCUMENT:\n" + (md or "")[:9000],
                             json_mode=True, max_tokens=1100, temperature=0.4)
             if isinstance(j, dict):
+                if landing:
+                    plan = freeform_page.hint(j.get("composition_plan"))
                 for k, v in j.items():
                     if k in base and v: base[k] = v
                 used_ai = True
@@ -210,6 +215,8 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     _programme_steps(out, prof, lock)
     _outcome_bullets(out, prof, lock, brief)
     _apply_money(out, rb, member)   # anything the copy check refilled goes through the same money policy
+    if plan:
+        out["composition_plan"] = plan
     return out, used_ai
 
 # ---------------- copy check (t936u) ----------------
@@ -516,7 +523,11 @@ def render(kind, page, c, act):
                 body = page_stories.render(c, _hl(c["headline"], c.get("highlight")), cta_href)
                 doc = _shell(c, "Landing page", body)
                 doc = re.sub(r"<nav>.*?</nav>", "", doc, count=1, flags=re.S)
-                return doc.replace("</head>", f"<style>{page_stories.CSS}</style></head>", 1)
+                css = page_stories.CSS
+                if c["composition"] == "freeform":
+                    from . import freeform_page
+                    css += freeform_page.CSS
+                return doc.replace("</head>", f"<style>{css}</style></head>", 1)
             body = funnel_studio.landing(c, _hl(c["headline"], c.get("highlight")), cta_href, _faq(c), learn, who)
             return _shell(c, "Landing page", body, (c["cta"], cta_href)).replace("</head>", f"<style>{funnel_studio.CSS}</style></head>", 1)
         return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
@@ -1120,7 +1131,12 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             c["accent"] = design["accent"]
         funnel_studio.compose(c, ask or "", design, market, secrets.token_hex(12))
         from . import page_composer
-        c["composition"] = page_composer.suggest(c, ask, market, scope=(_tid(), user["username"]))
+        from . import freeform_page
+        if freeform_page.automatic(ask or ""):
+            freeform_page.initial(c,ask or "",market)
+        else:
+            c.pop("composition_plan",None)
+            c["composition"] = page_composer.suggest(c, ask, market, scope=(_tid(), user["username"],member_context.FOR_CLIENT.get()))
     funnel_language.prepare(c, kind, lang)
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you

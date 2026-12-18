@@ -782,18 +782,29 @@ def test(cid, by):
         return {"ok": False, "ran": False, "message": "The connection changed during this check. Test the current connection again.", "badge": badge(cid)}
 
     vals = get(cid)
-    try:   # sweep t981u: an expired access token is refreshed first, so a healthy sign-in is not shown as "Error" after an hour or two
-        from . import oauth_connect as _oc
-        vals = _oc.fresh(cid, vals) or vals
-    except Exception: pass
-    if generation(cid) != started_gen or not has(cid):
-        return changed()
     import concurrent.futures as _cf, contextvars as _cv
+    import threading
+    expired = threading.Event()
+
+    def read_current():
+        # The refresh belongs to the test deadline too. Never try stale values
+        # if a failed/revoked refresh hands back an empty credential set.
+        from . import oauth_connect as _oc
+        current = _oc.fresh(cid, vals)
+        if not current or expired.is_set() or generation(cid) != started_gen or not has(cid):
+            return None
+        ok, msg = CONN[cid]["test"](current)
+        return ok, msg, current
+
     ex = _cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix=f"conn-test-{cid}")
-    fut = ex.submit(_cv.copy_context().run, CONN[cid]["test"], vals)
+    fut = ex.submit(_cv.copy_context().run, read_current)
     _hk = None   # Phase H: the health state this outcome maps to (working / needs_reconnect / missing_permission / provider_problem / needs_setup)
     try:
-        ok, msg = fut.result(timeout=TEST_DEADLINE_S); _raw = msg; msg = plain_test_message(cid, ok, msg, values=vals)
+        result = fut.result(timeout=TEST_DEADLINE_S)
+        if not result:
+            return changed()
+        ok, _raw, current = result
+        msg = plain_test_message(cid, ok, _raw, values=current)
         _hk = _health_kind(ok, f"{_raw or ''} {msg or ''}")
     except _cf.TimeoutError:
         _hk = "provider_problem"
@@ -802,6 +813,7 @@ def test(cid, by):
         ok, msg = False, plain_test_message(cid, False, None, exc=e, values=vals)
         _hk = _health_kind(False, msg, getattr(e, "kind", None), getattr(e, "code", None))
     finally:
+        expired.set()
         ex.shutdown(wait=False)
     with writing():
         v = _load()

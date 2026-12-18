@@ -2105,15 +2105,21 @@ def t_build(turn, sid, c, user):
     sk = c["skill"]; title = mbang.BY[sk]["title"]
     req = scrub(str(c.get("request") or "").strip())[:1900] or turn.user_text
     if sk in ("optimise", "funnel", "kpis", "report"):
+        scan = None
         turn.step(sid, label="Scanning your site, CRM, calls, and numbers…", status="running")
         try:
             from . import bottleneck_scan as _bn
-            scan = _bn.gather(user)
+            scan = _bn.gather(user, message=turn.user_text if sk == "optimise" else "")
             req = (_bn.evidence_block(scan) + "\n\n" + req)[:4000]
             turn.step(sid, label="Scanned what is actually connected", status="done", detail=(scan.get("label") or "")[:140])
         except Exception:
             traceback.print_exc()
             turn.step(sid, label="Couldn't read every source", status="done", detail="I'll work from what's already saved")
+        if sk == "optimise" and not c.get("launch"):
+            if scan is None:
+                turn.say("I couldn’t verify the figures. Try again or send your bookings, shows and sales for one period.")
+                return {"tool":"build","skill":sk,"final":True,"deliverables":[],"ids":[]}
+            return _bn.report(turn, sid, user, scan)
     q = None if c.get("launch") else _needs_fact(turn, sk, req, user, c)   # t1062u: the whole launch never stops on a question; gaps are marked in the piece
     if q:   # never a generic asset: one question, prefilled suggestions from memory, then build
         if turn.tid: _ask_set(turn.tid, {"field": q["field"], "skill": sk, "request": req, "at": time.time(), "client_id": c.get("client_id") or member_context.FOR_CLIENT.get(),

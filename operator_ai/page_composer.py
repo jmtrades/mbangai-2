@@ -9,18 +9,20 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from . import design_system as DS, funnel_studio as studio
+from . import design_system as DS, funnel_studio as studio, freeform_page as free
 
 # No generated HTML, remote CSS or visitor-controlled markup in these sections.
 FORMATS = {
     "atlas": "Photo essay", "desk": "Interactive demo", "letter": "Open letter",
     "agenda": "Workshop programme", "selector": "Choose a path",
+    "freeform": "Custom composition",
     "dialogue": "Conversation", "folio": "Magazine", "poster": "Poster", "fieldbook": "Workbook",
     "planner": "Calculator", "spotlight": "Spotlight", "index": "Index",
 }
-STORIES = tuple(FORMATS)[:5]
+STORIES = tuple(FORMATS)[:6]
 BLOCKS = ("offer", "method", "audience", "faq", "note")
 ORDERS = {
+    "freeform": free.START,
     "atlas": ["method", "offer", "audience", "faq"],
     "desk": ["offer", "method", "faq", "audience"],
     "letter": ["audience", "method", "offer", "faq"],
@@ -167,14 +169,19 @@ def form(m):
     model = {k: c.get(k) or "" for k in FIELDS}
     model.update({k: list(c.get(k) or []) for k in ("bullets", "how", "for_who", "faq")})
     model["responses"] = list(c.get("responses") or c["bullets"])
-    model.update({"layout": layout, "mode": d.get("mode", "light"), "accent": d.get("accent", "#2255aa"),
+    defaults = DS.PAIR.get(d.get("pair"))
+    model.update({"structure":free.settings(c),
+                  "headingFace":d.get("head_font","") if defaults and defaults[1]!=d.get("head_font") else "",
+                  "bodyFace":d.get("body_font","") if defaults and defaults[3]!=d.get("body_font") else "",
+                  "layout": layout, "mode": d.get("mode", "light"), "accent": d.get("accent", "#2255aa"),
                   "font": d.get("pair", "editorial"), "button": d.get("cta", "pill"), "photo": c.get("photo", ""),
                   "focus": c.get("focus", 50), "alt": c.get("alt", ""), "note": c.get("note", ""), "note_title": c.get("note_title", ""),
                   "order": c.get("sections") or ORDERS.get(layout, ORDERS["letter"]), "revision": revision(m)})
     directory = sites._dir(m["slug"]) / "photos"
     photos = [f.stem for f in sorted(directory.glob("*.jpg"), key=lambda p: p.stat().st_mtime, reverse=True)
               if re.fullmatch("[a-f0-9]{32}", f.stem)][:24]
-    return {"model": model, "orders": ORDERS, "live": sites.is_live(m), "photos": photos,
+    return {"model":model, "faces":DS.FONTS, "hasCalculator":c.get("experience") in ("appointments","learning","practice"),
+            "openings":free.OPEN, "treatments":free.TREAT, "orders": ORDERS, "live": sites.is_live(m), "photos": photos,
             "layouts": {k: v for k, v in FORMATS.items() if k != "planner" or c.get("experience") != "service"},
             "fonts": {k: DS.FONTS[v[1]] + " + " + DS.FONTS[v[3]] for k,v in DS.PAIR.items()}, "buttons": DS.CTAS}
 
@@ -249,12 +256,17 @@ def prepare(m, data):
     if key and (not isinstance(key, str) or not _photo_path(m["slug"], key).is_file()):
         raise ValueError("Choose a photo uploaded for this page.")
     c["photo"] = key
+    if c["composition"]=="freeform":
+        free.validate(c,data)
     result["brand"] = c["brand"]
     old = m.get("design") or {}
     if any(data[k] != old.get(f) for k,f in (("font","pair"),("button","cta"),("accent","accent"),("mode","mode"))):
         pins = {k: old[k] for k in ("hero", "surface", "backdrop", "archetype") if k in old}
         pins.update(pair=data["font"], mode=data["mode"], accent=data["accent"], cta=data["button"])
         result["design"] = DS.generate({}, c["brand"], lock=pins)
+    if data.get("headingFace") or data.get("bodyFace") or "headingFace" in data:
+        pair = DS.PAIR[data["font"]]
+        result["design"] = free.typefaces(result["design"],data.get("headingFace") or pair[1],data.get("bodyFace") or pair[3])
     c["accent"] = result["design"]["accent"]
     return result
 

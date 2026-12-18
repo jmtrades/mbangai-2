@@ -40,6 +40,10 @@ def render(c, title, href):
     name, tag = e(c["brand"]), _nw(e(c["eyebrow"]))
     sub, label, last = _nw(e(c["sub"])), e(c["cta"]), _nw(e(c.get("apply_head") or c["headline"]))
     go = f'<a class="btn" href="{e(href)}">{label}<svg aria-hidden="true" width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17 16 4M4 4h12v12"/></svg></a>'
+    if fmt == "freeform":
+        from .freeform_page import render as compose
+        body = compose(c, title, href, go)
+        return f'<main id="start" class="sheet freeform" data-offer-experience="{e(c["experience"])}">{body}</main><script>{BEHAVIOUR}</script>'
     image = _art(c)
     blocks = _blocks(c, fmt)
     heading = f'<h1>{title}</h1>'

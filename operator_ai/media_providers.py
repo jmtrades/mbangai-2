@@ -211,7 +211,7 @@ ENDPOINTS = {  # locked models -> public API workflow endpoints
     ("image", "flare"): "/marketing-studio/image/flare",          # GPT Image 2.5 Flare
     ("image", "sunburst"): "/marketing-studio/image/sunburst",    # GPT Image 2.5 Sunburst
     ("video", "4k"): "/kling-video/v3.0/4k/text-to-video",        # Kling 3.0 4K
-    ("video", "std"): "/kling-video/v3.0/std/text-to-video",      # Kling 3.0 std: the 1080p profile (path to confirm against the API docs)
+    ("video", "std"): "/kling-video/v3.0/std/text-to-video",      # Kling 3.0 Standard text to video
     ("video", "pro"): "/kling-video/v3.0/pro/text-to-video",      # Kling 3.0 pro: 1080p profile if the owner picks it (no price yet: fails closed)
 }
 TERMINAL = {"completed", "failed", "nsfw", "canceled"}
@@ -327,6 +327,8 @@ def finish_job(sub, ok, why=""):
     return _cr.release(hid, why or "failed")
 
 def status(request_id):
+    if not isinstance(request_id,str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,180}", request_id):
+        raise ValueError("Invalid provider request identifier.")
     from .live import net
     reply = net.request("GET", f"{API}/requests/{request_id}/status", headers=_hdr(), timeout=30, rate=1.0).json()
     if not isinstance(reply, dict) or reply.get("request_id") != request_id:

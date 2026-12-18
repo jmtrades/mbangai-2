@@ -12,6 +12,7 @@ Benchmark sources are owner material (licence_status=owner): his signed SOPs, hi
 from . import money as _MN
 from . import mbang_method as _mm
 from pathlib import Path
+import math
 from . import config
 
 PROFITABLE_NOTE = ("CTR is under 2% but the ads are profitable: the SOP says don't change them (duplicate and test instead). "
@@ -84,13 +85,23 @@ def _bench(spec, channel):
 
 def _num(d, k):
     v = d.get(k)
-    try: return None if v in (None, "") else float(v)
-    except (TypeError, ValueError): return None
+    if isinstance(v, bool) or v in (None, ""):
+        return None
+    try:
+        x = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not math.isfinite(x) or not 0 <= x <= 10**12:
+        return None
+    if k not in ("cash_collected", "spend", "target_cpl", "target_cpa") and not x.is_integer():
+        return None
+    return x
 
 def analyse(inp):
     """inp: {outbound:{sent,opened,quality_conversation,link_sent,booked,showed,closed, channel: cold|warm},
              webinar:{page_visitors,registrations,attendees,sales}, ads:{impressions,clicks,spend,leads,purchases,booked_calls,cash_collected,
              target_cpl,target_cpa}}. Any part may be missing. Returns the full deterministic analysis."""
+    inp = {k:v for k,v in inp.items() if k not in ("outbound","webinar","ads","economics") or isinstance(v,dict)}
     stages, eligible, skipped = [], [], []
     for key, label, num, den, funnel, spec, info in STAGES:
         f = inp.get(funnel) or {}
@@ -98,7 +109,10 @@ def analyse(inp):
         if n is None or d is None:
             if f: skipped.append({"key": key, "funnel": funnel, "missing": [k for k, v in ((num, n), (den, d)) if v is None], "rate": UNKNOWN})
             continue
-        channel = (f.get("channel") or "cold").lower()
+        if n > d:
+            skipped.append({"key": key, "funnel": funnel, "missing": [], "rate": UNKNOWN, "invalid": True})
+            continue
+        channel = "warm" if f.get("channel") == "warm" else "cold"
         rate = (n / d) if d > 0 else None
         b = _bench(spec, channel)
         row = {"key": key, "funnel": funnel, "label": label, "numerator": n, "denominator": d, "rate_pct": _pct(rate), "channel": channel if funnel == "outbound" else None}
@@ -114,7 +128,7 @@ def analyse(inp):
                 row.update(status="below_but_profitable", note=PROFITABLE_NOTE,
                            see=[cite("sops/if_this_then_that.txt", 49, "if you’re ads are profitable and still below sub 2% CTR, there is no need to change the creatives", "If This Then That SOP", "library")])
             elif rate < b["min"]:
-                row["status"] = "below"; row["uplift_factor"] = round(b["min"] / rate, 2) if rate > 0 else float("inf")
+                row["status"] = "below"; row["uplift_factor"] = round(b["min"] / rate, 2) if rate > 0 else None
                 eligible.append(row)
             elif b.get("good") and rate >= b["good"]: row["status"] = "good"
             else: row["status"] = "ok"
@@ -122,11 +136,11 @@ def analyse(inp):
     ads, ads_unknown = _ads(inp.get("ads") or {}, inp.get("economics"))
     order = {r["key"]: i for i, r in enumerate(stages)}
     # one bottleneck: furthest below its minimum; tie -> the stage closer to the money (later in the funnel)
-    bn = max(eligible, key=lambda r: (r["uplift_factor"], order[r["key"]])) if eligible else None
+    bn = max(eligible, key=lambda r: (r["uplift_factor"] is None, r["uplift_factor"] or 0, order[r["key"]])) if eligible else None
     if bn:
         o = inp.get(bn["funnel"]) or {}
         closed = _num(o, "closed" if bn["funnel"] == "outbound" else "sales")
-        if closed is not None and closed > 0 and bn["uplift_factor"] != float("inf"):
+        if closed is not None and closed > 0 and bn["uplift_factor"] is not None:
             bn["if_fixed"] = {"extra_closes_at_benchmark_min": round(closed * (bn["uplift_factor"] - 1), 1),
                               "assumes": "every other stage keeps its current rate (straight-line maths, not a forecast)"}
     unknowns = {"stages": skipped, "ads": ads_unknown}

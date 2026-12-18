@@ -207,16 +207,22 @@ def _prompt(s, obs, ctl):
 
 def to_step(j: dict, ctl: list, page_url: str = ""):
     """The planner's JSON -> one browser step (or ('done', text) / ('ask', text)). Consequential clicks always become confirm steps."""
-    do = str((j or {}).get("do") or "").lower()
+    if not isinstance(j,dict):
+        raise BS.BrowserError("planner_bad_step", "The planner returned no usable step.", 400)
+    do = str(j.get("do") or "").lower()
     by = {int(c["ref"]): c for c in ctl if str(c.get("ref", "")).isdigit() or isinstance(c.get("ref"), int)}
     if do == "done":
         ev = str(j.get("evidence") or "").strip()[:120]
         return ("done", str(j.get("summary") or "Finished.")[:1800], ev)
     if do == "ask": return ("ask", str(j.get("question") or "I need one more detail to carry on.")[:400])
     if do == "goto":
-        url = urllib.parse.urljoin(page_url or "", str(j.get("url") or ""))
+        if not isinstance(j.get("url"),str) or not j["url"].strip():
+            raise BS.BrowserError("planner_bad_step", "The browser needs a destination.", 400)
+        url = urllib.parse.urljoin(page_url or "", j["url"])
         url = _rewrite_search_url(url)
         return {"do": "goto", "url": url, "label": f"Open {BS._safe_url_for_log(url)}"[:120]}
+    if type(j.get("ref")) not in (int,str) or not re.fullmatch(r"[0-9]{1,7}",str(j.get("ref"))):
+        raise BS.BrowserError("planner_bad_step", "Select a visible control.", 400)
     try: ref = int(j.get("ref"))
     except (TypeError, ValueError): raise BS.BrowserError("planner_bad_step", "The planner named no control.", 400)
     c = by.get(ref)
@@ -238,6 +244,8 @@ def to_step(j: dict, ctl: list, page_url: str = ""):
                 x.get("kind") == "field" and re.search(r"search|query|\bfind\b|\bq\b", " ".join(str(x.get(k) or "") for k in ("label", "name", "type")), re.I) for x in ctl):
             conseq = False   # t945u: live, OpenStreetMap's search 'Go' waited for a go-ahead. Running a search sends nothing.
         st = {"do": "click", "selector": sel, "label": f"Press '{name}'"[:120]}
+        if c.get("submit") and not SAFE_NAV.match(name) and not SEARCH_BTN.match(name):
+            conseq = True
         if conseq: st["confirm"] = True
         return st
     raise BS.BrowserError("planner_bad_step", f"Unknown step '{do}'.", 400)
@@ -287,7 +295,29 @@ def make_planner(decide=None, meter=None):
             nxt = bing_search_url(getattr(s, "search_query", None) or s.goal or "")
             if nxt.rstrip("/") not in (here or ""):
                 return {"do": "goto", "url": nxt, "label": f"Open {BS._safe_url_for_log(nxt)}"[:120]}
-        r = to_step(decide(SYS, _prompt(s, obs, ctl)), ctl, here)
+        try:
+            r = to_step(decide(SYS, _prompt(s, obs, ctl)), ctl, here)
+        except BS.BrowserError as err:
+            if err.code != "planner_bad_step":
+                raise
+            # A rerender can replace all controls. Re-observe once, before any browser input.
+            obs, ctl = _page_view(s,d)
+            here = obs.get("url") or here
+            note_page(s,here,obs)
+            try:
+                retry = _prompt(s,obs,ctl) + "\nThe previous choice was unavailable. Use the current controls or ask for help."
+                r = to_step(decide(SYS,retry),ctl,here)
+            except BS.BrowserError as retry_error:
+                if retry_error.code != "planner_bad_step":
+                    raise
+                s.unfinished = "The page changed while choosing the next step"
+                s.summary = "I couldn't match the next step to a visible control. Review the page before continuing."
+                return None
+        if any(e.get("state")=="submitted" for e in s.effects) and isinstance(r,dict):
+            # Never replay or navigate away from an uncertain submission.
+            s.unfinished = "No confirmation after the approved step"
+            s.summary = "I couldn't confirm the approved action. Check its status before trying again."
+            return None
         for _try in range(2):   # t945u: live, the planner typed a made-up phone and email into a form. A typed value must come from the member.
             if not (isinstance(r, dict) and r.get("do") == "fill" and not grounded(r.get("value"), s, r.get("label"))): break
             skip = getattr(s, "skip_fields", None)
@@ -311,6 +341,8 @@ def make_planner(decide=None, meter=None):
             if kind == "done" and any(e.get("state") == "submitted" for e in s.effects):
                 for cand in [ev] + re.findall(r"['\"“‘]([^'\"”’]{6,160})['\"”’]", text):   # the evidence, else text the summary quotes from the page
                     proof = _proof(cand, obs.get("text") or "")
+                    if proof and _proof(proof, getattr(s,"before_action","")):
+                        proof = None
                     if proof: break
             if proof:
                 s.summary = text   # a submitted step is confirmed by text the page really shows (checked again by the expect_text step)
@@ -318,16 +350,18 @@ def make_planner(decide=None, meter=None):
             if kind == "member":   # hand the browser to the member like any sign-in check
                 BS.MANAGER._needs_human(s, d, ["password"]); return None
             if kind == "done":
-                hits = getattr(s, "search_hits", None) or []
-                if hits and "http" not in (text or "").lower():
-                    src = "; ".join(f"{h.get('title') or h.get('url')} ({h.get('url')})" for h in hits[:5] if isinstance(h, dict) and h.get("url"))
-                    if src: text = (text.rstrip() + "\n\nSources: " + src)[:1800]
-                s.summary = text
+                if any(e.get("state")=="submitted" for e in s.effects):
+                    s.unfinished = "Waiting for evidence of the approved action"
+                    s.summary = "The approved step ran, but I couldn't confirm the result. Check the destination before retrying."
+                else:
+                    s.summary = _with_sources(s,text)
             else:
                 s.summary = f"I need one detail from you before carrying on: {text}"
                 s.unfinished = "I need a detail from you"
             return None
         same = [st for st in s.plan[-3:] if {k: st.get(k) for k in ("do", "selector", "value", "url")} == {k: r.get(k) for k in ("do", "selector", "value", "url")}]
+        if r.get("confirm"):
+            s.before_action = (obs.get("text") or "")[:12000]
         repeated = len(same) >= 2 or looping(s, r)
         reopen = _reopens(r, here)
         if (repeated or reopen) and not any(e.get("state") == "submitted" for e in s.effects):
@@ -337,7 +371,10 @@ def make_planner(decide=None, meter=None):
             if isinstance(r2, tuple) and r2[0] == "done" and str(r2[1] or "").strip():
                 s.summary = _with_sources(s, r2[1]); return None                      # the answer was there: finished, nothing more to do
             if not repeated and isinstance(r2, dict) and not _reopens(r2, here) and not looping(s, r2) and not (r2.get("do") == "fill" and not grounded(r2.get("value"), s, r2.get("label"))):
-                if not (r2.get("do") == "click" and SIGN_OUT.search(r2.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or "")): return r2   # a real next step
+                if not (r2.get("do") == "click" and SIGN_OUT.search(r2.get("label") or "") and not SIGN_OUT_ASK.search(s.goal or "")):
+                    if r2.get("confirm"):
+                        s.before_action = (obs.get("text") or "")[:12000]
+                    return r2   # a real next step
             repeated = True
         if repeated:   # t945u: a repeated step OR a cycle (A -> B -> click -> A ...) ends with what was found, not 25 wasted steps
             why = f"I was going round in circles ({BS._step_label(r)})"
@@ -366,11 +403,17 @@ def _read_only(s, r) -> bool:
 
 
 def _with_sources(s, text):
-    hits = getattr(s, "search_hits", None) or []
-    if hits and "http" not in (text or "").lower():
-        src = "; ".join(f"{h.get('title') or h.get('url')} ({h.get('url')})" for h in hits[:5] if isinstance(h, dict) and h.get("url"))
-        if src: text = (text.rstrip() + "\n\nSources: " + src)[:1800]
-    return text
+    if not getattr(s,"search_hits",None):
+        return text
+    # A search hit is a lead, never evidence that we read its page.
+    seen = [url for url, item in (getattr(s,"page_notes",{}) or {}).items() if item.get("text","").strip()]
+    if not seen:
+        return "I found search results but couldn't read a source page. Open one of the sources to verify it."
+    text = re.sub(r"https?://[^\s)\]]+", lambda m: BS._safe_url_for_log(m[0]) if BS._safe_url_for_log(m[0]) in seen else "", text)
+    rest = [url for url in seen if url not in text]
+    if rest:
+        text += "\n\nPages read\n" + "\n".join(rest[:5])
+    return text[:1800]
 
 
 # ------------------------------------------------------------------ t945u: no loops, and a real answer when the browser can't finish
@@ -393,9 +436,12 @@ def grounded(value, s, label="") -> bool:
     if not v: return True
     if not (PERSONAL_FIELD.search(label or "") or FACTLIKE.search(v)): return True
     src = " ".join([str(getattr(s, "goal", "") or ""), str(getattr(s, "search_query", "") or "")]).lower()
-    if re.sub(r"\s+", " ", v.lower()) in re.sub(r"\s+", " ", src): return True
-    have = set(_words(src))
-    return all(w in have for w in _words(v))
+    # A fragment of an email, ID or decimal amount is a different fact.
+    token = re.escape(re.sub(r"\s+", " ", v.lower()))
+    sides = r"(?<![\w@+\-])(?<!\d[.,])" + token + r"(?![\w@+\-]|[.,]\d)"
+    if "@" in v:
+        sides = r"(?<![.])" + sides + r"(?!\.\w)"
+    return bool(re.search(sides, re.sub(r"\s+", " ", src)))
 
 
 def _norm_url(u):
@@ -428,7 +474,8 @@ def note_page(s, url, obs):
     k = _norm_url(url); seen[k] = seen.get(k, 0) + 1
     notes = getattr(s, "page_notes", None)
     if notes is None: notes = s.page_notes = {}
-    if url not in notes and len(notes) < 6 and not GOOGLE_SEARCH.search(url) and "bing.com/search" not in url:
+    url = BS._safe_url_for_log(url)
+    if url and (url in notes or len(notes)<6) and not GOOGLE_SEARCH.search(url) and "bing.com/search" not in url:
         notes[url] = {"title": (obs or {}).get("title") or "", "text": _clip((obs or {}).get("text"), 1500)}
 
 

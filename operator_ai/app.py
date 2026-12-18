@@ -1449,7 +1449,19 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
     from . import diagnostic
     if not any(isinstance(p.get(k), dict) and p.get(k) for k in ("outbound", "webinar", "ads")):
         raise HTTPException(400, "Send at least one of outbound / webinar / ads with numbers")
+    for k in ("outbound", "webinar", "ads", "economics"):
+        if k in p and not isinstance(p[k], dict):
+            raise HTTPException(400, "Enter a set of numbers for each funnel.")
+    for group, keys in (("outbound", ("sent","opened","quality_conversation","link_sent","booked","showed","closed")),
+                        ("webinar", ("page_visitors","registrations","attendees","sales")),
+                        ("ads", ("impressions","clicks","spend","leads","booked_calls","purchases","cash_collected","target_cpl","target_cpa"))):
+        section = p.get(group, {})
+        for field in keys:
+            if section.get(field) not in (None, "") and diagnostic._num(section,field) is None:
+                raise HTTPException(400, "Check "+field.replace("_"," ")+". Use non-negative numbers and whole counts.")
     out = diagnostic.diagnose(p)
+    if any(row.get("invalid") and row["key"] in ("close_rate","show_rate","ctr","optin_rate","webinar_show_rate","webinar_close_rate") for row in out["unknowns"]["stages"]):
+        raise HTTPException(400, "A later count exceeds its starting count. Use the same group and dates for each step.")
     db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
     return _with_sources(out)
 @app.post("/api/critique")

@@ -43,15 +43,20 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
   const [editing, setEditing] = React.useState(false);
 
   const run = React.useCallback(async (body: Input) => {
-    setBusy(true); setErr(undefined);
+    setBusy(true); setErr(undefined); setResult(null);
     try { setResult(await api<Result>("/api/diagnostic", body)); } catch (e) { setErr(e); } finally { setBusy(false); }
   }, []);
   const loadDemo = React.useCallback(async () => {
-    try { const d = await api<Input>("/api/diagnostic/demo"); setInput(d); await run(d); } catch (e) { setErr(e); }
+    try { await api<Input>("/api/diagnostic/demo").then(async d => { setInput(d); setResult(null); if (d.demo || Object.keys(d.outbound ?? {}).length) await run(d); }); } catch (e) { setErr(e); }
   }, [run]);
 
-  // C11: opening the screen only READS the example numbers into the form (a GET). Nothing is posted or audited until the member clicks.
-  React.useEffect(() => { api<Input>("/api/diagnostic/demo").then((d) => { setInput(d); setEditing(true); }, setErr); api<Input>("/api/diagnostic/prefill").then((p) => { const has = p && ((p.outbound && Object.keys(p.outbound).length > 0) || (p.ads && Object.keys(p.ads as object).length > 0)); if (has) setInput(p); }).catch(() => null); }, []);
+  // The example is opt-in. Load real measurements once, before mounting the editable form.
+  React.useEffect(() => {
+    let live = true;
+    api<Input>("/api/diagnostic/prefill").catch(() => ({ demo: false, label: "Start with your own numbers." }))
+      .then(data => { if (live) { setInput(data); setEditing(true); } });
+    return () => { live = false; };
+  }, []);
 
   return (
     <>
@@ -64,7 +69,9 @@ export default function Diagnostic(_: { me: Me; go: (k: string) => void }) {
           <Demo /> <span className="text-muted-foreground">Fictional numbers, not a real student or client. Enter your own to replace them.</span>
         </div>
       )}
-      {editing && input && <NumbersForm input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
+      {!input && <p role="status" className="mb-4 text-sm text-muted-foreground">Checking saved measurements…</p>}
+      {input?.label && !input.demo && <p className="mb-4 text-sm text-muted-foreground">{input.label}</p>}
+      {editing && input && <NumbersForm key={String(input.demo)} input={input} busy={busy} onRun={(b) => { setInput(b); run(b); }} onDemo={loadDemo} />}
       {err !== undefined && <div className="mb-4"><ErrorBox error={err} /></div>}
 
       {!result ? (
@@ -89,7 +96,7 @@ function BottleneckCard({ r }: { r: Result }) {
   const b = r.bottleneck;
   if (!b || typeof b.benchmark === "string") return (
     <Card><CardHeader title="Bottleneck" actions={r.demo ? <Demo /> : undefined} />
-      <p className="text-[14px]">{r.stages.length ? "No benchmarked stage is below its minimum." : "No stage could be worked out from these numbers."}</p>
+      <p className="text-[14px]">{r.stages.some(s => ["ok","good","below_but_profitable"].includes(s.status)) ? "No measured stage needs a change against its benchmark. Check any steps with missing data separately." : "There isn’t enough evidence to pick a bottleneck. Use counts from the same group, with at least 20 starting events for a benchmarked step."}</p>
     </Card>
   );
   const others = r.others_below.map((k) => r.stages.find((s) => s.key === k)?.label).filter(Boolean);
@@ -254,7 +261,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
               )}
               {FIELDS[g].map((k) => (
                 <label key={k} className="grid gap-1 text-[12px] text-muted-foreground">{label(k)}
-                  <input inputMode="decimal" value={vals[`${g}.${k}`]} onChange={(e) => set(`${g}.${k}`, e.target.value)}
+                  <input inputMode="decimal" type="number" min="0" step={["spend","cash_collected","target_cpl","target_cpa"].includes(k) ? "any" : "1"} value={vals[`${g}.${k}`]} onChange={(e) => set(`${g}.${k}`, e.target.value)}
                     className="h-8 min-w-0 rounded-[10px] bg-card px-2 text-[13px] text-foreground tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 </label>
               ))}
@@ -263,7 +270,7 @@ function NumbersForm({ input, busy, onRun, onDemo }: { input: Input; busy: boole
         ))}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" size="sm" disabled={busy}>Diagnose</Button>
-          <Button type="button" size="sm" onClick={onDemo} disabled={busy}>Reload example numbers</Button>
+          <Button type="button" size="sm" onClick={onDemo} disabled={busy}>Load available example</Button>
           <span className="self-center text-[12px] text-muted-foreground">Leave a funnel blank to skip it.</span>
         </div>
       </form>

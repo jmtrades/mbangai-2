@@ -63,7 +63,7 @@ def test_missing_metrics_are_unknown_never_a_default_benchmark():
 
 
 def test_confidence_falls_with_missing_data():
-    full = {"outbound": {"channel": "cold", "sent": 400, "opened": 260, "quality_conversation": 52, "link_sent": 30, "booked": 100, "showed": 70, "closed": 20},
+    full = {"outbound": {"channel": "cold", "sent": 400, "opened": 260, "quality_conversation": 152, "link_sent": 130, "booked": 100, "showed": 70, "closed": 20},
             "webinar": {"page_visitors": 1200, "registrations": 420, "attendees": 95, "sales": 10}}
     c_full = D.analyse(full)["confidence"]
     assert c_full["level"] == "high" and c_full["score"] == 1.0 and c_full["reasons"] == [] and c_full["basis"] == "rules"

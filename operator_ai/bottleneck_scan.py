@@ -6,6 +6,9 @@ used | not_connected | empty | error. diagnose() still runs on whatever numbers 
 from __future__ import annotations
 
 import concurrent.futures
+import contextvars
+import datetime as dt
+from . import measured_funnel as measured
 import re
 import time
 
@@ -52,7 +55,12 @@ def _checkins(user):
     rows = member_journey.history(name, 8) or []
     if not rows:
         return _src("checkins", "empty")
-    latest = rows[0]
+    latest = dict(rows[0])
+    week = dt.date.fromisoformat(latest["week"])
+    if not 0 <= (dt.date.today() - week).days < 14:
+        return _src("checkins", "empty", detail="No recent check-in")
+    known = member_journey.measured_fields(name, latest)
+    latest = {k:v for k,v in latest.items() if k in known or k in ("week", "ts")}
     return _src("checkins", "used", {"weeks": len(rows), "latest": dict(latest)}, latest.get("ts") or latest.get("week"))
 
 
@@ -61,11 +69,14 @@ def _crm(user):
     p = crm.provider()
     if p is None:
         return _src("crm", "not_connected", detail="No live CRM is connected.")
-    start, end = crm.week_bounds()
-    snap = p.week(start, end) if hasattr(p, "week") else {}
-    if not snap:
-        return _src("crm", "empty", {"provider": getattr(p, "label", "crm")})
-    return _src("crm", "used", snap, time.time())
+    start, _ = crm.week_bounds()
+    end = start - dt.timedelta(seconds=1)
+    start -= dt.timedelta(days=7)
+    counts = measured.appointments(p, start, end)
+    n = counts["showed"] + counts["missed"]
+    if not n or counts["pending"]:
+        return _src("crm", "empty", detail="Attendance missing or incomplete for last week")
+    return _src("crm", "used", {**counts, "resolved":n, "period":f"{start.date()} to {end.date()}"}, time.time())
 
 
 def _website(user):
@@ -92,7 +103,7 @@ def _website(user):
 def _calls(user):
     from . import db
     try:
-        rows = db.q("SELECT id, overall, leak, created FROM calls ORDER BY id DESC LIMIT 8")
+        rows = db.q("SELECT id, overall, leak, created FROM calls WHERE demo=0 ORDER BY id DESC LIMIT 8")
     except Exception as e:
         return _src("calls", "error", detail=type(e).__name__)
     if not rows:
@@ -103,34 +114,21 @@ def _calls(user):
 
 
 def _ads(user):
-    facts = {}
-    try:
-        from . import db
-        n = db.q("SELECT COUNT(*) n FROM deliverables WHERE skill IN ('ads','media_buying','kpis')", one=True)
-        facts["ad_deliverables"] = int((n or {}).get("n") or 0)
-    except Exception:
-        facts["ad_deliverables"] = None
-    try:
-        from . import db
-        n = db.q("SELECT COUNT(*) n FROM ad_spend_audit", one=True)
-        facts["audits"] = int((n or {}).get("n") or 0)
-    except Exception:
-        facts["audits"] = None
-    if not any(facts.values()):
-        return _src("ads", "empty", facts)
-    return _src("ads", "used", facts, time.time())
+    from . import member_context
+    facts = measured.live_ads(_user_name(user), member_context.FOR_CLIENT.get())
+    return _src("ads", "used" if facts else "empty", facts, time.time())
 
 
 def _leads(user):
     from . import db
     out = {}
     try:
-        n = db.q("SELECT COUNT(*) n FROM leads", one=True)
+        n = db.q("SELECT COUNT(*) n FROM leads WHERE demo=0", one=True)
         out["leads"] = int((n or {}).get("n") or 0)
     except Exception as e:
         return _src("leads", "error", detail=type(e).__name__)
     try:
-        n = db.q("SELECT COUNT(*) n FROM deliverables", one=True)
+        n = db.q("SELECT COUNT(*) n FROM deliverables WHERE demo=0 AND owner=?", (_user_name(user),), one=True)
         out["deliverables"] = int((n or {}).get("n") or 0)
     except Exception:
         out["deliverables"] = 0
@@ -150,25 +148,32 @@ _READERS = (
 )
 
 
-def gather(user, timeout=SOURCE_TIMEOUT_S):
-    """Parallel read. A source that blows its timeout is error, not a guessed zero."""
-    sources = {}
-    readers = [(name, globals().get(fn.__name__, fn)) for name, fn in _READERS]
-    with concurrent.futures.ThreadPoolExecutor(max_workers=len(readers), thread_name_prefix="bn") as ex:
-        futs = {ex.submit(fn, user): name for name, fn in readers}
+_pool = concurrent.futures.ThreadPoolExecutor(max_workers=14, thread_name_prefix="bn")
+
+
+def gather(user, timeout=SOURCE_TIMEOUT_S, message=""):
+    """Snapshot request context in each worker. Never block on a slow reader after the deadline."""
+    from . import member_context
+    sources, futs = {}, {}
+    client = member_context.FOR_CLIENT.get()
+    for name, fn in _READERS:
+        if (client and name not in ("profile", "website", "ads")) or (
+                name in ("leads", "calls") and (not isinstance(user,dict) or user.get("role") not in ("coach","owner"))):
+            sources[name] = _src(name, "empty", detail="Outside this client or member scope")
+            continue
+        reader = globals().get(fn.__name__, fn)
+        futs[_pool.submit(contextvars.copy_context().run, reader, user)] = name
+    done, late = concurrent.futures.wait(futs, timeout=timeout)
+    for f in late:
+        f.cancel()
+        sources[futs[f]] = _src(futs[f], "error", detail="timeout")
+    for f in done:
         try:
-            for fut in concurrent.futures.as_completed(futs, timeout=timeout + 1.5):
-                name = futs[fut]
-                try:
-                    sources[name] = fut.result()
-                except Exception as e:
-                    sources[name] = _src(name, "error", detail=type(e).__name__)
-        except concurrent.futures.TimeoutError:
-            for fut, name in futs.items():
-                if name not in sources:
-                    sources[name] = _src(name, "error", detail="timeout")
+            sources[futs[f]] = f.result()
+        except Exception as e:
+            sources[futs[f]] = _src(futs[f], "error", detail=type(e).__name__)
     ordered = [sources.get(name) or _src(name, "error", detail="missing") for name, _fn in _READERS]
-    diag_input = to_diagnostic(ordered)
+    diag_input, origins = measured.select(ordered, message)
     diagnosis = None
     try:
         from . import diagnostic
@@ -180,7 +185,8 @@ def gather(user, timeout=SOURCE_TIMEOUT_S):
         "sources": ordered,
         "as_of": time.time(),
         "input": diag_input,
-        "diagnosis": _public_diagnosis(diagnosis),
+        "measurement_sources": origins,
+        "diagnosis": _public_diagnosis(diagnosis, diag_input),
         "label": _label(ordered),
     }
 
@@ -193,70 +199,31 @@ def _has_numbers(inp):
     return False
 
 
-def _num(v):
-    try:
-        if v in (None, ""):
-            return None
-        return float(v)
-    except (TypeError, ValueError):
-        return None
-
-
 def to_diagnostic(sources):
-    """Map whatever was actually read into diagnostic.diagnose()'s outbound / webinar / ads shape. Missing stays missing."""
-    by = {s["name"]: s for s in sources}
-    outbound, webinar, ads = {}, {}, {}
-    checks = (by.get("checkins") or {}).get("facts") or {}
-    latest = checks.get("latest") or {}
-    if by.get("checkins", {}).get("status") == "used":
-        mapping = (("outreach", "sent"), ("conversations", "quality_conversation"), ("booked", "booked"),
-                   ("shown", "showed"), ("closed", "closed"))
-        for src, dst in mapping:
-            n = _num(latest.get(src))
-            if n is not None:
-                outbound[dst] = n
-        if "sent" in outbound and "quality_conversation" in outbound and "opened" not in outbound:
-            outbound["opened"] = outbound["sent"]
-    crm_f = (by.get("crm") or {}).get("facts") or {}
-    if by.get("crm", {}).get("status") == "used":
-        if _num(crm_f.get("new_contacts")) is not None and "sent" not in outbound:
-            outbound["sent"] = _num(crm_f.get("new_contacts"))
-        if _num(crm_f.get("appointments")) is not None:
-            outbound["booked"] = _num(crm_f.get("appointments"))
-        if _num(crm_f.get("showed")) is not None:
-            outbound["showed"] = _num(crm_f.get("showed"))
-        if _num(crm_f.get("won")) is not None:
-            outbound["closed"] = _num(crm_f.get("won"))
-    prof = (by.get("profile") or {}).get("facts") or {}
-    show = _num(prof.get("show_rate"))
-    close = _num(prof.get("close_rate"))
-    if show is not None and show > 1:
-        show = show / 100.0
-    if close is not None and close > 1:
-        close = close / 100.0
-    if show is not None and outbound.get("booked") and "showed" not in outbound:
-        outbound["showed"] = round(outbound["booked"] * show, 2)
-    if close is not None and outbound.get("showed") and "closed" not in outbound:
-        outbound["closed"] = round(outbound["showed"] * close, 2)
-    spend = _num(prof.get("ad_spend"))
-    if spend is not None:
-        ads["spend"] = spend
-    return {"outbound": outbound, "webinar": webinar, "ads": ads}
+    return measured.select(sources)[0]
 
 
-def _public_diagnosis(d):
+def _public_diagnosis(d, inp=None):
     if not d:
         return None
-    bn = d.get("bottleneck") or None
-    out = {"bottleneck": None, "stages": []}
-    if bn:
-        out["bottleneck"] = {k: bn.get(k) for k in ("key", "label", "rate_pct", "status", "uplift_factor") if k in bn}
-        fix = (d.get("prescription") or {}).get("rules_only_fix")
-        if fix:
-            out["fix"] = str(fix)[:500]
-    for s in (d.get("stages") or [])[:8]:
-        out["stages"].append({k: s.get(k) for k in ("key", "label", "rate_pct", "status") if k in s})
-    return out
+    def stage(row):
+        bench = row.get("benchmark")
+        return {**{k: row.get(k) for k in ("key","label","rate_pct","status","numerator","denominator","funnel")},
+                "min_pct":bench.get("min_pct") if isinstance(bench,dict) else None}
+    bn = d.get("bottleneck")
+    result = {"bottleneck":stage(bn) if bn else None, "stages":[stage(s) for s in d["stages"]],
+              "invalid":any(s.get("invalid") for s in d["unknowns"]["stages"]), "costs":[]}
+    if result["invalid"]:
+        result["bottleneck"] = None
+    elif bn:
+        result["fix"] = measured.TESTS[bn["key"]]
+    for name, row in d["ads"].items():
+        if name in ("cpl", "cpa", "cost_per_call"):
+            ads = (inp or {}).get("ads", {})
+            volume = ads.get({"cpl":"leads","cpa":"purchases","cost_per_call":"booked_calls"}[name])
+            if volume:
+                result["costs"].append(f"{row['label']} · {ads['spend']:g} ÷ {volume:g} = {row['value']:g} in account currency")
+    return result
 
 
 def _label(sources):
@@ -280,6 +247,7 @@ def evidence_block(scan):
             lines.append(f"- {s['name']}: nothing stored.")
         else:
             lines.append(f"- {s['name']}: couldn't read ({s.get('detail') or 'error'}).")
+    lines.append(measured.explain(scan))
     diag = scan.get("diagnosis") or {}
     bn = diag.get("bottleneck")
     if bn:
@@ -298,7 +266,7 @@ def _brief(s):
     if s["name"] == "website":
         return f"site {f.get('url') or ''} ({f.get('words') or 0} words)."
     if s["name"] == "crm":
-        return f"booked {f.get('appointments', 'n/a')}, showed {f.get('showed', 'n/a')}, won {f.get('won', 'n/a')}."
+        return f"resolved {f.get('resolved')}, showed {f.get('showed')}, {f.get('period')}."
     if s["name"] == "calls":
         return f"{f.get('n')} reviewed calls."
     if s["name"] == "checkins":
@@ -326,25 +294,27 @@ def missing_asks(scan):
     return asks[:3]
 
 
-def voice(scan):
-    """Deterministic, in-voice read of diagnose(). No lesson titles, no source tags."""
-    used = [s["name"] for s in scan.get("sources") or [] if s.get("status") == "used"]
-    names = {"profile": "your profile", "checkins": "your check-ins", "crm": "your CRM", "website": "your site",
-             "calls": "your calls", "ads": "your ad history", "leads": "your leads"}
-    lead = "Read " + ", ".join(names.get(n, n) for n in used) + "." if used else "I don't have live numbers on file yet."
+def report(turn, sid, user, scan):
+    """Keep the actual calculation in chat and Library. No second writer can turn missing data into an outcome."""
+    from . import agent, mbang
+    answer = measured.explain(scan)
     diag = scan.get("diagnosis") or {}
-    bn = diag.get("bottleneck")
-    if not bn:
-        asks = missing_asks(scan)
-        extra = " ".join(asks) if asks else "Paste the five funnel numbers and I'll run the maths."
-        return f"Listen. {lead} I won't guess the bottleneck without the maths. {extra} Let's go."
-    rate = bn.get("rate_pct")
-    rate_s = f"{rate}%" if rate is not None else "no rate yet"
-    fix = (diag.get("fix") or "Fix that one stage before you touch anything else.").split(". ")[0].rstrip(".") + "."
-    ignore = "Ignore every other stage until this one moves."
-    cost = "Leaving it costs you the deals that die at this step, every week you wait."
-    return (f"Listen. {lead} The bottleneck is {bn.get('label') or 'the weakest stage'} at {rate_s}. "
-            f"{fix} Test it for 7 days and watch that one number. {ignore} {cost} Let's go.")
+    ids, docs = [], []
+    if not diag.get("invalid") and (diag.get("stages") or diag.get("costs")):
+        name = "Funnel review · " + time.strftime("%d %b %Y", time.gmtime())
+        did = mbang.save(user["username"], "optimise", name, "Review the following measured figures. "+answer, answer, [],
+                         {"measurement_sources":scan["measurement_sources"],"diagnostic":diag,"no_ai":True}, None, False)
+        ids.append(did)
+        doc = agent._dl(did, agent._ownf(user))
+        docs.append(doc)
+        turn.deliverables.append(doc)
+        turn.emit({"t":"deliverable", **doc})
+    turn.say(answer, facts=answer)
+    return {"tool":"build", "skill":"optimise", "ids":ids, "deliverables":docs, "final":True, "ai":False}
+
+
+def voice(scan):
+    return "Listen. " + measured.explain(scan)
 
 
 def blocked_voice(user):
@@ -361,7 +331,7 @@ def form_input(scan):
     inp = scan.get("input") or {}
     return {
         "demo": False,
-        "label": scan.get("label") or "Your numbers.",
+        "label": " · ".join(dict.fromkeys((scan.get("measurement_sources") or {}).values())) or "Start with your own numbers.",
         "outbound": inp.get("outbound") or {},
         "webinar": inp.get("webinar") or {},
         "ads": inp.get("ads") or {},

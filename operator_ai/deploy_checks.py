@@ -14,7 +14,7 @@ from . import shutdown
 _lock = threading.Lock()
 _started = False
 _RESULT = frozenset({
-    "read_verified", "unavailable", "invalid_credentials", "usage_verified",
+    "quote_verified", "over_approved_price", "read_verified", "unavailable", "invalid_credentials", "usage_verified",
     "usage_unavailable", "rate_limited", "forbidden", "unexpected_response",
     "not_configured", "missing_access", "needs_key", "disabled", "scope_mismatch",
     "check_failed", "location_mismatch", "needs_api_key_or_mode", "registered",
@@ -74,6 +74,16 @@ def _location():
 
 def _platform(cid):
     from . import oauth_connect as oc
+    if cid == "meta":
+        from .live import meta
+        key = _env("OPERATOR_META_SYSTEM_USER_TOKEN") or _env("META_SYSTEM_USER_TOKEN")
+        if not key or not re.fullmatch(r"v[0-9]+\.[0-9]+", meta.GRAPH_VERSION):
+            return "not_configured"
+        return _read(f"https://graph.facebook.com/{meta.GRAPH_VERSION}/me?fields=id", {"Authorization":"Bearer "+key},
+                     lambda j: isinstance(j.get("id"),str) and j["id"].isdigit())
+    if cid in ("higgsfield_video","higgsfield_image"):
+        from . import higgsfield
+        return higgsfield.quote_check(cid.split("_")[1])
     if cid == "higgsfield":
         from . import higgsfield
         return higgsfield.usage_check()["state"]
@@ -124,7 +134,7 @@ def _platform(cid):
     return _read(url, {"Authorization": f"{scheme} {key}"}, validate, "POST" if cid == "slack" else "GET")
 
 
-PROVIDERS = ("higgsfield", "ghl", "commas", "slack", "discord", "sendgrid", "activecampaign",
+PROVIDERS = ("higgsfield", "higgsfield_video", "higgsfield_image", "meta", "ghl", "commas", "slack", "discord", "sendgrid", "activecampaign",
              "stripe", "xai", "cloudflare", "telegram")
 
 

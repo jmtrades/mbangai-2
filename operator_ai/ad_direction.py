@@ -1,4 +1,5 @@
 """Course-based ad direction shared by Ads and the agent. No model calls or purchases here."""
+import hashlib
 import re
 
 from . import ad_research, member_context
@@ -55,7 +56,27 @@ def plan(user, market="", country="GB"):
     return result
 
 
-def direct(kind, aspect, brief, direction=None, copy=None):
+def _frame(text, seed, angle):
+    """One consistent camera position per job. Respect explicit camera direction."""
+    if re.search(r"\b(?:pov|macro|wide shot|overhead|top.down|close.up|handheld|camera|tracking shot|selfie|aerial|drone|flat lay)\b", text, re.I):
+        return ""
+    if re.search(r"\b(?:app|dashboard|software|screen|crm|interface|saas)\b", text, re.I):
+        options = ("Look over the user's shoulder at one state change on their device.",
+                   "Frame the interaction straight on. Show the cursor and the immediate response.",
+                   "Look across the work surface from device height. Isolate one useful interaction.")
+    elif re.search(r"\b(?:dance|boxing|training|exercise|tango|run|yoga|fitness|sport)\b", text, re.I):
+        options = ("Use a fixed wide frame with room for the entire movement.",
+                   "Work side-on at waist height so the viewer can follow the change in posture.",
+                   "Shoot diagonally across the space, showing the starting position and the path of motion.")
+    else:
+        options = ("Stay at the buyer's eye level. Let the foreground establish scale.",
+                   "Frame the decisive detail from just above the work surface, with the surrounding activity falling out of focus.",
+                   "Use a three-quarter view and side light to reveal the difference the buyer is looking for.")
+    h = hashlib.sha256((text + angle + str(seed)).encode()).digest()
+    return options[int.from_bytes(h[:4], "big") % len(options)]
+
+
+def direct(kind, aspect, brief, direction=None, copy=None, *, seed="", silent=False):
     """The rendering prompt uses selected evidence and original words. It never includes a competitor's copy."""
     d, cp = direction or {}, copy or {}
     angle = d.get("angle") if isinstance(d.get("angle"), str) else ""
@@ -66,11 +87,20 @@ def direct(kind, aspect, brief, direction=None, copy=None):
              "Brief: " + _short(brief, 900), shot]
     for label, key in (("Single reason", "reason"), ("Opening scene", "scene"), ("Reference structure only", "pattern")):
         if d.get(key): parts.append(f"{label}: {_short(d[key], 165)}.")
+    frame = _frame(_short(brief,900) + " " + _short(d.get("scene"),165), seed, angle)
+    if frame:
+        parts.append(frame)
+    if aspect == "9:16":
+        parts.append("Keep essential detail clear of the right edge and lower fifth where feed controls appear.")
     parts.append("Use the environment, materials and light of this particular trade. No generic office, stock imagery, text cards, logos or invented proof.")
     if kind == "video":
-        parts.append("Begin mid-action in frame one. Follow one continuous physical demonstration with motivated camera movement, coherent scale and natural location sound. Keep the lower fifth clear for captions.")
+        parts.append("Begin mid-action in frame one. Follow one continuous physical demonstration with motivated camera movement, coherent scale and natural motion. Prioritize any explicit shot direction in the brief.")
+        if silent:
+            parts.append("Silent playback. Make the action understandable without dialogue or text.")
         if hook: parts.append("Visual hook: " + hook)
-        if cta: parts.append("Finish on a clean hold with this one short spoken action: " + cta)
+        if cta:
+            parts.append(("End on a visible cue for this next step without on-screen type: " if silent
+                          else "Finish on a clean hold with this one short spoken action: ") + cta)
     else:
         parts.append("One full-bleed editorial photograph. Make the evidence legible on a phone. Use real surface texture, intentional negative space and strong directional light.")
         if hook or cta:

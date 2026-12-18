@@ -601,10 +601,21 @@ CREDIT_RX = __import__("re").compile(r"credit balance|insufficient (credit|fund|
 NOCRED_COOLDOWN = 600
 
 def _poll(jid, kind, request_id, n):
+    from .live.net import LiveError
     t0, delay = time.time(), 2.0
+    missing = 0
     while True:
         try:
             s = M.status(request_id)
+        except LiveError as exc:
+            # A new job can take time to reach the status service. Poll only
+            # the accepted ID. An ambiguous read never authorizes another POST.
+            missing += 1
+            if missing <= 2 and (exc.retryable or exc.status == 404) and time.time() - t0 < TIMEOUT[kind]:
+                _set(jid, stage="Waiting for the renderer to confirm progress")
+                _SLEEP(2 ** missing + random.uniform(0,.5))
+                continue
+            raise RenderUnconfirmed("Could not confirm the submitted render.") from exc
         except Exception as exc:
             raise RenderUnconfirmed("Could not confirm the submitted render.") from exc
         st = s.get("status") if isinstance(s, dict) else None
@@ -613,6 +624,11 @@ def _poll(jid, kind, request_id, n):
             raise RenderUnconfirmed("Unexpected status for the submitted render.")
         el = time.time() - t0
         _set(jid, stage=f"Rendering ({st or 'working'})", progress=min(90, 10 + int(80 * el / (TIMEOUT[kind] * 0.5))))
+        if st == "completed" and not M.output_url(s,kind) and missing < 2 and el < TIMEOUT[kind]:
+            missing += 1
+            _set(jid, stage="Waiting for the finished file")
+            _SLEEP(2 ** missing)
+            continue
         if st in M.TERMINAL: return s
         if el > TIMEOUT[kind]: return {"status": "timeout"}
         _SLEEP(delay + random.uniform(0, 0.5)); delay = min(delay * 1.5, 10.0)
@@ -643,7 +659,12 @@ def _provider_prompt(job):
     brief = job["brief"]
     if "direction" in job:
         from . import ad_direction
-        brief = ad_direction.direct(job["kind"], job["aspect"], brief, job["direction"], job.get("copy"))
+        silent = False
+        if job["kind"] == "video" and job.get("route") == "member_pro":
+            from . import media_approval
+            silent = (media_approval.params("video") or {}).get("sound") == "off"
+        brief = ad_direction.direct(job["kind"], job["aspect"], brief, job["direction"], job.get("copy"),
+                                    seed=job.get("id",""), silent=silent)
         brief = C._BANNED.sub("", brief)
     if job.get("kind")=="video" and (job.get("film_take") or {}).get("animation") is True:
         return brief + (" Original stylized animation of fictional adult characters only. Never photoreal people, "
