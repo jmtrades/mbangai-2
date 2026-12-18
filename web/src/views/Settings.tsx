@@ -21,7 +21,7 @@ const NUM: [keyof S, string, string][] = [
   ["warm_threshold", "Warm lead score", "Score 0-100. At or above goes to a setter."],
   ["risk_checkin_days", "Check-in gap", "Days without a check-in before a student is flagged."],
   ["risk_min_outreach", "Minimum weekly outreach", "Messages a week; below this a student is flagged."],
-  ["ads_target_cost_per_call", "Target cost per booked call", "Ads Ops compares each ad set against this."],
+  ["ads_target_cost_per_call", "Target cost per booked call", "Use this target to see which ads are costing too much per booking."],
   ["llm_concurrency", "Parallel work", "How many leads or students are processed at once."],
 ];
 const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "Capital to invest", timeline: "Timeline", decision: "Decision-maker", bottleneck: "Clear bottleneck" };
@@ -29,13 +29,13 @@ const WEIGHT: Record<string, string> = { revenue: "Monthly revenue", capital: "C
 export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const limits = _.me.user.role === "owner" ? <AutonomySection /> : null;   // fix prompt v2: Spending limits / Autonomy, owner only
   const pitch = useIsDemo();
-  const st = useAsync(() => api<S>("/api/settings"));
-  const [form, setForm] = React.useState<S | null>(null);
+  const st = useAsync(signal => api<S>("/api/settings", undefined, undefined, signal), [], "workspace-settings");
+  const [draft, setForm] = React.useState<S | null>(null);
   const [saved, setSaved] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const [busy, setBusy] = React.useState(false);
-  React.useEffect(() => { if (st.data) setForm(st.data); }, [st.data]);
-  if (st.error) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} /></>;
+  const form = draft ?? st.data;
+  if (st.error && !form) return <><PageHeader title="Settings" />{limits}<ErrorBox error={st.error} onRetry={st.reload} /></>;
   if (!form || !st.data) return <><PageHeader title="Settings" />{limits}<Skeleton className="h-96" /></>;
 
   const orig = st.data;
@@ -51,7 +51,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="The thresholds and weights the agents use. Changes apply from the next run and are recorded in the audit log."
+      <PageHeader title="Settings" subtitle="Choose when a lead needs attention and what you want to pay per booking. New settings apply on the next run."
         actions={canOpenSetupWizard(_.me) ? <Button data-testid="open-setup-wizard" onClick={openSetupWizard}>Open the setup wizard</Button> : undefined} />
       <div className="grid max-w-[880px] grid-cols-[minmax(0,1fr)] gap-4">
         {limits}
@@ -91,7 +91,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
         </Card>}
         <div className="sticky bottom-0 z-[2] -mx-1 flex flex-wrap items-center gap-3 rounded-[14px] bg-background/95 px-1 py-3">
           <Button variant="primary" disabled={!changed.length || !valid || busy} onClick={save}>{busy ? "Saving…" : changed.length ? `Save ${changed.length} change${changed.length === 1 ? "" : "s"}` : "No changes"}</Button>
-          {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(orig)}>Discard</Button>}
+          {changed.length > 0 && <Button variant="ghost" onClick={() => setForm(null)}>Discard</Button>}
           {saved && <span role="status" className="text-[13px] text-ok">{saved}</span>}
           {err !== undefined && <ErrorBox error={err} />}
         </div>

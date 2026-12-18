@@ -1035,7 +1035,7 @@ if(cb)cb.onchange=async()=>{{
  catch{{cb.checked=!cb.checked;label.textContent='Could not confirm your preference. Please refresh and check.';}}
  finally{{cb.disabled=false;}}
 }};
-let idx=-1;function show(i){{if(VID||i===idx||i<0||i>=SL.length)return;idx=i;const s=SL[i];document.getElementById('scr').innerHTML='<h2>'+esc(s.t)+'</h2><ul>'+s.b.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';document.getElementById('nt').textContent='Presenter: '+s.n;}}
+let idx=-1;function show(i){{if(VID||i===idx||i<0||i>=SL.length)return;idx=i;const s=SL[i];const title=document.createElement('h2'),list=document.createElement('ul');title.textContent=s.t;for(const x of s.b){{const item=document.createElement('li');item.textContent=x;list.append(item)}}document.getElementById('scr').replaceChildren(title,list);document.getElementById('nt').textContent='Presenter: '+s.n;}}
 function esc(x){{return String(x).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c])}}
 function tick(){{const now=Date.now()/1000;if(!RP&&now<S){{document.getElementById('cd').textContent='Starts in '+Math.ceil((S-now)/60)+' min';return}}
 document.getElementById('wait').style.display='none';document.getElementById('play').style.display='block';document.getElementById('offer').style.display='inline-block';
@@ -1043,7 +1043,7 @@ const el=RP?(now-(window.T0||(window.T0=now))):(now-S);show(Math.min(SL.length-1
 setInterval(tick,1000);tick();setInterval(()=>{{if(document.getElementById('play').style.display==='block')post('ping',{{s:15}})}},15000);setTimeout(()=>post('ping',{{s:1}}),1500);
 document.getElementById('offer').onclick=()=>{{post('offer')}};
 const vb=document.getElementById('voice');if(vb)vb.onclick=()=>{{if(idx>=0&&window.speechSynthesis){{speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(SL[idx].t+'. '+SL[idx].n))}}}};
-async function load(){{const r=await fetch('/w/'+E+'/chat');const j=await r.json();document.getElementById('log').innerHTML=j.messages.map(m=>'<p><b>'+esc(m.name)+':</b> '+esc(m.text)+'</p>').join('')||'<p style="color:#6b7385">Chat is open. Questions go to the host.</p>';}}
+async function load(){{const r=await fetch('/w/'+E+'/chat');const j=await r.json();const log=document.getElementById('log');log.replaceChildren();for(const m of j.messages){{const p=document.createElement('p'),name=document.createElement('b');name.textContent=m.name+': ';p.append(name,document.createTextNode(m.text));log.append(p)}}if(!j.messages.length)log.textContent='Chat is open. Questions go to the host.';}}
 load();setInterval(load,5000);
 document.getElementById('cf').onsubmit=async ev=>{{ev.preventDefault();const i=document.getElementById('ci');await post('chat',{{text:i.value}});i.value='';load();}};
 </script></body></html>"""

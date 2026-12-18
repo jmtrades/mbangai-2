@@ -417,6 +417,8 @@ class Turn:
         return ""
 
     def step(self, sid, **kw):
+        from .planner import checkpoints
+        checkpoints.checkpoint(self,sid,kw)
         """Upsert a step card: the latest event for a step id wins on the client. Every update repeats the step's tool so no update shows a blank one."""
         if _member_facing(getattr(self, "user", None)):   # t963u: no course/lesson wording on progress steps a member can see
             for k in ("label", "detail"):
@@ -1193,7 +1195,7 @@ def _can_do(owner):
             "2. Make the ad itself: an image or a 9:16 video.\n"
             "3. Review your work: sales calls, ad copy, landing pages, PDFs. Straight feedback, no fluff.\n"
             "4. Find your bottleneck: I scan your site, CRM, calls and numbers, then do the math.\n"
-            "5. Coach you through it, step by step, in the programme's method.\n"
+            "5. Coach you through it, step by step.\n"
             "Nothing gets sent. Outreach is drafted for your approval.\n\nYour move: tell me the one thing that's stuck right now.")
 
 CLAIM_REQ = re.compile(
@@ -1531,8 +1533,7 @@ def plan(text, tid, user):
     t0 = (text or "").strip()
     from . import measured_funnel
     if measured_funnel.requests_calculation(t0):
-        return {"action":"tools", "say":"Checking the figures you supplied.",
-                "calls":[{"tool":"build", "skill":"optimise", "request":t0}]}, "fast"
+        return {"action":"tools","calls":[{"tool":"coach","question":t0}]}, "metrics"
     from . import film_story
     if film_story.intent(t0):
         return {"action":"tools", "say":"Planning the scenes for your review.", "calls":[{"tool":"creative","kind":"video","prompt":t0}]}, "film"
@@ -2480,7 +2481,10 @@ def _ad_copy(item, prof):
     from . import inhouse_ad as I
     offer = str(prof.get("offer") or "the programme"); niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners"))
     base = I.brief_copy(prof, I.default_copy(offer, niche))
-    hook = str(item.get("hook") or ""); head = str(item.get("headline") or "") or hook
+    from . import verifier
+    proof = str(prof.get("verified_proof") or "")
+    hook = verifier.ad_line(item.get("hook"), proof)
+    head = verifier.ad_line(item.get("headline"), proof) or hook
     if not _GUAR.search(json.dumps(prof, default=str)):   # a promise the business never made doesn't go on a rendered ad
         if _GUAR.search(head): head = hook if hook and not _GUAR.search(hook) else base["headline"]
         if _GUAR.search(hook): hook = ""
@@ -2493,7 +2497,7 @@ def _ad_copy(item, prof):
          "offer": offer, "bullets": base["bullets"], "hook_lines": _kinetic_lines(hook, head, offer, item.get("cta") or base["cta"]),
          "vo": (hook + " " + base["vo"])[:400]}
     out = I.norm_copy(c, base)
-    if item.get("primary_text"): out["primary_text"] = safe(str(item["primary_text"]))[:1500]
+    if item.get("primary_text"): out["primary_text"] = verifier.boundary(verifier.ad_line(safe(str(item["primary_text"])), proof), 1500)
     return out
 
 
@@ -2580,6 +2584,15 @@ def _start_ad_creative(user, kind, aspect, prompt, cp, ask=None):
         j = creative_jobs.start(kind, aspect, None, user=user["username"], copy=cp, inhouse=True, defer=True, because=j.get("status") or "busy")
     return j
 
+def _render_summary(cards):
+    counts = []
+    for kind, label in (("image", "image"), ("video", "motion ad")):
+        group = [c for c in cards if c["job"].get("kind") == kind]
+        if group: counts.append(f"{len(group)} {label}" + ("s" if len(group) != 1 else ""))
+    titles = dict.fromkeys(c.get("angle") for c in cards if c.get("angle"))
+    return " and ".join(counts) + (" · " + " · ".join(titles) if titles else "") + ". Check each card for its current status."
+
+
 def _render_ad_set(turn, sid, did, user, confirmed=False):
     """Every ad set gets real creatives: one image per angle plus a motion ad. All of them go through Higgsfield when it is
     configured — the platform owner/coach on the owner tier, and an approved member workspace on the professional tier, inside
@@ -2592,9 +2605,9 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     except Exception: prof = {}
     if not pkg:   # outline-only build (AI off): still hand over real creatives, from plain lines built on the profile
         niche = str(__import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")); result = str(prof.get("result") or ""); offer = str(prof.get("offer") or "the programme")
-        pkg = [{"angle": "The problem", "hook": "One clear plan beats ten random tactics.", "headline": f"{niche[:1].upper() + niche[1:]}: stop guessing what works", "aspect": "4:5"},
+        pkg = [{"angle": "The problem", "hook": "What would you change first?", "headline": f"Where {niche} lose time", "aspect": "4:5"},
                {"angle": "The plan", "hook": "Simple steps, in the right order, built for your week.", "headline": f"The step-by-step plan for {result}" if result else "The step-by-step plan, built around your week", "aspect": "1:1"},
-               {"angle": "Next step", "hook": "Watch the free training and decide for yourself.", "headline": f"See how {offer} works", "aspect": "9:16"}]
+               {"angle": "Next step", "hook": "Compare the approach with how you work today.", "headline": f"See how {offer} works", "aspect": "9:16"}]
     seen, picks = set(), []
     for it in pkg:
         if it.get("kind") == "video" or it.get("angle") in seen: continue
@@ -2612,14 +2625,14 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
                       detail=f"{len(picks)} ad image{'s' if len(picks) != 1 else ''}{' + a video cut' if vid else ''}. Nothing renders and no credits are used until you tap Go ahead on the card")
             return {"awaiting_confirm": True, "credits": total, "id": row.get("id")}
     _ncred = len(picks) + (1 if vid else 0)
-    _cost = (f"Designed in-house: {_render_credits():g} credits per finished creative, about {_render_credits() * _ncred:g} in all. A render that fails costs nothing"
+    _cost = (f"Professional renders: {_render_credits():g} credits per finished creative, up to {_render_credits() * _ncred:g} in all. A failed render or in-house design costs nothing."
              if _render_credits() else "Designed in-house (no credits spent)")
     if on_hf and not pro_hf:
         _detail = "All ad images and the motion ad on Higgsfield, falling back to in-house only if the renderer is down or the daily limit is used"
     elif on_hf:
         _detail = _cost + " Each creative uses the professional renderer when it's available, otherwise in-house."
     else:
-        _detail = _cost
+        _detail = "0 credits (in-house design)"
     turn.step(sid, label=f"Rendering the ad set: {len(picks)} ad image{'s' if len(picks) != 1 else ''} + a video cut", status="running", tool="build",
               detail=_detail)
     jobs = []
@@ -2634,7 +2647,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
     for j, cp, it in jobs:
         _kind = j.get("kind") if j.get("kind") in creative_jobs.C.HIGGSFIELD_QUALITY else "image"
         if j.get("source") in ("inhouse", "pro") or client():
-            _cred = _render_credits()
+            _cred = 0 if j.get("source") == "inhouse" else _render_credits()
             _spec = "Designed in-house" if j.get("source") == "inhouse" else "Professional render"
         else:
             _cred = creative_jobs.C.HIGGSFIELD_QUALITY[_kind]["credits"]
@@ -2642,6 +2655,7 @@ def _render_ad_set(turn, sid, did, user, confirmed=False):
         card = {"t": "card", "kind": "creative", "job": j, "headline": safe(cp.get("headline") or ""), "angle": safe(str(it.get("angle") or "")),
                 "spec": _spec, "credits": _cred}
         ev = turn.emit(card); cards.append((card, ev["at"]))
+    turn.render_summary = _render_summary([card for card, _ in cards])
     queued = [c["job"]["id"] for c, _ in cards if c["job"].get("source") == "inhouse" and c["job"].get("status") == "queued"]
     if turn.mid is None:   # confirmed after the turn (_Headless): render here, in this background thread, then report done
         for jid in queued:
@@ -2711,6 +2725,8 @@ def _enforce_lock(lock, dls):
 
 def _member_step_text(s):
     """t963u: a progress label/detail a member may see, with course/lesson counts and 'course lens' wording taken out."""
+    from .verifier import progress
+    s = progress(s)
     s = re.sub(r" through the course lens", "", s, flags=re.I)
     s = re.sub(r" \(course lens\)", "", s, flags=re.I)
     s = re.sub(r",?\s*\d+\s+lessons?\b", "", s, flags=re.I)
@@ -2719,7 +2735,7 @@ def _member_step_text(s):
     s = re.sub(r"Searching the lessons", "Searching your knowledge", s, flags=re.I)
     s = re.sub(r"Answered from the lessons", "Answered", s, flags=re.I)
     s = re.sub(r"(?i)Finding the right lessons", "Finding what applies", s)   # 15 Dec next round: taking the word out left "Finding the right"
-    s = re.sub(r"(?im)^AI off: answered from the programme framework[^\n]*$", "Answered from your programme material.", s)
+    s = re.sub(r"(?im)^AI off: answered from the programme framework[^\n]*$", "Answered using your business context.", s)
     s = re.sub(r"(?im)^Programme method: the answer rests on[^\n]*$", "", s)
     s = re.sub(r"(?i)\bcited\b", "referenced", s)
     s = re.sub(r"(?i)Pulling the playbook from the SOPs and lessons", "Gathering what this needs", s)
@@ -2796,6 +2812,16 @@ def t_coach(turn, sid, c, user):
     if _mem: hist = [{"role": "student", "text": _mem}] + hist
     from . import tenancy as _tn
     _cl = _tn.is_client()
+    from . import router as _ir, planner as _pln, measured_funnel as _mf
+    _metrics = _ir.metrics(q)
+    _advice = _pln.advice(q,_metrics)
+    _audit = ""
+    if _metrics["counts"] and _mf.requests_calculation(q):
+        from . import diagnostic, bottleneck_scan
+        _input, _origins = _mf.select([],q)
+        _audit = _mf.explain({"diagnosis":bottleneck_scan._public_diagnosis(diagnostic.diagnose(_input,retrieve=False),_input),"measurement_sources":_origins})
+    if _audit or _advice:
+        hist.insert(0, {"role":"student","text":"Measured context for this question only. Use these figures. Give a practical first test and ask for missing sample sizes. "+json.dumps(_metrics)+" "+(_audit or _advice)})
     q_ask = q
     try:   # t980u: "which one should I do first?" is answered from the comparison just made; "help me get clients" gets a three-channel plan fitted to the profile
         from . import coach_followup as _cfu
@@ -2824,6 +2850,10 @@ def t_coach(turn, sid, c, user):
             if _sa: ans = _sa
         except Exception: traceback.print_exc()
     if _plan: ans = _AM.ensure(ans, _plan)
+    if _advice and ("show rate" not in ans.lower() or "48" not in ans or "sample" not in ans.lower() or not llm.available()):
+        ans=_advice
+    elif _audit:
+        ans=_audit+("\n\n"+ans if llm.available() and ans and "insufficient evidence" not in ans.lower() else "")
     if _tn0.is_client():
         from .agents import coach as _co
         ans = _co.claim_verdict(q, ans)   # fix4 hunt: "can I say 'guaranteed'?" opens on a clear No, whichever coach path answered
@@ -3842,7 +3872,7 @@ def t_creative(turn, sid, c, user):
     _hl = str(brief.get("headline") or "")
     if copy_gate.broken_line(_hl): _hl = ""   # F-145 (c): no half-sentence headline on the card
     card = {"t": "card", "kind": "creative", "job": j, "headline": safe(_hl), "angle": safe(brief.get("angle") or ""), "spec": spec,
-            "credits": _render_credits() if (j or {}).get("source") in ("inhouse", "xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
+            "credits": 0 if inh else _render_credits() if (j or {}).get("source") in ("xai", "xai_video", "pro") else creative_jobs.C.HIGGSFIELD_QUALITY[kind]["credits"]}
     ev = turn.emit(card)
     st = (j or {}).get("status")
     if st in ("needs_key", "cap", "busy", "no_credits"):
@@ -4362,6 +4392,10 @@ def _run_turn(tid, mid, user, text):
             if ig["options"]: turn.question(ig["say"], ig["options"])
             else: turn.say(ig["say"])
             return turn.finish()
+        if not getattr(turn,"att_kinds",None) and not _awaiting_consent(tid):
+            from . import planner
+            if planner.dispatch(turn,text,user):
+                return turn.finish()
         if not getattr(turn, "att_kinds", None):   # t945u: "go to <site> and ..." runs as a web task before the builder / link shortcuts below
             try:
                 from .agentpc import web_agent as _wae
@@ -4455,7 +4489,8 @@ def _run_turn(tid, mid, user, text):
             turn.say("Got it, saved to your memory:\n" + "\n".join(f"- {member_memory.echo(x[1])}" for x in got) +
                      "\n\nI'll use this in every chat from now on. You can see, edit or delete it any time in your memory settings. What should I build first?")
             return turn.finish()
-        if agent_lead.LEAD_Q.search(text) and len(text) < 3000 and not agent_lead.howto_question(text):
+        from . import router as _intent_router
+        if _intent_router.eligible_lead(text):
             turn.emit({"t": "plan", "how": "rules", "tools": ["Qualify lead"]})
             turn.step("s1", label="Qualify lead", tool="qualify_lead", status="running")
             agent_lead.t_qualify_lead(turn, "s1", {}, user); return turn.finish()
@@ -4955,7 +4990,7 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") in ("launch_vsl", "launch_webinar") and r.get("awaiting_confirm"):
             fb.append(("The VSL funnel" if r["tool"] == "launch_vsl" else "The webinar funnel") + " is ready to build: tap Go ahead on its card.")
         if r.get("tool") == "build" and r.get("skill") == "ads" and r.get("rendered"):
-            fb.append(f"{r['rendered']} ad creatives are rendering into their cards above.")
+            fb.append(getattr(turn, "render_summary", None) or f"Check the {r['rendered']} creative cards above for progress.")
     _said = (getattr(turn, "text", "") or "")
     if fails and not (len(fails) == len(results) and ("That didn't finish." in _said or "nothing was saved and you weren't charged" in _said)):   # sweep 15 Dec: never said twice
         fb.append("One step didn't finish. Nothing was sent; ask again and I'll rerun just that part.")
@@ -4970,7 +5005,7 @@ def _wrap(turn, results, locked=None):
     if fails and len(fails) == len(results):
         if fb or not _said.strip(): turn.say(fallback)   # sweep 15 Dec: a failure already explained above is not followed by "Done."
         _once(_host); return
-    if not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
+    if getattr(turn, "render_summary", None) or not (llm.available() or llm._proxied()): turn.say(fallback); _once(_host); return
     shown = [r["inline"] for r in built if r.get("inline")] if len(built) == 1 else []
     if not built and len(results) == 1 and results[0].get("tool") == "edit" and results[0].get("inline"): shown = [results[0]["inline"]]   # fix5: the edited copy, not a re-summary
     if shown:   # fix4 hunt: a member's single text build is shown in the chat with one fixed closing line (an AI wrap-up only re-summarised it)
@@ -5331,7 +5366,9 @@ def post(tid, user, text, attachments=None, regen=False):
     tok = agent_assistants.ACTIVE.set(helper)
     ctx = contextvars.copy_context()
     agent_assistants.ACTIVE.reset(tok)
-    threading.Thread(target=ctx.run, args=(_run_gated, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
+    from .planner import checkpoints
+    checkpoints.queue(turn)
+    threading.Thread(target=ctx.run, args=(checkpoints.worker, turn, _run_gated, tid, mid, user, full), daemon=True, name=f"agent-{mid}").start()
     return mid
 
 def _ws_id():

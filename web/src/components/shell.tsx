@@ -358,6 +358,7 @@ export function Finder({
             const I = ICONS[s.key] ?? LayoutDashboard;
             return (
               <li key={s.key} role="option" aria-selected={j === i}>
+                {(j === 0 || hits[j-1].group !== s.group) && <div className="px-3 pb-1 pt-3 text-xs font-semibold text-muted-foreground">{s.group}</div>}
                 <button
                   type="button"
                   onMouseEnter={() => setI(j)}
@@ -369,7 +370,7 @@ export function Finder({
                 >
                   <I size={16} strokeWidth={1.7} aria-hidden />
                   <span className="flex-1 font-medium tracking-[-0.01em]">{s.label}</span>
-                  <span className="text-[12px] text-muted-foreground">{s.group}</span>
+
                 </button>
               </li>
             );

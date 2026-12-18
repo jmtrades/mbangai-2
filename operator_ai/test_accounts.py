@@ -79,7 +79,9 @@ def ghl_allowed():
     """The GoHighLevel locations the owner / test workspace may operate on: the sandbox one plus the optional allowlist, minus every
     production location in GHL_NEVER (even if someone put one in the env). Empty when nothing is set: the guard then fails closed."""
     ids = {ghl_location()} | {x.strip() for x in _env(GHL_ALLOWLIST).split(",")}
-    return {x for x in ids if x and x not in GHL_NEVER}
+    allowed = {x for x in ids if x and x not in GHL_NEVER}
+    # One primary sandbox and one secondary sandbox. Refuse ambiguous lists.
+    return allowed if len(allowed) <= 2 else set()
 def ghl_app_id(): return _env(GHL_APP)
 
 

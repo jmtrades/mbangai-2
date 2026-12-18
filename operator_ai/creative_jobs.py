@@ -951,7 +951,11 @@ def _run_inhouse(jid, reason=None):
     _set(jid, status="generating", source="inhouse", reason=reason, progress=15, settings=_inhouse_settings(j.get("want_aspect") or j.get("aspect")),
          stage=("Writing the hook and captions" if j["kind"] == "video" else "Writing the copy and laying out the ad") + " in-house")
     try:
-        copy, copy_cr = _copy_charged(j, jid)   # P0-04 / AG-40: this job's own charge, never the workspace balance drop
+        from . import usage, verifier
+        with usage.included_copy():
+            copy, copy_cr = _copy_for(j), 0
+        for key in ("headline", "primary_text", "sub", "cta", "vo"):
+            if key in copy: copy[key] = verifier.ad_line(copy[key], fallback="See how it works" if key == "headline" else "")
         _set(jid, copy=copy, copy_credits=copy_cr, progress=35, stage="Rendering the motion ad, frame by frame" if j["kind"] == "video" else "Designing it in 3 sizes with alternate layouts")
         previous = [x for x in _view().values() if x.get("source") == "inhouse" and x.get("kind") == "image"
                     and x.get("status") == "done" and x.get("user") == j.get("user")
@@ -961,7 +965,7 @@ def _run_inhouse(jid, reason=None):
         kit = I.D.kit(j.get("user"))
         order, note = I.D.research_order()
         layout = I.D.lead_layout(copy, kit, order, note, previous)
-        out = I.make(j["kind"], aspect, copy, jid, layout=layout, dur=I.want_secs(j.get("ask")), user=j.get("user"), kit=kit)
+        out = I.make(j["kind"], aspect, copy, jid, layout=layout, dur=I.want_secs(j.get("ask")), user=j.get("user"), kit=kit, included=True)
     except Exception as e:   # fix 13 Nov: the real reason (type + plain sentence), never "hit a snag"; credits were given back by inhouse_ad.make
         code, text = I.explain(e)
         _set(jid, status="failed", stage="Stopped", progress=100, error=f"inhouse:{code}"[:80], fail={"type": code, "text": text, "charged": 0},
@@ -970,7 +974,7 @@ def _run_inhouse(jid, reason=None):
         return
     _set(jid, status="done", progress=100, stage="Ready", file=out["file"], variants=out.get("variants") or [], spec=out["spec"], secs=out.get("secs"), layout=out.get("layout"),
          aspect=out.get("aspect") or aspect, copy=out["copy"], renderer=out.get("renderer"), renderer_note=out.get("renderer_note"),
-         sha256=I._sha(I.C.FILES / out["file"]) if out.get("file") else None, charged=out.get("charged", 1), duplicate_of=out.get("duplicate_of"), slides=out.get("slides"),
+         sha256=I._sha(I.C.FILES / out["file"]) if out.get("file") else None, charged=0, duplicate_of=out.get("duplicate_of"), slides=out.get("slides"),
          message=(f"This came out identical to an ad you already have ({out['duplicate_of']}), so it wasn't charged. " if out.get("duplicate_of") else "") + (f"Made in-house in the simple layout, because {out['renderer_note'][:1].lower() + out['renderer_note'][1:].rstrip('.')}. Built from your copy, ready to run."
                   if out.get("renderer") == "basic" and out.get("renderer_note") else"Designed in-house from your copy with real type, ready to run." if reason == "inhouse" else
                   f"{(j.get('cap_note') or why)[:1].upper() + (j.get('cap_note') or why)[1:]}, so this is an in-house motion ad instead: built from your copy with real type, ready to run." if reason in ("xai_video_cap", "xai_video_failed") else

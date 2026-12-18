@@ -121,6 +121,11 @@ def test_a_returning_member_sees_their_own_next_steps_progress_and_week(server, 
     _open(pg, server)
     panel = pg.locator('[data-testid="home-momentum"]')
     assert pg.locator('[data-testid="home-first-win"]').count() == 0                      # they have made things: no first-win card
+    # Keep every previous detail/interaction assertion, now also require a compact first view.
+    assert not pg.locator('[data-testid="home-progress"]').is_visible()
+    assert pg.locator('[data-testid="home-next"] li').count() == 1
+    panel.locator("summary").filter(has_text="Recent work and progress").click()
+    assert pg.locator('[data-testid="home-progress"]').is_visible()
     res = pg.locator('[data-testid="home-resume"]').inner_text()
     assert "DEMO webinar outline" in res and "2 days ago" in res and "Brand kit saved" in res and "made yesterday" in res
     nxt = pg.locator('[data-testid="home-next"] li')

@@ -87,7 +87,7 @@ def _rules(kind, f, n=None):
     if kind == "ads":
         body = "\n\n".join(f"## Ad {i + 1}: {ang}\n**Hook:** {h}\n\n**Primary text:** {h} Most {n} try harder at the wrong thing. {o} gives you a simple, repeatable process for {pr}. "
                            f"No hype, just the steps.\n\n**Headline:** {hl}\n**Description:** For {n} who want {pr}\n**CTA:** Learn more"
-                           for i, (ang, h, hl) in enumerate([("Pain", f"Still guessing where your next {n.split()[0]} client comes from?", "Stop guessing. Start booking"),
+                           for i, (ang, h, hl) in enumerate([("Pain", f"Still guessing where your next {n.split()[0]} client comes from?", "Plan your next booking"),
                                                              ("Curiosity", f"The one change behind {pr}.", f"The {o} method"),
                                                              ("Process", f"How {o} works, in 3 steps.", "See the 3 steps"),
                                                              ("Contrarian", "More effort won't fix this. A process will.", "Swap effort for a process"),

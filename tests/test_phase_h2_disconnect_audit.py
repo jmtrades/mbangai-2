@@ -163,3 +163,19 @@ def test_a_200_whose_body_says_no_is_not_called_revoked(net, p, yes, no):  # noq
         assert "didn't confirm" in said and "revoked at" not in said
         net.routes.clear(); net.on("POST", "", Resp(200, None))
         assert "didn't confirm" in oc.revoke(cid)
+
+
+def test_airtable_disconnect_wipes_vault_and_records_provider_limit(net):
+    from operator_ai import db
+    t, cid, field = _signed_in("airtable")
+    with tenancy.use(t):
+        assert connections.get(cid, field) and oc.oauth_meta(cid).get("refresh_token")
+        assert "no revoke API" in oc.revoke(cid)
+        connections.clear(cid, "DEMO")
+        assert not connections.has(cid) and not connections.get(cid) and not oc.oauth_meta(cid)
+        assert not connections.identity(cid) and connections.last_test(cid) is None
+        assert connections.connection_state(cid) == "revoked"
+        row = db.q("SELECT detail FROM audit WHERE action='oauth_local_disconnect' AND target='connection:airtable'", one=True)
+        assert "revoke not supported by provider" in row["detail"]
+        assert "https://airtable.com/developers/web/api/oauth-reference" in row["detail"]
+        assert not net.calls and TOK not in row["detail"] and RT not in row["detail"]

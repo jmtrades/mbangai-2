@@ -96,7 +96,8 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
             </button>
           )}
           <div className="my-1.5 h-px bg-border" />
-          <p className="px-3 pt-1 pb-1 text-[10.5px] font-medium tracking-[0.12em] text-muted-foreground uppercase">Coming soon</p>
+          <details>
+            <summary className="cursor-pointer rounded-lg px-3 py-2 text-xs text-muted-foreground hover:bg-muted">Roadmap</summary>
           {COMING_SOON.map((c) => (
             <div key={c.label} role="menuitem" aria-disabled="true" data-testid="coming-soon" className="flex items-center gap-3 rounded-[8px] px-3 py-2 text-[13.5px] text-muted-foreground">
               <c.icon size={15} className="shrink-0" aria-hidden />
@@ -104,6 +105,7 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
               <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px]">Coming soon</span>
             </div>
           ))}
+          </details>
           <div className="my-1.5 h-px bg-border" />
           {onLogout && <button type="button" role="menuitem" onClick={() => { setOpen(false); onLogout(); }} className="flex w-full items-center gap-3 rounded-[8px] px-3 py-2 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
             <LogOut size={15} aria-hidden /> {language.t("Sign out")}

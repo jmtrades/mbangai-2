@@ -19,11 +19,27 @@ from .agents import coach, reviewer, sales, onboarding, accountability, fulfilme
 from .adapters import ads as ads_mod
 from .rubrics import RUBRICS
 
-app = FastAPI(title=config.BRAND)
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def lifespan(application):
+    from . import request_log
+    _start()
+    try:
+        _browser_api.start_internal_listener(application)
+        await _threads()
+        request_log.start_buffer()
+        yield
+    finally:
+        _stop_background()
+        await asyncio.to_thread(request_log.stop_buffer)
+
+
+app = FastAPI(title=config.BRAND, lifespan=lifespan)
 STATIC = Path(__file__).parent / "static"
 STATE = {"started": time.time(), "embeddings": "loading"}
 
-@app.on_event("shutdown")
 def _stop_background():
     """Linux review of b789e869, item 8: when the app goes down, its background work goes down with it. The timer loops end at their
     next wake (operator_ai/shutdown.py), live chat turns halt at their next step (what they wrote is kept; marked stopped) and the job
@@ -31,7 +47,6 @@ def _stop_background():
     from . import shutdown as _sd
     _sd.request()
 
-@app.on_event("startup")
 def _start():
     from . import shutdown as _sd0; _sd0.reset()   # a start after a stop in the same process: the loops below may run again
     # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
@@ -2274,7 +2289,6 @@ def _boot_warm():
         _thw.Thread(target=_warm_owner, daemon=True, name="owner-insights-warm").start()
     except Exception: pass
     return True
-@app.on_event("startup")
 async def _threads():
     try:
         from . import console as _con

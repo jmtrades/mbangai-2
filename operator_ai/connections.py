@@ -448,7 +448,9 @@ def connect_info(cid, wiring, member, v=None):
     from . import oauth_connect as oc, connector_states as cs
     miss = oc.missing(p) if p in oc.PROV else []
     rolling = bool(aid) and oc.google_rolling_out(aid)   # ui-search-fixes: Gmail/Calendar/Sheets/Ads need Google's verification first (start would 409)
-    blocked = bool(miss) or rolling or (p != "meta" and cs.start_blocked(p))
+    # Owners can retry CRM consent after a rejected location. Member start blocks still apply.
+    owner_crm = not member and cid == "ghl" and p == "leadconnector" and aid == "ghl_full"
+    blocked = bool(miss) or rolling or (not owner_crm and p != "meta" and cs.start_blocked(p))
     if member and p == "meta":
         from . import meta_ads
         blocked = blocked or not meta_ads.app_config()["ready"]
@@ -757,10 +759,13 @@ def clear(cid, by):
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
     with writing():
         v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
+        local_only = cid == "airtable" and (v.get("_oauth", {}).get(cid) or {}).get("provider") == "airtable"
         v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); v.setdefault(IDENT_KEY, {}).pop(cid, None)
         _bump(v, cid)
         if had: v.setdefault(STATE_KEY, {})[cid] = {"state": "revoked", "at": time.time(), "by": by, "reason": "disconnected"}
         _save(v)
+    if local_only:
+        db.audit(by, "oauth_local_disconnect", "connection:airtable", "revoke not supported by provider · https://airtable.com/developers/web/api/oauth-reference")
     db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
     return status(cid)[0]
 
