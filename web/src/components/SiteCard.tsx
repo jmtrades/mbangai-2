@@ -1,3 +1,4 @@
+import { FunnelConnections } from "./FunnelConnections";
 import * as React from "react";
 import { CalendarClock, Check, Copy, Download, ExternalLink, FileText, Globe, Inbox, Loader2, Pencil, Rocket, Share2, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -274,6 +275,7 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
         <OfflineToggle slug={site.slug} offline={!site.published && !!site.unpublished_at} />
         <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
       </div>
+      {site.kind !== "tool" && <FunnelConnections slug={site.slug} live={!!site.published?.url} />}
       {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download your own copy (forms stay connected)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
       {subs !== null && (
         <div className="border-t border-border/70 px-5 py-3 text-[12.5px]">

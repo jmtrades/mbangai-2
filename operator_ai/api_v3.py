@@ -605,6 +605,52 @@ def OWNER_REAL(request: Request):
     if not u: raise HTTPException(401, "Sign in first")
     if u["role"] != "owner" or u.get("demo", 1): raise HTTPException(403, "Connections are for the real owner account only")
     return u
+
+
+def _delivery_site(slug, u):
+    from . import sites, funnel_delivery, exec_hub
+    m = sites._own(slug, u)
+    if m.get("archived") or m.get("demo") or (m.get("domain_funnel") or {}).get("sandbox") or not exec_hub._workspace_active():
+        raise HTTPException(403, "Use an active workspace and a real funnel to manage CRM delivery.")
+    return funnel_delivery
+
+
+@router.get("/api/mbang/sites/{slug}/research")
+def funnel_research(slug: str, u=Depends(OWNER_REAL)):
+    from . import sites
+    m = sites._own(slug, u)
+    report = m.get("market_review") or {"status": "unavailable", "sources": []}
+    return {**report, "layout": (m.get("copy") or {}).get("composition")}
+
+
+@router.get("/api/mbang/sites/{slug}/delivery")
+def funnel_destination(slug: str, before: float = 0, u=Depends(OWNER_REAL)):
+    return _delivery_site(slug, u).dashboard(slug, before)
+
+
+@router.post("/api/mbang/sites/{slug}/delivery")
+def set_funnel_destination(slug: str, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    mod = _delivery_site(slug, u)
+    mod.configure(slug, p, u)
+    return mod.dashboard(slug)
+
+
+@router.post("/api/mbang/sites/{slug}/delivery/test")
+def test_funnel_destination(slug: str, request: Request, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    _mini_rate(request, per_min=8)
+    mod = _delivery_site(slug, u)
+    mod.test_hook(slug, p, u)
+    return mod.dashboard(slug)
+
+
+@router.post("/api/mbang/sites/{slug}/delivery/{event}/send")
+def send_funnel_contact(slug: str, event: str, request: Request, p: dict = Body(...), u=Depends(OWNER_REAL)):
+    _mini_rate(request)
+    mod = _delivery_site(slug, u)
+    mod.send(slug, event, p, u)
+    return mod.dashboard(slug)
+
+
 @router.get("/api/owner/connections")
 def conns(u=Depends(OWNER_REAL)):
     from . import connections

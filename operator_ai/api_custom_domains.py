@@ -16,13 +16,18 @@ def _err(e): return HTTPException(e.status, str(e))
 
 @router.get("/api/mbang/custom-domains")
 def cd_list(u=Depends(R("mbang"))):
-    return {"domains": [CD.public(d) for d in CD.for_tenant(sites._tid())], "limit": CD.limit(),
+    return {"domains": [CD.public(d) for d in CD.for_tenant(sites._tid()) if _visible(d, u)], "limit": CD.limit(),
             "netlify": {"available": CD.netlify_available(), "message": "" if CD.netlify_available() else CD.NETLIFY_SETUP_TEXT},
             "builtin": {"available": bool(CD.builtin_target())}}
 
 def _may(m, u):
     """perf1216 s6: the member who built the page, the owner or a coach (the rule sites._own applies on every page route)."""
     return u.get("role") in ("owner", "coach") or (m or {}).get("username") == u.get("username")
+
+def _visible(d, u):
+    if u.get("role") in ("owner", "coach"): return True
+    try: return bool(sites._own(d.get("slug"), u))
+    except HTTPException: return False
 
 def _domain_guard(domain, u):
     """A domain that is already on a page in this workspace can be changed only by someone who may change that page."""
@@ -61,7 +66,8 @@ def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
 @router.post("/api/mbang/custom-domains/{domain}/approve")
 def cd_approve(domain: str, p: dict = Body(...), u=Depends(R("mbang"))):
     _domain_guard(domain, u)
-    try: return CD.approve(domain, u, str(p.get("hash") or ""), bool(p.get("yes", True)))
+    if type(p.get("yes")) is not bool: raise HTTPException(400, "Confirm or decline the exact change on this card.")
+    try: return CD.approve(domain, u, str(p.get("hash") or ""), p["yes"])
     except CD.DomainError as e: raise _err(e)
 
 @router.post("/api/mbang/custom-domains/{domain}/remove")

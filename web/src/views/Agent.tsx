@@ -1,3 +1,4 @@
+import { FunnelConnections } from "@/components/FunnelConnections";
 import { ov, ASK_API, brandFor, AI_LINE } from "@/lib/brand";
 import { AssistantsView, SchedulesView, panelFromHash, type AgentPanel } from "@/components/AgentPanels";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
@@ -1160,7 +1161,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
               ) : x.type === "site" && x.url ? <a href={x.url} target="_blank" rel="noreferrer" aria-label={`Open ${x.title} (new tab)`} className="block"><PageThumb url={x.url} label={x.title} className="aspect-[4/3] rounded-none border-0 border-b" /></a>
                 : <div className="grid aspect-[4/3] place-items-center bg-primary-soft/60"><FileText size={30} className="text-foreground/50" /></div>}
               <div className="flex flex-1 flex-col gap-1 px-4 py-3">
-                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : x.source === "xai" ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
+                <p className="text-[10.5px] font-medium tracking-[0.12em] text-signal uppercase">{x.type === "creative" ? `${x.kind === "video" ? "Video" : "Image"} ad · ${x.source === "inhouse" ? "made in-house" : x.source === "xai" ? "AI image" : "professional render"}` : x.type === "site" ? `${x.kind === "webinar" ? "Webinar funnel" : x.kind === "tool" ? "Mini-app" : x.pages?.some(p => p.url.endsWith("/landing")) ? "Landing page" : "VSL funnel"} · ${x.pages?.length ?? 0} pages · ${x.submissions ?? 0} ${x.submissions === 1 ? "entry" : "entries"}` : x.skill_title ?? "Document"}</p>
                 <p className="line-clamp-2 text-[13.5px] font-medium">{x.title}</p>
                 <p className="text-[11.5px] text-muted-foreground">{ago(x.created)} · in “{x.thread_title}”</p>
                 <div className="mt-auto flex flex-wrap gap-3 pt-2 text-[12.5px]">
@@ -1170,6 +1171,7 @@ function LibraryView({ open }: { open: (id: number) => void }) {
                     : x.status === "done" && x.url ? <a href={x.url} download className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Download size={12} /> Download</a> : null}
                 </div>
               </div>
+              {x.type === "site" && x.kind !== "tool" && x.id && <FunnelConnections slug={String(x.id)} live={!!x.live} />}
             </div>
           ))}
         </div>}

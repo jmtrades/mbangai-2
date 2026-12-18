@@ -21,7 +21,7 @@ def _site_for(domain):
         try: m = sites._meta(live["slug"])
         except Exception: raise HTTPException(404, "not found")
         if m.get("tenant") != live["tenant"]: raise HTTPException(404, "not found")
-        return {"domain": live["domain"], "slug": live["slug"], "status": "registered", "tenant": live["tenant"]}, m
+        return {"domain": live["domain"], "slug": live["slug"], "status": "registered", "tenant": live["tenant"], "custom": True}, m
     r = da.get(domain)
     if not r or r.get("status") != "registered" or not r.get("slug"): raise HTTPException(404, "not found")
     return r, sites._meta(r["slug"])
@@ -76,6 +76,21 @@ def domains_netlify(domain: str, u=Depends(R("mbang"))):
 def _serve(domain, page, base, e="", request=None):
     r, m = _site_for(domain)
     sites.draft_gate(m, request)   # perf1216 s6: a draft, unpublished or archived funnel is not public on its domain either (as on /s/<slug>)
+    if r.get("custom"):
+        # Match the hosted renderer, publication checks and per-page policy for this exact site.
+        target = page or m["pages"][0]
+        if target in ("index", "index.html"): target = m["pages"][0]
+        if not page or target == "watch" and sites.is_landing(m):
+            suffix = ("?" + request.url.query) if request.url.query else ""
+            return RedirectResponse(f"{base}/{sites.page_path(m, target)}{suffix}")
+        response = sites.site_page(r["slug"], target, request, e)
+        prefix = f"/s/{r['slug']}/"
+        loc = response.headers.get("location", "")
+        if loc.startswith(prefix): response.headers["location"] = f"{base}/" + loc[len(prefix):]
+        if isinstance(response, HTMLResponse):
+            response.body = response.body.replace(prefix.encode(), f"{base}/".encode())
+            response.headers["content-length"] = str(len(response.body))
+        return response
     if not page: return RedirectResponse(f"{base}/{m['pages'][0]}")
     alias = {"thanks": "confirm", "thank-you": "confirm", "index": m["pages"][0], "index.html": m["pages"][0]}.get(page)
     if page not in m["pages"] and alias in m["pages"]: page = alias
@@ -84,7 +99,8 @@ def _serve(domain, page, base, e="", request=None):
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px">That email doesn\'t look right. Check it and try again.</div>', 1)
     hd = dict(sites._HDR)
     if (m.get("copy") or {}).get("video"): hd["Content-Security-Policy"] += f"; frame-src {sites.FRAME_SRC}"
-    return HTMLResponse(h, headers=hd)
+    from . import funnel_studio
+    return HTMLResponse(h, headers=funnel_studio.page_headers(hd, h))
 
 async def _submit(domain, request, base):
     r, m = _site_for(domain)
@@ -118,10 +134,37 @@ class HostRouter:
                     known, _live = _cd.resolve(host)
                 except Exception: known = False
                 if known:
-                    resp = HTMLResponse("Not found", status_code=404); return await resp(scope, receive, send)
+                    if scope.get("path") == _cd.TLS_CHECK and scope.get("method") == "GET" and _cd.tls_pending(host):
+                        resp = Response(status_code=204, headers={"X-Funnel-Host": _cd.norm(host.split(":")[0]), "Cache-Control": "no-store"})
+                    else:
+                        resp = HTMLResponse("Not found", status_code=404)
+                    return await resp(scope, receive, send)
             if r:
                 path = scope.get("path") or "/"; seg = path.strip("/")
                 import re
+                if scope.get("method") in ("GET", "HEAD") and re.fullmatch(r"fx/fonts/[A-Za-z0-9_-]{1,100}\.woff2", seg):
+                    return await self.app(scope, receive, send)
+                # Public resources for this exact domain's approved site. The webinar player also
+                # builds absolute /s/<slug>/x/ URLs at run time. Never mount the app or host controls.
+                prefix = "s/" + r["slug"] + "/"
+                resource = seg.removeprefix(prefix)
+                method = scope.get("method")
+                auxiliary = (method in ("GET", "HEAD") and (
+                    resource in ("x/room.js", "x/state") or re.fullmatch(r"m-[0-9a-f]{12}\.(mp4|webm|mov)", resource))
+                    or method == "POST" and resource in ("x/chat", "x/ping", "x/offer", "engine-register", "tracking-consent"))
+                if auxiliary:
+                    try:
+                        attached, meta = _site_for(r["domain"])
+                        if (attached.get("custom") and attached["slug"] == r["slug"] and meta.get("published")
+                                and not meta.get("archived") and (not resource.startswith("x/") or meta.get("kind") == "webr")):
+                            url = "/" + prefix + resource
+                            return await self.app(dict(scope, path=url, raw_path=url.encode()), receive, send)
+                    except HTTPException:
+                        pass
+                    return await HTMLResponse("Not found", status_code=404)(scope, receive, send)
+                # Engine registration and tracking consent return a hosted URL for the next page.
+                if seg.startswith(prefix) and method in ("GET", "HEAD") and re.fullmatch(r"[a-z][a-z-]{0,30}", resource):
+                    seg = resource
                 if seg in ("robots.txt", "sitemap.xml") and scope.get("method") in ("GET", "HEAD"):   # launch D1/D3: the member's own, never the app's
                     from . import public_site
                     try: pages = [k for k in (sites._meta(r["slug"]).get("pages") or {})] if r.get("slug") else []

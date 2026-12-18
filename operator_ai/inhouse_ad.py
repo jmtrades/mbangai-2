@@ -213,6 +213,8 @@ def write_copy(kind, req, context, offer, niche, profile=None):
     try:
         from . import member_method
         guidance = member_method.writer_notes(kind if kind in ("video", "image") else "ads", req)
+        if (profile or {}).get("structure_guidance"):
+            sysm += " " + str(profile["structure_guidance"])[:480]
         out, _ = member_method.writer_chat(guidance, sysm, f"OFFER: {offer}\nAUDIENCE: {niche}\nBUSINESS PROFILE: {str(context or '')[:1500]}\nUSER ASKED: {str(req)[:600]}",
                           json_mode=True, max_tokens=800, temperature=0.7)
         if not isinstance(out, dict) or not out.get("headline"):

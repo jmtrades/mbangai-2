@@ -133,9 +133,9 @@ def run(user, brand, offer="", niche="", audience="", kind=None, registrar=None,
             "netlify": "Ask me to publish it to Netlify: that files an approval card first (nothing deploys on its own).", "seconds": round(time.time() - t0, 1)}
 
 # ------------------------------------------------------------------ serving + bundle
-def page_html(m, page, act, sandbox_bar=True):
+def page_html(m, page, act, sandbox_bar=True, draft=True):
     h = sites.finish(m, sites.render(m["kind"], page, m["copy"], act))
-    if page == m["pages"][0] and "proof-ph" not in h:
+    if draft and not m.get("published") and page == m["pages"][0] and "proof-ph" not in h:
         h = h.replace("<footer", PROOF_PLACEHOLDER + "<footer", 1) if "<footer" in h else h.replace("</body>", PROOF_PLACEHOLDER + "</body>", 1)
     if sandbox_bar and (m.get("domain_funnel") or {}).get("sandbox"):
         h = re.sub(r"(<body[^>]*>)", lambda x: x.group(1) + SANDBOX_BAR.format(d=m["domain_funnel"]["domain"]), h, count=1)
@@ -154,7 +154,7 @@ def bundle(m, app_base, publish_gate=None):
     act = lambda p: f"{app_base}/s/{m['slug']}/submit" if p == "submit" else f"{p}.html"
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for i, p in enumerate(m["pages"]):
-            h = local_seo.apply_indexability(page_html(m, p, act, sandbox_bar=False), pol["canonical"].get(f"/{p}.html"), gate)
+            h = local_seo.apply_indexability(page_html(m, p, act, sandbox_bar=False, draft=not gate and bool((m.get("domain_funnel") or {}).get("sandbox"))), pol["canonical"].get(f"/{p}.html"), gate)
             z.writestr(f"{p}.html", h)
             if i == 0: z.writestr("index.html", h)
         z.writestr("robots.txt", pol["robots"])
@@ -162,7 +162,7 @@ def bundle(m, app_base, publish_gate=None):
         z.writestr("netlify.toml", '[build]\n  publish = "."\n\n[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Frame-Options = "DENY"\n')
         z.writestr("README.txt", f"Funnel for {d} ({m['kind']}). Pages drafted with AI; review every line before going live.\n"
                    f"Forms POST to {app_base}/s/{m['slug']}/submit (your workspace lead pipeline).\n"
-                   "The proof block is a placeholder: add only real, verified results.\n"
+                   "Use only verified client results with permission.\n"
                    + ("Indexing: pages are noindex, robots.txt disallows and there is no sitemap until you approve publishing (then all three switch together).\n" if not gate else
                       "Indexing: approved for publishing; pages carry index + canonical, robots.txt allows and sitemap.xml lists the same URLs.\n")
                    + ("SANDBOX domain: not registered for real. Buy it (approval card) or use your own before deploying.\n" if (m.get('domain_funnel') or {}).get('sandbox') else ""))
@@ -180,6 +180,8 @@ def capture_lead(m, page, fields, answers):
     def ins():
         r = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,0)",
                  (name, email, src[:120], msg, json.dumps(answers or []), time.time()))
+        from . import funnel_delivery
+        funnel_delivery.capture(m, r)
         if m.get("username"):   # t214: the page's owner gets a bell ping in the app for every new lead / booking request (in-app only, nothing leaves the app)
             try:
                 from . import notifications

@@ -884,6 +884,10 @@ def _copy_for(j):
     except Exception: pass
     from . import ad_direction
     confirmed = ad_direction.facts(j.get("user") or "-")
+    from . import market_patterns
+    structure = market_patterns.direction(market_patterns.collect(j.get("user"), confirmed, j.get("ask") or ""))
+    if structure:
+        confirmed["structure_guidance"] = structure
     c, _ = I.write_copy(j["kind"], ((j.get("ask") or "") + "\nCREATIVE IDEA: " + (j.get("brief") or "")).strip(), ctx, str(prof.get("offer") or "the programme"), str(prof.get("niche") or __import__("operator_ai.business_fit", fromlist=["x"]).audience(prof, default="business owners")), profile=confirmed)
     return c
 

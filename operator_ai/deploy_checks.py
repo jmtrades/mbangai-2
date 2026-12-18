@@ -172,6 +172,12 @@ def _run(sha):
                 else:
                     emit("vault." + cid, state)
             emit("vault.not_connected", absent)
+            # A public industry query and read-only page checks under the same one-shot release switch.
+            # Never use a customer profile, post forms, expose URLs in logs or invoke a model.
+            if not shutdown.requested():
+                from . import market_patterns
+                report = market_patterns.collect("release-" + sha[:12], {"niche": "appointment scheduling"})
+                emit("platform.funnel_sources", len(report.get("sources") or []))
             emit("finished", "yes")
     except Exception:
         emit("finished", "incomplete")

@@ -62,20 +62,32 @@ def for_tenant(tid):
     try: return [_row(r) for r in c.execute("SELECT * FROM custom_domains WHERE tenant=? ORDER BY created", (tid,))]
     finally: c.close()
 
-def _save(d):
+def _save(d, previous=None):
     with _L:
         c = _c()
         try:
             cols = [k for k in d if k != "records"] + ["records"]
             vals = [d[k] for k in cols if k != "records"] + [json.dumps(d.get("records") or [])]
-            c.execute(f"INSERT OR REPLACE INTO custom_domains({','.join(cols)}) VALUES({','.join('?' * len(cols))})", vals)
+            if previous is None:
+                c.execute(f"INSERT OR REPLACE INTO custom_domains({','.join(cols)}) VALUES({','.join('?' * len(cols))})", vals)
+                return
+            if d["state"] == "requested":
+                sql = (f"INSERT INTO custom_domains({','.join(cols)}) VALUES({','.join('?' * len(cols))}) "
+                       "ON CONFLICT(domain) DO UPDATE SET " + ",".join(k+"=excluded."+k for k in cols)
+                       + " WHERE custom_domains.state='removed'")
+            else:
+                sql = "UPDATE custom_domains SET " + ",".join(k+"=?" for k in cols) + " WHERE domain=? AND tenant=? AND updated=?"
+                vals.extend([d["domain"], d["tenant"], previous])
+            if not c.execute(sql, vals).rowcount:
+                raise DomainError("The domain changed. Refresh before trying again.", "changed", 409)
         finally: c.close()
 
 def _move(d, state, detail, actor="system", **kw):
     """The one place a state changes: audit row + plain-language detail."""
+    previous = d.get("updated")
     old = d.get("state"); d.update(kw, state=state, detail=detail, updated=time.time())
     if state != old: d["since"] = time.time()
-    _save(d)
+    _save(d, previous)
     try: db.audit(str(actor)[:80], "domain_state", f"domain:{d['domain']}", f"{old or '-'} -> {state}")
     except Exception: pass
     return d
@@ -125,7 +137,7 @@ def _hash(d, op): return hashlib.sha256(json.dumps([d["domain"], d["tenant"], d.
 
 def status_text(d):
     s, recs = d["state"], d.get("records") or []
-    if s == "awaiting_approval":
+    if s == "awaiting_approval" or d.get("pending_op") == "remove":
         return ("Approve this change to " + ("remove " if d.get("pending_op") == "remove" else "connect ") + d["domain"] + ".")
     if s in ("pending_dns", "verifying", "dns_mismatch"):
         n = len(recs)
@@ -137,11 +149,12 @@ def public(d):
     """Member view: plain text, records, no provider JSON."""
     if not d: return None
     return {"domain": d["domain"], "path": d["path"], "state": d["state"], "status": status_text(d), "records": d.get("records") or [],
+            "hostname": ("www." if d.get("primary_host") == "www" and _is_apex(d["domain"]) else "") + d["domain"],
             "primary": d.get("primary_host"), "slug": d.get("slug"), "awaiting_owner": d["path"] == "builtin" and not d.get("owner_done") and d["state"] in ("pending_dns", "verifying", "ssl_issuing"),
             "pending_op": d.get("pending_op"), "retry": d["state"] in ("verification_timeout", "ssl_failed", "provider_error", "dns_mismatch"),
             "card": ({"hash": d.get("pending_hash"), "summary": ("Remove " if d.get("pending_op") == "remove" else "Connect ") + d["domain"]
                       + (" from" if d.get("pending_op") == "remove" else " to") + f" your funnel '{d.get('slug')}' ("
-                      + ("your Netlify account" if d["path"] == "netlify" else "MBang AI hosting") + ")"} if d["state"] == "awaiting_approval" else None)}
+                      + ("your Netlify account" if d["path"] == "netlify" else "MBang AI hosting") + ")"} if d.get("pending_op") else None)}
 
 
 # ------------------------------------------------------------------ requests and approval
@@ -153,10 +166,16 @@ def request(domain, slug, path, user, primary="apex"):
     if path == "netlify" and not netlify_available(): raise DomainError(NETLIFY_SETUP_TEXT, "setup_required", 409)
     if path == "builtin" and not builtin_target(): raise DomainError("Built-in hosting for own domains isn't configured on this server yet.", "setup_required", 409)
     if primary not in ("apex", "www"): primary = "apex"
+    if d.startswith("www.") and _is_apex(d[4:]):
+        d, primary = d[4:], "www"
+    if d in _platform_hosts() or d.startswith("www."):
+        raise DomainError("Use your own root domain or a subdomain such as join.yourbrand.com.")
     tid = _tid()
     cur = get(d)
     if cur and cur["tenant"] != tid and cur["state"] != "removed":
         raise DomainError("That domain is already connected to another workspace.", "claimed", 409)
+    if cur and cur["state"] != "removed":
+        raise DomainError("This address is already attached or under review. Refresh to see its status before changing it.", "claimed", 409)
     mine = [r for r in _active(for_tenant(tid)) if r["domain"] != d]
     lim = limit()
     if lim is not None and len(mine) + 1 > lim:
@@ -164,7 +183,7 @@ def request(domain, slug, path, user, primary="apex"):
                           + ". Upgrade to add another.", "plan_limit", 402)
     now = time.time()
     row = {"domain": d, "tenant": tid, "slug": slug, "path": path, "primary_host": primary, "state": "requested", "detail": "", "records": [],
-           "created": (cur or {}).get("created") or now, "updated": now, "since": now, "next_check": None, "pending_op": None, "pending_hash": None,
+           "created": now, "updated": now, "since": now, "next_check": None, "pending_op": None, "pending_hash": None,
            "requested_by": (user or {}).get("username"), "owner_done": 0, "ssl_requested": None, "verified_at": None, "site_id": None, "netlify_sub": None, "checked": None}
     _move(row, "requested", "Request received.", (user or {}).get("username") or "member")
     row["pending_op"] = "attach"; row["pending_hash"] = _hash(row, "attach")
@@ -172,8 +191,11 @@ def request(domain, slug, path, user, primary="apex"):
 
 def request_remove(domain, user):
     d = _own(domain)
+    if d["state"] in ("removed", "requested", "awaiting_approval", "applying") or d.get("pending_op"):
+        raise DomainError("Refresh to review the current domain status.", "state", 409)
+    # The domain remains in its actual verification state until detachment is approved.
     d["pending_op"] = "remove"; d["pending_hash"] = _hash(d, "remove")
-    return public(_move(d, "awaiting_approval", "Waiting for your approval to remove it.", (user or {}).get("username") or "member"))
+    return public(_move(d, d["state"], "Waiting for your approval to remove it.", (user or {}).get("username") or "member"))
 
 def _own(domain):
     d = get(domain)
@@ -183,12 +205,15 @@ def _own(domain):
 def approve(domain, user, card_hash, yes=True, netlify=None):
     """The member's tap on the approval card, for exactly what the card showed (card_hash)."""
     d = _own(domain); who = (user or {}).get("username") or "member"
-    if d["state"] != "awaiting_approval" or not d.get("pending_op"): raise DomainError("There's nothing waiting for approval on this domain.", "state", 409)
-    if card_hash != d.get("pending_hash") or card_hash != _hash(d, d["pending_op"]): raise DomainError("That approval doesn't match this change. Open the card again.", "binding", 409)
+    if not d.get("pending_op") or (d["state"] != "awaiting_approval" and d["pending_op"] != "remove"): raise DomainError("There's nothing waiting for approval on this domain.", "state", 409)
+    if not card_hash or type(yes) is not bool or card_hash != d.get("pending_hash") or card_hash != _hash(d, d["pending_op"]): raise DomainError("That approval doesn't match this change. Open the card again.", "binding", 409)
     op = d["pending_op"]; d["pending_op"] = None; d["pending_hash"] = None
     if not yes:
-        if op == "remove": return public(_move(d, "live" if d.get("verified_at") else "pending_dns", "Removal cancelled.", who))
+        if op == "remove":
+            state = d["state"] if d["state"] != "awaiting_approval" else "pending_dns"
+            return public(_move(d, state, "Removal cancelled.", who, next_check=time.time()))
         return public(_move(d, "removed", "Not approved, nothing changed.", who))
+    _move(d, "applying", "Applying your approved change.", who, next_check=None)
     if op == "remove": return public(_remove(d, who, netlify))
     return public(_attach(d, who, netlify))
 
@@ -264,6 +289,32 @@ def _check_dns(d, client=None):
         if (r["value"] or "").lower().rstrip(".") not in got: wrong.append((r, got))
     return not wrong, wrong, False
 
+TLS_CHECK = "/.well-known/mbang-host"
+
+
+def tls_pending(host):
+    host = norm(host.split(":")[0])
+    d = get(host.removeprefix("www."))
+    return bool(d and d["path"] == "builtin" and d.get("owner_done") and d.get("verified_at")
+                and d["state"] == "ssl_issuing" and public(d)["hostname"] == host)
+
+
+def _builtin_https(host):
+    """Verify our own router with TLS and a pinned public IP. The draft itself stays inaccessible."""
+    from . import workspace
+    try:
+        u, ips = workspace.pinned_ips("https://" + host + TLS_CHECK)
+        conn = workspace._open_pinned(u, ips, timeout=8)
+        try:
+            conn.request("GET", TLS_CHECK)
+            r = conn.getresponse()
+            return r.status == 204 and r.getheader("X-Funnel-Host") == host
+        finally:
+            conn.close()
+    except Exception:
+        return False
+
+
 def _https_ok(host, client=None):
     """sweep t981u: the member names this host, so it is checked like any member link: public addresses only, and every redirect hop is
     checked again (a redirect to 127.0.0.1 or the cloud metadata address is never followed)."""
@@ -291,7 +342,7 @@ def _say_wrong(wrong):
 
 def step(d, now=None, client=None, https=None, netlify=None):
     """Advance one domain by at most one state. Returns the (possibly) new row."""
-    now = now or time.time(); https = https or _https_ok; s = d["state"]
+    now = now or time.time(); https = https or (_builtin_https if d["path"] == "builtin" else _https_ok); s = d["state"]
     nxt = now + (FAST if now - (d.get("since") or now) < FAST_FOR else SLOW)
     if s in ("pending_dns", "verifying", "dns_mismatch"):
         ok, wrong, failed = _check_dns(d, client)

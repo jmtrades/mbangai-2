@@ -650,7 +650,9 @@ def build(user, a, thread_id=None):
     if member_context.FOR_CLIENT.get(): _client_copy(base, a)
     notes, g = _ground_notes(owner)
     c0 = {**a, "price": a.get("price") or ""}
-    j = ai_copy(a, brand, notes)
+    from . import market_patterns
+    report = market_patterns.collect(user, brief=" ".join(str(a.get(k) or "") for k in ("niche", "offer", "who")))
+    j = ai_copy(a, brand, (market_patterns.direction(report) + "\n" + (notes or "")).strip())
     copy = _merge_ai(base, j, c0) if j else base
     if not j:   # P9 #36: the built-in template wrote this (AI off or failed): labelled ai False and the fixed build price is not charged
         from . import fallback as _fb; _fb.void_charge()
@@ -675,7 +677,7 @@ def build(user, a, thread_id=None):
         if emb: c["video"] = emb
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
-    m = {"slug": slug, "kind": KIND, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
+    m = {"slug": slug, "kind": KIND, "market_review": report, "title": f"{brand}: VSL funnel", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "brand": brand, "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))},
          "grounding": [({"title": x.get("title"), "path": x.get("path"), "lines": x.get("lines")} if owner else {"title": x.get("title")}) for x in g[:6]],
          **({"design": design} if design else {})}
@@ -1484,6 +1486,8 @@ async def submit(m, request):
             route = ql["route"]; score = score_of(ans, c.get("price") or "")
             _upd(tok, answers=ans, step=6, partial=0, route=route, score=score, qual=ql)
             lead = _lead(m, tok); _sync_leads_row(lead)
+            from . import funnel_delivery
+            funnel_delivery.capture(m, lead.get("lead_id"))
             nm = lead.get("name") or lead.get("email")
             if route == "Q":
                 _notify(m, f"Qualified applicant: {nm} (score {score})", ("Text them now, then call: " + lead["phone"]) if lead.get("phone") else "Email them now, then call.")

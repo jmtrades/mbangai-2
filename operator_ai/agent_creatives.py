@@ -51,6 +51,10 @@ def _copy(username, ask):
     offer = str(prof.get("offer") or "the programme")
     from . import ad_direction
     confirmed = ad_direction.facts(username or "-")
+    from . import market_patterns
+    structure = market_patterns.direction(market_patterns.collect(username, confirmed, ask or ""))
+    if structure:
+        confirmed["structure_guidance"] = structure
     c, ai = I.write_copy("image", ask, ctx, offer, niche, profile=confirmed)
     if not ai and not member_context.FOR_CLIENT.get() and not (confirmed.get("mechanism") or confirmed.get("deliverables")):
         try: c = _own_words(c, prof)

@@ -591,6 +591,9 @@ fallback to a production account.
 |---|---|---|
 | `OPERATOR_TEST_GHL_LOCATION_ID` | unset | The one GoHighLevel sandbox location the owner / test workspace may read or write. Every GoHighLevel request goes through `operator_ai/live/ghl_http.py`, which refuses any other location (in the path, the query, the body or the stored card) and fails closed when this is unset. |
 | `OPERATOR_TEST_GHL_LOCATION_ALLOWLIST` | unset | Optional extra sandbox locations, comma-separated. A production location listed in `test_accounts.GHL_NEVER` is refused even if it is put here. |
+| `OPERATOR_GHL_APP_ID` | unset | Marketplace app ID used to list installations authorized by a company grant if the grant omits appId. |
+| `GHL_OAUTH_APP_ID` | unset | Compatibility alias for the marketplace app ID before falling back to the client ID prefix. |
+| `OPERATOR_TEST_GHL_PREFERRED_LOCATION_ID` | unset | Preferred location for an agency grant in the restricted test workspace. Must be approved by the sandbox allowlist and verified by the provider. |
 | `OPERATOR_TEST_GHL_APP_ID` | unset | GoHighLevel marketplace app id (private draft); never the OAuth client id. |
 | `OPERATOR_TEST_GOOGLE_ADS_LOGIN_CUSTOMER_ID` | unset | Google Ads test MANAGER id, sent as the `login-customer-id` header (digits only). The customer id on the card must be a test CLIENT account under it: a manager id is refused. |
 | `OPERATOR_TEST_META_AD_ACCOUNT` | unset | Meta sandbox ad account (`act_...`). Can never be the protected Ramsey Ads account. |

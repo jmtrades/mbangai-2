@@ -264,6 +264,10 @@ def draft(user, request, *, saved=None, used=()):
             # Only use the selected client's matching market research. Patterns
             # describe the format and angle, never a competitor's wording.
             refs = ad_direction.plan(user).get("references", [])
+            from . import market_patterns
+            structure = market_patterns.direction(market_patterns.collect(user, brief=brief))
+            if structure:
+                refs = [{"pattern": structure}, *refs]
             notes = member_method.writer_notes("video", brief)
             out, _ = member_method.writer_chat(
                 notes,

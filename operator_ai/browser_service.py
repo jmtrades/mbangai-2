@@ -532,7 +532,7 @@ def search(q, n=6, retries=1):
             except Exception: out = None
             if not out and eng == "duckduckgo": out = browse.search(q, n)   # B-06f: keyless only when no search API is configured
             elif not out: out = []
-            try: _meter("search", f"{eng}:" + q[:120], 0)
+            try: _meter(None, "search", eng, 0)
             except Exception: pass
             return out
         except Exception as e:

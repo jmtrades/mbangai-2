@@ -509,6 +509,10 @@ def render(kind, page, c, act):
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
                 f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
+        if page == "watch" and c.get("landing") and not c.get("video") and c.get("experience") in ("appointments", "service", "practice", "learning"):
+            from . import funnel_studio
+            body = funnel_studio.landing(c, _hl(c["headline"], c.get("highlight")), cta_href, _faq(c), learn, who)
+            return _shell(c, "Landing page", body, (c["cta"], cta_href)).replace("</head>", f"<style>{funnel_studio.CSS}</style></head>", 1)
         return _shell(c, "Landing page" if page == "watch" and c.get("landing") and not c.get("video") else LABEL[page], body, (c["cta"], cta_href))
     if page == "confirm":
         bkc = bool(c.get("booking")) and kind != "webinar"   # t936u: after a call request the page says what really happens: the time is confirmed by email
@@ -696,6 +700,9 @@ def edit(slug, user, changes):
         if c.get("accent") and changes.get("accent"): tw["accent"] = c["accent"]
         t = DS.regenerate(user["username"], tw, brand=c.get("brand") or "")
         m["design"] = t; c["accent"] = t["accent"]
+        if c.get("experience") and (tw.get("regenerate") or tw.get("layout")):
+            from . import funnel_studio
+            funnel_studio.compose(c, "", t, m.get("market_review") or {}, secrets.token_hex(12), c.get("composition"))
         done.append(f"design → {DS.describe(t)}")
     if "video" in changes:
         emb = video_embed(changes["video"]) if changes["video"] else None
@@ -734,7 +741,7 @@ def customise(slug, user, instruction, mode=""):
         try:
             from . import mbang; md = mbang.deliverable(int(m["deliverable_id"])).get("markdown") or ""
         except Exception: md = ""
-    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label", "landing") if old.get(k) is not None}
+    old = m["copy"]; keep = {k: old.get(k) for k in ("brand", "accent", "video", "pay_url", "when_label", "landing", "booking", "experience", "composition", "ornament", "flow", "emphasis") if old.get(k) is not None}
     c, ai = copy_for(m["kind"], md or json.dumps(old), prof, {"brand": old.get("brand")} if old.get("brand") else {}, m["title"], instruction=instruction, current=old, mode=mode)
     if not ai: raise ValueError("AI didn't answer this time, so nothing was changed. Your pages are untouched; try again in a minute.")
     c.update(keep)
@@ -1059,7 +1066,9 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         prof = member_context.profile(user["username"])
     except Exception: prof = {}
     if facts: prof = {**prof, **{k: v for k, v in facts.items() if v}}   # t936u (B): details the member spelled out in the ask win over the saved profile
-    c, ai = copy_for(kind, md, prof, lock or {}, title, ask)
+    from . import market_patterns
+    market = market_patterns.collect(user, prof, ask or "")
+    c, ai = copy_for(kind, md, prof, lock or {}, title, ask, instruction=market_patterns.direction(market))
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
         design = DS.for_member(user["username"], prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
@@ -1070,11 +1079,23 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
     if kind == "vsl" and not _wants_video(ask, title, md): c["landing"] = True; landing_tidy(c)   # fix3 #3: "a landing page / funnel for my offer" isn't a VSL; no empty "Your VSL plays here" box
+    if kind == "vsl" and c.get("landing"):
+        from . import funnel_studio
+        c["experience"] = funnel_studio.profile(ask, c)
+        # Accent and type follow the client's kit unless this particular brief asks for a change.
+        tweak = DS.parse_tweak(ask) if design else None
+        if tweak and any(k in tweak for k in ("mode", "pair_kind", "fonts", "colours", "regenerate")):
+            pins = {k: design[k] for k in ("mode", "accent", "pair") if k in design and not tweak.get("regenerate")}
+            if tweak.get("pair_kind") or tweak.get("fonts"): pins.pop("pair", None)
+            if tweak.get("colours"): pins.pop("accent", None)
+            design = DS.generate(prof, c["brand"], nonce=secrets.randbits(32), lock={**pins, **tweak})
+            c["accent"] = design["accent"]
+        funnel_studio.compose(c, ask or "", design, market, secrets.token_hex(12))
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you
     slug = secrets.token_hex(6)
     d = root() / slug; d.mkdir(parents=True, exist_ok=False)
-    meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
+    meta = {"slug": slug, "kind": kind, "market_review": market, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
             **({"design": design} if design else {})}
     if kind == "webinar" and engine_on():   # master prompt Appendix F: competitor-modelled engine (off unless OPERATOR_FUNNEL_ENGINE=1)
@@ -1344,7 +1365,8 @@ def _site_page(slug, page, request, e=""):
     if e == "email": h = h.replace("<body>", '<body><div role="alert" style="background:#fff4e5;color:#7a4b00;text-align:center;padding:12px 16px;font-size:15px;font-weight:600">That email doesn\'t look right. Check it and try again.</div>', 1)
     hd = dict(_HDR)
     if (m.get("copy") or {}).get("video"): hd["Content-Security-Policy"] += f"; frame-src {FRAME_SRC}"
-    return HTMLResponse(h, headers=hd)
+    from . import funnel_studio
+    return HTMLResponse(h, headers=funnel_studio.page_headers(hd, h))
 @router.post("/s/{slug}/tracking-consent", include_in_schema=False)
 async def site_tracking_consent(slug: str, request: Request):
     m = _meta(slug); draft_gate(m, request)

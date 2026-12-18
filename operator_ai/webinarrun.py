@@ -642,6 +642,10 @@ def build(user, a, thread_id=None, demo=False):
     if member_context.FOR_CLIENT.get():
         extra["voice_reference"] = _profile_field(user, "voice_samples")
         extra["art_direction"] = _profile_field(user, "brand_style")
+    from . import market_patterns
+    report = {} if demo else market_patterns.collect(user, brief=" ".join(str(a.get(k) or "") for k in ("niche", "topic", "offer")))
+    if market_patterns.direction(report):
+        extra["structure_guidance"] = market_patterns.direction(report)
     j = ai_web(a, brand, extra)
     if j: web = _merge_ai(web, j, c0)
     from .teaching_example import lesson
@@ -682,7 +686,7 @@ def build(user, a, thread_id=None, demo=False):
         design = None
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
-    m = {"slug": slug, "kind": KIND, "for_client": member_context.FOR_CLIENT.get(), "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
+    m = {"slug": slug, "kind": KIND, "market_review": report, "for_client": member_context.FOR_CLIENT.get(), "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
          "pages": list(PAGES), "copy": c, "ai": bool(j), "credits": None if j else 0, **({"design": design} if design else {}),
          "source": "ai" if j else "template", "source_label": "" if j else FALLBACK_LABEL, "brand": brand, "event": ev, "run": {"log": []}, "host_key": secrets.token_urlsafe(18),
          "intake": {k: v for k, v in a.items() if isinstance(v, (str, bool, int, float))}, "demo": bool(demo)}
@@ -788,6 +792,8 @@ def register(m, f, utm):
     try:
         from . import growth_systems; growth_systems.on_new_lead(lid, f["name"], f["email"], "", f"webinar:{m['slug']}", demo=bool(demo))
     except Exception: pass
+    from . import funnel_delivery
+    funnel_delivery.capture(m, lid)
     r = _reg(m, tok); queue_pre(m, r)
     return tok
 

@@ -1,3 +1,4 @@
+import { FunnelConnections } from "./FunnelConnections";
 /* vslfn: the done-for-you VSL funnel. The intake card (one form, prefilled; only the first four answers needed) and the funnel card:
    phone preview, quality check with fixes, one "Approve & go live" tap, then the live link (Open / Copy / Share), the lead inbox and the
    optional setup (business name, booking link, video, pixel, real proof). The download is a small optional link: the pages already run on the member's link. */
@@ -139,6 +140,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
           {err && <p className="mt-2 text-[12px] text-red-700">{err}</p>}
         </div>
       </div>
+      {!f.demo && <FunnelConnections slug={f.slug} live={live} />}
       {tab === "setup" && <Setup f={f} busy={busy} run={run} />}
       {tab === "leads" && <Leads slug={f.slug} />}
       {tab === "script" && <Script f={f} />}

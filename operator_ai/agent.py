@@ -5615,7 +5615,7 @@ def library(user, limit=300):
                     st = _s.public(_s._meta(st["slug"]))
                 except Exception: pass
                 out.append({**base, "type": "site", "id": st.get("slug"), "title": st.get("title"), "kind": st.get("kind"), "url": st.get("url"), "pages": st.get("pages"),
-                            "zip": st.get("zip"), "submissions": st.get("submissions")})
+                            "zip": st.get("zip"), "submissions": st.get("submissions"), "live": bool(st.get("published"))})
                 continue
             if e.get("t") == "card" and e.get("kind") == "creative" and isinstance(e.get("job"), dict):
                 j = creative_jobs.get(e["job"].get("id")) or e["job"]

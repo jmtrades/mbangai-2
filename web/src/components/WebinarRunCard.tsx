@@ -1,3 +1,4 @@
+import { FunnelConnections } from "./FunnelConnections";
 /* webrun: the done-for-you webinar. Intake card (two answers needed), then the webinar card: page preview, quality check, one
    "Approve & go live" tap, the live registration link, host controls on the day (open the room, slides, show the offer, end, replay),
    the chat with replies, registrants with attendance and show rate, and setup (time, how you present, links, uploads). Nothing is sent
@@ -155,6 +156,7 @@ export function WebinarRunCard({ c }: { c: Any }) {
           {err && <p className="mt-2 text-[12px] text-red-700">{err}</p>}
         </div>
       </div>
+      {!w.demo && <FunnelConnections slug={w.slug} live={live} />}
       {tab === "media" && <Media w={w} busy={busy} run={run} />}
       {tab === "host" && <Host w={w} busy={busy} run={run} />}
       {tab === "people" && <People slug={w.slug} />}
