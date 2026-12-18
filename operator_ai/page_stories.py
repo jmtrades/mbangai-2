@@ -69,13 +69,11 @@ def render(c, title, href):
 <div class="reading"><p class="lede">{sub}</p>{blocks}<div class="signature"><h2>{last}</h2>{go}</div></div></div>"""
     elif fmt == "agenda":
         sections = c.get("sections") or ORDERS[fmt]
-        topics = _blocks(c, fmt, ["offer","audience","faq","note"])
-        rest = _blocks(c, fmt, ["method"])
         jump = '<a href="#part-method">Programme ↓</a>' if "method" in sections else ""
         body = f"""<div class="event-top"><div class="mast"><b>{name}</b>{jump}</div>
 <div class="big"><span class="label">{tag}</span>{heading}</div>
 <div class="event-intro"><p>{sub}</p>{go}</div></div>
-<div class="event-grid"><div>{topics if not c.get("sections") else blocks}{rest if not c.get("sections") else ''}</div>
+<div class="event-grid"><div>{blocks}</div>
 <aside>{'<figure>'+image+'</figure>' if c.get('photo') else ''}{calculator(c["experience"]) if c['experience'] in ('learning','practice') else ''}<h2>{last}</h2>{go}</aside></div>"""
     else:
         # A self-selected route into the offer. Entries are the client's own audience descriptions.

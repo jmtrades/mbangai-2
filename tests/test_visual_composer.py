@@ -13,7 +13,7 @@ def builder(app, monkeypatch):
     c, tid = owner(app)
     with tenancy.use(tid):
         slug = sites.build("vsl", {"role": "owner", "username": "builder"}, "# Elm\n\nA workshop on making pots",
-                           "Elm", ask="a landing page for a ceramics workshop")["slug"]
+                           "Elm", ask="a landing page for a ceramics workshop programme")["slug"]
     endpoint = f"/api/assistant/sites/{slug}/visual"
     return c, tid, slug, endpoint
 
@@ -105,3 +105,14 @@ def test_generated_images_are_scoped_by_user_and_client(builder, app, monkeypatc
         assert not pc.images(m, {"username":"different"})
     other, _ = owner(app)
     assert other.get(path+"/images").status_code == 404
+
+def test_same_market_rotates_layouts_and_honours_requested_format(builder):
+    _, tid, _, _ = builder
+    with tenancy.use(tid):
+        briefing = dict(experience="learning", flow=0, composition="poster")
+        scope = (tid, "builder")
+        recent = [pc.suggest(briefing, "a ceramics workshop", {}, scope) for _ in range(8)]
+        assert all(len(set(recent[i:i+4])) == 4 for i in range(5))
+        assert pc.suggest(briefing,"a workshop programme",{},scope) == "agenda"
+        assert pc.suggest(briefing,"a workshop programme",{},scope) == "agenda"
+        assert pc.suggest(briefing,"a ceramics workshop",{},(tid,"second")) == recent[0]

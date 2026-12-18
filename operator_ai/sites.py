@@ -783,6 +783,7 @@ def restore(slug, user, idx):
     if not (0 <= idx < len(vs)): raise ValueError("That version doesn't exist.")
     cur = {"at": time.time(), "copy": m["copy"], "instruction": m.get("last_instruction") or "", **({"design": m["design"]} if m.get("design") else {})}
     v = vs.pop(idx); m["copy"] = v["copy"]; m["last_instruction"] = v.get("instruction") or ""; vs.append(cur); m["versions"] = vs[-10:]
+    m["brand"] = m["copy"].get("brand") or m.get("brand")
     if v.get("design"): m["design"] = v["design"]   # t974u: 'make it darker' is undone with the copy
     with _LOCK: _save_site(_dir(slug) / "site.json", m)
     return public(m)
@@ -1119,7 +1120,7 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
             c["accent"] = design["accent"]
         funnel_studio.compose(c, ask or "", design, market, secrets.token_hex(12))
         from . import page_composer
-        c["composition"] = page_composer.suggest(c, ask, market)
+        c["composition"] = page_composer.suggest(c, ask, market, scope=(_tid(), user["username"]))
     funnel_language.prepare(c, kind, lang)
     pages = list(PAGES[kind])
     if kind == "vsl" and OPTIN_ASK.search(ask or "") and not NO_OPTIN.search(ask or ""): pages = ["optin"] + pages   # build1: "build me a funnel" = opt-in, sales/VSL, apply/book, thank-you

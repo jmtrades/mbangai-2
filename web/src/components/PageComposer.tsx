@@ -13,7 +13,7 @@ type Model = Record<TextKey,string> & Record<Line,string[]> & {
   photo: string; focus: number; faq: {q: string; a:string}[];
 };
 type Choices = Record<string,string>;
-type Config = {model: Model; live: boolean; photos: string[]; layouts: Choices; fonts: Choices; buttons: Choices};
+type Config = {model: Model; orders: Record<string,string[]>; live: boolean; photos: string[]; layouts: Choices; fonts: Choices; buttons: Choices};
 type Preview = {html: string; revision: string};
 const sections: Choices = {offer:"What’s included", method:"How it works", audience:"Who it’s for", faq:"Questions", note:"Your section"};
 const stories: Choices = {
@@ -77,6 +77,8 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
       ? "Add a heading and text, or hide your new section."
       : model.faq.some(pair=>!pair.q.trim()||!pair.a.trim()) ? "Finish each question and answer, or remove the pair."
       : (Object.keys(lineKeys) as Line[]).some(k=>!model[k].length||model[k].some(line=>!line.trim())) ? "Finish each list item, or remove the empty line."
+      : model.layout === "selector" && model.responses.some(x=>!x.trim()) ? "Complete each reply or remove the empty line."
+      : !model.sub.trim() ? "Add a page description."
       : !model.headline.trim() || !model.brand.trim() || !model.cta.trim() ? "Add a brand, headline and button label." : "";
     if (incomplete) { setLoading(false); setError(incomplete); return; }
     let current = true;
@@ -142,6 +144,12 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
     const props = {"aria-label":name, className:control, maxLength, value:model[k] ?? "", onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>) => patch({[k]:e.target.value})};
     return <label className="block">{name}{rows===1 ? <input {...props}/> : <textarea rows={rows} {...props}/>}</label>;
   }
+  function chooseLayout(layout:string) {
+    if(!model || !data || model.layout===layout) return;
+    const original = data.orders[model.layout] ?? data.orders.letter;
+    const defaults = JSON.stringify(original) === JSON.stringify(model.order);
+    patch({layout,order:defaults && data.orders[layout] ? data.orders[layout] : model.order});
+  }
   const custom = !!model && !!stories[model.layout];
   return createPortal(<div ref={box} role="dialog" aria-modal="true" aria-label="Page editor" tabIndex={-1}
     className="fixed inset-0 z-[200] flex h-[100dvh] min-w-0 flex-col bg-background text-[14px] text-foreground">
@@ -180,10 +188,10 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
             <div className="space-y-2"><span className="font-semibold">Page structure</span>
               {Object.entries(stories).map(([key,desc])=><button key={key} type="button" aria-pressed={model.layout===key}
                 className={cn("flex w-full items-center gap-2 rounded-xl border p-3 text-left",model.layout===key?"border-foreground bg-muted":"border-border hover:bg-muted")}
-                onClick={()=>patch({layout:key})}><span className="flex-1"><strong className="block text-[14px] font-semibold">{data.layouts[key]}</strong><span className={hint}>{desc}</span></span>
+                onClick={()=>chooseLayout(key)}><span className="flex-1"><strong className="block text-[14px] font-semibold">{data.layouts[key]}</strong><span className={hint}>{desc}</span></span>
                 {model.layout===key?<Check size={17}/>:<ChevronRight size={15}/>}</button>)}
             </div>
-            <Choice title="All layouts" value={model.layout} choices={data.layouts} set={layout=>patch({layout})}/>
+            <Choice title="All layouts" value={model.layout} choices={data.layouts} set={chooseLayout}/>
             <Choice title="Heading and body fonts" value={model.font} choices={data.fonts} set={font=>patch({font})}/>
             <Choice title="Background" value={model.mode} choices={{light:"Light",tinted:"Tinted",dark:"Dark"}} set={mode=>patch({mode})}/>
             <label className="flex min-h-12 items-center justify-between gap-3">Accent colour
@@ -207,15 +215,16 @@ function Studio({slug, onClose, onSave}: {slug:string; onClose:()=>void; onSave:
           </>}
           {tab==="Sections" && (!custom?<p>Choose a photo essay, interactive demo, open letter, programme or guided path in Style to arrange individual sections.</p>:<>
             <p className={hint}>Move sections with the arrows. Removing a section hides it without deleting its text.</p>
-            {model.order.map((k,i)=><div key={k} className="flex items-center rounded-xl border border-border py-1 pl-3">
+            {model.layout==="selector" && <p className={hint}>The audience choices always open this page. Edit the paths and replies in Content.</p>}
+            {model.order.filter(k=>k!=="audience" || model.layout!=="selector").map((k,i,order)=><div key={k} className="flex items-center rounded-xl border border-border py-1 pl-3">
               <b className="min-w-0 flex-1 text-[13px] font-medium">{sections[k]}</b>
-              {[-1,1].map(offset=><button type="button" key={offset} className={icon} disabled={i+offset<0||i+offset>=model.order.length}
-                aria-label={"Move "+sections[k]+(offset<0?" up":" down")} onClick={()=>{const order=[...model.order];order.splice(i,1);order.splice(i+offset,0,k);patch({order});}}>
+              {[-1,1].map(offset=><button type="button" key={offset} className={icon} disabled={i+offset<0||i+offset>=order.length}
+                aria-label={"Move "+sections[k]+(offset<0?" up":" down")} onClick={()=>{const next=[...model.order];const from=next.indexOf(k);const to=next.indexOf(order[i+offset]);next.splice(from,1);next.splice(to,0,k);patch({order:next});}}>
                 {offset<0?<ArrowUp size={15}/>:<ArrowDown size={15}/>}</button>)}
-              <button type="button" className={icon} aria-label={"Hide "+sections[k]} disabled={model.order.length===1}
+              <button type="button" className={icon} aria-label={"Hide "+sections[k]} disabled={order.length===1}
                 onClick={()=>patch({order:model.order.filter(x=>x!==k)})}><X size={15}/></button>
             </div>)}
-            <div className="flex flex-wrap gap-2">{Object.keys(sections).filter(k=>!model.order.includes(k)).map(k=>
+            <div className="flex flex-wrap gap-2">{Object.keys(sections).filter(k=>!model.order.includes(k) && (k!=="audience" || model.layout!=="selector")).map(k=>
               <button key={k} type="button" className={button} onClick={()=>patch({order:[...model.order,k]})}><Plus size={14}/>{sections[k]}</button>)}</div>
             {model.order.includes("note") && <>{field("note_title","Section heading",2,90)}{field("note","Section text",7,700)}</>}
           </>)}

@@ -32,34 +32,60 @@ MIME = "data:image/jpeg;base64,"
 MARKER = 'src="data:image/jpeg;base64,__SELECTED_PHOTO__"'
 
 
-def suggest(c, ask, report):
+def suggest(c, ask, report, scope=None):
     """Explicit brief wins. Existing pages are untouched until edited."""
     direction = str(ask or "")
     for rx, choice in ((r"open letter|sales letter|long.form|manifesto", "letter"),
                        (r"full.bleed|photo essay|photo led|lookbook|portfolio site", "atlas"),
                        (r"choose (?:a|your) path|guided choice|product finder|quiz funnel", "selector"),
-                       (r"workshop|event programme|event program|retreat|course syllabus|masterclass", "agenda"),
+                       (r"(?:workshop|event) (?:programme|program|schedule)|course syllabus|agenda layout", "agenda"),
                        (r"product demo|software demo|interactive demo|comparison tool", "desk")):
         if re.search(rx, direction, re.I):
             return choice
-    if re.search(r"editorial|poster|brutalist|minimal|swiss|magazine|calculator first|conversation first|centered|centred|workbook|spotlight", direction, re.I):
+    if re.search(r"editorial|poster|brutalist|minimal|swiss|magazine|luxury|journal|bold typography|index layout|directory|interactive calculator|calculator first|chat demo|conversation first|centered|centred|workbook|spotlight|curriculum first", direction, re.I):
         return c["composition"]
     signals = (report or {}).get("patterns", [])[:3]
-    if "comparison" in signals:
-        return "selector"
-    if "lessons" in signals and c["experience"] == "learning":
-        return "agenda"
-    if c["experience"] == "appointments":
-        if "walkthrough" in signals:
-            return ("dialogue", "desk", "spotlight")[c["flow"]]
-        if "calculator" in signals:
-            return ("planner", "desk", "dialogue")[c["flow"]]
-        return ("desk", c["composition"], "dialogue")[c["flow"]]
-    if c["experience"] == "practice":
-        return ("agenda", "selector", c["composition"])[c["flow"]]
-    if c["experience"] == "service":
-        return ("letter", "selector", c["composition"])[c["flow"]]
-    return c["composition"]
+    current = c["composition"]
+    mode = c["experience"]
+    if re.search(r"workshop|retreat|masterclass|festival|class series", direction, re.I):
+        choices = ["agenda", "poster", "fieldbook", "folio", "index"]
+    elif mode == "appointments":
+        choices = ["desk", "dialogue", "planner", "spotlight"]
+    elif mode in ("practice", "learning"):
+        choices = ["agenda", "selector", "fieldbook", "folio", "poster", "index"]
+    else:
+        choices = ["letter", "selector", "folio", "index", "spotlight", "poster"]
+    # Keep the offer's relevant interaction while changing how visitors encounter it.
+    preferred = {"comparison":"selector", "lessons":"agenda", "calculator":"planner",
+                 "walkthrough":"dialogue", "process":"index"}
+    evidence = [preferred[k] for k in signals if k in preferred and preferred[k] in choices]
+    offset = c["flow"] % len(choices)
+    ordered = evidence + choices[offset:offset+1] + ([current] if current in choices else []) + choices
+    candidates = list(dict.fromkeys(ordered))
+    if scope:
+        return _rotate(scope, candidates)
+    return candidates[0]
+
+
+def _rotate(scope, candidates):
+    """Remember layout IDs only. Concurrent builds in the same account choose in turn."""
+    from contextlib import closing
+    import sqlite3
+    from . import db, swallowed
+    key = hashlib.sha256(json.dumps(scope).encode()).hexdigest()
+    try:
+        with closing(db.conn()) as conn, conn:
+            conn.execute("CREATE TABLE IF NOT EXISTS funnel_recent_layouts(scope TEXT PRIMARY KEY, recent TEXT)")
+            conn.execute("BEGIN IMMEDIATE")
+            row = conn.execute("SELECT recent FROM funnel_recent_layouts WHERE scope=?", (key,)).fetchone()
+            recent = json.loads(row[0]) if row else []
+            choice = next(k for k in candidates if k not in recent[:min(3, len(candidates)-1)])
+            recent = [choice] + [k for k in recent if k != choice][:2]
+            conn.execute("INSERT OR REPLACE INTO funnel_recent_layouts VALUES(?,?)", (key, json.dumps(recent)))
+            return choice
+    except (sqlite3.Error, ValueError, TypeError) as exc:
+        swallowed.note("page_composer.rotation", exc)
+        return candidates[0]
 
 
 def revision(m):
@@ -148,7 +174,7 @@ def form(m):
     directory = sites._dir(m["slug"]) / "photos"
     photos = [f.stem for f in sorted(directory.glob("*.jpg"), key=lambda p: p.stat().st_mtime, reverse=True)
               if re.fullmatch("[a-f0-9]{32}", f.stem)][:24]
-    return {"model": model, "live": sites.is_live(m), "photos": photos,
+    return {"model": model, "orders": ORDERS, "live": sites.is_live(m), "photos": photos,
             "layouts": {k: v for k, v in FORMATS.items() if k != "planner" or c.get("experience") != "service"},
             "fonts": {k: DS.FONTS[v[1]] + " + " + DS.FONTS[v[3]] for k,v in DS.PAIR.items()}, "buttons": DS.CTAS}
 
@@ -195,11 +221,15 @@ def prepare(m, data):
         if not isinstance(responses, list) or len(responses) > 12:
             raise ValueError("Enter a response for each path.")
         c["responses"] = [_text(x, 360) for x in responses]
+        if data.get("layout") == "selector" and any(not x for x in c["responses"]):
+            raise ValueError("Complete each response or remove the empty line.")
     if c.get("highlight") and c["highlight"].lower() not in c["headline"].lower():
         c["highlight"] = ""
     for key, options in (("layout", FORMATS), ("font", DS.PAIR), ("button", DS.CTAS), ("mode", ("light","tinted","dark"))):
         if not isinstance(data.get(key), str) or data[key] not in options:
             raise ValueError("Choose an available style in the editor.")
+    if data["layout"] == "planner" and c.get("experience") == "service":
+        raise ValueError("Choose a layout that matches the tools available on your page.")
     if not re.fullmatch("#[a-fA-F0-9]{6}", str(data.get("accent"))):
         raise ValueError("Choose a valid accent colour.")
     sections = data.get("order")

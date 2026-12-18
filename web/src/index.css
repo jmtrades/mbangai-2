@@ -300,3 +300,12 @@ main[data-console] .font-display.tabular-nums, main[data-console] .font-display 
 .dark .bg-red-50 { background-color: color-mix(in oklab, var(--bad) 9%, transparent); }
 .dark .border-red-200, .dark .border-red-300 { border-color: color-mix(in oklab, var(--bad) 32%, transparent); }
 .dark .text-red-700, .dark .text-red-800, .dark .text-red-900 { color: var(--bad); }
+
+@media (max-width: 379px) {
+  [data-testid="simple-shell"] > header { gap: 0; }
+  [data-testid="simple-shell"] > header > a[href="#/agent"] { justify-content:center; min-width:44px; padding-inline:0; }
+  [data-testid="simple-shell"] > header > a[href="#/agent"] [aria-hidden="true"]:is(span) { display:none; }
+  [data-testid="simple-shell"] > header [data-testid="credits-pill"] { padding-inline:6px; gap:4px; }
+  [data-testid="simple-shell"] > header [data-testid="credits-pill"] > svg { display:none; }
+  [data-testid="simple-shell"] > header [role="menu"] { max-width:calc(100vw - 64px); }
+}
