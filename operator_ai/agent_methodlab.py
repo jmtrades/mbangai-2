@@ -173,6 +173,11 @@ def _brief(turn, c, user):
     t = turn.user_text or ""
     b = {k: v for k, v in (c or {}).items() if isinstance(v, str) and v.strip() and k not in ("tool",)}
     for k, v in _kv(t).items(): b.setdefault(k, v)
+    if not getattr(turn,"intent_brief",None) and not (b.get("audience") and b.get("problem")):
+        from . import router
+        intent=router.extract(t,getattr(turn,"tid",None),user)
+        if intent: turn.intent_brief=intent.brief
+    for k,v in (getattr(turn,"intent_brief",None) or {}).items(): b.setdefault(k,v)
     m = re.search(r"\bhooks?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting|to)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I) or \
         re.search(r"\bheadlines?\b[^.?!\n]{0,10}\b(?:for|about)\s+(?:my\s+|our\s+)?(.+?)(?:\s+(?:for|aimed at|targeting)\s+([^.?!\n,]{3,60}))?(?:[.?!\n,]|$)", t, re.I)
     if m:

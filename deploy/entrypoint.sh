@@ -30,18 +30,27 @@ if [ "$(id -u)" = "0" ]; then
   want="$(id -u "$APP_USER")"
   if [ "$(stat -c %u "$DATA")" != "$want" ]; then
     echo "entrypoint: giving $DATA to $APP_USER (first boot on this disk)"
-    chown -R "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$DATA"
+    chown "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$DATA"
   fi
-  # Launch v2 (12 Nov): files a root shell made on the disk (ai_ledger init, ai_activate.py, settings changes) stay root-owned and the
-  # app then gets PermissionError on its own spend ledger. Every boot hands back anything under the disk that isn't the app user's.
-  odd="$(find "$DATA" -xdev ! -user "$want" -print 2>/dev/null | head -n 1 || true)"
-  if [ -n "$odd" ]; then
-    echo "entrypoint: giving root-made files under $DATA back to $APP_USER (e.g. $odd)"
-    find "$DATA" -xdev ! -user "$want" -exec chown -h "$(id -u "$APP_USER"):$(id -g "$APP_USER")" {} + 2>/dev/null || true
-  fi
+  # Fix known root-created state files without scanning uploads or following symlinks.
+  for file in "$DATA"/*.db "$DATA"/*.db-wal "$DATA"/*.db-shm "$DATA"/*.json "$DATA"/*.jsonl "$DATA"/logs "$DATA"/tenants; do
+    if [ -e "$file" ] && [ ! -L "$file" ] && [ "$(stat -c %u "$file")" != "$want" ]; then
+      chown -h "$want:$(id -g "$APP_USER")" "$file"
+    fi
+  done
   [ -n "${OPERATOR_BACKUP_DIR:-}" ] && mkdir -p "$OPERATOR_BACKUP_DIR" && chown "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$OPERATOR_BACKUP_DIR" || true
 fi
 
+# 14 Dec (deploy downtime): the start command's hydration check does not re-hash the ~1 GB of LFS payloads it already verified on an
+# earlier boot and that have not changed (scripts/ks_hydration_check.py --trust-stamp). OPERATOR_KS_TRUST_STAMP=0 hashes every time.
+export OPERATOR_KS_TRUST_STAMP="${OPERATOR_KS_TRUST_STAMP:-1}"
+
+# The web process opens the port first. Its supervised child enters here again
+# with --hydrate and no privileges. Maintenance commands keep synchronous setup.
+case "${1:-}" in
+  --serve) shift ;;
+  *)
+    if [ "${1:-}" = "--hydrate" ]; then shift; fi
 if [ ! -e "$KS" ] && [ -d "$SEED" ]; then
   echo "entrypoint: seeding the knowledge store into $KS from the image"
   as_app sh -c 'rm -rf "$1.partial" && mkdir -p "$(dirname "$1")" && cp -a "$2" "$1.partial" && mv "$1.partial" "$1"' _ "$KS" "$SEED"
@@ -60,9 +69,8 @@ if [ -d "$KS" ]; then
   (as_app "$PY" "$APP_DIR/scripts/ks_lfs_fetch.py" --store "$KS" --optional-only >"$DATA/ks_lfs_optional.log" 2>&1 &) || true
 fi
 
-# 14 Dec (deploy downtime): the start command's hydration check does not re-hash the ~1 GB of LFS payloads it already verified on an
-# earlier boot and that have not changed (scripts/ks_hydration_check.py --trust-stamp). OPERATOR_KS_TRUST_STAMP=0 hashes every time.
-export OPERATOR_KS_TRUST_STAMP="${OPERATOR_KS_TRUST_STAMP:-1}"
+    ;;
+esac
 
 if [ "$(id -u)" = "0" ]; then
   exec setpriv --reuid="$(id -u "$APP_USER")" --regid="$(id -g "$APP_USER")" --clear-groups -- "$@"

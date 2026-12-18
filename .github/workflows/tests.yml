@@ -58,6 +58,9 @@ jobs:
           print("\n".join(files[${{ matrix.shard }}::8]))
           EOF
           wc -l shard.txt
+      - name: Mandatory member copy and leak gate
+        if: matrix.shard == 0
+        run: python -m pytest -q tests/test_perf1216_member_words.py
       - name: Run Python tests with isolated reports
         env:
           # The watchdog test clones this checkout. Only the container workflow needs the LFS payloads.

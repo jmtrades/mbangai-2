@@ -976,10 +976,10 @@ def checkout_page(plan: str = "monthly", ws: str = "", preview: str = "", pack: 
 # Membership: plan becomes "membership". Pack: topup_left rises above the first reading, or a Whop pack ledger row is newer than the page.
 _POLL_JS = r"""(function(){
 var PACK=__PACK__,STARTED=__STARTED__,el=document.getElementById('pay-state'),t0=Date.now(),base=null,done=false;
-function view(h,p,href,label){el.innerHTML='<h1>'+h+'</h1><p>'+p+'</p><p><a style="display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none" href="'+href+'">'+label+'</a></p>';}
+function view(h,p,href,label){const title=document.createElement('h1'),copy=document.createElement('p'),links=document.createElement('p'),a=document.createElement('a');title.textContent=h;copy.textContent=p;a.textContent=label;a.href=href;a.style.cssText='display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none';links.append(a);el.replaceChildren(title,copy,links);return links;}
 function go(h){try{location.replace(h);}catch(e){}}
 function ok(){done=true;var h=PACK?'/#/credits':'/#/agent';view("Thanks, you're in",PACK?'Your credits have been added. Taking you back to MBang AI...':'Your membership is active. Taking you to your setup...',h,'Continue');setTimeout(function(){go(h);},1200);}
-function signin(){done=true;el.innerHTML="<h1>Payment received. Create your account</h1><p>Use the email you paid with and your membership unlocks the moment you are in, then setup starts.</p><p><a style=\"display:inline-block;padding:10px 18px;border:1px solid currentColor;border-radius:8px;text-decoration:none\" href=\"/#/signup\">Create my account</a> &nbsp; <a href=\"/#/signin\">I already have one: sign in</a></p>";}
+function signin(){done=true;const links=view("Payment received. Create your account","Use the email you paid with and your membership unlocks the moment you are in, then setup starts.","/#/signup","Create my account");const a=document.createElement("a");a.href="/#/signin";a.textContent="I already have one: sign in";links.append(" ",a);}
 function late(){if(done)return;done=true;el.innerHTML="<h1>Still confirming</h1><p>Still confirming. Check your email for the Whop receipt, then open Credits. If it's not there in 5 minutes, email hello@mbangai.com.</p>";}
 function confirmed(j){
 if(!PACK)return j.charged===true&&j.plan==='membership';

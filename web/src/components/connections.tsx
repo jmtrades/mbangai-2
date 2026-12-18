@@ -96,7 +96,7 @@ export function Connections({ page = false }: { page?: boolean }) {
   const visible = provs.map(p => {
     const ids = p.ids.filter(id => {
       const card = byId.get(id);
-      return card && (filter === "all" || groupFor(card) === filter);
+      return card && (filter === "all" ? groupFor(card) !== "later" || !!t : groupFor(card) === filter);
     });
     return {...p, ids, unlocks: ids.map(id => p.unlocks[p.ids.indexOf(id)] || byId.get(id)!.label)};
   }).filter(p => p.ids.length);
@@ -132,6 +132,12 @@ export function Connections({ page = false }: { page?: boolean }) {
           <h3 className="text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">{g}</h3>
           <ul className="grid grid-cols-[minmax(0,1fr)]">{xs.map((p) => <ProviderRow key={p.key} p={p} cards={p.ids.map((i) => byId.get(i)).filter((x): x is Conn => !!x)} onDone={c.reload} />)}</ul>
         </section>))}
+      {filter === "all" && !t && all.some(x => groupFor(x) === "later") && (
+        <details className="mt-4 border-t border-border pt-3">
+          <summary className="cursor-pointer py-2 text-sm font-medium">Connector roadmap</summary>
+          <ul>{all.filter(x => groupFor(x) === "later").map(x => <Row key={x.id} c={x} onDone={c.reload} />)}</ul>
+        </details>
+      )}
     </Card>
   );
 }
@@ -171,6 +177,10 @@ function Row({ c, onDone, sub }: { c: Conn; onDone: () => void; sub?: string }) 
       if (r.badge) setB(r.badge); setMsg({ ok: r.ok, text: r.message }); } catch (e) { setErr(e); } finally { setBusy(""); onDone(); } };   // K-4: always re-list
   const clear = async () => { if (!confirm(`Remove the saved ${c.title || c.label} key from this app?`)) return; setBusy("remove"); setErr(undefined); try { await send("DELETE", `/api/owner/connections/${c.id}`); setVals({}); setOpen(false); setMsg({ok:true,text:"Connection removed."}); onDone(); } catch (e) { setErr(e); } finally { setBusy(""); } };
   const connect = async (agency = false) => { setErr(undefined); setBusy(agency ? "agency" : "connect");   // the provider's own login page, then back here, connected
+    if (!agency && c.id === "ghl" && k.available && k.area === "ghl_full") {
+      window.location.assign("/oauth/crm/start?area=ghl_full");
+      return;
+    }
     try { const r = k.start === "meta" ? await api<{ url: string }>(`${EX.replace("/exec", "/meta")}/oauth/start${k.access ? `?access=${encodeURIComponent(k.access)}` : ""}`, {}) : await api<{ url: string }>(`/api/oauth/${k.provider}/start`, { area: k.area ?? "", ...(agency ? { access: "agency" } : {}) });
       rememberOAuthReturn(); window.location.assign(r.url); } catch (e) { setErr(e); setBusy(""); } };
   const disconnect = async () => { if (!confirm(`Disconnect ${k.provider_label ?? c.label}? Chat stops using it until you connect again.`)) return; setErr(undefined); setBusy("disc");

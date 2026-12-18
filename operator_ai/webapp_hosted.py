@@ -17,7 +17,6 @@ import json
 import os
 import re
 import secrets
-import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -56,8 +55,8 @@ class Hosted:
         self.dir = root() / slug; self.db = self.dir / "app.db"; self.lock = _lock(slug)
 
     def _c(self):
-        c = sqlite3.connect(str(self.db), timeout=10, isolation_level=None)
-        c.row_factory = sqlite3.Row
+        from . import storage
+        c = storage.connect(self.db, autocommit=True, query_seconds=4)
         c.execute("PRAGMA foreign_keys=ON"); c.execute("PRAGMA trusted_schema=OFF"); c.execute(f"PRAGMA max_page_count={MAX_PAGES}")
         return c
 
@@ -113,7 +112,8 @@ def _backup(h, why):
     vd = h.dir / "versions"; vd.mkdir(exist_ok=True)
     (vd / f"spec-{ts}.json").write_text(json.dumps({"why": why, "spec": h.spec}))
     if h.db.exists():
-        src = sqlite3.connect(str(h.db)); dst = sqlite3.connect(str(vd / f"app-{ts}.db"))
+        from . import storage
+        src = storage.connect(h.db, readonly=True); dst = storage.connect(vd / f"app-{ts}.db")
         try: src.backup(dst)
         finally: src.close(); dst.close()
 

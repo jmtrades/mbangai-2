@@ -1,0 +1,285 @@
+"""Fictional, isolated accounts. No contact with the live service or any merchant."""
+
+import sqlite3
+from operator_ai import db, member_memory as M, memory, router
+from tests.test_parity_v3 import client, _no_ai
+from tests.test_agent import turn
+
+COACH = "5k fitness coach, $120 cost per booked call, 35% show rate — what should I fix first this week?"
+HOOK = "Critique this Meta ad hook ruthlessly and rewrite it: 'Are you an accounting firm owner who wants more clients? Click below to learn our system.' Then draft a 3-step appointment-setter follow-up sequence to turn a new lead into a booked call (hold for approval, do not send)."
+RESEARCH = "Research accounting firm owners' biggest pain points right now and give me 5 Meta ad angles."
+
+
+def test_rate_only_question(monkeypatch):
+    _no_ai(monkeypatch)
+    c = client("owner")
+    _, m = turn(c, COACH)
+    t = m["text"].lower()
+    assert (
+        "show rate" in t
+        and "48 hours" in t
+        and "sample" in t
+        and "342.86" in t
+        and "insufficient" not in t
+    ), t
+    assert router.metrics(COACH)["sample_size_unknown"]
+
+
+def test_hook_sequence_has_no_pipeline_side_effects(monkeypatch):
+    from operator_ai import agent_lead
+
+    _no_ai(monkeypatch)
+    c = client("owner")
+    counts = lambda: [
+        db.q(f"select count(*) n from {table}", one=True)["n"]
+        for table in ("leads", "queue")
+    ]
+    before = counts()
+    _, m = turn(c, HOOK)
+    assert counts() == before
+    assert (
+        not router.eligible_lead(HOOK)
+        and agent_lead.parse_lead(HOOK)["name"] == "New lead"
+    )
+    t = m["text"].lower()
+    assert (
+        "critique" in t
+        and "rewrites" in t
+        and "setter sequence" in t
+        and t.count("3.") >= 2
+    ), t
+    assert any(e.get("t") == "deliverable" for e in m["meta"]["events"])
+
+
+def test_research_then_angles(monkeypatch):
+    from operator_ai import deep_research
+
+    _no_ai(monkeypatch)
+    c = client("owner")
+    calls = []
+
+    def run(query, **kw):
+        calls.append(query)
+        return {
+            "sources": [
+                {
+                    "url": "https://example.org/research",
+                    "snippet": "DEMO sample report on practice management",
+                    "title": "Sample report",
+                }
+            ]
+        }
+
+    monkeypatch.setattr(deep_research, "run", run)
+    _, m = turn(c, RESEARCH)
+    t = m["text"]
+    assert (
+        "accounting firm owners" in calls[0]
+        and "5." in t
+        and "https://example.org/research" in t
+    ), t
+    assert not any(
+        x in t.lower()
+        for x in ("dental", "free demo", "doubling profit", "*headline:*")
+    )
+
+
+def test_metadata_migration_and_client_isolation():
+    assert not M.extract("My client is a high-ticket fitness coach $5k")
+    assert not M.extract("Example: My niche is coaching.")
+    conn = sqlite3.connect(":memory:")
+    conn.row_factory = sqlite3.Row
+    conn.executescript("""create table member_memory(id integer primary key,username,kind,text,updated,archived,archived_why,superseded_by,source,prov,key);
+    create table deliverables(id integer primary key,skill,title,request,markdown);
+    insert into deliverables values(1,'ads','Ad angles Earlier in this chat the owner said secret','Build ads LOCKED NAMES FROM THE OFFER','Keep this');
+    """)
+    for name in ["A", "A", "B"]:
+        conn.execute(
+            "insert into member_memory(username,kind,text,updated,source) values(?, 'deliverable','Ad angles (deliverable #1, /api/mbang/deliverables/1) Lessons: hidden',2,'auto')",
+            (name,),
+        )
+    assert memory.migrate(conn) == {"titles": 1, "cleaned": 3, "archived": 1}
+    assert memory.migrate(conn, True)["archived"] == 1
+    assert memory.migrate(conn, True) == {"titles": 0, "cleaned": 0, "archived": 0}
+    assert tuple(
+        conn.execute("select title,request,markdown from deliverables").fetchone()
+    ) == ("Ad angles", "Build ads", "Keep this")
+    assert [
+        r[0]
+        for r in conn.execute("select text from member_memory where archived is null")
+    ] == ["Ad angles", "Ad angles"]
+    conn.close()
+
+
+FUNNEL = "Build me a VSL funnel for DEMO Peak Ledger Coaching helping accounting firm owners add $30k/mo. Offer price is $6,000. Make it bespoke and ready to share."
+ROI = "Build an interactive ROI calculator web app for DEMO Peak Ledger Coaching with inputs for current monthly revenue and average client fee showing projected added revenue over 6 months in USD ($)."
+
+
+def test_funnel_published_facts_and_hero(monkeypatch):
+    from operator_ai import tenancy, vslfunnel as v
+    from tests.exec_fakes import tenant, OWNER
+
+    _no_ai(monkeypatch)
+    with tenancy.use(tenant()):
+        a = v.merge_answers(FUNNEL, {})
+        assert a["who"] == "accounting firm owners"
+        assert a["price"] == "$6,000" and a["client_outcome_revenue"] == "add $30k/mo"
+        assert a["business_name"] == "Peak Ledger Coaching"
+        assert not v.parse_free("ready to share.").get("who")
+        assert not v.pick_price("generate an extra $20k/mo")
+        assert v.parse_lines("Business name: Acorn")["business_name"] == "Acorn"
+        bad = ["Not for people looking for a quick fix.", "Word " * 32 + "read"]
+        monkeypatch.setattr(v, "ai_copy", lambda *args: {"headlines": bad})
+        m = v.build(OWNER, a)
+        assert v.hero_ok(m["copy"]["headline"]) and not any(map(v.hero_ok, bad))
+        page = v.render_page(m, "watch", {"utm": {}})
+        assert "Peak Ledger Coaching" in page
+        for bad_fragment in (
+            "[Proof",
+            "[Video",
+            "DEMO Peak",
+            "treat the symptom",
+            "30k/mo",
+        ):
+            assert bad_fragment not in page
+        qa = v.qa_score(m)
+        assert qa["score"] >= 90 and not qa["hard_fails"], qa
+
+
+def test_roi_chat_exact_spec(monkeypatch):
+    from operator_ai import tools_builder as tb
+
+    _no_ai(monkeypatch)
+    c = client("owner")
+    assert tb.detect(ROI) == "calc"
+    tid, m = turn(c, ROI)
+    assert "Revenue calculator" in m["text"], m["text"]
+    import re
+
+    page = c.get(re.search(r"/s/[a-z0-9]+/app", m["text"])[0])
+    assert page.status_code == 200
+    for token in (
+        "Current monthly revenue",
+        "Average client fee",
+        "Projected added revenue over 6 months",
+        "Peak Ledger Coaching",
+        "fee*wins*6",
+        "$",
+    ):
+        assert token in page.text
+    assert all(
+        x not in page.text
+        for x in ("ready-made template", "£", "DEMO Peak", "Sales calls/month")
+    )
+    assert "connect-src 'none'" in page.headers["Content-Security-Policy"]
+
+
+def test_render_summary_counts_actual_media():
+    from operator_ai import agent, verifier
+
+    cards = [
+        dict(job={"kind": k}, angle=a)
+        for k, a in zip(
+            ("image", "image", "image", "video"), ("Fees", "Time", "Margin", "Time")
+        )
+    ]
+    assert (
+        agent._render_summary(cards)
+        == "3 images and 1 motion ad · Fees · Time · Margin. Check each card for its current status."
+    )
+    assert (
+        verifier.ad_line("_Bring your accounts_ [PROOF: a real story]")
+        == "Bring your accounts"
+    )
+    for line in (
+        "Stop guessing.",
+        "Real owners are doubling profit",
+        "Consultants saw 200% more sales",
+    ):
+        assert not verifier.ad_line(line)
+
+
+def test_checkpoint_owner_and_controls(monkeypatch):
+    from operator_ai.planner import checkpoints as cp
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    import pytest
+
+    _no_ai(monkeypatch)
+    c = client("owner")
+    tid, m = turn(c, COACH)
+    mid = m["id"]
+    row = db.q("SELECT * FROM chat_queue WHERE mid=?", (mid,), one=True)
+    user = {"username": row["username"]}
+    assert cp.inspect(tid, mid, user)["steps"]
+    with pytest.raises(HTTPException) as ex:
+        cp.inspect(tid, mid, {"username": "DEMO other"}, "kill")
+    assert ex.value.status_code == 404
+    db.x("UPDATE chat_queue SET state='queued' WHERE mid=?", (mid,))
+    job = SimpleNamespace(tid=tid, mid=mid, user=user, queue_claim="DEMO-test")
+    assert cp.claim(job) and not cp.claim(job)
+    for action, state in [
+        ("pause", "paused"),
+        ("resume", "running"),
+        ("kill", "stopped"),
+        ("resume", "stopped"),
+    ]:
+        assert cp.inspect(tid, mid, user, action)["state"] == state
+    db.x("UPDATE chat_queue SET state='running',updated=0 WHERE mid=?", (mid,))
+    assert cp.inspect(tid, mid, user)["needs_review"]
+
+
+def test_liveness_while_store_loads_and_refusal_on_failure(monkeypatch):
+    import asyncio
+    from fastapi import FastAPI
+    from httpx import AsyncClient, ASGITransport
+    from operator_ai import container_app
+
+    async def exercise(ok):
+        check = asyncio.Event()
+
+        async def hydrate():
+            await check.wait()
+            return ok
+
+        monkeypatch.setattr(container_app, "hydrate", hydrate)
+        inner = FastAPI()
+
+        @inner.get("/ready")
+        async def ready():
+            return {"ready": True}
+
+        gate = container_app.Bootstrap(inner)
+        async with (
+            gate.lifespan(),
+            AsyncClient(
+                transport=ASGITransport(app=gate), base_url="http://demo.invalid"
+            ) as http,
+        ):
+            assert (await http.get("/health")).status_code == 200
+            assert (await http.get("/ready")).status_code == 503
+            assert (await http.post("/api/agent")).status_code == 503
+            check.set()
+            for _ in range(20):
+                await asyncio.sleep(0)
+                if gate.state != "loading":
+                    break
+            assert (await http.get("/ready")).status_code == (200 if ok else 503)
+            if not ok:
+                assert (await http.get("/health")).status_code == 503
+
+    asyncio.run(exercise(False))
+    asyncio.run(exercise(True))
+
+
+def test_database_policy(tmp_path):
+    from operator_ai import storage
+
+    path = tmp_path / "DEMO.db"
+    with storage.connect(path) as c:
+        assert c.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+        assert c.execute("PRAGMA busy_timeout").fetchone()[0] == 15000
+        assert c.execute("PRAGMA synchronous").fetchone()[0] == 1
+        c.execute("CREATE TABLE example(id INTEGER PRIMARY KEY)")
+    with storage.connect(path, readonly=True) as ro:
+        assert ro.execute("PRAGMA query_only").fetchone()[0] == 1

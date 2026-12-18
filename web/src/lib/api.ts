@@ -111,7 +111,7 @@ export const costConfirm = {
 };
 export const isCostQuote = (b: unknown): b is CostQuote => !!b && typeof b === "object" && (b as { code?: unknown }).code === "confirm_cost";
 
-export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string): Promise<T> {
+export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string, signal?: AbortSignal): Promise<T> {
   let r: Response;
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
@@ -119,9 +119,10 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
   let restarts = 0;
   for (let i = 0; ; i++) {
     try {
-      r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
+      r = await fetch(url, body === undefined ? { credentials: "same-origin", signal } :
         { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
+      if (signal?.aborted) throw new ApiError(0, "The request timed out. Please try again.");
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
       if (wait !== null) { updatingSignal.set(true); restarts++; i--; await new Promise((z) => setTimeout(z, wait)); continue; }
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);

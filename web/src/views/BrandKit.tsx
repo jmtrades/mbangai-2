@@ -46,7 +46,7 @@ export default function BrandKit(_: { me: Me; go: (k: string) => void }) {
 
 function BrandEditor({ client, setClient }: { client: string; setClient: (id: string) => void }) {
   const q = client ? `?client=${encodeURIComponent(client)}` : "";
-  const view = useAsync(() => api<View>(`${ASK_API}/brand${q}`), [client]);
+  const view = useAsync(signal => api<View>(`${ASK_API}/brand${q}`, undefined, undefined, signal), [client], "brand-kit");
   const clients = useAsync(() => api<{ clients: ClientRow[] }>(`${ASK_API}/clients`).catch(() => ({ clients: [] as ClientRow[] })), []);
   const [kit, setKit] = React.useState<Kit | null>(null);
   const [target, setTarget] = React.useState(""); const [busy, setBusy] = React.useState(""); const [note, setNote] = React.useState("");

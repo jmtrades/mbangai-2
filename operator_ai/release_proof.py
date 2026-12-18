@@ -64,20 +64,25 @@ def checkout(sku):
     ref = secrets.token_hex(16)
     item = billing.catalog()[sku]
     body = billing.session_body(item, ref)
-    body["product"]["title"] = "MBang AI checkout verification " + ref[:8]
+    body["product"]["title"] = "DEMO MBang AI checkout verification " + ref[:8]
     body["expiration_date"] = time.strftime(
         "%Y-%m-%d", time.gmtime(time.time() + 2 * 86400)
     )
     result = billing._api("POST", "checkout-sessions", json=body)
-    code = result.get("id")
-    if not billing.valid_session(result):
-        return "unexpected_link"
+    code = billing.session_code(result)
+    if not code:
+        return "invalid_item"
     path = "checkout-sessions/" + code
     sale = billing._api("GET", path)
-    if (sale.get("metadata") or {}).get("mbang_order") != ref:
+    if ((sale.get("metadata") or {}).get("mbang_order") != ref
+            or ("id" in sale and billing.session_code(sale) != code)):
         return "reference_unconfirmed"
     verdict = "price_mismatch"
     try:
+        if billing.session_issue(result):
+            result = billing.confirm_session(result, ref, body)
+            if billing.session_issue(result):
+                return billing.session_issue(result)
         if (
             sale.get("type") == "subscription"
             and str(sale.get("amount_cents")) == str(item["cents"])

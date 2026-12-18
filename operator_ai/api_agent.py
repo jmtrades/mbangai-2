@@ -499,6 +499,22 @@ def shared_view(tok: str, u=Depends(R("mbang"))):
                     "deliverables": [{"title": d.get("title"), "kind": d.get("kind")} for d in (meta.get("deliverables") or []) if isinstance(d, dict)][:8]})
     return {"title": t["title"], "created": t["created"], "mine": t["username"] == u["username"], "messages": out, "brand": agent.brand(), "disclosure": agent.disclosure()}
 
+@router.get("/api/mbang/agent/threads/{tid}/messages/{mid}/progress")
+def run_progress(tid: int, mid: int, u=Depends(R("mbang"))):
+    from .planner import checkpoints
+    _t(tid,u)
+    return checkpoints.inspect(tid,mid,u)
+
+
+@router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/control")
+def run_control(tid: int, mid: int, p: dict = Body(...), u=Depends(R("mbang"))):
+    from .planner import checkpoints
+    _t(tid,u)
+    result=checkpoints.inspect(tid,mid,u,p.get("action",""))
+    if p.get("action")=="kill": agent.stop(mid,tid)
+    return result
+
+
 @router.post("/api/mbang/agent/threads/{tid}/messages/{mid}/stop")
 def message_stop(tid: int, mid: int, u=Depends(R("mbang"))):
     _t(tid, u); return {"stopping": agent.stop(mid, tid)}

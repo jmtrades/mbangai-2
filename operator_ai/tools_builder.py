@@ -14,11 +14,16 @@ ASK = re.compile(r"\b(?:build|make|create|give)\b(?:\s+me)?\s+(?:an?\s+|my\s+|th
                  r"onboarding form|application form|planner|mini[- ]?app|tool|web ?app)\b", re.I)
 NOT_TOOL = re.compile(r"\b(?:funnel|landing page|sales page|vsl|webinar|ads? creative|script|email|deck)\b", re.I)
 
+def tailored_calculator(text):
+    return bool(re.search(r"\b(?:calculator|roi|return on investment)\b", text, re.I)
+                and re.search(r"\b(?:inputs?|fields?|projection|projected|formula|USD|GBP|EUR|branded|currency)\b", text, re.I))
+
 def detect(text):
     t = text or ""
     if not ASK.search(t) or len(t) > 600: return None
     low = t.lower()
     if NOT_TOOL.search(low) and not re.search(r"calculator|quiz|checklist|tracker|planner", low): return None
+    if tailored_calculator(t): return "calc"
     if re.search(r"\broi\b|return on|profit|break[- ]?even", low): return "roi"
     if re.search(r"\b(?:ad|ads|cpa|cpl|cost per|budget|roas)\b", low) and re.search(r"calculator|planner|tool", low): return "ads"
     if "quiz" in low or "assessment" in low or "scorecard" in low: return "quiz"
@@ -37,6 +42,8 @@ def _num(rx, t, default):
 
 def params(kind, text):
     t = text or ""; cur = "£" if "£" in t else "$" if "$" in t else "€" if "€" in t else "£"
+    code = re.search(r"\b(USD|GBP|EUR)\b", t, re.I)
+    if code: cur = {"USD":"$", "GBP":"£", "EUR":"€"}[code[1].upper()]
     p = {"currency": cur}
     price = _num(r"[£$€]\s?([\d,]+(?:\.\d+)?)", t, 0) or _num(r"(?:price|priced at|costs?|offer (?:is|at))\s+([\d,]+)", t, 0)
     if kind == "roi": p.update(price=price or 2000, close=_num(r"([\d.]+)\s?%\s*close", t, 20), calls=_num(r"(\d+)\s*(?:sales )?calls", t, 10))
@@ -71,7 +78,30 @@ def _expr_ok(expr, ids):
         pos = m.end()
     return depth == 0 and bool(expr.strip())
 
+def revenue_scenario(text):
+    """Two monetary inputs alone cannot predict sales. Make the missing assumption explicit and editable."""
+    months = re.search(r"\b(\d{1,2})[- ]months?\b", text, re.I)
+    if not (months and 1 <= int(months[1]) <= 60 and all(re.search(pattern, text, re.I) for pattern in (
+            r"monthly revenue", r"(?:average|avg) client fee", r"(?:added|additional|incremental) revenue"))):
+        return None
+    if re.search(r"\b(?:formula|recurring|churn|compounded?|margin|retention|close rate|new clients|growth rate)\b|%", text, re.I):
+        return None
+    n = int(months[1])
+    period = f"{n} month" + ("s" if n != 1 else "")
+    return {
+        "title": "Revenue calculator", "sub": "Compare current revenue with a new client scenario.",
+        "scenario": True, "months": n,
+        "inputs": [{"id":"current","label":"Current monthly revenue","default":0},
+                   {"id":"fee","label":"Average client fee","default":0},
+                   {"id":"wins","label":"Assumed additional clients per month","default":1}],
+        "outputs": [{"label":f"Projected added revenue over {period}", "expr":f"fee*wins*{n}", "fmt":"money"},
+                    {"label":f"Current pace over {period}", "expr":f"current*{n}", "fmt":"money"},
+                    {"label":"Projected total revenue", "expr":f"(current+fee*wins)*{n}", "fmt":"money"}],
+        "note":"Each additional client pays once. Added revenue equals the fee times new clients per month times the number of months. This illustration assumes no change in existing revenue. It is not a forecast."}
+
 def calc_spec(text):
+    scenario = revenue_scenario(text)
+    if scenario: return scenario
     from . import llm
     try: out, _ = llm.chat(CALC_SYS, (text or "")[:600], json_mode=True, max_tokens=700, temperature=0.1)
     except Exception: out = {}
@@ -105,17 +135,25 @@ def _llm_on():
 
 def build(user, text, thread_id=None, kind=None, spec=None, title=None):
     kind = kind or detect(text)
+    if kind == "roi" and tailored_calculator(text): kind = "calc"
     if kind not in KINDS: raise ValueError("I can build calculators, quizzes, checklists, intake forms and trackers.")
     if kind == "form" and not spec: raise ValueError("A form needs its questions.")
     p = params(kind if kind != "form" else "intake", text) if not (spec and kind in ("custom", "form")) else {"currency": "£", "for": ""}
     if spec and kind == "custom": p["spec"] = _clean_spec(spec) or default_spec(text)
     if kind == "form": p["form"] = _clean_form(spec)
     if kind == "calc" and not p.get("spec"): raise ValueError("I couldn't design that calculator. Tell me the inputs and what it should work out, e.g. \"a pricing calculator: hours, hourly rate, margin\".")
+    brand = ""
+    if kind == "calc":
+        from . import member_context, vslfunnel
+        given = re.search(r"\b(?:for|branded)\s+([^,.\n]{2,68}?)\s+(?:with|showing|using|that|in\s+(?:USD|GBP|EUR))\b", text, re.I)
+        brand = sites._clean(vslfunnel.public_name(given[1] if given else member_context.profile(user).get("business_name")), 60)
+        if brand: p["brand"] = brand
     title = sites._clean(title or (p["form"]["title"] if kind == "form" else title_for(kind, p)), 80) or KINDS[kind]
     slug = secrets.token_hex(6); d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     meta = {"slug": slug, "kind": "tool", "tool": kind, "params": p, "title": title, "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id,
             "created": time.time(), "pages": ["app", "thanks"], "copy": {"brand": ""}, "ai": False, "brand": "",
-            "ai_spec": bool(kind in ("calc", "custom", "track") and p.get("spec") and _llm_on())}
+            "ai_spec": bool(not (p.get("spec") or {}).get("scenario") and kind in ("calc", "custom", "track") and p.get("spec") and _llm_on())}
+    if brand: meta["copy"]["brand"] = meta["brand"] = brand
     (d / "site.json").write_text(json.dumps(meta))
     return {**sites.public(meta), **({"spec": p["spec"]} if kind == "custom" else {})}
 
@@ -212,7 +250,10 @@ def _render_raw(m, page):
               "function F(n,f){if(!isFinite(n))return '-';return f==='money'?C+Math.round(n).toLocaleString():f==='percent'?(Math.round(n*10)/10)+'%':f==='decimal'?(Math.round(n*100)/100).toLocaleString():Math.round(n).toLocaleString()}"
               "function go(){var V={};document.querySelectorAll('[data-k]').forEach(function(x){V[x.dataset.k]=parseFloat(x.value)||0});O.forEach(function(o,i){document.getElementById('o'+i).textContent=F(P(o.expr,V),o.fmt)})}"
               "document.querySelectorAll('input').forEach(function(x){x.addEventListener('input',go)});go()")
-        return _page(t, "Calculator", sp.get("sub") or "Change any number and the results update instantly.", body, js)
+        if sp.get("scenario"):
+            body = body.replace("type='number'", "type='number' min='0'").replace("class='tiles'", "class='tiles' aria-live='polite'")
+            js = js.replace("parseFloat(x.value)||0", "Math.max(0,parseFloat(x.value)||0)")
+        return _page(t, p.get("brand") or "Calculator", sp.get("sub") or "Change any number and the results update instantly.", body, js)
     if k == "ads":
         body = (f"<div class='card'><div class='grid'><div><label>Target new clients / month</label><input id='goal' type='number' min='0' value='4'></div>"
                 f"<div><label>Price per client ({E(cur)})</label><input id='price' type='number' min='0' value='{p.get('price', 2000):g}'></div>"
@@ -279,11 +320,13 @@ def _render_raw(m, page):
         return _page(t, "Tracker", "Log each day and watch the ratios.", body, js)
     return _page(t, "Tool", "", "<div class='card'><p class='muted'>This tool isn't available.</p></div>")
 
-TEMPLATE_FOOT = "built from a ready-made template, no AI writing"
+TEMPLATE_FOOT = "Review the assumptions before using these results."
 def render(m, page):
     """build1: the footer only says 'built with AI' when AI actually designed the tool (an AI calculator/custom/tracker spec); fixed templates
     (ROI, quiz, checklist, intake form) and AI-off / sample builds say they came from a template."""
     h = _render_raw(m, page)
+    if (m.get("params", {}).get("spec") or {}).get("scenario"):
+        return h.replace(FOOT, "Private calculation · Your inputs stay on this device.")
     ai = m.get("ai_spec") if "ai_spec" in m else m.get("tool") in ("calc", "custom")   # tools built before build1: AI-specced kinds keep the old line
     return h if ai else h.replace("nothing is emailed · built with AI", "nothing is emailed · " + TEMPLATE_FOOT)
 
