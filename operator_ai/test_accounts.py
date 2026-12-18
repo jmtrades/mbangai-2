@@ -64,7 +64,8 @@ def in_scope():
         if not tenancy.is_client(): return True
         return settings.get(SCOPE_FLAG, False) is True
     except Exception:
-        return False
+        # Unknown tenant classification must never turn off sandbox checks.
+        return True
 
 
 def meta_ad_account():
@@ -146,6 +147,8 @@ def propose_block(aid, conn, mode, op, payload):
             except Exception: acct = ""
         if is_protected_meta(acct) or meta_write_ok(path=str(payload or "")): return PROTECTED_META_MSG
     except Exception:
+        if aid == "ghl_full" and mode == "live":
+            return "We could not verify the CRM workspace. Reconnect before trying again."
         return None
     return None
 

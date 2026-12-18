@@ -70,8 +70,9 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, n
 
 def conn():
     from . import storage
-    c = storage.connect(path(), shared=True)
-    return c
+    # init() establishes WAL once for each application DB. Do not turn a
+    # replacement file into a WAL database while its old sidecars may exist.
+    return storage.connect(path(), shared=True, initialize_wal=False)
 
 def init():
     with _lock, conn() as c:

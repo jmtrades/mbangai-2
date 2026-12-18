@@ -185,13 +185,13 @@ def test_no_hero_sets_grid_columns_outside_a_laptop_rule_except_single_column():
 @browser
 def test_the_built_gallery_passes_every_check(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    res = G.build()
+    res = G.build(profiles=DV.DEMO_PROFILES)
     assert res["pictures"] is True and len(res["profiles"]) == 5 and all(p["aa"] for p in res["profiles"])
     for pg in res["pages"]:
         assert pg["ok"], (pg["page"], pg["worst"])
         for u, m in pg["members"].items():
             assert m["problems"] == [], (pg["page"], u, m["problems"])
-            assert set(m["widths"]) == {"1440", "768", "390"} and len(m["shots"]) == 2
+            assert set(m["widths"]) == {"1440", "768", "390", "320"} and len(m["shots"]) == 2
             assert all((G.root() / s).stat().st_size > 5000 for s in m["shots"])
     assert res["ok"] is True
     assert (G.root() / "index.html").exists() and G.load()["ok"] is True
@@ -205,3 +205,31 @@ def test_every_hero_gives_the_headline_the_width_of_a_phone(hero, tmp_path):
     m = G.measure({f"h-{hero}": FD.apply(raw, t)}, tmp_path)[f"h-{hero}"]
     assert m["widths"]["390"]["h1_share"] >= 0.7, (hero, m["widths"]["390"])
     assert G.problems(m, "register") == [], (hero, G.problems(m, "register"))
+
+
+def test_gallery_does_not_hide_a_repeated_look_behind_a_weighted_average():
+    parts = dict(picture=0.25, layout=0.25, copy=0.25)
+    assert G.pair_ok(dict(score=0.3, parts=parts))
+    for name in parts:
+        for value in (0.5, 0.91, None):
+            assert not G.pair_ok(dict(score=0.3, parts={**parts, name: value}))
+
+
+@browser
+def test_owner_gallery_measures_six_distinct_offers(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    result = G.build()
+    assert result["pictures"] and len(result["profiles"]) == 6
+    assert all(p["aa"] and p["business"].startswith("DEMO ") for p in result["profiles"])
+    assert len({p["niche"] for p in result["profiles"]}) == 6
+    for page in result["pages"]:
+        assert len(page["members"]) == 6 and len(page["pairs"]) == 15
+        for pair in page["pairs"]:
+            assert pair["score"] < .5, pair
+            for part in ("picture", "layout", "copy"):
+                assert pair["parts"][part] is not None and pair["parts"][part] < .5, pair
+        for member in page["members"].values():
+            assert set(member["widths"]) == {"1440", "768", "390", "320"}
+            assert member["problems"] == []
+        assert page["ok"]
+    assert result["ok"]

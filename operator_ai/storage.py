@@ -5,7 +5,7 @@ import time
 
 
 def connect(
-    path, *, readonly=False, autocommit=False, shared=False, query_seconds=None
+    path, *, readonly=False, autocommit=False, shared=False, query_seconds=None, initialize_wal=True
 ):
     target = path.resolve().as_uri() + "?mode=ro" if readonly else str(path)
     conn = sqlite3.connect(
@@ -21,7 +21,7 @@ def connect(
         if readonly:
             conn.execute("PRAGMA query_only=ON")
         else:
-            if conn.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+            if initialize_wal and conn.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
                 conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
         if query_seconds is not None:
