@@ -304,7 +304,7 @@ def triage_text(res, evs, only_name=None):
         out.append(f"I drafted {len(q)} follow-up{'s' if len(q) != 1 else ''} and put {'them' if len(q) != 1 else 'it'} in your approval queue:")
         out += [f"- {x['name']}: \"{x['subject']}\" ({'rejoin while live' if x['kind'] == 'rejoin' else 'replay + rebook a call'})" for x in q[:15]]
     if tk:
-        out.append("\nCall-back tasks for you (the app doesn't place phone calls yet):")
+        out.append("\nCall-back tasks for you (no calls placed by this review):")
         out += [f"- {t['text']}" for t in tk[:10]]
     if pr:
         out.append(("\nPractice draft" + ("s" if len(pr) != 1 else "") + " for DEMO / fictional people, shown here and not queued:"))

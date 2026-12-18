@@ -7,7 +7,15 @@ import time
 
 from fastapi import HTTPException
 
-from . import action_safety, autonomy, db, exec_hub as hub, settings
+from . import (
+    action_safety,
+    autonomy,
+    db,
+    exec_hub as hub,
+    settings,
+    setter_policy as policy,
+    setter_draft,
+)
 
 KEY = "inbound_dm_setter"
 AREA = "social_meta"
@@ -70,13 +78,24 @@ def _owner(user):
         raise HTTPException(403, "Only a workspace owner can manage the DM setter.")
 
 
+def _mode():
+    mode = hub.mode(AREA)
+    if mode == "live" and not hub._test_passed(AREA):
+        return "setup"
+    return mode
+
+
 def status(user):
     _owner(user)
     _init()
     cfg = settings.get(KEY) or {}
-    mode = hub.mode(AREA)
+    mode = _mode()
     return {
         "enabled": bool(cfg.get("enabled")),
+        "ai": bool(cfg.get("ai")),
+        "cost": setter_draft.price() if mode == "live" else None,
+        "daily": setter_draft.DAILY,
+        "policy": policy.status(),
         "mode": mode,
         "last": cfg.get("last"),
         "notice": cfg.get("notice", ""),
@@ -89,14 +108,22 @@ def status(user):
 def configure(user, body):
     _owner(user)
     _init()
-    if "ref" in body:
+    if body.get("check_policy") is True:
+        if _mode() != "live" or db.is_demo_db():
+            raise HTTPException(409, "Connect a live Page first.")
+        policy.check(time.time())
+    elif "review" in body:
+        if not policy.accept(body.get("review"), user["username"], time.time()):
+            raise HTTPException(409, "Check the latest policy and review it again.")
+        db.audit(user["username"], "dm_policy_review", AREA, body["review"][:12])
+    elif "ref" in body:
         if not isinstance(body.get("human"), bool) or not isinstance(
             body.get("ref"), str
         ):
             raise HTTPException(400, "Choose a conversation and its handler.")
         if not db.xn(
-            "UPDATE setter_threads SET state=? WHERE ref=? AND state!='suppressed'",
-            ("human" if body["human"] else "monitor", body["ref"]),
+            "UPDATE setter_threads SET state=?,updated=? WHERE ref=? AND state!='suppressed'",
+            ("human" if body["human"] else "monitor", time.time(), body["ref"]),
         ):
             raise HTTPException(409, "This conversation is unavailable.")
         db.audit(
@@ -109,14 +136,28 @@ def configure(user, body):
         enabled = body.get("enabled")
         if not isinstance(enabled, bool):
             raise HTTPException(400, "Choose on or off.")
-        if enabled and (db.is_demo_db() or hub.mode(AREA) != "live"):
+        if enabled and (db.is_demo_db() or _mode() != "live"):
             raise HTTPException(
                 409, "Connect and test your live Instagram and Facebook Page first."
+            )
+        ai = enabled and body.get("ai") is True
+        cost = setter_draft.price() if ai else None
+        if ai and (
+            cost is None
+            or cost != body.get("cost")
+            or type(body.get("cost")) not in (int, float)
+        ):
+            raise HTTPException(409, "Check the latest AI draft price before starting.")
+        if enabled and not policy.check(time.time()):
+            raise HTTPException(
+                409, "Check and review Meta’s current messaging policy first."
             )
         settings.put(
             KEY,
             {
                 "enabled": enabled,
+                "ai": ai,
+                "cost": cost,
                 "owner": user["username"],
                 "stamp": hub.conn_stamp(AREA),
                 "started": time.time(),
@@ -127,11 +168,19 @@ def configure(user, body):
     return status(user)
 
 
+def _intent(row):
+    # An opt-out in a burst of messages still counts if the last message says something else.
+    for h in row.get("_context") or []:
+        if h["speaker"] == "visitor" and classify(h["message"]) == "suppressed":
+            return "suppressed"
+    return classify(row.get("last_message") or "")
+
+
 def can_reply(before, current, ctx):
     if (
         not current
         or not current["can_reply"]
-        or classify(current.get("last_message") or "") in ("suppressed", "human")
+        or _intent(current) in ("suppressed", "human")
     ):
         return False
     if before.get("message_id") and before["message_id"] != current.get("message_id"):
@@ -139,12 +188,15 @@ def can_reply(before, current, ctx):
     if before.get("last_user_at") != current.get("last_user_at"):
         return False
     state = _state(_key(current, ctx))
-    if state.get("state") in ("human", "suppressed"):
+    if state.get("state") in ("human", "suppressed", "monitor"):
         return False
     if before.get("setter_event"):
         cfg = settings.get(KEY) or {}
         return (
             cfg.get("enabled")
+            and policy.current(time.time())
+            and _mode() == "live"
+            and cfg.get("stamp") == hub.conn_stamp(AREA)
             and not autonomy.paused()
             and cfg.get("started") == before.get("started")
             and state.get("last_event") == event(current) == before["setter_event"]
@@ -176,11 +228,12 @@ def process(row, user, ctx, cfg, now):
     eid = event(row)
     if state.get("state") == "suppressed" or state.get("last_event") == eid:
         return 0
-    kind = classify(row["last_message"])
+    kind = _intent(row)
     if kind != "suppressed" and (
         not row["can_reply"]
         or row["last_user_at"] < cfg["started"]
         or state.get("state") == "human"
+        or (state.get("state") == "monitor" and row["last_user_at"] <= state["updated"])
     ):
         return 0
     if not action_safety.once("dmsetter:" + key + ":" + eid, "dm_setter"):
@@ -194,7 +247,8 @@ def process(row, user, ctx, cfg, now):
     )
     if kind == "suppressed":
         return 0
-    if kind == "human":
+
+    def handoff():
         from . import notifications
 
         notifications.add(
@@ -204,18 +258,36 @@ def process(row, user, ctx, cfg, now):
             kind="alert",
         )
         return 1
+
+    if kind == "human":
+        return handoff()
     if not can_reply(row, row, ctx):
         return 0
     fields = {
         k: row[k]
         for k in ("name", "platform", "last_user_at", "recipient_id", "message_id")
     }
-    fields.update(
-        text=_reply(user, row, kind), setter_event=eid, started=cfg["started"]
-    )
-    action = hub.propose(AREA, "reply", {"replies": [fields]}, user)
-    if action.get("status") != "awaiting":
-        raise RuntimeError("No draft created")
+
+    def submit(text):
+        if (settings.get(KEY) or {}).get("started") != cfg["started"] or not can_reply(
+            row, row, ctx
+        ):
+            raise RuntimeError("Setter paused or conversation changed")
+        fields.update(text=text, setter_event=eid, started=cfg["started"])
+        action = hub.propose(AREA, "reply", {"replies": [fields]}, user)
+        if action.get("status") != "awaiting":
+            raise RuntimeError("No draft created")
+
+    if cfg.get("ai"):
+        if not setter_draft.propose(user, row, kind, cfg, submit):
+            if db.xn(
+                "UPDATE setter_threads SET state='human' WHERE ref=? AND state!='suppressed' AND last_event=?",
+                (key, eid),
+            ):
+                return handoff()
+            return 0
+    else:
+        submit(_reply(user, row, kind))
     return 1
 
 
@@ -242,11 +314,27 @@ def tick(now=None):
             one=True,
         ):
             raise ValueError()
-        if hub.mode(AREA) != "live" or office.rule(AREA) == "block" or not cfg["stamp"]:
+        if _mode() != "live" or office.rule(AREA) == "block" or not cfg["stamp"]:
             raise ValueError()
         ctx = hub.ctx_for(AREA, "live", cfg["stamp"])
         user = {"username": cfg["owner"], "role": "owner"}
-        rows = social.run_inbox(hub.Http(AREA, "live"), {}, ctx)["unanswered"]
+        if not policy.check(now):
+            from . import notifications
+
+            notice = "Setter paused. Check and review Meta’s latest messaging policy in Autopilot."
+            if (settings.get(KEY) or {}).get("started") == cfg["started"]:
+                settings.put(
+                    KEY,
+                    {**cfg, "enabled": False, "last": now, "notice": notice},
+                    "system",
+                )
+                notifications.add(
+                    user["username"], notice, href="/autopilot", kind="alert"
+                )
+            return 0
+        rows = social.run_inbox(hub.Http(AREA, "live"), {}, ctx, context=True)[
+            "unanswered"
+        ]
         for row in rows:
             if (
                 n >= 10

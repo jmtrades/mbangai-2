@@ -91,7 +91,7 @@ def verify_post(h, p, res, ctx):
         raise hub.ExError(f"{'Instagram' if ig else 'Facebook'} doesn't show that post.", "Check the account before posting it again.", "not_found")
     return {"link": j.get("permalink") or j.get("permalink_url")}
 
-def run_inbox(h, p, ctx):
+def run_inbox(h, p, ctx, *, context=False):
     out = []
     own = {str(_page(ctx))}
     if ctx.get("conn",{}).get("ig_user_id"): own.add(str(ctx["conn"]["ig_user_id"]))
@@ -101,7 +101,7 @@ def run_inbox(h, p, ctx):
             linked=(page.get("instagram_business_account") or {}).get("id")
             if not linked: continue
             own.add(str(linked))
-        j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(1){id,message,from,created_time}", "limit": 25})
+        j = g(h, ctx["conn"], "GET", f"{_page(ctx)}/conversations", params={"platform": plat, "fields": "participants,updated_time,messages.limit(5){id,message,from,created_time}", "limit": 25})
         for cv in j.get("data", []):
             m = ((cv.get("messages") or {}).get("data") or [{}])[0]; frm = m.get("from") or {}
             if str(frm.get("id")) in own or not frm.get("id"): continue           # we spoke last: nothing to answer
@@ -109,6 +109,13 @@ def run_inbox(h, p, ctx):
             ts = _ts(m.get("created_time"))
             out.append({"platform": plat, "recipient_id": frm.get("id"), "name": frm.get("name") or frm.get("username") or "?", "last_message": (m.get("message") or "")[:300],
                         "last_user_at": ts, "message_id": m.get("id"), "can_reply": 0 <= time.time() - ts < WINDOW})
+            if context:
+                history=[]
+                for item in reversed((cv["messages"].get("data") or [])[:5]):
+                    sender=str((item.get("from") or {}).get("id") or "")
+                    if sender not in own and sender!=str(frm["id"]): continue
+                    history.append({"speaker":"team" if sender in own else "visitor","message":str(item.get("message") or "")[:300]})
+                out[-1]["_context"]=history
     return {"unanswered": out}
 
 def _ts(s):
@@ -122,7 +129,7 @@ def run_reply(h, p, ctx):
     live = ctx["mode"]=="live"
     verified = {}
     if live:
-        for row in run_inbox(h,{},ctx)["unanswered"]:
+        for row in run_inbox(h,{},ctx,context=True)["unanswered"]:
             verified[(row["platform"],str(row["recipient_id"]))]=row
     for r in p.get("replies") or []:
         name=r.get("name")
@@ -130,6 +137,8 @@ def run_reply(h, p, ctx):
             skipped.append({"name":name,"why":"outside Meta's 24-hour reply window"}); continue
         text=str(r.get("text") or "").strip()
         if not text: skipped.append({"name":name,"why":"empty reply"}); continue
+        if r.get("platform")=="instagram" and (len(text+DM_NOTE)>=1000 or len((text+DM_NOTE).encode())>1000):
+            skipped.append({"name":name,"why":"Shorten the reply to fit Instagram’s 1,000 byte limit including the disclosure."}); continue
         recipient=str(r.get("recipient_id") or "")
         current=verified.get((r.get("platform"),recipient))
         if live:

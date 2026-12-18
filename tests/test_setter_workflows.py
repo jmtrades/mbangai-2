@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from operator_ai import db, dm_setter as D, exec_hub as hub, settings, tenancy
 from operator_ai import webinar_callback as C, webinar_ops as O, webinar_system as W
 from operator_ai import auto_dial as dial, member_booking
-from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
+from tests.exec_fakes import net, tenant, OWNER, _mark_tested  # noqa: F401
 from tests.test_exec_social import CONN
 from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_webinar_ops_t932u import _event, _person, _user
@@ -87,6 +87,12 @@ def test_inbox_tracks_ig_and_handoff_at_approval(net, monkeypatch):
         D.configure(OWNER, {"ref": thread["ref"], "human": True})
         d = hub.decide(a["id"], "approved", OWNER)
         assert d["result"]["sent"] == 0 and not net.urls("POST")
+        D.configure(OWNER, {"ref": thread["ref"], "human": False})
+        assert not D.can_reply(rows[0], rows[0], ctx)
+        assert (
+            D.process(dict(rows[0], message_id="during_takeover"), OWNER, ctx, cfg, now)
+            == 0
+        )
         new = dict(rows[0], message_id="m2", last_message="STOP")
         D.process(new, OWNER, ctx, cfg, now)
         with pytest.raises(HTTPException):
@@ -171,3 +177,106 @@ def test_rejoin_dial_only_when_still_absent_and_consented(app, monkeypatch):
         assert calls == ["webinar_rejoin"]
         assert C.request(ev, t, False, now)
         assert not W.by_token(eid, t)["callback_request"]
+
+
+def test_policy_digest_rejects_error_and_stale_approval(monkeypatch):
+    from operator_ai import setter_policy as policy
+
+    with pytest.raises(ValueError):
+        policy.digest("Please log in")
+    first = policy.digest(
+        "# Messenger Platform "
+        + ("Instagram standard messaging policy window 24 hours " * 45)
+    )
+    assert len(first) == 64
+    now = time.time()
+    with tenancy.use(tenant()):
+        monkeypatch.setattr(policy, "latest", lambda _: first)
+        assert not policy.check(now)
+        assert not policy.accept("anything", "boss", now)
+        assert policy.accept(first, "boss", now)
+        assert policy.current(now + 60)
+        monkeypatch.setattr(policy, "latest", lambda _: "new")
+        assert not policy.check(now + policy.INTERVAL)
+        assert not policy.accept(first, "boss", now + policy.INTERVAL)
+        assert policy.status()["pending"] == "new"
+        monkeypatch.setattr(policy, "latest", lambda _: "")
+        assert not policy.check(now + 2 * policy.INTERVAL)
+        assert policy.status()["unavailable"]
+
+
+def test_paid_ai_draft_has_context_and_approval_rechecks_policy(net, monkeypatch):
+    from operator_ai import setter_policy as policy, setter_draft as writer, credits
+
+    t = tenant("social_meta", dict(CONN, ig_user_id="888"), live=True, fund=True)
+    with tenancy.use(t):
+        now = time.time()
+        with pytest.raises(HTTPException):
+            D.configure(OWNER, {"enabled": True})
+        _mark_tested("social_meta")
+        monkeypatch.setattr(policy, "latest", lambda _: "version1")
+        monkeypatch.setattr(writer.llm, "available", lambda: True)
+        prompts = []
+
+        def reply(system, context, **kwargs):
+            prompts.append((system, context))
+            return {
+                "reply": "You mentioned your studio. What would you like to improve first?"
+            }, {}
+
+        monkeypatch.setattr(writer.llm, "chat", reply)
+        st = D.configure(OWNER, {"check_policy": True})
+        assert st["policy"]["pending"] == "version1"
+        st = D.configure(OWNER, {"review": "version1"})
+        assert st["cost"] is not None
+        with pytest.raises(HTTPException):
+            D.configure(OWNER, {"enabled": True, "ai": True, "cost": -1})
+        D.configure(OWNER, {"enabled": True, "ai": True, "cost": st["cost"]})
+        cfg = settings.get(D.KEY)
+        cfg["started"] = now - 60
+        settings.put(D.KEY, cfg)
+        message = inbound("I need marketing help, email me at visitor@invalid.example")
+        message["messages"]["data"].append(
+            inbound("I run a yoga studio", "previous")["messages"]["data"][0]
+        )
+        data = {"data": [message]}
+        net.on("GET", "/555/conversations", {"data": []}, data, {"data": []}, data)
+        balance = credits.balance()["available"]
+        assert D.tick(time.time()) == 1, D.status(OWNER)["notice"]
+        assert len(prompts) == 1
+        assert "yoga studio" in prompts[0][1] and "visitor@invalid" not in prompts[0][1]
+        assert "Qualify" in prompts[0][0]
+        assert credits.balance()["available"] == pytest.approx(balance - st["cost"])
+        aid = db.q("SELECT id FROM ex_actions WHERE op='reply'", one=True)["id"]
+        assert (
+            "You mentioned your studio"
+            in hub.public(aid)["payload"]["replies"][0]["text"]
+        )
+        assert not net.urls("POST")
+        monkeypatch.setattr(policy, "latest", lambda _: "changed")
+        D.tick(now + policy.INTERVAL + 100)
+        assert not D.status(OWNER)["enabled"]
+        d = hub.decide(aid, "approved", OWNER)
+        assert d["result"]["sent"] == 0 and not net.urls("POST")
+
+
+def test_ig_message_burst_and_utf8_limits(net):
+    from operator_ai.areas import social_meta as social
+
+    with tenancy.use(tenant("social_meta", dict(CONN, ig_user_id="888"), live=True)):
+        msg = inbound("Thanks for your help")
+        msg["messages"]["data"].append(
+            inbound("Please stop contacting me", "old")["messages"]["data"][0]
+        )
+        data = {"data": [msg]}
+        net.on("GET", "/555/conversations", {"data": []}, data, {"data": []}, data)
+        h = hub.Http("social_meta", "live")
+        ctx = hub.ctx_for("social_meta", "live")
+        row = social.run_inbox(h, {}, ctx)["unanswered"][0]
+        assert "_context" not in row
+        result = social.run_reply(
+            h, {"replies": [dict(row, text="Thanks"), dict(row, text="🎬" * 260)]}, ctx
+        )
+        assert not net.urls("POST") and result["sent"] == 0
+        assert "opted out" in result["skipped"][0]["why"]
+        assert "byte limit" in result["skipped"][1]["why"]
