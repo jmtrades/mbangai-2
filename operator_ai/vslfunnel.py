@@ -358,7 +358,7 @@ def _clear_pending(tid):
     _ensure(); db.x("DELETE FROM vsl_intake WHERE thread_id=?", (str(tid),))
 
 # ---------------------------------------------------------------- copy (AI with a rules fallback) ---------------------------------------------
-VERBS = {"lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
+VERBS = {"plan", "increase", "compare", "review", "lose", "get", "build", "grow", "make", "sign", "land", "book", "fix", "scale", "find", "start", "hit", "reach", "double", "add", "win", "close", "launch",
          "earn", "save", "reduce", "stop", "become", "feel", "sleep", "run", "sell", "attract", "create", "replace", "quit", "buy", "pass", "move", "turn", "keep", "gain", "cut", "learn", "hold", "speak", "write", "deliver", "complete", "improve", "manage", "lead", "return", "use"}
 def _res(result):
     r = (result or "").strip().rstrip(".")
@@ -475,7 +475,7 @@ def rules_copy(a, brand):
             f"So: {offer}, for {who} who want to {r}." + (f" It's {price}." if price else "") + (f" {a['refund']}" if a.get("refund") else "") + " Click below to apply, and I'll see you on the call.",
         ]
         script[L] = [{"n": i + 1, "section": s, "time": TIMES[L][i], "say": say[i]} for i, s in enumerate(SECTIONS)]
-    return {
+    draft = {
         "headlines": [h1, h2, h3], "headline": h1, "sub": sub, "eyebrow": f"For {who}",
         "chapters": [f"Why most {who} stay stuck", "How it works, step by step", "What you get and what it costs", "Who it's for (and who it isn't)"],
         "bullets": [f"A clear plan to {r}", "What to stop doing straight away", "How the programme works week by week", "Exactly what happens on the call"],
@@ -510,6 +510,9 @@ def rules_copy(a, brand):
                    {"subject": "What happens on our call (and after)", "body": "Here's what we'll cover on the call, what happens straight after, and what your first 30 days look like."}],
         "nurture": {"subject": "A quick resource for you", "body": f"Thanks for applying. I put together a short guide for {who} on the first steps to {r}. Would it help if I sent it over?"},
     }
+
+    from . import growth_brief
+    return growth_brief.apply(draft, a)
 
 COPY_SYS = """You write direct-response VSL funnel copy for a coach or consultant (the member), in their voice, for their own funnel.
 Method (follow it exactly): a 9-part VSL: 1 Hook (say exactly what you help with and who it's for, then a 30-second trailer of what the video covers),
@@ -547,6 +550,7 @@ def hero_ok(h):
     from . import verifier
     return bool(isinstance(h, str) and h.strip() and len(h) <= 110 and len(h.split()) <= 18
                 and not re.search(r"^\W*not\s+for\b|\d+\s?(?:-|–|to)\s?\d+|\b(?:and|or|the|with|to|for|in|a|using|your)$|[,:;…-]$", h.strip(), re.I)
+                and not re.search(r"\bget (?:plan for|increase your|build a)\b", h, re.I)
                 and not verifier.inspect(h))
 
 def _merge_ai(base, j, c):
@@ -563,6 +567,7 @@ def _merge_ai(base, j, c):
         v = L(j.get(k) or "", n)
         if v: out[k] = v
     out["chapters"] = lst("chapters", 4, base["chapters"], 80); out["bullets"] = lst("bullets", 5, base["bullets"], 140)
+    if out["bullets"] != base["bullets"]: out.pop("bullets_title", None)
     out["for"] = lst("for", 3, base["for"], 140); out["not_for"] = lst("not_for", 3, base["not_for"], 140)
     fq = [{"q": L(x.get("q"), 140), "a": L(x.get("a"), 260)} for x in (j.get("faq") or []) if isinstance(x, dict)]
     fq = [x for x in fq if x["q"] and x["a"]]
@@ -1079,12 +1084,13 @@ def render_page(m, page, ctx):
             paras = "".join(f'<h3>{e(x["h"])}</h3><p>{e(x["p"])}</p>' for x in c.get("letter") or [] if not re.search(r"\[", x.get("p") or ""))
             body_letter = f'<section><div class="wrap letter">{paras}<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>' if paras else ""
             body_letter = _not_recorded(m, ctx) + body_letter
+        bullets_label = e(c.get("bullets_title")) if c.get("bullets_title") else "What you&#39;ll get"
         bl = "".join(f"<div>{e(b)}</div>" for b in c.get("bullets") or [])
         fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f"<div>{e(b)}</div>" for b in c.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or ""))
         band = lambda h: f'<section><div class="wrap"><div class="band"><h2>{e(h)}</h2><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
         body = (hero + _proof_block(m, ctx) + body_letter +
-                f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
+                f'<section><div class="wrap"><h2>{bullets_label}</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
                 f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="list no">{no}</div></div></div></section>'
                 + (f'<section><div class="wrap narrow"><h2>The offer</h2><p style="font-size:18px">{e(c.get("offer"))}. The investment is <b>{e(c["price"])}</b>. '
                    f'{e(PRICE_NOTE)} '
