@@ -92,3 +92,47 @@ def test_chat_and_delayed_confirmation_use_same_named_campaign(monkeypatch):
         captured
     )
     assert all("Peak Ledger Coaching" in prompt for _, _, prompt in captured)
+
+
+def test_outline_never_renders_an_empty_comparison_or_foreign_brand(
+    monkeypatch, tmp_path
+):
+    from operator_ai import ad_design as design, inhouse_ad
+
+    source = brief.package(AD_SET, {})[0]["outline"]
+    copy = inhouse_ad.norm_copy(source)
+    other = dict(
+        design.DEFAULT,
+        name="Old client",
+        images={"logo": "DEMO-foreign-image", "photo": "DEMO-foreign-image", "headshot": "DEMO-foreign-image"},
+    )
+    kit = brief.artwork(copy, other)
+    assert (
+        kit["name"] == "Peak Ledger Coaching"
+        and not kit["images"]
+        and "DEMO-foreign-image" not in str(kit)
+        and "Old client" not in str(kit)
+    )
+    assert (
+        brief.artwork(copy, dict(other, name=kit["name"]))["images"] == other["images"]
+    )
+    previous = []
+    chosen = []
+    for _ in range(3):
+        chosen.append(
+            design.lead_layout(copy, kit, list(design.LAYOUTS), previous=previous)
+        )
+        previous.append(dict(copy=copy))
+    assert chosen == ["feature", "steps", "founder"]
+    rendered = []
+
+    def render(c, jobs, **kw):
+        rendered.extend(j[0] for j in jobs)
+        assert kw["kit"]["images"] == {}
+        return [tmp_path / j[2] for j in jobs]
+
+    monkeypatch.setattr(inhouse_ad, "render_images", render)
+    monkeypatch.setattr(inhouse_ad, "chrome_ok", lambda: True)
+    inhouse_ad._make("image", "1:1", copy, "demo-outline", layout="callout", kit=other)
+    assert set(rendered) == set(chosen)
+    assert other["images"]["photo"] == "DEMO-foreign-image"

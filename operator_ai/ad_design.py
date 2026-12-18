@@ -426,7 +426,7 @@ def client_layouts(order, note):
 def lead_layout(copy, kit, order, note="", previous=()):
     """Market evidence leads. Otherwise prefer the client's own visual material.
     Only rotate for a repeat of the same offer in the same client workspace."""
-    if not kit.get("client"):
+    if not kit.get("client") and not copy.get("outline_brand"):
         return order[len(previous) % len(order)]
     photos = kit.get("images") or {}
     choices = client_layouts(order, note)
