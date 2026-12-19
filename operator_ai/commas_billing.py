@@ -296,16 +296,24 @@ def embed(tid, url):
                        (tid, mode(), url), one=True)
         if not row or not _valid_link(url, row["item"]):
             return None
-        # A payment link is /agency-checkout/{creator handle}/{product id}.
+        # /agency-checkout/{creator handle}/{product id} names the creator. A /checkout/{token} link does not,
+        # so the handle comes from OPERATOR_COMMAS_CREATOR_SLUG.
         parts = urlparse(url).path.strip("/").split("/")
-        if len(parts) != 3 or not re.fullmatch("[A-Za-z0-9_.-]{1,64}", parts[1]):
+        if parts[0] == "agency-checkout":
+            if len(parts) != 3:
+                return None
+            creator = parts[1]
+        else:
+            creator = os.getenv("OPERATOR_COMMAS_CREATOR_SLUG", "").strip()
+        if not re.fullmatch("[A-Za-z0-9_.-]{1,64}", creator):
             return None
         result = _api("POST", "checkout-sessions/embedded", json={
-            "creator_id": parts[1], "product_id": row["item"], "metadata": {"mbang_order": row["ref"]}})
+            "creator_id": creator, "product_id": row["item"], "metadata": {"mbang_order": row["ref"]}})
         secret = result.get("checkout_session_secret")
         if not isinstance(secret, str) or not re.fullmatch("[0-9a-fA-F-]{36}", secret):
             return None
-        return {"creator": parts[1], "product": row["item"], "secret": secret, "environment": mode(),
+        # Hex, because the member name net rewrites "mbang" in JSON responses. The page decodes it.
+        return {"creator": creator.encode().hex(), "product": row["item"], "secret": secret, "environment": mode(),
                 "return_url": origin() + "/checkout/commas/return?order=" + row["ref"]}
     except Exception:
         return None
@@ -701,8 +709,9 @@ function mount(data) {
   const hosted = () => {if (ready || left) return; left = true; clearTimeout(watchdog); location.assign(url);};
   if (!form || !window.PaymentCheckout) return hosted();
   try {
+    const creator = form.creator.replace(/../g, h => String.fromCharCode(parseInt(h, 16)));
     const checkout = window.PaymentCheckout.create({
-      creatorId:form.creator, productId:form.product, checkoutSessionSecret:form.secret, environment:form.environment,
+      creatorId:creator, productId:form.product, checkoutSessionSecret:form.secret, environment:form.environment,
       redirectSettings:{success_redirect_url:form.return_url, always_redirect:true},
       containerOptions:{width:'100%', height:'900px'}
     });

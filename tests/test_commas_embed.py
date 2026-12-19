@@ -7,7 +7,7 @@ import subprocess
 import uuid
 
 import pytest
-from operator_ai import commas_billing as C, legal, public_style
+from operator_ai import commas_billing as C, legal, public_style, tenancy
 from tests.test_commas_billing import app, merchant, owner, buy, event, deliver, wallet, START  # noqa: F401
 
 FLAG = "OPERATOR_COMMAS_EMBED"
@@ -129,7 +129,7 @@ def test_flag_on_renders_the_embed_and_keeps_fulfilment(app, merchant, monkeypat
     assert set(started) == {"checkout_url", "embed"}
     secret = started["embed"].pop("secret")
     assert re.fullmatch("[0-9a-f-]{36}", secret)
-    assert started["embed"] == {"creator": "shop", "product": item, "environment": "sandbox",
+    assert started["embed"] == {"creator": b"shop".hex(), "product": item, "environment": "sandbox",
                                 "return_url": "https://qa.example.com/checkout/commas/return?order=" + ref}
     assert calls == [{"creator_id": "shop", "product_id": item, "metadata": {"mbang_order": ref}}]
     assert tid not in json.dumps(calls)
@@ -216,7 +216,7 @@ const settle = () => new Promise(r => setImmediate(r));
 """
 HOSTED = "https://sandbox.commas.net/agency-checkout/shop/abc"
 BACK = "https://qa.example.com/checkout/commas/return?order=" + "a" * 32
-EMBED = {"checkout_url": HOSTED, "embed": {"creator": "shop", "product": "abc", "secret": "s-1", "environment": "sandbox", "return_url": BACK}}
+EMBED = {"checkout_url": HOSTED, "embed": {"creator": b"ai-mbang".hex(), "product": "abc", "secret": "s-1", "environment": "sandbox", "return_url": BACK}}
 
 
 def browser(tmp_path, response, sdk=None, steps=()):
@@ -246,7 +246,7 @@ def test_page_runs_the_embed_and_returns_to_the_order_check(tmp_path):
     seen = browser(tmp_path, EMBED, "ok", ("form:ready", "timers"))
     assert seen["assigned"] == [] and seen["box"] and not seen["button"] and seen["attached"]
     assert seen["link"] == HOSTED                     # the hosted page stays one tap away
-    assert seen["config"] == {"creatorId": "shop", "productId": "abc", "checkoutSessionSecret": "s-1", "environment": "sandbox",
+    assert seen["config"] == {"creatorId": "ai-mbang", "productId": "abc", "checkoutSessionSecret": "s-1", "environment": "sandbox",
                               "redirectSettings": {"success_redirect_url": BACK, "always_redirect": True},
                               "containerOptions": {"width": "100%", "height": "900px"}}
     assert {"checkout:success", "checkout:error", "form:ready", "form:submission_error"} <= set(seen["handlersAtInit"])
@@ -254,3 +254,89 @@ def test_page_runs_the_embed_and_returns_to_the_order_check(tmp_path):
     assert paid["assigned"] == [BACK]                 # the return page verifies the order on the server
     declined = browser(tmp_path, EMBED, "ok", ("form:ready", "form:submission_error", "checkout:error", "timers"))
     assert declined["assigned"] == [] and declined["msg"]      # never bounce a buyer who may already have paid
+
+
+SLUG = "OPERATOR_COMMAS_CREATOR_SLUG"
+
+
+def token_links(monkeypatch):
+    """Production answers with https://commas.com/checkout/<token>, which names no creator."""
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "production")
+    hosted, item = C._api, "Q9" + uuid.uuid4().hex[:6]
+    live = f"https://commas.com/checkout/{item}bIK98G4Op3i"
+
+    def api(method, path, **kw):
+        if (method, path) == ("POST", "checkout-sessions"):
+            hosted(method, path, **kw)      # the fixture records the order body
+            return {"id": item, "checkout_session_id": 198, "payment_link": live}
+        return hosted(method, path, **kw)
+    monkeypatch.setattr(C, "_api", api)
+    return item, live
+
+
+@pytest.mark.parametrize("programme", [False, True])
+def test_token_link_embeds_with_the_configured_creator(app, merchant, monkeypatch, programme):
+    """The creator survives the member name net, which rewrites a plain "ai-mbang" in the response."""
+    c, tid = owner(app)
+    monkeypatch.setattr(tenancy, "is_programme", lambda *a, **k: programme)
+    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.setenv(SLUG, "ai-mbang")
+    item, live = token_links(monkeypatch)
+    calls = embedded(monkeypatch)
+    started = c.post(START, json={"item": "monthly"}).json()
+    ref = merchant[-1][1]["metadata"]["mbang_order"]
+    assert started["checkout_url"] == live and set(started) == {"checkout_url", "embed"}
+    assert re.fullmatch("[0-9a-f-]{36}", started["embed"].pop("secret"))
+    assert started["embed"] == {"creator": b"ai-mbang".hex(), "product": item, "environment": "production",
+                                "return_url": "https://mbangai.com/checkout/commas/return?order=" + ref}
+    assert calls == [{"creator_id": "ai-mbang", "product_id": item, "metadata": {"mbang_order": ref}}]
+    assert C.embed(tid, live)["creator"] == b"ai-mbang".hex() and C.embed("another-workspace", live) is None
+    assert "frame-src https://embedded.fanbasis.io;" in c.get(C.link("monthly")).headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("slug", [None, "", "  ", "ai mbang", "ai/mbang", "ai-mbang'", "ai-mbang?x=1", "a" * 65, "é"])
+def test_token_link_without_a_usable_creator_stays_hosted(app, merchant, monkeypatch, slug):
+    c, tid = owner(app)
+    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.delenv(SLUG, raising=False)
+    if slug is not None:
+        monkeypatch.setenv(SLUG, slug)
+    item, live = token_links(monkeypatch)
+    calls = embedded(monkeypatch)
+    r = c.post(START, json={"item": "monthly"})
+    assert r.status_code == 200 and r.json() == {"checkout_url": live}
+    assert C.embed(tid, live) is None and calls == []
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "true"])
+def test_flag_off_ignores_the_creator_setting(app, merchant, monkeypatch, value):
+    c, tid = owner(app)
+    monkeypatch.delenv(FLAG, raising=False)
+    if value is not None:
+        monkeypatch.setenv(FLAG, value)
+    monkeypatch.setenv(SLUG, "ai-mbang")
+    item, live = token_links(monkeypatch)
+    calls = embedded(monkeypatch)
+    assert c.post(START, json={"item": "monthly"}).json() == {"checkout_url": live}
+    assert C.embed(tid, live) is None and calls == []
+
+
+@pytest.mark.parametrize("slug", [None, "someone-else", "not valid!"])
+def test_agency_link_keeps_its_own_handle(app, merchant, monkeypatch, slug):
+    monkeypatch.setenv(FLAG, "1")
+    monkeypatch.delenv(SLUG, raising=False)
+    if slug is not None:
+        monkeypatch.setenv(SLUG, slug)
+    calls = embedded(monkeypatch)
+    c, tid = owner(app)
+    started = c.post(START, json={"item": "monthly"}).json()
+    item, order = merchant[-1]
+    assert started["embed"]["creator"] == b"shop".hex() and started["embed"]["product"] == item
+    assert calls == [{"creator_id": "shop", "product_id": item, "metadata": {"mbang_order": order["metadata"]["mbang_order"]}}]
+    # A link with more or fewer parts than handle and id is still refused, whatever the setting says.
+    from operator_ai import db
+    longer = f"https://sandbox.commas.net/agency-checkout/a/b/{item}"
+    with db.use(db.DB):
+        db.x("UPDATE commas_orders SET link=? WHERE item=?", (longer, item))
+    assert C._valid_link(longer, item) and C.embed(tid, longer) is None and len(calls) == 1
