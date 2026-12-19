@@ -25,7 +25,7 @@ const results: Record<string, string> = {
   missing_price: "No exact price for this configuration. Check the account tariff.",
   missing_key: "The server has no merchant credential.",
   wrong_environment: "This check requires the production merchant.",
-  wrong_origin: "The configured return site does not match mbangai.com.",
+  wrong_origin: "The payment return address must match the live site.",
   provider_not_selected: "Commas is not selected for this service.",
   checkout_paused: "Registration verified. Purchase links are unavailable.",
   signing_unavailable: "The saved webhook signing secret could not be read.",

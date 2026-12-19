@@ -9,11 +9,12 @@ import csv, html, http.client, io, ipaddress, json, re, socket, ssl, statistics,
 from pathlib import Path
 from . import db, settings, guardrails
 from . import demo_ai as demo_ai_mod
+from .verifier import member_exports
 
 FIX = Path(__file__).parent / "fixtures" / "workspace"
 DEMO_HOST = "demo.operator.local"   # resolves to a fixture, never the network
 MAX_FILE = 2_000_000; MAX_ROWS = 5000; MAX_STEPS = 8; MAX_WEB = 1_000_000
-TOOLS = {"kb_search": "Search the course knowledge base",
+TOOLS = {"kb_search": "Find relevant guidance for this task",
          "read_doc": "Read a document and pull out its structure and checklist items",
          "analyse_table": "Analyse a CSV / sheet: columns, totals, filters, top rows",
          "web_read": "Read one public web page (safety-checked; live reads must be switched on)",
@@ -289,7 +290,7 @@ def t_draft_message(user, run_id, goal, ctx):
                                "no guarantees, no invented facts; use only the FACTS. Never mention their budget or internal notes to them. Return ONLY the message body "
                                "(no subject line, no preface, no notes, no word count, no placeholders like [Your Name]); end with 'Best,'.", f"GOAL: {goal}\nCHANNEL: {ch}\nFACTS: {facts}", max_tokens=300, temperature=0.3), demo_ai)
             from . import voice_style
-            body = _clean_draft(body)
+            body = member_exports.guidance(_clean_draft(body))
             if body and team: body = voice_style.depersonalise(body)   # team notes are the assistant talking; prospect drafts are the student's own words
             if body and [f for f in guardrails.scan(body) if f["group"] in ("claims", "identity", "pricing")]: body = None
             how = "AI draft from the step results" + (" (DEMO, on the owner's AI budget)" if demo_ai else "")
@@ -301,7 +302,7 @@ def t_draft_message(user, run_id, goal, ctx):
                 if ctx.get(k): bits.append(f"- {k}: {ctx[k]['summary']}")
             for it in (ctx.get("doc") or {}).get("items", [])[:3]: bits.append(f"  • {it['section']}: {it['item']}")
             if ctx.get("sheet"): bits.append(f"- Sheet saved in the workspace: {ctx['sheet']['name']}")
-            if pts: bits.append(f"- What the course says: {re.sub(r'[*_`]+', '', pts[0])[:220]}")
+            if pts and (point := member_exports.guidance(pts[0])): bits.append(f"- Suggested next step: {point[:220]}")
             bits.append("Shout if anything looks off before we act on it.")
         else:
             bits = [f"Hi {first or 'there'},", "", "Following up on our last chat. I wanted to check whether you still want to look at this properly.",
@@ -341,7 +342,7 @@ def plan_rules(goal, file_rows):
     steps = []
     for f in file_rows: steps.append({"tool": "analyse_table" if f["kind"] == "table" else "read_doc", "file_id": f["id"], "why": f"read {f['name']}"})
     for u in URL_RX.findall(goal)[:2]: steps.append({"tool": "web_read", "url": u.rstrip(".,"), "why": "read the page"})
-    if KB_RX.search(goal) or not steps: steps.append({"tool": "kb_search", "query": _kb_query(goal), "why": "ground the answer in the course"})
+    if KB_RX.search(goal) or not steps: steps.append({"tool": "kb_search", "query": _kb_query(goal), "why": "check relevant guidance"})
     if SHEET_RX.search(goal) and steps: steps.append({"tool": "write_sheet", "why": "save the result as a sheet"})
     if DRAFT_RX.search(goal): steps.append({"tool": "draft_message", "why": "draft the outward message (approval first)"})
     return steps[:MAX_STEPS]
@@ -361,7 +362,7 @@ def plan_ai(goal, file_rows):
         out = out if isinstance(out, dict) else json.loads(out)
         steps = [s for s in out.get("steps", []) if isinstance(s, dict) and s.get("tool") in offer][:MAX_STEPS]
         if not web_on: steps = [s for s in steps if s["tool"] != "web_read" or (s.get("url") or "") in goal or urllib.parse.urlparse(s.get("url") or "").hostname == DEMO_HOST]   # no guessed live reads while the switch is off
-        if not any(s["tool"] in ("kb_search", "analyse_table", "read_doc", "web_read") for s in steps): steps = [{"tool": "kb_search", "query": _kb_query(goal), "why": "ground the answer in the course"}] + steps
+        if not any(s["tool"] in ("kb_search", "analyse_table", "read_doc", "web_read") for s in steps): steps = [{"tool": "kb_search", "query": _kb_query(goal), "why": "check relevant guidance"}] + steps
         ok_ids = {f["id"] for f in file_rows}
         steps = [s for s in steps if s["tool"] not in ("analyse_table", "read_doc") or s.get("file_id") in ok_ids]
         steps = [s for s in steps if s["tool"] != "write_sheet" or "file_id" not in s or s.get("file_id") in ok_ids]
@@ -397,13 +398,13 @@ def run(user, goal, file_ids=()):
             elif s["tool"] == "kb_search": out = t_kb_search(s.get("query") or goal); ctx["kb"] = out
             elif s["tool"] == "write_sheet":
                 rows = (ctx.get("table") or {}).get("top") or [{"section": it["section"], "item": it["item"], "owner": "", "done": "no"} for it in (ctx.get("doc") or {}).get("items", [])]
-                if not rows and ctx.get("kb"): rows = [{"ref": p["ref"], "title": p["title"], "lines": p["lines"], "quote": p["quote"][:300]} for p in ctx["kb"]["passages"]]
+                if not rows and ctx.get("kb"): rows = member_exports.sheet_rows(ctx["kb"], user)
                 out = t_write_sheet(user, rid, f"run{rid}_result.csv", rows); ctx["sheet"] = out
             elif s["tool"] == "draft_message": out = t_draft_message(user, rid, goal, ctx); ctx["draft"] = out
             else: raise ValueError("unknown tool")
             rec.update(status="ok", output=out, summary=out.get("summary", ""))
         except PermissionError as e: rec.update(status="blocked", summary=str(e))
-        except Exception as e: rec.update(status="error", summary=str(e)[:300])
+        except Exception: rec.update(status="error", summary="This step did not finish. Check the input and any drafts before retrying.")
         rec["ms"] = int((time.time() - st) * 1000); done.append(rec)
         db.x("UPDATE ws_runs SET steps=? WHERE id=?", (json.dumps(done, default=str), rid))
     written = _compose(goal, ctx)
@@ -458,7 +459,8 @@ def get_run(user, rid):
     init()
     r = db.q("SELECT * FROM ws_runs WHERE id=? AND (owner=? OR ?)", (rid, user["username"], int(user["role"] == "owner")), one=True)
     if not r: raise KeyError(rid)
-    d = dict(r); d["plan"] = json.loads(d["plan"] or "[]"); d["steps"] = json.loads(d["steps"] or "[]"); return d
+    d = dict(r); d["plan"] = json.loads(d["plan"] or "[]"); d["steps"] = json.loads(d["steps"] or "[]")
+    return member_exports.workspace_run(d, user)
 
 def runs(user):
     init()

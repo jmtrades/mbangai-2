@@ -178,3 +178,55 @@ def test_enterprise_progress_and_identity_text():
             assert clean(line) and not hits(clean(line))
     assert not hits(voice_style.PROGRAMME_DISCLOSURE + mbang.BYLINE)
     assert "AI assistant" in voice_style.PROGRAMME_DISCLOSURE and "not a person" in voice_style.PROGRAMME_DISCLOSURE
+
+
+@pytest.mark.parametrize("name", ["Reviewer", "AdsOps", "Crm", "Workspace", "Deck", "WebinarOps", "Sales", "Accountability"])
+def test_member_tool_guidance_hides_training_and_prompt_details(name):
+    text = _visible_strings((ROOT / "web" / "src" / "views" / f"{name}.tsx").read_text(encoding="utf-8"))
+    assert not hits(text)
+    # Scan both alternatives of the voice switch, including the buyer workspace.
+    assert not re.search(r"\b(?:course|lessons?|programme['’]s training)\b", text, re.I)
+
+
+def test_member_voice_deck_brief_and_powerpoint_have_only_speaker_references(monkeypatch):
+    import io
+    from pptx import Presentation
+    from operator_ai import tenancy, voice_deck
+    from operator_ai.verifier import member_exports
+    monkeypatch.setattr(tenancy, "is_client", lambda: True)
+    source = {"title": "Workshop", "segments_missing": [], "slides": [
+        {"segment": "Close", "title": "Reserve a place", "bullets": [{"text": "Pick a time", "cite": "note L2"}],
+         "library": {"file": "internal-material", "title": "Lesson 39", "quote": "private example"}}
+    ], "canva_brief": "internal-material"}
+    buyer = {"role": "owner"}
+    d = member_exports.outline(source, buyer)
+    brief = voice_deck.canva_brief(d, "Workshop")
+    presentation = Presentation(io.BytesIO(voice_deck.to_pptx(d)))
+    notes = presentation.slides[1].notes_slide.notes_text_frame.text
+    combined = json.dumps(d) + brief + notes + presentation.slides[0].placeholders[1].text
+    assert not hits(combined)
+    assert "internal-material" not in combined and "private example" not in combined and "DEMO" not in combined
+    assert "note L2" in notes and "Pick a time" in notes and "note L2" in brief
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    assert member_exports.outline(source, {"role": "student"}) == d
+    assert member_exports.outline(source, buyer)["slides"][0]["library"]["file"] == "internal-material"
+
+
+def test_workspace_run_filters_source_fields_and_export_rows_without_changing_saved_steps(monkeypatch):
+    from operator_ai import tenancy
+    from operator_ai.verifier import member_exports as exports
+    monkeypatch.setattr(tenancy, "is_client", lambda: False)
+    staff = {"role": "owner"}
+    member = {"role": "student"}
+    kb = {"key_points": ["Check attendance first.", "SOP: Lesson 81"], "passages": [
+        {"ref": "S1", "title": "Lesson 81", "lines": "16–22", "quote": "internal-material"}]}
+    plan = {"tool": "kb_search", "why": "ground the answer in the course", "query": "internal-material"}
+    run = {"plan": [plan], "answer": "Check attendance first [S1].\nCourse: 1 matching passages.",
+           "steps": [dict(plan, n=1, status="ok", output=kb, input={"query": "internal-material"}),
+                     {"tool": "write_sheet", "output": {"file_id": 10}, "status": "ok"}]}
+    visible = exports.workspace_run(run, member)
+    assert not hits(json.dumps(visible)) and "internal-material" not in json.dumps(visible)
+    assert visible["answer"] == "Check attendance first." and visible["steps"][1]["output"]["file_id"] == 10
+    assert exports.sheet_rows(kb, member) == [{"Recommendation": "Check attendance first."}]
+    assert exports.workspace_run(run, staff)["steps"][0]["output"] == kb
+    assert exports.sheet_rows(kb, staff)[0]["quote"] == "internal-material"
