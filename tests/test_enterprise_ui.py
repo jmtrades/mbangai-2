@@ -251,6 +251,13 @@ def test_member_can_search_during_load_recover_and_filter_rules_without_writing(
             expect(page.get_by_test_id("simple-menu").first).to_have_accessible_name(
                 re.compile(r".+Menu", re.I)
             )
+            # The overflow wrapper protects unusually wide content. The normal rule list
+            # must still fit at every breakpoint without scrolling inside the card.
+            assert rows.first.evaluate(
+                """row => { const table = row.closest('table'), wrapper = table.parentElement;
+                  return table.scrollWidth <= table.clientWidth + 1 &&
+                         wrapper.scrollWidth <= wrapper.clientWidth + 1; }"""
+            )
             controls = rows.get_by_role("combobox")
             expect(controls.first).to_be_enabled()
             assert controls.count() == count

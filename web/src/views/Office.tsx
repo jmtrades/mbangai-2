@@ -7,7 +7,7 @@ import { ASK_API } from "@/lib/brand";
 import { DRAFT_FOLLOWUP } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import { allowAsk } from "@/lib/ask";
-import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Empty, ErrorBox, PageHeader, Skeleton, Stat, TableScroll, useAsync } from "@/components/ui";
 import { DATA_COPY, DeletionQueue, PendingDelete, type Pending } from "@/components/DeletionRequests";
 import { FileButtons, PlanList, Tiles, eyebrow, type PlanItem, type Tile } from "@/components/OfficeCards";
 import { example, sym } from "@/lib/currency";
@@ -359,35 +359,37 @@ export function Rules({ go }: P) {
             <p role="status" className="py-3 text-[13px] text-muted-foreground">
               {!rows.length ? "No tools match. Try a different name or action." : `${rows.length} ${rows.length === 1 ? "tool" : "tools"}`}
             </p>
-            <table className="block w-full text-[13.5px] xl:table xl:table-fixed">
-              <thead className="sr-only xl:not-sr-only">
-                <tr className="border-b border-border text-left text-xs text-muted-foreground">
-                  <th scope="col" className="w-[22%] py-2 font-medium">Tool</th>
-                  <th scope="col" className="w-[18%] font-medium">Status</th>
-                  <th scope="col" className="font-medium">Always waits for you</th>
-                  <th scope="col" className="w-[205px] font-medium">Rule</th>
-                </tr>
-              </thead>
-              <tbody className="block divide-y divide-border xl:table-row-group">{rows.map(r => (
-                <tr key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 xl:table-row">
-                  <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{toolLabel(r.label)}</th>
-                  <td className="xl:pr-3">
-                    <Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>
-                    {r.standing && <div><Badge tone="warn">Standing OK on</Badge></div>}
-                  </td>
-                  <td className="col-span-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere] xl:pr-3">
-                    {r.gated_ops.length ? <><span className="xl:hidden">Needs approval</span><span className="block">{r.gated_ops.map(approvalAction).join(", ")}</span></> : "No outgoing actions"}
-                  </td>
-                  <td className="col-span-2 min-w-0 xl:py-3">
-                    <select aria-label={`Rule for ${toolLabel(r.label)}`} value={r.rule} disabled={!!pending || d.loading}
-                      onChange={e => set(r.id, e.target.value)} className={cn(input, "min-h-11 min-w-0 max-w-full pr-4 text-base disabled:opacity-60 md:text-sm")}>
-                      {d.data!.choices.map(c => <option key={c.id} value={c.id} title={c.label}>{ruleLabels[c.id] ?? c.label}</option>)}
-                    </select>
-                    {pending === r.id && <span role="status" className="text-xs">Saving…</span>}
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
+            <TableScroll className="p-1">
+              <table className="block w-full text-[13.5px] xl:table xl:table-fixed">
+                <thead className="sr-only xl:not-sr-only">
+                  <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                    <th scope="col" className="w-[22%] py-2 font-medium">Tool</th>
+                    <th scope="col" className="w-[18%] font-medium">Status</th>
+                    <th scope="col" className="font-medium">Always waits for you</th>
+                    <th scope="col" className="w-[205px] font-medium">Rule</th>
+                  </tr>
+                </thead>
+                <tbody className="block divide-y divide-border xl:table-row-group">{rows.map(r => (
+                  <tr key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 xl:table-row">
+                    <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{toolLabel(r.label)}</th>
+                    <td className="xl:pr-3">
+                      <Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>
+                      {r.standing && <div><Badge tone="warn">Standing OK on</Badge></div>}
+                    </td>
+                    <td className="col-span-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere] xl:pr-3">
+                      {r.gated_ops.length ? <><span className="xl:hidden">Needs approval</span><span className="block">{r.gated_ops.map(approvalAction).join(", ")}</span></> : "No outgoing actions"}
+                    </td>
+                    <td className="col-span-2 min-w-0 xl:py-3">
+                      <select aria-label={`Rule for ${toolLabel(r.label)}`} value={r.rule} disabled={!!pending || d.loading}
+                        onChange={e => set(r.id, e.target.value)} className={cn(input, "min-h-11 min-w-0 max-w-full pr-4 text-base disabled:opacity-60 md:text-sm")}>
+                        {d.data!.choices.map(c => <option key={c.id} value={c.id} title={c.label}>{ruleLabels[c.id] ?? c.label}</option>)}
+                      </select>
+                      {pending === r.id && <span role="status" className="text-xs">Saving…</span>}
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </TableScroll>
           </>
         )}
       </Card>
