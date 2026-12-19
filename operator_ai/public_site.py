@@ -76,6 +76,19 @@ def security_txt(now=None):
 def security_txt_route(): return PlainTextResponse(security_txt(), headers=_CACHE)
 
 
+APPLE_PAY_FILE = Path(__file__).resolve().parent / "static" / "well-known" / "apple-developer-merchantid-domain-association"
+
+@router.get("/.well-known/apple-developer-merchantid-domain-association", include_in_schema=False)
+def apple_pay_domain_association():
+    """Apple Pay domain verification: the file's exact bytes as text/plain on this one exact path. No sign-in, no redirect, no wrapper."""
+    if not APPLE_PAY_FILE.is_file(): return JSONResponse({"detail": "Not found"}, status_code=404)
+    return Response(APPLE_PAY_FILE.read_bytes(), media_type="text/plain")
+
+@router.get("/.well-known/apple-developer-merchantid-domain-association/", include_in_schema=False)
+def apple_pay_domain_association_slash():   # without this the framework answers the trailing-slash look-alike with a 307 to the real path
+    return JSONResponse({"detail": "Not found"}, status_code=404)
+
+
 def security_policy_html():
     """G37: the disclosure policy that security.txt's Policy: line points at. Plain UK English, no promises of rewards."""
     from . import config as _cfg
