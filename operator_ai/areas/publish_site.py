@@ -143,7 +143,7 @@ def run_hosted_publish(h, p, ctx):
     m = _site(p.get("slug")); base = str(p.get("base") or "").rstrip("/")
     if not base: raise hub.ExError("This workspace has no public address set, so nothing was published.", "Set the public address, then ask again.", "setup")
     url = _gated(m["slug"], lambda: sites.publish_hosted(m["slug"], _as(p), base))
-    return {"url": url, "pages": len(m["pages"]), "where": "hosted", "note": "Form entries land in your workspace; nothing is emailed."}
+    return {"url": url, "pages": len(m["pages"]), "where": "hosted", "note": "Calculator inputs stay on the visitor’s device." if sites.local_calculation(m) else "Form entries land in your workspace. Nothing is emailed."}
 
 def run_hosted_edit(h, p, ctx):
     from .. import sites

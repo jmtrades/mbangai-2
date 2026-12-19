@@ -77,7 +77,7 @@ export function RunLabel({ run }: { run: RunDetail<unknown> }) {
 export function AiOffNote({ className, what = "Running it again" }: { className?: string; what?: string }) {
   const ai = useAi();
   if (ai.state && ai.state !== "disabled") return null;
-  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses saved output where there is one, otherwise a draft from your course materials and your profile (labelled).</p>;
+  return <p className={cn("text-[12px] text-muted-foreground", className)}>{what} uses a saved version when available. Otherwise you’ll see a draft based on your profile.</p>;
 }
 
 export function RunButton({ label, busyLabel = "Working…", busy, onClick, disabled }: { label: string; busyLabel?: string; busy: boolean; onClick: () => void; disabled?: boolean }) {
@@ -85,7 +85,7 @@ export function RunButton({ label, busyLabel = "Working…", busy, onClick, disa
 }
 
 /** Very small markdown: paragraphs, "- " bullets, **bold**; [E1]/[X2] refs become quiet superscripts. */
-type MdBlock = { kind: "p" | "list" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number };
+type MdBlock = { kind: "p" | "list" | "ordered" | "h" | "hr" | "table" | "em" | "slot"; lines: string[]; level?: number; start?: number };
 export function Md({ text, className }: { text: string; className?: string }) {
   const blocks: MdBlock[] = [];
   const owner = !React.useContext(NeutralContext);   // owner instance keeps its own byline; buyer tenants scrub every name
@@ -103,10 +103,13 @@ export function Md({ text, className }: { text: string; className?: string }) {
     if (sl) { blocks.push({ kind: "slot", lines: [sl] }); continue; }
     const em = /^_\(add /.test(line.trim()) ? null : /^_([^_].*)_$/.exec(line.trim());
     if (em) { blocks.push({ kind: "em", lines: [em[1]] }); continue; }
-    const li = /^\s*(?:[-*]|\d+\.)\s+/.test(line);
-    const body = li ? line.replace(/^\s*(?:[-*]|\d+\.)\s+/, "") : line;
-    const kind = li ? "list" : "p";
-    if (last && last.kind === kind && last.lines.length) last.lines.push(body); else blocks.push({ kind, lines: [body] });
+    const marker = /^\s*(?:[-*]|(\d{1,6})[.)])\s+/.exec(line);
+    const body = marker ? line.slice(marker[0].length) : line;
+    const start = marker?.[1] ? Number(marker[1]) : undefined;
+    const kind = start !== undefined ? "ordered" : marker ? "list" : "p";
+    const continues = start === undefined || (last?.start ?? 0) + (last?.lines.length ?? 0) === start;
+    if (last && last.kind === kind && last.lines.length && continues) last.lines.push(body);
+    else blocks.push({ kind, start, lines: [body] });
   }
   const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
   return (
@@ -123,6 +126,10 @@ export function Md({ text, className }: { text: string; className?: string }) {
             <thead><tr className="border-b border-border text-left text-muted-foreground">{head.map((c, j) => <th key={j} className="py-1.5 pr-3 font-medium"><Inline text={c} /></th>)}</tr></thead>
             <tbody className="divide-y divide-border">{rows.map((r, j) => <tr key={j}>{r.map((c, k) => <td key={k} className="py-1.5 pr-3 align-top"><Inline text={c} /></td>)}</tr>)}</tbody>
           </table></div>); }
+        if (b.kind === "ordered") return (
+          <ol key={i} start={b.start} className="grid list-decimal gap-2 ps-6 marker:font-semibold marker:text-muted-foreground">
+            {b.lines.map((l, j) => <li dir="auto" className="ps-1" key={j}><Inline text={l} /></li>)}
+          </ol>);
         return b.kind === "list"
           ? <ul key={i} className="grid list-disc gap-1 pl-5 marker:text-muted-foreground">{b.lines.map((l, j) => <li key={j}><Inline text={l} /></li>)}</ul>
           : <p key={i}>{b.lines.map((l, j) => <React.Fragment key={j}>{j > 0 && <br />}<Inline text={l} /></React.Fragment>)}</p>;
@@ -165,9 +172,10 @@ export function Inline({ text }: { text: string }) {
   // security-audit S-05: a markdown link may point in-app (#/, /path) or to https://; never protocol-relative //host or /\host (an
   // off-site page that looks like an in-app link and opens in this tab).
   // system-builder (live 2 Dec): bare https links (web answer sources, older messages) are clickable too, not plain text.
-  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|\[[^\]\n]{1,80}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
+  const parts = text.split(/(_\(add [^)\n]{1,120}\)_|\[your story[^\]\n]{0,120}\]|\*\*[^*]+\*\*|(?<![\w/*])\*[^*\n]+\*(?![\w*])|(?<![\w/])_[^_\n]+_(?!\w)|\[[^\]\n]{1,80}\]\((?:#\/|\/(?![\/\\])|https:\/\/)[^\s)]*\)|\[(?:[ESX]\d+(?:\]\[|,\s*)?)+\]|https:\/\/[^\s<>()[\]"']*[^\s<>()[\]"'.,;:!?])/g);
   return <>{parts.map((p, i) => /^_\(add /.test(p) || /^\[your story/.test(p) ? null   // fix-all P0-2: never a chip mid-sentence; the banner lists it
     : /^\*\*/.test(p) ? <strong key={i} className="font-semibold">{p.slice(2, -2)}</strong>
+    : /^(?:\*[^*]+\*|_[^_]+_)$/.test(p) ? <em key={i}>{p.slice(1, -1)}</em>
     : /^\[[^\]]+\]\(/.test(p) ? (() => { const m = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(p);
         if (!m) return p;   // QA 8 Dec: plain text that only starts like a link ("[name](not a link) and more") crashed the whole screen (Goals and swarms)
         const ext = m[2].startsWith("https://");

@@ -982,6 +982,7 @@ def publish_hosted(slug, user, base):
         names = {"register": "Registration", "confirm": "Confirmation", "optin": "Opt-in", "watch": "Video", "apply": "Application"}
         raise ValueError(f"{names.get(held[0], held[0].capitalize())} isn't built, so I can't put this live: it still has template wording. "
                          "Ask me to rewrite the page copy, then publish again.")
+    m.pop("unpublished_at", None)
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{page_path(m, m['pages'][0])}"}
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
@@ -1269,6 +1270,10 @@ def engine_build(slug, d, prof, c, when, user):
 ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https:; script-src 'unsafe-inline' https://connect.facebook.net "
               "https://www.googletagmanager.com; connect-src 'self' https://www.facebook.com https://www.google-analytics.com; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
 
+def local_calculation(m):
+    return m.get("kind") == "tool" and m.get("tool") in {"calc", "roi", "ads", "calories"}
+
+
 def public(m):
     base = f"/s/{m['slug']}"
     return {"slug": m["slug"], "kind": m["kind"], "title": m["title"], "brand": m.get("brand"), "created": m["created"], "ai": m.get("ai"),
@@ -1276,7 +1281,7 @@ def public(m):
             "zip": f"/api/assistant/sites/{m['slug']}/zip", "submissions": _count(m["slug"]), "when": m.get("when"),
             "published": None if m.get("archived") else m.get("published"), "unpublished_at": m.get("unpublished_at"), "domain": m.get("domain"), "accent": (m.get("copy") or {}).get("accent"), "pay_url": (m.get("copy") or {}).get("pay_url"),
             "versions": [{"index": i, "at": v.get("at"), "instruction": v.get("instruction") or ""} for i, v in enumerate(m.get("versions") or [])], "last_instruction": m.get("last_instruction") or "",
-            **({"login": _login_state(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
+            **({"login": _login_state(m), "local_calculation": local_calculation(m)} if m.get("kind") == "tool" else {}), "kit": _kit(m),
             **({"fields": {k: str((m.get("copy") or {}).get(k) or "") for k in ("headline", "sub", "cta", "eyebrow", "brand")}} if m.get("kind") in ("vsl", "webinar") else {})}   # t974u: the card's Edit text form
 
 def _kit(m):
@@ -1607,7 +1612,6 @@ def site_publish(slug: str, request: Request, u=Depends(R("mbang"))):
             from . import vslfunnel; vslfunnel.request_publish(slug, u)
         elif kind == "webr":
             from . import webinarrun; webinarrun.request_publish(slug, u)
-        elif kind == "tool": raise ValueError("A tool goes live from its own card.")
         elif not (_meta(slug).get("published") or {}).get("url"):
             from . import oauth_connect
             pre_publish_check(slug, u)   # the same refusals publish_hosted gives, before a card is made

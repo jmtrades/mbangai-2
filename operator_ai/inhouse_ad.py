@@ -394,13 +394,19 @@ def _render_batch(cards, out_dir, kit):
     with sync_playwright() as pw:
         b = _browser(pw)
         try:
+            from . import print_creative
             for copy, layout, aspect, name in cards:
                 w, h = SIZES[aspect]
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 doc = D.feature(copy, k, w, h) if layout == "feature" else (
                     D.tpl(layout, copy, k, w, h) if layout in D.LAYOUTS else _tpl(layout, copy, w, h))
-                pg.set_content(doc, wait_until="load")
-                pg.evaluate(FIT_JS)
+                matched = False
+                if layout in print_creative.STYLES and print_creative.usable(copy,k):
+                    pg.set_content(print_creative.artwork(copy,k,layout), wait_until="load")
+                    matched = print_creative.fits(pg)
+                if not matched:
+                    pg.set_content(doc, wait_until="load")
+                    pg.evaluate(FIT_JS)
                 p = out_dir / name
                 pg.screenshot(path=str(p), type="png", clip={"x": 0, "y": 0, "width": w, "height": h})
                 pg.close(); paths.append(p)
@@ -496,6 +502,9 @@ def _video_html(c, w=1080, h=1920, dur=12.0, kit=None):
         timeline = _photo_timeline(c, dur)
         if timeline:
             return _photo_film(c, k, w, h, dur, fonts, timeline)
+    from . import print_creative
+    if h/w >= 1.6 and dur >= 8 and print_creative.usable(c, k) and c.get("hook_lines")==[c["headline"],*c["bullets"],c["outline_brand"],c["cta"]]:
+        return print_creative.film(c,k,dur)
     lines = (c.get("hook_lines") or [])[:6]
     n = len(lines)
     seg = (dur - 3.4) / max(1, n - 1)          # last ~3.4 s is the end card

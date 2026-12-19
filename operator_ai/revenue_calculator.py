@@ -12,7 +12,10 @@ def style_for(username, profile, brand):
         tokens = design.for_member(username, profile, brand, persist=False)
     except Exception:
         tokens = design.generate(profile, brand)
-    return {k: tokens[k] for k in ("head_font", "body_font", "accent", "mode")}
+    return dict(
+        version=2,
+        **{k: tokens[k] for k in ("head_font", "body_font", "accent", "mode")},
+    )
 
 
 def _styles(style):
@@ -70,6 +73,12 @@ def render(page, title, brand, spec, currency, style):
     n = int(spec["months"])
     if not 1 <= n <= 60:
         raise ValueError("Choose between one and sixty months.")
+    if style.get("version") == 2:
+        from . import revenue_projection
+
+        return revenue_projection.render(
+            page, title, brand, {**spec, "months": n}, currency, _styles(style)
+        )
     e = html.escape
     fields = "".join(
         f'<label for="i_{key}">{e(x["label"])}{suffix}'
