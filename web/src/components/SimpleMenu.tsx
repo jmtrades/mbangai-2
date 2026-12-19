@@ -72,10 +72,10 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
     <div ref={box} className={cn("relative", place === "down" && "flex items-center gap-1.5", className)}>
       {place === "down" && <SearchButton onClick={() => setFind(true)} />}
       <Finder open={find} onClose={() => setFind(false)} items={searchScreens().filter((x) => can(x.key))} go={(k) => { location.hash = `#/${k}`; }} />
-      <button type="button" data-testid="simple-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", open && "bg-muted")}>
+      <button type="button" data-testid="simple-menu" aria-label={place === "down" ? "Menu" : undefined} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", place === "down" && "max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0", open && "bg-muted")}>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", "bg-foreground/[0.08]")}>{(name || "?").slice(0, 1).toUpperCase()}</span>
-        <span className="min-w-0 flex-1 truncate">{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
+        <span className={cn("min-w-0 flex-1 truncate", place === "down" && "max-sm:sr-only")}>{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
         {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="hidden text-[13px] sm:inline">Menu</span>}
       </button>
       {open && (
@@ -125,7 +125,7 @@ export function SearchButton({ onClick, wide = false }: { onClick: () => void; w
     </button>
   ) : (
     <button type="button" onClick={onClick} data-testid="screen-search" aria-label="Search screens, settings and connectors" title="Search screens, settings and connectors"
-      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
+      className="inline-flex h-8 max-sm:size-11 max-sm:justify-center max-sm:px-0 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground">
       <Search size={14} aria-hidden /><span className="hidden sm:inline">Search</span>
     </button>
   );

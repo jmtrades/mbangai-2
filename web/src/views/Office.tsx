@@ -228,6 +228,22 @@ function Automation() {
 interface RuleRow { id: string; label: string; gated_ops: string[]; rule: string; standing: boolean; mode: string }
 interface AutonomyCfg { standing: boolean; channels: string[]; ad_cap_month: number; credits_cap: number; paused: boolean; mode: string; standing_pending?: boolean; note?: string; confirm_word?: string; limits?: { ad_cap_month: number; credits_cap: number; credits_cap_why?: string } }
 /** Launch v2 CP-03 / AU-01: one-time autonomy setup (caps, channels, standing approval) and the kill switch. Sandbox only. */
+// Format only generated tool labels. A member's own text and the API's action IDs stay unchanged.
+function toolLabel(label: string) {
+  return label.replace(/^your CRM\b/, "Your CRM");
+}
+
+const approvalActions: Record<string, string> = {
+  book: "booking appointments",
+  enroll: "enrolling contacts",
+  message: "sending messages",
+  tag: "tagging contacts",
+};
+
+function approvalAction(op: string) {
+  return approvalActions[op] || op.replace(/_/g, " ");
+}
+
 function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; toolsErr?: unknown }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
   const d = useAsync(() => api<AutonomyCfg>(`${ASK_API}/autonomy`));
   const [f, setF] = React.useState<AutonomyCfg | null>(null);
@@ -255,7 +271,7 @@ function AutonomyCard({ tools, toolsErr }: { tools: RuleRow[] | undefined; tools
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{toolsErr !== undefined ? <span className="text-[13px] text-muted-foreground">Couldn't load your tools just now. Refresh the page to try again.</span>
         : tools === undefined ? <span role="status" className="text-[13px] text-muted-foreground">Loading your tools…</span>
         : tools.length ? tools.map((t) => (
-        <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{t.label}</label>
+        <label key={t.id} className="flex min-h-[44px] cursor-pointer items-center gap-2.5 py-1 pr-2 text-[14px]"><input type="checkbox" className="h-5 w-5 shrink-0" checked={f.channels.includes(t.id)} onChange={() => tick(t.id)} />{toolLabel(t.label)}</label>
       )) : <span className="text-[13px] text-muted-foreground">Connect a tool first.</span>}</div>
       <label className="mt-4 flex min-h-[44px] cursor-pointer items-start gap-2.5 py-1 text-[14px]"><input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={f.standing} onChange={(e) => setF({ ...f, standing: e.target.checked })} />
         <span>Standing approval: act inside these limits without asking me each time. I'll still ask for anything outside them, account warnings, policy flags or anything unusual.</span></label>
@@ -302,7 +318,7 @@ export function Rules({ go }: P) {
   if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
   const term = filter.trim().toLowerCase();
   const rows = d.data?.rules.filter(r =>
-    !term || [r.label, ...r.gated_ops].join(" ").replace(/_/g, " ").toLowerCase().includes(term)
+    !term || [r.label, ...r.gated_ops, ...r.gated_ops.map(approvalAction)].join(" ").replace(/_/g, " ").toLowerCase().includes(term)
   );
   const set = async (id: string, rule: string) => {
     if (saving.current) return;
@@ -354,16 +370,16 @@ export function Rules({ go }: P) {
               </thead>
               <tbody className="block divide-y divide-border xl:table-row-group">{rows.map(r => (
                 <tr key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 xl:table-row">
-                  <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{r.label}</th>
+                  <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{toolLabel(r.label)}</th>
                   <td className="xl:pr-3">
                     <Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>
                     {r.standing && <div><Badge tone="warn">Standing OK on</Badge></div>}
                   </td>
                   <td className="col-span-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere] xl:pr-3">
-                    {r.gated_ops.length ? <><span className="xl:hidden">You approve </span>{r.gated_ops.join(", ").replace(/_/g, " ")}</> : "No outgoing actions"}
+                    {r.gated_ops.length ? <><span className="xl:hidden">Needs approval</span><span className="block">{r.gated_ops.map(approvalAction).join(", ")}</span></> : "No outgoing actions"}
                   </td>
                   <td className="col-span-2 min-w-0 xl:py-3">
-                    <select aria-label={`Rule for ${r.label}`} value={r.rule} disabled={!!pending || d.loading}
+                    <select aria-label={`Rule for ${toolLabel(r.label)}`} value={r.rule} disabled={!!pending || d.loading}
                       onChange={e => set(r.id, e.target.value)} className={cn(input, "min-h-11 min-w-0 max-w-full pr-4 text-base disabled:opacity-60 md:text-sm")}>
                       {d.data!.choices.map(c => <option key={c.id} value={c.id} title={c.label}>{ruleLabels[c.id] ?? c.label}</option>)}
                     </select>

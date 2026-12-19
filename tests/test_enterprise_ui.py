@@ -230,6 +230,16 @@ def test_member_can_search_during_load_recover_and_filter_rules_without_writing(
         expect(rows.first).to_be_visible(timeout=20000)
         count = rows.count()
         assert count > 10
+        field.fill("CRM")
+        crm = page.get_by_role("combobox", name="Rule for Your CRM", exact=True)
+        expect(crm).to_be_enabled()
+        expect(rows.filter(has=crm)).to_contain_text("booking appointments")
+        expect(rows.filter(has=crm)).to_contain_text("sending messages")
+        heading = page.get_by_test_id("simple-shell").locator("header p").first
+        expect(heading).to_have_text("Approval rules")
+        assert heading.evaluate(
+            "e => e.scrollWidth <= e.clientWidth && e.scrollHeight <= e.clientHeight + 1"
+        )
         field.fill("DEMO-no-such-tool")
         expect(rows).to_have_count(0)
         expect(page.get_by_text("No tools match.", exact=False)).to_be_visible()
