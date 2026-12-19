@@ -260,3 +260,74 @@ def test_invalid_input_rejected_before_provider_setup(app, merchant, monkeypatch
     assert public.post(HOOK, json={}, headers={"x-webhook-signature": "invalid"}).status_code == 401
     assert client.post(CHECK, json={"order": "a" * 32}).status_code == 503
     assert not merchant
+
+
+LIVE = "https://commas.com/checkout/Q9L57bIK98G4Op3i"
+
+
+@pytest.mark.parametrize("url,item", [
+    (LIVE, "Q9L57"), ("https://www.commas.com/checkout/Q9L57bIK98G4Op3i", "Q9L57"), ("https://commas.com/checkout/Q9L57", "Q9L57"),
+    ("https://www.fanbasis.com/agency-checkout/shop/Q9L57", "Q9L57"), ("https://commas.com/agency-checkout/shop/Q9L57/", "Q9L57")])
+def test_production_checkout_link_formats_accepted(monkeypatch, url, item):
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "production")
+    assert C._valid_link(url, item)
+
+
+@pytest.mark.parametrize("url,item", [
+    ("http://commas.com/checkout/Q9L57bIK98G4Op3i", "Q9L57"),                 # not https
+    ("https://commas.com.evil.example/checkout/Q9L57bIK98G4Op3i", "Q9L57"),    # other hosts
+    ("https://evil.example/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com@evil.example/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com:8443/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://pay.commas.com/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://www.fanbasis.com/checkout/Q9L57bIK98G4Op3i", "Q9L57"),          # the token form is only issued on commas.com
+    ("https://sandbox.commas.net/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com/checkout/X9L57bIK98G4Op3i", "Q9L57"),                 # wrong id prefix
+    ("https://commas.com/checkout/bIK98G4Op3iQ9L57", "Q9L57"),
+    ("https://commas.com/checkout/q9l57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i", ""),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i", None),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i#Q9L57", "Q9L57"),           # fragments
+    ("https://commas.com/agency-checkout/shop/Q9L57#x", "Q9L57"),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i/extra", "Q9L57"),           # extra path segments
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i/", "Q9L57"),
+    ("https://commas.com/x/checkout/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com/checkout/shop/Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com/checkout//Q9L57bIK98G4Op3i", "Q9L57"),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i?next=https://evil.example", "Q9L57"),
+    ("https://commas.com/checkout/Q9L57bIK98G4Op3i;x", "Q9L57"),
+    ("https://commas.com/checkout/Q9L57-IK98G4Op3i", "Q9L57"),                 # the token is letters and digits only
+    ("https://commas.com/checkout/Q9L57" + "a" * 92, "Q9L57"),                 # 97 characters
+    ("https://commas.com/checkout/", "Q9L57"), ("https://commas.com/checkout", "Q9L57"), (None, "Q9L57")])
+def test_production_checkout_link_lookalikes_rejected(monkeypatch, url, item):
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "production")
+    assert not C._valid_link(url, item)
+
+
+def test_token_link_is_not_accepted_in_sandbox(monkeypatch):
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "sandbox")
+    assert not C._valid_link(LIVE, "Q9L57")
+    assert C._valid_link("https://sandbox.commas.net/agency-checkout/shop/Q9L57", "Q9L57")
+
+
+@pytest.mark.parametrize("flag", ["", "1"])
+def test_live_token_link_opens_the_hosted_checkout(app, merchant, monkeypatch, flag):
+    c, _ = owner(app)
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://mbangai.com")
+    monkeypatch.setenv("OPERATOR_COMMAS_MODE", "production")
+    monkeypatch.setenv("OPERATOR_COMMAS_EMBED", flag)
+    hosted, calls = C._api, []
+    item = "Q9" + uuid.uuid4().hex[:6]      # one order per session id in the shared test database
+    live = f"https://commas.com/checkout/{item}bIK98G4Op3i"
+
+    def api(method, path, **kw):
+        calls.append((method, path))
+        if (method, path) == ("POST", "checkout-sessions"):
+            return {"id": item, "checkout_session_id": 198, "payment_link": live}
+        return hosted(method, path, **kw)
+    monkeypatch.setattr(C, "_api", api)
+    for _ in range(2):      # the second tap reuses the stored link
+        r = c.post(START, json={"item": "monthly"})
+        assert r.status_code == 200 and r.json() == {"checkout_url": live}
+    # This link has no creator handle, so the in-page form is not attempted and the buyer pays on the hosted page.
+    assert calls.count(("POST", "checkout-sessions")) == 1 and ("POST", "checkout-sessions/embedded") not in calls

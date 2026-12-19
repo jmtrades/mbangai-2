@@ -204,8 +204,14 @@ def connection_check():
 def _valid_link(url, item):
     try:
         p = urlparse(url)
-        return (p.scheme == "https" and p.netloc in HOSTS[mode()] and p.path.startswith("/agency-checkout/")
-                and p.path.rstrip("/").endswith("/" + item) and not p.fragment)
+        if p.scheme != "https" or p.netloc not in HOSTS[mode()] or p.fragment:
+            return False
+        if p.path.startswith("/agency-checkout/") and p.path.rstrip("/").endswith("/" + item):
+            return True
+        # Commas also issues https://commas.com/checkout/<token>, where the token begins with the session id.
+        token = re.fullmatch("/checkout/([A-Za-z0-9]{1,96})", p.path)
+        return bool(token and item and token.group(1).startswith(item) and p.netloc in ("commas.com", "www.commas.com")
+                    and not p.params and not p.query)
     except (ValueError, TypeError):
         return False
 
