@@ -31,6 +31,9 @@ PAYMENTS = {"payment.succeeded", "subscription.created", "subscription.renewed",
 
 REQUIRED_EVENTS = PAYMENTS | {"subscription.canceled", "subscription.completed", "refund.created",
                               "dispute.created", "dispute.updated", "subscription.past_due"}
+# Embedded Checkout SDK: https://apidocs.fan/#sdk-overview
+EMBED_SDK = "https://cdn.embedded.fanbasis.io/embed/index.js"
+EMBED_FRAMES = {"sandbox": "https://embedded-checkout.sandbox.commas.net", "production": "https://embedded.fanbasis.io"}
 
 
 def _env(name):
@@ -267,6 +270,39 @@ def start(tid, sku):
         c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
                   (item, str(result["checkout_session_id"]), url, ref))
     return {"checkout_url": url}
+
+
+def embed_enabled():
+    """Off unless OPERATOR_COMMAS_EMBED is exactly 1. Off means the hosted checkout only."""
+    return os.getenv("OPERATOR_COMMAS_EMBED", "").strip() == "1"
+
+
+def embed(tid, url):
+    """In-page form for an order start() has already recorded. Any doubt returns None and the buyer pays on the hosted page.
+
+    The form is only another way to pay the same Commas product. Access still comes from the signed event or the order check.
+    """
+    if not embed_enabled():
+        return None
+    try:
+        with db.use(db.DB):
+            row = db.q("SELECT ref,item FROM commas_orders WHERE tenant=? AND env=? AND link=? AND paid IS NULL",
+                       (tid, mode(), url), one=True)
+        if not row or not _valid_link(url, row["item"]):
+            return None
+        # A payment link is /agency-checkout/{creator handle}/{product id}.
+        parts = urlparse(url).path.strip("/").split("/")
+        if len(parts) != 3 or not re.fullmatch("[A-Za-z0-9_.-]{1,64}", parts[1]):
+            return None
+        result = _api("POST", "checkout-sessions/embedded", json={
+            "creator_id": parts[1], "product_id": row["item"], "metadata": {"mbang_order": row["ref"]}})
+        secret = result.get("checkout_session_secret")
+        if not isinstance(secret, str) or not re.fullmatch("[0-9a-fA-F-]{36}", secret):
+            return None
+        return {"creator": parts[1], "product": row["item"], "secret": secret, "environment": mode(),
+                "return_url": origin() + "/checkout/commas/return?order=" + row["ref"]}
+    except Exception:
+        return None
 
 
 def _time(value):
@@ -578,7 +614,10 @@ def create(p: dict, u=Depends(auth.require("usage_admin"))):
     sku = p.get("item")
     if not isinstance(sku, str) or not re.fullmatch("[a-z0-9_-]{1,48}", sku):
         raise HTTPException(422, "Choose a product to continue.")
-    return start(_workspace(), sku)
+    tid = _workspace()
+    result = start(tid, sku)
+    form = embed(tid, result["checkout_url"])
+    return {**result, "embed": form} if form else result
 
 
 @router.post("/api/billing/commas/status")
@@ -591,14 +630,20 @@ def check(p: dict, u=Depends(auth.require("usage_admin"))):
     return reconcile(_workspace(), order)
 
 
-def _page(title, content, script=""):
+def _page(title, content, script="", embedded=False):
     from . import public_style, legal
     nonce = secrets.token_urlsafe(18)
     csp = f"default-src 'self'; script-src 'nonce-{nonce}'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"
+    sdk = ""
+    if embedded:
+        # Only this page may load the Commas form, and only from the selected environment.
+        csp = (f"default-src 'self'; script-src 'nonce-{nonce}' {EMBED_SDK}; frame-src {EMBED_FRAMES[mode()]}; "
+               "style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        sdk = f"<script nonce='{nonce}' src='{EMBED_SDK}' async></script>"
     body = (f"<!doctype html><html lang='en'><meta charset='utf-8'><title>{title} · MBang AI</title>"
             f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}</style>"
             f"<main><p class='muted'>MBang AI · Commas</p><h1>{title}</h1>{content}"
-            f"<p class='muted'>{html.escape(legal.OPERATED_BY)}</p></main><script nonce='{nonce}'>{script}</script></html>")
+            f"<p class='muted'>{html.escape(legal.OPERATED_BY)}</p></main>{sdk}<script nonce='{nonce}'>{script}</script></html>")
     return HTMLResponse(body, headers={"Content-Security-Policy": csp, "Cache-Control": "no-store",
                                       "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
 
@@ -638,6 +683,64 @@ action.addEventListener('click',go);
 if (action.dataset.mode === 'status') go();
 """
 
+# OPERATOR_COMMAS_EMBED only. The hosted checkout is the way out of every failure before the form is ready.
+_EMBED_SCRIPT = """
+const action = document.querySelector('#go'), msg = document.querySelector('#msg');
+const box = document.querySelector('#embed'), other = document.querySelector('#hosted');
+let watchdog;
+
+function mount(data) {
+  const form = data.embed, url = data.checkout_url;
+  let ready = false, left = false;
+  const hosted = () => {if (ready || left) return; left = true; clearTimeout(watchdog); location.assign(url);};
+  if (!form || !window.PaymentCheckout) return hosted();
+  try {
+    const checkout = window.PaymentCheckout.create({
+      creatorId:form.creator, productId:form.product, checkoutSessionSecret:form.secret, environment:form.environment,
+      redirectSettings:{success_redirect_url:form.return_url, always_redirect:true},
+      containerOptions:{width:'100%', height:'900px'}
+    });
+    checkout.attachToElement(box);
+    checkout.on('form:ready', () => {ready = true; clearTimeout(watchdog); msg.textContent = '';});
+    checkout.on('checkout:success', () => {
+      left = true; msg.textContent = 'Payment received. Confirming your order…'; location.assign(form.return_url);
+    });
+    checkout.on('checkout:error', () => {
+      if (!ready) return hosted();
+      msg.textContent = 'The payment did not complete. Check your payment status before trying again.';
+    });
+    checkout.on('form:submission_error', d => {
+      msg.textContent = d?.data?.errorMessage || 'The payment did not go through. Try again or use the Commas page.';
+    });
+    other.href = url; other.hidden = false; box.hidden = false; action.hidden = true;
+    watchdog = setTimeout(hosted, 15000);
+    Promise.resolve(checkout.init()).catch(hosted);
+  } catch {hosted();}
+}
+
+async function go() {
+  if (action.disabled) return;
+  action.disabled = true;
+  msg.textContent = 'Preparing your secure checkout…';
+  try {
+    const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 50000);
+    const r = await fetch('/api/billing/commas/checkout', {
+      signal:controller.signal,
+      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
+      body:JSON.stringify({item:action.dataset.id})
+    });
+    clearTimeout(timeout);
+    const data = await r.json();
+    if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
+    if (data.checkout_url) {mount(data); return;}
+  } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
+  action.disabled = false;
+}
+action.addEventListener('click',go);
+"""
+
 
 def _button(mode, ident, label):
     return (f"<button class='btn' type='button' id='go' data-mode='{mode}' data-id='{html.escape(ident, quote=True)}'>{label}</button>"
@@ -654,9 +757,13 @@ def page(request: Request, item: str):
                      "<p><a class='btn' href='/#/signin'>Sign in</a></p><p><a href='/#/signup'>Create an account</a></p>")
     terms = f"every {p['units']} days until canceled" if p["kind"] == "membership" else "one time"
     name = html.escape(tenancy.current().get("name") or "your workspace")
-    return _page(html.escape(p["title"]), f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
-                 "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
-                 + _button("checkout", item, "Continue to Commas"), _SCRIPT)
+    summary = (f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
+               "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
+               + _button("checkout", item, "Continue to Commas"))
+    if embed_enabled():
+        return _page(html.escape(p["title"]), summary + "<div id='embed' hidden></div>"
+                     "<p><a id='hosted' hidden>Pay on the Commas page instead</a></p>", _EMBED_SCRIPT, embedded=True)
+    return _page(html.escape(p["title"]), summary, _SCRIPT)
 
 
 @router.get("/checkout/commas/return", include_in_schema=False)
