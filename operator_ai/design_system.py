@@ -258,7 +258,7 @@ def generate(profile=None, brand="", website_kit=None, named_colour=None, logo=N
     ad_style = lock.get("ad_style") if lock.get("ad_style") in AD_STYLES else list(AD_STYLES)[(bits(3, 6) + nonce) % 6]
     order = ARCH[arche][2]
     proof = "early" if order.index("proof") <= 1 else ("late" if order.index("proof") >= 4 else "mid")
-    return {"v": V, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
+    return {"v": V, "touch_targets": 1, "family": fam, "tone": tone, "source": src, "accent_in": acc0, "mode": mode, "harmony": harmony, **pal,
             "pair": pair[0], "pair_label": pair[7], "head_font": pair[1], "head_kind": pair[2], "body_font": pair[3], "body_kind": pair[4],
             "head_weight": pair[5], "tracking": pair[6], "ratio": ratio, "base": 17, "radius": radius, "space": 7 + (seed2 >> 8) % 3,
             "archetype": arche, "order": ">".join(order), "proof": proof, "hero": hero, "backdrop": backdrop, "cta": cta, "surface": surface, "ad_style": ad_style,

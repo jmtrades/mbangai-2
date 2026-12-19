@@ -720,6 +720,8 @@ def build(user, a, thread_id=None):
         prof = member_context.profile(user["username"])
         design = DS.for_member(user["username"], {**prof, "niche": a.get("niche") or prof.get("niche"), "tone": a.get("tone") or prof.get("tone"),
                                 "offer": a.get("offer") or prof.get("offer"), "avatar": a.get("who") or prof.get("avatar")}, brand=brand)
+        # A new page may reuse an older member palette. Leave saved designs intact.
+        design = {**design, "touch_targets": 1}
         c["accent"] = design["accent"]
     except Exception:
         design = None

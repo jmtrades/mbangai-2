@@ -234,6 +234,9 @@ def test_owner_gallery_measures_six_distinct_offers(tmp_path, monkeypatch):
         for member in page["members"].values():
             assert set(member["widths"]) == {"1440", "768", "390", "320"}
             assert member["problems"] == []
+            for metrics in member["widths"].values():
+                assert not metrics["small_taps"], (page["page"], metrics)
+                assert metrics["min_body_px"] >= 15.5, (page["page"], metrics)
         assert page["ok"]
     assert result["ok"]
 
@@ -262,3 +265,21 @@ def test_application_questions_follow_public_offer_and_do_not_replace_saved_copy
     assert "equipment" not in h
     watches = DV.demo_pages("vsl", "watch", profiles=profiles)
     assert all("plays here" not in h and "Paste the video link" not in h for h in watches.values())
+
+
+def test_touch_target_checks_and_saved_design_compatibility():
+    assert G.problems(_m(small_taps=["Apply"]), "watch") == [
+        "1 control below 44px at 390px"
+    ]
+    assert G.problems(_m(small_taps=["FAQ", "Apply"]), "register") == [
+        "2 controls below 44px at 390px"
+    ]
+    raw, tokens = _page(DV.DEMO_PROFILES[0])
+    saved = {k: v for k, v in tokens.items() if k != "touch_targets"}
+    old_html = FD.apply(raw, saved)
+    new_html = FD.apply(raw, tokens)
+    for selector in ("details>summary{min-height:44px", ".workshop .work-label{font-size:16px"):
+        assert selector in new_html
+        assert selector not in old_html
+    assert "touch_targets" not in saved
+    assert FD.apply(raw, saved) == old_html

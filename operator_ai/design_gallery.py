@@ -64,6 +64,9 @@ def problems(m, page=""):
     out = []
     for w, r in sorted(m["widths"].items(), key=lambda kv: -int(kv[0])):
         if r["hscroll"]: out.append(f"scrolls sideways at {w}px")
+        if r.get("small_taps"):
+            n = len(r["small_taps"])
+            out.append(f"{n} {'control' if n == 1 else 'controls'} below 44px at {w}px")
         if r["lowcontrast"]: out.append(f"{len(r['lowcontrast'])} low-contrast text at {w}px")
     phone = m["widths"].get("390") or {}
     if phone and phone.get("h1_share", 1) < 0.7: out.append("headline squeezed into a narrow column on a phone")

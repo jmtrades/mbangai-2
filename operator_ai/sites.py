@@ -1195,6 +1195,8 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     try:   # funnelpro: one design system per member (STANDARDS S-P3/S-P7/S-X1); two members never share the same page skeleton
         from . import design_system as DS   # design-variety: the member's persisted system, so all their pages and ads match
         design = DS.for_member(user["username"], prof, brand=c.get("brand") or "", named_colour=c.get("accent"))
+        # A new page may reuse an older member palette. Leave saved designs intact.
+        design = {**design, "touch_targets": 1}
         c["accent"] = design["accent"]
     except Exception:
         design = None
