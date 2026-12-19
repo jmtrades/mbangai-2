@@ -64,7 +64,21 @@ def test_student_conversation_and_projection(student, size, tmp_path):
             assert not BANNED.search(pg.locator("body").inner_text())
             assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth")
             pg.screenshot(path=str(Path(tmp_path) / f"{size}-{key}.png"))
+            if key == "coach":
+                expect(pg.locator(".agent-prose ol li")).to_have_count(3)
             if key == "roi":
+                expect(pg.get_by_test_id("site-publish")).to_be_visible()
+                expect(pg.get_by_test_id("site-share")).to_have_count(0)
+                expect(pg.get_by_test_id("site-copy")).to_have_count(0)
+                expect(pg.get_by_test_id("site-live")).to_contain_text(
+                    "private preview"
+                )
+                expect(
+                    pg.get_by_role("button", name=re.compile("Form entries"))
+                ).to_have_count(0)
+                expect(
+                    pg.get_by_role("link", name="Preview calculator", exact=True)
+                ).to_be_visible()
                 data = created.value.json()
                 api = f"/api/assistant/agent/threads/{data['id']}/messages/{data['message_id']}"
                 doc = ctx.request.get(server.base + api).json()
@@ -97,6 +111,23 @@ def test_student_conversation_and_projection(student, size, tmp_path):
                 pg.screenshot(
                     path=str(Path(tmp_path) / f"{size}-calculator.png"), full_page=True
                 )
+                pg.locator("#model").select_option("monthly")
+                assert pg.locator("#o0").inner_text() == "$84,000"
+                assert pg.locator("#o2").inner_text() == "$144,000"
+                pg.locator("#month").focus()
+                pg.keyboard.press("Home")
+                assert pg.locator("#amount").inner_text() == "$4,000"
+                pg.keyboard.press("ArrowRight")
+                assert pg.locator("#amount").inner_text() == "$12,000"
+                pg.locator("#i_fee").fill("0.01")
+                assert pg.locator("#o0").inner_text() == "$0.42"
+                pg.locator("#i_wins").fill("2.2")
+                assert pg.locator("#o0").inner_text() == "—"
+                pg.locator("#reset").click()
+                assert pg.locator("#o0").inner_text() == "$0"
+                assert pg.locator("#model").input_value() == "once"
+                assert pg.locator("#empty").is_visible()
+                assert pg.locator("#month").is_disabled()
                 pg.locator("#i_wins").fill("-2")
                 assert pg.locator("#o0").inner_text() == "—"
                 assert pg.locator("[role=alert]").inner_text()

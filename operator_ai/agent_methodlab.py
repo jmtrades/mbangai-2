@@ -289,6 +289,18 @@ def t_headlines(turn, sid, c, user):
         did = _save(turn, user, f"Headline score ({s['score']}/100)", md, {"headline_score": s["score"]})
         turn.step(sid, status="done", detail=f"{s['score']}/100"); turn.say(md)
         return {"tool": "headlines", "final": True, "score": s["score"], "id": did}
+    from . import audience_locale
+    lang, _ = audience_locale.resolve(_profile(user), turn.user_text)
+    if lang != "en":
+        from .planner import short_copy
+        title, md = short_copy.make(turn.user_text, user, "headlines", b)
+        if not title:
+            return _ask(turn, sid, "headlines", md or f"I couldn’t verify the wording in {audience_locale.NATIVE[lang]}. Try again when writing is available. Your original brief is still here.")
+        count = short_copy.count_for(turn.user_text, "headlines")
+        did = _save(turn,user,title + " · " + audience_locale.NATIVE[lang], md, {"headlines": count, "language":lang})
+        turn.step(sid,status="done",detail=f"{count} headlines")
+        turn.say(md)
+        return {"tool":"headlines", "final":True, "count":count,"id":did}
     try: r = H.headlines(b, ad_promise=b.get("ad_promise", ""))
     except ValueError as e: return _ask(turn, sid, "headlines", str(e) + " Tell me who it's for and the result they want too.")
     md = "## Headlines to test\n\n" + "\n".join(f"{i}. {h['headline']}  _(score {h['score']})_" for i, h in enumerate(r["headlines"], 1)) + f"\n\n**How to use them:** {r['how_to_use']}\n"

@@ -260,6 +260,31 @@ def dispatch(turn, text, user):
     turn.intent_brief = intent.brief
     if intent.action == "qualify":
         return False
+    if intent.action == "short_copy":
+        from . import short_copy
+
+        kind = short_copy.kind_for(text)
+        if not kind:
+            return False
+        title, body = short_copy.make(text, user, kind, intent.brief)
+        if not body:
+            return False
+        if not title:
+            turn.say(body)
+            return True
+        turn.step("s1", label="Checking the draft", tool="write", status="running")
+        publish(turn, user, title, body, "s1")
+        return True
+    if intent.action == "guidance":
+        from .guidance import guide
+
+        if not guide(text):
+            return False
+        turn.step(
+            "s1", label="Planning what to measure", tool="coach", status="running"
+        )
+        agent.t_coach(turn, "s1", {"question": text}, user)
+        return True
     if intent.action == "coach_metrics":
         turn.step(
             "s1",
