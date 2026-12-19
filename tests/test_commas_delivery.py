@@ -356,6 +356,18 @@ def test_checkout_stops_after_uncertain_result_and_preserves_safe_handoff(
     app, merchant, width
 ):
     """Exercise the rendered payment page under its CSP, without provider traffic."""
+    _assert_safe_handoff(app, merchant, width, embedded=False)
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_embedded_checkout_has_same_uncertain_payment_protection(
+    app, merchant, width, monkeypatch
+):
+    monkeypatch.setenv("OPERATOR_COMMAS_EMBED", "1")
+    _assert_safe_handoff(app, merchant, width, embedded=True)
+
+
+def _assert_safe_handoff(app, merchant, width, embedded):
     from playwright.sync_api import sync_playwright, expect
     from operator_ai import screens
 
@@ -365,9 +377,14 @@ def test_checkout_stops_after_uncertain_result_and_preserves_safe_handoff(
     url = origin + billing.link("monthly")
     handoff = "https://sandbox.commas.net/agency-checkout/demo/Plan7"
     calls, external, errors = [], [], []
+    sdk = []
 
     def respond(route):
         request = route.request
+        if embedded and request.url == billing.EMBED_SDK and request.method == "GET":
+            # Serve an empty script locally. The SDK is unavailable and no third party is contacted.
+            sdk.append(request.url)
+            return route.fulfill(content_type="application/javascript", body="")
         if request.url == url and request.method == "GET":
             return route.fulfill(
                 content_type="text/html",
@@ -399,7 +416,9 @@ def test_checkout_stops_after_uncertain_result_and_preserves_safe_handoff(
             tab.route("**/*", respond)
             tab.on("pageerror", lambda err: errors.append(type(err).__name__))
             for status in (502, 409, 0, 504, 401, 403, 202, 200):
+                sdk.clear()
                 tab.goto(url)
+                assert sdk == ([billing.EMBED_SDK] if embedded else [])
                 calls.clear()
                 tab.locator("#go").evaluate("(button) => {button.click();button.click()}")
                 if status == 200:
