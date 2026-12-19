@@ -247,6 +247,10 @@ def test_member_can_search_during_load_recover_and_filter_rules_without_writing(
         expect(rows).to_have_count(count)
         for width in (320, 390, 768, 1440):
             page.set_viewport_size({"width": width, "height": 844})
+            # The native button name includes both the visible account initial and Menu.
+            expect(page.get_by_test_id("simple-menu").first).to_have_accessible_name(
+                re.compile(r".+Menu", re.I)
+            )
             controls = rows.get_by_role("combobox")
             expect(controls.first).to_be_enabled()
             assert controls.count() == count

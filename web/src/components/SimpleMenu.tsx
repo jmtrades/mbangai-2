@@ -72,11 +72,11 @@ export function SimpleMenu({ can, name, onLogout, place = "up", onLibrary, onSch
     <div ref={box} className={cn("relative", place === "down" && "flex items-center gap-1.5", className)}>
       {place === "down" && <SearchButton onClick={() => setFind(true)} />}
       <Finder open={find} onClose={() => setFind(false)} items={searchScreens().filter((x) => can(x.key))} go={(k) => { location.hash = `#/${k}`; }} />
-      <button type="button" data-testid="simple-menu" aria-label={place === "down" ? "Menu" : undefined} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+      <button type="button" data-testid="simple-menu" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}
         className={cn("flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-left text-[13.5px] transition", "text-foreground hover:bg-muted", place === "down" && "max-sm:size-11 max-sm:justify-center max-sm:gap-0 max-sm:p-0", open && "bg-muted")}>
         <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-medium", "bg-foreground/[0.08]")}>{(name || "?").slice(0, 1).toUpperCase()}</span>
         <span className={cn("min-w-0 flex-1 truncate", place === "down" && "max-sm:sr-only")}>{place === "up" ? name : <span className="sr-only">{name}</span>}{place === "up" && <span className="block text-[11px] text-muted-foreground">Menu · settings · connections</span>}</span>
-        {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="hidden text-[13px] sm:inline">Menu</span>}
+        {place === "up" ? <ChevronRight size={15} className={cn("shrink-0 text-muted-foreground transition", open && "-rotate-90")} aria-hidden /> : <span className="text-[13px] max-sm:sr-only">Menu</span>}
       </button>
       {open && (
         <div role="menu" aria-label="Menu" className={cn("absolute z-50 max-h-[min(78vh,640px)] w-[300px] overflow-y-auto rounded-[14px] border border-border bg-card p-1.5 text-foreground shadow-[0_18px_48px_rgba(23,22,15,0.18)]",
