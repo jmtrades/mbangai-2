@@ -550,6 +550,7 @@ Variables read by code that was added after the tables above were last completed
 | `COMMAS_WEBHOOK_SECRET` | unset | Commas uses this value when `OPERATOR_COMMAS_WEBHOOK_SECRET` is unset. |
 | `OPERATOR_COMMAS_ADDONS` | empty catalog | Approved credit and video packs in USD cents. See [Commas setup](COMMAS_BILLING.md). |
 | `COMMAS_ADDONS` | unset | Commas uses this value when `OPERATOR_COMMAS_ADDONS` is unset. |
+| `OPERATOR_COMMAS_EMBED` | unset | Set to exactly `1` to show the Commas payment form inside `/checkout/commas`. Any other value keeps the hosted checkout only. The hosted checkout remains the fallback when the form cannot load. |
 | `PUBLIC_URL` | unset | Commas uses this value when `OPERATOR_PUBLIC_URL` is unset. |
 | `OPERATOR_BROWSER_CONTROL_TIMEOUT_MS` | `10000` | How long (ms) a click, type or navigation in a member's supervised browser may take before it is reported as not responding. |
 | `OPERATOR_BROWSER_INTERNAL_LISTENER` | `1` | `0` stops the per-process loopback listener that lets pane and approve requests reach the web process holding a live browser session. |
