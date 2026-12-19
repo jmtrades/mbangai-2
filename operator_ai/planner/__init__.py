@@ -81,7 +81,23 @@ Draft only. Check permission before contacting anyone. Stop if they decline."""
 def _signals(audience, sources):
     titles = " ".join(s.get("title", "") for s in sources)
     ideas = []
-    if re.search(r"turnover|staffing|retention|talent shortage", titles, re.I):
+    if re.search(r"late payments?|cash flow|unpaid invoices?", titles, re.I):
+        ideas.append(
+            "Which invoice keeps getting chased? Compare the approval contact on the last late payment with the person who signed the brief."
+        )
+    if re.search(r"unverified claims|product safety|efficacy", titles, re.I):
+        ideas.append(
+            "Can a customer check the claim on the front of the pack? Put the wording next to the evidence for the finished product and flag any gaps."
+        )
+    if re.search(r"several platforms|switch.*platform|consolidate.*platform", titles, re.I):
+        ideas.append(
+            "How often do you re-enter the same information? Walk through one task and count the times you switch platforms."
+        )
+    if re.search(r"\b(?:churn|client retention|customer retention)\b", titles, re.I):
+        ideas.append(
+            "What happened just before the last cancellation? Compare that customer's first week with one who stayed."
+        )
+    if re.search(r"(?:staff|employee|team|personnel) (?:turnover|retention)|staffing|talent shortage", titles, re.I):
         ideas.append(
             "When a team member leaves, which client files become a mystery? Try handing one file to a colleague and time the handover."
         )

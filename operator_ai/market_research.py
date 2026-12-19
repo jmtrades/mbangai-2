@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
-from . import browse, browser_service, verifier
+from . import browse, browser_service, translate, verifier
 
 
 def _topic(audience):
@@ -21,16 +21,66 @@ def _topic(audience):
     return re.sub(r"\s+(?:owners?|founders?|operators?)$", "", label, flags=re.I)
 
 
+# A shop or directory often repeats the sector name throughout its snippet.
+# Require a research signal and the actual sector in the title for such results.
+_EVIDENCE = re.compile(
+    r"\b(?:survey\w*|stud(?:y|ies)|reports?|research\w*|analysis|polls?|"
+    r"concerns?|worr(?:y|ies|ying)|issues?|problems?|challenges?|barriers?|"
+    r"risks?|confidence|shortages?|mistakes?|struggl\w*|retention|switch\w*|"
+    r"turnover|hiring|staffing|shortfalls?|costs?|costlier|margins?|fees|"
+    r"rising|declin\w*|fewer|debt|trust|pressure|demand|slowdown|"
+    r"satisfaction|complaints?|preferences?|readiness|strategy|loyalty)\b",
+    re.I,
+)
+_DIRECTORY = re.compile(
+    r"^\s*(?:top|best|\d+\s+(?:best|top))\b|\b(?:ranks? (?:the )?top|"
+    r"recogni[sz]ed as (?:a |the )?leader|top \d+|shop now|buy now|"
+    r"add to (?:basket|cart)|free (?:shipping|delivery)|promo code|discount code)\b",
+    re.I,
+)
+_UNSAFE = re.compile(
+    r"[<>\[\]{}]|https?://|ignore (?:previous|prior|all)|system instructions|"
+    r"\b(?:module|lesson|SOP|citation)s?\b",
+    re.I,
+)
+
+
+def _suitable(topic, title, snippet=""):
+    text = title + " " + snippet
+    return (
+        _related(topic, title)
+        and not _DIRECTORY.search(title)
+        and not _UNSAFE.search(text)
+        # The news feed is US English. Don't force English markers on a
+        # configured search provider's non-English results.
+        and (
+            bool(_EVIDENCE.search(text))
+            or (bool(snippet) and translate.detect(text) != "en")
+        )
+        and not verifier.inspect(text)
+    )
+
+
+def _word(text):
+    text = text.casefold()
+    if text.endswith("ies"):
+        return text[:-3] + "y"
+    if text.endswith(("ches", "shes", "sses", "xes")):
+        return text[:-2]
+    return text if text.endswith(("ss", "is", "us")) else text.removesuffix("s")
+
+
 def _related(topic, headline):
-    # Account for common singular and plural variants.
+    # Keep the sector qualifier. A survey about a property market is not
+    # necessarily about the estate agents the member wants to reach.
     terms = {
-        x.casefold().rstrip("s")
+        _word(x)
         for x in re.findall(r"\w+", topic)
         if len(x) > 2 and x.lower() not in ("and", "the", "for", "with")
     }
-    words = {x.casefold().rstrip("s") for x in re.findall(r"\w+", headline)}
-    return len(terms & words) >= max(1, (len(terms) + 1) // 2) and (
-        len(terms) < 2 or len(terms & words) >= 2
+    words = {_word(x) for x in re.findall(r"\w+", headline)}
+    return bool(terms) and len(terms & words) >= max(
+        min(3, len(terms)), (len(terms) + 1) // 2
     )
 
 
@@ -88,14 +138,10 @@ def _parse(feed, topic, now):
             publisher
             and len(publisher) <= 76
             and 16 <= len(title) <= 210
-            and _related(topic, title)
+            and _suitable(topic, title)
         ):
             continue
-        if verifier.inspect(title + " " + publisher) or re.search(
-            r"[<>\[\]{}]|https?://|ignore (?:previous|prior|all)|system instructions",
-            title + " " + publisher,
-            re.I,
-        ):
+        if verifier.inspect(publisher) or _UNSAFE.search(publisher):
             continue
         items.append(
             (
@@ -136,34 +182,56 @@ def run(audience, budget_s=15):
     start = time.monotonic()
     sources = []
     if provider == "keyless" and budget_s >= 8:
-        try:
-            feed = _news('"' + topic + '" survey challenges')
-            sources = _parse(feed, topic, datetime.now(timezone.utc).timestamp())
-            browser_service._meter(
-                None, "search", "market_news", round((time.monotonic() - start) * 1000)
+        # Only widen the research terms on an empty read. The original sector
+        # is still mandatory and each additional request needs its own budget.
+        for i, suffix in enumerate(
+            (
+                "survey challenges",
+                "(survey OR challenges OR report OR research OR concerns)",
             )
-        except Exception:
-            pass
+        ):
+            if sources or (i and budget_s - (time.monotonic() - start) < 8):
+                break
+            before = time.monotonic()
+            try:
+                feed = _news(f'"{topic}" {suffix}')
+                sources = _parse(feed, topic, datetime.now(timezone.utc).timestamp())
+                browser_service._meter(
+                    None,
+                    "search",
+                    "market_news",
+                    round((time.monotonic() - before) * 1000),
+                )
+            except Exception:
+                break
     if not sources and budget_s - (time.monotonic() - start) >= 5:
         try:
             results = browser_service.search(
                 topic + " survey concerns challenges", n=8, retries=0
             )
+            from .market_patterns import _url
+
+            seen = set()
             for row in results:
-                url = row.get("url", "")
-                target = urlsplit(url)
-                title = row.get("title", "")
-                summary = row.get("snippet", "")
-                if (
-                    not target.hostname
-                    or target.scheme != "https"
-                    or target.username
-                    or not title
-                    or not summary
-                    or not _related(topic, title + " " + summary)
-                    or verifier.inspect(title + " " + summary)
+                if not isinstance(row, dict):
+                    continue
+                title, summary, link = (row.get(k) for k in ("title", "snippet", "url"))
+                if not all(
+                    isinstance(v, str) and v.strip() for v in (title, summary, link)
                 ):
                     continue
+                if len(title) > 210 or len(summary) > 900 or len(link) > 2048:
+                    continue
+                url = _url(link)
+                if not url or not _suitable(topic, title, summary):
+                    continue
+                identity = {
+                    urlsplit(url).hostname.removeprefix("www."),
+                    verifier.normalized(title),
+                }
+                if seen & identity:
+                    continue
+                seen.update(identity)
                 sources.append(
                     {"title": title, "snippet": summary, "url": url, "kind": "search"}
                 )
