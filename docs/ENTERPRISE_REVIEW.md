@@ -49,3 +49,11 @@ Market questions use a sector search. With browser research enabled, configured 
 ## Ad file review
 
 The named-offer tests cover direct and delayed confirmation, repeated normalisation, all three cuts, a different saved client, and the presence of the same brand on each output. The initial render of the revised copy exposed an empty comparison column in the preview. Both primary and alternate files now draw from the set of layouts that need no invented comparison or course mockup. The asset-isolation regression uses a unique fictional marker for the foreign logo, photo and headshot and checks the original business name too. A first draft of that new test used the word “old” as its marker, which also matched the style name “bold-type”. No prior release test was removed.
+
+## Commas checkout and delivery checks
+
+A registered webhook, a local signature check and a delivery by Commas prove different things. The release check now waits for the signed provider test before creating any checkout test. A failed test, conflicting subscriptions, incomplete event coverage or an unexpected response must be investigated before release. A timeout from a checkout request can mean the provider has already created a session. Avoid a second creation attempt in that case.
+
+From a trusted environment with OPERATOR_COMMAS_API_KEY securely bound, run `python -m operator_ai.commas_probe` for the registration check. Add `--test-webhook` to request a single synthetic payment.succeeded delivery to the active production endpoint. Only a signed_test_verified result confirms delivery. Neither command changes webhook settings or initiates payment. A successful synthetic delivery still leaves real order processing unproven.
+
+The 26 regression cases in tests/test_commas_delivery.py cover provider responses, eligibility for cleanup, plan selection and checkout safety. The existing test_invalid_link_still_cleans_only_our_demonstration_session retains its link-error and exact deletion assertions. Its fixture now supplies empty transaction and subscription histories and asserts that both reads precede removal. Incomplete histories prevent deletion.
