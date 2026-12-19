@@ -170,6 +170,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
   useDialog(drawerRef, () => setDrawer(false), drawer);   // mobile chat drawer: Escape closes, Tab stays inside
   const [draft, setDraft] = React.useState(() => { try { const d = sessionStorage.getItem("agent_draft"); if (d) { sessionStorage.removeItem("agent_draft"); return d; } } catch { /* ignore */ } return ""; });
   const [sending, setSending] = React.useState(false);
+  // The composer and voice controls can submit in the same render. Lock before
+  // starting the request, even before React updates the disabled state.
+  const submitting = React.useRef(false);
   const [newClient, setNewClient] = React.useState(clientFromHash);   // P9 #15: "" = building for your own business
   const [note, setNote] = React.useState<string | null>(null);
   const activeChat = React.useRef(cur);
@@ -262,7 +265,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
     const t = text.trim(); const files = att.ready;
     if (th.running && !files.length && isStop(t)) { stopRun(); }   // E-04: a typed STOP always goes through, even mid-build
     else if (loadingClient || (!t && !files.length) || sending || th.running || att.busy) return;
-    setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
+    if (submitting.current) return;
     const now = Date.now() / 1000;
     const shown = t || (files.some((f) => f.kind === "recording" || f.kind === "transcript") ? "Review this call." : "Review this.");
     const umeta = files.length ? { attachments: files.map((f) => ({ id: f.id, name: f.name, kind: f.kind, words: f.words })) } : {};
@@ -277,7 +280,9 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
       if (activeChat.current === cur) setNote("Connection interrupted. Retrying this message…");
     };
     const body = { text: t, attachments, client_id, reply_language: language.code, for_client: forClient || null };
+    submitting.current = true;
     try {
+      setSending(true); setNote(null); pinned.current = true; stopSpeaking(); setShowLib(false);
       let id = cur, mid: number;
       if (!id) {
         const r = await sendOnce<{ id: number; message_id: number }>(`${A}/threads`, body, retryNotice); id = r.id; mid = r.message_id;
@@ -304,7 +309,7 @@ export default function AgentScreen({ me, logout, can }: { me: Me; go: (k: strin
         : e instanceof ApiError && (e.status === 0 || e.status >= 502) ? "We lost the connection. Your draft is safe. Try sending again."
         : "We couldn’t confirm delivery. Try sending again.");
       if (t) setDraft(current => current || t);
-    } finally { setSending(false); }
+    } finally { submitting.current = false; setSending(false); }
   };
   submitRef.current = (x: string) => { void submit(x); };
   // one front door: the top ask bar, Home's hero and the old #/ask route all land here with ?ask=<text>

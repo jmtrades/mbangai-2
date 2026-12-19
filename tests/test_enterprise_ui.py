@@ -135,3 +135,46 @@ def test_student_conversation_and_projection(student, size, tmp_path):
         assert not errors
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["desktop", "iphone"])
+def test_rapid_enter_only_posts_once_and_allows_next_turn(student, size):
+    """Both events can arrive before React commits the disabled state."""
+    server, browser, session = student
+    ctx = _ctx(browser, server, size, session)
+    try:
+        page = ctx.new_page()
+        sends = []
+        endpoint = re.compile(r"/api/assistant/agent/threads(?:/\d+/messages)?$")
+        page.on(
+            "request",
+            lambda req: sends.append(req.url.split("/")[-1])
+            if req.method == "POST" and endpoint.search(req.url)
+            else None,
+        )
+        page.goto(server.base + "/#/agent")
+        field = page.get_by_role("textbox", name="Message", exact=True)
+        for prompt, expected, calls in (
+            (COACH, "342.86", ["threads"]),
+            (HOOK, "setter sequence", ["threads", "messages"]),
+        ):
+            expect(field).to_be_enabled(timeout=35000)
+            field.fill(prompt)
+            # Streaming replies may already include the expected text while
+            # the composer is still in Stop mode. Wait for the send control.
+            expect(page.get_by_role("button", name="Send", exact=True)).to_be_enabled(
+                timeout=35000
+            )
+            field.evaluate(
+                """el => {
+                    const keys = {key:'Enter', code:'Enter', bubbles:true, cancelable:true};
+                    el.dispatchEvent(new KeyboardEvent('keydown', keys));
+                    el.dispatchEvent(new KeyboardEvent('keydown', keys));
+                }"""
+            )
+            expect(page.locator(".agent-prose").last).to_contain_text(
+                re.compile(re.escape(expected), re.I), timeout=55000
+            )
+            assert sends == calls
+    finally:
+        ctx.close()
