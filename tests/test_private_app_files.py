@@ -59,3 +59,52 @@ def test_escaped_route_only_opens_the_session_entry(tmp_path, monkeypatch, visit
     with pytest.raises(HTTPException) as error:
         site.preview("../dist-extra/content", request=object())
     assert error.value.status_code == 404
+
+
+@pytest.mark.parametrize("visitor", [False, True])
+@pytest.mark.parametrize("missing", ["index.html", "door.html", "door-assets.json"])
+def test_incomplete_release_has_no_classic_or_private_fallback(tmp_path, monkeypatch, visitor, missing):
+    from operator_ai import door_gate
+    root = tmp_path / "dist"
+    root.mkdir()
+    for name in ("index.html", "door.html", "door-assets.json"):
+        if name != missing:
+            (root / name).write_text('{"assets":["DEMO.js"]}' if name.endswith("json") else "DEMO private shell")
+    monkeypatch.setattr(site, "WEB_DIST", root)
+    monkeypatch.setattr(door_gate, "_door", {"mt": None, "set": frozenset()})
+    monkeypatch.setattr(site, "_anon", lambda _: visitor)
+    monkeypatch.setattr(site, "_mail_link", lambda _: False)
+    monkeypatch.setattr(site, "_classic", lambda: pytest.fail("classic interface requested"))
+    for response in (site.home(object()), site.preview("", object()), site.preview("index.html", object())):
+        assert response.status_code == 503
+        assert response.headers["retry-after"] == "5"
+        assert "no-store" in response.headers["cache-control"]
+        assert "default-src 'none'" in response.headers["content-security-policy"]
+        assert b"Try again" in response.body
+        assert b"DEMO" not in response.body and b"npm" not in response.body
+    with pytest.raises(HTTPException) as exc:
+        site.preview("assets/DEMO.js", object())
+    assert exc.value.status_code == 404
+
+
+@pytest.mark.parametrize("visitor,mail,entry", [(True, False, "public"), (False, False, "private"), (False, True, "email")])
+def test_only_anonymous_marketing_page_is_indexable(tmp_path, monkeypatch, visitor, mail, entry):
+    from operator_ai import door_gate, public_site
+    root = tmp_path / "dist"
+    root.mkdir()
+    (root / "index.html").write_text("DEMO member")
+    (root / "door.html").write_text('<meta name="robots" content="noindex" />DEMO public')
+    monkeypatch.setattr(site, "WEB_DIST", root)
+    monkeypatch.setattr(door_gate, "built", lambda _: True)
+    monkeypatch.setattr(public_site, "public_index", lambda _: True)
+    monkeypatch.setattr(site, "_anon", lambda _: visitor)
+    monkeypatch.setattr(site, "_mail_link", lambda _: mail)
+    response = site.home(object())
+    assert response.status_code == 200
+    assert response.headers["vary"] == "Cookie"
+    if entry == "public":
+        assert b"index,follow" in response.body and b"DEMO public" in response.body
+    else:
+        assert response.headers["x-robots-tag"] == "noindex"
+        assert "private" in response.headers["cache-control"]
+        assert response.path == root / ("door.html" if mail else "index.html")

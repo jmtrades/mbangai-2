@@ -857,19 +857,46 @@ def _mail_link(request):
     """True for /?token=SU-... or /?token=PR-... (the link in the sign-up and password-reset emails)."""
     try: return bool(request is not None and request.url.path == "/" and _MAIL_TOKEN.match(request.query_params.get("token") or ""))
     except Exception: return False
+def _workspace_updating():
+    """A partial release must never open the classic demo or expose build details."""
+    return HTMLResponse(
+        '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>Workspace temporarily unavailable</title></head><body><main>'
+        '<h1>Your workspace is temporarily unavailable</h1>'
+        '<p>Wait a few seconds and reload this page.</p><p><a href="/">Try again</a></p>'
+        '</main></body></html>',
+        status_code=503,
+        headers={"Cache-Control": "private, no-store", "Vary": "Cookie", "Retry-After": "5",
+                 "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer",
+                 "Content-Security-Policy": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'"},
+    )
+
+
 @app.get("/", include_in_schema=False)
 def home(request: Request = None):
-    """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
-    If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page.
-    Phase 4: a visitor without a session gets the public landing page (door.html) only; members get the app."""
-    if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic(), headers={"Content-Security-Policy": _CLASSIC_CSP})
-    from . import door_gate as _dg
-    page = "door.html" if (_dg.built(WEB_DIST) and (_anon(request) or _mail_link(request))) else "index.html"   # sweep: an emailed sign-up / reset link opens its form even in a browser that is already signed in
-    from . import public_site as _ps_home
-    if _ps_home.public_index(request):   # launch D (13 Nov: also on the real public host mbangai.com): the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
-        h = (WEB_DIST / page).read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
-        return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
-    return preview(page if page == "door.html" else "", request)
+    """Only the explicit, access-controlled /classic/ route can serve the old interface."""
+    from . import door_gate as _dg, public_site as _ps_home
+    try:
+        if not (WEB_DIST / "index.html").is_file() or not _dg.built(WEB_DIST):
+            return _workspace_updating()
+        mail = _mail_link(request)
+        visitor = _anon(request)
+        if visitor and not mail and _ps_home.public_index(request):
+            # Only index the public landing page. Do not cache it across sessions.
+            root = WEB_DIST.resolve(strict=True)
+            page = (root / "door.html").resolve(strict=True)
+            if not page.is_relative_to(root):
+                return _workspace_updating()
+            h = page.read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+            headers = {k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"}
+            headers["Vary"] = "Cookie"
+            return HTMLResponse(h, headers=headers)
+        return preview("door.html" if visitor or mail else "", request)
+    except (OSError, RuntimeError, UnicodeError):
+        return _workspace_updating()
+
+
 def _classic_ok(request):
     """C2 (248be6d9 retest): the legacy UI (demo roles, DEMO DATA banner) is for the platform owner only: a signed-in, non-demo owner
     of the platform workspace. Everyone else (logged out, members, member workspaces) gets a plain 404. Local/dev runs are unchanged."""
@@ -2236,8 +2263,11 @@ def preview(path: str = "", request: Request = None):
     if path and _dg.DOOR_STATIC.match(path):
         if not pub: raise HTTPException(404, "Not Found")
         return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
-    if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
-    gate = request is not None and _dg.built(WEB_DIST)
+    gate = request is not None
+    if not (WEB_DIST / "index.html").is_file() or (gate and not _dg.built(WEB_DIST)):
+        if not path or path in ("index.html", "door.html"):
+            return _workspace_updating()
+        raise HTTPException(404, "Not Found")
     try:
         root = WEB_DIST.resolve()
         f = (root / (path or "index.html")).resolve()
