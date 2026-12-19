@@ -1999,10 +1999,11 @@ def journey_targets(p: dict = Body(...), u=Depends(R("checkin"))):
     from . import member_journey as _mj
     return _mj.set_targets(u["username"], p)
 @app.get("/api/settings")
-def get_settings(u=Depends(R("settings"))): return settings.all_settings()
+def get_settings(u=Depends(R("settings"))): return settings.form_values(u)
 @app.post("/api/settings")
 def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
     allowed = set(settings.DEFAULTS) - settings.BOX_ONLY
+    changes = {}
     for k, v in p.items():
         if k in settings.BOX_ONLY: raise HTTPException(403, f"{k} is a live switch: it is changed only on the box after Junior's direct yes")
         if k not in allowed: raise HTTPException(400, f"unknown setting {k}")
@@ -2012,8 +2013,8 @@ def put_settings(p: dict = Body(...), u=Depends(R("settings"))):
             from . import followup_cadence as _FC
             if not _FC.clean(v): raise HTTPException(400, "Follow-up days must be 1 to 6 whole days, each 1-90, in increasing order (e.g. [3, 7, 14])")
             v = list(_FC.clean(v))
-        settings.put(k, v, u["username"])
-    return settings.all_settings()
+        changes[k] = v
+    return settings.save_form(u, changes)
 @app.get("/api/evalset")
 def evalset(u=Depends(R("evals"))):
     g = evaluation.load_gold()
@@ -2190,7 +2191,12 @@ def clients(u=Depends(R("fulfilment"))):
         except Exception: pass
     return out
 @app.get("/api/audit")
-def audit(limit: int = 200, u=Depends(R("audit"))): return db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))
+def audit(limit: int = 200, u=Depends(R("audit"))):
+    rows = db.q("SELECT * FROM audit ORDER BY id DESC LIMIT ?", (_page(limit, top=1000, default=200)[0],))
+    for row in rows:
+        if row["action"] == "setting_changed" and row["target"] not in settings._FORM | settings._OWNER:
+            row["detail"] = ""
+    return rows
 @app.get("/api/search")
 def search(q: str, u=Depends(R("coach"))):
     from . import retrieval
@@ -2231,12 +2237,15 @@ def preview(path: str = "", request: Request = None):
         if not pub: raise HTTPException(404, "Not Found")
         return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
     if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
-    try: f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
+    try: f = (WEB_DIST / (path or "index.html")).resolve()
     except (OSError, ValueError): raise HTTPException(404, "Not Found")
-    if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
+    root = WEB_DIST.resolve()
+    if not f.is_relative_to(root): raise HTTPException(404, "Not Found")
+    if not f.is_file(): f = (root / "index.html").resolve()
+    if not f.is_relative_to(root): raise HTTPException(404, "Not Found")
+    rel = f.relative_to(root).as_posix()
     # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
     if request is not None and _dg.built(WEB_DIST):
-        rel = Path(f).resolve().relative_to(WEB_DIST.resolve()).as_posix()
         anon = _anon(request) or _mail_link(request)
         if rel in ("index.html", "door.html"): f = WEB_DIST / ("door.html" if anon else "index.html")
         elif anon and not _dg.anon_may_load(rel):
@@ -2245,8 +2254,12 @@ def preview(path: str = "", request: Request = None):
                 return RedirectResponse("/", 302)
             raise HTTPException(404, "Not Found")
     h = dict(_PREVIEW_HEADERS)
-    if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    public = _dg.anon_may_load(rel)
+    if not public:
+        h.update({"Cache-Control": "private, no-cache", "Vary": "Cookie"})
+    visibility = "public" if public else "private"
+    if rel.startswith("assets/"): h["Cache-Control"] = f"{visibility}, max-age=31536000, immutable"
+    elif rel.startswith("media/"): h["Cache-Control"] = f"{visibility}, max-age=604800"
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).

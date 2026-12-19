@@ -95,3 +95,11 @@ The sound-on check uses the spoken configuration and its own approval row. The p
 The registration and confirmation gallery did not test the form shown after the video page. Adding those two visitor pages exposed a repeated business-growth questionnaire across unrelated audiences. New drafts now use the public offer and audience when writing the questions. Profile notes are excluded. The form field names, answer order, consent fields, saved copy and submission handlers are unchanged.
 
 The gallery test still checks every pair against the original thresholds. It also requires all four page types. The no-recording video example uses the same finalisation step as a public site, without making any site public. Visual similarity is a design check and cannot establish conversion performance.
+
+## Checkout, connector failures and first load
+
+* Use signed Commas deliveries and session reads together. Test an interruption after payment recording, then a refund, dispute or cancellation before recovery. Verify the wallet and membership, including duplicate deliveries and a transaction already claimed by another order. A dispute goes to review. It must never claw back unrelated funds.
+* Return the settings form fields for the user's role. Reject invalid mixed changes in full, keep private values out of audit responses and make a damaged legacy preference recoverable. Check that only public page assets advertise public caching.
+* Never follow redirects on credentialled connector diagnostics. The existing Figma test's HTTP double now accepts the redirect option and **asserts it is false on every call**. All earlier assertions about credential pairs and redaction remain in force. Additional cases check errors containing private data and inconclusive provider responses.
+* Retry reads of a delayed render without ordering another job, changing account-wide health for a pending request, or disclosing signed links. Require a matching job and bounded download. Credentialled provider delivery and price require separate live evidence.
+* Compare cold and repeat visits with a new member browser context per screen. Time to an enabled control matters independently of HTTP status or first paint. The signed-in entry starts the identity read early and includes Chat and Settings. The public entry stays separate.

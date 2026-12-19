@@ -32,7 +32,7 @@ const Coaching = lazyR(() => import("@/views/Coaching"));
 const Students = lazyR(() => import("@/views/Students"));
 const Leads = lazyR(() => import("@/views/Leads"));
 const Actions = lazyR(() => import("@/views/Actions"));
-const Settings = lazyR(() => import("@/views/Settings"));
+import Settings from "@/views/Settings";
 const MyChannels = lazyR(() => import("@/views/MyChannels"));
 const SecurityView = lazyR(() => import("@/views/Security"));
 const AutopilotView = lazyR(() => import("@/views/Autopilot"));
@@ -101,7 +101,7 @@ const Start = lazyR(() => import("@/views/Start"));
 const Watch = lazyR(() => import("@/views/Watch"));
 const Goals = lazyR(() => import("@/views/Goals"));
 const Computer = lazyR(() => import("@/views/Computer"));
-const AgentScreen = lazyR(() => import("@/views/Agent"));
+import AgentScreen from "@/views/Agent";
 // api_ops screens (docs/API_OPS_CONTRACT.md): each calls only /api/ops routes; tests/test_web_ops_screens.py checks them against api_ops.py
 const OpsMoney = lazyR(() => import("@/views/OpsMoney"));
 const OpsTeam = lazyR(() => import("@/views/OpsTeam"));

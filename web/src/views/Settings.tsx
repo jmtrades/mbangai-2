@@ -41,8 +41,19 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
   const orig = st.data;
   const wsum = Object.values(form.lead_weights).reduce((a, b) => a + (Number(b) || 0), 0);
   const changed = (Object.keys(form) as (keyof S)[]).filter((k) => !["demo_story", "scale_test"].includes(k) && k in orig && JSON.stringify(form[k]) !== JSON.stringify(orig[k]));
-  const valid = wsum === 100 && form.brand.trim().length > 0 && form.brand.length <= 40 && form.warm_threshold < form.hot_threshold;
+  const score = (v: number) => Number.isInteger(v) && v >= 0 && v <= 100;
+  const weightsOK = wsum === 100 && Object.values(form.lead_weights).every(score);
+  const problem = !form.brand.trim() || form.brand.length > 40 ? "Enter a brand name of up to 40 characters."
+    : !weightsOK ? "Use whole percentages from 0 to 100 for each answer. Together they must add up to 100."
+    : !score(form.hot_threshold) || !score(form.warm_threshold) ? "Use whole lead scores from 0 to 100."
+    : form.warm_threshold >= form.hot_threshold ? "The warm score must be lower than the hot score."
+    : ![form.risk_checkin_days, form.risk_min_outreach].every(v => Number.isSafeInteger(v) && v >= 0) ? "Use whole numbers of zero or more for check-ins and outreach."
+    : !(form.ads_target_cost_per_call > 0 && Number.isFinite(form.ads_target_cost_per_call)) ? "Set a target cost per booking above zero."
+    : form.llm_concurrency !== undefined && !(Number.isSafeInteger(form.llm_concurrency) && form.llm_concurrency >= 1) ? "Set parallel work to at least one whole task."
+    : "";
+  const valid = !problem;
   const save = async () => {
+    if (busy || !valid || !changed.length) return;
     setBusy(true); setErr(undefined); setSaved(null);
     try { await api("/api/settings", Object.fromEntries(changed.map((k) => [k, form[k]]))); setSaved(`Saved ${changed.length} change${changed.length === 1 ? "" : "s"}. The agents use them from the next run.`); st.reload(); }
     catch (e) { setErr(e); } finally { setBusy(false); }
@@ -64,7 +75,7 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
             className="h-9 w-full max-w-sm rounded-[10px] bg-card px-2.5 text-[14px] ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
         </Card>
         <Card>
-          <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={wsum === 100 ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
+          <CardHeader title="Lead scoring" subtitle="How much each answer on the application counts. Weights must add up to 100." actions={<Badge tone={weightsOK ? "ok" : "bad"}>Total {wsum} / 100</Badge>} />
           <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-5">
             {Object.entries(form.lead_weights).map(([k, v]) => (
               <label key={k} className="grid min-w-0 gap-1 text-[12px] text-muted-foreground">{WEIGHT[k] ?? k}
@@ -78,12 +89,12 @@ export default function Settings(_: { me: Me; go: (k: string) => void }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {NUM.filter(([k]) => form[k] !== undefined).map(([k, l, h]) => (   /* L-07: members get no llm_concurrency */
               <label key={k} className="grid gap-1 text-[13px] font-medium">{l}
-                <input type="number" value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
+                <input type="number" min={k === "llm_concurrency" ? 1 : 0} max={k.endsWith("_threshold") ? 100 : undefined} step={k === "ads_target_cost_per_call" ? "any" : 1} value={form[k] as number} onChange={(e) => set(k, Number(e.target.value) as never)}
                   className="h-9 w-full min-w-0 max-w-40 rounded-[10px] bg-card px-2.5 text-[14px] font-normal tabular-nums ring-1 ring-border outline-none focus:ring-2 focus:ring-[var(--color-focus)]" />
                 <span className="text-[12px] font-normal text-muted-foreground">{h}</span>
               </label>))}
           </div>
-          {form.warm_threshold >= form.hot_threshold && <p className="mt-3 text-[12.5px] text-bad">The warm score must be lower than the hot score.</p>}
+          {problem && <p role="alert" className="mt-3 text-[12.5px] text-bad">{problem}</p>}
         </Card>
         {!_.me.tenant && _.me.user.role === "owner" && <Card data-testid="source-names-setting">
           <CardHeader title="Source names on owner pages" subtitle="Your knowledge, Knowledge import, Owner console and Live. When off, these pages say “Library source A”, “Library source B” and so on instead of the real source names. Members never see source names either way." />
