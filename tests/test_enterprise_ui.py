@@ -325,3 +325,54 @@ def test_rules_failure_keeps_stop_and_filter_available(student, size):
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size,action", [("iphone", "rule"), ("desktop", "pause")])
+def test_lost_write_response_requires_checking_saved_state(student, size, action):
+    """The server commits one change but the reply never reaches the browser."""
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    server, browser, _ = student
+    username, token = _member(server, 25 if action == "rule" else 26)
+    assert "SEEDED regular" in _py(server, SEED, username, "regular")
+    ctx = _ctx(browser, server, size, token)
+    try:
+        page = ctx.new_page()
+        page.goto(server.base + "/#/rules", wait_until="domcontentloaded")
+        writes = []
+
+        def lose_response(route):
+            if route.request.method not in ("PUT", "POST"):
+                route.continue_()
+                return
+            writes.append(route.request.method)
+            if len(writes) == 1:
+                response = route.fetch(max_redirects=0)
+                assert response.status == 200
+            if action == "rule":
+                route.abort("connectionreset")
+            else:
+                route.fulfill(status=502, content_type="text/html", body="Bad Gateway")
+
+        field = page.get_by_role("combobox", name="Rule for Your CRM", exact=True)
+        if action == "rule":
+            page.route("**/api/office/rules/*", lose_response)
+            expect(field).to_be_enabled(timeout=15000)
+            field.select_option("block")
+            message = "We couldn't reach the server to confirm your change."
+        else:
+            page.route("**/autonomy/kill", lose_response)
+            page.get_by_role("button", name="Stop everything now").click(timeout=15000)
+            message = "We couldn't confirm the change."
+        notice = page.get_by_role("alert").filter(has_text=message)
+        expect(notice).to_contain_text("Refresh to check", timeout=12000)
+        expect(notice).not_to_contain_text("nothing was saved", ignore_case=True)
+        page.reload(wait_until="domcontentloaded")
+        if action == "rule":
+            expect(field).to_have_value("block", timeout=15000)
+        else:
+            expect(page.get_by_role("button", name="Resume", exact=True)).to_be_enabled(timeout=15000)
+        assert writes == (["PUT"] if action == "rule" else ["POST"])
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    finally:
+        ctx.close()

@@ -77,14 +77,17 @@ export function isSessionLoss(status: number, url: string): boolean {
   let p = url; try { p = new URL(url, location.href).pathname; } catch { /* keep raw */ }
   return p.startsWith("/api/") && p !== "/api/me" && !p.startsWith("/api/auth/") && !/login|signup|join|reset/i.test(p);
 }
-async function fail(r: Response): Promise<never> {
+const unconfirmedWrite = "We couldn't confirm the change. Refresh to check its status before trying again.";
+async function fail(r: Response, writing = false): Promise<never> {
   if (isSessionLoss(r.status, r.url)) sessionSignal.fire();
   let msg = r.statusText; let j: Record<string, unknown> | undefined;
   try { j = await r.json(); msg = typeof j?.detail === "string" ? j.detail : msg; } catch { /* not json */ }
   // F-099: a server error with no explanation of its own reads as plain words, never "Internal Server Error" / "Bad Gateway"
-  if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) msg = r.status === 503 || r.status === 502 || r.status === 504
-    ? "The server is busy or restarting. Nothing was lost; try again in a few seconds."
-    : "Something went wrong on our side. Nothing was lost; try again in a moment.";
+  if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) {
+    msg = writing ? unconfirmedWrite : isRestartStatus(r.status)
+      ? "The server is busy or restarting. Try again in a few seconds."
+      : "Something went wrong on our side. Try again in a moment.";
+  }
   noteCredits(r, j);
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
 }
@@ -138,7 +141,8 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
       r = await fetch(url, body === undefined ? { credentials: "same-origin", signal } :
         { method: "POST", credentials: "same-origin", signal, headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
-      if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : "The change could not be confirmed. Refresh to check its status.");
+      if (signal?.aborted) throw new ApiError(0, body === undefined ? "The request timed out. Please try again." : unconfirmedWrite);
+      if (body !== undefined) throw new ApiError(0, unconfirmedWrite);
       const wait = body === undefined && typeof navigator !== "undefined" && navigator.onLine !== false ? restartDelay(restarts) : null;
       if (wait !== null) { updatingSignal.set(true); restarts++; i--; await waitForRetry(wait, signal); continue; }
       if (typeof navigator === "undefined" || navigator.onLine !== false) updatingSignal.set(true);
@@ -162,7 +166,7 @@ export async function api<T = unknown>(url: string, body?: unknown, idemKey?: st
     if (r.status !== 429 || body !== undefined || i >= (quick ? 1 : 3)) break;
     await waitForRetry(quick ? 500 : 1500 * 2 ** i, signal);
   }
-  if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r); }
+  if (!r.ok) { if (r.status === 402) pokeCredits(); return fail(r, body !== undefined); }
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
   if (chargesCredits(body === undefined ? "GET" : "POST", url, out)) {
@@ -239,11 +243,12 @@ export async function send<T = unknown>(method: "PUT" | "PATCH" | "DELETE", url:
   let r: Response;
   try { r = await fetch(url, { method, credentials: "same-origin", signal, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) }); }
   catch {   // sweep t981u: a dropped connection used to surface as the browser's own "Failed to fetch"
+    if (signal?.aborted) throw new ApiError(0, unconfirmedWrite);
     throw new ApiError(0, typeof navigator !== "undefined" && navigator.onLine === false
       ? "You're offline. Reconnect and check whether your change was saved."
-      : "We couldn't confirm the change. Refresh to check whether it was saved.");
+      : "We couldn't reach the server to confirm your change. Refresh to check whether it was saved.");
   }
-  if (!r.ok) return fail(r);
+  if (!r.ok) return fail(r, true);
   noteCredits(r);
   const out = await (r.json() as Promise<T>);
   if (chargesCredits(method, url, out)) pokeCredits();
