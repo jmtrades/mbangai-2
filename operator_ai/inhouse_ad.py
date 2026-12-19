@@ -540,8 +540,8 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
 @keyframes drift{{from{{transform:translate(0,0) rotate(0)}}to{{transform:translate(-3%,2%) rotate(4deg)}}}}
 """
     css += "".join(fonts) + """
-.ln,.hl{font-weight:800;overflow-wrap:anywhere;letter-spacing:-.035em}
-.w{max-width:100%;overflow-wrap:anywhere}
+.ln,.hl{font-weight:800;min-width:0;max-width:100%;overflow-wrap:normal;word-break:normal;letter-spacing:-.035em}
+.w{white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .cap{bottom:5%;color:white;overflow-wrap:anywhere;background:rgba(0,0,0,.8)}
 .sc,.end{top:18%;bottom:22%}
 .end li b{flex-shrink:0}
@@ -562,6 +562,7 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
         "underline": ".acc .ln{text-decoration:underline;text-underline-offset:.08em}.cta{border-radius:0}",
         "bold-type": ".ln{font-weight:900;line-height:.94}.cta{border-radius:6px}.w{transform:translateX(-60px)}",
     }.get(k.get("style"), "")
+    if c.get("outline_brand") and c.get("eyebrow")==k.get("name"): css += ".end .ey{display:none}"
     body = (f"<div class='bg'></div><div class='grain'></div><div class='prog'><i></i></div><div class='brand'>{E(k.get('name') or c['offer'])}</div>{''.join(scenes)}"
             f"<div class='end'><span class='ey'>{E(c['eyebrow'])}</span><div class='hl'>{_headline_html(c)}</div><ul>{bl}</ul><span class='cta'>{E(c['cta'])} &rarr;</span></div>{cap_html}")
     return f"<!doctype html><html><head><meta charset='utf-8'><style>{css}</style></head><body>{body}</body></html>", caps
@@ -569,6 +570,29 @@ body{{font-family:'Text',sans-serif,sans-serif;color:{fg};-webkit-font-smoothing
 def _srt(caps):
     def ts(t): ms = int(round(t * 1000)); return f"{ms//3600000:02d}:{ms//60000%60:02d}:{ms//1000%60:02d},{ms%1000:03d}"
     return "\n".join(f"{i}\n{ts(a)} --> {ts(b)}\n{t}\n" for i, (a, b, t) in enumerate(caps, 1))
+
+def _fit_motion_text(pg):
+    """Lay out intact words after fonts load, before sampling any animation frame."""
+    pg.evaluate("""async () => {
+        await document.fonts.ready;
+        document.getAnimations().forEach(a => a.pause());
+        for (const node of document.querySelectorAll('.ln,.hl')) {
+            const parent = node.parentElement;
+            let size = parseFloat(getComputedStyle(node).fontSize);
+            const limit = parent.clientHeight * (node.matches('.hl') ? .36 : .84);
+            const fits = () => node.offsetHeight <= limit && node.scrollWidth <= node.clientWidth + 1
+                && Array.from(node.querySelectorAll('.w')).every(word => word.offsetWidth <= node.clientWidth);
+            while (size > 20 && !fits()) {
+                node.style.fontSize = (size -= 4) + 'px';
+            }
+        }
+        const end = document.querySelector('.end');
+        if (!end) return;
+        const height = [...end.children].reduce((sum, el) =>
+            sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
+        if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
+    }""")
+
 
 def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), kit=None):
     """Kinetic-type 9:16 MP4 (H.264, yuv420p, faststart) + .srt captions. Returns (mp4_path, srt_path)."""
@@ -583,23 +607,7 @@ def render_video(copy, name, out_dir=None, dur=12.0, fps=24, size=(1080, 1920), 
             try:
                 pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
                 pg.set_content(doc, wait_until="load")
-                pg.evaluate("""async () => {
-                    await document.fonts.ready;
-                    document.getAnimations().forEach(a => a.pause());
-                    for (const node of document.querySelectorAll('.ln,.hl')) {
-                        const parent = node.parentElement;
-                        let size = parseFloat(getComputedStyle(node).fontSize);
-                        const limit = parent.clientHeight * (node.matches('.hl') ? .36 : .84);
-                        while (size > 32 && (node.offsetHeight > limit || node.scrollWidth > node.clientWidth + 2)) {
-                            node.style.fontSize = (size -= 4) + 'px';
-                        }
-                    }
-                    const end = document.querySelector('.end');
-                    if (!end) return;
-                    const height = [...end.children].reduce((sum, el) =>
-                        sum + el.offsetHeight + parseFloat(getComputedStyle(el).marginTop), 0);
-                    if (height > end.clientHeight) end.style.transform = 'scale(' + end.clientHeight / height + ')';
-                }""")
+                _fit_motion_text(pg)
                 for f in range(int(dur * fps)):
                     t = f / fps * 1000
                     pg.evaluate("t => document.getAnimations().forEach(a => { a.currentTime = t; })", t)

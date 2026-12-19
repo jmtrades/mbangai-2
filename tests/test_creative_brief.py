@@ -104,7 +104,11 @@ def test_outline_never_renders_an_empty_comparison_or_foreign_brand(
     other = dict(
         design.DEFAULT,
         name="Old client",
-        images={"logo": "DEMO-foreign-image", "photo": "DEMO-foreign-image", "headshot": "DEMO-foreign-image"},
+        images={
+            "logo": "DEMO-foreign-image",
+            "photo": "DEMO-foreign-image",
+            "headshot": "DEMO-foreign-image",
+        },
     )
     kit = brief.artwork(copy, other)
     assert (
@@ -136,3 +140,34 @@ def test_outline_never_renders_an_empty_comparison_or_foreign_brand(
     inhouse_ad._make("image", "1:1", copy, "demo-outline", layout="callout", kit=other)
     assert set(rendered) == set(chosen)
     assert other["images"]["photo"] == "DEMO-foreign-image"
+
+
+def test_motion_ads_keep_words_whole_at_every_aspect():
+    from operator_ai import inhouse_ad as ih, ad_design
+    from playwright.sync_api import sync_playwright
+
+    copy = brief.package(AD_SET, {})[0]["outline"]
+    assert "Price the next exception" in copy["hook_lines"]
+    kit = brief.artwork(copy, dict(ad_design.DEFAULT, images={}))
+    with sync_playwright() as p:
+        browser = ih._browser(p)
+        try:
+            for w, h in ih.VIDEO_SIZES.values():
+                doc, _ = ih._video_html(copy, w, h, kit=kit)
+                page = browser.new_page(viewport={"width": w, "height": h})
+                page.set_content(doc)
+                ih._fit_motion_text(page)
+                words = page.locator(".ln .w")
+                assert words.count() >= 12
+                bad = words.evaluate_all("""items => items.filter(x => {
+                    const s=getComputedStyle(x);
+                    return x.offsetHeight > 1.2 * parseFloat(s.lineHeight) ||
+                        x.scrollWidth > x.parentElement.clientWidth+1;
+                }).map(x=>x.innerText)""")
+                assert bad == [], (w, h, bad)
+                assert page.evaluate(
+                    "Array.from(document.querySelectorAll('.ln,.hl')).every(x=>x.scrollWidth<=x.clientWidth+1 && x.offsetHeight<=x.parentElement.clientHeight)"
+                )
+                page.close()
+        finally:
+            browser.close()
