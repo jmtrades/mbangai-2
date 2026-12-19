@@ -2237,22 +2237,33 @@ def preview(path: str = "", request: Request = None):
         if not pub: raise HTTPException(404, "Not Found")
         return FileResponse(pub, headers=dict(_PREVIEW_HEADERS))
     if not (WEB_DIST / "index.html").exists(): raise HTTPException(404, "Preview not built: run `npm run build` in web/")
-    try: f = (WEB_DIST / (path or "index.html")).resolve()
-    except (OSError, ValueError): raise HTTPException(404, "Not Found")
-    root = WEB_DIST.resolve()
-    if not f.is_relative_to(root): raise HTTPException(404, "Not Found")
-    if not f.is_file(): f = (root / "index.html").resolve()
-    if not f.is_relative_to(root): raise HTTPException(404, "Not Found")
-    rel = f.relative_to(root).as_posix()
-    # Phase 4 (door_gate): without a session only the landing page and its own files; the app bundle needs a sign-in
-    if request is not None and _dg.built(WEB_DIST):
+    gate = request is not None and _dg.built(WEB_DIST)
+    try:
+        root = WEB_DIST.resolve()
+        f = (root / (path or "index.html")).resolve()
+        if not f.is_relative_to(root):
+            # Unknown SPA routes can fall back only when we can choose the
+            # correct public/member entry. Never serve the resolved target.
+            if not gate: raise HTTPException(404, "Not Found")
+            f = root / "index.html"
+        if not f.is_file(): f = root / "index.html"
+        rel = f.relative_to(root).as_posix()
+    except (OSError, RuntimeError, ValueError):
+        raise HTTPException(404, "Not Found") from None
+    if gate:
         anon = _anon(request) or _mail_link(request)
-        if rel in ("index.html", "door.html"): f = WEB_DIST / ("door.html" if anon else "index.html")
+        if rel in ("index.html", "door.html"): f = root / ("door.html" if anon else "index.html")
         elif anon and not _dg.anon_may_load(rel):
             if "text/html" in (request.headers.get("accept") or "") and not rel.startswith(("assets/", "media/")):
                 from fastapi.responses import RedirectResponse
                 return RedirectResponse("/", 302)
             raise HTTPException(404, "Not Found")
+    # Recheck the selected entry too. A symlink must not escape the build.
+    try:
+        f = f.resolve(strict=True)
+        if not f.is_relative_to(root) or not f.is_file(): raise HTTPException(404, "Not Found")
+    except (OSError, RuntimeError, ValueError):
+        raise HTTPException(404, "Not Found") from None
     h = dict(_PREVIEW_HEADERS)
     public = _dg.anon_may_load(rel)
     if not public:
