@@ -327,6 +327,7 @@ def tpl(layout, c, k, w, h):
     a, ink = k["accent"], k["ink"]; tall, square = h / w > 1.6, abs(h - w) < 10
     off = E(brand_name(k, c) or c.get('eyebrow') or '')
     sm = E(c.get('eyebrow') if brand_name(k, c) else _short(c.get('sub'), 60))   # no repeated line when the eyebrow stands in for the name   # CTA bar names the real business/offer, never a placeholder like 'the programme'
+    if c.get("outline_brand") and sm == off: sm = ""
     disc = "<div class='disc'>Illustrative mockup of the programme</div>"
     cta = (f"<div class='cta' style='background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)'>"
            f"<div class='o' style='color:#fff'>{off}<small>{sm}</small></div><div class='btn' style='background:{a};color:{on(a)}'>{E(c.get('cta'))}</div></div>")
@@ -523,7 +524,8 @@ def feature(c, k, w, h):
     title = _hl(c, mn=26, mx=164)
     frame = f"<div class='visual'>{art}</div>"
     action = f"<div class='btn'>{E(c['cta'])}</div>" if c.get("cta") else ""
-    body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{E(c['eyebrow'])}</div></div>"
+    audience = "" if c.get("outline_brand") and c["eyebrow"] == brand_name(k,c) else E(c["eyebrow"])
+    body = (f"<div class='safe feature'><div class='top'>{_mark(k, c, bold)}<div class='aud'>{audience}</div></div>"
             + (title + frame if bold or photo else frame + title)
             + f"<footer><div class='sub'>{E(c['sub'])}</div>{action}</footer></div>")
     return _wrap(k, w, h, body + _grain(.05), extra)
