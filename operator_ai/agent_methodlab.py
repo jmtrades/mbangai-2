@@ -15,7 +15,7 @@ Every output is saved as a deliverable. Nothing is sent, posted or changed on an
 from . import plurals as _pl
 import json, re, time, traceback
 from . import member_context   # P9 #13: the one member-context contract
-from . import agent, db
+from . import db
 
 VERSION = "agent_methodlab@1"
 TOOL_DOC = ("- ad_check: check an ad or caption against ad-platform policy (income claims, guarantees, personal attributes, before/after, trademarks, hype) "
@@ -96,7 +96,7 @@ def _is_render(t):
     """NEW-58: "make a 15s video ad from this script" / "create a video ad using this script: <pasted>" names a video to make from a
     supplied script. That is the render's ask: no method tool takes it, whatever words the pasted script happens to contain."""
     try:
-        from . import chat_quote
+        from . import agent, chat_quote
         return bool(chat_quote.renders_from_script(t) and agent.creative_intent(t))
     except Exception: return False
 
@@ -201,6 +201,7 @@ def _body(turn, c):
     return body
 
 def _save(turn, user, title, md, meta, request=None):
+    from . import agent
     from . import mbang
     try:
         did = mbang.save(user["username"], "method_lab", title, request or (turn.user_text or "")[:2000], md, [], dict(meta, method_lab=True), None, bool(db.is_demo_db()))
@@ -230,6 +231,7 @@ def t_ad_check(turn, sid, c, user):
     r = AC.check(body)
     md = AC.markdown(r)
     did = _save(turn, user, f"Ad compliance check ({r['score']}/100)", md, {"ad_check": {k: r[k] for k in ("score", "verdict", "version")}})
+    from . import agent
     turn.emit({"t": "card", "kind": "ad_check", **agent.safe_obj({k: r[k] for k in ("score", "verdict", "summary", "passed", "of", "rewrite")}),
                "issues": agent.safe_obj([{k: i[k] for k in ("area", "severity", "fix")} for i in r["issues"]])})
     turn.step(sid, status="done", detail=f"{r['score']}/100, {r['verdict'].replace('_', ' ')}")
@@ -773,6 +775,5 @@ TOOLS = {"ad_check": (t_ad_check, "Ad compliance"), "hooks": (t_hooks, "Hooks"),
          "offer_ladder": (t_offer_ladder, "Offer ladder"), "comment_dm": (t_comment_dm, "Comment-to-DM flow"), "simplify": (t_simplify, "Plain language"), "strategist": (t_strategist, "Strategist")}
 
 def register():
+    from . import agent
     for k, (f, label) in TOOLS.items(): agent.TOOLS[k] = f; agent.LABELS[k] = label
-
-if "ad_check" not in agent.TOOLS: register()

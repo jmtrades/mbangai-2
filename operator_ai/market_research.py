@@ -1,7 +1,12 @@
 """Read-only market research. A sector isn't an individual business or a social profile."""
 
+from collections import OrderedDict
+from hashlib import sha256
 import re
+from threading import Lock
 import time
+
+import requests
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
@@ -85,8 +90,6 @@ def _related(topic, headline):
 
 
 def _news(q):
-    import requests
-
     # Fixed provider endpoint. Never follow a redirect or fetch a link from the feed.
     with requests.get(
         "https://news.google.com/rss/search",
@@ -95,8 +98,14 @@ def _news(q):
         stream=True,
         allow_redirects=False,
     ) as response:
+        # Never repeat a refused request, redirect or rate limit against this service.
         if response.status_code != 200:
-            return b""
+            return (
+                b""
+                if response.status_code in (408, 500, 502, 503, 504)
+                and not response.headers.get("Retry-After")
+                else None
+            )
         data = bytearray()
         deadline = time.monotonic() + 6
         for chunk in response.iter_content(chunk_size=16384):
@@ -172,6 +181,44 @@ def _parse(feed, topic, now):
     return sources[:6]
 
 
+# Keep only vetted public headlines for short disruptions. Always try a fresh
+# lookup first. Never store a chat message, feed, user credential or private result.
+_RECENT = OrderedDict()
+_LOCK = Lock()
+_MAX_AGE = 15 * 60
+
+
+def _scope(topic):
+    from . import db, tenancy
+
+    return (
+        str(db.path()),
+        (tenancy.current() or {}).get("id"),
+        sha256(topic.casefold().encode()).digest(),
+    )
+
+
+def _remember(topic, sources):
+    key = _scope(topic)
+    with _LOCK:
+        _RECENT[key] = (time.monotonic(), tuple(dict(row) for row in sources))
+        _RECENT.move_to_end(key)
+        while len(_RECENT) > 128:
+            _RECENT.popitem(last=False)
+
+
+def _recent(topic):
+    key = _scope(topic)
+    with _LOCK:
+        saved = _RECENT.get(key)
+        if saved is None:
+            return []
+        if not 0 <= time.monotonic() - saved[0] < _MAX_AGE:
+            _RECENT.pop(key, None)
+            return []
+        return [dict(row) for row in saved[1]]
+
+
 def run(audience, budget_s=15):
     topic = _topic(audience)
     if not topic or not browse.enabled():
@@ -181,6 +228,7 @@ def run(audience, budget_s=15):
         return {"sources": []}
     start = time.monotonic()
     sources = []
+    interrupted = False
     if provider == "keyless" and budget_s >= 8:
         # Only widen the research terms on an empty read. The original sector
         # is still mandatory and each additional request needs its own budget.
@@ -195,15 +243,37 @@ def run(audience, budget_s=15):
             before = time.monotonic()
             try:
                 feed = _news(f'"{topic}" {suffix}')
+                if feed is None:
+                    break
+                interrupted |= not feed
                 sources = _parse(feed, topic, datetime.now(timezone.utc).timestamp())
-                browser_service._meter(
-                    None,
-                    "search",
-                    "market_news",
-                    round((time.monotonic() - before) * 1000),
-                )
+            except requests.exceptions.SSLError:
+                break
+            except (
+                requests.Timeout,
+                requests.ConnectionError,
+                requests.exceptions.ChunkedEncodingError,
+                TimeoutError,
+            ):
+                # The second, broader lookup still observes the original deadline.
+                interrupted = True
             except Exception:
                 break
+            else:
+                if not feed:
+                    continue
+                try:
+                    browser_service._meter(
+                        None,
+                        "search",
+                        "market_news",
+                        round((time.monotonic() - before) * 1000),
+                    )
+                except Exception:
+                    # A telemetry problem must not discard a verified result.
+                    pass
+        if sources:
+            _remember(topic, sources)
     if not sources and budget_s - (time.monotonic() - start) >= 5:
         try:
             results = browser_service.search(
@@ -237,4 +307,17 @@ def run(audience, budget_s=15):
                 )
         except Exception:
             pass
+    if (
+        not sources
+        and interrupted
+        and browse.enabled()
+        and browse.search_provider() == "keyless"
+    ):
+        prior = _recent(topic)
+        if prior:
+            return {
+                "sources": prior,
+                "recent_headlines": True,
+                "secs": round(time.monotonic() - start, 2),
+            }
     return {"sources": sources[:6], "secs": round(time.monotonic() - start, 2)}

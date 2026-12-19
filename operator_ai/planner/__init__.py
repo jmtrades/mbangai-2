@@ -179,9 +179,11 @@ def _market_angles(turn, user, intent):
         for x in data.get("sources", [])
         if x.get("url", "").startswith("https://") and x.get("snippet")
     ][:6]
+    recent = bool(data.get("recent_headlines")) and bool(sources)
     turn.step(
         "s1",
-        label=f"Found {len(sources)} public sources",
+        label=("Using headlines checked in the last 15 minutes" if recent
+               else f"Found {len(sources)} public sources"),
         status="done" if sources else "blocked",
     )
     if sources:
@@ -232,6 +234,9 @@ def _market_angles(turn, user, intent):
         )
         if len(re.findall(r"(?m)^\s*(?:\*\*)?[1-5][.)]", answer)) == 5:
             draft = answer
+        if recent:
+            draft = ("The live search was interrupted. These ideas use headlines checked "
+                     "in this workspace within the last 15 minutes.\n\n" + draft)
         draft += "\n\n**Sources checked**\n" + "\n".join(
             "- "
             + (
