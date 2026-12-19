@@ -2141,7 +2141,7 @@ def _say_built(turn, m, qa):
         review += " Review the script and add your recording when you have it."
     if qa["can_publish"]:
         next_step = ("Check the application and booking steps, then tap **Approve & go live** "
-                     "when you want to publish. Sending reminders and follow-ups requires separate approval.")
+                     "when you want to publish. Nothing is sent to leads without separate approval.")
     else:
         next_step = "Fix the items on the card before publishing. The preview will stay private until you approve it."
     turn.say(review + "\n\n" + next_step)
