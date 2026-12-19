@@ -178,3 +178,75 @@ def test_rapid_enter_only_posts_once_and_allows_next_turn(student, size):
             assert sends == calls
     finally:
         ctx.close()
+
+
+def test_member_can_search_during_load_recover_and_filter_rules_without_writing(
+    student,
+):
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    server, browser, _ = student
+    username, token = _member(server, 19)
+    assert "SEEDED regular" in _py(server, SEED, username, "regular")
+    ctx = _ctx(browser, server, "iphone", token)
+    try:
+        page = ctx.new_page()
+        writes, errors, held = [], [], []
+        page.on("pageerror", lambda error: errors.append(type(error).__name__))
+
+        def observe(request):
+            if request.method != "GET" and any(
+                path in request.url
+                for path in ("/api/office/rules", "/api/owner/connections")
+            ):
+                writes.append(request.method)
+
+        def hold_once(route):
+            if not held:
+                held.append(route)
+            else:
+                route.continue_()
+
+        page.on("request", observe)
+        page.route("**/api/owner/connections", hold_once)
+        page.goto(server.base + "/#/connections", wait_until="domcontentloaded")
+        search = page.get_by_role("textbox", name="Search connectors")
+        search.fill("CRM", timeout=25000)
+        expect(search).to_be_focused()
+        expect(page.get_by_test_id("conn-search-empty")).to_have_count(0)
+        expect(page.get_by_test_id("conn-ghl")).to_have_count(0)
+        assert held
+        held[0].fulfill(status=500, json={"detail": "Could not load your tools."})
+        retry = page.get_by_role("alert").get_by_role("button", name="Try again")
+        retry.click(timeout=12000)
+        expect(page.get_by_test_id("conn-ghl")).to_be_visible(timeout=18000)
+        expect(search).to_have_value("CRM")
+        expect(page.get_by_test_id("conn-stripe")).to_have_count(0)
+        page.goto(server.base + "/#/rules")
+        page.get_by_role("button", name="Find a tool").click(timeout=25000)
+        field = page.get_by_role("searchbox", name="Filter tools")
+        expect(field).to_be_focused()
+        rows = page.locator("main table tbody tr")
+        expect(rows.first).to_be_visible(timeout=20000)
+        count = rows.count()
+        assert count > 10
+        field.fill("DEMO-no-such-tool")
+        expect(rows).to_have_count(0)
+        expect(page.get_by_text("No tools match.", exact=False)).to_be_visible()
+        field.fill("")
+        expect(rows).to_have_count(count)
+        for width in (320, 390, 768, 1440):
+            page.set_viewport_size({"width": width, "height": 844})
+            controls = rows.get_by_role("combobox")
+            expect(controls.first).to_be_enabled()
+            assert controls.count() == count
+            assert controls.evaluate_all(
+                """items => items.every(item => {
+                  const rect = item.getBoundingClientRect();
+                  return rect.left >= 0 && rect.right <= innerWidth && rect.height >= 43;
+                })"""
+            )
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors and not writes
+    finally:
+        ctx.close()

@@ -52,6 +52,10 @@ const Chat = lazyR(() => import("@/views/Chat"));
 const TodayView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Today })));
 const UsageView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Usage })));
 const PlaybooksView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Playbooks })));
+// Start the requested screen's code while the session loads. Data still waits for access checks.
+if (typeof window !== "undefined" && window.location.hash.split("?")[0] === "#/rules") {
+  void import("@/views/Office").catch(() => {});
+}
 const ApprovalRules = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Rules })));
 const PipelineView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Pipeline })));
 const FinanceView = lazyR(() => import("@/views/Office").then((m) => ({ default: m.Finance })));

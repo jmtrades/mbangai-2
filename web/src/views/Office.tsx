@@ -284,28 +284,98 @@ export function AutonomySection() {
   return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules} toolsErr={d.error} /></div>;
 }
 
+const ruleLabels: Record<string, string> = {
+  ask: "Ask before sending",
+  always_ask: "Ask every time",
+  block: "Block tool",
+};
+
 export function Rules({ go }: P) {
-  const d = useAsync(() => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(`${O}/rules`));
+  const d = useAsync(signal => api<{ rules: RuleRow[]; choices: { id: string; label: string }[] }>(
+    `${O}/rules`, undefined, undefined, signal,
+  ));
+  const [filter, setFilter] = React.useState("");
   const [err, setErr] = React.useState("");
-  if (d.error !== undefined) return <ErrorBox error={d.error} />;
-  const set = async (id: string, rule: string) => { setErr(""); try { await send("PUT", `${O}/rules/${id}`, { rule }); d.reload(); } catch (e) { setErr(errText(e)); } };
+  const [pending, setPending] = React.useState("");
+  const saving = React.useRef(false);
+  const field = React.useRef<HTMLInputElement>(null);
+  if (d.error !== undefined) return <ErrorBox error={d.error} onRetry={d.reload} />;
+  const term = filter.trim().toLowerCase();
+  const rows = d.data?.rules.filter(r =>
+    !term || [r.label, ...r.gated_ops].join(" ").replace(/_/g, " ").toLowerCase().includes(term)
+  );
+  const set = async (id: string, rule: string) => {
+    if (saving.current) return;
+    saving.current = true;
+    setErr("");
+    setPending(id);
+    try {
+      await send("PUT", `${O}/rules/${id}`, { rule });
+      d.reload();
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setPending("");
+      saving.current = false;
+    }
+  };
   return (
     <>
-      <PageHeader title="Approval rules" subtitle="Decide, tool by tool, how much I may do on my own. Rules only tighten: sends, spend and posts always wait for your tap." actions={<><FileButtons files={files("audit")} /><Button onClick={() => go("audit")}>Audit log</Button></>} />
-      {err && <ErrorBox error={err} />}
+      <PageHeader title="Approval rules" subtitle="Sends, spend and posts always need your approval. You can also require approval for reads or block a tool." actions={
+        <>
+          <Button onClick={() => field.current?.focus()}>Find a tool</Button>
+          <FileButtons files={files("audit")} />
+          <Button onClick={() => go("audit")}>Audit log</Button>
+        </>
+      } />
       <AutonomyCard tools={d.data?.rules} toolsErr={d.error} />
       <Automation />
-      <Card className="p-0">
-        <CardHeader title="Per tool" subtitle="Tighten individual connected tools further." />
-        {!d.data ? <div className="p-5"><Skeleton className="h-64" /></div> : <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-[13.5px]">
-          <thead><tr className="border-b border-border text-left text-[12px] text-muted-foreground"><th className="py-2 pr-4 font-medium">Tool</th><th className="pr-4 font-medium">Status</th><th className="pr-4 font-medium">Always waits for you</th><th className="font-medium">Rule</th></tr></thead>
-          <tbody className="divide-y divide-border">{d.data.rules.map((r) => (
-            <tr key={r.id}><td className="py-2.5 pr-4 font-medium">{r.label}</td><td className="pr-4"><Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>{r.standing ? <Badge className="ml-1" tone="warn">Standing OK on</Badge> : null}</td>
-              <td className="pr-4 text-[12.5px] text-muted-foreground">{r.gated_ops.length ? r.gated_ops.join(", ").replace(/_/g, " ") : "nothing outward"}</td>
-              <td><select aria-label={`Rule for ${r.label}`} value={r.rule} onChange={(e) => set(r.id, e.target.value)} className={cn(input, "w-auto pr-8")}>{d.data!.choices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></td></tr>))}</tbody>
-        </table></div>}
+      <Card>
+        <CardHeader title="Per tool" subtitle="Choose when each tool needs your approval." />
+        <div className="flex items-center gap-3">
+          <input ref={field} type="search" aria-label="Filter tools" placeholder="Filter tools or actions"
+            className={cn(input, "min-w-0 min-h-11 scroll-mt-28 text-base md:text-sm")} value={filter} onChange={e => setFilter(e.target.value)} />
+          {filter && <button type="button" className="min-h-11 text-sm underline" onClick={() => {setFilter(""); field.current?.focus();}}>Clear</button>}
+        </div>
+        {err && <ErrorBox error={err} />}
+        {!rows ? <div className="p-5"><Skeleton className="h-64" /></div> : (
+          <>
+            <p role="status" className="py-3 text-[13px] text-muted-foreground">
+              {!rows.length ? "No tools match. Try a different name or action." : `${rows.length} ${rows.length === 1 ? "tool" : "tools"}`}
+            </p>
+            <table className="block w-full text-[13.5px] xl:table xl:table-fixed">
+              <thead className="sr-only xl:not-sr-only">
+                <tr className="border-b border-border text-left text-xs text-muted-foreground">
+                  <th scope="col" className="w-[22%] py-2 font-medium">Tool</th>
+                  <th scope="col" className="w-[18%] font-medium">Status</th>
+                  <th scope="col" className="font-medium">Always waits for you</th>
+                  <th scope="col" className="w-[205px] font-medium">Rule</th>
+                </tr>
+              </thead>
+              <tbody className="block divide-y divide-border xl:table-row-group">{rows.map(r => (
+                <tr key={r.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-4 xl:table-row">
+                  <th scope="row" className="min-w-0 text-left font-medium [overflow-wrap:anywhere] xl:py-3 xl:pr-3">{r.label}</th>
+                  <td className="xl:pr-3">
+                    <Badge tone={r.mode === "live" ? "ok" : "neutral"}>{r.mode === "live" ? "Live" : r.mode === "practice" ? "Practice" : "Not connected"}</Badge>
+                    {r.standing && <div><Badge tone="warn">Standing OK on</Badge></div>}
+                  </td>
+                  <td className="col-span-2 text-[13px] text-muted-foreground [overflow-wrap:anywhere] xl:pr-3">
+                    {r.gated_ops.length ? <><span className="xl:hidden">You approve </span>{r.gated_ops.join(", ").replace(/_/g, " ")}</> : "No outgoing actions"}
+                  </td>
+                  <td className="col-span-2 min-w-0 xl:py-3">
+                    <select aria-label={`Rule for ${r.label}`} value={r.rule} disabled={!!pending || d.loading}
+                      onChange={e => set(r.id, e.target.value)} className={cn(input, "min-h-11 min-w-0 max-w-full pr-4 text-base disabled:opacity-60 md:text-sm")}>
+                      {d.data!.choices.map(c => <option key={c.id} value={c.id} title={c.label}>{ruleLabels[c.id] ?? c.label}</option>)}
+                    </select>
+                    {pending === r.id && <span role="status" className="text-xs">Saving…</span>}
+                  </td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </>
+        )}
       </Card>
-      <p className="mt-6 text-[12.5px] text-muted-foreground">Every rule change is recorded in the audit log with who made it and when.</p>
+      <p className="mt-6 text-[12.5px] text-muted-foreground">The audit log shows who changed each rule and when.</p>
     </>
   );
 }

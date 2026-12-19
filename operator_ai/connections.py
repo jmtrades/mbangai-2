@@ -431,6 +431,7 @@ def _status_cards(cid, for_member, v, blocked):
     out = []; cid = canon(cid) if cid else cid
     member = _member_scope() if for_member is None else bool(for_member)   # None: decide from the current tenant
     wiring = _wiring_map()
+    areas = _card_areas(cid, member)
     from .private_connections import HELP
     for k, c in CONN.items():
         if cid and k != cid: continue
@@ -444,7 +445,7 @@ def _status_cards(cid, for_member, v, blocked):
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "display_label": display_label(f), "set": bool(have.get(f["id"])),
                                 "hidden": bool(f.get("hidden"))} for f in c["fields"]],   # t947u: hidden = a fallback the card tucks away (Whop business id)
                     **_pending(k),
-                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": blocked, "areas": _areas_for(k),
+                    "ready": has(k), "last_test": tested, "badge": badge(k, have, tested), "health": _health(k, v), "vault_blocked": blocked, "areas": areas.get(k, []),
                     "connect": connect_info(k, wiring.get(k), member, v)})
     return out
 
@@ -649,13 +650,24 @@ def badge(cid, have=None, tested=None):
     if tested.get("ok"):
         return {"state": "connected", "tone": "ok", "text": f"Connected · tested {_hhmm(tested)}".strip()}
     return {"state": "error", "tone": "warn", "text": f"Error: {tested.get('message') or 'the test failed'} · {_hhmm(tested)}".strip(" ·")}
-def _areas_for(cid):
-    """K-6: the executor areas that act through this connection, with the state chat will use (live / practice / setup)."""
+def _card_areas(cid, member):
+    """Display modes once within the current card_read. Never retain a vault or settings map."""
+    from . import exec_hub as hub
+    visible = {aid: a for aid, a in hub.AREAS.items()
+               if a.get("conn") in CONN and not a.get("hidden")
+               and (not cid or a["conn"] == cid)
+               and not (member and not cid and a["conn"] in PLATFORM_ONLY)}
     try:
-        from . import exec_hub as hub
-        return [{"id": aid, "label": a["label"], "mode": hub.mode(aid), "live_on": hub.live_on(aid), "practice_on": hub.practice_on(aid)}
-                for aid, a in hub.AREAS.items() if a.get("conn") == cid and not a.get("hidden")]
-    except Exception: return []
+        states = hub.display_switches(visible)
+    except Exception:
+        return {}
+    grouped = {}
+    for aid, area in visible.items():
+        if aid in states:
+            grouped.setdefault(area["conn"], []).append(
+                {"id": aid, "label": area["label"], **states[aid]})
+    return grouped
+
 
 TEST_DEADLINE_S = float(os.environ.get("OPERATOR_CONNECTION_TEST_DEADLINE_S", "20"))   # K-4: every test answers within this
 _BARE = __import__("re").compile(r"^\s*[A-Za-z_][\w.]*(?:Error|Exception|Refused|Timeout)\s*$")

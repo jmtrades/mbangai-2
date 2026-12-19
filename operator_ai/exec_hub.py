@@ -128,8 +128,8 @@ def _mode(aid, live, practice):
     return "setup" if _real() else "practice"   # the sample (demo) workspace with nothing connected keeps its labelled simulator
 
 
-def display_modes():
-    """One view of switch state for the approval table. Never used by execution."""
+def display_switches(area_ids):
+    """Read switches for one synchronous dashboard render. Never authorize work here."""
     settings._init()
     rows = db.q("SELECT k,v FROM settings WHERE k GLOB 'ex_live_*' OR k GLOB 'ex_practice_*'")
     flags = {}
@@ -139,20 +139,24 @@ def display_modes():
             flags[row["k"]] = json.loads(row["v"])
         except (TypeError, ValueError):
             invalid.add(row["k"])
-    def live(aid):
-        return _live_flag(aid, flags.get(f"ex_live_{aid}"))
-    def practice(aid):
-        return flags.get(f"ex_practice_{aid}") is True
     out = {}
-    with connections.card_read():
-        for aid in AREAS:
-            if f"ex_live_{aid}" in invalid or f"ex_practice_{aid}" in invalid:
-                continue
-            try:
-                out[aid] = _mode(aid, live, practice)
-            except Exception:
-                out[aid] = "setup"
+    for aid in area_ids:
+        if f"ex_live_{aid}" in invalid or f"ex_practice_{aid}" in invalid:
+            continue
+        try:
+            live = _live_flag(aid, flags.get(f"ex_live_{aid}"))
+            practice = flags.get(f"ex_practice_{aid}") is True
+            state = _mode(aid, lambda _, value=live: value, lambda _, value=practice: value)
+            out[aid] = {"mode": state, "live_on": live, "practice_on": practice}
+        except Exception:
+            out[aid] = {"mode": "setup", "live_on": False, "practice_on": False}
     return out
+
+
+def display_modes():
+    """One view of switch state for the approval table. Never used by execution."""
+    with connections.card_read():
+        return {aid: row["mode"] for aid, row in display_switches(AREAS).items()}
 
 
 MODE_LABEL = {"practice": "PRACTICE (simulated, nothing sent or spent)"}

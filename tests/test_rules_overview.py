@@ -71,3 +71,42 @@ def test_reading_one_workspace_restores_the_surrounding_card_scope(app, state):
             assert hub.display_modes()["stripe_pay"] == hub.mode("stripe_pay")
         assert connections._CARD_READ.ready is before
     assert getattr(connections._CARD_READ, "ready", None) is None
+
+
+def test_connections_batch_keeps_scope_and_reads_current_switches(app, monkeypatch):
+    _, first = owner(app)
+    _, second = owner(app)
+    hub.load_areas()
+    aid = "stripe_pay"
+    cid = hub.AREAS[aid]["conn"]
+    with tenancy.use(first):
+        settings.put("ex_practice_" + aid, True)
+        settings.put("ex_live_" + aid, False)
+    calls = []
+    query = db.q
+
+    def track(*args, **kwargs):
+        calls.append(True)
+        return query(*args, **kwargs)
+
+    monkeypatch.setattr(db, "q", track)
+    for tid in (first, second, first):
+        with tenancy.use(tid):
+            calls.clear()
+            cards = connections.status()
+            assert len(calls) < 15
+            assert getattr(connections._CARD_READ, "ready", None) is None
+            areas = {row["id"]: row for card in cards for row in card["areas"]}
+            assert len(areas) > 20
+            assert areas[aid]["practice_on"] is (tid == first)
+            assert areas[aid]["live_on"] is (tid == second)
+            for key, row in areas.items():
+                assert row["mode"] == hub.mode(key)
+                assert row["live_on"] == hub.live_on(key)
+                assert row["practice_on"] == hub.practice_on(key)
+            single = connections.status(cid)
+            assert len(single) == 1
+            assert single[0]["areas"] == next(c["areas"] for c in cards if c["id"] == cid)
+    with tenancy.use(first):
+        settings.put("ex_practice_" + aid, False)
+        assert not next(a for a in connections.status(cid)[0]["areas"] if a["id"] == aid)["practice_on"]
