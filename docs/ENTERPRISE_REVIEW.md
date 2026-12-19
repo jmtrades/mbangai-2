@@ -115,3 +115,9 @@ The gallery test still checks every pair against the original thresholds. It als
 The approval overview reads a scoped connection snapshot and tool switches for display only. Execution still checks the current settings and connection on each action. Tests compare every displayed mode and standing permission with execution across two separate workspaces. A failed read leaves actions locked.
 
 The Linux worker stopped the entire input audit after 300 seconds in run 50492596836. The prior passing run took 272.375 seconds for this module, including 264.294 seconds for one case. This file alone gets an eight-minute outer process deadline, with the same 240-second diagnostic stack dump. There is no change to application timeouts, assertions, test selection or the job deadline. A timeout still fails the build.
+
+### Optional Linux deployment and member computer checks
+
+* The temporary proxy test now builds eight local DEMO payloads alongside its sample document and uses its own manifest. It first checks that all eight missing files are detected. It verifies each written file and checks readiness again. The deployed manifest, readiness rules and knowledge store stay unchanged. Caddy validates the example domain using a temporary log directory so a non-root runner can complete the check.
+* Secure, HttpOnly, Max-Age, owner sign-in and authenticated proxy checks remain mandatory. Temporary passwords and cookies travel over standard input. Failure output lists check names and keeps server logs private.
+* The member computer installer checks advertised imports on both new and existing hosts. When imports are missing it installs the direct dependencies in `deploy/requirements-agentpc.txt` under the isolated Python environment. The manifest targets Python 3.13. The host installer requires a separately provisioned Linux sandbox. The application container does not run this installer.
