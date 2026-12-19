@@ -114,6 +114,29 @@ def _exercises(topic):
                 ],
             ),
         ]
+    if re.search(
+        r"\b(?:ceramics?|pottery|stoneware|potters?|kiln|glazes?)\b", topic, re.I
+    ):
+        return [
+            (
+                "Daily use",
+                "Which mug do you reach for first?",
+                "Pick it up by the handle before you decide.",
+                ["Notice the weight", "Check the grip", "Look at the rim"],
+            ),
+            (
+                "Surface",
+                "Same shape. Which glaze?",
+                "Compare how the light moves across the two surfaces.",
+                ["Turn each piece", "Check the edges", "Compare the finish"],
+            ),
+            (
+                "Pairing",
+                "Do your bowls stack?",
+                "Make space on the shelf before adding to the set.",
+                ["Measure the shelf", "Compare the rims", "Try stacking a pair"],
+            ),
+        ]
     return []
 
 

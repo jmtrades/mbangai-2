@@ -63,3 +63,11 @@ The browser tests in the same module now also reproduce the observed 502 and 409
 ## Review of the saved replies
 
 The 36-question run exposed a contradiction even though the request completed. A private VSL preview was present but the saved text denied creating the page. The new regression first reproduced the failure in the saved student conversation, then verified the preview path, publishing state and separate approval for outreach. The second new test rejects incomplete or unrelated preview cards and preserves the refusal to claim a video ad was generated. The workspace help checks now also exercise calendar connection and human handoff guidance, while excluding content calendars and phone calls. No prior assertion was removed.
+
+## Member workflow checks
+
+A generated mini-app begins as a private draft. The UI now calls the existing hosted-site approval handler, refreshes publication status, and offers Share and Copy link only for published pages. Restoring a draft does not publish it. The calculator reads its inputs locally, and has no inbox or submission step. Only new projection records select the second version of the design.
+
+The signed-in browser test adds assertions for ordered steps, a named preview link, hidden sharing before publication, one-off and recurring revenue, keyboard input, decimals and reset. All previous assertions remain. The HTTP publication tests explicitly disable anonymous test previews. They cover an unrelated member, a visitor, a pending request, duplicate submissions and two complete publish and revoke cycles. No test should use customer data or an actual public production link.
+
+Short writing tasks use the current brief and a limited amount of retrieved guidance when model access is available. Short disconnected drafts are available for a limited set of subjects. The separate fallback art renderer uses the current brand and exercise text. It has no access to another client's photos. None of these local checks proves licensed media generation, provider pricing, live billing, or deliverability.

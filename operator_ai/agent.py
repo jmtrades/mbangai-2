@@ -2915,10 +2915,19 @@ def t_review_work(turn, sid, c, user):
     # t214 round 4: "review my funnel's landing page" with nothing pasted reviews THEIR published page, not whatever ad was pasted earlier in the chat
     own_page = len(turn.user_text.split()) < 25 and not URL.search(turn.user_text) and re.search(r"\bmy\s+(?:[\w']+\s+){0,2}(?:funnel|landing|page|site|opt-?in)\b", turn.user_text, re.I) \
         and not re.search(r"\b(?:this|below|above|pasted|here'?s)\b", turn.user_text, re.I)
-    text = strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25))   # live 300: the ask line is not part of the copy
+    from .planner import short_review
     m = URL.search(turn.user_text)
     from . import review_input as _ri
-    link = _ri.link_of(turn.user_text)   # retest 29b01706 #4: a link (plus a short ask) is reviewed from what's AT the link, never the ask's words
+    link = _ri.link_of(turn.user_text)
+    excerpt = short_review.extract(turn.user_text) if not (link or own_page) else ""
+    if excerpt and len(excerpt.split()) < _ri.MIN_WORDS:
+        turn.step(sid, label="Reviewed the supplied lines", status="done")
+        turn.say(short_review.edit(excerpt))
+        return {"tool": "review_work", "credits": 0, "final": True}
+    if not (link or excerpt) and re.search(r"\b(?:loom|video)\b", turn.user_text, re.I) and re.search(r"\b(?:no|not|haven['’]?t|don['’]?t|without)\b.{0,40}\blink\b",turn.user_text,re.I):
+        turn.question("Attach the video file or paste the transcript here. I can review the opening, pacing and next step once I have the material.", [])
+        return {"tool": "review_work", "needs": "transcript", "final": True}
+    text = excerpt or (strip_review_ask(turn.user_text) if len(turn.user_text.split()) >= 25 else ("" if own_page else _pasted(turn.tid, 25)))
     if link and _ri.is_video(link):
         turn.step(sid, label="Pulling the words from the video", status="running", detail=link[:120])
         try: got = _ri.resolve(link)

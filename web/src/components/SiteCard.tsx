@@ -8,7 +8,7 @@ import { ASK_API } from "@/lib/brand";
 export interface SitePage { key: string; label: string; url: string }
 export interface SiteWhen { iso: string; label: string; picked: boolean }
 export interface SiteDomain { name: string; mode: string; status: string; detail?: string; records?: { type: string; host: string; value: string }[] }
-export interface Site { slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
+export interface Site { local_calculation?: boolean; slug: string; kind: string; title: string; brand?: string; url: string; pages: SitePage[]; zip: string; submissions?: number; when?: SiteWhen | null;
   published?: { url: string; where: string; at: number } | null; unpublished_at?: number | null; domain?: SiteDomain | null; pay_url?: string | null; ai?: boolean | null;
   versions?: { index: number; at: number; instruction: string }[]; last_instruction?: string; kit?: SiteKit | null; fields?: Record<string, string> }
 /** build1: the download pack for a built funnel / tool: a zip of every page + docs, a public live preview, Word and PDF docs. */
@@ -20,24 +20,42 @@ const absUrl = (u: string) => (/^https?:\/\//.test(u) ? u : `${window.location.o
 export function LiveBar({ url, live, kind }: { url: string; live: boolean; kind?: string }) {
   const [copied, setCopied] = React.useState(false);
   const what = kind === "tool" ? "tool" : "funnel"; const href = absUrl(url);
-  const copy = () => navigator.clipboard?.writeText(href).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => undefined);
-  const share = () => (typeof navigator.share === "function" ? navigator.share({ url: href, title: `My ${what}` }).catch(() => undefined) : copy());
+  const [manual, setManual] = React.useState(false);
+  const timer = React.useRef<number | undefined>(undefined);
+  React.useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(href);
+      setManual(false); setCopied(true);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch { setManual(true); setCopied(false); }
+  };
+  const share = async () => {
+    if (!navigator.share) return copy();
+    try { await navigator.share({ url: href, title: 'My ' + what }); }
+    catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setManual(true); }
+  };
   return (
     <div data-testid="site-live" className="flex flex-wrap items-center gap-2 bg-ok/5 px-5 py-3">
-      <p className="mr-1 flex items-center gap-1.5 text-[14px] font-semibold"><Globe size={14} className="text-ok" aria-hidden /> Your {what} is {live || kind === "tool" ? "live" : "ready"}</p>
-      <a data-testid="site-open" href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background hover:opacity-90"><ExternalLink size={13} aria-hidden /> Open your {what}</a>
+      <p className="mr-1 flex items-center gap-1.5 text-[14px] font-semibold"><Globe size={14} className="text-ok" aria-hidden /> Your {what} is {live ? "live" : "a private preview"}</p>
+      <a data-testid="site-open" href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-foreground px-4 py-1.5 text-[13px] font-medium text-background hover:opacity-90"><ExternalLink size={13} aria-hidden /> {live ? "Open your" : "Preview"} {what}</a>
+      {live && <>
       <button type="button" data-testid="site-share" onClick={share} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted"><Share2 size={13} aria-hidden /> Share</button>
       <button type="button" data-testid="site-copy" onClick={copy} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12.5px] font-medium hover:bg-muted">{copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />} {copied ? "Copied" : "Copy link"}</button>
-      <span className="w-full truncate text-[11.5px] text-muted-foreground sm:w-auto">{href}</span>
+      {manual && <label className="w-full text-[12px]">Copy this link manually
+        <input readOnly value={href} onFocus={e => e.target.select()} className="mt-1 w-full rounded border bg-background p-2" />
+      </label>}
+      </>}
     </div>
   );
 }
 
 /** build1 / t228u: the download is SECONDARY: one small optional link; the docs sit behind it. */
-export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
+export function KitPanel({ kit, local }: { kit: SiteKit; kind?: string; local?: boolean }) {
   return (
     <details data-testid="kit-panel" className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground">
-      <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download your own copy (forms stay connected)</span>
+      <summary className="cursor-pointer select-none"><span className="inline-flex items-center gap-1"><Download size={12} aria-hidden /> Download your own copy{!local && " (forms stay connected)"}</span>
         {kit.fallback && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">Template copy: AI writing was off</span>}</summary>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <a data-testid="kit-zip" href={kit.zip} download className="font-medium underline decoration-rule underline-offset-2 hover:text-foreground">Everything (.zip)</a>
@@ -52,21 +70,19 @@ export function KitPanel({ kit }: { kit: SiteKit; kind?: string }) {
 }
 
 /** Stress test 12 Nov (C6): take a page, funnel or webinar offline (visitors get "not found"), and put it back. Asks once before going offline. */
-function OfflineToggle({ slug, offline = false }: { slug: string; offline?: boolean }) {
-  const [off, setOff] = React.useState(offline); const [ask, setAsk] = React.useState(false); const [busy, setBusy] = React.useState(false);
+function OfflineToggle({ slug, onOffline }: { slug: string; onOffline: () => void }) {
+  const [ask, setAsk] = React.useState(false); const [busy, setBusy] = React.useState(false);
   const [err, setErr] = React.useState("");
-  const run = async (url: "unpublish" | "publish") => {   // fix prompt v2 P0: back online only by an explicit publish
+  const run = async () => {
     setBusy(true); setErr("");
     try {
-      const r = await api<{ ok?: boolean; published?: unknown; message?: string }>(`${ASK_API}/sites/${slug}/${url}`, {});
-      if (url === "publish" && !r.published) { setErr(r.message ?? "Not live yet. Open its card to finish going live."); }
-      else { setOff(url === "unpublish"); setAsk(false); }
-    }
-    catch (e) { setErr(e instanceof Error && e.message ? e.message : "That didn't work, so nothing changed."); }
-    setBusy(false);
+      const r = await api<{ ok?: boolean; published?: unknown }>(`${ASK_API}/sites/${slug}/unpublish`, {});
+      if (r.ok && r.published === null) onOffline();
+      else setErr("Couldn’t verify that the link was taken offline. Please try again.");
+    } catch { setErr("Couldn’t take this link offline. Check your connection and try again."); }
+    finally { setBusy(false); }
   };
-  if (off) return <span className="inline-flex items-center gap-2 text-[12px]"><b className="text-muted-foreground">Offline · only you can preview it</b><button disabled={busy} onClick={() => run("publish")} className="underline underline-offset-2 hover:text-signal">Publish again</button>{err && <span role="alert" className="text-destructive">{err}</span>}</span>;
-  if (ask) return <span className="inline-flex items-center gap-2 text-[12px]">Take every page offline?<button disabled={busy} onClick={() => run("unpublish")} className="font-medium text-destructive underline underline-offset-2">Yes, take offline</button><button onClick={() => setAsk(false)} className="text-muted-foreground hover:text-foreground">Cancel</button>{err && <span role="alert" className="text-destructive">{err}</span>}</span>;
+  if (ask) return <span className="inline-flex items-center gap-2 text-[12px]">Take every page offline?<button disabled={busy} onClick={run} className="font-medium text-destructive underline underline-offset-2">Yes, take offline</button><button onClick={() => setAsk(false)} className="text-muted-foreground hover:text-foreground">Cancel</button>{err && <span role="alert" className="text-destructive">{err}</span>}</span>;
   return <button onClick={() => setAsk(true)} className="text-muted-foreground hover:text-destructive">Take offline</button>;
 }
 
@@ -231,33 +247,45 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
   const [when, setWhen] = React.useState<SiteWhen | null | undefined>(site.when);
   const [ver, setVer] = React.useState(0);
   const [subs, setSubs] = React.useState<Sub[] | null>(null);
-  const page = site.pages[sel] ?? site.pages[0];
+  const local = site.local_calculation === true;
+  const pages = local ? site.pages.filter(p => p.key !== "thanks") : site.pages;
+  const page = pages[sel] ?? pages[0];
+  const [entriesError, setEntriesError] = React.useState(false);
+  const revision = React.useRef(0);
   const [count, setCount] = React.useState<number | null>(typeof site.submissions === "number" ? site.submissions : null);
-  const fetchSubs = React.useCallback(() => api<{ submissions: Sub[]; site?: Site }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => {
+  const fetchSubs = React.useCallback(() => {
+    const seq = ++revision.current;
+    return api<{ submissions: Sub[]; site?: Site }>(`${ASK_API}/sites/${site.slug}/submissions`).then((r) => {
+    if (seq !== revision.current) return null;
+    if (r.site?.slug === site.slug) {
+      const { published, unpublished_at, local_calculation } = r.site;
+      setSite(cur => ({ ...cur, published, unpublished_at, local_calculation }));
+    }
+    setEntriesError(false);
     setCount(r.submissions.length);
     // The chat message holds the date as it was at build time; the server holds any later "Change date".
     const w = r.site?.when;
     if (w) setWhen((cur) => { if (cur && cur.iso !== w.iso) setVer((v) => v + 1); return cur && cur.iso === w.iso ? cur : w; });
     return r.submissions;
-  }), [site.slug]);
-  const loadSubs = () => (subs !== null ? setSubs(null) : fetchSubs().then(setSubs).catch(() => setSubs([])));
+  }); }, [site.slug]);
+  const loadSubs = () => (subs !== null ? setSubs(null) : fetchSubs().then(setSubs).catch(() => setEntriesError(true)));
   React.useEffect(() => {   // live count: refresh when the owner comes back from testing the form in the other tab
-    const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null ? cur : l))).catch(() => undefined); };
+    const on = () => { if (document.visibilityState === "visible") fetchSubs().then((l) => setSubs((cur) => (cur === null || !l ? cur : l))).catch(() => undefined); };
     on(); window.addEventListener("focus", on); document.addEventListener("visibilitychange", on);
-    return () => { window.removeEventListener("focus", on); document.removeEventListener("visibilitychange", on); };
+    return () => { ++revision.current; window.removeEventListener("focus", on); document.removeEventListener("visibilitychange", on); };
   }, [fetchSubs]);
   return (
     <div className="mt-3 overflow-hidden rounded-[14px] border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {siteKindLabel(site)} · {site.published ? "live" : "draft preview"} · {site.pages.length} pages</p>
+          <p className="flex items-center gap-1.5 text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase"><Globe size={12} /> {siteKindLabel(site)} · {site.published?.url ? "live" : site.unpublished_at ? "offline" : "draft preview"} · {pages.length} {pages.length === 1 ? "page" : "pages"}</p>
           <p className="mt-0.5 truncate text-[15px] font-medium">{site.title}</p>
         </div>
       </div>
       <div className="mt-3"><LiveBar url={site.published?.url ?? site.pages[0]?.url ?? site.url} live={!!site.published?.url} kind={site.kind} /></div>
       {site.kind === "webinar" && when && <WhenRow slug={site.slug} when={when} onSaved={(w) => { setWhen(w); setVer((v) => v + 1); }} />}
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5">
-        {site.pages.map((p, i) => (
+        {pages.length > 1 && pages.map((p, i) => (
           <button key={p.key} onClick={() => setSel(i)} className={cn("shrink-0 rounded-full border px-3 py-1 text-[12px]", i === sel ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:text-foreground")}>{p.label}</button>
         ))}
       </div>
@@ -268,16 +296,17 @@ export function SiteCard({ site: site0, label }: { site: Site; label?: string })
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 px-5 py-3 text-[12.5px]">
         <a href={page.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium underline decoration-rule underline-offset-2 hover:text-signal"><ExternalLink size={12} /> Open {page.label.toLowerCase()}</a>
         {site.domain && <span className="text-[11.5px]">{site.domain.name}: <b className={site.domain.status === "live" ? "text-ok" : "text-muted-foreground"}>{site.domain.status === "live" ? "connected" : "waiting for DNS"}</b></span>}
-        <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>
-        {site.kind !== "tool" && !site.published && !site.unpublished_at && <PublishButton slug={site.slug} onLive={(url) => setSite((s) => ({ ...s, published: { url, where: "hosted", at: Date.now() / 1000 } }))} />}
+        {!local && <button onClick={loadSubs} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"><Inbox size={12} /> Form entries{count !== null ? ` (${count})` : ""}</button>}
+        {entriesError && <span role="alert">Couldn’t load entries. Try again.</span>}
+        {!site.published?.url && <PublishButton slug={site.slug} onLive={(url) => { ++revision.current; setSite(s => ({ ...s, unpublished_at: null, published: { url, where: "hosted", at: Date.now() / 1000 } })); }} />}
         {site.kind !== "tool" && site.fields && <EditText slug={site.slug} fields={site.fields} onSaved={(s2) => { setSite((s) => ({ ...s, ...s2 })); setVer((v) => v + 1); }} />}
         {site.kind !== "tool" && <SiteCustomise slug={site.slug} versions={site.versions ?? []} onSaved={(s2) => { setSite(s2); setVer((v) => v + 1); }} />}
-        <OfflineToggle slug={site.slug} offline={!site.published && !!site.unpublished_at} />
-        <span className="text-[11.5px] text-muted-foreground">{label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
+        {site.published?.url && <OfflineToggle slug={site.slug} onOffline={() => { ++revision.current; setSite(s => ({ ...s, published: null, unpublished_at: Date.now()/1000 })); }} />}
+        <span className="text-[11.5px] text-muted-foreground">{local ? "Your numbers stay on this device." : label ?? (site.published?.url ? "Live on your public link. Entries land in your workspace; nothing is emailed." : "Entries stay in your workspace; nothing is emailed.")}</span>
       </div>
       {site.kind !== "tool" && <FunnelConnections slug={site.slug} live={!!site.published?.url} landing={site.pages.some(p=>p.url.endsWith("/landing") || p.label==="Landing page")} onSave={()=>{setVer(v=>v+1); void fetchSubs();}} />}
-      {site.kit ? <KitPanel kit={site.kit} kind={site.kind} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download your own copy (forms stay connected)</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
-      {subs !== null && (
+      {site.kit ? <KitPanel kit={site.kit} kind={site.kind} local={local} /> : <details className="border-t border-border/70 px-5 py-2.5 text-[12px] text-muted-foreground"><summary className="cursor-pointer"><Download size={12} className="inline" aria-hidden /> Download your own copy{!local && " (forms stay connected)"}</summary><a href={site.zip} download className="mt-1 inline-block font-medium underline">HTML (.zip)</a></details>}
+      {!local && subs !== null && (
         <div className="border-t border-border/70 px-5 py-3 text-[12.5px]">
           {subs.length === 0 ? <p className="text-muted-foreground">No entries yet. Open the page and fill the form to test it.</p> :
             <ul className="grid gap-1.5">{subs.slice(0, 8).map((s, i) => <li key={i} className="rounded-[8px] bg-background px-3 py-2"><span className="font-medium">{s.fields.name || s.fields.email || "Entry"}</span> <span className="text-muted-foreground">· {s.page} · {new Date(s.at * 1000).toLocaleString()}</span></li>)}</ul>}

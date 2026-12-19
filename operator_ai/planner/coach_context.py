@@ -107,6 +107,11 @@ def explain_calls(calls):
 
 def product_help(question):
     """Narrow reference material for workspace questions, never a general creative instruction."""
+    from .guidance import guide
+
+    help_text = guide(question)
+    if help_text:
+        return help_text
     words = set(re.findall(r"[\w]+", question.casefold()))
     if len(words) > 24 or not (words & {"how", "where", "can"}):
         return ""
