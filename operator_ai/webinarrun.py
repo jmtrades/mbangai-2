@@ -684,6 +684,9 @@ def build(user, a, thread_id=None, demo=False):
         c["accent"] = design["accent"]
     except Exception:
         design = None
+    if design:
+        from . import workshop_layout
+        c["workshop_layout"] = workshop_layout.plan(c, a.get("niche") or prof.get("niche"), design)
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "market_review": report, "for_client": member_context.FOR_CLIENT.get(), "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
@@ -1041,7 +1044,8 @@ XCSS = """
 .wr-when{display:inline-flex;gap:8px;align-items:center;font-weight:600;background:var(--soft);border-radius:999px;padding:6px 14px;margin:14px 0 4px}
 .wr-grid{display:grid;gap:22px;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}@media(max-width:860px){.wr-grid{grid-template-columns:1fr}}
 .wr-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
-.wr-form input[type=text],.wr-form input[type=email],.wr-form input[type=tel],.wr-form textarea{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;margin:6px 0 12px;background:#fff}
+.wr-form input[type=text],.wr-form input[type=email],.wr-form input[type=tel],.wr-form textarea{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;margin:6px 0 12px;background:var(--card);color:var(--ink);border-color:var(--muted)}
+.wr-form input:focus-visible,.wr-form textarea:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .wr-form textarea{height:84px;padding:10px 14px}.wr-form .btn{width:100%;border:0;cursor:pointer}.wr-hp{position:absolute;left:-9999px}
 .wr-steps{counter-reset:s;display:grid;gap:12px}.wr-steps>div{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start}
 .wr-steps>div:before{content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700}
@@ -1126,7 +1130,7 @@ def _tz_line(m):
 def _reg_form(m, ctx):
     s = m["slug"]; err = f'<p class="err">{e(ctx["err"])}</p>' if ctx.get("err") else ""
     return (f'<form class="wr-card wr-form" id="register" method="post" action="/s/{s}/submit"><input type="hidden" name="_page" value="register">'
-            f'{"".join(f"<input type=hidden name={k} value={e(v)}>" for k, v in (ctx.get("utm") or {}).items())}'
+            f'{V._hidden(V._utm(ctx.get("utm") or {}))}'
             f'<input type="hidden" name="next" value="{e(ctx.get("next") or "")}"><input class="wr-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">'
             f'<h3>Save your free spot</h3>{err}<label>First name<input type="text" name="name" required maxlength="80" autocomplete="given-name"></label>'
             f'<label>Email<input type="email" name="email" required maxlength="200" autocomplete="email"></label><button class="btn" type="submit">Reserve my spot</button>'
@@ -1145,13 +1149,30 @@ def render(m, page, ctx):
         faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in w.get("faq") or [])
         mode_line = e(promises(ev)["label"]) + (" with live Q&amp;A" if promises(ev)["live_qa"] else ", questions in the chat")
         form = _reg_form(m, ctx)
-        body = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
+        video = _vid_block(m, "why", ctx)
+        legacy_header = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
                 f'<h1>{e(w["headline"])}</h1><p class="sub">{e(w["sub"])}</p><div class="wr-when">{e(_tz_line(m))}</div><p class="fine">{mode_line}</p>'
-                f'{_vid_block(m, "why", ctx)}<h3 style="margin-top:20px">{e(w.get("learn_head") or "In this training you'll learn")}</h3><ul class="ticks">{learn}</ul></div>{form}</div></div></header>'
-                f'<section><div class="wrap"><div class="cols"><div><h2>This is for you if</h2><ul class="ticks">{fy}</ul></div><div><h2>It\'s not for you if</h2><ul class="crosses">{nf}</ul></div></div></div></section>'
+                f'{video}<h3 style="margin-top:20px">{e(w.get("learn_head") or "In this training you'll learn")}</h3><ul class="ticks">{learn}</ul></div>{form}</div></div></header>')
+        sections = (f'<section><div class="wrap"><div class="cols"><div><h2>This is for you if</h2><ul class="ticks">{fy}</ul></div><div><h2>It\'s not for you if</h2><ul class="crosses">{nf}</ul></div></div></div></section>'
                 f'{_testi_block(m)}'
                 f'<section><div class="wrap"><h2>Who\'s running it</h2><p>{e(w.get("host_line") or ("The training is run by " + c["brand"] + ", working with " + (c.get("who") or "people like you") + " on exactly this."))}</p></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2><div class="faq">{faq}</div></div></section>')
+        body = legacy_header + sections
+        if c.get("workshop_layout"):
+            from . import workshop_layout
+            schedule = _tz_line(m)
+            if not ev.get("picked") and not m.get("published") and ev.get("schedule_kind") != "on_demand":
+                schedule = f"Proposed time · {schedule}"
+            header = workshop_layout.hero(
+                c["workshop_layout"], eyebrow=f"Free training for {c.get('who') or 'you'}",
+                headline=w["headline"], sub=w["sub"], form=form, cta=reg_cta[0], anchor="register",
+                intro=f'<div class="wr-when">{e(schedule)}</div><p class="fine">{mode_line}</p>',
+            )
+            if header:
+                topic = e(w.get("learn_head") or "In this training you'll learn")
+                programme = (f'<section><div class="wrap">{video}<h2>{topic}</h2>'
+                             f'<ul class="ticks">{learn}</ul></div></section>')
+                return workshop_layout.finish(_shell(m, ctx, w["title"], header + programme + sections, reg_cta))
         return _shell(m, ctx, w["title"], body, reg_cta)
     if page == "registered":
         L = {"ics": f"/s/{s}/ics?r={tok}", "room": f"/s/{s}/room?r={tok}"}

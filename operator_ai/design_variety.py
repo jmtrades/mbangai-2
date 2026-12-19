@@ -235,6 +235,9 @@ def demo_pages(kind="webinar", page="register", tokens=None, profiles=None):
         md = "\n".join("- " + point for point in p.get("outline", ()))
         c = {**sites._rules_copy(kind, md, p, None, p.get("headline", "")),
              "brand": p["business_name"].removeprefix("DEMO "), "accent": t["accent"]}
+        if kind == "webinar" and p.get("outline"):
+            from . import workshop_layout
+            c["workshop_layout"] = workshop_layout.plan(c, p.get("niche"), t)
         out[p["username"]] = FD.apply(sites.render(kind, page, c, lambda x: f"/{x}"), t)
     return out
 
