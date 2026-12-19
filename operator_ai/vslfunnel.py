@@ -2136,12 +2136,15 @@ def intake_card(pre):
             "submit_header": "VSL funnel answers", "defaults_text": "Use defaults"}
 
 def _say_built(turn, m, qa):
+    review = f"Your funnel is built as a private preview. It scored {qa['score']}/100 on the page checks."
+    if video_state(m)["state"] == "not_recorded":
+        review += " Review the script and add your recording when you have it."
     if qa["can_publish"]:
-        turn.say(f"Your funnel is built and running on your link as a private preview. Quality check: {qa['score']}/100 ({'ready' if qa['grade'] == 'ready' else 'good to go, with a short fix list'}).\n\n"
-                 "Tap **Approve & go live** on the card and it's live straight away: the video page, the application, booking, confirmation page and your lead inbox. "
-                 "Reminders and follow-ups wait in your approval queue as drafts. Nothing is sent without your OK.")
+        next_step = ("Check the application and booking steps, then tap **Approve & go live** "
+                     "when you want to publish. Sending reminders and follow-ups requires separate approval.")
     else:
-        turn.say(f"Your funnel is built as a private preview, but it can't go live yet (quality check {qa['score']}/100). The card shows exactly what to fix.")
+        next_step = "Fix the items on the card before publishing. The preview will stay private until you approve it."
+    turn.say(review + "\n\n" + next_step)
 
 OTHER_ASK = re.compile(r"^\s*(?:please\s+)?(?:(?:can|could|would)\s+you\s+|i\s+(?:want|need|'d\s+like)\s+(?:you\s+)?to\s+)?(?:write|draft|make|create|generate|show|list|give|undo|redo|delete|remove|send|schedule|review|research|find|summari[sz]e|explain|open|export|download|turn|rewrite|shorten|edit|change|update|add|include|swap|replace|rename|build|what|how|why|who|where|when|do\s+i|can\s+i|is\s+it|are\s+you)\b", re.I)
 
