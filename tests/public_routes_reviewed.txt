@@ -3,6 +3,8 @@
 DELETE /p/{tok}/
 DELETE /p/{tok}/{rel:path}
 GET /
+GET /.well-known/apple-developer-merchantid-domain-association
+GET /.well-known/apple-developer-merchantid-domain-association/
 GET /.well-known/security.txt
 GET /about
 GET /acceptable-use
