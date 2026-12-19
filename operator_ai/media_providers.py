@@ -371,6 +371,6 @@ def output_url(d, kind=None):
     return urls[0] if urls else None
 
 def download(url, dest):
-    from .live import net
-    r = net.request("GET", url, timeout=180, rate=2.0)
-    dest.write_bytes(r.content); return dest
+    from .render_files import retrieve
+    dest.write_bytes(retrieve(url))
+    return dest

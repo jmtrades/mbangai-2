@@ -491,15 +491,38 @@ def probe_url(p, request=None):
     q.update(cfg.get("extra") or {})
     return _url(p, "auth") + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
+# Provider error descriptions are untrusted text, sometimes including the
+# submitted credentials or sign-in URL. Only known codes cross this boundary.
+_PUBLIC_CODES = frozenset({
+    "invalid_grant", "invalid_client", "invalid_client_id", "unauthorized_client",
+    "invalid_request", "invalid_code", "bad_verification_code", "invalid_token",
+    "invalid_scope", "unauthorized_scope_error", "insufficient_scope", "access_denied",
+    "redirect_uri_mismatch", "invalid_redirect_uri", "unsupported_grant_type",
+    "server_error", "temporarily_unavailable", "rate_limited", "expired_token",
+    "invalid_authorization", "errtokeninvalid", "bad_client", "invalid_refresh_token",
+    "missing_scope", "invalid_redirect", "not_authorized", "invalid_verifier",
+})
+
+
+def _public_code(value, fallback="provider_error"):
+    code = value.lower() if isinstance(value, str) else ""
+    return code if code in _PUBLIC_CODES else fallback
+
+
 def _post(url, *, data=None, json_body=None, headers=None, auth=None):
-    r = requests.request("POST", url, data=data, json=json_body, headers={"Accept": "application/json", **(headers or {})}, auth=auth, timeout=20, allow_redirects=False)
+    try:
+        r = requests.request("POST", url, data=data, json=json_body, headers={"Accept": "application/json", **(headers or {})}, auth=auth, timeout=20, allow_redirects=False)
+    except requests.RequestException:
+        raise OAuthError("The connection service did not respond.", "Try connecting again in a few minutes.") from None
     try: j = r.json()
     except ValueError: j = {}
-    if not 200 <= r.status_code < 300 or (isinstance(j, dict) and (j.get("error") or j.get("ok") is False)):
-        j = j if isinstance(j, dict) else {}
-        e = j.get("error_description") or j.get("error") or j.get("message") or f"HTTP {r.status_code}"
-        code = j.get("error") if isinstance(j.get("error"), str) else ""
-        raise OAuthError(f"The provider refused the sign-in code ({str(e)[:120]}).", "Start the connection again; codes are single-use and expire quickly.", code=code)
+    if not isinstance(j, dict) or not j:
+        raise OAuthError("The connection service did not return a usable response.")
+    if not 200 <= r.status_code < 300 or j.get("error") or j.get("ok") is False:
+        code = _public_code(j.get("error"), f"HTTP {r.status_code}")
+        if r.status_code == 429 or r.status_code >= 500:
+            raise OAuthError("The provider is temporarily unavailable.", "Try again in a few minutes.", code="temporarily_unavailable")
+        raise OAuthError(f"The provider refused the sign-in code ({code}).", "Start the connection again. Codes expire quickly and can only be used once.", code=code)
     return j
 
 def callback(p, params, user):
@@ -518,14 +541,16 @@ def callback(p, params, user):
 
 _CANCEL_CODES = frozenset({"access_denied", "user_cancelled", "user_cancelled_login", "user_cancelled_authorize", "cancelled", "canceled"})
 def _provider_error(p, params):
-    """t961u: only a real 'the person said no' is a cancel. Anything else (Canva invalid_scope, bad client, ...) says what the provider said."""
-    err = str(params.get("error") or "")[:60]; ed = " ".join(str(params.get("error_description") or "").split())[:140]
-    _log.warning("oauth %s returned error=%s description=%s", p, err, ed)   # code + provider text only; never the state or any code
-    if err.lower() in _CANCEL_CODES or not err: return OAuthError("The sign-in was cancelled.", kind="cancelled", code=err)
-    label = PROV.get(p, {}).get("label", p)
-    if "scope" in err.lower():
-        return OAuthError(f"{label} refused the permissions MBang AI asked for ({ed or err}).", "This is a setting on the MBang AI side at the provider. It has been logged; the owner needs to enable the listed permissions on the provider's app.", kind="scope", code=err)
-    return OAuthError(f"{label} refused the sign-in ({ed or err}).", "Start the connection again. If it repeats, the owner needs to check the app's settings at the provider.", kind="provider", code=err)
+    raw = str(params.get("error") or "").lower()
+    if raw in _CANCEL_CODES or not raw:
+        return OAuthError("The sign-in was cancelled.", kind="cancelled", code=raw)
+    err = _public_code(raw)
+    _log.warning("oauth %s returned error=%s", p if p in PROV else "unknown", err)
+    label = PROV.get(p, {}).get("label", "The provider")
+    if "scope" in raw:
+        return OAuthError(f"{label} said the requested permissions are not allowed for this client.",
+                          "The workspace owner needs to check the app permissions.", kind="scope", code=err)
+    return OAuthError(f"{label} refused the sign-in ({err}).", "Start the connection again. If it repeats, the owner needs to check the app settings.", kind="provider", code=err)
 
 def _callback_row(p, params, user, row):
     if row["by"] != user.get("username"): raise OAuthError("This sign-in was started by a different user.", kind="csrf")
@@ -535,7 +560,7 @@ def _callback_row(p, params, user, row):
     if params.get("error"):
         ed = str(params.get("error_description") or "")
         if p == "linkedin" and (params.get("error") == "unauthorized_scope_error" or "not authorized" in ed.lower()):   # P6 item 7
-            raise OAuthError(f"LinkedIn refused a permission: {ed[:160] or params.get('error')}.", LI_PRODUCT_HINT, kind="scope", code="unauthorized_scope_error")
+            raise OAuthError("LinkedIn refused a requested permission.", LI_PRODUCT_HINT, kind="scope", code="unauthorized_scope_error")
         raise _provider_error(p, params)
     code = params.get("code") or params.get("auth_code") or ""
     if p == "tiktok": code = params.get("auth_code") or code
@@ -1137,7 +1162,8 @@ def figma_creds_verdict(status, body):
     except Exception: j = {}
     j = j if isinstance(j, dict) else {}
     err = j.get("error") if isinstance(j.get("error"), str) else ""
-    label = re.sub(r"[^A-Za-z0-9_ .:-]", "", err)[:40] or f"HTTP {status}"
+    label = _public_code(err, f"HTTP {status}")
+    if status >= 500 or status == 429 or 300 <= status < 400: return "unknown", label
     if status == 401 or err == "invalid_client": return "rejected", label
     if status == 400 and err and "required" not in err.lower(): return "accepted", label
     return "unknown", label
@@ -1145,7 +1171,7 @@ def figma_creds_verdict(status, body):
 def figma_probe(cid, sec, post=None):
     """Ask Figma whether it accepts this client id + secret pair (a deliberately invalid refresh token; no real grant is touched)."""
     try:
-        r = (post or requests.request)("POST", FIGMA_REFRESH, data={"refresh_token": FIGMA_FAKE_REFRESH}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
+        r = (post or requests.request)("POST", FIGMA_REFRESH, data={"refresh_token": FIGMA_FAKE_REFRESH}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15, allow_redirects=False)
         return figma_creds_verdict(int(getattr(r, "status_code", 0) or 0), getattr(r, "text", "") or "")
     except Exception as e: return "unknown", type(e).__name__
 
@@ -1355,7 +1381,7 @@ def revoke(conn):
         elif p == "discord": _rq("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
         elif p == "square": _rq("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
         elif p == "whop": _rq("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid, "client_secret": sec}, timeout=15)   # t963u: secret required here too
-        elif p == "quickbooks": _rq("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
+        elif p == "quickbooks": _rq("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15, allow_redirects=False)
         elif p == "xero": _rq("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "canva": _rq("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
         elif p == "vimeo": _rq("DELETE", "https://api.vimeo.com/tokens", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
