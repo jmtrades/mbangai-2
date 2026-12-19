@@ -3,9 +3,9 @@
 One request, built for six fictional DEMO businesses, shown side by side with the numbers:
   * a screenshot of each page at laptop and phone width;
   * the variety score of every pair (design_variety, bar 0.5) with its parts;
-  * the quality checks of each page at 390, 768 and 1440 px: no sideways scroll, no low-contrast text (WCAG AA), a button on the
+  * the quality checks of each page at 320, 390, 768 and 1440 px: no sideways scroll, no low-contrast text (WCAG AA), a button on the
     first phone screen, page weight.
-Nothing here calls a model or the network, nothing is sent anywhere, and every name on the pages carries DEMO.
+Nothing here calls a model or the network, nothing is sent anywhere, and the fictional profiles carry a DEMO label in the owner view.
 
 build(out_dir)          renders and measures, writes PNGs + gallery.json + index.html into out_dir, returns the summary
 Routes (platform owner only; member workspaces cannot reach /api/owner/design-gallery at all):
@@ -31,7 +31,7 @@ from . import design_variety as DV
 from .gallery_briefs import PROFILES
 
 router = APIRouter()
-PAGES = (("webinar", "register"), ("webinar", "confirm"))
+PAGES = (("webinar", "register"), ("webinar", "confirm"), ("vsl", "watch"), ("vsl", "apply"))
 WIDTHS = ((1440, 900), (768, 1024), (390, 844), (320, 800))
 SHOT_WIDTHS = (1440, 390)                       # the two the variety score compares
 MAX_BYTES = 1_500_000                           # page weight bar (section 5F)

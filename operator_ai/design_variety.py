@@ -238,7 +238,13 @@ def demo_pages(kind="webinar", page="register", tokens=None, profiles=None):
         if kind == "webinar" and p.get("outline"):
             from . import workshop_layout
             c["workshop_layout"] = workshop_layout.plan(c, p.get("niche"), t)
-        out[p["username"]] = FD.apply(sites.render(kind, page, c, lambda x: f"/{x}"), t)
+        h = sites.render(kind, page, c, lambda x: f"/{x}")
+        if kind == "vsl":
+            # Exercise the visitor view, with the editor hint replaced when no recording exists.
+            h = sites.finish({"kind": kind, "copy": c, "design": t, "published": True}, h)
+        else:
+            h = FD.apply(h, t)
+        out[p["username"]] = h
     return out
 
 

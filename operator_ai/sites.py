@@ -99,6 +99,7 @@ def _clean(s, n=220):
 _INTERNAL_LINE = re.compile(r"\b(?:students?|programme|coach(?:es|ing)?|mentor\w*|reviewing|celebrate|prospects?|outreach|cold (?:dm|email|call)s?|dms?|sop|framework|checklist|rubric|in order|"
                             r"source|cited?|\[\d+\]|S\d+|transcript|module|lesson|call recording|fill (?:the|this) gap|placeholder|insert)\b", re.I)
 def _rules_copy(kind, md, prof, lock, title):
+    from .application_brief import application
     lines = [l.strip() for l in (md or "").splitlines()]
     h1 = next((re.sub(r"^#+\s*", "", l) for l in lines if l.startswith("# ")), "") or title
     bullets = [re.sub(r"^(?:[-*]|\d+[.)])\s+", "", l) for l in lines if re.match(r"^(?:[-*]|\d+[.)])\s+\S", l)]
@@ -128,9 +129,8 @@ def _rules_copy(kind, md, prof, lock, title):
             "cta": "Save my free seat" if kind == "webinar" else "Book a call",
             "steps": [f"Set aside time for {offer}.", f"Bring a question about {mech}." if mech else f"Note what you want from {offer}.",
                       f"Think about where you could {goal}." if goal else "Write down one decision you want to make."],
-            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.", "apply_head": f"Apply to work with {offer}",
-            "apply_sub": "A few short questions so the call is useful. If it isn't a fit, we'll say so.",
-            "questions": ["What does your business do, and who for?", "Where are you now, and where do you want to be in 90 days?", "What's the biggest thing in the way right now?", "Why now?"],
+            "replay_head": "The replay", "replay_sub": "Missed it live? Watch the full training here.",
+            **application(niche, offer, audience, goal, mech),
             "faq": [{"q": "Is it really free?", "a": "Yes. The training is free to attend."}, {"q": "Is there a replay?", "a": "Yes, the replay page goes up after the live session."},
                     {"q": "Who is it for?", "a": f"{niche.capitalize()} who want {result}."}],
             "how": [f"Watch the short {'training' if kind == 'webinar' else 'video'}", "Apply for a call", "Get a plan for your business"],
@@ -139,7 +139,7 @@ def _rules_copy(kind, md, prof, lock, title):
 COPY_SYS = ("You turn a finished marketing document into the on-page copy for a built {what}. Return JSON only with keys: brand (offer/programme name), "
             "eyebrow (<=7 words), headline (<=14 words, specific, no hype), highlight (one word from the headline to emphasise), sub (<=30 words), "
             "bullets (3 or 4 'what you'll learn/get' lines, <=16 words each), for_who (3 lines), cta (2-5 words), steps (3 'what happens next' lines for the "
-            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 application questions), faq (3 objects {{q,a}}), how (3 short steps), optin_head (<=12 words, the free thing they get on the opt-in page), optin_sub (<=24 words), optin_cta (2-5 words). "
+            "thank-you page), replay_head, replay_sub, apply_head, apply_sub, questions (4 concise application questions specific to the offer, audience and decision they need help with. Ask only for details useful to that conversation. Never request medical records, private financial figures, passwords or other people’s identities), faq (3 objects {{q,a}}), how (3 short steps), optin_head (<=12 words, the free thing they get on the opt-in page), optin_sub (<=24 words), optin_cta (2-5 words). "
             "Rules: use the document's own names and wording; never invent results, income figures, testimonials, guarantees, dates or scarcity; "
             "never invent offer features or terms the document doesn't state (no 'lifetime access', bonuses, refunds, Zoom/app names, extra modules); "
             "keep the audience as wide as the document's (don't narrow 'expats in Spain' to the one town the business is based in); "

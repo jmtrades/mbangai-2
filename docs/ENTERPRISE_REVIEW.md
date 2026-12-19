@@ -89,3 +89,9 @@ In the platform owner workspace, open Plan and billing → Service checks. Refre
 The CRM test reads only the selected sandbox with its own connection. A location mismatch before any network request is a configuration issue. It does not establish that a provider denied a scope. For Sandbox 2, connect the approved location in Connections. Never repoint a production token.
 
 The sound-on check uses the spoken configuration and its own approval row. The paid presenter path checks the exact submitted request before holding member credits. Both the existing ledger reservation and the per-render cap are enforced. A published catalog price is labelled separately from an account quote. Neither check starts a render.
+
+## Application page follow-up
+
+The registration and confirmation gallery did not test the form shown after the video page. Adding those two visitor pages exposed a repeated business-growth questionnaire across unrelated audiences. New drafts now use the public offer and audience when writing the questions. Profile notes are excluded. The form field names, answer order, consent fields, saved copy and submission handlers are unchanged.
+
+The gallery test still checks every pair against the original thresholds. It also requires all four page types. The no-recording video example uses the same finalisation step as a public site, without making any site public. Visual similarity is a design check and cannot establish conversion performance.
