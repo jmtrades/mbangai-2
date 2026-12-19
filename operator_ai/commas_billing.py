@@ -139,6 +139,12 @@ def _store():
         c.execute("""CREATE TABLE IF NOT EXISTS commas_events(
             id TEXT PRIMARY KEY, ref TEXT, kind TEXT, payment TEXT, occurred REAL, result TEXT)""")
         c.execute("CREATE INDEX IF NOT EXISTS commas_payment ON commas_events(ref,payment,result)")
+        c.execute("CREATE INDEX IF NOT EXISTS commas_subscription ON commas_orders(env,subscription)")
+        c.execute("CREATE INDEX IF NOT EXISTS commas_paid_event ON commas_events(payment,result)")
+        # Renewals keep the first transaction in orders.paid. Claim every subsequent
+        # readback as well so concurrent recovery workers cannot reuse a receipt.
+        c.execute("""CREATE TABLE IF NOT EXISTS commas_recovered_transactions(
+            env TEXT NOT NULL, txn TEXT NOT NULL, ref TEXT NOT NULL, PRIMARY KEY(env,txn))""")
         yield c
 
 
@@ -256,14 +262,16 @@ def _complete_collection(payload, name):
     rows = payload[name]
     if not all(isinstance(row, dict) for row in rows):
         return False
+    if payload.get("next_page_url") or payload.get("has_more"):
+        return False
     if "pagination" not in payload:
-        return not payload.get("next_page_url") and not payload.get("has_more")
+        return True
     paging = payload["pagination"]
     return (isinstance(paging, dict) and paging.get("has_more") is False
             and str(paging.get("current_page", 1)) == "1"
             and str(paging.get("total_pages", 1)) in ("0", "1")
             and str(paging.get("total_items", len(rows))) == str(len(rows))
-            and not paging.get("next_page_url") and not payload.get("next_page_url"))
+            and not paging.get("next_page_url"))
 
 
 def empty_collection(payload, name):
@@ -475,16 +483,42 @@ def _amount_ok(value, cents):
         return False
 
 
+def _provider_id(value):
+    """Opaque identifier from a signed notification or session-scoped read."""
+    if type(value) is int and value > 0:
+        return str(value)
+    if (isinstance(value, str) and 0 < len(value) <= 200 and value != "0"
+            and value.isprintable() and not any(ch.isspace() for ch in value)):
+        return value
+    return ""
+
+
+def _under_review(c, ref):
+    return c.execute("""SELECT 1 FROM commas_events WHERE ref=?
+        AND kind IN ('refund.created','dispute.created','dispute.updated') LIMIT 1""", (ref,)).fetchone()
+
+
+def _subscription_matches(c, row, subid):
+    if row["subscription"] and row["subscription"] != subid:
+        return False
+    return not c.execute("""SELECT 1 FROM commas_orders
+        WHERE env=? AND subscription=? AND ref<>? LIMIT 1""",
+        (row["env"], subid, row["ref"])).fetchone()
+
+
 def _record(c, row, kind, data, occurred):
     ref = row["ref"]
     sub = data.get("subscription") or {}
-    subid = str(sub.get("id") or "")
+    subid = _provider_id(sub.get("id"))
     payment = str(data.get("payment_id") or "")
     metadata = (data.get("api_metadata") or {}).get("data") or {}
     if kind in PAYMENTS and payment and (not isinstance(data.get("payment_id"), str)
             or len(payment) > 200 or not payment.strip()):
         return "review"
-    if metadata.get("mbang_order", ref) != ref or (row["subscription"] and subid and row["subscription"] != subid):
+    if (metadata.get("mbang_order", ref) != ref or (sub.get("id") is not None and not subid)
+            or (subid and not _subscription_matches(c, row, subid))):
+        return "review"
+    if occurred < row["created"] - 300 or occurred > time.time() + 300:
         return "review"
     if kind in ("subscription.completed", "subscription.canceled"):
         if row["kind"] != "membership" or not subid:
@@ -496,7 +530,7 @@ def _record(c, row, kind, data, occurred):
         # These deliveries have no original order ID. Never take unrelated
         # credits from a customer, or automatically regrant a disputed order.
         return "review"
-    if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+    if _under_review(c, ref):
         return "review"
     if kind == "subscription.past_due":
         return "past_due"
@@ -508,7 +542,7 @@ def _record(c, row, kind, data, occurred):
         return "review"
     if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
             or not _amount_ok(data.get("amount"), row["cents"]) or data.get("quantity", 1) != 1
-            or sub.get("is_free_trial") or occurred < row["created"] - 300 or occurred > time.time() + 300):
+            or type(data.get("quantity", 1)) is not int or sub.get("is_free_trial")):
         return "review"
     if c.execute("SELECT 1 FROM commas_events WHERE payment=? AND result='paid'", (payment,)).fetchone():
         return "duplicate"
@@ -517,7 +551,9 @@ def _record(c, row, kind, data, occurred):
             return "review"
         if data.get("payment_type", "subscription") != "subscription":
             return "review"
-        end = _time(sub.get("end_date")) or occurred + row["units"] * 86400
+        # A missing period can be derived from the paid SKU. A supplied but
+        # invalid date must never turn into a full new billing period.
+        end = _time(sub["end_date"]) if "end_date" in sub else occurred + row["units"] * 86400
         if end <= occurred or end > occurred + (row["units"] + 4) * 86400:
             return "review"
         c.execute("""UPDATE commas_orders SET subscription=?, paid_until=max(paid_until,?),
@@ -565,9 +601,12 @@ async def webhook(request: Request):
     key = _signer().get("secret")
     if not key or mode() not in BASES or (mode() == "sandbox" and not configured()):
         raise HTTPException(503, "Commas webhook is not configured.")
-    raw = await request.body()
-    if len(raw) > 512_000:
-        raise HTTPException(413, "Event too large.")
+    # Bound allocation even for chunked requests without a Content-Length.
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > 512_000:
+            raise HTTPException(413, "Event too large.")
+        raw.extend(chunk)
     if not hmac.compare_digest(
             hmac.new(key.encode(), raw, hashlib.sha256).hexdigest(), sig.lower()):
         raise HTTPException(401, "Invalid Commas signature.")
@@ -578,7 +617,7 @@ async def webhook(request: Request):
         if isinstance(event, dict) and "data" not in event and "type" not in event and event:
             return {"ok": True, "result": "ignored"}
         result = await run_in_threadpool(handle, event)
-    except (ValueError, TypeError, AttributeError):
+    except (ValueError, TypeError, AttributeError, RecursionError, InvalidOperation):
         raise HTTPException(400, "Invalid payment event.") from None
     return {"ok": True, "result": result}
 
@@ -625,7 +664,11 @@ def _access(tid):
         if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
             return None
         return db.q("""SELECT max(paid_until) AS expires FROM commas_orders
-                       WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL GROUP BY tenant""", (tid,mode()), one=True)
+                       WHERE tenant=? AND env=? AND kind='membership' AND paid IS NOT NULL
+                       AND (applied=1 OR NOT EXISTS (
+                           SELECT 1 FROM commas_events e WHERE e.ref=commas_orders.ref
+                           AND e.kind IN ('refund.created','dispute.created','dispute.updated')))
+                       GROUP BY tenant""", (tid,mode()), one=True)
 
 
 def active(tid):
@@ -642,10 +685,12 @@ def sync(tid):
 
 
 def apply(ref):
-    with db.use(db.DB):
-        row = db.q("SELECT * FROM commas_orders WHERE ref=?", (ref,), one=True)
-    if not row or not row["paid"] or row["applied"]:
-        return
+    # Re-read on *every* path, including a duplicate notification after a
+    # crash. Keep the control DB lock out of the workspace grant transaction.
+    with _store() as c:
+        row = c.execute("SELECT * FROM commas_orders WHERE ref=? AND env=?", (ref, mode())).fetchone()
+        if not row or not row["paid"] or row["applied"] or _under_review(c, ref):
+            return
     if row["kind"] == "membership":
         sync(row["tenant"])
     elif row["kind"] == "credits":
@@ -664,7 +709,7 @@ def reconcile(tid, ref):
                           (tid, ref, mode())).fetchone()
         if not order:
             raise HTTPException(404, "Order not found.")
-        if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+        if _under_review(c, ref):
             raise HTTPException(409, "This payment needs review. Please contact support.")
         lookup = not order["paid"] or (order["kind"] == "membership" and order["paid_until"] <= time.time())
         if lookup and time.time() - order["last_check"] < 12:
@@ -688,12 +733,13 @@ def reconcile(tid, ref):
                 return {"confirmed": False}
         sale = max(rows, key=lambda x: _time(x.get("transaction_date")))
         when = _time(sale.get("transaction_date"))
-        if (not sale.get("id") or sale.get("refunds") != [] or not _amount_ok(sale.get("amount"), order["cents"])
+        txn = _provider_id(sale.get("id"))
+        if (not txn or sale.get("refunds") != [] or not _amount_ok(sale.get("amount"), order["cents"])
                 or (sale.get("product") or {}).get("id") != order["item"]
                 or sale.get("currency", "USD") != "USD" or sale.get("status", "succeeded") not in ("success", "succeeded")
                 or not order["created"] - 300 <= when <= time.time() + 300):
             return {"confirmed": False}
-        end = 0
+        end, reported_sub = 0, None
         if order["kind"] == "membership":
             subscription_list = _api("GET", path + "/subscriptions")
             if not _complete_collection(subscription_list, "subscriptions"):
@@ -703,15 +749,35 @@ def reconcile(tid, ref):
                 return {"confirmed": False}
             if subs[0].get("user_id") and subs[0]["user_id"] != (sale.get("fan") or {}).get("id"):
                 return {"confirmed": False}
+            reported_sub = subs[0].get("subscription_id")
+            if reported_sub is not None and not _provider_id(reported_sub):
+                return {"confirmed": False}
             end = _time(subs[0].get("next_renewal_date"))
             if not time.time() < end <= when + (order["units"] + 4) * 86400:
                 return {"confirmed": False}
         with _store() as c:
-            if c.execute("SELECT 1 FROM commas_events WHERE ref=? AND kind IN ('refund.created','dispute.created')", (ref,)).fetchone():
+            # A cancellation, reversal or a successful callback may have
+            # arrived while both merchant reads were in flight.
+            current = c.execute("""SELECT * FROM commas_orders
+                WHERE ref=? AND tenant=? AND env=? AND item=?""",
+                (ref, tid, mode(), order["item"])).fetchone()
+            if (not current or _under_review(c, ref)
+                    or (current["closed"] and when > current["closed"])):
                 return {"confirmed": False}
-            c.execute("""UPDATE commas_orders SET paid=coalesce(paid,?),paid_until=max(paid_until,?),applied=0
-                      WHERE ref=? AND (paid IS NULL OR paid_until<?)""",
-                      ("txn:" + str(sale["id"]), end, ref, end))
+            subid = _provider_id(reported_sub)
+            if subid and not _subscription_matches(c, current, subid):
+                return {"confirmed": False}
+            if not current["paid"] or current["paid_until"] < end:
+                receipt = "txn:" + txn
+                taken = c.execute("SELECT 1 FROM commas_orders WHERE env=? AND paid=?",
+                                  (mode(), receipt)).fetchone()
+                if taken or not c.execute("""INSERT OR IGNORE INTO commas_recovered_transactions
+                        (env,txn,ref) VALUES(?,?,?)""", (mode(), txn, ref)).rowcount:
+                    return {"confirmed": False}
+                c.execute("""UPDATE commas_orders SET paid=coalesce(paid,?),
+                          subscription=coalesce(subscription,?),paid_until=max(paid_until,?),applied=0
+                          WHERE ref=? AND tenant=? AND env=?""",
+                          (receipt, subid or None, end, ref, tid, mode()))
     apply(ref)
     with db.use(db.DB):
         result = db.q("SELECT applied,kind,paid_until FROM commas_orders WHERE ref=?", (ref,), one=True)
@@ -731,7 +797,7 @@ def recover_pending(now=None):
               OR (paid IS NOT NULL AND applied=0)
               OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?))
              AND NOT EXISTS (SELECT 1 FROM commas_events e WHERE e.ref=o.ref
-                  AND e.kind IN ('refund.created','dispute.created'))
+                  AND e.kind IN ('refund.created','dispute.created','dispute.updated'))
             ORDER BY last_check, created LIMIT 12""",
             (mode(),now-150,now-86400,now-60,now-2*86400,now)).fetchall()
     n = 0
