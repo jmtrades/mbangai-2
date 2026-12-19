@@ -2817,11 +2817,17 @@ def t_coach(turn, sid, c, user):
     from . import router as _ir, planner as _pln, measured_funnel as _mf
     _metrics = _ir.metrics(q)
     _advice = _pln.advice(q,_metrics)
+    from .planner import coach_context
+    _sample = coach_context.call_sample(q)
     _audit = ""
-    if _metrics["counts"] and _mf.requests_calculation(q):
+    if _metrics["counts"] and _mf.requests_calculation(q) and (not _sample or _metrics["counts"].get("outbound") == _sample):
         from . import diagnostic, bottleneck_scan
         _input, _origins = _mf.select([],q)
         _audit = _mf.explain({"diagnosis":bottleneck_scan._public_diagnosis(diagnostic.diagnose(_input,retrieve=False),_input),"measurement_sources":_origins})
+    _help = coach_context.product_help(q)
+    _cohort = coach_context.explain_calls(_sample) if not (_audit or _advice) else ""
+    if _cohort or _help:
+        hist.insert(0, {"role":"student","text":"Verified context for the current question. Use only if relevant. "+(_cohort or _help)})
     if _audit or _advice:
         hist.insert(0, {"role":"student","text":"Measured context for this question only. Use these figures. Give a practical first test and ask for missing sample sizes. "+json.dumps(_metrics)+" "+(_audit or _advice)})
     q_ask = q
@@ -2856,6 +2862,9 @@ def t_coach(turn, sid, c, user):
         ans=_advice
     elif _audit:
         ans=_audit+("\n\n"+ans if llm.available() and ans and "insufficient evidence" not in ans.lower() else "")
+    elif (_cohort or _help) and not _plan and not llm.available():
+        ans = _cohort or _help
+        out = {**out, "citations": []}
     if _tn0.is_client():
         from .agents import coach as _co
         ans = _co.claim_verdict(q, ans)   # fix4 hunt: "can I say 'guaranteed'?" opens on a clear No, whichever coach path answered

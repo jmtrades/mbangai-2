@@ -433,3 +433,65 @@ def test_disk_boot_keeps_event_loop_available(monkeypatch):
             await startup
 
     asyncio.run(run())
+
+
+def test_call_cohort_and_workspace_answers_after_coaching_selection(monkeypatch):
+    network = _no_ai(monkeypatch)
+    c = client("student")
+    for question, required in [
+        (
+            "Should I lower ad spend? We have 80 bookings, 24 attended and 6 sales this month. Show the maths.",
+            ("24/80 = 30%", "6/24 = 25%", "6/80 = 7.5%", "margin"),
+        ),
+        (
+            "What should I fix with 70 bookings, 28 attended and 7 sales?",
+            ("28/70 = 40%", "7/28 = 25%", "7/70 = 10%"),
+        ),
+        (
+            "What should I fix if 28 out of 30 scheduled calls happened but just one buyer closed?",
+            ("28/30 = 93.33%", "1/28 = 3.57%", "27 attended calls"),
+        ),
+        ("How do I change my account to light mode?", ("sun or moon", "light", "dark")),
+        (
+            "How can I use a custom domain for a saved landing page?",
+            ("Custom domain", "DNS records", "email records", "published"),
+        ),
+        ("Show my approvals.", ("role", "Approvals", "Nothing was sent")),
+    ]:
+        _, m = turn(c, question)
+        assert all(v in m["text"] for v in required), (question, m["text"])
+        assert not any(
+            e.get("kind") in ("nav", "sources", "approval") for e in m["meta"]["events"]
+        )
+    assert not network
+
+
+def test_coaching_evidence_rejects_ambiguous_numbers():
+    from operator_ai.planner.coach_context import (
+        call_sample,
+        explain_calls,
+        product_help,
+    )
+
+    known = "80 bookings, 24 attended and 6 sales"
+    for q in [
+        "my target is " + known,
+        "webinar " + known,
+        known + " versus last week",
+        known + " and 3 purchases",
+        "5 bookings, 6 attended and 1 sale",
+        "80 bookings, 20-24 attended and 6 sales",
+        "80 bookings, 24 attended and 6% sales",
+        "80 bookings last week, 24 attended and 6 sales this week",
+        "about " + known,
+        "100 bookings, 24 attended and 50 sales",
+        "0 bookings, 0 attended and 0 sales",
+    ]:
+        assert call_sample(q) == {}, q
+    sample = explain_calls(call_sample("8 bookings, 0 attended, 0 sales"))
+    assert "no close rate" in sample and "sample is small" in sample
+    assert not product_help("How do I set light mode on Instagram?")
+    assert not product_help("How do I change my landing page to dark mode?")
+    assert not product_help(
+        "Can you write a guide about custom domain setup for a page?"
+    )

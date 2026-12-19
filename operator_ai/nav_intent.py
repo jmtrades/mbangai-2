@@ -124,6 +124,9 @@ def turn(turn_obj, text, user):
         from . import tenancy
         if tenancy.is_client(): m = {"href": "#/credits", "feature": "usage", "label": "Credits"}
     if not auth.allowed(user, m["feature"]) and m["href"] == "#/students": return False   # t214: a member's "my clients" is their client memory (chat card)
+    if not auth.allowed(user, m["feature"]) and m["href"] == "#/queue":
+        turn_obj.say("Your role cannot open Approvals. Ask the workspace owner to review pending items. Nothing was sent or approved.")
+        return True
     if not auth.allowed(user, m["feature"]):
         return do_instead(re.sub(r"\s*\(.*\)$", "", m["label"]))
     turn_obj.emit({"t": "plan", "how": "rules", "tools": []})
