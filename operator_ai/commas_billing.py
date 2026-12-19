@@ -16,7 +16,7 @@ import secrets
 import time
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -777,7 +777,8 @@ def _workspace():
 
 
 @router.post("/api/billing/commas/checkout")
-def create(p: dict, u=Depends(auth.require("usage_admin"))):
+def create(p: dict, response: Response, u=Depends(auth.require("usage_admin"))):
+    response.headers["Cache-Control"] = "no-store"
     sku = p.get("item")
     if not isinstance(sku, str) or not re.fullmatch("[a-z0-9_-]{1,48}", sku):
         raise HTTPException(422, "Choose a product to continue.")
@@ -819,7 +820,7 @@ def _page(title, content, script="", embedded=False):
                                       "Referrer-Policy": "no-referrer", "X-Robots-Tag": "noindex"})
 
 
-_SCRIPT = """
+_CHECKOUT_FLOW = """
 const action = document.querySelector('#go'), msg = document.querySelector('#msg');
 let retries = 0, timer;
 
@@ -843,7 +844,7 @@ async function go() {
   const checking = action.dataset.mode === 'status';
   msg.textContent = checking ? 'Checking your payment…' : 'Preparing your secure checkout…';
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const uncertain = 'We couldn’t confirm checkout. Check your account or contact support before trying to pay again.';
   try {
     const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
@@ -871,9 +872,12 @@ async function go() {
     } else {
       if (typeof data.checkout_url !== 'string' || !data.checkout_url.startsWith('https://')) return hold(uncertain);
       const target = new URL(data.checkout_url);
+      const agency = /^[/]agency-checkout[/][a-zA-Z0-9_@-][a-zA-Z0-9_.@-]{0,127}[/][a-zA-Z0-9_-]{1,96}[/]?$/.test(target.pathname);
+      const token = ['commas.com', 'www.commas.com'].includes(target.host) &&
+        /^[/]checkout[/][a-zA-Z0-9]{1,96}$/.test(target.pathname) && !target.search;
       if (!allowed.includes(target.host) || target.username || target.password || target.hash ||
-          !target.pathname.startsWith('/agency-checkout/')) return hold(uncertain);
-      location.assign(target.href);
+          !(agency || token)) return hold(uncertain);
+      handoff(target.href, data);
       return;
     }
   } catch {
@@ -888,13 +892,19 @@ action.addEventListener('click',go);
 if (action.dataset.mode === 'status') go();
 """
 
+_SCRIPT = """
+const timeoutMs = 35000;
+function handoff(url) { location.assign(url); }
+""" + _CHECKOUT_FLOW
+
 # OPERATOR_COMMAS_EMBED only. The hosted checkout is the way out of every failure before the form is ready.
 _EMBED_SCRIPT = """
+const timeoutMs = 50000;
 const box = document.querySelector('#embed'), other = document.querySelector('#hosted');
 let watchdog;
 
-function mount(data) {
-  const form = data.embed, url = data.checkout_url;
+function handoff(url, data) {
+  const form = data.embed;
   let ready = false, left = false;
   const hosted = () => {if (ready || left) return; left = true; clearTimeout(watchdog); location.assign(url);};
   if (!form || !window.PaymentCheckout) return hosted();
@@ -928,7 +938,7 @@ function mount(data) {
   } catch {hosted();}
 }
 
-""" + _SCRIPT.replace("location.assign(target.href);", "mount(data);").replace("35000", "50000")
+""" + _CHECKOUT_FLOW
 
 
 def _button(mode, ident, label):
