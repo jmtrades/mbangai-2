@@ -10,7 +10,7 @@ Every read and write is scoped to the bound workspace (separate database + tenan
 Bodies must be JSON objects: a wrong-shaped body is a 400, never a 500. The webhook ingress is unauthenticated by design and is
 accepted only with a valid signature, inside the replay window, with an event id, and with the account generation unchanged."""
 from __future__ import annotations
-import json, os, threading, time
+import json, logging, math, os, threading
 from decimal import InvalidOperation
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -142,19 +142,44 @@ def act(fid: str, action: str, u=Depends(BUILD)):
     return run(fn, u, fid)
 
 # ------------------------------------------------------------------ background worker (leader process only)
-_STARTED = {"on": False}
-def _loop(every):
-    while True:
-        time.sleep(every)
-        try:
-            from . import leader
-            if leader._state.get("fd") is None and leader.process_role() != "jobs": continue   # only the process holding the leader lock ticks
-            F.tick_all()
-        except Exception:
-            import traceback; traceback.print_exc()
+_LOCK = threading.Lock()
+_WORKER = None
+_STOP = None
 
-@router.on_event("startup")
+
+def _loop(every, stop):
+    from . import leader, shutdown
+    while not stop.wait(every):
+        if shutdown.requested() or leader.role() != "leader":
+            return
+        try:
+            F.tick_all()
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Flow check failed (%s)", type(exc).__name__)
+
+
+def _stop_worker():
+    with _LOCK:
+        if _STOP is not None:
+            _STOP.set()
+
+
 def _start_worker():
-    if _STARTED["on"] or os.environ.get("OPERATOR_FLOWS_WORKER", "1") == "0": return
-    _STARTED["on"] = True
-    threading.Thread(target=_loop, args=(float(os.environ.get("OPERATOR_FLOWS_WORKER_S", "60")),), daemon=True, name="flows-worker").start()
+    """Called by the elected leader, including a web worker promoted after failover."""
+    from . import leader, shutdown
+    global _WORKER, _STOP
+    if os.environ.get("OPERATOR_FLOWS_WORKER", "1") == "0" or leader.role() != "leader":
+        return
+    try:
+        every = float(os.environ.get("OPERATOR_FLOWS_WORKER_S", "60"))
+        if not math.isfinite(every) or every <= 0:
+            raise ValueError
+    except ValueError:
+        every = 60.0
+    shutdown.on_stop(_stop_worker)
+    with _LOCK:
+        if shutdown.requested() or (_WORKER is not None and _WORKER.is_alive() and not _STOP.is_set()):
+            return
+        _STOP = threading.Event()
+        _WORKER = threading.Thread(target=_loop, args=(every, _STOP), daemon=True, name="flows-worker")
+        _WORKER.start()
