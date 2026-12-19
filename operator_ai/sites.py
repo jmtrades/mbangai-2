@@ -584,12 +584,21 @@ def render(kind, page, c, act):
         learn = "".join(f'<div class="tile"><div class="n">0{i}</div>{e(b)}</div>' for i, b in enumerate(c["bullets"][:3], 1))
         who = "".join(f"<div>{e(x)}</div>" for x in c["for_who"])
         cta_href = "#top" if page == "register" else (act("order") if c.get("pay_url") else act("apply"))
-        body = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
-                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>'
-                f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
+        legacy_header = (f'<header class="hero" id="top"><div class="wrap grid"><div><span class="pill"><i></i>{e(c["eyebrow"])}</span><h1>{_hl(c["headline"], c.get("highlight"))}</h1>'
+                f'<p class="sub">{e(c["sub"])}</p><div class="trust">{"".join(f"<span>{e(x)}</span>" for x in (["Free", "Live, with Q&A", "Replay available"] if page == "register" else (["Short video", "Clear next step", "No pressure"] if not (c.get("landing") and not c.get("video")) else ["Free to book", "Clear next step", "No pressure"])))}</div></div>{side}</div></header>')
+        sections = (f'<section><div class="wrap"><h2>{"What you&#39;ll learn" if page == "register" else "What you&#39;ll get"}</h2><div class="cols">{learn}</div></div></section>'
                 f'<section><div class="wrap grid"><div><h2>Who this is for</h2><div class="list">{who}</div></div><div><h2>How it works</h2><div class="list">{"".join(f"<div>{e(x)}</div>" for x in c["how"][:3])}</div></div></div></section>'
                 f'<section><div class="wrap"><h2>Questions</h2>{_faq(c)}</div></section>'
                 f'<section><div class="wrap"><div class="band"><h2>{_nw(e(c["headline"]))}</h2><a class="btn" href="{e(cta_href)}">{e(c["cta"])}</a></div></div></section>')
+        body = legacy_header + sections
+        if page == "register" and c.get("workshop_layout"):
+            from . import workshop_layout
+            header = workshop_layout.hero(
+                c["workshop_layout"], eyebrow=c["eyebrow"], headline=c["headline"],
+                sub=c["sub"], form=side, cta=c["cta"], anchor="top",
+            )
+            if header:
+                return workshop_layout.finish(_shell(c, LABEL[page], header + sections, (c["cta"], cta_href)))
         if page == "watch" and c.get("landing") and not c.get("video") and c.get("experience") in ("appointments", "service", "practice", "learning"):
             from . import funnel_studio
             from . import page_composer, page_stories
@@ -1189,6 +1198,9 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
         c["accent"] = design["accent"]
     except Exception:
         design = None
+    if kind == "webinar" and design and lang == "en":
+        from . import workshop_layout
+        c["workshop_layout"] = workshop_layout.plan(c, prof.get("niche"), design)
     when = _agreed_when(ask, title, md) if kind == "webinar" else None
     if when and when.get("picked"): c["when_label"] = when["label"]   # master I-3: a date the member never chose is never printed on the page
     if kind == "vsl" and BOOK_ASK.search(ask or ""): c["booking"] = True   # t214: "a landing page and a booking page": the call step is a booking request page
