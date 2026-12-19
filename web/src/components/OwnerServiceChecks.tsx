@@ -13,7 +13,7 @@ const checks = [
   ["sound", "Spoken motion ad", "Check the same duration with native sound."],
 ] as const;
 type Key = typeof checks[number][0];
-type Report = Partial<Record<Key, { state: string; at: number; stale: boolean }>>;
+type Report = Partial<Record<Key, { state: string; at: number; retry_at: number; stale: boolean }>>;
 const results: Record<string, string> = {
   registered: "Plans open and webhook registered. Check signed delivery separately.",
   signed_test_verified: "Signed test received and safely ignored. No purchase was made.",
@@ -93,7 +93,7 @@ export function OwnerServiceChecks() {
       const old = item && (item.stale || now - item.at*1000 > 900000 || (item.state === "running" && now - item.at*1000 > 90000));
       const state = item && item.state;
       const busy = pending === id;
-      const wait = item ? Math.max(0, Math.ceil(item.at + (state === "running" ? 90 : id === "delivery" ? 60 : 10) - now/1000)) : 0;
+      const wait = item ? Math.max(0, Math.ceil(item.retry_at - now/1000)) : 0;
       const label = busy ? "Checking…" : !item ? "No saved check" : old ? "Expired" :
         state === "running" ? "In progress" : confirmed.has(state!) ? "Confirmed" :
           state === "catalog_verified" ? "Catalog only" : "Needs attention";

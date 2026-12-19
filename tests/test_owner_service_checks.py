@@ -279,3 +279,21 @@ def test_presenter_affordable_exact_quote(monkeypatch):
         "higgsfield:" + higgsfield_tariff.PATH + "#presenter",
         {},
     )
+
+
+@pytest.mark.parametrize("kind,wait", [("checkout", 10), ("delivery", 60)])
+def test_ui_retry_deadline_preserves_fractions(monkeypatch, kind, wait):
+    clock = SimpleNamespace(now=1000.92)
+    monkeypatch.setattr(checks, "time", SimpleNamespace(time=lambda: clock.now))
+    monkeypatch.setattr(checks, "_run", lambda k: "forbidden")
+    payload = {"check": kind}
+    if kind == "delivery":
+        payload["confirm"] = True
+    first = checks.run(ADMIN, payload)[kind]
+    assert first["retry_at"] == 1000.92 + wait
+    clock.now = 1000.5 + wait
+    with pytest.raises(HTTPException) as error:
+        checks.run(ADMIN, payload)
+    assert error.value.status_code == 429
+    clock.now = first["retry_at"]
+    assert checks.run(ADMIN, payload)[kind]["retry_at"] == clock.now + wait

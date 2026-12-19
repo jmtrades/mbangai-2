@@ -119,6 +119,14 @@ def _release():
     return os.environ.get("RENDER_GIT_COMMIT", "local")
 
 
+def _retry_at(kind, started, finished):
+    # A timestamp rounded down to a whole second re-enabled the button before
+    # the server could accept it. Both sides now use the same exact deadline.
+    if finished is None:
+        return started + 90
+    return finished + (60 if kind == "delivery" else 10)
+
+
 def results(user):
     require_owner(user)
     now = time.time()
@@ -138,6 +146,7 @@ def results(user):
         out[kind] = {
             "state": _safe(result),
             "at": int(stamp),
+            "retry_at": _retry_at(kind, started, finished),
             "stale": now - stamp > TTL,
         }
     return out
@@ -160,13 +169,7 @@ def run(user, payload):
         row = c.execute(
             "SELECT started,finished FROM owner_service_checks WHERE kind=?", (kind,)
         ).fetchone()
-        if row and (
-            (row[1] is None and started - row[0] < 90)
-            or (
-                row[1] is not None
-                and started - row[1] < (60 if kind == "delivery" else 10)
-            )
-        ):
+        if row and started < _retry_at(kind, *row):
             raise HTTPException(
                 429, "A check already started. Refresh the results in a minute."
             )
