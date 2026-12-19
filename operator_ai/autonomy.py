@@ -50,7 +50,10 @@ def standing_active(c=None):
 
 def allows(aid, money=0.0, spent_today=0.0):
     """True when standing approval covers this area right now (the caller still requires PRACTICE mode)."""
-    c = get()
+    return _allows(get(), aid, money, spent_today)
+
+
+def _allows(c, aid, money=0.0, spent_today=0.0):
     if not standing_active(c) or c["paused"] or aid not in (c["channels"] or []): return False
     if money: return (money + spent_today) <= float(c["ad_cap_month"] or 0) / 30.0
     return True

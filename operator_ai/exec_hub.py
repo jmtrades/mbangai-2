@@ -94,7 +94,10 @@ def _real():
 def live_on(aid):
     """t1043u (11 Dec): a CONNECTED area is live for everyone (owner and member workspaces, demo flag or not) unless the owner switched
     it off, or its last connection test failed. Sends/spends/posts still wait for the approval tap. Never practice by default."""
-    v = settings.get(f"ex_live_{aid}", None)
+    return _live_flag(aid, settings.get(f"ex_live_{aid}", None))
+
+
+def _live_flag(aid, v):
     if v is False: return False
     if v is True: return True
     c = AREAS[aid].get("conn")
@@ -113,12 +116,45 @@ def practice_on(aid): return settings.get(f"ex_practice_{aid}", False) is True
 def mode(aid):
     """live | practice | setup. Real workspaces never fall back to the simulator silently: an unconnected area is 'setup'
     (it explains what to connect) unless the owner explicitly chose labelled practice for that area."""
+    return _mode(aid, live_on, practice_on)
+
+
+def _mode(aid, live, practice):
     fn = AREAS[aid].get("mode_fn")   # an area that decides its own mode (w2 ads analysis)
     if fn: return fn()
-    if connected(aid) and live_on(aid): return "live"
-    if practice_on(aid): return "practice"   # only when the owner explicitly chose labelled practice for this area
+    if connected(aid) and live(aid): return "live"
+    if practice(aid): return "practice"   # only when the owner explicitly chose labelled practice for this area
     if connected(aid): return "setup"        # connected but switched off / failing test: explains, never fakes
     return "setup" if _real() else "practice"   # the sample (demo) workspace with nothing connected keeps its labelled simulator
+
+
+def display_modes():
+    """One view of switch state for the approval table. Never used by execution."""
+    settings._init()
+    rows = db.q("SELECT k,v FROM settings WHERE k GLOB 'ex_live_*' OR k GLOB 'ex_practice_*'")
+    flags = {}
+    invalid = set()
+    for row in rows:
+        try:
+            flags[row["k"]] = json.loads(row["v"])
+        except (TypeError, ValueError):
+            invalid.add(row["k"])
+    def live(aid):
+        return _live_flag(aid, flags.get(f"ex_live_{aid}"))
+    def practice(aid):
+        return flags.get(f"ex_practice_{aid}") is True
+    out = {}
+    with connections.card_read():
+        for aid in AREAS:
+            if f"ex_live_{aid}" in invalid or f"ex_practice_{aid}" in invalid:
+                continue
+            try:
+                out[aid] = _mode(aid, live, practice)
+            except Exception:
+                out[aid] = "setup"
+    return out
+
+
 MODE_LABEL = {"practice": "PRACTICE (simulated, nothing sent or spent)"}
 def mode_label(aid, m=None):
     m = m or mode(aid)

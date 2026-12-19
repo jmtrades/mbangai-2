@@ -409,11 +409,20 @@ def status(cid=None, *, for_member=False):
     workspace (for_member, default: the current tenant is a client) doesn't list platform-only cards; K-6 'areas' carries each
     executor area's live / practice state for the switch on the page."""
     v = _load()
+    with card_read(v):
+        return _status_cards(cid, for_member, v, key_blocked())
+
+
+@contextlib.contextmanager
+def card_read(v=None):
+    """Read-only, synchronous display pass. Never cache credentials or authorize actions here."""
+    if v is None:
+        v = _load()
     previous = getattr(_CARD_READ, "ready", None)
     try:
         _CARD_READ.ready = (_scope(), {k: _ready_in(v, k) for k in CONN},
                             {"_tests": v.get("_tests"), GEN_KEY: v.get(GEN_KEY)})
-        return _status_cards(cid, for_member, v, key_blocked())
+        yield
     finally:
         _CARD_READ.ready = previous
 

@@ -405,11 +405,15 @@ def set_rule(aid, value, by):
     return {"area": aid, "rule": value}
 
 def rules_view():
-    from . import exec_hub
+    from . import autonomy, exec_hub
     exec_hub.load_areas(); r = rules(); out = []
+    modes = _safe(exec_hub.display_modes, {})
+    cfg = _safe(autonomy.get)
     for aid, a in sorted(exec_hub.AREAS.items()):
+        current = modes.get(aid, "setup")
+        standing = current == "practice" and bool(cfg) and _safe(lambda aid=aid: autonomy._allows(cfg, aid), False)
         out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
-                    "standing": bool((_safe(lambda aid=aid: exec_hub.standing(aid), {}) or {}).get("on")), "mode": _safe(lambda aid=aid: exec_hub.mode(aid), "setup")})
+                    "standing": standing, "mode": current})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},
                                       {"id": "always_ask", "label": "Ask before every action, even reads"},
                                       {"id": "block", "label": "Never use this tool"}]}
