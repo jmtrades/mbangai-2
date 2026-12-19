@@ -240,14 +240,19 @@ def test_invalid_link_still_cleans_only_our_demonstration_session(monkeypatch):
     monkeypatch.setattr(C, "mode", lambda: "production")
     monkeypatch.setattr(C, "ready", lambda: True)
     monkeypatch.setattr(C, "connection_check", lambda: {"ok":True})
-    issued, removed = {}, []
+    issued, removed, checked = {}, [], []
     def api(method, path, **opts):
         if method == "POST":
             issued.update(opts["json"], id="demo", payment_link="https://demo.invalid/", checkout_session_id=3)
             return issued
         if method == "DELETE":
+            assert checked == ["transactions", "subscriptions"]
             removed.append(path)
             return {}
+        if path.endswith(("/transactions", "/subscriptions")):
+            name = path.split("/")[-1]
+            checked.append(name)
+            return {name: []}
         return issued
     monkeypatch.setattr(C, "_api", api)
     assert proof.checkout("monthly") == "unexpected_host"

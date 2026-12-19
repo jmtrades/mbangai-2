@@ -27,6 +27,7 @@ BASES = {"sandbox": "https://api-sandbox.commas.net", "production": "https://www
 HOSTS = {"sandbox": {"sandbox.commas.net", "api-sandbox.commas.net"},
          "production": {"www.fanbasis.com", "fanbasis.com", "commas.com", "www.commas.com"}}
 MEMBERSHIPS = {"monthly": 30, "yearly": 365}
+PLAN_HINT = "mbang_plan_hint"
 PAYMENTS = {"payment.succeeded", "subscription.created", "subscription.renewed", "subscription.recovered"}
 
 REQUIRED_EVENTS = PAYMENTS | {"subscription.canceled", "subscription.completed", "refund.created",
@@ -149,9 +150,13 @@ class _MerchantError(HTTPException):
 
 
 def _api(method, path, **kwargs):
+    return _merchant_request(mode(), method, path, **kwargs)
+
+
+def _merchant_request(environment, method, path, **kwargs):
     import requests
     try:
-        r = requests.request(method, BASES[mode()] + "/public-api/" + path,
+        r = requests.request(method, BASES[environment] + "/public-api/" + path,
                              headers={"x-api-key": _env("COMMAS_API_KEY"), "Accept": "application/json"},
                              timeout=(4, 12), allow_redirects=False, **kwargs)
     except requests.Timeout:
@@ -177,35 +182,106 @@ def _api(method, path, **kwargs):
 
 def connection_check():
     """Check the merchant wiring without opening checkout or making a charge."""
-    expected = REQUIRED_EVENTS
+    return _registration()[0]
+
+
+def _registration():
+    """Keep merchant IDs separate from the public connection state."""
     if mode() not in BASES or not _env("COMMAS_API_KEY"):
-        return {"ok": False, "state": "needs_api_key_or_mode"}
+        return {"ok": False, "state": "needs_api_key_or_mode"}, None
     try:
         hooks = _api("GET", "webhook-subscriptions")
     except _MerchantError as exc:
-        return {"ok": False, "state": exc.reason}
+        return {"ok": False, "state": exc.reason}, None
     except HTTPException:
-        return {"ok": False, "state": "provider_unverified"}
-    # One signing secret serves this endpoint. A second subscription can have
-    # a different key and must not silently count toward event coverage.
+        return {"ok": False, "state": "provider_unverified"}, None
+    check, hook = registration_for(hooks, origin(), _signer().get("id"))
+    if check["ok"] and not configured():
+        check.update(ok=False, state="configuration_incomplete")
+    return check, hook
+
+
+def registration_for(hooks, endpoint_origin, bound=None):
+    """One active destination and all required event types, without exposing its ID."""
+    if not isinstance(hooks, list):
+        return {"ok": False, "state": "provider_unverified"}, None
     active_hooks = [h for h in hooks if isinstance(h, dict) and h.get("is_active") is True
-                    and h.get("webhook_url") == origin() + "/api/webhooks/commas"]
-    if len(active_hooks) != 1:
-        return {"ok": False, "state": "check_webhook_subscription"}
-    bound = _signer().get("id")
-    if bound and str(active_hooks[0].get("id")) != bound:
-        return {"ok": False, "state": "check_webhook_subscription"}
+                    and h.get("webhook_url") == endpoint_origin + "/api/webhooks/commas"]
+    if len(active_hooks) != 1 or (bound and str(active_hooks[0].get("id")) != str(bound)):
+        return {"ok": False, "state": "check_webhook_subscription"}, None
     events = active_hooks[0].get("event_types")
-    missing = sorted(expected.difference(v for v in events if isinstance(v, str))) if isinstance(events, list) else sorted(expected)
-    ok = configured() and not missing
-    return {"ok": ok, "state": "registered" if ok else "configuration_incomplete", "missing_events": missing}
+    missing = sorted(REQUIRED_EVENTS.difference(v for v in events if isinstance(v, str))) if isinstance(events, list) else sorted(REQUIRED_EVENTS)
+    ok = not missing
+    return {"ok": ok, "state": "registered" if ok else "configuration_incomplete", "missing_events": missing}, active_hooks[0]
+
+
+def verify_delivery():
+    """The only write is a synthetic provider test to the exact registered endpoint."""
+    if mode() != "production" or origin() != "https://mbangai.com":
+        return "not_ready"
+    check, hook = _registration()
+    if not check["ok"] or not hook:
+        return check["state"]
+    return delivery_test(hook, _api)
+
+
+def delivery_test(hook, request):
+    """Only a static test event to MBang. No new subscription or checkout."""
+    if not registration_for([hook], "https://mbangai.com")[0]["ok"]:
+        return "check_webhook_subscription"
+    ident = str(hook.get("id", ""))
+    if not re.fullmatch(r"[0-9]{1,40}", ident):
+        return "no_subscription"
+    test = request("POST", "webhook-subscriptions/" + ident + "/test",
+                json={"event_type": "payment.succeeded"})
+    if not isinstance(test, dict):
+        return "unconfirmed"
+    reply = test.get("response_body")
+    if isinstance(reply, str):
+        try:
+            reply = json.loads(reply)
+        except ValueError:
+            return "body_unverified"
+    if (test.get("event_sent") is True and str(test.get("response_status")) == "200"
+            and isinstance(reply, dict) and reply.get("ok") is True
+            and reply == {"ok": True, "result": "ignored"}):
+        return "signed_test_verified"
+    return "unconfirmed"
+
+
+def _complete_collection(payload, name):
+    """A partial first page cannot establish that a payment is unique or absent."""
+    if not isinstance(payload, dict) or not isinstance(payload.get(name), list):
+        return False
+    rows = payload[name]
+    if not all(isinstance(row, dict) for row in rows):
+        return False
+    if "pagination" not in payload:
+        return not payload.get("next_page_url") and not payload.get("has_more")
+    paging = payload["pagination"]
+    return (isinstance(paging, dict) and paging.get("has_more") is False
+            and str(paging.get("current_page", 1)) == "1"
+            and str(paging.get("total_pages", 1)) in ("0", "1")
+            and str(paging.get("total_items", len(rows))) == str(len(rows))
+            and not paging.get("next_page_url") and not payload.get("next_page_url"))
+
+
+def empty_collection(payload, name):
+    return _complete_collection(payload, name) and payload[name] == []
 
 
 def _valid_link(url, item):
     try:
+        if (not isinstance(url, str) or not isinstance(item, str)
+                or not re.fullmatch(r"[A-Za-z0-9_-]{1,96}", item)
+                or any(ord(ch) <= 32 or ch == chr(92) for ch in url)):
+            return False
         p = urlparse(url)
-        return (p.scheme == "https" and p.netloc in HOSTS[mode()] and p.path.startswith("/agency-checkout/")
-                and p.path.rstrip("/").endswith("/" + item) and not p.fragment)
+        parts = p.path.rstrip("/").split("/")
+        return (p.scheme == "https" and p.netloc in HOSTS.get(mode(), ())
+                and len(parts) == 4 and parts[:2] == ["", "agency-checkout"]
+                and bool(re.fullmatch(r"[a-zA-Z0-9_@-][a-zA-Z0-9_.@-]{0,127}", parts[2]))
+                and parts[3] == item and not p.params and not p.fragment)
     except (ValueError, TypeError):
         return False
 
@@ -240,8 +316,11 @@ def session_issue(result):
             return "unexpected_path" if urlparse(url).netloc in HOSTS[mode()] else "unexpected_host"
         except (TypeError, ValueError):
             return "invalid_link"
-    if not result.get("checkout_session_id"):
+    session = result.get("checkout_session_id")
+    if session is None or session == "":
         return "missing_session"
+    if type(session) not in (int, str) or not re.fullmatch(r"[1-9][0-9]{0,39}", str(session)):
+        return "invalid_session"
     return None
 
 
@@ -256,6 +335,10 @@ def confirm_session(result, ref, body):
         return result
     sale = _api("GET", "checkout-sessions/" + item)
     if (not isinstance(sale, dict) or session_code(sale) != item
+            or not isinstance(sale.get("metadata"), dict)
+            or not isinstance(sale.get("subscription") or {}, dict)
+            or (result.get("checkout_session_id") is not None and
+                str(result["checkout_session_id"]) != str(sale.get("checkout_session_id")))
             or (sale.get("metadata") or {}).get("mbang_order") != ref
             or str(sale.get("amount_cents")) != str(body["amount_cents"])
             or sale.get("type") != body["type"]
@@ -288,8 +371,10 @@ def start(tid, sku):
                         (tid, mode(), sku, member, now - 900)).fetchone()
         if old and old["sku"] != sku:
             raise HTTPException(409, "Another membership checkout was started recently. Finish it or wait 15 minutes before switching plans.")
-        if old and not old["item"] and now - old["created"] < 30:
-            raise HTTPException(409, "Checkout is already being prepared. Please wait a moment.")
+        if old and not old["item"]:
+            # The server might have issued a link even if our connection timed out.
+            # Never turn a double tap or an ambiguous response into another checkout.
+            raise HTTPException(409, "A checkout is already being prepared. If it does not appear, wait 15 minutes before trying again.")
         if old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units")):
             if not _valid_link(old["link"], old["item"]):
                 raise HTTPException(502, "Please contact billing support.")
@@ -301,9 +386,19 @@ def start(tid, sku):
         with _store() as c:
             c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
         raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
-    result = confirm_session(_api("POST", "checkout-sessions", json=body), ref, body)
-    if not valid_session(result):
-        raise HTTPException(502, "Commas returned an unexpected checkout. Please contact support.")
+    try:
+        created = _api("POST", "checkout-sessions", json=body)
+    except _MerchantError as exc:
+        if exc.reason in ("invalid_credentials", "forbidden", "rate_limited"):
+            with _store() as c:
+                c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
+        raise
+    result = confirm_session(created, ref, body)
+    problem = session_issue(result)
+    if problem:
+        # Only a fixed classification goes to the operator. Never log a link or an order reference.
+        db.audit("system", "commas_checkout_held", "order", problem)
+        raise HTTPException(502, "We could not confirm the payment link. Please contact support before trying again.")
     url, item = result["payment_link"], session_code(result)
     with _store() as c:
         c.execute("UPDATE commas_orders SET item=?,session=?,link=? WHERE ref=?",
@@ -367,6 +462,9 @@ def _record(c, row, kind, data, occurred):
     subid = str(sub.get("id") or "")
     payment = str(data.get("payment_id") or "")
     metadata = (data.get("api_metadata") or {}).get("data") or {}
+    if kind in PAYMENTS and payment and (not isinstance(data.get("payment_id"), str)
+            or len(payment) > 200 or not payment.strip()):
+        return "review"
     if metadata.get("mbang_order", ref) != ref or (row["subscription"] and subid and row["subscription"] != subid):
         return "review"
     if kind in ("subscription.completed", "subscription.canceled"):
@@ -426,7 +524,10 @@ def handle(ev):
         row = c.execute("SELECT * FROM commas_orders WHERE env=? AND item=?", (mode(), item)).fetchone()
         if not row:
             return "ignored"
-        if c.execute("SELECT 1 FROM commas_events WHERE id=?", (eid,)).fetchone():
+        seen = c.execute("SELECT ref,kind FROM commas_events WHERE id=?", (eid,)).fetchone()
+        if seen:
+            if seen["ref"] != row["ref"] or seen["kind"] != kind:
+                return "review"
             result = "duplicate"
         else:
             result = _record(c, row, kind, data, occurred) if occurred else "review"
@@ -553,13 +654,18 @@ def reconcile(tid, ref):
     if lookup:
         path = "checkout-sessions/" + order["item"]
         transactions = _api("GET", path + "/transactions", params={"per_page": 100})
-        rows = transactions.get("transactions") or []
+        if not _complete_collection(transactions, "transactions"):
+            return {"confirmed": False}
+        rows = transactions["transactions"]
+        if any(not isinstance(r.get("fan") or {}, dict) or
+               not isinstance(r.get("product"), dict) for r in rows):
+            return {"confirmed": False}
         # Ambiguous, reversed or multi-buyer payments require support review.
         if not rows or len(rows) != 1 and order["kind"] != "membership":
             return {"confirmed": False}
         if len(rows) > 1:
-            buyers = {(r.get("fan") or {}).get("id") for r in rows}
-            if len(buyers) != 1 or not all(buyers):
+            buyers = [(r.get("fan") or {}).get("id") for r in rows]
+            if not all(type(b) in (str, int) and b for b in buyers) or len(set(buyers)) != 1:
                 return {"confirmed": False}
         sale = max(rows, key=lambda x: _time(x.get("transaction_date")))
         when = _time(sale.get("transaction_date"))
@@ -570,7 +676,10 @@ def reconcile(tid, ref):
             return {"confirmed": False}
         end = 0
         if order["kind"] == "membership":
-            subs = _api("GET", path + "/subscriptions").get("subscriptions") or []
+            subscription_list = _api("GET", path + "/subscriptions")
+            if not _complete_collection(subscription_list, "subscriptions"):
+                return {"confirmed": False}
+            subs = subscription_list["subscriptions"]
             if len(subs) != 1 or subs[0].get("subscription_status") != "active":
                 return {"confirmed": False}
             if subs[0].get("user_id") and subs[0]["user_id"] != (sale.get("fan") or {}).get("id"):
@@ -791,10 +900,17 @@ def page(request: Request, item: str):
     p = catalog().get(item)
     if not ready() or not p:
         return _page("Checkout unavailable", "<p>Nothing was charged. <a href='/support'>Contact support</a></p>")
-    if not auth.current(request) or not tenancy.is_client():
-        return _page("Choose your workspace", "<p>Sign in or create an account before paying so we can apply the purchase to the right workspace.</p>"
-                     "<p><a class='btn' href='/#/signin'>Sign in</a></p><p><a href='/#/signup'>Create an account</a></p>")
     terms = f"every {p['units']} days until canceled" if p["kind"] == "membership" else "one time"
+    if not auth.current(request) or not tenancy.is_client():
+        response = _page("Choose your workspace",
+                         f"<p><strong>{html.escape(p['title'])}</strong><br>USD ${p['cents'] / 100:,.2f} {terms}</p>"
+                         "<p>Sign in or create an account to review your order. You’ll confirm the plan before paying.</p>"
+                         "<p><a class='btn' href='/#/signin'>Sign in</a></p><p><a href='/#/signup'>Create an account</a></p>")
+        if item in MEMBERSHIPS:
+            # Informational only. No account, return URL or order ID crosses the sign-in boundary.
+            response.set_cookie(PLAN_HINT, item, max_age=1200, path="/membership",
+                                secure=True, httponly=True, samesite="lax")
+        return response
     name = html.escape(tenancy.current().get("name") or "your workspace")
     summary = (f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
                "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
