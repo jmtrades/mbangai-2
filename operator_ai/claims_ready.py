@@ -26,6 +26,13 @@ def produced(events):
             if k in ("image", "video", "carousel"): have.add(k)
             else: have |= {"image", "video", "carousel"}   # unknown job shape: never strip a claim we can't check
         elif e.get("t") == "card" and e.get("kind") == "creative_set": have |= {"image", "carousel"}   # upgrade round C: real pictures were drawn (never a video)
+        elif e.get("t") == "card" and e.get("kind") == "vsl_funnel":
+            # A matching watch page proves a preview, not a rendered video or publication.
+            funnel = e.get("funnel")
+            slug = funnel.get("slug") if isinstance(funnel, dict) else None
+            if (isinstance(slug, str) and re.fullmatch(r"[A-Za-z0-9_-]+", slug)
+                    and funnel.get("preview") == f"/s/{slug}/watch"):
+                have.add("page")
         elif e.get("t") == "card" and e.get("kind") in ("site", "sites", "funnel", "page"): have.add("page")
         elif e.get("t") == "card" and "video" in str(e.get("kind") or ""): have.add("video")
         elif e.get("t") == "deliverable":
