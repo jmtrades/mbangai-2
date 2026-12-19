@@ -182,9 +182,9 @@ def _live_price(result, path, body):
 def _sample_request(kind):
     from . import media_approval
     params = media_approval.params(kind)
-    if not params or kind not in ("image", "video"):
+    if not params or kind not in ("image", "video", "ugc"):
         return None
-    return MP.body_for(kind, {**params, "aspect_ratio":"9:16"},
+    return MP.body_for("video" if kind == "ugc" else kind, {**params, "aspect_ratio":"9:16"},
                        "A cobalt ceramic bowl turning in window light on a wooden potter's wheel. No text or people.")
 
 
@@ -233,7 +233,7 @@ def quote_check(kind):
     if not sample:
         return "disabled"
     path, body = sample
-    row = media_approval.model_row("higgsfield:" + path, kind)
+    row = media_approval.model_row("higgsfield:" + path + ("#presenter" if kind == "ugc" else ""), kind)
     if not row:
         return "missing_access"
     try:
@@ -250,7 +250,10 @@ def quote_check(kind):
         except ValueError as err:
             return str(err) if str(err) in {"price_response_error", "missing_price", "zero_estimate", "currency_mismatch",
                                           "conflicting_quotes"} else "unexpected_response"
-        if usd > Decimal(str(row["max_cost_usd"])):
+        limit = Decimal(str(row["max_cost_usd"]))
+        if kind == "ugc":
+            limit = min(limit, Decimal(str(row["est_usd"])))
+        if usd > limit:
             return "over_approved_price"
         return "catalog_verified" if source == "catalog" else "quote_verified"
     except Exception:

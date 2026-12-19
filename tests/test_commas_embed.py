@@ -271,12 +271,12 @@ BACK = "https://qa.example.com/checkout/commas/return?order=" + "a" * 32
 EMBED = {"checkout_url": HOSTED, "embed": {"creator": b"ai-mbang".hex(), "product": "abc", "secret": "s-1", "environment": "sandbox", "return_url": BACK}}
 
 
-def browser(tmp_path, response, sdk=None, steps=()):
+def browser(tmp_path, response, sdk=None, steps=(), policy=POLICY):
     node = shutil.which("node")
     if not node:
         pytest.skip("node isn't installed")
     (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    r = subprocess.run([node, str(tmp_path / "harness.js")], input=json.dumps([POLICY + C._EMBED_SCRIPT, dict(response=response, sdk=sdk, steps=list(steps))]),
+    r = subprocess.run([node, str(tmp_path / "harness.js")], input=json.dumps([policy + C._EMBED_SCRIPT, dict(response=response, sdk=sdk, steps=list(steps))]),
                        capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert r.returncode == 0, r.stderr[-600:]
     return json.loads(r.stdout)
@@ -413,3 +413,19 @@ def test_late_frame_events_cannot_override_checkout_decision(tmp_path):
     assert not error["assigned"] and error["msg"] and not error["link"]
     assert "Card declined" not in error["msg"]
 
+
+
+@pytest.mark.parametrize("sdk", [None, "ok"])
+def test_production_token_handoff_through_browser(tmp_path, sdk):
+    url = "https://commas.com/checkout/DEMOab123"
+    payload = {"checkout_url": url, "embed": {**EMBED["embed"], "product":"DEMO", "environment":"production"}}
+    policy = 'const allowed = ["commas.com","www.commas.com","www.fanbasis.com"];'
+    assert browser(tmp_path, payload, "ok", ("form:ready",))["assigned"] == []
+    state = browser(tmp_path, payload, sdk, ("form:ready",), policy)
+    if not sdk:
+        assert state["assigned"] == [url]
+    else:
+        assert state["box"] and state["link"] == url and state["config"]["creatorId"] == "ai-mbang"
+    for bad in (url+"?next=bad", url+"/extra", url+"#extra", url.replace("commas.com","www.fanbasis.com")):
+        state = browser(tmp_path, {**payload,"checkout_url":bad}, sdk, (), policy)
+        assert not state["assigned"] and "config" not in state and state["resume"]

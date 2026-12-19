@@ -195,6 +195,8 @@ INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "the professional
                "approval_off": "professional renders aren't switched on", "spend_blocked": "today's professional render budget is used",
                "attempts": "the professional render didn't pass the quality check", "busy": "one is already being made",
                "over_daily_usd": "today's professional render budget is used",
+               "quote_exceeded": "the spoken clip costs more than the approved amount. Try a silent video instead",
+               "quote_unavailable": "we couldn’t confirm the price for the spoken clip. Try again later or choose silent video",
                "preview": "you chose a motion preview"}
 INHOUSE_SETTINGS = {"renderer": "in-house designer", "quality": "designed layout"}   # never a 'pro'/'4K' label on in-house output
 _LOG = logging.getLogger("operator_ai.creative_jobs")
@@ -275,6 +277,8 @@ def _cap1(t): return t[:1].upper() + t[1:]
 
 def _ledger_reason(code):
     """ai_ledger / media_approval denial code -> the in-house reason shown to the member."""
+    if code in ("quote_exceeded", "quote_unavailable"):
+        return code
     return {"over_member_daily": "member_cap", "over_global_daily": "global_cap", "over_attempts": "attempts",
             "over_daily_usd": "global_cap"}.get(str(code or ""), "spend_blocked")
 

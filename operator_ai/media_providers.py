@@ -274,6 +274,27 @@ def job_action(kind, locked):
     return ("video_4k" if str(locked.get("mode")) == "4k" else "video_1080p"), int(locked.get("duration") or 5)
 
 
+def _check_presenter_price(path, body, model, headers):
+    """A spoken clip must fit both its approved maximum and the actual ledger reservation."""
+    from decimal import Decimal
+    from . import higgsfield, media_approval
+    row = media_approval.model_row(model, "ugc")
+    if (not row or model != "higgsfield:" + path + "#presenter"
+            or body.get("sound") != "on" or body.get("duration") != 5 or body.get("multi_shots")):
+        raise SpendBlocked("The selected spoken clip is outside the approved profile.", "quote_unavailable")
+    try:
+        result = higgsfield._http("POST", API + "/estimate" + path, headers=headers, json=body,
+                                   timeout=(4, 12), allow_redirects=False)
+        if result.status_code != 200:
+            raise ValueError
+        usd, _ = higgsfield._live_price(result.json(), path, body)
+        limit = min(Decimal(str(row[k])) for k in ("est_usd", "max_cost_usd"))
+    except Exception:
+        raise SpendBlocked("Unable to confirm the price for this spoken clip.", "quote_unavailable") from None
+    if not 0 < usd <= limit:
+        raise SpendBlocked("The spoken clip is above the reserved amount.", "quote_exceeded")
+
+
 def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, ledger_model=None):
     """Submit one Higgsfield job. Package 42: the job is a paid provider call, so it is reserved in the authoritative ledger
     first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise.
@@ -286,6 +307,8 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
     action, qty = job_action(kind, locked); hid = None
     model = ledger_model or ("higgsfield:" + path)
+    if purpose == "ugc" or model.endswith("#presenter"):
+        _check_presenter_price(path, body, model, _hdr({"Accept":"application/json"}))
     if credit:   # 26 Nov member renders: the approved member price (media_render x 1 = 60 credits), held first, settled only on a passing file
         action, qty = credit
         _um._check_limit("media_render", 1)

@@ -48,7 +48,6 @@ def _read(url, headers, check, method="GET"):
 def _location():
     """A private integration is bound to one location. Never fall back to a different one."""
     from . import test_accounts as accounts
-    from .live import ghl_http, net
     # Never pair the production token with another location. An explicitly
     # provisioned sandbox credential is only valid for the named test account.
     token = _env("OPERATOR_TEST_GHL_PRIVATE_INTEGRATION_TOKEN")
@@ -57,6 +56,12 @@ def _location():
     else:
         token = _env("GHL_PRIVATE_INTEGRATION_TOKEN")
         bound = _env("GHL_LOCATION_ID")
+    return verify_location(token, bound)
+
+
+def verify_location(token, bound):
+    from . import test_accounts as accounts
+    from .live import ghl_http, net
     if not token or not bound:
         return "not_configured"
     if (not accounts.in_scope() or bound not in accounts.ghl_allowed()

@@ -1,3 +1,4 @@
+import { OwnerServiceChecks } from "@/components/OwnerServiceChecks";
 import { ASK_API } from "@/lib/brand";
 /* Owner versions of the client-workspace pages (Get started, Team, Plan and billing). The client pages read /api/tenant/*, which
    only exists inside a client workspace, so the owner used to fall back to Home. These read the owner's own data instead. */
@@ -102,7 +103,7 @@ export function AiBudgetCard() {
   </Card>;
 }
 
-export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
+export function OwnerPlan({ go, me }: { me: Me; go: (k: string) => void }) {
   const s = useAsync(() => api<{ ai_token_budget: number; critique_token_budget: number }>("/api/settings"), []);
   const h = useAsync(() => api<Health>("/api/owner/ai-health"), []);
   const runs = useAsync(() => api<{ started: number; llm?: string | null }[]>("/api/runs?limit=200"), []);
@@ -119,6 +120,7 @@ export function OwnerPlan({ go }: { me: Me; go: (k: string) => void }) {
           <dl className="grid gap-2 text-[13.5px]"><div className="flex justify-between"><dt>Runs in this workspace</dt><dd className="font-mono">{runs.data ? n(today.length) : runs.error !== undefined ? "Couldn't load" : <span role="status" className="font-sans text-muted-foreground">Checking…</span>}</dd></div>
             <div className="flex justify-between"><dt>AI status</dt><dd>{h.data?.ai.label ?? (h.error !== undefined ? "Couldn't load" : <span role="status" className="text-muted-foreground">Checking…</span>)}</dd></div>
             <p className="text-[12px] text-muted-foreground">Members' credit use is on <button className="underline" onClick={() => go("usage")}>Usage</button>.</p></dl></Card>
+        {me?.user?.role === "owner" && !me.user.demo && !me.view_as && <OwnerServiceChecks />}
         <Card className="sm:col-span-2"><CardHeader title="Client plans" subtitle="Each client workspace has its own Plan and billing page with its plan and limits." />
           <Button size="sm" onClick={() => go("settings")}>Settings</Button></Card>
       </div>
