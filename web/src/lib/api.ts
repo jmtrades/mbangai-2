@@ -86,7 +86,7 @@ async function fail(r: Response, writing = false): Promise<never> {
   if (r.status >= 500 && !(typeof j?.detail === "string" && j.detail.trim())) {
     msg = writing ? unconfirmedWrite : isRestartStatus(r.status)
       ? "The server is busy or restarting. Try again in a few seconds."
-      : "Something went wrong on our side. Try again in a moment.";
+      : "Something went wrong on our side. Nothing was lost. Try again in a moment.";
   }
   noteCredits(r, j);
   throw new ApiError(r.status, r.status === 401 ? "Sign in first" : r.status === 429 ? (j && typeof j.detail === "string" ? j.detail : "Busy for a moment. Give it a few seconds and try again.") : r.status === 403 ? (msg && msg !== "Forbidden" ? msg : "Your role can't open this") : msg, j);
