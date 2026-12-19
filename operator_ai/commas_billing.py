@@ -391,17 +391,23 @@ def start(tid, sku):
         with _store() as c:
             c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
         raise HTTPException(503, "Payment confirmation is not connected yet. Nothing was charged.")
+    stage = "create"
     try:
         created = _api("POST", "checkout-sessions", json=body)
+        stage = "readback"
+        result = confirm_session(created, ref, body)
     except _MerchantError as exc:
-        if exc.reason in ("invalid_credentials", "forbidden", "rate_limited"):
+        # A refusal of the creation request is definitive. Failure of a
+        # subsequent read is ambiguous and must keep the reservation.
+        print(f"commas-checkout {stage}={exc.reason}", flush=True)
+        if stage == "create" and exc.reason in ("invalid_credentials", "forbidden", "rate_limited"):
             with _store() as c:
                 c.execute("DELETE FROM commas_orders WHERE ref=? AND item IS NULL", (ref,))
         raise
-    result = confirm_session(created, ref, body)
     problem = session_issue(result)
     if problem:
         # Only a fixed classification goes to the operator. Never log a link or an order reference.
+        print(f"commas-checkout validation={problem}", flush=True)
         db.audit("system", "commas_checkout_held", "order", problem)
         raise HTTPException(502, "We could not confirm the payment link. Please contact support before trying again.")
     url, item = result["payment_link"], session_code(result)
@@ -802,7 +808,11 @@ def _page(title, content, script="", embedded=False):
                "style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
         sdk = f"<script nonce='{nonce}' src='{EMBED_SDK}' async></script>"
     body = (f"<!doctype html><html lang='en'><meta charset='utf-8'><title>{title} · MBang AI</title>"
-            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}</style>"
+            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{public_style.PAYWALL_CSS}"
+            "main{overflow-wrap:anywhere}#go{min-height:44px}#go:disabled{cursor:wait}"
+            "#go[hidden],#resume[hidden]{display:none}#resume{display:inline-flex;min-height:44px;align-items:center}"
+            "#msg:not(:empty){border-left:2px solid var(--sig);padding-left:12px}"
+            "@media(max-width:520px){#go{width:100%}}</style>"
             f"<main><p class='muted'>MBang AI · Commas</p><h1>{title}</h1>{content}"
             f"<p class='muted'>{html.escape(legal.OPERATED_BY)}</p></main>{sdk}<script nonce='{nonce}'>{script}</script></html>")
     return HTMLResponse(body, headers={"Content-Security-Policy": csp, "Cache-Control": "no-store",
@@ -813,31 +823,65 @@ _SCRIPT = """
 const action = document.querySelector('#go'), msg = document.querySelector('#msg');
 let retries = 0, timer;
 
+function hold(text, signin = false) {
+  action.hidden = true;
+  action.disabled = true;
+  const resume = document.querySelector('#resume');
+  if (signin) {
+    resume.href = '/#/signin';
+    resume.textContent = 'Sign in';
+  }
+  resume.hidden = false;
+  msg.textContent = text;
+  msg.focus();
+}
+
 async function go() {
   if (action.disabled) return;
   clearTimeout(timer);
   action.disabled = true;
   const checking = action.dataset.mode === 'status';
   msg.textContent = checking ? 'Checking your payment…' : 'Preparing your secure checkout…';
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
+  const uncertain = 'We couldn’t confirm checkout. Check your account or contact support before trying to pay again.';
   try {
     const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 35000);
     const r = await fetch('/api/billing/commas/' + action.dataset.mode, {
       signal:controller.signal,
+      redirect:'error',
       method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
       body:JSON.stringify(checking ? {order:action.dataset.id} : {item:action.dataset.id})
     });
-    clearTimeout(timeout);
+    if (r.status === 401) return hold('Sign in again to review your payment.', true);
+    if (r.status === 403) return hold('Check that you’re signed in to the right workspace and have permission to manage billing.');
+    if (!checking && r.status === 409) return hold('Check your account before starting another checkout. If you opened checkout in another tab, finish there.');
+    if (!checking && !r.ok) return hold(uncertain);
     const data = await r.json();
-    if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
+    if (!r.ok) {
+      msg.textContent = 'We couldn’t verify this order. Check again or contact support before paying again.';
+      action.disabled = false;
+      return;
+    }
     if (checking) {
-      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      if (data.confirmed === true) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
       msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
       if (retries++ < 4) timer = setTimeout(go, 15000);
       else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
-    } else if (data.checkout_url) {location.assign(data.checkout_url); return;}
-  } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
+    } else {
+      if (typeof data.checkout_url !== 'string' || !data.checkout_url.startsWith('https://')) return hold(uncertain);
+      const target = new URL(data.checkout_url);
+      if (!allowed.includes(target.host) || target.username || target.password || target.hash ||
+          !target.pathname.startsWith('/agency-checkout/')) return hold(uncertain);
+      location.assign(target.href);
+      return;
+    }
+  } catch {
+    if (!checking) return hold(uncertain);
+    msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';
+  } finally {
+    clearTimeout(timeout);
+  }
   action.disabled = false;
 }
 action.addEventListener('click',go);
@@ -846,7 +890,6 @@ if (action.dataset.mode === 'status') go();
 
 # OPERATOR_COMMAS_EMBED only. The hosted checkout is the way out of every failure before the form is ready.
 _EMBED_SCRIPT = """
-const action = document.querySelector('#go'), msg = document.querySelector('#msg');
 const box = document.querySelector('#embed'), other = document.querySelector('#hosted');
 let watchdog;
 
@@ -863,16 +906,21 @@ function mount(data) {
       containerOptions:{width:'100%', height:'900px'}
     });
     checkout.attachToElement(box);
-    checkout.on('form:ready', () => {ready = true; clearTimeout(watchdog); msg.textContent = '';});
+    checkout.on('form:ready', () => {if (left) return; ready = true; clearTimeout(watchdog); msg.textContent = '';});
     checkout.on('checkout:success', () => {
-      left = true; msg.textContent = 'Payment received. Confirming your order…'; location.assign(form.return_url);
+      if (left) return;
+      left = true; clearTimeout(watchdog); msg.textContent = 'Payment received. Confirming your order…'; location.assign(form.return_url);
     });
     checkout.on('checkout:error', () => {
+      if (left) return;
       if (!ready) return hosted();
+      other.hidden = true;
       msg.textContent = 'The payment did not complete. Check your payment status before trying again.';
     });
-    checkout.on('form:submission_error', d => {
-      msg.textContent = d?.data?.errorMessage || 'The payment did not go through. Try again or use the Commas page.';
+    checkout.on('form:submission_error', () => {
+      if (left) return;
+      ready = true; clearTimeout(watchdog); other.hidden = true;
+      msg.textContent = 'Please check your payment status before trying again.';
     });
     other.href = url; other.hidden = false; box.hidden = false; action.hidden = true;
     watchdog = setTimeout(hosted, 15000);
@@ -880,33 +928,15 @@ function mount(data) {
   } catch {hosted();}
 }
 
-async function go() {
-  if (action.disabled) return;
-  action.disabled = true;
-  msg.textContent = 'Preparing your secure checkout…';
-  try {
-    const token = document.cookie.split('; ').find(x=>x.startsWith('opai_csrf='))?.split('=')[1] || '';
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 50000);
-    const r = await fetch('/api/billing/commas/checkout', {
-      signal:controller.signal,
-      method:'POST', headers:{'Content-Type':'application/json','X-CSRF-Token':decodeURIComponent(token)},
-      body:JSON.stringify({item:action.dataset.id})
-    });
-    clearTimeout(timeout);
-    const data = await r.json();
-    if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
-    if (data.checkout_url) {mount(data); return;}
-  } catch {msg.textContent = 'Unable to check payment status. If you paid, contact support before retrying.';}
-  action.disabled = false;
-}
-action.addEventListener('click',go);
-"""
+""" + _SCRIPT.replace("location.assign(target.href);", "mount(data);").replace("35000", "50000")
 
 
 def _button(mode, ident, label):
+    resume = ("<a id='resume' hidden href='/membership'>Check my membership</a>"
+              if mode == "checkout" and ident in MEMBERSHIPS
+              else "<a id='resume' hidden href='/#/credits'>Check my account</a>")
     return (f"<button class='btn' type='button' id='go' data-mode='{mode}' data-id='{html.escape(ident, quote=True)}'>{label}</button>"
-            "<p role='status' id='msg'></p><p><a href='/support'>Contact support</a></p>")
+            f"<p role='status' tabindex='-1' id='msg'></p>{resume}<p><a href='/support'>Contact support</a></p>")
 
 
 @router.get("/checkout/commas", include_in_schema=False)
@@ -926,13 +956,16 @@ def page(request: Request, item: str):
                                 secure=True, httponly=True, samesite="lax")
         return response
     name = html.escape(tenancy.current().get("name") or "your workspace")
+    hosts = json.dumps(sorted(HOSTS.get(mode(), ())))
+    policy = f"const allowed = {hosts};"
     summary = (f"<p>For {name}</p><p>USD ${p['cents'] / 100:,.2f} {terms}</p>"
                "<p>Commas processes your payment. <a href='/terms'>Terms</a> · <a href='/refunds'>Refunds</a></p>"
                + _button("checkout", item, "Continue to Commas"))
     if embed_enabled():
         return _page(html.escape(p["title"]), summary + "<div id='embed' hidden></div>"
-                     "<p><a id='hosted' hidden>Pay on the Commas page instead</a></p>", _EMBED_SCRIPT, embedded=True)
-    return _page(html.escape(p["title"]), summary, _SCRIPT)
+                     "<p><a id='hosted' hidden>Pay on the Commas page instead</a></p>", policy + _EMBED_SCRIPT, embedded=True)
+    return _page(html.escape(p["title"]), summary, policy + _SCRIPT)
+
 
 
 @router.get("/checkout/commas/return", include_in_schema=False)

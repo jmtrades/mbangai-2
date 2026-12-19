@@ -325,3 +325,97 @@ def test_failed_delivery_holds_both_membership_checks(monkeypatch):
     release_proof.run(sha)
     assert emitted["monthly"] == emitted["yearly"] == "held_until_delivery_verified"
     assert emitted["finished"] == "yes"
+
+
+def test_readback_forbidden_keeps_reservation_without_logging_link(
+    app, merchant, monkeypatch, capsys
+):
+    c, tid = owner(app)
+    path = secrets.token_hex(10)
+    calls = []
+    prior = billing._api
+
+    def api(method, endpoint, **kw):
+        if endpoint == "webhook-subscriptions":
+            return prior(method, endpoint, **kw)
+        calls.append(method)
+        if method == "POST":
+            return {"id": path}
+        raise billing._MerchantError("forbidden")
+
+    monkeypatch.setattr(billing, "_api", api)
+    assert c.post(START, json={"item": "monthly"}).status_code == 502
+    logged = capsys.readouterr().out
+    assert "commas-checkout readback=forbidden" in logged and path not in logged
+    assert c.post(START, json={"item": "monthly"}).status_code == 409
+    assert calls == ["POST", "GET"] and wallet(tid)["plan"] == "free"
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_checkout_stops_after_uncertain_result_and_preserves_safe_handoff(
+    app, merchant, width
+):
+    """Exercise the rendered payment page under its CSP, without provider traffic."""
+    from playwright.sync_api import sync_playwright, expect
+    from operator_ai import screens
+
+    c, tid = owner(app)
+    page = c.get(billing.link("monthly"))
+    origin = "https://demo.invalid"
+    url = origin + billing.link("monthly")
+    handoff = "https://sandbox.commas.net/agency-checkout/demo/Plan7"
+    calls, external, errors = [], [], []
+
+    def respond(route):
+        request = route.request
+        if request.url == url and request.method == "GET":
+            return route.fulfill(
+                content_type="text/html",
+                headers={"Content-Security-Policy": page.headers["content-security-policy"]},
+                body=page.text,
+            )
+        if request.url == origin + START and request.method == "POST":
+            calls.append(request.post_data_json)
+            if status == 0:
+                return route.abort("timedout")
+            if status == 200:
+                return route.fulfill(json={"checkout_url": handoff})
+            if status == 202:
+                return route.fulfill(json={"checkout_url": "https://unrelated.invalid/"})
+            if status == 504:
+                return route.fulfill(status=status, body="DEMO temporary error")
+            return route.fulfill(status=status, json={"detail": "DEMO internal detail"})
+        external.append(request.url)
+        return route.fulfill(content_type="text/plain", body="DEMO")
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            executable_path=screens.CHROME,
+            headless=True,
+            args=screens.chrome_quiet(offline_proxy=True),
+        )
+        try:
+            tab = browser.new_page(viewport={"width": width, "height": 844})
+            tab.route("**/*", respond)
+            tab.on("pageerror", lambda err: errors.append(type(err).__name__))
+            for status in (502, 409, 0, 504, 401, 403, 202, 200):
+                tab.goto(url)
+                calls.clear()
+                tab.locator("#go").evaluate("(button) => {button.click();button.click()}")
+                if status == 200:
+                    tab.wait_for_url(handoff)
+                    assert external == [handoff]
+                else:
+                    expect(tab.locator("#resume")).to_be_visible()
+                    expect(tab.locator("#go")).to_be_hidden()
+                    expect(tab.locator("#msg")).to_be_focused()
+                    assert tab.locator("#resume").get_attribute("href") == (
+                        "/#/signin" if status == 401 else "/membership"
+                    )
+                    assert not tab.evaluate("document.documentElement.scrollWidth > innerWidth")
+                    assert "DEMO internal detail" not in tab.inner_text("body")
+                    assert not external
+                assert calls == [{"item": "monthly"}] and not errors
+            assert not merchant and wallet(tid)["plan"] == "free"
+        finally:
+            browser.close()
