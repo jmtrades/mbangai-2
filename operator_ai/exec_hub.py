@@ -186,8 +186,8 @@ def standing(aid):
     """Launch v2 CP-03: standing approval comes ONLY from the member's autonomy setup (autonomy.py) and ONLY in PRACTICE mode
     (labelled simulator, nothing sent or spent). Live accounts stay locked to the tap until Junior OKs production (AU-20)."""
     try:
-        from . import autonomy
-        if mode(aid) == "practice" and autonomy.allows(aid):
+        from . import autonomy, office
+        if mode(aid) == "practice" and office.rule(aid) == "ask" and autonomy.allows(aid):
             return {"on": True, "locked": False, "practice_only": True, "daily_cap": round(float(autonomy.get()["ad_cap_month"] or 0) / 30.0, 2),
                     "why": "Standing approval from your autonomy setup (practice mode only: nothing is sent or spent)."}
     except Exception:
@@ -330,6 +330,17 @@ def _binding_violation(r):
     """None when the action is still exactly what was proposed, else the plain reason it may not run."""
     s = json.loads(r["summary"] or "{}")
     if s.get("tenant") is not None and s["tenant"] != _tenant_id(): return "it belongs to a different workspace"
+    # The owner can tighten a rule while a card is queued or while a worker
+    # is waiting to run. A previous approval cannot override a current block.
+    from . import office
+    current = office.rule(r["area"])
+    if current == "block":
+        return "this tool is blocked by the current approval rules"
+    if current == "always_ask" and r["status"] == "running" and not r.get("decided_by"):
+        return "the current rule requires a new approval"
+    if r.get("auto") and not r.get("decided_by") and (
+            r["mode"] != "practice" or not standing(r["area"]).get("on")):
+        return "automatic practice runs are paused or permission has changed"
     why = conn_block(AREAS[r["area"]]["conn"], s.get("conn"), r["mode"])   # revoked / expired / reconnected / different account
     if why: return why
     if not r.get("binding"): return None   # proposed before bindings existed (migrated row): the old checks still apply
@@ -642,7 +653,7 @@ def propose(aid, op, payload, user, thread_id=None):
     try:   # the owner's per-tool rule (Approval rules page). It can only tighten: block the tool, or ask before every action.
         from . import office as _office
         rule = _office.rule(aid)
-    except Exception: rule = "ask"
+    except Exception: rule = "block"
     if rule == "block":
         raise ExError(f"{a['label']} is blocked by your approval rules, so nothing ran.", "Change it on the Approval rules page if you want me to use it.", "rule", 403)
     idem = hashlib.sha256(json.dumps([aid, op, payload, m], sort_keys=True, default=str).encode()).hexdigest()[:24]

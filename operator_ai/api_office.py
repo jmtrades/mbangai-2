@@ -49,7 +49,11 @@ def forget(body: dict = Body(...), u=Depends(R("office"))): return {"removed": o
 
 # ---- approval rules (owner only, tightening only)
 @router.get("/rules")
-def rules(u=Depends(R("office_admin"))): return office.rules_view()
+def rules(u=Depends(R("office_admin"))):
+    try:
+        return office.rules_view()
+    except (ValueError, TypeError, RecursionError):
+        raise HTTPException(503, "Your approval rules couldn't be read. Tools are paused until the rules are available.") from None
 @router.put("/rules/{aid}")
 def set_rule(aid: str, body: dict = Body(...), u=Depends(R("office_admin"))): return _err(office.set_rule, aid, body.get("rule"), u["username"])
 

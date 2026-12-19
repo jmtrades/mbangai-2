@@ -386,22 +386,20 @@ def forget_fact(user, fact):
 RULES = ("ask", "always_ask", "block")
 def rules():
     from . import settings
-    v = _safe(lambda: settings.get("office_tool_rules", {}), {}) or {}
-    return {k: v for k, v in v.items() if v in RULES}
+    v = settings.get("office_tool_rules", {})
+    if not isinstance(v, dict) or any(value not in RULES for value in v.values()):
+        raise ValueError("Your saved tool rules need review.")
+    return v
 
-def rule(aid): return rules().get(aid, "ask")
+def rule(aid):
+    return _safe(lambda: rules().get(aid, "ask"), "block")
 
 def set_rule(aid, value, by):
     from . import settings, exec_hub
     exec_hub.load_areas()
     if aid not in exec_hub.AREAS: raise KeyError(aid)
     if value not in RULES: raise ValueError("Rule must be ask, always_ask or block.")
-    cur = rules(); cur[aid] = value
-    if value == "ask": cur.pop(aid, None)
-    settings.put("office_tool_rules", cur, by=by)
-    if value in ("always_ask", "block") and exec_hub.standing(aid):
-        _safe(lambda: exec_hub.set_standing(aid, False, by))
-    db.audit(by, "tool_rule_set", aid, value)
+    settings.change_choice("office_tool_rules", aid, value, RULES, by, "tool_rule_set", omit="ask")
     return {"area": aid, "rule": value}
 
 def rules_view():
@@ -411,7 +409,7 @@ def rules_view():
     cfg = _safe(autonomy.get)
     for aid, a in sorted(exec_hub.AREAS.items()):
         current = modes.get(aid, "setup")
-        standing = current == "practice" and bool(cfg) and _safe(lambda aid=aid: autonomy._allows(cfg, aid), False)
+        standing = current == "practice" and r.get(aid, "ask") == "ask" and bool(cfg) and _safe(lambda aid=aid: autonomy._allows(cfg, aid), False)
         out.append({"id": aid, "label": a.get("label") or aid, "gated_ops": sorted(k for k, o in (a.get("ops") or {}).items() if o.get("gate") and not exec_hub.setup_op(aid, k, o)), "rule": r.get(aid, "ask"),
                     "standing": standing, "mode": current})
     return {"rules": out, "choices": [{"id": "ask", "label": "Ask before sends, spend and posts (default)"},

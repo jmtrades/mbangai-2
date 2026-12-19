@@ -119,6 +119,31 @@ def audit_detail(key, value):
     return json.dumps(value)[:200] if key in _FORM | _OWNER else ""
 
 
+def change_choice(key, name, choice, allowed, by, action, *, omit=None):
+    """Merge one approval preference with the latest complete map inside the write lock."""
+    if key not in ("office_tool_rules", "automation_internal") or choice not in allowed:
+        raise ValueError("Unknown approval preference.")
+    _init()
+    with closing(db.conn()) as c, c:
+        c.execute("BEGIN IMMEDIATE")
+        row = c.execute("SELECT v FROM settings WHERE k=?", (key,)).fetchone()
+        try:
+            values = json.loads(row["v"]) if row else {}
+            if not isinstance(values, dict) or any(v not in allowed for v in values.values()):
+                raise ValueError
+        except (TypeError, ValueError, RecursionError):
+            raise ValueError("Your saved rules need review. Nothing was changed.") from None
+        if choice == omit:
+            values.pop(name, None)
+        else:
+            values[name] = choice
+        c.execute("INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)", (key, json.dumps(values)))
+        c.executemany("INSERT INTO audit(ts,actor,action,target,detail) VALUES(?,?,?,?,?)", [
+            (time.time(), by, "setting_changed", key, audit_detail(key, values)),
+            (time.time(), by, action, name, choice),
+        ])
+
+
 def save_form(user, changes):
     from fastapi import HTTPException
     from . import live_guard

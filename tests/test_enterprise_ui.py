@@ -271,3 +271,57 @@ def test_member_can_search_during_load_recover_and_filter_rules_without_writing(
         assert not errors and not writes
     finally:
         ctx.close()
+
+
+@pytest.mark.parametrize("size", ["iphone", "desktop"])
+def test_rules_failure_keeps_stop_and_filter_available(student, size):
+    from tests.test_member_momentum_ui import _member, _py, SEED
+
+    server, browser, _ = student
+    username, token = _member(server, 23 if size == "iphone" else 24)
+    assert "SEEDED regular" in _py(server, SEED, username, "regular")
+    ctx = _ctx(browser, server, size, token)
+    try:
+        page = ctx.new_page()
+        errors, writes, reads = [], [], []
+        page.on("pageerror", lambda err: errors.append(type(err).__name__))
+
+        def observe(request):
+            if "/api/office/" in request.url or "/autonomy" in request.url:
+                (reads if request.method == "GET" else writes).append(
+                    request.url.split("?")[0].split("/")[-1]
+                )
+
+        page.on("request", observe)
+        page.route(
+            "**/api/office/rules",
+            lambda route: route.fulfill(status=503, json={"detail": "Rules temporarily unavailable."}),
+            times=1,
+        )
+        page.goto(server.base + "/#/rules", wait_until="domcontentloaded")
+        retry = page.get_by_role("alert").get_by_role("button", name="Try again")
+        expect(retry).to_be_visible(timeout=15000)
+        field = page.get_by_role("searchbox", name="Filter tools")
+        field.fill("CRM")
+        stop = page.get_by_role("button", name="Stop everything now")
+        expect(stop).to_be_enabled(timeout=10000)
+        assert "automation" not in reads
+        expect(page.get_by_label("Monthly ad-spend cap", exact=False)).to_have_count(0)
+        retry.click()
+        expect(page.get_by_role("combobox", name="Rule for Your CRM", exact=True)).to_be_enabled(timeout=15000)
+        expect(field).to_have_value("CRM")
+        controls = page.get_by_role("button", name="Limits and tools", exact=True)
+        controls.click()
+        expect(controls).to_have_attribute("aria-expanded", "true")
+        expect(page.get_by_label("Monthly ad-spend cap", exact=False)).to_be_visible()
+        controls.click()
+        panel = page.get_by_role("button", name="Internal tasks and approvals")
+        panel.click()
+        expect(page.get_by_test_id("automation-settings").get_by_role("radio").first).to_be_visible(timeout=12000)
+        assert reads.count("automation") == 1
+        panel.click()
+        expect(stop).to_be_enabled()
+        assert not errors and not writes
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    finally:
+        ctx.close()

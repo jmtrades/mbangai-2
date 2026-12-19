@@ -341,8 +341,31 @@ def valid_session(result):
     return session_issue(result) is None
 
 
+def _matches_order(result, ref, body):
+    """Creation can omit fields. Never continue past a contradictory merchant response."""
+    if not isinstance(result, dict):
+        return False
+    if "amount_cents" in result and str(result["amount_cents"]) != str(body["amount_cents"]):
+        return False
+    if "type" in result and result["type"] != body["type"]:
+        return False
+    if "metadata" in result:
+        meta = result["metadata"]
+        if not isinstance(meta, dict) or meta.get("mbang_order", ref) != ref:
+            return False
+    sub = result.get("subscription")
+    if sub is not None:
+        if not isinstance(sub, dict):
+            return False
+        if "frequency_days" in sub and sub["frequency_days"] != (body.get("subscription") or {}).get("frequency_days"):
+            return False
+    return True
+
+
 def confirm_session(result, ref, body):
     """Recover incomplete creation metadata only from a matching provider readback."""
+    if not _matches_order(result, ref, body):
+        return None
     item = session_code(result)
     if not item or session_issue(result) not in ("missing_session", "missing_link"):
         return result
@@ -384,11 +407,15 @@ def start(tid, sku):
                         (tid, mode(), sku, member, now - 900)).fetchone()
         if old and old["sku"] != sku:
             raise HTTPException(409, "Another membership checkout was started recently. Finish it or wait 15 minutes before switching plans.")
+        if old and (old["closed"] or _under_review(c, old["ref"])):
+            raise HTTPException(409, "This checkout is closed or needs review. Check your payment status before trying again.")
         if old and not old["item"]:
             # The server might have issued a link even if our connection timed out.
             # Never turn a double tap or an ambiguous response into another checkout.
             raise HTTPException(409, "A checkout is already being prepared. If it does not appear, wait 15 minutes before trying again.")
-        if old and old["link"] and old["sku"] == sku and all(old[k] == p[k] for k in ("kind", "cents", "units")):
+        if old:
+            if not old["link"] or any(old[k] != p[k] for k in ("kind", "cents", "units")):
+                raise HTTPException(409, "This offer changed while checkout was open. Check your order before starting another payment.")
             if not _valid_link(old["link"], old["item"]):
                 raise HTTPException(502, "Please contact billing support.")
             return {"checkout_url": old["link"]}
@@ -537,7 +564,7 @@ def _record(c, row, kind, data, occurred):
     if kind == "subscription.recovered" and not payment:
         # The recovery notice alone has no currency or charge ID. Recheck
         # the merchant's ledger, just as we would for a lost delivery.
-        return "reconcile"
+        return "reconcile" if row["kind"] == "membership" and not row["closed"] else "review"
     if kind not in PAYMENTS:
         return "review"
     if (not payment or data.get("status") != "succeeded" or data.get("currency") != "USD"
@@ -619,6 +646,10 @@ async def webhook(request: Request):
         result = await run_in_threadpool(handle, event)
     except (ValueError, TypeError, AttributeError, RecursionError, InvalidOperation):
         raise HTTPException(400, "Invalid payment event.") from None
+    # Keep delivery evidence distinct from HTTP success. Never log the order,
+    # customer, provider content, headers or any identifier.
+    if result in ("ignored", "review", "duplicate", "paid", "closed", "past_due", "reconcile"):
+        print(f"commas-delivery result={result}", flush=True)
     return {"ok": True, "result": result}
 
 
@@ -779,8 +810,14 @@ def reconcile(tid, ref):
                           WHERE ref=? AND tenant=? AND env=?""",
                           (receipt, subid or None, end, ref, tid, mode()))
     apply(ref)
-    with db.use(db.DB):
-        result = db.q("SELECT applied,kind,paid_until FROM commas_orders WHERE ref=?", (ref,), one=True)
+    with _store() as c:
+        # A reversal can arrive between the merchant reads, grant and status response.
+        if _under_review(c, ref):
+            raise HTTPException(409, "This payment needs review. Please contact support.")
+        result = c.execute("SELECT applied,kind,paid_until FROM commas_orders WHERE ref=? AND tenant=? AND env=?",
+                           (ref, tid, mode())).fetchone()
+        if not result:
+            return {"confirmed": False}
     return {"confirmed": bool(result["applied"] and (result["kind"] != "membership" or result["paid_until"] > time.time()))}
 
 
@@ -795,11 +832,14 @@ def recover_pending(now=None):
             WHERE env=? AND item IS NOT NULL AND last_check<? AND
              ((paid IS NULL AND created>? AND created<?)
               OR (paid IS NOT NULL AND applied=0)
-              OR (kind='membership' AND closed=0 AND paid_until BETWEEN ? AND ?))
+              OR (kind='membership' AND closed=0 AND paid_until<=? AND
+                  (paid_until>=? OR EXISTS (SELECT 1 FROM commas_events notice
+                      WHERE notice.ref=o.ref AND notice.kind='subscription.recovered'
+                      AND notice.result='reconcile' AND notice.occurred>=? AND notice.occurred>=o.paid_until))))
              AND NOT EXISTS (SELECT 1 FROM commas_events e WHERE e.ref=o.ref
                   AND e.kind IN ('refund.created','dispute.created','dispute.updated'))
             ORDER BY last_check, created LIMIT 12""",
-            (mode(),now-150,now-86400,now-60,now-2*86400,now)).fetchall()
+            (mode(),now-150,now-86400,now-60,now,now-2*86400,now-2*86400)).fetchall()
     n = 0
     for row in rows:
         if shutdown.requested(): break
