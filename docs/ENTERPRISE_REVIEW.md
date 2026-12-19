@@ -103,3 +103,15 @@ The gallery test still checks every pair against the original thresholds. It als
 * Never follow redirects on credentialled connector diagnostics. The existing Figma test's HTTP double now accepts the redirect option and **asserts it is false on every call**. All earlier assertions about credential pairs and redaction remain in force. Additional cases check errors containing private data and inconclusive provider responses.
 * Retry reads of a delayed render without ordering another job, changing account-wide health for a pending request, or disclosing signed links. Require a matching job and bounded download. Credentialled provider delivery and price require separate live evidence.
 * Compare cold and repeat visits with a new member browser context per screen. Time to an enabled control matters independently of HTTP status or first paint. The signed-in entry starts the identity read early and includes Chat and Settings. The public entry stays separate.
+
+### Release checks after the first build
+
+* Unknown preview addresses keep the existing public or signed-in entry page when the session gate is available. Requests without a gate cannot follow paths out of the application directory. Both entry pages are checked for escaping links. The original preview fallback assertion is unchanged.
+* The new download path uses a streaming client. The webhook retry test now intercepts that client at its transport boundary so the test is offline. It retains the progress, exception, queued state, completion, duplicate and asset assertions. It also checks three failed reads, a single successful read, no read on duplicate delivery, the pinned address, the expected host and the absence of credentials.
+* The staff review subtitle can ship in a shared bundle. Its wording must pass the same member copy scan as other shared strings, even when the control is hidden.
+
+### Approval rules and input audit
+
+The approval overview reads a scoped connection snapshot and tool switches for display only. Execution still checks the current settings and connection on each action. Tests compare every displayed mode and standing permission with execution across two separate workspaces. A failed read leaves actions locked.
+
+The Linux worker stopped the entire input audit after 300 seconds in run 50492596836. The prior passing run took 272.375 seconds for this module, including 264.294 seconds for one case. This file alone gets an eight-minute outer process deadline, with the same 240-second diagnostic stack dump. There is no change to application timeouts, assertions, test selection or the job deadline. A timeout still fails the build.
