@@ -179,7 +179,7 @@ def _quality(items, kind, count, lang, references=()):
     joined = "\n".join(items)
     issues = verifier.inspect(joined)
     if re.search(
-        r"\b(?:DEMO|placeholder|lorem ipsum|lesson[s]?|module[s]?|we sent|already published|[0-9]+x)\b|https?:|[<>\[\]{}*_]|[$£€]\s*\d|^\s*[#*-]",
+        r"\b(?:DEMO|placeholder|lorem\s+ipsum|lesson[s]?|module[s]?|we sent|already published|[0-9]+x)\b|https?:|[<>\[\]{}*_]|[$£€]\s*\d|^\s*[#*-]",
         joined,
         re.I | re.M,
     ):

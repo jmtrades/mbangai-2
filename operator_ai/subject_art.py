@@ -79,14 +79,15 @@ def content(c, subject, head, variant):
         sha256((c["outline_brand"] + c["headline"]).encode()).digest()[:2], "big"
     )
     if subject == "track":
+        from .design_system import PAIR
+
         art = _track(seed, variant)
         if variant == 2:
-            return "archivo", head + art + "<ul>" + "".join(
+            return PAIR["heavy"][1], head + art + "<ul>" + "".join(
                 f"<li>{escape(x)}</li>" for x in c["bullets"]
             ) + "</ul>"
-        return (
-            "archivo" if variant == 0 else "sora"
-        ), head + art if not variant else art + head
+        display_face = PAIR["heavy" if variant == 0 else "modern"][1]
+        return display_face, head + art if not variant else art + head
     # The illustration must still demonstrate the right object on alternate exports.
     focus = c["headline"].casefold()
     prop = (

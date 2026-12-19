@@ -372,3 +372,10 @@ def test_explicit_business_isolates_draft_from_active_offer(monkeypatch):
         "1. How does this work?",
     ):
         assert short_copy._quality([claim], "headlines", 1, "en")
+
+
+def test_headline_check_rejects_filler_even_after_line_wraps():
+    for separator in (" ", "   ", "\n", "\u00a0"):
+        text = "Try Lorem" + separator + "Ipsum for your next presentation"
+        issues = short_copy._quality([text], "headlines", 1, "en")
+        assert "remove unsupported claims, labels, links or formatting" in issues
