@@ -541,3 +541,57 @@ def test_only_a_real_funnel_preview_can_support_a_built_page_claim():
         {**valid, "t": "step"},
     ):
         assert "No page was made" in claims_ready.scrub(built, [ev])
+
+
+def test_thread_and_client_indexes_preserve_scope_and_history(tmp_path, monkeypatch):
+    from operator_ai import agent, client_memory as clients, threads
+
+    user = {"username": "DEMO-index-A", "role": "student"}
+    mine = user["username"]
+    other = "DEMO-index-B"
+    with db.use(tmp_path / "DEMO-index.sqlite"):
+        db.init()
+        threads.init()
+        threads.init()
+        # A historical unnamed chat is visible only if it has a message.
+        for tid, name, title, project, hidden, archived in (
+            (1, mine, "New chat", "personal", 0, 0),
+            (2, other, "Consultation", "personal", 0, 0),
+            (3, mine, "New chat", "personal", 0, 0),
+            (4, mine, "Consultation", "other", 0, 0),
+            (5, mine, "New chat", "personal", 1, 0),
+            (6, mine, "Consultation", "personal", 0, 1),
+        ):
+            db.x("INSERT INTO threads(id, username, title, project, source, updated, test, archived) VALUES(?,?,?,?,?,?,?,?)",
+                 (tid, name, title, project, agent.SOURCE, tid, hidden, archived))
+            if tid != 3:
+                db.x("INSERT INTO messages(thread_id,text) VALUES(?,?)", (tid, "Consultation details"))
+        queries = []
+        original = db.q
+
+        def capture(sql, args=(), one=False):
+            if "FROM threads WHERE username" in sql or "FROM client_profiles WHERE owner" in sql:
+                queries.append([r["detail"] for r in original("EXPLAIN QUERY PLAN " + sql, args)])
+            return original(sql, args, one)
+
+        monkeypatch.setattr(db, "q", capture)
+        for fetch in (agent.list_threads, threads.list_threads):
+            assert [r["id"] for r in fetch(user)] == [4, 1]
+            assert [r["id"] for r in fetch(user, project="personal", q="consultation")] == [1]
+            assert fetch(user, q="nothing here") == []
+        assert len(queries) == 6
+        for plan in queries:
+            assert not any(p.startswith(("SCAN messages", "SCAN threads")) for p in plan)
+            assert any("message_thread_order" in p for p in plan)
+            assert any("timeline" in p for p in plan)
+        clients._init()
+        for i, owner, status in ((1, mine, "active"), (2, other, "active"), (3, mine, "active"), (4, mine, "removed")):
+            db.x("INSERT INTO client_profiles(id, owner, name, slug, updated, status) VALUES(?,?,?,?,?,?)",
+                 (str(i), owner, "DEMO profile", str(i), i, status))
+        rows = clients.list_clients(user)
+        assert [r["id"] for r in rows] == ["3", "1"]
+        assert any("client_recent" in p for p in queries[-1])
+        assert [r["id"] for r in clients.list_clients(user, True)] == ["3", "1", "4"]
+        for i, owner in enumerate((mine, other, mine)):
+            db.x("INSERT INTO client_history(client_id, owner, text) VALUES(?,?,?)", ("1", owner, str(i)))
+        assert [r["text"] for r in clients.history(user, "1")] == ["2", "0"]

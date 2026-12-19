@@ -5225,8 +5225,8 @@ def list_threads(user, q="", project=None, show_test=False):
     if not show_test: sql += " AND COALESCE(test,0)=0"   # G34: chats made by a test/sweep script never show in the member's list
     if project: sql += " AND project=?"; a.append(project)
     q = re.sub(r"[%_]", " ", (q or "").strip())[:80]
-    if q: sql += " AND (title LIKE ? OR id IN (SELECT thread_id FROM messages WHERE text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
-    sql += " AND (title NOT IN ('New chat','') OR updated > ? OR id IN (SELECT thread_id FROM messages))"; a.append(time.time() - 600)
+    if q: sql += " AND (title LIKE ? OR EXISTS (SELECT 1 FROM messages WHERE thread_id=threads.id AND text LIKE ?))"; a += [f"%{q}%", f"%{q}%"]
+    sql += " AND (title NOT IN ('New chat','') OR updated > ? OR EXISTS (SELECT 1 FROM messages WHERE thread_id=threads.id))"; a.append(time.time() - 600)
     rows = db.q(sql + " ORDER BY updated DESC LIMIT 200", a)
     from . import sample_scope; _hid = sample_scope.hidden("thread")
     if _hid: rows = [r for r in rows if str(r["id"]) not in _hid]

@@ -35,6 +35,9 @@ def _init():
     db.x("""CREATE TABLE IF NOT EXISTS client_history(id INTEGER PRIMARY KEY AUTOINCREMENT, client_id TEXT NOT NULL, owner TEXT NOT NULL,
             at REAL, kind TEXT, text TEXT, meta TEXT DEFAULT '{}')""")
 
+    db.x("CREATE INDEX IF NOT EXISTS client_recent ON client_profiles(owner, status, updated DESC)")
+    db.x("CREATE INDEX IF NOT EXISTS client_recent_history ON client_history(owner, client_id, id DESC)")
+
 def _who(user):
     u = (user or {}).get("username") if isinstance(user, dict) else user
     if not u: raise PermissionError("Sign in first.")
@@ -78,7 +81,8 @@ def get(user, key, include_removed=False):
 
 def list_clients(user, include_removed=False):
     _init(); o = _who(user)
-    rows = db.q("SELECT * FROM client_profiles WHERE owner=?" + ("" if include_removed else " AND status='active'") + " ORDER BY status='active' DESC, updated DESC", (o,))
+    order = " ORDER BY status='active' DESC, updated DESC" if include_removed else " AND status='active' ORDER BY updated DESC"
+    rows = db.q("SELECT id, name, website, status, research_status, sources, updated, profile FROM client_profiles WHERE owner=?" + order, (o,))
     return [_summary(_row(r)) for r in rows]
 
 def _pub_sec(s):
