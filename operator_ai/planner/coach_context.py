@@ -119,8 +119,38 @@ def product_help(question):
         "generate",
         "rewrite",
         "design",
+        "create",
+        "send",
+        "publish",
+        "schedule",
+        "book",
     }:
         return ""
+    if (
+        "calendar" in words
+        and words & {"connect", "link", "reconnect"}
+        and not words & {"website", "page", "funnel", "embed", "content", "editorial"}
+    ):
+        return (
+            "Open **Connections** in the workspace that owns the bookings. Search for your calendar provider. "
+            "If Connect is available, choose the account that holds your availability and review the permissions. "
+            "If the provider is unavailable or you don’t have access, ask the workspace owner to check setup.\n\n"
+            "Select **Test connection**. That checks read access only. Before sharing your booking page, "
+            "check its time zone and confirm a busy time is blocked. No appointment has been created."
+        )
+    if (
+        words & {"transfer", "handoff", "hand", "pass"}
+        and words & {"human", "person", "teammate"}
+        and words & {"enquiry", "inquiry", "conversation", "lead", "dm", "chat"}
+        and not words & {"call", "phone", "email", "webinar"}
+    ):
+        return (
+            "For an Instagram or Messenger conversation, the workspace owner can open **Autopilot** "
+            "and find **Instagram & Messenger setter**. Match the name and network, then select **Take over**. "
+            "Check for **Handed to you** before replying in the connected inbox.\n\n"
+            "Review any pending drafts to avoid a duplicate reply. Choose **Resume on next DM** only when "
+            "the person handling it is finished. This answer leaves the conversation unchanged."
+        )
     if (
         words
         & {

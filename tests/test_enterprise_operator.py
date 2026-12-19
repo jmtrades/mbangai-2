@@ -453,6 +453,14 @@ def test_call_cohort_and_workspace_answers_after_coaching_selection(monkeypatch)
         ),
         ("How do I change my account to light mode?", ("sun or moon", "light", "dark")),
         (
+            "Explain how I can connect my calendar.",
+            ("Connections", "Test connection", "read access", "time zone"),
+        ),
+        (
+            "How do I transfer an enquiry to a human appointment setter?",
+            ("Autopilot", "Take over", "Handed to you", "Resume on next DM"),
+        ),
+        (
             "How can I use a custom domain for a saved landing page?",
             ("Custom domain", "DNS records", "email records", "published"),
         ),
@@ -491,7 +499,45 @@ def test_coaching_evidence_rejects_ambiguous_numbers():
     sample = explain_calls(call_sample("8 bookings, 0 attended, 0 sales"))
     assert "no close rate" in sample and "sample is small" in sample
     assert not product_help("How do I set light mode on Instagram?")
+    assert not product_help("How can I link a content calendar to a landing page?")
+    assert not product_help("Can you transfer a phone call to a human for this lead?")
     assert not product_help("How do I change my landing page to dark mode?")
     assert not product_help(
         "Can you write a guide about custom domain setup for a page?"
     )
+
+
+def test_saved_funnel_reply_matches_preview_without_promising_publication(monkeypatch):
+    _no_ai(monkeypatch)
+    c = client("student")
+    _, reply = turn(c, FUNNEL)
+    previews = [
+        ev["funnel"] for ev in reply["meta"]["events"]
+        if ev.get("kind") == "vsl_funnel" and ev.get("t") == "card"
+    ]
+    assert len(previews) == 1
+    preview = previews[0]
+    assert preview["preview"] == f"/s/{preview['slug']}/watch"
+    assert not preview["published"] and preview["qa"]["can_publish"]
+    text = reply["text"].lower()
+    assert "private preview" in text and "approve & go live" in text, text
+    assert "no page" not in text and "video ad" not in text
+    assert "is live" not in text and "is published" not in text
+    assert "recording" in text and "approval" in text
+
+
+def test_only_a_real_funnel_preview_can_support_a_built_page_claim():
+    from operator_ai import claims_ready
+
+    built = "Your funnel is built as a private preview."
+    card = {"t": "card", "kind": "vsl_funnel"}
+    valid = dict(card, funnel={"slug": "demo", "preview": "/s/demo/watch"})
+    assert claims_ready.scrub(built, [valid]) == built
+    assert "No video ad was made" in claims_ready.scrub("Your video ad is ready.", [valid])
+    for ev in (
+        card,
+        dict(card, funnel={"slug": "demo", "preview": "/s/other/watch"}),
+        {**valid, "kind": "vsl_intake"},
+        {**valid, "t": "step"},
+    ):
+        assert "No page was made" in claims_ready.scrub(built, [ev])
