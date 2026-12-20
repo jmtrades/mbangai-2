@@ -58,8 +58,10 @@ def check_video(p, aspect=None, min_short=None, min_dur=None):
                             "-print_format", "json", "-show_streams", "-show_format", str(p)],
                            capture_output=True, text=True, timeout=60, check=True)
         info = json.loads(o.stdout or "{}")
-    except Exception as e:
-        return [f"ffprobe failed ({type(e).__name__})"], st
+    except (subprocess.CalledProcessError, json.JSONDecodeError, UnicodeDecodeError):
+        return ["This video is corrupt or unreadable. Try a fresh export."], st
+    except (OSError, subprocess.TimeoutExpired):
+        return ["The video check could not finish. Try again later."], st
     vs = [s for s in info.get("streams", []) if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")]
     st["has_audio"] = any(s.get("codec_type") == "audio" for s in info.get("streams", []))
     if not vs: return ["no video stream (corrupt or not a video)"], st

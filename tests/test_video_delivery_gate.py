@@ -111,3 +111,18 @@ def test_bad_metadata_and_decoder_timeout_fail_closed(tmp_path, monkeypatch, exc
     result = deliver(path, "off")
     assert not result["ok"] and result["reasons"] == ["Could not decode the clip for review."]
     assert path.is_file()
+
+
+@pytest.mark.parametrize("exception,reason", [
+    (subprocess.CalledProcessError(1, "DEMO probe"), "This video is corrupt or unreadable. Try a fresh export."),
+    (subprocess.TimeoutExpired("DEMO probe", 60), "The video check could not finish. Try again later."),
+])
+def test_probe_distinguishes_corruption_from_temporary_failure(tmp_path, monkeypatch, exception, reason):
+    def fail(*args, **kwargs):
+        raise exception
+
+    path = tmp_path / "DEMO.mp4"
+    path.write_bytes(b"A" * 210000)
+    monkeypatch.setattr(gate.subprocess, "run", fail)
+    result = deliver(path, "off")
+    assert result["ok"] is False and result["reasons"] == [reason]
