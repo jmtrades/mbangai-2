@@ -1845,6 +1845,10 @@ def _delivery_fn(r):
 
 def _run_delivery(r, by):
     from . import action_safety as _AS
+    if r.get("agent") == "setter_review" and r["kind"] == "internal-review":
+        r["delivery"] = "Review acknowledged. No contact was made and no appointment was booked."
+        r["delivery_ok"] = True
+        return r
     if r["kind"] == "ex-setter-call":
         # The winning tap is the only dispatcher. A status read or retry never calls again.
         result = (r.get("meta") or {}).get("call_result") or {}

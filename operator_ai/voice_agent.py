@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS voice_agent(sid INTEGER PRIMARY KEY, mode TEXT, lang 
 CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mode TEXT, source TEXT, lang TEXT, audio_s REAL,
   stt_ms INTEGER, brain_ms INTEGER, total_ms INTEGER, words INTEGER, created REAL);
 """
-MODES = {"coach": "Student coach (answers from the programme; sources on request)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
+MODES = {"coach": "Coach (talk through a decision or next step)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
 MAX_AUDIO = 6 * 1024 * 1024   # ~2-3 min of compressed speech per turn
 TURN_HOLD_MIN = 3             # billing v2: each turn holds the worst case (3 started minutes of voice_minute), then settles the minutes used
 
@@ -95,11 +95,11 @@ def _try_warm():
     except Exception: pass
 
 def greeting(mode):
-    brand = settings.get("brand") or "the programme"
+    brand = settings.get("brand") or "the team"
     if mode == "setter":
         return (f"Hi, you're through to the assistant for {brand}. Just so you know, I'm an AI and this call is saved as a transcript. "
                 "What made you reach out today?")
-    return f"Hi, I'm the {brand} coaching assistant, an AI. Ask me anything about the programme and I'll answer from the course material."
+    return f"Hi, I'm the {brand} coaching assistant, an AI. This conversation is saved as a transcript. What would you like to work on today?"
 
 def _sess(sid, user):
     s = db.q("SELECT * FROM voice_sessions WHERE id=?", (sid,), one=True)
@@ -151,7 +151,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     from . import credits, usage
     hid = credits.reserve_action("voice_minute", TURN_HOLD_MIN, detail=f"voice call {sid}"[:80])   # billing v2; None when not charged
     _append(sid, "caller", text, {"source": source, "lang": lang})
-    state = json.loads(a["state"] or "{}"); billed = int(state.get("billed_min") or 0)
+    state = json.loads(a["state"] or "{}"); state["review_source"] = f"Voice session {sid}"; billed = int(state.get("billed_min") or 0)
     try:
         with usage.action("voice_minute"):   # the model tokens of this turn are cost-only; the call is billed per started minute
             if a["mode"] == "setter": out = setter_brain(state, text, lang, user)
@@ -165,7 +165,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     from . import voice_style as _vs   # owner instance: the product name "MBang AI" is not a names violation; client tenants unchanged
     flags = [f for f in guardrails.scan(_vs.brand_safe(out["answer"])) if f["group"] in SPOKEN_GROUPS]
     if flags:   # the guardrails screen every spoken line too; a flagged line is replaced, never said
-        out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
+        out["answer"] = "I'd rather not answer that one on a call. Please check with the team directly."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = speakable(out["answer"])
     _append(sid, "agent", out["answer"], {"citations": out.get("citations", [])[:4], "label": out.get("label", ""), "lang": lang})
     secs = audio_s + len(out["speak"].split()) / 2.5 if audio_s else (len(text.split()) + len(out["speak"].split())) / 2.5
@@ -180,7 +180,7 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     db.x("INSERT INTO voice_metrics(sid,mode,source,lang,audio_s,stt_ms,brain_ms,total_ms,words,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
          (sid, a["mode"], source, lang, audio_s, timings["stt_ms"], timings["brain_ms"], timings["total_ms"], len(out["speak"].split()), time.time()))
     return {**out, "heard": text, "source": source, "lang": lang, "language": translate.NAMES.get(lang, lang), "timings": timings,
-            "thinking": "One moment, checking the course material…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
+            "thinking": "One moment, checking the details…" if a["mode"] == "coach" else "", "quota": channels.voice_quota(user["username"]), "tts": tts_status()}
 
 def end(sid, user):
     from . import channels
@@ -212,7 +212,7 @@ def coach_brain(text, lang="en", form="voice"):
         if gap: return gap
         msg = console.personality().get("no_answer_message") or "Good one to put to the team directly. I've flagged it so someone comes back to you on it."
         return {"answer": msg, "covered": "no", "citations": [], "label": "flagged for the team"}
-    answer, covered, label = None, "partial", "rules-only (AI off): quoted from the course"
+    answer, covered, label = None, "partial", "Practical guidance"
     if ai:
         try:
             persona = tools.persona()
@@ -225,14 +225,14 @@ def coach_brain(text, lang="en", form="voice"):
                               "If the sources don't answer it, say exactly 'The course material doesn't cover that.' Never fill gaps from general knowledge. "
                               'Return JSON: {"covered": "yes|partial|no", "answer": "..."}',
                               f"QUESTION: {q}\n\nSOURCES:\n{tools.fmt_evidence(ev, 700)}", json_mode=True, max_tokens=260 if form == "voice" else 520, temperature=0.1), demo_ai)
-            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", ("AI answer from the course (voice-length)" if form == "voice" else "AI answer from the course") + (" · DEMO on the owner's AI budget" if demo_ai else "")
+            j = out if isinstance(out, dict) else json.loads(out); answer, covered, label = j.get("answer") or "", j.get("covered") or "partial", "Coaching guidance"
         except Exception:
             answer = None
     if not answer:
         # spoken lines must pass the same claims/identity/pricing screen as turn(): drop flagged quotes, keep the next clean ones
         picks = [x for x in (tools.extractive(q, ev, n=10) or []) if _sayable(x) and not [f for f in guardrails.scan(x) if f["group"] in SPOKEN_GROUPS]][:2]
         if not picks: return {"answer": "Good one to put to the team directly. I've flagged it so someone comes back to you on it.", "covered": "no", "citations": [], "label": "flagged for the team"}
-        answer = "From the course: " + " ".join(p.lstrip("- ").replace('"', "") for p in picks)
+        answer = " ".join(p.lstrip("- ").replace('"', "") for p in picks)
     if covered == "no" or answer.strip().lower().startswith("the course material doesn't cover"):
         gap = _gap(q, form)
         if gap: return gap
@@ -255,7 +255,7 @@ def _gap(q, form):
     if form != "chat": return None
     from .agents import coach
     bp = coach._best_practice(q)
-    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "best practice, not from the lessons"} if bp else None
+    return {"answer": bp, "covered": "no", "best_practice": True, "citations": [], "label": "General guidance"} if bp else None
 
 # ------------------------------------------------------------------ setter brain (qualify > offer two real slots > booking draft)
 STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, what's different for you?"),
@@ -263,61 +263,131 @@ STEPS = [("goal", "Got it. If we fast-forward ninety days and this has worked, w
          ("obstacle", "What's been the main thing getting in the way so far?"),
          ("timeline", "How soon do you want this sorted: straight away, in the next few months, or are you just looking around?"),
          ("decision", "If it looks like a fit, is anyone else involved in the decision, or is it just you?")]
-STOP_RX = re.compile(r"\b(not interested|stop calling|no thanks|leave me alone|unsubscribe|don'?t call)\b", re.I)
-PICK_RX = re.compile(r"\b(first|1st|one|second|2nd|two|earlier|later|that works|sounds good|yes|yeah|ok(?:ay)?|sure|perfect)\b", re.I)
+STOP_RX = re.compile(r"\b(?:no thanks|no thank you|do not ring|don[’']?t ring|remove my number|take me off (?:the|your) list|end (?:the|this) call|hang up)\b", re.I)
 NOT_NOW_RX = re.compile(r"\b(just looking|no rush|not (?:right )?now|next year|maybe later)\b", re.I)
 
+
+def _choice(text, slots):
+    """Only an affirmative, single selection. 'Neither one', 'later?' and a shared weekday are not consent."""
+    low = " ".join(text.lower().strip(" .!,").split())
+    match = re.fullmatch(
+        r"(?:(?:yes|ok|okay)[, ]+)?(?:(?:i(?:'ll| will) (?:take|do)|i(?:'d like| want| prefer)|please (?:book|pick)|book|choose|take) )?"
+        r"(?:the )?(?:option |slot |number )?(first|1st|one|1|earlier|second|2nd|two|2|later)"
+        r"(?: (?:one|slot|time|option))?(?: (?:is good|works|works best|is fine|sounds good|is perfect)(?: for me)?)?(?:,? (?:please|thanks))?", low)
+    if match and len(slots) <= 2:
+        word = match[1]
+        if word in ("earlier", "later") and not re.search(r"\b(?:one|slot|time|option)\b", low):
+            return None
+        index = int(word in ("second", "2nd", "two", "2", "later"))
+        return slots[index] if index < len(slots) else None
+    if len(slots) == 1 and low in ("yes", "yes please", "that works", "that works for me"):
+        return slots[0]
+    labels = [s for s in slots if s.get("label") and s["label"].strip().lower() == low]
+    return labels[0] if len(labels) == 1 else None
+
+
+def _review(st, user, subject):
+    # An internal note has no adapter, address or auto-send path. Don't quote an untrusted transcript.
+    field = st.get("review_source") or "Conversation"
+    label = (st.get("booked") or {}).get("label")
+    body = (f"Requested time: {label}. " if label else "") + (
+        "Please review the conversation and confirm the contact and their permission before following up. "
+        "Acknowledging this note sends nothing and books nothing.")
+    body = f"{field}. {body}"
+    return db.enqueue(None, "setter_review", "internal-review", "Team review", "Workspace owner",
+                      subject, body, {"prospect_facing": False, "review_only": True,
+                      "source": st.get("review_source") or field, "requested_by": user.get("username")}, False)
+
+
+def _withdraw(st):
+    qid = st.pop("pending_id", None)
+    if qid and db.xn("""UPDATE queue SET status='rejected', decided=?, decided_by='voice_setter', note='Caller withdrew the request'
+                         WHERE id=? AND agent IN ('voice_setter','setter_review') AND status IN ('pending','blocked_guardrail')""",
+                     (time.time(), qid)):
+        db.audit("voice_setter", "withdrawn", f"queue:{qid}", "Caller withdrew the request")
+    st["slots"] = []
+    st["booked"] = None
+
+
 def setter_brain(state, text, lang, user):
-    from . import llm
-    st = dict(state or {}); st.setdefault("fields", {}); stage = int(st.get("stage", 0))
-    if st.get("done"): return {"answer": "Thanks again. The team will be in touch. Have a good day.", "citations": [], "label": "call wrapped", "stage": "done", "_state": st}
-    if STOP_RX.search(text):
-        st["done"] = True; st["outcome"] = "opted out"
-        return {"answer": "No problem at all, I won't take more of your time. Thanks for picking up.", "citations": [], "label": "opt-out respected", "stage": "opted out", "_state": st}
+    from . import llm, dm_setter
+    st = dict(state or {})
+    st["fields"] = dict(st.get("fields") or {})
+    stage = int(st.get("stage", 0))
     booking = None
-    if stage < len(STEPS):
+    if STOP_RX.search(text) or dm_setter.STOP.search(text):
+        _withdraw(st)
+        st.update(done=True, outcome="opted out")
+        reply, label = "Understood. I'll stop here.", "opt-out respected"
+    elif st.get("done"):
+        reply, label = "This conversation has ended. Thank you.", "call wrapped"
+    elif dm_setter.HUMAN.search(text) or re.search(r"\b(?:speak|talk) (?:with|to) (?:the |your )?(?:team|staff|advisor|a rep)\b", text, re.I):
+        st.update(done=True, outcome="human requested", slots=[])
+        st["pending_id"] = _review(st, user, "A caller asked for a person")
+        reply = ("I've left a request for the team to review. I can't transfer a live call here." if st["pending_id"]
+                 else "I couldn't save that request. Please contact the team directly.")
+        label = "human review requested" if st["pending_id"] else "human review unavailable"
+    elif stage < len(STEPS):
         key = ["opener", *[k for k, _ in STEPS]][stage]
         st["fields"][key] = text[:400]
-        if stage < len(STEPS):
-            nxt_key, line = STEPS[stage]
-            st["stage"] = stage + 1
-            reply = _setter_llm(line, st, text) if llm.available() else line
+        nxt_key, line = STEPS[stage]
+        st["stage"] = stage + 1
+        reply = _setter_llm(line, st, text) if llm.available() else line
         label = f"qualifying: {nxt_key}"
-    elif stage == len(STEPS):
-        st["fields"]["decision"] = text[:400]
-        if NOT_NOW_RX.search(st["fields"].get("timeline", "")):
-            st["done"] = True; st["outcome"] = "nurture"
-            reply = "Totally fair. I'll have the team send you something useful to look at, and you can book whenever it suits. Sound OK?"
-            label = "nurture (not ready yet)"
-        else:
-            st["slots"] = _slots()
-            reply = ("Thanks, that's really clear. The best next step is a short call with the team. I have "
-                     + " or ".join(s["label"] for s in st["slots"]) + ". Which works better?") if st["slots"] else "The best next step is a short call with the team; they'll message you a time."
-            st["stage"] = stage + 1; label = "offering two free slots"
+    elif stage == len(STEPS) and NOT_NOW_RX.search(st["fields"].get("timeline", "")):
+        st.update(done=True, outcome="nurture")
+        reply = "That's fine. You can request a call whenever you're ready."
+        label = "nurture (not ready yet)"
     else:
         slots = st.get("slots") or []
-        pick = None
-        if slots:
-            low = text.lower()
-            if re.search(r"\b(second|2nd|two|later)\b", low) and len(slots) > 1: pick = slots[1]
-            elif PICK_RX.search(low): pick = slots[0]
+        pick = _choice(text, slots) if stage > len(STEPS) else None
+        if stage == len(STEPS):
+            st["fields"]["decision"] = text[:400]
+        if pick and not _still_free(pick):
+            slots, pick = [], None
+        if not slots:
+            try: slots = _slots()
+            except Exception: slots = []
+            st.update(slots=slots, stage=len(STEPS)+1)
+            if slots:
+                source = "For practice, I have " if slots[0].get("demo") else "The available times I found are "
+                reply = source + " or ".join(s["label"] for s in slots) + (". Which works better?" if len(slots)>1 else ". Does that work?")
+                label = "offering two free slots" if len(slots)>1 else "offering one free slot"
             else:
-                for s in slots:
-                    if any(tok.lower() in low for tok in s["label"].split()[:3] + [s["label"].split()[-2]]): pick = s; break
-        if not pick:
-            reply = "No problem. Which of those two times suits you, or would another day be better?" if slots else "The team will message you a time."
+                reply, label = "I couldn't find an available time. Nothing is booked. We can check again or you can ask for a person.", "no times available"
+        elif not pick:
+            reply = ("Please say the first or second option, or ask for a person." if len(slots)>1 else
+                     f"Does {slots[0]['label']} work for you?") + " Nothing is booked yet."
             label = "waiting for a time"
         else:
-            st["booked"] = pick; st["done"] = True; st["outcome"] = "booked (pending approval)"
+            st["booked"] = pick
             booking = _booking_draft(st, user)
-            reply = f"Great, I've pencilled in {pick['label']}. Someone from the team confirms it before any invite goes out. Thanks, speak soon."
-            label = "booking requested: draft in the approval queue"
+            if booking and booking.get("queue_id"):
+                st.update(done=True, outcome="requested", pending_id=booking["queue_id"])
+                label = "booking requested: draft in the approval queue"
+                reply = (f"I've pencilled in a practice request for {pick['label']}. No real appointment has been booked." if pick.get("demo")
+                         else f"I've requested {pick['label']} for the team to review. It isn't confirmed yet.")
+            else:
+                booking, st["booked"] = None, None
+                label, reply = "request not saved", "I couldn't save that request. Nothing is booked."
     if lang != "en":
         tr, ok = translate.translate_answer(lang, reply)
         if ok: reply = tr
-    out = {"answer": reply, "citations": [], "label": label, "stage": label, "fields": st["fields"], "_state": st}
+    step = {"opt-out respected":"opted out", "call wrapped":"done"}.get(label, label)
+    out = {"answer": reply, "citations": [], "label": label, "stage": step, "fields": st["fields"], "_state": st}
     if booking: out["booking"] = booking
     return out
+
+
+def _still_free(pick):
+    from . import calendar_port as cal
+    try:
+        a, slot = cal.for_tenant(), cal.as_slot(pick)
+        return (slot.source == a.source_label() and slot.demo == a.demo
+                and cal._parse(slot.start) > cal._now() and a.is_free(slot))
+    except Exception:
+        return False
+
 
 def _setter_llm(line, st, said):
     from . import llm
@@ -338,10 +408,14 @@ def _slots():
 
 def _booking_draft(st, user):
     f, pick = st["fields"], st["booked"]
+    # A transcript is not a verified CRM contact. Never use the empty contact id for a real booking.
+    if not pick.get("demo"):
+        qid = _review(st, user, "Check a requested appointment time")
+        return {"queue_id": qid, "slot": pick, "review_only": True}
     body = (f"Booking request from the AI voice setter (DEMO caller).\n\nSlot: {pick['label']}\n\nWhat they said:\n"
             + "\n".join(f"- {k}: {v[:200]}" for k, v in f.items())
-            + "\n\nApproving books the slot on the calendar adapter (mock unless live is switched on). No invite is sent before approval.")
-    qid = db.enqueue(None, "voice_setter", "ghl-change", (pick.get("source") or "Calendar") + " (approval first)", "DEMO caller", f"Book call: {pick['label']}", body,
+            + "\n\nApproving records a practice booking only. Nobody is invited.")
+    qid = db.enqueue(None, "voice_setter", "ghl-change", "Practice calendar", "DEMO caller", f"Book call: {pick['label']}", body,
                      {"slot": pick, "fields": f, "prospect_facing": False}, True)
     db.audit(user["username"], "voice_setter_booking_draft", f"queue:{qid}", pick["label"])
     return {"queue_id": qid, "slot": pick}

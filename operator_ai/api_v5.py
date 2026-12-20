@@ -37,7 +37,7 @@ def _suffix(mime): return SUFFIX.get((mime or "audio/webm").split(";")[0].strip(
 def _voice_gate():
     """J10: voice stays hidden from members until it ships (OPERATOR_VOICE_MEMBERS=1 turns it on)."""
     from . import voice_provider
-    if voice_provider.member_blocked(): raise HTTPException(403, "The voice agent isn't available yet.")
+    voice_provider.require_member_access()
 
 @router.get("/api/voice/agent")
 def va_home(u=Depends(R("voice_agent"))):
@@ -66,18 +66,26 @@ def _member_workspace():
 @router.post("/api/voice/agent/start")
 def va_start(p: dict = Body(default={}), u=Depends(R("voice_agent"))):
     _voice_gate()
-    return _e(voice_agent.start, u, p.get("consent") is True, V.s(p, "mode", "coach", maxlen=10) or "coach")
+    result = _e(voice_agent.start, u, p.get("consent") is True, V.s(p, "mode", "coach", maxlen=10) or "coach")
+    if _member_workspace() or u.get("role") != "owner":
+        result = {k:v for k,v in result.items() if k not in ("stt", "tts")}
+    return result
 @router.post("/api/voice/agent/{sid}/turn")
 def va_turn(sid: int, p: dict = Body(default={}), u=Depends(R("voice_agent"))):
     _voice_gate()
     audio = _b64(p)
     text = V.s(p, "text", "", maxlen=2000) if not audio else None
     if not audio and not text: raise HTTPException(400, "say or type something")
-    return _e(voice_agent.turn, sid, u, text=text, audio=audio, suffix=_suffix(p.get("mime")))
+    result = _e(voice_agent.turn, sid, u, text=text, audio=audio, suffix=_suffix(p.get("mime")))
+    if _member_workspace() or u.get("role") != "owner":
+        result = {**result, "citations": []}
+        result.pop("tts", None)
+    return result
 @router.post("/api/voice/agent/{sid}/end")
 def va_end(sid: int, u=Depends(R("voice_agent"))): return _e(voice_agent.end, sid, u)
 @router.post("/api/voice/stt/warm")
 def va_warm(u=Depends(R("voice_agent"))):
+    _voice_gate()
     try: return {**voice_agent.STT.warm(), **voice_agent.stt_status()}
     except Exception as e:   # sweep t981u: the raw error goes to the owner's error list, not the screen
         try:

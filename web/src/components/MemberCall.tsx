@@ -68,7 +68,7 @@ class HandsFree {
   stop() { this.node?.disconnect(); this.src?.disconnect(); this.ctx?.close().catch(() => undefined); }
 }
 
-export default function MemberCall({ modes }: { modes: Record<string, string> }) {
+export default function MemberCall({ modes, inRoom = false }: { modes: Record<string, string>; inRoom?: boolean }) {
   const caps = useAsync(() => api<Caps>(`${CALLS}/capabilities`), []);
   const audioCaps = useAsync(() => api<AudioCaps>(`${AUDIO}/capabilities`), []);
   const [mode] = React.useState(Object.keys(modes)[0] ?? "coach");
@@ -93,11 +93,23 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
     if (video.current) video.current.srcObject = null;
     stopPlayback(); setHearing(false);
   }, []);
-  React.useEffect(() => () => {
-    epoch.current++;
-    const open = latest.current;
-    if (open && LIVE.includes(open.state)) api(`${CALLS}/${open.id}/leave`, {}).catch(() => undefined);   // leaving the screen hangs up: no hidden live microphone
-    release();
+  React.useEffect(() => {
+    const close = () => {
+      epoch.current++;
+      const open = latest.current;
+      if (open && LIVE.includes(open.state)) {
+        fetch(`${CALLS}/${open.id}/leave`, { method: "POST", credentials: "same-origin", keepalive: true }).catch(() => undefined);
+      }
+      release();
+    };
+    const restored = (e: PageTransitionEvent) => { if (e.persisted) window.location.reload(); };
+    window.addEventListener("pagehide", close);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      window.removeEventListener("pagehide", close);
+      window.removeEventListener("pageshow", restored);
+      close();
+    };
   }, [release]);
 
   // device tracks follow the call: paused or camera off stops the camera for real, it doesn't just hide the picture
@@ -204,11 +216,22 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
         media.getTracks().forEach(track => track.stop());
         return;
       }
+      if (!media.getAudioTracks().some(t => t.readyState === "live") ||
+          (kind === "video" && !media.getVideoTracks().some(t => t.readyState === "live"))) {
+        media.getTracks().forEach(track => track.stop());
+        const failed = await api<Call>(`${CALLS}/${open.id}/fail`, { reason: "no_device" });
+        if (!stale()) setCall(failed);
+        return;
+      }
       media.getTracks().forEach(track => { track.enabled = false; });
       stream.current = media;
       media.getTracks().forEach((t) => { t.onended = () => { const x = latest.current; if (!stale() && x && LIVE.includes(x.state)) {
-        release();
-        api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(v => { if (!stale()) setCall(v); }).catch(() => undefined);
+        // Invalidate a pending answer/heartbeat even if the connection to the server was also lost.
+        const lost = ++epoch.current;
+        opening.current = false;
+        release(); setStarting(false); setChanging(false); setCall(undefined);
+        setErr(new Error("A call device disconnected. Check your microphone and camera before calling again."));
+        api<Call>(`${CALLS}/${x.id}/fail`, { reason: "device_error" }).then(v => { if (lost === epoch.current) setCall(v); }).catch(() => undefined);
       } }; });
       if (kind === "video" && video.current) { video.current.srcObject = media; video.current.play().catch(() => undefined); }
       const answered = await api<Call>(`${CALLS}/${open.id}/answer`, {});
@@ -275,18 +298,23 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
         {c && <p className="text-[12.5px] text-muted-foreground">{c.text.mode} {c.text.tools} {c.text.no_phone}</p>}
         {c?.engine?.controlled && <Badge tone="warn">Test engine: the voice is a tone, not speech</Badge>}
         {c && !c.voice_call && <p data-testid="call-coming-soon" className="rounded-[10px] border border-dashed border-rule px-3 py-2 text-[13px] text-muted-foreground">Live calls inside this screen aren't switched on yet. For a video call or a voice-only call with the AI avatar, open <a className="underline" href="/video-call">Voice and video calls</a>. Or type to the agent under “Talk to it”.</p>}
+        {!!(caps.error || audioCaps.error) && <>
+          <ErrorBox error={caps.error || audioCaps.error} />
+          <Button size="sm" onClick={() => { caps.reload(); audioCaps.reload(); }}>Check call availability again</Button>
+        </>}
         {!!err && <ErrorBox error={err} />}
 
         {!live && (
           <div className="space-y-2.5">
             {call && <p role="status" className="text-[13px]">{LABEL[call.state] ?? call.state}{call.end_reason ? `: ${call.end_reason}` : ""}</p>}
-            <Field label="Before you call">
+            {audioCaps.data?.consent_statement && (!inRoom || c?.video_consent_statement) ? <Field label="Before you call">
               <label className="flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{audioCaps.data?.consent_statement}</span></label>
-              <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agreeCam} onChange={(e) => setAgreeCam(e.target.checked)} /><span>{c?.video_consent_statement} <span className="text-muted-foreground">(video calls only)</span></span></label>
-            </Field>
+              {inRoom && <label className="mt-2 flex items-start gap-2 text-[13px]"><input type="checkbox" className="mt-1" checked={agreeCam} onChange={(e) => setAgreeCam(e.target.checked)} /><span>{c?.video_consent_statement} <span className="text-muted-foreground">(video calls only)</span></span></label>}
+            </Field> : !caps.error && !audioCaps.error && <p role="status">Checking call availability…</p>}
             <div className="flex flex-wrap gap-2">
-              <Button type="button" disabled={starting || !agree || !c?.voice_call} onClick={() => begin("voice")}><Phone size={15} />Voice call</Button>
-              <Button type="button" variant="ghost" disabled={starting || !agree || !agreeCam || !c?.video_call} onClick={() => begin("video")}><Video size={15} />Video call</Button>
+              <Button type="button" disabled={starting || !audioCaps.data?.consent_statement || !agree || !c?.voice_call} onClick={() => begin("voice")}><Phone size={15} />Voice call</Button>
+              {inRoom ? <Button type="button" variant="ghost" disabled={starting || !audioCaps.data?.consent_statement || !agree || !agreeCam || !c?.video_consent_statement || !c.video_call} onClick={() => begin("video")}><Video size={15} />Video call</Button>
+                : c?.video_call && !starting && <a className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium underline" href="/video-call?mode=local"><Video size={15} />Open video call</a>}
             </div>
           </div>
         )}
@@ -307,17 +335,17 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
             <div role="status" className="flex flex-wrap items-center gap-2 text-[13px]">
               <Badge tone={call.state === "reconnecting" ? "warn" : "ok"}>{LABEL[call.state] ?? call.state}</Badge>
               {call.state === "answered" && !call.muted && !call.capture_paused && <Badge tone="ok">Microphone on</Badge>}
-              {call.kind === "video" && call.camera_on && !call.capture_paused && <Badge tone="ok">Camera on</Badge>}
+              {call.state === "answered" && call.kind === "video" && call.camera_on && !call.capture_paused && <Badge tone="ok">Camera on</Badge>}
               {call.muted && <Badge tone="neutral">Muted</Badge>}
               {call.capture_paused && <Badge tone="warn">Listening paused{call.pause_reason ? `: ${call.pause_reason}` : ""}</Badge>}
               <span className="text-muted-foreground">{hearing ? "Hearing you…" : uploading ? "Sending…" : playing ? "Speak to interrupt" : s?.state === "thinking" || s?.state === "recognising" ? "Thinking…" : "Your turn"}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" variant="ghost" disabled={changing} onClick={() => act("mute", { on: !call.muted })}>{call.muted ? <MicOff size={14} /> : <Mic size={14} />}{call.muted ? "Unmute" : "Mute"}</Button>
-              {call.kind === "video" && <Button type="button" size="sm" variant="ghost" disabled={changing || call.capture_paused} onClick={() => act("camera", { on: !call.camera_on })}>{call.camera_on ? <Camera size={14} /> : <CameraOff size={14} />}{call.camera_on ? "Turn camera off" : "Turn camera on"}</Button>}
-              <Button type="button" size="sm" variant="ghost" disabled={changing} onClick={() => act(call.capture_paused ? "resume" : "pause", { reason: "paused by you" })}>{call.capture_paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}{call.capture_paused ? "Resume listening" : "Pause listening"}</Button>
+              <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered"} onClick={() => act("mute", { on: !call.muted })}>{call.muted ? <MicOff size={14} /> : <Mic size={14} />}{call.muted ? "Unmute" : "Mute"}</Button>
+              {call.kind === "video" && <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered" || call.capture_paused} onClick={() => act("camera", { on: !call.camera_on })}>{call.camera_on ? <Camera size={14} /> : <CameraOff size={14} />}{call.camera_on ? "Turn camera off" : "Turn camera on"}</Button>}
+              <Button type="button" size="sm" variant="ghost" disabled={changing || call.state !== "answered"} onClick={() => act(call.capture_paused ? "resume" : "pause", { reason: "paused by you" })}>{call.capture_paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}{call.capture_paused ? "Resume listening" : "Pause listening"}</Button>
               <Button type="button" size="sm" onClick={hangUp}><PhoneOff size={14} />Hang up</Button>
-              <AskAgent callId={call.id} disabled={call.capture_paused} note={c?.text?.tools} />
+              <AskAgent callId={call.id} disabled={call.state !== "answered" || call.capture_paused} note={c?.text?.tools} />
             </div>
             <p className="text-[11.5px] text-muted-foreground">Your words are transcribed and the transcript is saved. Audio isn't kept after it's transcribed, and video never leaves this screen. Pause listening before you say or show a password, code or card number.</p>
             {last && <p className="text-[11.5px] text-muted-foreground">Last turn: {last.total_ms} ms (speech to text {last.stt_ms} ms, answer {last.model_ms} ms, text to speech {last.tts_ms} ms)</p>}
