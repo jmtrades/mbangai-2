@@ -2,7 +2,7 @@ import * as React from "react";
 import { ASK_API } from "@/lib/brand";
 import { createPortal } from "react-dom";
 import { useDialog } from "@/lib/a11y";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, newClientId } from "@/lib/api";
 import { Button } from "@/components/ui";
 
 interface Scene {
@@ -37,7 +37,10 @@ export function VideoEditor({ jobId, onClose }: { jobId: string; onClose: () => 
     let active = true;
     const timer = window.setTimeout(() => controller.abort(), 15000);
     setErr(""); setProject(null); setQuote(null);
-    api<Project>(`${ASK_API}/video-projects/by-job/${encodeURIComponent(jobId)}/open`, {}, undefined, controller.signal)
+    // Separate editor opens must see the latest version, even seconds apart.
+    // The API retains this ID for retries of this open only. The database
+    // serializes timeline creation independently of the UI request ID.
+    api<Project>(`${ASK_API}/video-projects/by-job/${encodeURIComponent(jobId)}/open`, {}, newClientId(), controller.signal)
       .then((item) => { if (active) accept(item); })
       .catch((e) => {
         if (active) setErr(e instanceof ApiError && e.status === 404
@@ -52,7 +55,7 @@ export function VideoEditor({ jobId, onClose }: { jobId: string; onClose: () => 
     if (!project || busy) return;
     setBusy(true); setErr(""); setQuote(null);
     try {
-      const result = await api<{credits:number}>(`${ASK_API}/video-projects/${project.id}/edit`, {action:"estimate", index});
+      const result = await api<{credits:number}>(`${ASK_API}/video-projects/${project.id}/edit`, {action:"estimate", index}, newClientId());
       if (!Number.isFinite(result?.credits) || result.credits < 0) throw new Error("No quote");
       setQuote({ index, credits: result.credits });
     } catch { setErr("Couldn't confirm the credit estimate. Nothing was ordered."); }

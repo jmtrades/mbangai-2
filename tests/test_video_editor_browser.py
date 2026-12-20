@@ -1,6 +1,7 @@
 """Exercise real local storage, private routes and browser editing without any external calls."""
 
 import re
+from datetime import datetime, timezone
 
 import pytest
 from tests.test_video_studio_upgrades import needs_ffmpeg
@@ -46,16 +47,20 @@ def test_editor_opens_from_chat_and_exports_a_private_version_across_devices():
             browser = p.chromium.launch(
                 executable_path=screens.CHROME, headless=True, args=screens.chrome_quiet(offline_proxy=True)
             )
+            # Both devices open the same project in one deduplication window even
+            # when slow CI media encoding would otherwise hide a stale response.
+            opened_at = datetime.now(timezone.utc)
             for width, size in [(390, "iphone"), (1440, "desktop")]:
-                _check_editor(browser, s, tok, tid, width, size)
+                _check_editor(browser, s, tok, tid, width, size, opened_at)
             browser.close()
     finally:
         s.close()
 
 
-def _check_editor(browser, s, tok, tid, width, size):
+def _check_editor(browser, s, tok, tid, width, size, opened_at):
     context = _ctx(browser, s, size, tok)
     page = context.new_page()
+    page.clock.set_fixed_time(opened_at)
     page.set_viewport_size({"width": width, "height": 844 if width == 390 else 940})
     page.set_default_timeout(45000)
     errors = []
@@ -76,7 +81,8 @@ def _check_editor(browser, s, tok, tid, width, size):
     page.goto(s.base + f"/#/agent?t={tid}", wait_until="domcontentloaded")
     edit = page.get_by_role("button", name="Edit Video", exact=True)
     edit.wait_for()
-    edit.click()
+    with page.expect_response("**/video-projects/by-job/*/open") as opened:
+        edit.click()
     panel = page.get_by_role("dialog", name="Edit Video")
     download = panel.get_by_text("Download current version")
     download.wait_for()
@@ -100,6 +106,8 @@ def _check_editor(browser, s, tok, tid, width, size):
         page.wait_for_function("document.querySelector('[role=dialog] a[download]')?.href.includes('-v2.mp4')")
     else:
         assert int(float(seconds.input_value())) == 1
+        assert not opened.value.headers.get("idempotent-replay")
+        assert opened.value.json()["seconds"] == 1
     link = download.get_attribute("href")
     assert link.endswith("-v2.mp4")
     resp = context.request.get(s.base + link)
