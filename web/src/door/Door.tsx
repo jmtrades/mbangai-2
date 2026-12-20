@@ -317,7 +317,7 @@ function Legal({ page, brand }: { page: "terms" | "privacy"; brand: string }) {
 /* ------------------------------------------------------------------ auth */
 const HEAD: Record<string, [string, string]> = {
   signin: ["Welcome back", "Sign in to your workspace."],
-  signup: ["Create your account", "After sign-up, choose $297 a month or $2,497 a year at checkout."],
+  signup: ["Create your account", "After sign-up, choose a plan for $297 a month or $2,497 a year."],
   join: ["Join your team", "Use the join code your workspace owner gave you."],
   reset: ["Reset your password", "Enter the email you sign in with and we'll send a link to choose a new password."],
   verify: ["Finish with your link", "One step left: choose a password."],

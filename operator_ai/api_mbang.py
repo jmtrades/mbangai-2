@@ -391,10 +391,21 @@ def video_project_for_job(jid: str, u=Depends(R("mbang"))):
     return row
 
 
+@router.post("/api/mbang/video-projects/by-job/{jid}/open")
+def open_video_project(jid: str, u=Depends(R("mbang"))):
+    from . import video_projects
+    project = video_projects.open_for_edit(jid)
+    if not project:
+        raise HTTPException(404, "This video is not available to edit.")
+    return project
+
+
 @router.post("/api/mbang/video-projects/{pid}/scenes/{index}")
 def video_project_scene(pid: str, index: int, body: dict = Body(default={}), u=Depends(R("mbang"))):
     from . import video_projects
     try:
+        if any(k in body for k in ("clip", "upload", "clip_ready", "character_ref")):
+            raise HTTPException(400, "Attach a file using the upload control.")
         return video_projects.update_scene(pid, index, body or {})
     except KeyError:
         raise HTTPException(404, "not found")
@@ -406,9 +417,12 @@ def video_project_scene(pid: str, index: int, body: dict = Body(default={}), u=D
 def video_project_insert(pid: str, body: dict = Body(default={}), u=Depends(R("mbang"))):
     from . import video_projects
     try:
+        scene = body.get("scene", body)
+        if not isinstance(scene, dict) or any(k in scene for k in ("clip", "upload", "clip_ready", "character_ref")):
+            raise HTTPException(400, "Attach a file using the upload control.")
         if body.get("append"):
-            return video_projects.append_scene(pid, body.get("scene") or body)
-        return video_projects.insert_scene(pid, int(body.get("index") or 0), body.get("scene") or body)
+            return video_projects.append_scene(pid, scene)
+        return video_projects.insert_scene(pid, int(body.get("index") or 0), scene)
     except KeyError:
         raise HTTPException(404, "not found")
     except (IndexError, ValueError) as e:
@@ -418,8 +432,12 @@ def video_project_insert(pid: str, body: dict = Body(default={}), u=Depends(R("m
 @router.post("/api/mbang/video-projects/{pid}/edit")
 def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mbang"))):
     from . import video_projects
+    import subprocess
     action = str((body or {}).get("action") or "")
-    index = int((body or {}).get("index") or 0)
+    try:
+        index = int((body or {}).get("index") or 0)
+    except (TypeError, ValueError, OverflowError):
+        raise HTTPException(400, "Choose a scene to edit.")
     try:
         if action == "delete":
             return video_projects.delete_scene(pid, index)
@@ -438,6 +456,8 @@ def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mba
         if action == "estimate":
             return video_projects.estimate_edit(pid, body.get("index"))
         raise HTTPException(400, "Unknown edit.")
+    except (subprocess.SubprocessError, OSError):
+        raise HTTPException(503, "This edit couldn't finish. Check your previous version before trying again.")
     except KeyError:
         raise HTTPException(404, "not found")
     except (IndexError, ValueError) as e:
@@ -447,14 +467,11 @@ def video_project_edit(pid: str, body: dict = Body(default={}), u=Depends(R("mba
 @router.post("/api/mbang/video-projects/{pid}/scenes/{index}/attach")
 async def video_project_attach(pid: str, index: int, request: __import__("fastapi").Request, name: str = "clip.mp4",
                                source_type: str = "uploaded_clip", u=Depends(R("mbang"))):
-    from . import uploads, video_projects
-    data = await request.body()
+    from . import uploads, video_attachment
     try:
-        saved = uploads.save(u["username"], name[:200], data, request.headers.get("content-type", ""))
-        path = uploads.file_path(u["username"], saved.get("id") or saved.get("fid"))
-        if not path:
-            raise HTTPException(400, "The upload didn't save.")
-        return video_projects.attach_upload(pid, index, path, source_type=source_type)
+        return await video_attachment.attach(pid, index, request, name, source_type)
+    except OSError:
+        raise HTTPException(503, "The upload could not be saved. Please try again later.")
     except KeyError:
         raise HTTPException(404, "not found")
     except uploads.UploadError as e:
@@ -483,7 +500,11 @@ def creatives_job(jid: str, u=Depends(R("mbang"))):
 def creative_file(name: str, u=Depends(R("mbang"))):
     from . import creatives
     # Generated creatives live in one shared store; a member reads only the renders made in their own workspace (isolation, W6).
-    p = None if _other_workspace(name, u) else creatives.path(name)
+    if name.startswith("vp-"):
+        from . import video_projects
+        p = creatives.FILES / name if video_projects.owns_export(name) else None
+    else:
+        p = None if _other_workspace(name, u) else creatives.path(name)
     if not p: raise HTTPException(404, "not found")
     return FileResponse(p)
 

@@ -42,12 +42,9 @@ def store():
 
 
 def _scope():
-    try:
-        from . import tenancy
-        t = tenancy.current()
-        return t["id"] if t else "owner"
-    except Exception:
-        return "owner"
+    from . import tenancy
+    t = tenancy.current()
+    return t["id"] if t else "owner"
 
 
 def _clean(text, n=240):
@@ -73,8 +70,9 @@ def public(row):
         return None
     scenes = []
     for scene in row.get("scenes") or []:
+        # Source paths and signed reference URLs stay in the private project.
         scenes.append({k: scene.get(k) for k in (
-            "n", "role", "style_directive", "source_type", "character_ref", "transition",
+            "n", "role", "style_directive", "source_type", "transition",
             "duration_s", "dialogue", "voiceover", "caption_text", "overlay_text", "sfx",
             "clip_ready")})
     return {
@@ -87,7 +85,7 @@ def public(row):
         "captions": bool(row.get("captions", True)),
         "caption_style": row.get("caption_style") or "centered",
         "music": bool(row.get("music", True)),
-        "music_volume": float(row.get("music_volume") or 0.18),
+        "music_volume": float(row["music_volume"] if row.get("music_volume") is not None else 0.18),
         "sfx": bool(row.get("sfx", True)),
         "voiceover": row.get("voiceover") or "",
         "style_directive": row.get("style_directive") or "",
@@ -105,6 +103,14 @@ def create_from_job(job, clip_paths=None):
     board = job.get("storyboard") or {}
     scenes = []
     paths = list(clip_paths or job.get("scene_clips") or [])
+    # A finished movie without cached takes is one playable scene. It already
+    # contains any original titles, score and captions. Do not burn them in twice.
+    source = _original(job) if not paths or not any(path and Path(path).is_file() for path in paths) else None
+    if source:
+        paths = [str(source)]
+        board = {}
+        job = dict(job, hook="", cta="", captions=False, music=False, script="",
+                   seconds=job.get("secs") or job.get("seconds"))
     source_scenes = board.get("scenes") or [{
         "n": 1, "duration_s": job.get("seconds") or job.get("secs") or 15,
         "style_directive": job.get("custom_style") or job.get("style_label") or "",
@@ -129,14 +135,14 @@ def create_from_job(job, clip_paths=None):
         "username": job.get("user") or "",
         "job_id": job.get("id") or "",
         "aspect": job.get("aspect") or board.get("aspect") or "9:16",
-        "seconds": job.get("seconds") or board.get("seconds"),
+        "seconds": job.get("seconds") or job.get("secs") or board.get("seconds") or sum(s["duration_s"] for s in scenes),
         "hook": job.get("hook") or board.get("hook") or "",
         "cta": job.get("cta") or board.get("cta") or "",
         "captions": bool(job.get("captions", True)),
         "caption_style": "centered",
         "music": bool(job.get("music", True)),
         "music_volume": 0.18,
-        "sfx": True,
+        "sfx": not bool(source),
         "voiceover": board.get("script") or job.get("script") or "",
         "style_directive": board.get("style_directive") or job.get("custom_style") or "",
         "scenes": scenes,
@@ -145,6 +151,13 @@ def create_from_job(job, clip_paths=None):
         "versions": [{"n": 1, "kind": "generate", "file": final}],
     }
     with closing(store()) as db:
+        # A poll, a worker finishing and two edit tabs can all observe the same
+        # completion. Serialize the lookup and insert, never replace saved edits.
+        db.execute("BEGIN IMMEDIATE")
+        if row["job_id"]:
+            existing = _job_row(db, row["workspace"], row["job_id"])
+            if existing:
+                return public(existing)
         _save(db, row)
     return public(row)
 
@@ -166,12 +179,82 @@ def latest():
         return public(json.loads(hit["data"])) if hit else None
 
 
+def _job_row(db, workspace, job_id):
+    from .whitelabel import legacy_id
+    for key in dict.fromkeys((job_id, legacy_id(job_id))):
+        hit = db.execute(
+            "SELECT data FROM projects WHERE workspace=? AND job_id=? ORDER BY updated DESC LIMIT 1",
+            (workspace, key)).fetchone()
+        if hit:
+            return json.loads(hit["data"])
+    return None
+
+
 def by_job(job_id):
     with closing(store()) as db:
-        hit = db.execute(
-            "SELECT data FROM projects WHERE workspace=? AND job_id=? ORDER BY updated DESC",
-            (_scope(), job_id)).fetchone()
-        return public(json.loads(hit["data"])) if hit else None
+        return public(_job_row(db, _scope(), job_id))
+
+
+def _original(job):
+    """Only use the finished asset belonging to this exact server-side job."""
+    from . import creatives
+    jid, name = job.get("id") or "", job.get("file") or ""
+    if not re.fullmatch(r"(?:ad-|hf)[0-9]+", jid):
+        return None
+    if not re.fullmatch(re.escape(jid) + r"(?:[-_][A-Za-z0-9_-]+)?[.]mp4", name):
+        return None
+    path = creatives.FILES / name
+    try:
+        if path.is_file() and not path.is_symlink() and path.stat().st_size:
+            return path
+    except OSError:
+        return None
+    return None
+
+
+def open_for_edit(job_id):
+    """An explicit editor open may recover a missing timeline. Never order a render."""
+    from . import creative_jobs, tenancy, whitelabel
+    tenant = tenancy.current()
+    workspace = tenant["id"] if tenant else "owner"
+    expected = tenant["id"] if tenant and tenant.get("kind") != "owner" else None
+    jobs = creative_jobs._view()
+    key = job_id if job_id in jobs else whitelabel.legacy_id(job_id)
+    job = jobs.get(key)
+    if job and (job.get("tenant") != expected or job.get("id") != key):
+        return None
+    with closing(store()) as db:
+        existing = _job_row(db, workspace, key)
+        if existing:
+            # Older single-scene projects may have only the original download.
+            # Reconnect that missing input without resetting edits or versions.
+            scenes = existing.get("scenes") or []
+            if (len(scenes) == 1 and not scenes[0].get("clip") and not scenes[0].get("upload")
+                    and job and job.get("status") == "done" and (source := _original(job))):
+                db.execute("BEGIN IMMEDIATE")
+                row = _load(db, existing["id"])
+                if row and row.get("scenes") == scenes:
+                    row["scenes"][0].update(clip=str(source), clip_ready=True)
+                    _save(db, row)
+                return public(row)
+            return public(existing)
+    if (not job or job.get("status") != "done" or job.get("kind") not in ("video", "presenter")
+            or not _original(job)):
+        return None
+    return create_from_job(job)
+
+
+def owns_export(name):
+    """Resolve a finished version only through this workspace's project history."""
+    from . import creatives
+    match = re.fullmatch(r"(vp-[0-9a-f]{12})-v[0-9]+[.]mp4", name)
+    if not match:
+        return False
+    row = get_raw(match[1])
+    path = creatives.FILES / name
+    return bool(row and path.is_file() and not path.is_symlink() and any(
+        v.get("kind") == "rerender" and v.get("file") == str(path) for v in row.get("versions") or []
+    ))
 
 
 def _renumber(scenes):
@@ -286,6 +369,7 @@ def attach_upload(pid, index, path, source_type="uploaded_clip", character_ref="
         scene["dirty"] = True
         row["scenes"][index] = AS.normalize_scene(scene, index)
         row["scenes"][index]["upload"] = str(path)
+        row["scenes"][index]["clip_ready"] = Path(path).is_file()
         row["scenes"][index]["clip"] = scene.get("clip") or ""
         row["scenes"][index]["dirty"] = True
         _save(db, row)
@@ -360,7 +444,7 @@ def rerender(pid):
             joined, finished, aspect=row.get("aspect") or "9:16", script=script,
             hook=row.get("hook") or "", cta=row.get("cta") or "",
             captions=bool(row.get("captions", True)), music=bool(row.get("music", True)),
-            sfx=bool(row.get("sfx", True)),
+            sfx=bool(row.get("sfx", True)), music_volume=row.get("music_volume"), strict=True,
         )
         # Copy into the creatives folder so the existing download route can serve it.
         from . import creatives

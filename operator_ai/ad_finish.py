@@ -87,7 +87,7 @@ def _music_bed(dest, seconds):
 def _sfx(dest, seconds):
     seconds = max(1.0, float(seconds))
     _run([
-        "-f", "lavfi", "-i", f"sine=frequency=880:sample_rate=44100:duration=0.12",
+        "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=44100:duration=0.12",
         "-af", f"afade=t=out:st=0.04:d=0.08,apad=whole_dur={seconds},volume=0.18",
         "-c:a", "aac", "-b:a", "96k", str(dest),
     ], timeout=40)
@@ -95,13 +95,15 @@ def _sfx(dest, seconds):
 
 
 def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=True,
-           music=True, sfx=True, speech=None):
+           music=True, sfx=True, speech=None, music_volume=None, strict=False):
     """Burn captions and overlays, then mix audio. Returns dest, or src if finishing cannot run."""
     src, dest = Path(src), Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not src.is_file():
         raise ValueError("No video to finish.")
     if not available():
+        if strict:
+            raise ValueError("Editing is temporarily unavailable. Your previous version is safe.")
         if src.resolve() != dest.resolve():
             dest.write_bytes(src.read_bytes())
         return dest
@@ -109,6 +111,8 @@ def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=Tru
     w, h = SIZE.get(aspect, SIZE["9:16"])
     font = _font()
     windows = caption_windows(script, duration) if captions else []
+    if strict and not font and (windows or hook or cta):
+        raise ValueError("Text couldn't be added to this version. Try again shortly.")
     try:
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
@@ -150,7 +154,7 @@ def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=Tru
             music_path = d / "bed.m4a"
             sfx_path = d / "sfx.m4a"
             music_ok = sfx_ok = False
-            if music:
+            if music and music_volume != 0:
                 try:
                     _music_bed(music_path, duration)
                     music_ok = music_path.is_file()
@@ -162,18 +166,24 @@ def finish(src, dest, *, aspect="9:16", script="", hook="", cta="", captions=Tru
                     sfx_ok = sfx_path.is_file()
                 except Exception:
                     sfx_ok = False
+            if strict and ((music and music_volume != 0 and not music_ok) or (sfx and not sfx_ok)):
+                raise ValueError("The audio mix could not be completed.")
             _mix(pictured, dest, duration, speech_path, music_path if music_ok else None,
-                 sfx_path if sfx_ok else None)
+                 sfx_path if sfx_ok else None, music_volume=music_volume)
     except Exception:
+        if strict:
+            raise ValueError("This edit couldn't finish. Your previous version is safe.") from None
         if src.resolve() != dest.resolve():
             dest.write_bytes(src.read_bytes())
         return dest
     if not dest.is_file() or dest.stat().st_size < 1000:
+        if strict:
+            raise ValueError("No usable video was produced. Your previous version is safe.")
         dest.write_bytes(src.read_bytes())
     return dest
 
 
-def _mix(picture, dest, duration, speech, music, sfx):
+def _mix(picture, dest, duration, speech, music, sfx, music_volume=None):
     inputs = ["-i", str(picture)]
     filters = []
     labels = []
@@ -186,6 +196,8 @@ def _mix(picture, dest, duration, speech, music, sfx):
     if music:
         inputs += ["-i", str(music)]
         vol = "0.18" if speech else "0.35"
+        if music_volume is not None:
+            vol = str(max(0.0, min(1.0, float(music_volume))))
         filters.append(f"[{idx}:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume={vol},apad,atrim=0:{duration}[bed]")
         labels.append("[bed]")
         idx += 1
