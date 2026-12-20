@@ -399,7 +399,7 @@ def test_run_pro_image_uses_the_member_price_and_falls_back_on_a_ledger_cap(jobs
     j = {"id": "ad-run1", "kind": "image", "aspect": "1:1", "brief": "x", "route": "member_pro", "source": "pro", "tenant": "tZ", "fallback": True}
     calls, fell, seen = _run_setup(monkeypatch, jobs, "tZ", j, code="over_member_daily")
     _REAL_RUN("ad-run1")
-    assert calls[0][2]["credit"] == ("media_render", 1) and calls[0][2]["purpose"] == "image" and calls[0][2]["ledger_model"] is None
+    assert calls[0][2]["credit"] == ("image", 1) and calls[0][2]["purpose"] == "image" and calls[0][2]["ledger_model"] is None
     assert seen["base_extra"] == {"resolution": "2k", "quality": "high"} and seen["max_retries"] == 1 and seen["mins_extra"] == {"min_long": 1900}
     assert fell == ["member_cap"]
 
@@ -410,7 +410,7 @@ def test_run_presenter_is_ugc_purpose_with_speech_and_never_falls_back(jobs, mon
     calls, fell, seen = _run_setup(monkeypatch, jobs, "tZ", j, code="over_global_daily")
     _REAL_RUN("ad-run2")
     k = calls[0]
-    assert k[0] == "video" and k[1]["sound"] == "on" and k[2]["purpose"] == "ugc" and k[2]["ledger_model"] == PRES and k[2]["credit"] == ("media_render", 1)
+    assert k[0] == "video" and k[1]["sound"] == "on" and k[2]["purpose"] == "ugc" and k[2]["ledger_model"] == PRES and k[2]["credit"][0] == "video_1080p"
     assert seen["profile"] == "1080p" and fell == []
     assert jobs["ad-run2"]["status"] == "cap" and "Nothing was charged" in jobs["ad-run2"]["message"]
 

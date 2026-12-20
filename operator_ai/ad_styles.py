@@ -13,6 +13,16 @@ BEAT_MIN = 1.5
 BEAT_MAX = 5.0
 GEN_MIN = 5
 GEN_MAX = 15
+SOURCE_TYPES = (
+    "generated_video",
+    "generated_image_to_video",
+    "member_real_face",
+    "uploaded_clip",
+    "uploaded_image",
+    "presenter_avatar",
+)
+TRANSITIONS = ("cut", "fade", "dissolve")
+_ACT_SPLIT = re.compile(r"\s*(?:->|→|\bthen\b)\s*", re.I)
 
 STYLES = {
     "3d_animated_story": {
@@ -118,10 +128,10 @@ _BANNED = re.compile(
 
 
 def catalog():
-    """Member-facing style list. No renderer names."""
+    """Quick-start inspiration chips. Members can still describe any other style."""
     return [
         {"id": row["id"], "label": row["label"], "hint": row["hint"],
-         "character": row["character"], "fast_cut": row["fast_cut"]}
+         "character": row["character"], "fast_cut": row["fast_cut"], "inspiration": True}
         for row in STYLES.values()
     ]
 
@@ -140,7 +150,7 @@ def clamp_seconds(seconds, default=15):
 
 
 def resolve(style=None, custom=None, text=None):
-    """Return a style id. Unknown values fall back to inference, then cinematic demo."""
+    """Return a preset id, or custom for any on-the-spot style. Presets are inspiration, not a cap."""
     raw = str(style or "").strip().lower().replace("-", "_").replace(" ", "_")
     aliases = {
         "3d": "3d_animated_story", "animated": "3d_animated_story", "animation": "3d_animated_story",
@@ -155,12 +165,37 @@ def resolve(style=None, custom=None, text=None):
         return raw
     if raw in aliases:
         return aliases[raw]
-    inferred = infer(text or custom or "")
-    if inferred:
-        return inferred
+    if raw and raw != "auto":
+        return "custom"
     if str(custom or "").strip():
         return "custom"
+    inferred = infer(text or "")
+    if inferred:
+        return inferred
     return None
+
+
+def style_directive(style=None, custom=None, text=None):
+    """Free-form look for this ad. A preset label is only the starting point."""
+    sid = resolve(style, custom, text)
+    described = clean_text(custom or "", 240)
+    raw = clean_text(style or "", 240)
+    if described:
+        return described
+    if sid == "custom" and raw and raw not in STYLES:
+        return raw
+    if sid and sid in STYLES:
+        return STYLES[sid]["hint"]
+    return clean_text(text or "Premium social ad footage.", 240)
+
+
+def acts_from(text):
+    """Split a multi-act direction such as 'UGC talking head -> real face CTA'."""
+    blob = clean_text(text or "", 400)
+    if not blob or not _ACT_SPLIT.search(blob):
+        return []
+    parts = [clean_text(p, 160) for p in _ACT_SPLIT.split(blob) if clean_text(p, 160)]
+    return parts if len(parts) > 1 else []
 
 
 def infer(text):
@@ -172,7 +207,9 @@ def infer(text):
 
 
 def spec(style):
-    return dict(STYLES.get(style) or STYLES["cinematic_product_demo"])
+    if style in STYLES:
+        return dict(STYLES[style])
+    return dict(STYLES["cinematic_product_demo"])
 
 
 def needs_character(style):
@@ -266,7 +303,43 @@ def _dialogue_for(style, role, brief, index):
     return "", lines.get(role, "")
 
 
+def normalize_scene(scene, index=0, style=None, directive=None):
+    """One heterogeneous scene. Missing fields are filled; unknown source types fall back to generated video."""
+    scene = dict(scene or {})
+    source = str(scene.get("source_type") or "").strip()
+    if source not in SOURCE_TYPES:
+        source = "generated_image_to_video" if scene.get("character_ref") or needs_character(style) else "generated_video"
+    transition = str(scene.get("transition") or "cut").strip().lower()
+    if transition not in TRANSITIONS:
+        transition = "cut"
+    try:
+        duration = float(scene.get("duration_s") or scene.get("seconds") or 3)
+    except (TypeError, ValueError):
+        duration = 3.0
+    duration = max(1.0, min(float(MAX_SECONDS), duration))
+    dialogue = clean_text(scene.get("dialogue") or scene.get("line") or "", 220)
+    caption = clean_text(scene.get("caption_text") or scene.get("caption") or dialogue or scene.get("direction") or "", 72)
+    scene.update({
+        "n": int(scene.get("n") or index + 1),
+        "style_directive": clean_text(scene.get("style_directive") or directive or style or "", 240),
+        "source_type": source,
+        "character_ref": str(scene.get("character_ref") or "")[:500],
+        "transition": transition,
+        "duration_s": duration,
+        "seconds": int(round(duration)) or 1,
+        "dialogue": dialogue,
+        "voiceover": clean_text(scene.get("voiceover") or "", 220),
+        "caption_text": caption,
+        "caption": caption,
+        "overlay_text": clean_text(scene.get("overlay_text") or "", 48),
+        "sfx": clean_text(scene.get("sfx") or "", 40),
+        "line": dialogue or clean_text(scene.get("line") or "", 220),
+    })
+    return scene
+
+
 def scene_prompt(scene, style, brief, custom=None, character=False):
+    directive = clean_text(scene.get("style_directive") or custom or "", 180)
     look = {
         "3d_animated_story": "Cinematic 3D animated feature look, expressive faces, rich lighting, consistent protagonist.",
         "hybrid_story_to_lifestyle": (
@@ -278,8 +351,10 @@ def scene_prompt(scene, style, brief, custom=None, character=False):
         "cinematic_product_demo": "High-production commercial B-roll, precise product detail, motivated camera move.",
         "podcast_interview": "Podcast or street-interview framing, two fictional speakers, natural conversation.",
         "fast_cut_montage": "Kinetic commercial shot, bold composition, one clear action.",
-        "custom": clean_text(custom or "Match the member's described visual style.", 180),
-    }.get(style, "Premium social ad footage.")
+        "custom": directive or clean_text(custom or "Match the member's described visual style.", 180),
+    }.get(style, directive or "Premium social ad footage.")
+    if directive and style != "custom":
+        look = f"{look} {directive}"
     hold = "Keep the same protagonist, wardrobe, colours and lighting as the reference." if character else "Keep lighting and palette consistent."
     return clean_text(
         f"{look} {scene.get('direction') or ''} Offer: {clean_text(brief, 220)}. {hold} "
@@ -288,32 +363,60 @@ def scene_prompt(scene, style, brief, custom=None, character=False):
     )
 
 
-def storyboard(style, brief, seconds=15, aspect="9:16", custom=None, hook=None, cta=None):
-    """A timed multi-scene plan with dialogue, captions, generation clips, and fast-cut beats."""
-    style = resolve(style, custom, brief) or "cinematic_product_demo"
+def storyboard(style, brief, seconds=15, aspect="9:16", custom=None, hook=None, cta=None, scenes=None):
+    """A timed multi-scene plan. Each scene can carry its own style, source, and edit fields."""
+    described = custom or (style if resolve(style, custom, brief) == "custom" and str(style or "") not in STYLES else None)
+    style = resolve(style, described, brief) or "cinematic_product_demo"
     seconds = clamp_seconds(seconds)
     aspect = clamp_aspect(aspect)
-    roles = _roles_for(style, seconds)
-    lengths = _split_seconds(seconds, len(roles))
-    scenes = []
-    t = 0.0
-    for i, ((role, direction), dur) in enumerate(zip(roles, lengths)):
-        speaker, line = _dialogue_for(style, role, brief, i)
-        live = style == "hybrid_story_to_lifestyle" and role in ("montage", "cta")
-        scene = {
-            "n": i + 1,
-            "role": role,
-            "seconds": int(dur),
-            "start": round(t, 2),
-            "direction": direction,
-            "speaker": speaker,
-            "line": line,
-            "caption": clean_text(line or direction, 72),
-            "live_action": live,
-        }
-        scene["prompt"] = scene_prompt(scene, style, brief, custom, character=needs_character(style) and not live)
-        scenes.append(scene)
-        t += dur
+    directive = style_directive(style, described, brief)
+    acts = acts_from(described or "")
+    if scenes:
+        built = []
+        t = 0.0
+        for i, raw in enumerate(scenes):
+            scene = normalize_scene(raw, i, style, directive)
+            scene["start"] = round(t, 2)
+            scene.setdefault("role", "beat")
+            scene.setdefault("direction", scene.get("style_directive") or "Continue the ad.")
+            scene.setdefault("speaker", "")
+            scene["live_action"] = bool(scene.get("live_action"))
+            scene["prompt"] = scene.get("prompt") or scene_prompt(
+                scene, style, brief, described, character=scene["source_type"] == "generated_image_to_video")
+            built.append(scene)
+            t += float(scene["duration_s"])
+        scenes = built
+        seconds = clamp_seconds(round(t) or seconds)
+    else:
+        roles = _roles_for(style, seconds)
+        lengths = _split_seconds(seconds, len(roles))
+        scenes = []
+        t = 0.0
+        for i, ((role, direction), dur) in enumerate(zip(roles, lengths)):
+            speaker, line = _dialogue_for(style, role, brief, i)
+            live = style == "hybrid_story_to_lifestyle" and role in ("montage", "cta")
+            act = acts[min(len(acts) - 1, int(i * len(acts) / max(1, len(roles))))] if acts else directive
+            source = "generated_video" if live or not needs_character(style) else "generated_image_to_video"
+            if re.search(r"\breal face\b", act or "", re.I):
+                source = "member_real_face"
+            scene = {
+                "n": i + 1,
+                "role": role,
+                "seconds": int(dur),
+                "start": round(t, 2),
+                "direction": direction if not acts else f"{direction} Act look: {act}.",
+                "speaker": speaker,
+                "line": line,
+                "caption": clean_text(line or direction, 72),
+                "live_action": live or bool(re.search(r"live[- ]action|real face", act or "", re.I)),
+                "style_directive": act,
+                "source_type": source,
+                "transition": "fade" if i and acts and act != (scenes[-1].get("style_directive") if scenes else act) else "cut",
+            }
+            scene = normalize_scene(scene, i, style, act)
+            scene["prompt"] = scene_prompt(scene, style, brief, described, character=needs_character(style) and not scene["live_action"])
+            scenes.append(scene)
+            t += dur
     hook_text = clean_text(hook or (scenes[0]["caption"] if scenes else "Watch this"), 48)
     cta_text = clean_text(cta or "GET STARTED BELOW", 40)
     clips = generation_clips(scenes)
@@ -323,8 +426,10 @@ def storyboard(style, brief, seconds=15, aspect="9:16", custom=None, hook=None, 
     script = " ".join(s["line"] for s in scenes if s.get("line"))
     return {
         "style": style,
-        "label": spec(style)["label"],
-        "custom": clean_text(custom or "", 240),
+        "label": spec(style)["label"] if style != "custom" else (clean_text(described or "", 48) or "Custom style"),
+        "custom": clean_text(described or "", 240),
+        "style_directive": directive,
+        "acts": acts,
         "aspect": aspect,
         "seconds": seconds,
         "hook": hook_text,
@@ -359,6 +464,9 @@ def generation_clips(scenes):
                 "role": scene["role"],
                 "live_action": bool(scene.get("live_action")),
                 "line": scene.get("line") or "",
+                "source_type": scene.get("source_type") or "generated_video",
+                "style_directive": scene.get("style_directive") or "",
+                "character_ref": scene.get("character_ref") or "",
             })
             left -= take
             planned = 0
@@ -388,10 +496,13 @@ def public_board(board):
     if not board:
         return None
     keep = ("style", "label", "custom", "aspect", "seconds", "hook", "cta", "character",
-            "fast_cut", "dialogue", "script", "captions")
+            "fast_cut", "dialogue", "script", "captions", "style_directive", "acts")
     out = {k: board.get(k) for k in keep}
     out["scenes"] = [
-        {k: s.get(k) for k in ("n", "role", "seconds", "caption", "speaker", "line")}
+        {k: s.get(k) for k in (
+            "n", "role", "seconds", "duration_s", "caption", "caption_text", "speaker", "line",
+            "dialogue", "voiceover", "style_directive", "source_type", "character_ref",
+            "transition", "overlay_text", "sfx")}
         for s in board.get("scenes") or []
     ]
     return out

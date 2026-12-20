@@ -1,6 +1,7 @@
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
+import { VideoEditor } from "./VideoEditor";
 import { ASK_API } from "@/lib/brand";
 import * as React from "react";
 import { api } from "@/lib/api";
@@ -9,7 +10,7 @@ import { Badge, Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 interface Job { direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
   renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string };
   label?: string; ai_generated?: boolean; script?: string; consent_text?: string }
-interface Limits { image_available?: boolean; video_available?: boolean; on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; resets?: string;
+interface Limits { image_available?: boolean; video_available?: boolean; on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; video_credits_per_second?: number; image_credits?: number; resets?: string;
   presenter?: { consented: boolean; consent_text: string; looks: string[]; max_words: number; label: string };
   ad_styles?: { id: string; label: string; hint: string }[]; ad_aspects?: string[]; ad_seconds?: { min: number; max: number; default: number } }
 interface List { done: Job[]; queued: Job[]; render_credits?: number | null; limits?: Limits }
@@ -38,6 +39,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
   const [note, setNote] = React.useState<string | null>(null);
   const [err, setErr] = React.useState<unknown>();
   const [lim, setLim] = React.useState<Limits | null>(null);
+  const [editing, setEditing] = React.useState<string | null>(null);
   const [script, setScript] = React.useState("");
   const [look, setLook] = React.useState("friendly");
   const [agree, setAgree] = React.useState(false);
@@ -121,6 +123,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
           : "Pick a style, length and format. Narrative styles keep one protagonist across scenes, then finish with captions and a call to action."}</p>
         <div className="grid gap-2">
           <p className="font-medium">Ad style</p>
+          <p className="text-muted-foreground">These are starting points. Describe any look, or a change of look partway through, in the custom style box.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {(lim?.ad_styles ?? [
               { id: "3d_animated_story", label: "3D animated story", hint: "Cinematic animated narrative with one consistent protagonist." },
@@ -136,7 +139,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
                 <strong className="block">{s.label}</strong><span className="text-xs text-muted-foreground">{s.hint}</span>
               </button>))}
           </div>
-          {style === "custom" && <textarea aria-label="Describe the custom style" maxLength={240} rows={2} className="w-full rounded-md border p-2" placeholder="Describe the look, pacing and characters" value={customStyle} onChange={(e) => { setCustomStyle(e.target.value); setConfirm(false); }} />}
+          <textarea aria-label="Describe the custom style" maxLength={240} rows={2} className="w-full rounded-md border p-2" placeholder="Any look, or a mid-video change such as talking head, then your real face" value={customStyle} onChange={(e) => { setCustomStyle(e.target.value); if (e.target.value.trim()) setStyle("custom"); setConfirm(false); }} />
           <div className="flex flex-wrap items-center gap-3">
             <label>Length <input aria-label="Ad length" className="w-16 rounded border p-1" type="number" min={lim?.ad_seconds?.min ?? 15} max={lim?.ad_seconds?.max ?? 180} value={seconds} onChange={(e) => { setSeconds(Number(e.target.value)); setConfirm(false); }} /> sec</label>
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={captions} onChange={(e) => setCaptions(e.target.checked)} /> Burned-in captions</label>
@@ -167,7 +170,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         ) : <textarea aria-label="What the ad is about" maxLength={900} rows={client ? 6 : 2} className="w-full rounded-md border p-2" placeholder="Describe the audience, scene, offer and next step" value={brief} onChange={(e) => { setBrief(e.target.value); setConfirm(false); }} />}
         {directed && <AdDirection key={client} client={client} video={kind === "video"} value={direction}
           onChange={(next) => { setDirection((prev) => ({ ...prev, ...next })); setConfirm(false); }} />}
-        <p className="text-muted-foreground">{cost ? `One render is ${cost} credits. ` : ""}Credits are only taken when a file is delivered. A failed render, or one identical to an ad you already have, is not charged.</p>
+        <p className="text-muted-foreground">{kind === "video" && lim?.video_credits_per_second ? `About ${Math.round(lim.video_credits_per_second * seconds)} credits for ${seconds} seconds. ` : kind !== "video" && (lim?.image_credits || cost) ? `One render is ${lim?.image_credits || cost} credits. ` : cost ? `One render is ${cost} credits. ` : ""}Credits are only taken when a file is delivered. A failed render is not charged. Caption and trim re-renders use no generation credits.</p>
       </div>
       {note && <p role="status" className="mb-3 border-l-2 border-warn py-1 pl-3 text-[13px]">{note}</p>}
       {err !== undefined && <div className="mb-3"><ErrorBox error={err} /></div>}
@@ -185,6 +188,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
             {VIDEO.includes(j.kind) ? <video src={j.url} controls className="w-full rounded" /> : <img src={j.url} alt={`Your ${j.kind} ad`} className="w-full rounded" />}
             {j.variants?.length ? <p className="mt-1 text-muted-foreground">{j.variants.length} more {j.kind === "carousel" ? "slides" : "files"}: {j.variants.slice(0, 6).map((v, i) => <a key={i} className="mr-2 underline" href={v.url} target="_blank" rel="noreferrer">{v.label}</a>)}</p> : null}
             <div className="mt-2 flex gap-3"><a className="underline" href={j.url} download>Download</a>
+              {VIDEO.includes(j.kind) && <button type="button" className="underline" onClick={() => setEditing(j.id)}>Edit Video</button>}
               {j.kind !== "presenter" && <button type="button" className="underline" disabled={pending} onClick={() => {
                 setDirection(j.direction ?? {}); setKind(j.preview ? "preview" : j.kind === "image" && j.direction ? "photo" : j.kind); setAspect(j.aspect);
                 setBrief(j.brief || ""); setConfirm(false); setNote("Brief restored. Review it above and press Make it.");
@@ -193,6 +197,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         ))}
         {list && !done.length && !visible.length && <p className="text-[13px] text-muted-foreground">No ads yet. Pick a format and press Make it.</p>}
       </div>
+      {editing && <VideoEditor jobId={editing} onClose={() => setEditing(null)} />}
     </Card>
   );
 }

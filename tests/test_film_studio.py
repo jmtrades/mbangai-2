@@ -346,7 +346,7 @@ def test_one_scene_runs_actual_member_queue_and_gate(project, monkeypatch, tmp_p
         and "Woodturning classes" in prompt
         and "No people" in prompt
     )
-    assert options["credit"] == ("media_render", 1)
+    assert options["credit"] == ("video_1080p", 5)
     assert studio.quote(current)["scenes"] == [1]
     # The test provider repeats the first clip for a different prompt.
     # Do not settle a second success or turn it into placeholder motion.

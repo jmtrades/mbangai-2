@@ -22,6 +22,7 @@ import { ExActionCard, ExConnectCard, ExTableCard } from "@/components/ExecCards
 import { GoalCard, GoalEngineCard } from "@/components/GoalCard";
 import { AdsAnalysisCard, ClientsCard } from "@/components/AnalysisCards";
 import { FilmingScriptCard, VideoAdsCard } from "@/components/VideoAdsCard";
+import { VideoEditor } from "@/components/VideoEditor";
 import { ChatFilters, ChatList, MsgActions, NotificationBell, SharedView, ThreadItem, shareUrl, CutPlanCard, NumbersCard, ScheduleCard, AssistantCard, AssistantChips, Checklist, ScalingForm, ScalingPlanCard, ScalingWelcome, CrmCard, PlanCard, ApprovalsCard, TranscriptCard } from "@/components/AgentPlus";
 import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
@@ -928,6 +929,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
 function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
   const [j, setJob] = useJob(j0);
   const [note, setNote] = React.useState("");
+  const [editing, setEditing] = React.useState(false);
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
   return (
@@ -941,6 +943,8 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <a href={j.url} download={`ad-${j.kind}-${j.id}.${ext}`} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> Download {j.kind === "video" ? "MP4" : ext.toUpperCase()}</a>
             <a href={j.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><ExternalLink size={13} /> Full size</a>
+            {j.kind === "video" && j.id ? <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium">Edit Video</button> : null}
+            {editing && j.id ? <VideoEditor jobId={j.id} onClose={() => setEditing(false)} /> : null}
             {j.kind === "video" ? (j.variants ?? []).map((v) => <a key={v.file} href={v.url} download className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium hover:border-foreground/30"><Download size={13} /> {v.label}</a>) : null}
           </div>
           {j.kind !== "video" && (j.variants ?? []).length ? (
@@ -976,9 +980,9 @@ function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
       ) : (
         <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
           <p>{j.message || "Not generated."}</p>
-          {j.status === "needs_choice" && (
+          {(j.status === "needs_choice" || j.status === "needs_credits") && (
             <p className="mt-2 flex flex-wrap gap-2">
-              {j.choice?.buy_url && <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href={j.choice.buy_url}>Top Up Video Ads</a>}
+              <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
               <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>

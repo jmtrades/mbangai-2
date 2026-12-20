@@ -305,11 +305,10 @@ def estimate(n):
                 min(slots, usage["left"], usage["global_left"]) if usage["on"] else 0
             )
             studio = studio_video.is_paid(tid)
-            if studio:
-                slots = min(slots, studio_video.balance(tid)["total"])
             wallet = credits.balance()
             if wallet.get("charged"):
-                price = credits.cost("media_render", 1)
+                from . import media_credits
+                price = media_credits.video_credits(5)
                 if price > 0:
                     slots = min(slots, int(wallet["available"] // price))
             if slots < n:
