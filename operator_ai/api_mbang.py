@@ -254,10 +254,19 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
                 "message": "AI video is unavailable right now. Choose a motion preview to animate your copy."}
     try:
         with mc.for_saved_client(u, body.get("for_client") or None):
+            seconds = body.get("seconds", body.get("duration"))
+            try:
+                seconds = int(seconds) if seconds not in (None, "") else None
+            except (TypeError, ValueError):
+                seconds = None
             return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp,
                                        fallback=not directed and not ai_video and body.get("fallback", True) is not False, inhouse=graphic or (member and not pro),
                                        ask=str(body.get("prompt") or "")[:600] if member else None, ai=ai_video or directed, **options,
-                                       pro=pro, preview=preview, studio=body.get("studio"))
+                                       pro=pro, preview=preview, studio=body.get("studio"),
+                                       style=body.get("style"), custom_style=str(body.get("custom_style") or "")[:240] or None,
+                                       seconds=seconds, captions=body.get("captions") if "captions" in body else None,
+                                       hook=str(body.get("hook") or "")[:80] or None, cta=str(body.get("cta") or "")[:60] or None,
+                                       music=body.get("music") if "music" in body else None)
     except LookupError as e: raise HTTPException(400, str(e))
     except creative_jobs.NeedBrief as e: raise HTTPException(400, str(e))
 
@@ -282,6 +291,10 @@ def creatives_limits(u=Depends(R("mbang"))):
     lim = _member_limits()
     lim["image_available"] = bool(lim.get("on") or creative_jobs.M.xai_image_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
     lim["video_available"] = bool(lim.get("on") or creative_jobs._video_on() or (not tenancy.is_client() and creative_jobs.M.configured()))
+    from . import ad_styles
+    lim["ad_styles"] = ad_styles.catalog()
+    lim["ad_aspects"] = list(ad_styles.ASPECTS)
+    lim["ad_seconds"] = {"min": ad_styles.MIN_SECONDS, "max": ad_styles.MAX_SECONDS, "default": 15}
     if tenancy.is_client():
         lim["presenter"] = {"consented": bool(creative_jobs.presenter_consent()), "consent_text": creative_jobs.PRESENTER_CONSENT,
                             "looks": list(creative_jobs.PRESENTER_LOOKS), "max_words": creative_jobs.PRESENTER_MAX_WORDS, "label": creative_jobs.PRESENTER_LABEL}

@@ -247,8 +247,11 @@ def test_member_job_has_no_provenance(monkeypatch):
     out = cj.public({"id": "ad-1", "kind": "video", "status": "done", "request_id": "req-9", "cost_usd": 1.2})
     assert "provenance" not in out
     monkeypatch.setattr(cj, "_platform_owner_view", lambda: True)
-    own = cj.public({"id": "ad-1", "kind": "video", "status": "done", "request_id": "req-9", "cost_usd": 1.2})
-    assert own["provenance"]["provider"] == "Higgsfield" and own["provenance"]["request_id"] == "req-9"
+    own = cj.public({"id": "ad-1", "kind": "video", "status": "failed", "request_id": "req-9", "cost_usd": 0.357,
+                     "settings": {"model": "kling3_0", "duration": 5}})
+    blob = str(own)
+    assert "provenance" not in own
+    assert "Higgsfield" not in blob and "Kling" not in blob and "kling3_0" not in blob
 
 
 def test_casual_asks_hit_the_real_tool_and_questions_stay_with_the_coach(monkeypatch):

@@ -81,7 +81,7 @@ def estimate(model, units=1, seconds=None):
     if not row: return None
     base = Decimal(str(row["est_usd"]))
     pinned = int((row.get("params") or {}).get("duration") or 0)
-    if seconds and pinned > 0 and "text-to-video" in str(model):
+    if seconds and pinned > 0 and ("text-to-video" in str(model) or "image-to-video" in str(model)):
         base = (base / Decimal(pinned)) * Decimal(int(seconds))
     return float(base * Decimal(str(units or 1)))
 

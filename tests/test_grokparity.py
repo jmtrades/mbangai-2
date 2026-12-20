@@ -65,7 +65,8 @@ def test_creative_job_uses_xai_when_on_and_falls_back(xon, monkeypatch, tmp_path
     from operator_ai import creative_jobs as J, creatives as C
     monkeypatch.setattr(C, "FILES", tmp_path / "files")
     j = J.start("image", "1:1", "a garden cafe at dawn", user="t", sync=True, ai=True, inhouse=True, fallback=True)
-    assert j["source"] == "xai" and j["status"] == "done" and (tmp_path / "files" / j["file"]).exists()
+    assert j["source"] == "ai" and j["status"] == "done" and (tmp_path / "files" / j["file"]).exists()
+    assert J._load()[j["id"]]["source"] == "xai"
     called = []
     monkeypatch.setattr(M, "xai_image", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom")))
     monkeypatch.setattr(J, "run_inhouse", lambda jid, why: called.append(why))

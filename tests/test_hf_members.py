@@ -47,7 +47,8 @@ def test_shipped_approval_is_junior_and_matches_his_caps():
     assert r["provider"] == "higgsfield" and r["scope"] == "member_workspaces"
     assert r["per_member_daily_ads"] == 5 and r["global_daily_ads"] == 30
     assert r["member_credit_price"] == {"action": "media_render", "qty": 1, "credits": 60}
-    assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO, PRES}
+    assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO,
+                                "higgsfield:/kling-video/v3.0/std/image-to-video", PRES}
     for m, row in r["models"].items():
         assert "4k" not in json.dumps(row).lower(), m        # never the 4K tier for members
         assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 1.62

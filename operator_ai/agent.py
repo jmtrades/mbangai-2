@@ -3810,9 +3810,13 @@ def t_creative(turn, sid, c, user):
         j = creative_jobs.start_presenter(brief["prompt"], user=user["username"], turn={"mid": turn.mid, "credits": need} if need else None)
         spec = "AI-generated presenter · 9:16"
     else:
+        from . import ad_styles as _ads, video_long as _vl
+        style = _ads.resolve(c.get("style"), c.get("custom_style"), turn.user_text or req) if kind == "video" else None
+        seconds = _vl.parse_seconds(turn.user_text, req, default=_ads.MIN_SECONDS) if kind == "video" and style else None
         j = creative_jobs.start(kind, aspect, prompt, user=user["username"], fallback=(kind != "video") or preview, ask=req,
                                 inhouse=(member and not pro) or preview, ai=True, preview=preview,
-                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro)
+                                turn={"mid": turn.mid, "credits": need} if need else None, pro=pro,
+                                style=style, custom_style=c.get("custom_style"), seconds=seconds)
     if not (j or {}).get("id"):
         message = (j or {}).get("message") or "Generation couldn't start. No render was charged."
         if (j or {}).get("status") == "needs_consent":

@@ -125,7 +125,7 @@ def validate(data):
         if (
             not isinstance(s, dict)
             or type(s.get("seconds")) is not int
-            or not (2 if p.get("cast") else 3) <= s["seconds"] <= 5
+            or not (2 if p.get("cast") else 3) <= s["seconds"] <= 15
             or s.get("position") not in ("top", "bottom")
         ):
             raise ValueError(f"Check scene {i} duration and placement.")
@@ -225,12 +225,13 @@ def draft(user, request, *, saved=None, used=()):
     brief = field(request, "brief", 2400)
     aspect = field(request, "aspect", 5)
     duration = request.get("duration")
-    if aspect not in SIZE or type(duration) is not int or not 6 <= duration <= 60:
-        raise ValueError("Choose a format and 6–60 seconds.")
+    if aspect not in SIZE or type(duration) is not int or not 6 <= duration <= 180:
+        raise ValueError("Choose a format and 6–180 seconds.")
     lines = [s.strip() for s in brief.splitlines() if s.strip()]
-    count = len(lines) if request.get("script") else (duration + 4) // 5
-    if count < 2 or count > 12 or not 3 * count <= duration <= 5 * count:
-        raise ValueError("Use 2–12 lines, with 3–5 seconds available for each.")
+    shot_max = 15 if duration > 60 else 5
+    count = len(lines) if request.get("script") else (duration + shot_max - 1) // shot_max
+    if count < 2 or count > 12 or not 3 * count <= duration <= shot_max * count:
+        raise ValueError("Use 2–12 lines, with enough seconds available for each.")
     animated = request.get("treatment") == "animation"
     cues = request.get("reference", {}).get("cues", [])
     if animated and not request.get("script"):
@@ -245,7 +246,7 @@ def draft(user, request, *, saved=None, used=()):
         # Prefer one shot per action within the chosen runtime and the provider's limits.
         count = max(count, min(len(steps), 12, duration // 3))
     cast_size = film_story.roles(brief) if animated else 0
-    if animated and not request.get("script"):
+    if animated and not request.get("script") and duration <= 60:
         count = max(cast_size, count)
         lengths = film_story.beats(duration, count, request.get("reference", {}))
     else:
@@ -456,7 +457,7 @@ def for_chat(turn, sid, user, aspect):
 
     text = turn.user_text
     m = re.search(r"\b(\d+)\s*-?\s*(?:seconds?|secs?|s)\b", text, re.I)
-    duration = int(m[1]) if m else 15
+    duration = max(6, min(180, int(m[1]))) if m else 15
     turn.step(sid, label="Planning the video storyboard", status="running")
     client = member_context.FOR_CLIENT.get() or ""
     try:
@@ -468,12 +469,14 @@ def for_chat(turn, sid, user, aspect):
             raise ValueError(
                 "Add the offer and a visual brief to start your film. Nothing was charged."
             )
+        from . import ad_styles
         f = film_studio.create(
             user,
             dict(
                 brief=text,
                 duration=duration,
                 aspect=aspect,
+                style=ad_styles.infer(text),
                 match_timing=not m,
                 match_format=not re.search(
                     r"\b(?:9:16|16:9|1:1|square|landscape|vertical|wide|horizontal|portrait)\b",
