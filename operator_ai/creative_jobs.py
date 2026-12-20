@@ -807,6 +807,8 @@ def _run_long_or_retries(job, gen, run_with_retries, kind, aspect, profile, base
         extra = dict(base_extra or {})
         if total:
             extra["duration"] = parts[0]
+        elif job.get("studio_duration"):
+            extra["duration"] = int(job["studio_duration"])
         mins = {"min_dur": max(2.5, parts[0] - 0.5)} if parts else {}
         return run_with_retries(gen, kind, aspect, profile, base_extra=extra, mins_extra=mins, max_retries=max_retries)
 
@@ -827,7 +829,8 @@ def _run_long_or_retries(job, gen, run_with_retries, kind, aspect, profile, base
         VL.stitch(clips, dest)
         from . import creative_gate
         gate = creative_gate.check(dest, "video", aspect, "completed",
-                  min_short=C.VIDEO_PROFILES[profile or "1080p"]["min_short_side"], min_dur=sum(parts) - 0.5)
+                  min_short=C.VIDEO_PROFILES[profile or "1080p"]["min_short_side"], min_dur=sum(parts) - 0.5,
+                  joined_presenter=job.get("kind") == "presenter")
         if not gate["ok"]:
             attempts.append(gate)
             return {"ok": False, "attempts": attempts, "path": None}
@@ -869,7 +872,8 @@ def _alternate_video(jid, job, refused):
         if frame != aspect or duration != seconds:
             raise ValueError("Output did not match the approved order")
         _check_clip(path, frame, seconds)
-        if not creative_gate.check(path, "video", aspect=aspect, min_short=1080, min_dur=seconds * .95)["ok"]:
+        if not creative_gate.check(path, "video", aspect=aspect, min_short=1080, min_dur=seconds * .95,
+                                   generated_seconds=seconds, generated_sound="off")["ok"]:
             raise ValueError("Video did not pass the delivery check")
 
     with _LOCK:
