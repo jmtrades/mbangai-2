@@ -107,23 +107,41 @@ def t_ad_designer(turn, sid, c, user):
     if re.search(r"storyboard|video", req, re.I):
         turn.step(sid, label="Storyboarding the video concept", status="running")
         md, copy = DS.storyboard(user, request=req)
-        from .. import creative_jobs
-        route = creative_jobs.studio_video_route()
-        j = creative_jobs.start("video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"], copy=copy, fallback=route != "choice",
-                                ask=copy["hook"], inhouse=route is None, pro=route == "studio")
-        did = core.save(user, "ad_designer", "Video concept + storyboard", req, md + (f"\n\nIn-house 9:16 cut rendering: job `{(j or {}).get('id')}`" if j else ""))
+        from .. import creative_jobs, media_visibility
+        # Save the work before asking for a render. Only the returned job
+        # can say whether the studio actually started or requires a top-up.
+        did = core.save(user, "ad_designer", "Video concept + storyboard", req, md)
         core.emit_deliverable(turn, did, user)
-        if j: turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"], "angle": "Storyboard cut", "spec": "In-house kinetic cut · 9:16", "credits": 0})
-        if route == "choice":
-            _ok(turn, sid, "Storyboard saved", "buy more credits or use the free preview")
-            turn.say("Storyboard saved. This video needs more workspace credits. Buy more credits, or tell me to use the free quick preview.")
-        elif route == "studio":
-            _ok(turn, sid, "Storyboard saved; Video Ad rendering", "lands in this chat when done")
-            turn.say("Storyboard saved. Your Video Ad is rendering and will appear here when it's done.")
+        route = creative_jobs.studio_video_route()
+        try:
+            job = creative_jobs.start(
+                "video", "9:16", "storyboard cut: " + copy["hook"], user=user["username"],
+                copy=copy, fallback=True, ask=req, inhouse=route is None, pro=route == "studio")
+        except Exception:
+            # The request may have reached the worker. Never re-submit it here.
+            job = None
+        j = media_visibility.member_job(job or {})
+        state = j.get("status")
+        if j.get("id"):
+            turn.emit({"t": "card", "kind": "creative", "job": j, "headline": copy["headline"],
+                       "angle": "Storyboard cut", "credits": j.get("credit_estimate", 0)})
+        if state in ("needs_credits", "paused_for_credits", "needs_choice", "needs_quote"):
+            detail = j.get("message") or "Review the price in Credits to continue."
+        elif state == "done" and j.get("url"):
+            detail = "Your video is ready to download."
+        elif state in ("queued", "generating", "checking", "rendering") and j.get("id"):
+            detail = "Your video is queued." if state == "queued" else "Your video is in progress."
+        elif not j or state in ("unconfirmed", "done"):
+            detail = "Check Your ads for the video status before starting another render."
+        elif j.get("reason") == "wallet_unavailable":
+            detail = j["message"]
+        elif state == "busy":
+            detail = "Another video is in progress. Check Your ads before trying again."
         else:
-            _ok(turn, sid, "Storyboard saved; video cut rendering in-house", "lands in this chat when done")
-            turn.say("Storyboard saved. The 9:16 video cut is rendering in-house (no credits) and will appear here when it's done.")
-        return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": (j or {}).get("id"), "final": True}
+            detail = "The video couldn't be made. You can try again from the saved storyboard."
+        _ok(turn, sid, "Storyboard saved", detail)
+        turn.say("Storyboard saved. " + detail)
+        return {"tool": "ad_designer", "mode": "video", "ids": [did], "job": j.get("id"), "final": True}
     asp = "1:1" if "1:1" in req or "square" in req.lower() else "9:16" if re.search(r"9:16|story|reel", req, re.I) else "4:5"
     turn.step(sid, label="Rendering the variation set in-house (1:1, 4:5, 9:16 + layouts)", status="running")
     nv = core.count(req, "variation", 0, hi=5) or core.count(req, "ad", 2, hi=5) or 2

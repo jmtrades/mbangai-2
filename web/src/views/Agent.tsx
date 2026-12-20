@@ -1,3 +1,4 @@
+import { generatedMediaLabel, renderMessage } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
@@ -948,7 +949,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {cur?.status === "unconfirmed" ? "Render status unavailable" : inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : ["xai", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {cur?.status === "unconfirmed" ? "Render status unavailable" : inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : ["xai", "xai_video", "ai"].includes(String(cur?.source ?? j0?.source)) ? <>{generatedMediaLabel(cur?.kind ?? j0?.kind)}{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -972,14 +973,6 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
       ) : null}
     </div>
   );
-}
-// Older chat cards can predate server filtering. Only the workspace
-// wallet and monthly video allowance can request a member top-up.
-function renderMessage(j: Job) {
-  const message = j.message || "Not generated.";
-  if (j.status === "needs_choice" || j.status === "needs_credits" || j.status === "paused_for_credits") return message;
-  return j.status === "no_credits" || j.reason === "no_credits" || /no_credits|empty_balance|\b402\b|higgsfield|(?:studio|renderer|provider).{0,60}(?:credit|balance|funds)/i.test(message)
-    ? "This render couldn't finish. Try again later." : message;
 }
 
 function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next: Job) => void }) {
@@ -1027,8 +1020,8 @@ function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next
         <div className={cn("grid place-items-center rounded-[12px] border border-dashed border-border bg-background/60 px-4 text-center", j.kind === "video" ? "aspect-[9/12] max-h-[360px]" : "aspect-square max-h-[320px]")}>
           <div>
             <Loader2 size={22} className="mx-auto animate-spin text-signal" />
-            <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" ? (j.source === "pro" ? "Rendering your professional video" : "Rendering your 4K video") : "Generating your image"} · <Elapsed from={j.created} /></p>
-            <p className="mt-1 text-[12px] text-muted-foreground">{j.queue_position ? `Position ${j.queue_position} in queue${j.wait_label ? ` (${j.wait_label})` : ""}` : (j.stage || "Queued")}{j.kind === "video" && !j.queue_position ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
+            <p className="mt-3 text-[13.5px] font-medium">{j.source === "inhouse" ? (j.kind === "video" ? "Building your motion ad in-house" : "Laying out your ad in-house") : j.kind === "video" || j.kind === "presenter" ? "Rendering your video" : "Generating your image"} · <Elapsed from={j.created} /></p>
+            <p className="mt-1 text-[12px] text-muted-foreground">{j.queue_position ? `Position ${j.queue_position} in queue${j.wait_label ? ` (${j.wait_label})` : ""}` : renderMessage(j, true)}{j.kind === "video" && !j.queue_position ? (j.source === "inhouse" ? ". About a minute; keep chatting, it lands here." : ". Videos take a few minutes; keep chatting, it lands here.") : ""}</p>
             <div className="mx-auto mt-3 h-1 w-48 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-signal transition-all duration-700" style={{ width: `${Math.max(6, Math.min(100, Number(j.progress ?? 5)))}%` }} /></div>
           </div>
         </div>
@@ -1038,7 +1031,7 @@ function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next
           {(j.status === "needs_choice" || j.status === "needs_credits") && (
             <p className="mt-2 flex flex-wrap gap-2">
               <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
-              <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>
+              {j.choice?.preview !== false && <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>}
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>
           )}

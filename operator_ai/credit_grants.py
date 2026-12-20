@@ -29,6 +29,8 @@ DAY = 86400
 
 def _reg(sql, args=(), one=False, write=False):
     from . import tenancy
+    if not write:
+        return tenancy.registry_read(sql, args, one=one)
     return tenancy.reg_exec(sql, args, one=one, write=write)
 
 

@@ -359,3 +359,132 @@ def test_editing_diagnostic_stays_internal_for_saved_and_current_cuts(monkeypatc
         assert "ffmpeg" not in str(shown).lower() and "higgsfield" not in str(shown).lower()
     monkeypatch.setattr(jobs, "_platform_owner_view", lambda:True)
     assert creative_cut.public(cut)["message"] == detail and cut["capabilities"]["ffmpeg"] == "unavailable"
+
+
+@pytest.mark.parametrize("detail", [
+    "Higgsfield: not enough credits to make the video. Top up.",
+    "Higgsfield returned HTTP 402. Add funds.",
+    "Higgsfield ran out of credits.\nPlease top up your account.",
+    "Higgsfield: insufficient_balance",
+    "Media provider quota exceeded.\n\nBuy more credits now.",
+])
+def test_historical_provider_billing_and_standalone_topup_hidden(detail):
+    text = f"Your script is saved.\n{detail}\n\nYour MBang AI credits are low."
+    clean = whitelabel.obj({"role": "assistant", "text": text})["text"]
+    assert clean.startswith("Your script is saved.") and clean.endswith("Your MBang AI credits are low.")
+    assert view.UNAVAILABLE in clean
+    assert not any(s in clean.lower() for s in ("top up", "add funds", "buy more", "402", "quota", "higgsfield"))
+    assert whitelabel.obj({"role": "user", "text": text})["text"] == text
+
+
+@pytest.mark.parametrize("status", ["needs_credits", "needs_quote", "needs_choice", "paused_for_credits"])
+def test_member_notice_survives_mixed_provider_errors(status, monkeypatch):
+    from operator_ai import agent
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda: False)
+    notice = "This needs 402 credits. You have 20 MBang AI credits."
+    row = dict(status=status, kind="video", tool="creative", id="DEMO", message=notice,
+               stage="Higgsfield is low on funds", fail={"type":"provider_balance", "text":"HTTP 402"},
+               choice={"buy_url":"#/credits", "preview":False}, need_credits=402, charged=0)
+    for card in (view.member_job(row), whitelabel.obj(row), jobs.public(row)):
+        assert card["message"] == notice and card["need_credits"] == 402 and card["status"] == status
+        assert card["choice"]["buy_url"] == "#/credits" and card["choice"]["preview"] is False
+        assert not any(k in card for k in ("error", "stage", "fail"))
+        assert view.member_job(card) == card
+
+    class Turn:
+        text = ""
+        def say(self, t, pace=True): self.text += t
+
+    turn = Turn()
+    agent._wrap(turn, [row, row])
+    assert turn.text == notice
+    bad = Turn()
+    agent._wrap(bad, [{**row, "message": "Higgsfield: insufficient_balance"}])
+    assert "MBang AI" in bad.text and "insufficient" not in bad.text and "Higgsfield" not in bad.text
+
+
+@pytest.mark.parametrize("snapshot", [None, {}, {"available": None}, {"available":"NaN"}, {"available":"inf"}])
+def test_unreadable_member_wallet_cannot_submit_order_or_request_top_up(order, snapshot, monkeypatch):
+    from operator_ai import credits, media_credits as mc, media_approval, ad_replicate, studio_video
+    monkeypatch.setattr(credits, "_charged", lambda: True)
+    monkeypatch.setattr(credits, "balance", lambda: snapshot)
+    monkeypatch.setattr(media_approval, "can_start", lambda tid: (True, None))
+    monkeypatch.setattr(studio_video, "is_paid", lambda tid: True)
+    monkeypatch.setattr(jobs.M, "configured", lambda: True)
+    monkeypatch.setattr(jobs, "run", lambda jid: pytest.fail("submitted an order with unknown wallet"))
+    jobs._save({})
+    for row in (mc.gate(100), ad_replicate._default_video(prompt="DEMO cup turning"),
+                jobs.start("video", "9:16", "DEMO A green mug on a turntable", sync=True, pro=True)):
+        assert row["status"] == "failed" and row["charged"] == 0 and row["reason"] == "wallet_unavailable"
+        assert "choice" not in row and "buy" not in row["message"].lower()
+    assert order == []
+
+
+def test_free_edit_survives_wallet_error_but_paid_job_fails_closed(monkeypatch):
+    from operator_ai import credits, media_credits as mc
+    monkeypatch.setattr(credits, "_charged", lambda: True)
+    def broken():
+        raise RuntimeError("DEMO storage unavailable")
+    monkeypatch.setattr(credits, "balance", broken)
+    assert mc.gate(0) is None
+    for n in (100, -1, "NaN", None):
+        assert mc.gate(n)["reason"] == "wallet_unavailable"
+    monkeypatch.setattr(credits, "_charged", lambda: False)
+    assert mc.gate(100) is None
+
+
+@pytest.mark.parametrize("state,expected", [
+    ("failed", "couldn't be made"), ("needs_credits", "You have 4 MBang AI credits"),
+    ("queued", "is queued"), ("done", "ready to download"), ("lost", "before starting another"),
+])
+def test_storyboard_status_is_the_result_not_the_route(state, expected, monkeypatch):
+    from operator_ai.roles import chat
+    recorded = []
+    class Turn:
+        user_text = "Make a 5-second DEMO video storyboard"
+        def step(self, *args, **kwargs): pass
+        def emit(self, event): recorded.append(event)
+        def say(self, text): recorded.append(text)
+
+    def start(*args, **kw):
+        assert recorded == ["DEMO script"] and kw["pro"] and kw["ask"] == Turn.user_text
+        if state == "lost":
+            raise RuntimeError("DEMO worker response interrupted")
+        return dict(id="DEMO", status=state, kind="video", credit_estimate=500,
+                    url="/demo.mp4" if state == "done" else None,
+                    message="You have 4 MBang AI credits" if state == "needs_credits" else "")
+
+    monkeypatch.setattr(chat.DS, "storyboard", lambda *a, **kw: ("DEMO script", dict(hook="Cup", headline="Clay")))
+    monkeypatch.setattr(chat.core, "save", lambda *args: recorded.append(args[-1]) or 10)
+    monkeypatch.setattr(chat.core, "emit_deliverable", lambda *args: None)
+    monkeypatch.setattr(jobs, "studio_video_route", lambda: "studio")
+    monkeypatch.setattr(jobs, "start", start)
+    result = chat.t_ad_designer(Turn(), "sid", {}, {"username":"DEMO"})
+    assert result["ids"] == [10] and expected in recorded[-1]
+    assert "rendering" not in recorded[-1] and "free" not in recorded[-1]
+    if state != "lost":
+        assert recorded[1]["credits"] == 500
+
+
+def test_historical_video_ad_instruction_does_not_order_again():
+    from operator_ai import ad_replicate as rep
+    text = "Replicate this and generate a video ad.\nHow much time do you lose sorting incoming invoices? Book a demo."
+    for current in ("Critique it", "How much would it cost to generate the video?",
+                    "Don't generate a video", 'Review "generate a video"', "Just the copy. Do not render it."):
+        result = rep.replicate(text, {"username":"DEMO"}, current_request=current,
+                               image_start=lambda **kw: pytest.fail("unexpected image"),
+                               video_start=lambda **kw: pytest.fail("unexpected video"))
+        assert result["status"] == "ok" and "generation" not in result
+
+
+def test_motion_request_uses_the_script_and_ordered_length_instead_of_still_brief():
+    from operator_ai import ad_replicate as rep
+    shots = []
+    result = rep.replicate("Replicate this and generate a 9-second video ad.\nHow much time do you lose sorting invoices? Book a demo.",
+                           {"username":"DEMO"}, image_start=lambda **kw: shots.append(kw),
+                           video_start=lambda **kw: shots.append(kw))
+    script = result["package"]["script"]
+    assert script["length"] == "9 seconds"
+    assert len(shots) == 2 and shots[1]["kind"] == "video" and shots[0]["prompt"] != shots[1]["prompt"]
+    assert script["lines"][0] in shots[1]["prompt"] and "Premium ad still" not in shots[1]["prompt"]
+    assert "sorting invoices" not in shots[1]["ask"]

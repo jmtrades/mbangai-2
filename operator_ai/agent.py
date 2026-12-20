@@ -5000,7 +5000,7 @@ def unbacked_claims(text, results, user=None):
 def _wrap(turn, results, locked=None):
     built = [r for r in results if r.get("tool") == "build" and r.get("deliverables")]
     fails = [r for r in results if r.get("error")]
-    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed", "needs_quote", "unconfirmed", "paused_for_credits", "needs_choice")]   # NEW-58: a render held for its own price says so (it read "Done.")
+    cred = [r for r in results if r.get("tool") == "creative" and r.get("status") in ("no_credits", "needs_key", "cap", "failed", "busy", "not_allowed", "needs_quote", "unconfirmed", "paused_for_credits", "needs_choice", "needs_credits")]
     fb = []
     if len(built) > 1:   # several pieces (launch): one line, not "...is ready below with the downloads" repeated per piece
         names = [d['title'] for r in built for d in r['deliverables']]; q = sum(int(r.get("queued") or 0) for r in built)
@@ -5056,8 +5056,9 @@ def _wrap(turn, results, locked=None):
         if r.get("tool") == "find_leads": fb.append(r["message"] if r.get("message") else f"{r['count']} prospects from the verified public list ({r['label']}). Nobody has been contacted.")
     from . import media_visibility as _media
     for r in cred:
-        if r.get("wallet_blocked"):
-            if r.get("message") and r["message"] not in fb: fb.append(r["message"])
+        if r.get("wallet_blocked") or r["status"] in ("needs_credits", "paused_for_credits", "needs_quote", "needs_choice"):
+            notice = _media.member_job(r).get("message") or "Review the price and your MBang AI balance before continuing."
+            if notice not in fb: fb.append(notice)
             continue
         if r["status"] == "no_credits" and _media.COPY_READY in fb: continue
         fb.append(_media.COPY_READY

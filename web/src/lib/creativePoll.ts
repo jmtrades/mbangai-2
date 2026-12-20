@@ -69,3 +69,25 @@ export function mergeCreativeQueue<T extends Creative>(current: T[], queued: T[]
   }
   return Array.from(visible.values());
 }
+
+// Old saved cards and late poll results can still include supplier diagnostics.
+// A member's actual price and available amount (including 402 credits) are safe.
+type RenderNotice = Creative & { reason?: string; stage?: string; error?: { text?: string } };
+const supplier = /no_credits|empty_balance|provider_balance|insufficient_(?:provider_)?(?:funds|credits?|balance)|payment[ _-]required|HTTP\s*402|higgsfield|(?:studio|renderer|provider|supplier).{0,60}(?:credits?|balance|funds|quota|budget)/i;
+const wallet = new Set(["needs_choice", "needs_credits", "paused_for_credits", "needs_quote"]);
+
+export function renderMessage(job: RenderNotice, live = false): string {
+  const message = live ? job.stage || "Working…" : job.message || job.error?.text || "Not generated.";
+  if (wallet.has(job.status ?? "")) {
+    return supplier.test(message) ? "Review the price and your MBang AI balance before continuing." : message;
+  }
+  if (supplier.test(message) || supplier.test(job.reason ?? "") || supplier.test(job.status ?? "") ||
+      /\b402\b|insufficient (?:funds|balance)/i.test(message)) {
+    return live ? "Preparing your ad…" : "This render couldn't finish. Try again later.";
+  }
+  return message;
+}
+
+export function generatedMediaLabel(kind?: string): string {
+  return kind === "video" || kind === "presenter" ? "AI video" : "AI image";
+}

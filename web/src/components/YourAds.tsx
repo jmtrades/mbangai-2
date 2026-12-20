@@ -1,4 +1,4 @@
-import { mergeCreativeQueue } from "@/lib/creativePoll";
+import { mergeCreativeQueue, renderMessage } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
@@ -77,7 +77,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
       if (!j.id) {
-        setNote(j.message ?? "That format isn't offered yet. Nothing was charged."); load(); return;
+        setNote(renderMessage(j)); load(); return;
       }
       setLive((cur) => [j, ...cur.filter((prev) => prev.id !== j.id)]); load();
     } catch (e) { setErr(e); } finally { setPending(false); }
@@ -172,7 +172,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         {visible.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <Badge tone={LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge>
-            <p className="mt-1">{LIVE.includes(j.status) ? (j.stage ?? "Working…") : (j.message ?? j.error?.text ?? "Stopped.")}</p>
+            <p className="mt-1">{renderMessage(j, LIVE.includes(j.status))}</p>
           </div>
         ))}
         {done.map((j) => (

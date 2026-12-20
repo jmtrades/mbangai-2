@@ -207,3 +207,145 @@ def test_two_simultaneous_member_responses_keep_their_bound_workspace(monkeypatc
     assert a["notice"] == protected
     assert b["notice"] != protected
     assert "Claude" not in a["message"] and a["message"] == b["message"]
+
+
+@pytest.fixture
+def demo_registry(tmp_path, monkeypatch):
+    from operator_ai import config, paywall
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(paywall, "enforced", lambda: False)
+    monkeypatch.setattr(tenancy, "_registry_reader", None)
+    for name in ("demo-one", "demo-two"):
+        tenancy.reg_exec("INSERT INTO tenants(id, kind, status) VALUES(?, 'client', 'active')",
+                         (name,), write=True)
+    tenancy.reg_exec("INSERT INTO signups(username,tid,via) VALUES('demo','demo-one','community')",
+                     write=True)
+    try:
+        yield tmp_path
+    finally:
+        if tenancy._registry_reader:
+            tenancy._registry_reader[1].close()
+
+
+def test_registry_sees_revoked_membership_suspension_and_owner_override(demo_registry, monkeypatch):
+    with tenancy.use("demo-one"):
+        assert tenancy.is_programme()
+        tenancy.reg_exec("DELETE FROM signups WHERE tid='demo-one'", write=True)
+        assert not tenancy.is_programme()
+        monkeypatch.setattr(tenancy, "_paid_member", lambda t: True)
+        assert tenancy.is_programme()
+        tenancy.reg_exec("INSERT INTO programme_marks(tid,on_) VALUES('demo-one',0)", write=True)
+        assert not tenancy.is_programme()
+    tenancy.reg_exec("UPDATE tenants SET status='suspended' WHERE id='demo-one'", write=True)
+    with pytest.raises(tenancy.TenantError, match="suspended"), tenancy.use("demo-one"):
+        pytest.fail("Suspended workspace reopened")
+
+
+def test_registry_current_results_across_threads_without_writable_cached_handle(demo_registry, monkeypatch):
+    import os
+    from operator_ai import storage
+    assert tenancy.get("demo-one")["id"] == "demo-one"
+    connections = []
+    connect = storage.connect
+
+    def count(*args, **kwargs):
+        connections.append(args[0])
+        return connect(*args, **kwargs)
+
+    def check(i):
+        tid = "demo-one" if i % 2 else "demo-two"
+        with tenancy.use(tid):
+            assert tenancy.current()["id"] == tid
+            assert tenancy.is_programme() is (tid == "demo-one")
+
+    monkeypatch.setattr(storage, "connect", count)
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(check, range(128)))
+    if os.name == "posix":
+        assert connections == []
+        reader = tenancy._registry_reader[1]
+        assert not reader.in_transaction
+        assert reader.execute("PRAGMA query_only").fetchone()[0] == 1
+
+
+def test_registry_switch_never_inherits_same_id_membership(demo_registry, monkeypatch):
+    from operator_ai import config
+    with tenancy.use("demo-one"):
+        assert tenancy.is_programme()
+    monkeypatch.setattr(config, "DATA_DIR", demo_registry / "second")
+    assert tenancy.get("demo-one") is None
+    tenancy.reg_exec("INSERT INTO tenants(id, kind, status) VALUES('demo-one', 'client', 'active')",
+                     write=True)
+    with tenancy.use("demo-one"):
+        assert not tenancy.is_programme()
+
+
+def test_video_credit_page_uses_bound_plan_only_for_display(demo_registry, monkeypatch):
+    from operator_ai import api_credits, studio_video as video, whop_billing
+    monkeypatch.setattr(db, "DB", demo_registry / "demo.db")
+    lookups = []
+    monkeypatch.setattr(video, "is_paid", lambda tid: lookups.append(tid) or False)
+    monkeypatch.setattr(whop_billing, "video_offer", lambda tid: {})
+    try:
+        with tenancy.use("demo-one"):
+            own = db.path()
+            assert api_credits._studio_video("membership")["included_remaining"] == video.INCLUDED
+            assert api_credits._studio_video("free")["line"] == "No Video Ads included in this plan"
+            assert db.path() == own and not lookups
+            with db.use(db.DB):
+                assert not db.q("SELECT name FROM sqlite_master WHERE name='studio_video_ledger'")
+            assert video.public_view("demo-two", plan="membership")["total"] == 0
+            assert video.consume("demo-one") is None
+            assert lookups == ["demo-two", "demo-one"]
+            assert db.path() == own
+    finally:
+        db.drop_cached(demo_registry)
+
+
+def test_video_credit_display_rolls_over_without_writing_or_losing_purchases(tmp_path, monkeypatch):
+    from operator_ai import studio_video as video
+    monkeypatch.setattr(db, "DB", tmp_path / "demo.db")
+    monkeypatch.setattr(video, "is_paid", lambda tid: True)
+    monkeypatch.setattr(video, "period", lambda: "2026-12")
+    tid = "demo-one"
+    try:
+        assert video.grant(tid, 5, "DEMO-purchase")
+        assert video.consume(tid, 4) == "mixed:3:1"
+        assert video.balance(tid)["total"] == 4
+        monkeypatch.setattr(video, "period", lambda: "2027-01")
+        assert video.balance(tid)["total"] == 7
+        with db.use(db.DB):
+            assert db.q("SELECT period, included_used FROM studio_video_ledger", one=True) == {
+                "period": "2026-12", "included_used": 3}
+        assert video.consume(tid) == "included"
+        assert video.refund(tid, "mixed:3:1", ref="DEMO-dec", draw_period="2026-12")
+        assert not video.refund(tid, "mixed:3:1", ref="DEMO-dec", draw_period="2026-12")
+        view = video.balance(tid)
+        assert view["included_remaining"] == 2 and view["purchased"] == 5
+    finally:
+        db.drop_cached(tmp_path)
+
+
+def test_registry_reads_notice_restored_directory_and_never_accept_writes(demo_registry):
+    from operator_ai import config
+    assert tenancy.get("demo-one")["status"] == "active"
+    with pytest.raises(ValueError, match="SELECT"):
+        tenancy.registry_read("DELETE FROM tenants")
+    assert len(tenancy.registry_read("SELECT id FROM tenants")) == 2
+    (demo_registry / "tenants").rename(demo_registry / "archived")
+    assert config.DATA_DIR == demo_registry
+    assert tenancy.get("demo-one") is None
+    assert tenancy.registry_read("SELECT id FROM tenants") == []
+
+
+def test_grant_display_observes_committed_rows_without_reopening_registry(demo_registry, monkeypatch):
+    import os
+    credit_grants.init()
+    assert credit_grants.member_view("demo-one") is None
+    tenancy.reg_exec("INSERT INTO credit_grants(id,name,amount,active) VALUES(1,'DEMO',100,1)", write=True)
+    tenancy.reg_exec("INSERT INTO credit_grant_applications(grant_id,tenant_id,amount,applied_at)"
+                     " VALUES(1,'demo-one',100,1)", write=True)
+    if os.name == "posix":
+        monkeypatch.setattr(tenancy, "_reg", lambda: pytest.fail("reopened writer on a member grant read"))
+    assert credit_grants.member_view("demo-one")["amount"] == 100
+    assert credit_grants.member_view("demo-two") is None

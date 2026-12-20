@@ -255,17 +255,13 @@ def _queue_go(slot, jid):
     _set(jid, queue_position=0)
 
 def studio_video_route():
-    """'studio' when a paid member can spend a Studio Video Ad, 'choice' when both balances are empty, else None
-    (owner workspace, unpaid workspace, or the studio key isn't configured: the caller keeps its own path)."""
+    """Pick the route only. start() quotes the requested duration and checks
+    the wallet before launching a worker. A flat 15s precheck mispriced 5s clips."""
     tid = _tenant_id()
     if not tid or not M.configured(): return None
     try:
         from . import studio_video as SV
-        if not SV.is_paid(tid): return None
-        from . import media_credits as MC
-        if MC.gate(MC.video_credits(15)):
-            return "choice"
-        return "studio"
+        return "studio" if SV.is_paid(tid) else None
     except Exception:
         return None
 
@@ -620,7 +616,9 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
                 scenes = (j.get("storyboard") or {}).get("scenes")
                 need = MC.estimate("video", opts["duration"], scenes=scenes, character=bool((j.get("storyboard") or {}).get("character")))["credits"]
                 blocked = MC.gate(need)
-                if blocked:
+                if blocked and blocked["status"] == "failed":
+                    j = {**j, **blocked, "stage": "Price check unavailable", "progress": 100}
+                elif blocked:
                     j = {**j, "status": "needs_credits", "source": "choice", "stage": "Buy more credits",
                          "message": blocked["message"], "choice": blocked["choice"], "progress": 0,
                          "need_credits": blocked["need_credits"], "credit_estimate": need}

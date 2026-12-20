@@ -4,6 +4,7 @@ The render runs on the platform's managed studio key. Member-facing copy never n
 The ledger lives in the main database (one row per workspace), separate from chat credits."""
 import re
 from contextlib import closing, contextmanager
+import sqlite3
 import time
 import threading
 
@@ -62,20 +63,27 @@ def _wallet(tid):
 
 
 def _row(tid):
-    with _wallet(tid) as (_, row):
-        return dict(row)
+    """A balance display must never reserve a writer or roll a ledger forward."""
+    with db.use(db.DB):
+        try:
+            return db.q("SELECT period, included_used, purchased FROM studio_video_ledger WHERE tenant=?",
+                        (tid,), one=True) or {}
+        except sqlite3.OperationalError as exc:
+            # The first actual grant or draw creates the ledger.
+            if str(exc) != "no such table: studio_video_ledger":
+                raise
+            return {}
 
 
 def balance(tid):
-    empty = {"included_allowance": 0, "included_used": 0, "included_remaining": 0, "purchased": 0,
-             "purchased_video_credits": 0, "period": period(), "total": 0}
-    if not tid:
-        return empty
-    paid = is_paid(tid)
-    r = _row(tid)
-    used = int(r["included_used"] or 0)
-    pur = int(r["purchased"] or 0)
-    per = r["period"]
+    return _summary(tid, is_paid(tid) if tid else False)
+
+
+def _summary(tid, paid):
+    r = _row(tid) if tid else {}
+    per = period()
+    used = int(r.get("included_used") or 0) if r.get("period") == per else 0
+    pur = int(r.get("purchased") or 0)
     allow = INCLUDED if paid else 0
     rem = max(0, allow - used) if allow else 0
     return {"included_allowance": allow, "included_used": used if allow else 0, "included_remaining": rem,
@@ -158,10 +166,16 @@ def grant(tid, n, ref):
     return True
 
 
-def public_view(tid, buy_url=None):
-    b = balance(tid)
-    left, allow, extra = b["included_remaining"], b["included_allowance"] or INCLUDED, b["purchased"]
-    line = f"{left} of {allow} Video Ads left this month"
+def public_view(tid, buy_url=None, *, plan=None):
+    """Reuse the signed-in wallet snapshot for display only. Draws always check the live plan."""
+    from . import tenancy
+    current = tenancy.current() or {}
+    if plan is not None and current.get("kind") == "client" and current.get("id") == tid and tid:
+        b = _summary(tid, bool(plan) and plan != "free")
+    else:
+        b = balance(tid)
+    left, allow, extra = b["included_remaining"], b["included_allowance"], b["purchased"]
+    line = f"{left} of {allow} Video Ads left this month" if allow else "No Video Ads included in this plan"
     if extra:
         line += f" · {extra} extra Video Ad credit" + ("" if extra == 1 else "s")
     return {**b, "line": line, "buy_url": buy_url, "label": "Video Ads"}

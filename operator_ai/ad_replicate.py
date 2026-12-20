@@ -18,7 +18,23 @@ _ASK = re.compile(
     r"|\b(?:copy|adapt|recreate|rebuild)\b.{0,40}\b(?:this|that|their|the|a)\s+(?:winning\s+)?(?:ad|ads|creative|creatives)\b"
     r"|\bpaste a (?:meta )?ad library\b",
     re.I)
-_GENERATE = re.compile(r"\b(?:generat\w*|render(?:\s+it|\s+them|\s+these)?|make (?:the|me )?(?:static |image |video )?ads?|studio video)\b", re.I)
+_GENERATE = re.compile(r"\b(?:generate|render|make)\s+(?:(?:me|a|an|the|this|these|those|both|my|replicated|studio|short|vertical|\d{1,2}:\d{1,2}|\d+\s*[-–]?\s*(?:s|secs?|seconds?))\s+){0,6}(?:it|them|these|ads?|creatives?|images?|videos?|static|reels?|ugc)\b", re.I)
+_HOLD = re.compile(r"\b(?:don['’]t|do not|never|not yet|hold|wait|draft only|script only|copy only|just the (?:script|copy)"
+                   r"|(?:no|without|before|avoid|not)\s+(?:a\s+)?(?:generat\w*|render\w*|spend\w*|video|image|order|charge\w*)"
+                   r"|how (?:to|do|can|would)|can I|what (?:would|does)|how much|for approval)\b", re.I)
+
+
+def _request(text):
+    # Earlier turns, URLs and pasted ad copy supply context, never permission
+    # to generate another paid order or change its length.
+    first = (text or "").strip().partition("\n")[0]
+    cleaned = re.sub(r"https?://\S+|[\"“][^\"”]*[\"”]", "", first, flags=re.I)
+    return re.split(r":(?!\d)", cleaned, maxsplit=1)[0]
+
+
+def _wants_render(text):
+    request = _request(text)
+    return bool(_GENERATE.search(request) and not _HOLD.search(request))
 _VIDEO = re.compile(r"\b(?:video|reel|story|tiktok|ugc|15s|30s)\b", re.I)
 _CTA = re.compile(r"\b(?:book|start|get|join|watch|learn|see|try|comment|dm|message|click|apply|claim|download|sign up|register)\b", re.I)
 _CLAIM = re.compile(
@@ -276,7 +292,7 @@ def _from_page(page):
             "video": bool(page.get("has_video")) or bool(re.search(r"\bvideo\b", text[:500], re.I)), "source": "landing page"}
 
 
-def _package(sig, prof, video):
+def _package(sig, prof, video, seconds=5):
     biz, offer, who, result, tone = prof["business"], prof["offer"], prof["audience"], prof["result"], prof["tone"]
     hooks = [
         _no_claim(f"Still handling this the hard way, {who}?"),
@@ -287,8 +303,7 @@ def _package(sig, prof, video):
     while len(hooks) < 3:
         hooks.append(f"{offer}, for {who}.")
     primary = _no_claim(
-        f"{hooks[0]} {offer} is how {biz} helps {who} get {result}. "
-        f"No invented results. If it fits, take the next step.")
+        f"{hooks[0]} {biz} built {offer} for {who} who want {result}. See how it works.")
     headline = _no_claim(f"{offer} for {who}")[:80] or offer[:80]
     cta = "See if this fits"
     frames = [
@@ -299,12 +314,14 @@ def _package(sig, prof, video):
     ]
     script = None
     if video or sig.get("video"):
+        opening = max(1, round(seconds * 0.2))
+        closing = min(seconds - 1, round(seconds * 0.75))
         script = {
-            "length": "15 seconds",
+            "length": f"{seconds} seconds",
             "lines": [
-                f"0–3s. On screen and spoken: {hooks[0]}",
-                f"3–11s. {offer}. Who it's for: {who}. What changes: {result}.",
-                f"11–15s. {cta}. End card with {biz} only.",
+                f"0–{opening}s. {hooks[0]}",
+                f"{opening}–{closing}s. Show how {offer} works for {who}.",
+                f"{closing}–{seconds}s. {cta}. End card with {biz} only.",
             ],
         }
     return {"hooks": hooks, "primary": primary, "headline": headline, "cta": cta, "frames": frames, "script": script}
@@ -318,7 +335,7 @@ def _need(parsed, why):
             "prompt": (lead + NEED).strip()}
 
 
-def replicate(text, user=None, *, lookup=None, fetch=None, generate=None, image_start=None, video_start=None):
+def replicate(text, user=None, *, lookup=None, fetch=None, generate=None, image_start=None, video_start=None, current_request=None):
     """Full replication, or a one-step prompt when the creative itself isn't here yet."""
     parsed = parse(text)
     prof = _profile(user or {})
@@ -359,7 +376,10 @@ def replicate(text, user=None, *, lookup=None, fetch=None, generate=None, image_
     blob = _strip_brand(blob, names, spans)
     sig = _signals(blob)
     if _VIDEO.search(text or ""): video = True
-    pack = _package(sig, prof, video)
+    from . import video_long
+    request = text if current_request is None else current_request
+    duration = video_long.parse_seconds(_request(request), default=5)
+    pack = _package(sig, prof, video, duration)
     for k in ("hooks",):
         pack[k] = [_safe(_strip_brand(_no_claim(h), names, spans), spans) for h in pack[k]]
     pack["primary"] = _safe(_strip_brand(_no_claim(pack["primary"]), names, spans), spans)
@@ -372,9 +392,9 @@ def replicate(text, user=None, *, lookup=None, fetch=None, generate=None, image_
     out = {"status": "ok", "breakdown": breakdown, "package": pack, "business": _safe(prof["business"], spans),
            "ad_ids": parsed["ad_ids"], "page_ids": parsed["page_ids"], "video": bool(pack["script"])}
     if generate is None:
-        generate = bool(_GENERATE.search(text or ""))
+        generate = _wants_render(request)
     if generate:
-        out["generation"] = queue(pack, user, text, video=bool(pack["script"]), image_start=image_start, video_start=video_start)
+        out["generation"] = queue(pack, user, _request(request), video=bool(pack["script"]), image_start=image_start, video_start=video_start)
     return out
 
 
@@ -387,15 +407,15 @@ def _default_video(**kw):
     from . import creative_jobs, media_providers as M, studio_video as SV
     kw.pop("kind", None)
     tid = creative_jobs._tenant_id()
-    from . import media_credits as MC
+    from . import media_credits as MC, video_long
     if not tid or not SV.is_paid(tid):
         return {"status": "membership", "message": "Video Ads are included with membership. Your script is ready."}
-    blocked = MC.gate(MC.video_credits(15))
+    blocked = MC.gate(MC.video_credits(video_long.parse_seconds(kw.get("ask"), default=5)))
     if blocked:
-        return {"status": "needs_credits", "message": blocked["message"], "choice": blocked["choice"]}
+        return blocked
     if not M.configured():
         return {"status": "needs_key", "message": "Video Ads aren't switched on for this workspace yet. Your script is saved."}
-    return creative_jobs.start(kind="video", inhouse=False, fallback=False, sync=False, **kw)
+    return creative_jobs.start(kind="video", pro=True, inhouse=False, fallback=False, sync=False, **kw)
 
 
 def queue(pack, user, text, *, video=False, image_start=None, video_start=None):
@@ -415,7 +435,13 @@ def queue(pack, user, text, *, video=False, image_start=None, video_start=None):
     want_video = video and bool(_VIDEO.search(text or "") or re.search(r"\bstudio video\b", text or "", re.I))
     if want_video:
         try:
-            job = video_start(kind="video", aspect="9:16", prompt=brief, user=user_name, copy=copy, ask=(text or "")[:240])
+            script = pack.get("script") or {}
+            beats = " ".join(script.get("lines") or [])
+            motion = (f"Original vertical film for {copy['headline']}. Start mid-action, show the offer in use, "
+                      "and end on a steady shot with room for the call to action. Keep the subject, setting and "
+                      "light consistent across cuts. No baked-in type, logos or real people's likenesses. "
+                      f"Use these beats as visual direction only. {beats}")[:900]
+            job = video_start(kind="video", aspect="9:16", prompt=motion, user=user_name, copy=copy, ask=(text or "")[:240])
             if isinstance(job, dict):
                 jobs.append({"kind": "video", "id": job.get("id"), "status": job.get("status"),
                              "message": job.get("message"), "choice": (job.get("choice") if isinstance(job.get("choice"), dict) else None)})
@@ -453,7 +479,7 @@ def say(result):
         for j in gen["jobs"]:
             lines.append(f"- {j.get('kind')}: {j.get('message') or j.get('status')}")
     else:
-        lines += ["", "Say “generate these” and I'll make the static ad. A Video Ad uses one of the renders included with membership."]
+        lines += ["", "Say “generate these” to make the static ad, or request a video with your preferred length."]
     return _safe("\n".join(lines))
 
 
@@ -472,7 +498,7 @@ def t_replicate_ad(turn, sid, c, user):
     turn.step(sid, label="Reading the ad and rewriting it for your offer", status="running", tool="replicate_ad")
     try:
         from . import browser_service as B
-        result = replicate(text, user, fetch=B.fetch)
+        result = replicate(text, user, fetch=B.fetch, current_request=turn.user_text)
     except Exception:
         turn.step(sid, label="Couldn't read that ad", status="blocked", tool="replicate_ad")
         turn.say(NEED)

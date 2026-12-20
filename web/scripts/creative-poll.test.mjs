@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeCreative, checkCreatives, mergeCreativeQueue } from "../src/lib/creativePoll.ts";
+import { activeCreative, checkCreatives, mergeCreativeQueue, generatedMediaLabel, renderMessage } from "../src/lib/creativePoll.ts";
 
 const queued = (id = "DEMO-1") => ({ id, status: "queued", kind: "video" });
 const signal = new AbortController().signal;
@@ -99,4 +99,21 @@ test("a stale queue cannot revive a completed job or reset a sibling’s retry c
   assert.equal(current[1].status, "unconfirmed");
   assert.deepEqual(mergeCreativeQueue(current, snapshot, [current[0]]), [current[1]]);
   assert.deepEqual(mergeCreativeQueue(current, [], []), [current[1]]);
+});
+
+test("a replacement video remains a video regardless of the rendering source", () => {
+  for (const kind of ["video", "presenter"]) assert.equal(generatedMediaLabel(kind), "AI video");
+  assert.equal(generatedMediaLabel("image"), "AI image");
+});
+
+test("old cards never reveal upstream billing, including during a real workspace pause", () => {
+  for (const status of ["needs_quote", "needs_credits", "needs_choice", "paused_for_credits"]) {
+    const message = "You have 402 MBang AI credits. Check your balance.";
+    assert.equal(renderMessage({ status, message }), message);
+    for (const issue of ["Payment required", "Insufficient_funds", "Higgsfield credits exhausted", "HTTP 402"]) {
+      assert.equal(renderMessage({ status, message: issue }), "Review the price and your MBang AI balance before continuing.");
+    }
+  }
+  assert.equal(renderMessage({ status: "checking", stage: "Supplier funds low" }, true), "Preparing your ad…");
+  assert.equal(renderMessage({ status: "failed", error: { text: "HTTP 402" } }), "This render couldn't finish. Try again later.");
 });
