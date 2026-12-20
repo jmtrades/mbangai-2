@@ -249,3 +249,22 @@ def test_member_page_guidance_does_not_describe_internal_training():
     assert not ATTRIBUTION.search((views.parent / "lib" / "docs.ts").read_text(encoding="utf-8"))
     for page in ("Home", "Calls", "Capabilities", "Coaching", "Workers", "Computer", "Onboarding", "Start"):
         assert not ATTRIBUTION.search((views / (page + ".tsx")).read_text(encoding="utf-8")), page
+
+
+def test_shared_worker_instructions_stay_internal_for_workspace_owners(member, monkeypatch):
+    from operator_ai import workers
+    result = member["c"].get("/api/workers")
+    assert result.status_code == 200
+    shared = [r for r in result.json() if r["locked"]]
+    assert shared and all(r["instructions"] == "Shared worker (locked)." for r in shared)
+    # Reproduce both legacy shared rows and member-authored instructions.
+    skill = shared[0]["skill"]
+    rows = [{"skill": skill, "shared": 1, "instructions": "internal", "corpora": None, "input": None},
+            {"skill": skill, "shared": 0, "instructions": "Keep my headline", "corpora": None, "input": None}]
+    monkeypatch.setattr(workers.db, "q", lambda *a, **kw: rows)
+    user = {"role": "owner", "username": "demo-member"}
+    for tenant, demo, expected in [(True, False, "Shared worker (locked)."), (False, True, "Shared worker (locked)."),
+                                   (False, False, "internal")]:
+        monkeypatch.setattr(workers.db, "is_tenant_db", lambda value=tenant: value)
+        monkeypatch.setattr(workers.db, "is_demo_db", lambda value=demo: value)
+        assert [r["instructions"] for r in workers.list_workers(user)] == [expected, "Keep my headline"]
