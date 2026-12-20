@@ -238,6 +238,14 @@ def test_estimate_uses_pricing_table_and_unknown_model_is_none():
 
 
 OWNER_VERIFIED = {"grok-4.20-0309-non-reasoning", "grok-4.20-0309-reasoning"}   # Junior, 17 Nov 2026 (docs.x.ai, checked 16 Nov)
+HIGGSFIELD_VERIFIED = {
+    "higgsfield:/marketing-studio/image/flare",
+    "higgsfield:/marketing-studio/image/sunburst",
+    "higgsfield:/kling-video/v3.0/std/text-to-video",
+    "higgsfield:/kling-video/v3.0/4k/text-to-video",
+    "higgsfield:/kling-video/v3.0/pro/text-to-video",
+    "higgsfield:/kling-video/v3.0/std/text-to-video#presenter",
+}
 
 def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():
     """The real table must not claim verification nobody did: only rows a human checked (named, dated, sourced) are verified."""
@@ -247,6 +255,10 @@ def test_shipped_pricing_table_is_unverified_except_the_owner_checked_rows():
         v = row["verification"]
         if k in OWNER_VERIFIED:
             assert v["verified"] is True and "Junior" in v["verified_by"] and v["verified_at"] and "docs.x.ai" in v["source"], k
+            assert L.price_problem(k) is None, k
+        elif k in HIGGSFIELD_VERIFIED:
+            assert v["verified"] is True and v["verified_by"] and v["verified_at"] == "2026-12-20", k
+            assert "dash.higgsfield.ai/api/v2/pricing/models" in v["source"], k
             assert L.price_problem(k) is None, k
         else:
             assert v["verified"] is False and not v["verified_by"], k

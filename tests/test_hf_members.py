@@ -50,7 +50,8 @@ def test_shipped_approval_is_junior_and_matches_his_caps():
     assert set(r["models"]) == {FLARE, "higgsfield:/marketing-studio/image/sunburst", VIDEO, PRES}
     for m, row in r["models"].items():
         assert "4k" not in json.dumps(row).lower(), m        # never the 4K tier for members
-        assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 0.5
+        assert float(row["est_usd"]) <= float(row["max_cost_usd"]) <= 0.54
+    assert r["models"][PRES]["est_usd"] == 0.5355 and r["models"][PRES]["params"]["sound"] == "on"
     assert MA.params("image") == {"resolution": "2k", "quality": "high"}
     assert MA.params("video")["sound"] == "off" and MA.params("ugc")["sound"] == "on"
 
