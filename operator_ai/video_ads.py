@@ -678,13 +678,20 @@ def render_all(user, pid, only=None):
         # Read after acquiring the slot. A previous worker may already have
         # finished or refunded this package while we were waiting.
         pkg = get(user, pid)
-        if not pkg or pkg.get("status") != "rendering" or (only is not None and not only):
+        if not pkg or (only is not None and not only):
             return pkg
+        confirmed_flow = pkg.get("finish") is not None or bool(pkg.get("holds"))
+        # Legacy local callers explicitly requeue a named failed cut. Paid
+        # packages must always go through start() and a fresh reservation.
+        if pkg.get("status") != "rendering":
+            if confirmed_flow or not only or pkg.get("status") not in ("failed", "partial"):
+                return pkg
+            if not any(v["key"] in only and v["status"] == "queued" for v in pkg["variants"]):
+                return pkg
         info = pkg["source"]; d = _pdir(user, pid)
         # A paid retry must be explicitly requeued on a fresh hold. Older holds
         # and the other suggestions in this package are not permission to edit.
         approved = {key for h in pkg.get("holds", []) if not h.get("settled") for key in h["ads"]}
-        confirmed_flow = pkg.get("finish") is not None or bool(pkg.get("holds"))
         for v in pkg["variants"]:
             if v["status"] != "queued":
                 continue

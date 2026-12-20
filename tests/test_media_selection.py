@@ -54,12 +54,13 @@ def test_stale_queued_cut_from_previous_selection_cannot_render(batch):
     assert edits == ["chosen"] and payments == [("new", 1)]
 
 
-@pytest.mark.parametrize("state", ["awaiting_confirm", "cancelled", "failed_refunded", "done"])
+@pytest.mark.parametrize("state", ["awaiting_confirm", "cancelled", "failed_refunded", "done", "failed", "partial"])
 def test_delayed_worker_cannot_start_inactive_package(batch, state):
     package, edits, payments = batch
     package["status"] = state
     before = deepcopy(package)
     VA.render_all("demo", "demo")
+    VA.render_all("demo", "demo", only=["chosen"])
     assert package == before and edits == payments == []
 
 

@@ -219,6 +219,9 @@ def test_unpaid_member_loads_membership_and_public_preview_shell(app, gate):  # 
     assert set(footer.json()) <= {"draft", "trading_name", "entity", "address", "company_number", "vat_number"}
     assert not paywall.member_may("/api/legal/business", "POST")
     assert not paywall.member_may("/api/legal")
+    from operator_ai.app import client_path_ok
+    assert client_path_ok("/api/legal/business")
+    assert not client_path_ok("/api/legal") and not client_path_ok("/api/legal/business/settings")
     home = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
     assert home.status_code == 303 and home.headers["location"] == "/membership"
     app_js = c.get("/preview/assets/app-member-bundle.js", follow_redirects=False)
