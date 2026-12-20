@@ -94,7 +94,9 @@ def _studio_video():
         t = tenancy.current()
         if not t or not tenancy.is_client(): return None
         offer = whop_billing.video_offer(t["id"])
-        return SV.public_view(t["id"], offer.get("checkout_url"))
+        view = SV.public_view(t["id"], offer.get("checkout_url"))
+        view["packs"] = offer.get("packs") or []
+        return view
     except Exception:
         return None
 

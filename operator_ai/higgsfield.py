@@ -134,7 +134,7 @@ def _price_usd(payload):
         currency = str(obj.get("currency", "")).strip().upper()
         if currency and currency != "USD":
             raise ValueError("currency_mismatch")
-        for key in ("usd", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
+        for key in ("usd", "USD", "price_usd", "total_usd", "cost_in_usd", "usd_price", "estimated_price_usd", "estimated_cost_usd", "cost_usd", "estimate_usd", "amount_usd",
                     "data", "result", "price", "estimate", "cost", "amount"):
             if key not in obj:
                 continue

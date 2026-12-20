@@ -14,9 +14,10 @@ xAI images/video/speech, Higgsfield jobs, ElevenLabs voice creation, the evaluat
   3. the pricing entry for the exact model and unit is VERIFIED (verified_by / verified_at / source filled in by a human);
      placeholder or unverified pricing => deny with reason "pricing not verified";
      Higgsfield member workspaces use media_approval. The owner workspace uses `_owner_higgsfield`
-     (listed per-unit ceiling + daily caps) only when the API key is configured AND the spend ledger is not activated.
-     An activated ledger still denies unverified pricing, so a submit cannot leave the box on a placeholder price.
-     The owner allowance does not mark the price verified;
+     (listed per-unit ceiling + daily caps) when the API key is configured. While the ledger is not activated
+     that allowance may use a listed ceiling even if the row is still a placeholder. An activated ledger still
+     denies unverified pricing unless the shipped table has a verified row for that exact Higgsfield endpoint,
+     so a submit cannot leave the box on a placeholder price. The owner allowance does not mark the price verified;
   4. an approval in that record binds the call: tenant, member, purpose, provider, model, per-call max cost, approval total;
   5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the activation lifetime
      ceiling (TOTAL_CAP_USD $40 unless OPERATOR_AI_STANDING_LIFETIME_USD raises it, or the owner turns that ceiling off)
@@ -322,8 +323,35 @@ def _standing_pricing_ok(rec) -> bool:
     return str(rec.get("pricing_sha256")) == shipped_sha and prices_fingerprint(PRICING_FILE) == cur   # older records bound the shipped file
 
 
+def _shipped_models():
+    try:
+        return json.loads(PRICING_FILE.read_text(encoding="utf-8")).get("models") or {}
+    except Exception:
+        _sw.note("ai_ledger._shipped_models")
+        return {}
+
+
+def _verified_row(row):
+    v = (row or {}).get("verification") or {}
+    return bool(row) and v.get("verified") is True and str(v.get("verified_by") or "").strip() and str(v.get("verified_at") or "").strip() and str(v.get("source") or "").strip()
+
+
+def _production_pricing_copy():
+    path = os.environ.get("OPERATOR_AI_PRICING_FILE", "").strip().replace("\\", "/")
+    return path.endswith("/ai_activation/pricing.json")
+
+
 def _row(model):
-    return (pricing().get("models") or {}).get(str(model or ""))
+    key = str(model or "")
+    row = (pricing().get("models") or {}).get(key)
+    # Production keeps a disk copy of the table from activation day. If that copy still has an
+    # unverified Higgsfield placeholder, use the shipped verified row so a deploy can unblock ads
+    # without rewriting the activation hash. Tests and any other pricing path stay on the active file.
+    if key.startswith("higgsfield:") and _production_pricing_copy() and not _verified_row(row):
+        shipped = _shipped_models().get(key)
+        if _verified_row(shipped):
+            return shipped
+    return row
 
 
 def price_problem(model, unit=None):
@@ -979,7 +1007,7 @@ def _state():
             res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open",
                         "actual_usd": None, "meta": e.get("meta") or {}, "owner": e.get("owner"), "approval_id": b.get("approval_id"),
                         "tenant": b.get("tenant"), "member": b.get("member"), "provider": b.get("provider"), "model": b.get("model"),
-                        "unit": b.get("unit"), "run": b.get("run"), "ad": b.get("ad"), "ts": e.get("ts")}
+                        "unit": b.get("unit"), "run": b.get("run"), "ad": b.get("ad"), "segment": b.get("segment"), "ts": e.get("ts")}
         elif op == "commit" and rid in res:
             res[rid].update(state="committed", actual_usd=float(e.get("actual_usd", 0)))
         elif op == "release" and rid in res:
@@ -1075,6 +1103,7 @@ def current_binding(purpose_default="chat", tenant=None, member=None, purpose=No
     out = {"tenant": str(t), "member": str(m), "purpose": str(p)}
     if b.get("run"): out["run"] = str(b["run"])   # run id for single-use approvals (eval runners set it)
     if b.get("ad"): out["ad"] = str(b["ad"])[:80]   # 26 Nov: the creative job a media render belongs to (member caps count ads, not attempts)
+    if b.get("segment") is not None: out["segment"] = str(b["segment"])[:12]
     return out
 
 
@@ -1093,9 +1122,8 @@ def _find_approval(approvals, tenant, member, purpose, provider, model):
     return None
 
 
-# Owner-workspace Higgsfield renders. Member workspaces stay on media_approval (it returns before this). The shipped
-# price rows for these endpoints are still unverified list prices (ai_pricing.json `verified: false`); this allowance does
-# NOT mark them verified. It uses each row's per_unit figure as a hard ceiling, and only when the API key is configured.
+# Owner-workspace Higgsfield renders. Member workspaces stay on media_approval (it returns before this). This allowance
+# does NOT mark a price verified. It uses each row's per_unit figure as a hard ceiling, and only when the API key is configured.
 # Caps: HIGGSFIELD_DAILY_MAX jobs/UTC day (default 12) and OPERATOR_HIGGSFIELD_PLATFORM_CAP_USD (default $40). Quality
 # retries of the same ad id share one slot. A missing key, a member tenant, or an unpriced model falls through to the
 # normal gate (which still denies unverified pricing).
@@ -1121,12 +1149,18 @@ def _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res):
     from . import media_approval as _ma
     from . import media_providers as _mp
     if _ma.is_member_tenant(tenant) or not _mp.configured(): return None
-    if str(purpose or "") not in ("image", "video"): return None
+    if str(purpose or "") not in ("image", "video", "ugc"): return None
     path = str(model or "")
-    if not path.startswith("higgsfield:/") or "#" in path: return None
+    if not path.startswith("higgsfield:/"): return None
+    if purpose == "ugc":
+        if not path.endswith("#presenter") or "text-to-video" not in path: return None
+    elif "#" in path: return None
     if purpose == "image" and "/image/" not in path: return None
     if purpose == "video" and "text-to-video" not in path: return None
     row = _row(path)
+    if not row:
+        shipped = _shipped_models().get(path)
+        row = shipped if _verified_row(shipped) else None
     if not row or row.get("provider") != "higgsfield" or row.get("unit") != "job": return None
     if not isinstance(row.get("per_unit"), (int, float)) or row["per_unit"] <= 0: return None
     if est_usd is None: raise LedgerHeld(f"cannot estimate the cost of this {path!r} job", "no_estimate")
@@ -1171,11 +1205,13 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
             res = _state()
             mp = _ma.check(est_usd, purpose, provider, model, tenant, member, ad, res)
             if mp: return mp
-            # Owner ceiling applies only while nobody has activated the ledger. An ACTIVE ledger still requires a verified
-            # price row, so submit() cannot call Higgsfield on a placeholder price (Package 42).
-            if act["state"] != "ACTIVE":
-                op = _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res)   # owner workspace, key configured; None = not covered
-                if op: return op
+            # Owner ceiling: while the ledger is not activated a listed placeholder ceiling is enough. An ACTIVE ledger
+            # still requires a verified price row (active file, or the shipped table when the disk copy is stale).
+            if act["state"] == "ACTIVE":
+                pp = price_problem(model, unit)
+                if pp: raise LedgerHeld(pp[1], pp[0])
+            op = _owner_higgsfield(est_usd, purpose, model, tenant, member, ad, res)   # owner workspace, key configured; None = not covered
+            if op: return op
         st = standing() if str(purpose) in STANDING_PURPOSES else {"state": "OFF", "reasons": []}
         if act["state"] != "ACTIVE" and st["state"] != "ACTIVE":
             raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"] + st["reasons"]), "not_activated")
@@ -1328,7 +1364,8 @@ def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit=
                  **({"expected_usd": _usd(est_usd)} if _qd(held) != _qd(est_usd) else {}),
                  "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
                              "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"],
-                             **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {})}})
+                             **({"run": b["run"]} if b.get("run") else {}), **({"ad": b["ad"]} if b.get("ad") else {}),
+                             **({"segment": b["segment"]} if b.get("segment") is not None else {})}})
         return rid
 
 
@@ -1446,7 +1483,7 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
     est = estimate_units(model, units)
     if provider == "higgsfield":   # 26 Nov: the member media approval's own worst-case price per job, when it names this model
         from . import media_approval as _ma
-        e_ma = _ma.estimate(model, units)
+        e_ma = _ma.estimate(model, units, seconds=(meta or {}).get("seconds"))
         if e_ma is not None: est = e_ma
     extra = []
     for pm, pu, pn in (parts or []):

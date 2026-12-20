@@ -91,12 +91,12 @@ def test_video_script_and_generation_respect_quota(monkeypatch):
     out = R.replicate(
         text, USER,
         image_start=lambda **kw: calls.append(("image", kw)) or {"id": "ad-1", "status": "queued", "message": "Making it in-house…"},
-        video_start=lambda **kw: calls.append(("video", kw)) or {"status": "needs_choice", "message": "You've used your Studio Video Ads for this month.", "choice": {"buy_url": "/checkout/whop?video=1"}},
+        video_start=lambda **kw: calls.append(("video", kw)) or {"status": "needs_choice", "message": "You've used your Video Ads for this month.", "choice": {"buy_url": "/checkout/whop?video=1"}},
     )
     assert out["status"] == "ok" and out["package"]["script"]["lines"]
     assert [c[0] for c in calls] == ["image", "video"]
     said = R.say(out)
-    assert "Studio Video" in said and BANNED.search(said) is None
+    assert "Video Ad" in said and BANNED.search(said) is None
     from operator_ai import creative_jobs as cj, studio_video as SV, media_providers as M
     monkeypatch.setattr(cj, "_tenant_id", lambda: "tid-rep")
     monkeypatch.setattr(SV, "is_paid", lambda tid: True)

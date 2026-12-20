@@ -212,7 +212,10 @@ ENDPOINTS = {  # locked models -> public API workflow endpoints
     ("image", "sunburst"): "/marketing-studio/image/sunburst",    # GPT Image 2.5 Sunburst
     ("video", "4k"): "/kling-video/v3.0/4k/text-to-video",        # Kling 3.0 4K
     ("video", "std"): "/kling-video/v3.0/std/text-to-video",      # Kling 3.0 Standard text to video
-    ("video", "pro"): "/kling-video/v3.0/pro/text-to-video",      # Kling 3.0 pro: 1080p profile if the owner picks it (no price yet: fails closed)
+    ("video", "pro"): "/kling-video/v3.0/pro/text-to-video",      # Kling 3.0 pro: 1080p profile if the owner picks it
+    ("video", "std_i2v"): "/kling-video/v3.0/std/image-to-video",
+    ("video", "pro_i2v"): "/kling-video/v3.0/pro/image-to-video",
+    ("video", "4k_i2v"): "/kling-video/v3.0/4k/image-to-video",
 }
 TERMINAL = {"completed", "failed", "nsfw", "canceled"}
 API_ASPECTS = {"image": ["1:1", "9:16", "16:9", "3:4", "4:3", "2:3", "3:2", "21:9"], "video": ["16:9", "9:16", "1:1"]}  # per the docs' enums
@@ -266,7 +269,12 @@ def body_for(kind, locked, prompt):
     # A multi_prompt list would sum those shot lengths and bill the sum, so this path never sends one.
     if locked.get("multi_shots"):
         body["multi_shots"] = True
-    return ENDPOINTS[("video", locked["mode"])], body
+    image_url = str(locked.get("image_url") or "").strip()
+    mode = locked["mode"]
+    if image_url.startswith("https://"):
+        body["image_url"] = image_url
+        mode = {"std": "std_i2v", "pro": "pro_i2v", "4k": "4k_i2v"}.get(mode, mode)
+    return ENDPOINTS[("video", mode)], body
 
 def job_action(kind, locked):
     """Billing v2 action and quantity for one Higgsfield job: image x 1, or video_{1080p|4k} x seconds."""
@@ -296,7 +304,7 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     else:
         _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     try:
-        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem}) as ch:
+        with ai_ledger.charge("higgsfield", model, "job", 1, purpose=purpose or kind, member=member, meta={"idem": idem, "seconds": int(locked.get("duration") or 5) if kind == "video" else None}) as ch:
             ch.sent()
             r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
             d = r.json()
@@ -313,7 +321,8 @@ def submit(kind, locked, prompt, idem, member=None, credit=None, purpose=None, l
     est = ai_ledger.estimate_units("higgsfield:" + path, 1)
     try:
         from . import media_approval as _ma
-        est = _ma.estimate(model, 1) if _ma.estimate(model, 1) is not None else est
+        scaled = _ma.estimate(model, 1, seconds=int(locked.get("duration") or 5) if kind == "video" else None)
+        est = scaled if scaled is not None else est
     except Exception: pass
     return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": est}
 
