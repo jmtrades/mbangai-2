@@ -54,3 +54,18 @@ export async function checkCreatives<T extends Creative>(jobs: T[], read: Reader
   }));
   return updates;
 }
+
+// A list response may lag the job endpoint. Preserve the individual response and
+// its retry history until the list acknowledges delivery or removes the item.
+export function mergeCreativeQueue<T extends Creative>(current: T[], queued: T[], done: T[]): T[] {
+  const byId = new Map(current.map(job => [job.id, job]));
+  const delivered = new Set(done.map(job => job.id));
+  const visible = new Map<string, T>();
+  for (const job of queued) {
+    if (job.id && !delivered.has(job.id)) visible.set(job.id, byId.get(job.id) ?? job);
+  }
+  for (const job of current) {
+    if (job.id && !delivered.has(job.id) && job.status !== "done") visible.set(job.id, job);
+  }
+  return Array.from(visible.values());
+}

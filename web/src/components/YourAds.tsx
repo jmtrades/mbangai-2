@@ -1,3 +1,4 @@
+import { mergeCreativeQueue } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
@@ -41,13 +42,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     api<List>(`${ASK_API}/creatives?for_client=${encodeURIComponent(client)}`).then((data) => {
       if (!active) return;
       setList(data);
-      setLive((cur) => {
-        const queued = data.queued ?? [];
-        const known = new Set([...queued, ...(data.done ?? [])].map((j) => j.id));
-        // Refreshing a sibling must not restart a render whose status is unresolved.
-        const retained = queued.map(j => cur.find(old => old.id === j.id && old.status === "unconfirmed") ?? j);
-        return [...retained, ...cur.filter((j) => !known.has(j.id) && j.status !== "done")];
-      });
+      setLive(cur => mergeCreativeQueue(cur, data.queued ?? [], data.done ?? []));
     }, (e) => { if (active) setErr(e); });
     api<Limits>(`${ASK_API}/creatives/limits`).then(
       (limits) => {
@@ -78,7 +73,9 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     } catch (e) { setErr(e); } finally { setPending(false); }
   };
   const matches = (j: Job) => (j.for_client ?? "") === client;
-  const done = (list?.done ?? []).filter((j) => j.url && matches(j));
+  const delivered = list?.done ?? [];
+  const justFinished = live.filter(job => job.status === "done" && !delivered.some(item => item.id === job.id));
+  const done = [...justFinished, ...delivered].filter((j) => j.url && matches(j));
   const visible = live.filter((j) => j.status !== "done" && matches(j));
   const pres = lim?.presenter;
   const consent = async () => {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeCreative, checkCreatives } from "../src/lib/creativePoll.ts";
+import { activeCreative, checkCreatives, mergeCreativeQueue } from "../src/lib/creativePoll.ts";
 
 const queued = (id = "DEMO-1") => ({ id, status: "queued", kind: "video" });
 const signal = new AbortController().signal;
@@ -81,4 +81,22 @@ test("a nonresponsive read is aborted and a permanently queued job reaches a vis
   job = (await checkCreatives([job], () => {requests++;}, signal)).get(job);
   assert.equal(requests, 0);
   assert.equal(job.status, "unconfirmed");
+});
+
+test("a stale queue cannot revive a completed job or reset a sibling’s retry counter", async () => {
+  const snapshot = [queued("DEMO-A"), queued("DEMO-B")];
+  let current = snapshot, readsA = 0, readsB = 0;
+  for (let n = 0; n < 6; n++) {
+    const updates = await checkCreatives(current, id => {
+      if (id === "DEMO-A") { readsA++; return { id, status: "done", url: "/edited.mp4" }; }
+      readsB++; return fail(503);
+    }, signal);
+    current = mergeCreativeQueue(current.map(job => updates.get(job) ?? job), structuredClone(snapshot), []);
+  }
+  assert.equal(readsA, 1);
+  assert.equal(readsB, 3);
+  assert.equal(current[0].url, "/edited.mp4");
+  assert.equal(current[1].status, "unconfirmed");
+  assert.deepEqual(mergeCreativeQueue(current, snapshot, [current[0]]), [current[1]]);
+  assert.deepEqual(mergeCreativeQueue(current, [], []), [current[1]]);
 });
