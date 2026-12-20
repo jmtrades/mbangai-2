@@ -316,11 +316,16 @@ if (typeof window !== "undefined") {
   window.addEventListener("profile-saved", () => { void queries.invalidateQueries(); });
 }
 
-export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string) {
+class ReadDeadline extends Error {}
+
+export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React.DependencyList = [], resource?: string, options?: { retryReadTimeout?: boolean }) {
   const instance = React.useId();
   const query = useQuery({
     queryKey: resource ? ["read", resource, ...deps] : ["private", instance, ...deps],
     gcTime: resource ? 30000 : 0,
+    // Opt-in for idempotent reads only. A late response from the cancelled
+    // attempt cannot update the form. Auth errors and writes are never retried.
+    retry: (count, error) => !!options?.retryReadTimeout && count === 0 && error instanceof ReadDeadline,
     queryFn: async ({ signal }) => {
       const controller = new AbortController();
       const cancel = () => controller.abort();
@@ -329,7 +334,7 @@ export function useAsync<T>(fn: (signal: AbortSignal) => Promise<T>, deps: React
       try {
         const timeout = new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
-            reject(new Error("This is taking longer than expected. Check your connection and try again."));
+            reject(new ReadDeadline("This is taking longer than expected. Check your connection and try again."));
             cancel();
           }, 8000);
         });

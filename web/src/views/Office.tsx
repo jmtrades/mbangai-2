@@ -265,7 +265,7 @@ function approvalAction(op: string) {
 }
 
 function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] | undefined; toolsErr?: unknown; compact?: boolean }) {   // t984u: undefined = still loading (narrow showed "Connect a tool first" while the list loaded)
-  const d = useAsync(signal => api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal));
+  const d = useAsync(signal => api<AutonomyCfg>(`${ASK_API}/autonomy`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
   const [expanded, expand] = React.useState(!compact);
   const [saving, setSaving] = React.useState(false);
   const sending = React.useRef(false);
@@ -355,7 +355,7 @@ function AutonomyCard({ tools, toolsErr, compact = false }: { tools: RuleRow[] |
 
 /** Fix prompt v2: the same autonomy setup on Settings (#/settings/autonomy), owner only, so caps are never API-only. */
 export function AutonomySection() {
-  const d = useAsync(signal => api<{ rules: RuleRow[] }>(`${O}/rules`, undefined, undefined, signal));
+  const d = useAsync(signal => api<{ rules: RuleRow[] }>(`${O}/rules`, undefined, undefined, signal), [], undefined, { retryReadTimeout: true });
   return <div id="autonomy" className="scroll-mt-20"><AutonomyCard tools={d.data?.rules} toolsErr={d.error} /></div>;
 }
 

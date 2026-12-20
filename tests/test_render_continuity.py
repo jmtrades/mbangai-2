@@ -342,3 +342,20 @@ def test_chat_uses_the_same_registration_status_as_connections(monkeypatch, chan
     assert "saved but not tested" in connectors_q.one(f"Is my {channel} connected?", cards)
     cards[0]["badge"] = {"state": "connected"}
     assert "yes, it's connected" in connectors_q.one(f"Is my {channel} connected?", cards)
+
+
+@pytest.mark.parametrize("detail", [
+    "ffmpeg: unavailable. No shots were ordered or charged.",
+    "ffmpeg: unavailable on this server, so nothing was rendered and no Higgsfield credits were spent.",
+])
+def test_editing_diagnostic_stays_internal_for_saved_and_current_cuts(monkeypatch, detail):
+    from operator_ai import creative_cut
+    cut = dict(id="DEMO", plan={"shots":[]}, jobs=[], status="blocked", message=detail,
+               capabilities={"ffmpeg":"unavailable"})
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda:False)
+    for shown in (creative_cut.public(cut), view.member_event(cut)):
+        assert shown["status"] == "blocked" and shown["jobs"] == []
+        assert "No shots were ordered or charged" in shown["message"]
+        assert "ffmpeg" not in str(shown).lower() and "higgsfield" not in str(shown).lower()
+    monkeypatch.setattr(jobs, "_platform_owner_view", lambda:True)
+    assert creative_cut.public(cut)["message"] == detail and cut["capabilities"]["ffmpeg"] == "unavailable"

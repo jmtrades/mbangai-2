@@ -55,6 +55,13 @@ def member_job(job):
 
 
 def member_event(value):
+    # Older saved cuts described a missing editing tool in terms of the
+    # provider's credits. Keep that diagnostic out of both chat and polls.
+    if isinstance(value, dict) and value.get("status") == "blocked" and "plan" in value:
+        caps = value.get("capabilities")
+        if isinstance(caps, dict) and caps.get("ffmpeg") == "unavailable":
+            value = {**value, "message": "Video editing is unavailable right now. No shots were ordered or charged."}
+            value.pop("capabilities", None)
     if isinstance(value, dict) and "plan" in value and isinstance(value.get("jobs"), list):
         value = {**value, "jobs": [member_job(x) if isinstance(x, dict) else x for x in value["jobs"]]}
     if isinstance(value, dict) and (
