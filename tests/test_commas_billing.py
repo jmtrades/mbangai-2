@@ -102,7 +102,9 @@ def test_membership_checkout(app, merchant, sku, cents, days):
     assert deliver(app, ev) == "duplicate"
     assert deliver(app, {**ev, "id": "evt-" + item, "type": "subscription.created"}) == "duplicate"
     assert wallet(tid)["plan"] == "membership"
-    assert c.post(CHECK, json={"order": ref}).json()["confirmed"]
+    status = c.post(CHECK, json={"order": ref}).json()
+    assert status["confirmed"] and status["next_url"] == "/#/agent"
+    assert "href='/#/agent'>Open workspace</a>" in c.get("/checkout/commas/return?order=" + ref).text
     assert c.post(START, json={"item": sku}).status_code == 409
     assert c.get("/api/credits").json()["membership"]["checkout"]["provider"] == "commas"
     assert c.get("/api/credits").json()["studio_video"]["buy_url"] == C.link("studio")
@@ -146,6 +148,29 @@ def test_one_time_grants_are_durable(app, merchant):
         assert deliver(app, {**ev, "id": str(uuid.uuid4())}) == "duplicate"
     assert wallet(tid)["topup_left"] == 5000
     assert studio_video.balance(tid)["purchased"] == 2
+
+
+def test_confirmed_membership_opens_setup_and_topups_return_to_credits(app, merchant):
+    c, tid = owner(app)
+    member = buy(c, merchant, "monthly")
+    member_ref = member[1]["metadata"]["mbang_order"]
+    pending = c.get("/checkout/commas/return?order=" + member_ref)
+    assert "href='/#/agent'>Open workspace</a>" in pending.text
+    assert deliver(app, event(member)) == "paid"
+    status = c.post(CHECK, json={"order": member_ref}).json()
+    assert status["confirmed"] is True and status["next_url"] == "/#/agent"
+    assert "href='/#/agent'>Open workspace</a>" in c.get("/checkout/commas/return?order=" + member_ref).text
+    other, _ = owner(app)
+    assert "href='/#/credits'>Open workspace</a>" in other.get("/checkout/commas/return?order=" + member_ref).text
+    for sku in ("more", "studio"):
+        order = buy(c, merchant, sku)
+        ref = order[1]["metadata"]["mbang_order"]
+        assert "href='/#/credits'>Open workspace</a>" in c.get("/checkout/commas/return?order=" + ref).text
+        assert deliver(app, event(order)) == "paid"
+        status = c.post(CHECK, json={"order": ref}).json()
+        assert status["confirmed"] is True and status["next_url"] == "/#/credits"
+        assert "href='/#/credits'>Open workspace</a>" in c.get("/checkout/commas/return?order=" + ref).text
+    assert wallet(tid)["plan"] == "membership"
 
 
 def test_cancellation_preserves_paid_period(app, merchant):

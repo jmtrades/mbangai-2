@@ -28,6 +28,8 @@ def test_onboard_gate_is_home_only_and_remembers_dismissal():
     assert 'new Event("open-setup-wizard")' in w and "WIZARD_HASH" in w and 'addEventListener("hashchange", onHash)' in w
     assert "reopen ? 0 :" in w
     assert "if (reopen) { onClose(); return; }" in w
+    assert 'api<OnboardState>("/api/tenant/onboard")' in w and "tries++ < 4" in w   # retry a just-paid first read
+    assert "s?.needed && !hide && home && !money" in w
 
 
 def test_member_crm_copy_has_no_provider_names():

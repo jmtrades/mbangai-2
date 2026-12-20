@@ -1648,7 +1648,7 @@ def subscribe(plan_id, interval, currency, founding=False, username="-", base_ur
                            "plans open as soon as they're set up."}
     ver = price_book.current()["version"]; ref = "sub_" + secrets.token_hex(6)
     data = {"mode": "subscription", "customer": _customer(transport), "line_items[0][price]": pid, "line_items[0][quantity]": "1",
-            "success_url": f"{base_url}/preview/#/credits?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",
+            "success_url": f"{base_url}/preview/#/agent?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",
             "client_reference_id": ref, "allow_promotion_codes": "true", "metadata[tenant]": t["id"], "metadata[plan]": plan_id,
             "subscription_data[metadata][tenant]": t["id"], "subscription_data[metadata][plan]": plan_id,
             "subscription_data[metadata][founding]": str(bool(founding)).lower(), "subscription_data[metadata][price_book_version]": ver}

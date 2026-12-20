@@ -709,6 +709,26 @@ def recent_order(tid, kind):
     return "/checkout/commas/return?order=" + r["ref"] if r else None
 
 
+def next_url(kind):
+    """Where a confirmed order sends the buyer. Membership opens setup; extras return to Credits."""
+    return "/#/agent" if kind == "membership" else "/#/credits"
+
+
+def order_next_url(tid, ref):
+    """Look up this workspace's order and return its post-payment path. Unknown or foreign orders stay on Credits."""
+    if not isinstance(ref, str) or not re.fullmatch("[0-9a-f]{32}", ref):
+        return "/#/credits"
+    try:
+        with db.use(db.DB):
+            if not db.q("SELECT 1 FROM sqlite_master WHERE type='table' AND name='commas_orders'", one=True):
+                return "/#/credits"
+            row = db.q("SELECT kind FROM commas_orders WHERE ref=? AND tenant=? AND env=?",
+                       (ref, tid, mode()), one=True)
+        return next_url(row["kind"]) if row else "/#/credits"
+    except Exception:
+        return "/#/credits"
+
+
 def _workspace():
     if not tenancy.is_client():
         raise HTTPException(403, "Open your member workspace first.")
@@ -733,7 +753,8 @@ def check(p: dict, u=Depends(auth.require("usage_admin"))):
         raise HTTPException(422, "Check the order link and try again.")
     if not configured():
         raise HTTPException(503, "Payment verification is unavailable.")
-    return reconcile(_workspace(), order)
+    tid = _workspace()
+    return {**reconcile(tid, order), "next_url": order_next_url(tid, order)}
 
 
 def _page(title, content, script="", embedded=False):
@@ -777,7 +798,7 @@ async function go() {
     const data = await r.json();
     if (!r.ok) {msg.textContent = data.detail || 'Please sign in again.'; action.disabled=false; return;}
     if (checking) {
-      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; location.replace('/#/credits'); return;}
+      if (data.confirmed) {msg.textContent='Payment confirmed. Opening your workspace…'; const next=data.next_url; location.replace(typeof next==='string'&&/^\\/#\\/[A-Za-z0-9][A-Za-z0-9_/?=&%-]*$/.test(next)?next:'/#/credits'); return;}
       msg.textContent = 'We’re checking your payment. Please don’t pay twice.';
       if (retries++ < 4) timer = setTimeout(go, 15000);
       else msg.textContent = 'Confirmation is taking longer than usual. Check again or contact support before retrying payment.';
@@ -877,4 +898,5 @@ def page(request: Request, item: str):
 def result_page(request: Request, order: str):
     if not auth.current(request) or not tenancy.is_client():
         return _page("Sign in to check your order", "<p><a class='btn' href='/#/signin'>Sign in</a></p>")
-    return _page("Check your payment", _button("status", order, "Check again") + "<a href='/#/credits'>Open workspace</a>", _SCRIPT)
+    href = order_next_url(tenancy.current()["id"], order)
+    return _page("Check your payment", _button("status", order, "Check again") + f"<a href='{href}'>Open workspace</a>", _SCRIPT)
