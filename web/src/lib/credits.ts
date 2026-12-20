@@ -64,3 +64,8 @@ export const creditsChanged = () => dispatchEvent(new Event("credits-changed"));
 
 /** 3 Dec 2026: the Whop embedded checkout links for the membership (whop_billing.view). Null urls while it isn't open. */
 export interface WhopCheckout { pending?: { credits?: string; video?: string }; provider: string; open: boolean; monthly_url: string | null; yearly_url: string | null; yearly_open: boolean }
+
+/** Follow the header balance without triggering a request for each saved card. */
+export function useCreditSnapshot() {
+  return React.useSyncExternalStore(creditStore.subscribe, creditStore.get, () => null);
+}

@@ -1,4 +1,5 @@
-import { mergeCreativeQueue, renderMessage } from "@/lib/creativePoll";
+import { useCreditSnapshot } from "@/lib/credits";
+import { mergeCreativeQueue, renderMessage, renderWallet } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
@@ -10,7 +11,7 @@ import * as React from "react";
 import { api } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, ErrorBox } from "@/components/ui";
 
-interface Job { direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
+interface Job { need_credits?: number; credit_estimate?: number; direction?: Direction; for_client?: string; preview?: boolean; id: string; kind: string; aspect: string; status: string; stage?: string; progress?: number; message?: string; url?: string; brief?: string;
   renderer?: string; spec?: string; variants?: { label: string; url: string }[]; charged?: number; error?: { type?: string; text?: string };
   label?: string; ai_generated?: boolean; script?: string; consent_text?: string; cta_url?: string; cta_label?: string; copy?: { cta?: string } }
 interface Limits { image_available?: boolean; video_available?: boolean; on?: boolean; used?: number; limit?: number; left?: number; global_left?: number; credits_per_render?: number; video_credits_per_second?: number; image_credits?: number; resets?: string;
@@ -23,6 +24,7 @@ const KINDS: [string, string, string[]][] = [["photo", "AI photo ad", ["1:1", "9
 const VIDEO = ["video", "presenter"];
 
 export default function YourAds({ client, initialBrief }: { client: string; initialBrief: string }) {
+  const credits = useCreditSnapshot();
   const [list, setList] = React.useState<List | null>(null);
   const [live, setLive] = React.useState<Job[]>([]);
   const [selection, setKind] = React.useState<string | null>(null);
@@ -77,7 +79,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     try {
       const j = await api<Job>(`${ASK_API}/creatives/generate`, body);
       if (!j.id) {
-        setNote(renderMessage(j)); load(); return;
+        setNote(renderWallet(j, credits)?.text ?? renderMessage(j)); load(); return;
       }
       setLive((cur) => [j, ...cur.filter((prev) => prev.id !== j.id)]); load();
     } catch (e) { setErr(e); } finally { setPending(false); }
@@ -172,7 +174,7 @@ export default function YourAds({ client, initialBrief }: { client: string; init
         {visible.map((j) => (
           <div key={j.id} className="rounded-md border p-2 text-[13px]">
             <Badge tone={LIVE.includes(j.status) ? "neutral" : "warn"}>{j.kind} · {j.aspect}</Badge>
-            <p className="mt-1">{renderMessage(j, LIVE.includes(j.status))}</p>
+            <p className="mt-1">{renderWallet(j, credits)?.text ?? renderMessage(j, LIVE.includes(j.status))}</p>
           </div>
         ))}
         {done.map((j) => (

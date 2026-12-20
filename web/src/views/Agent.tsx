@@ -1,4 +1,4 @@
-import { generatedMediaLabel, renderMessage } from "@/lib/creativePoll";
+import { generatedMediaLabel, renderMessage, renderWallet } from "@/lib/creativePoll";
 import { watchCreatives } from "@/lib/watchCreatives";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
@@ -47,7 +47,7 @@ import { CostConfirmCard } from "@/components/CostConfirmCard";
 import { ScreenSearch, SimpleMenu, videoCallOk } from "@/components/SimpleMenu";
 import { setSimple, useSimpleLayout } from "@/lib/layout";
 import { OutOfCredits, outOfCreditsBody, type OutButton } from "@/components/out-of-credits";
-import { creditsChanged, noteCreditEvent, useCredits } from "@/lib/credits";
+import { creditsChanged, noteCreditEvent, useCredits, useCreditSnapshot } from "@/lib/credits";
 import { CreditsChip } from "@/components/credits";
 import { SiteCard, DomainCard, PageThumb, type Site, type DomainRow } from "@/components/SiteCard";
 import { BrowserDictation } from "@/components/BrowserDictation";
@@ -874,7 +874,7 @@ function QuickReplies({ options, onPick, disabled }: { options: string[]; onPick
 
 type Variant = { label?: string; file?: string; url?: string; aspect?: string };
 type AdCopy = { headline?: string; sub?: string; cta?: string; offer?: string; bullets?: string[]; hook_lines?: string[]; vo?: string };
-type Job = { charged?: number; for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
+type Job = { need_credits?: number; credit_estimate?: number; charged?: number; for_client?: string; preview?: boolean; id?: string; status?: string; message?: string; url?: string; kind?: string; progress?: number; stage?: string; aspect?: string; brief?: string; created?: number; updated?: number; file?: string;
   ad_style?: string; style_label?: string; seconds?: number; captions?: boolean; hook?: string; cta?: string; custom_style?: string;
   source?: string; reason?: string; spec?: string; layout?: string; variants?: Variant[]; copy?: AdCopy; queue_position?: number; wait_label?: string;
   direction?: Record<string, string>; script?: string; look?: string; requested_seconds?: number; studio_mode?: string;
@@ -978,6 +978,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
 function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next: Job) => void }) {
   const [note, setNote] = React.useState("");
   const [editing, setEditing] = React.useState(false);
+  const wallet = renderWallet(j, useCreditSnapshot());
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");
   return (
@@ -1027,10 +1028,10 @@ function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next
         </div>
       ) : (
         <div className="rounded-[10px] bg-muted/60 px-3 py-2.5 text-[13px] text-muted-foreground">
-          <p>{renderMessage(j)}</p>
+          <p>{wallet?.text ?? renderMessage(j)}</p>
           {(j.status === "needs_choice" || j.status === "needs_credits") && (
             <p className="mt-2 flex flex-wrap gap-2">
-              <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">Buy more credits</a>
+              <a className="inline-flex h-8 items-center rounded-md bg-foreground px-3 text-[13px] font-medium text-background" href="#/credits">{wallet?.topUp ? "Buy more credits" : "View credits"}</a>
               {j.choice?.preview !== false && <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-[13px] font-medium ring-1 ring-border" onClick={() => api<Job>(`${ASK_API}/creatives/generate`, { kind: "video", aspect: j.aspect || "9:16", prompt: j.brief || "", preview: true, for_client: j.for_client, copy: j.copy }).then(setJob).catch(() => setNote("The preview didn't start. Try again in a moment."))}>Quick preview · workspace credits may apply</button>}
               {note && <span className="basis-full text-[12.5px]">{note}</span>}
             </p>

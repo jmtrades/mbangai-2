@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { activeCreative, checkCreatives, mergeCreativeQueue, generatedMediaLabel, renderMessage } from "../src/lib/creativePoll.ts";
+import { activeCreative, checkCreatives, mergeCreativeQueue, generatedMediaLabel, renderMessage, renderWallet } from "../src/lib/creativePoll.ts";
 
 const queued = (id = "DEMO-1") => ({ id, status: "queued", kind: "video" });
 const signal = new AbortController().signal;
@@ -117,3 +117,27 @@ test("old cards never reveal upstream billing, including during a real workspace
   assert.equal(renderMessage({ status: "checking", stage: "Supplier funds low" }, true), "Preparing your ad…");
   assert.equal(renderMessage({ status: "failed", error: { text: "HTTP 402" } }), "This render couldn't finish. Try again later.");
 });
+
+for (const status of ["needs_choice", "needs_credits", "paused_for_credits"]) {
+  test(status + " compares the saved estimate with this session's spendable credits", () => {
+    const job = { status, need_credits: 402, message: "You have 20 credits. Buy more credits." };
+    const current = { charged: true, available: 500 };
+    const refreshed = renderWallet(job, current);
+    assert.equal(refreshed.topUp, false);
+    assert.match(refreshed.text, /500 MBang AI credits available now/);
+    assert.doesNotMatch(refreshed.text, /20 credits|buy more/i);
+    assert.equal(renderWallet(job, { ...current, available: 402 }).topUp, false);
+    const low = renderWallet(job, { charged: true, available: 101, balance: 500, reserved: 399 });
+    assert.equal(low.topUp, true);
+    assert.match(low.text, /101 MBang AI credits/);
+    for (const state of [null, {charged:false}, {charged:true, balance:500, reserved:450},
+                         {charged:true, available:NaN}, {charged:true, available:0, unlimited:true}]) {
+      const row = renderWallet(job, state);
+      assert.equal(row.topUp, false);
+      assert.doesNotMatch(row.text, /20 credits|buy more|NaN/i);
+    }
+    assert.equal(renderWallet({status, message:job.message}, {charged:true,available:10}).topUp, false);
+    assert.equal(renderWallet({...job,status:"failed"}, current), null);
+    assert.equal(job.message,"You have 20 credits. Buy more credits.");
+  });
+}

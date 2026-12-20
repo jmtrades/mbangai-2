@@ -91,3 +91,26 @@ export function renderMessage(job: RenderNotice, live = false): string {
 export function generatedMediaLabel(kind?: string): string {
   return kind === "video" || kind === "presenter" ? "AI video" : "AI image";
 }
+
+type WalletSnapshot = { charged?: boolean; available?: number; balance?: number; reserved?: number; unlimited?: boolean };
+type PausedRender = Creative & { need_credits?: number; credit_estimate?: number };
+
+// A saved job records a past decision. Only the active account can tell us
+// whether a purchase is still needed. Never parse amounts out of old copy.
+export function renderWallet(job: PausedRender, current?: WalletSnapshot | null) {
+  if (!["needs_choice", "needs_credits", "paused_for_credits"].includes(job.status ?? "")) return null;
+  const need = job.need_credits ?? job.credit_estimate;
+  const priceKnown = typeof need === "number" && Number.isFinite(need) && need > 0;
+  const intro = priceKnown ? 'This render was paused at an estimate of ' + need + ' credits.' : 'This render was paused.';
+  const available = current?.available ?? (current?.reserved ? undefined : current?.balance);
+  if (current?.charged && current.unlimited) {
+    return { text: "This render was paused. Your workspace now has unlimited credits.", topUp: false };
+  }
+  if (!current?.charged || typeof available !== "number" || !Number.isFinite(available)) {
+    return { text: intro + " Check your current MBang AI balance before trying again.", topUp: false };
+  }
+  const amount = Math.max(0, available);
+  const text = intro + " You have " + amount + " MBang AI credits available now.";
+  const topUp = priceKnown && amount + 0.000001 < need;
+  return { text: topUp ? text : text + " Check the latest price before trying again.", topUp };
+}
