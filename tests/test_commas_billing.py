@@ -208,6 +208,42 @@ def test_renewals_and_replayed_events(app, merchant):
     assert not whop_billing._set(tid, False, "prior subscription ended")["changed"]
 
 
+def _refund(order, amount):
+    item, body = order
+    return {"id": str(uuid.uuid4()), "created_at": iso(time.time()), "type": "refund.created",
+            "data": {"item": {"id": item}, "amount": amount, "status": "success", "refund_type": "full",
+                     "refund_id": "rf-" + item, "reason": "requested_by_customer"}}
+
+
+def test_signed_payment_grants_access_and_full_refund_revokes_it(app, merchant):
+    c, tid = owner(app)
+    order = buy(c, merchant, "monthly")
+    assert wallet(tid)["plan"] == "free"
+    assert deliver(app, event(order)) == "paid"
+    assert wallet(tid)["plan"] == "membership"
+    refund = _refund(order, 297.00)
+    assert deliver(app, refund) == "refunded"
+    assert wallet(tid)["plan"] == "free"
+    assert deliver(app, refund) == "duplicate"
+    assert wallet(tid)["plan"] == "free"
+    assert deliver(app, event(order)) == "review"
+
+
+def test_signed_credit_and_video_refunds_take_back_unused_grants(app, merchant):
+    c, tid = owner(app)
+    assert deliver(app, event(buy(c, merchant, "monthly"))) == "paid"
+    credits_order = buy(c, merchant, "more")
+    video_order = buy(c, merchant, "studio")
+    assert deliver(app, event(credits_order)) == "paid"
+    assert deliver(app, event(video_order)) == "paid"
+    assert wallet(tid)["topup_left"] == 5000
+    assert studio_video.balance(tid)["purchased"] == 2
+    assert deliver(app, _refund(credits_order, 29.00)) == "refunded"
+    assert deliver(app, _refund(video_order, 39.00)) == "refunded"
+    assert wallet(tid)["topup_left"] == 0
+    assert studio_video.balance(tid)["purchased"] == 0
+
+
 def test_reversal_before_success_requires_review(app, merchant):
     c, tid = owner(app)
     item = buy(c, merchant)

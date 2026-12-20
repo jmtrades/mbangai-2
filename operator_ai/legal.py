@@ -22,8 +22,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
 router = APIRouter()
-UPDATED = "18 December 2026"
-VERSION = "2026-12-18"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+UPDATED = "20 December 2026"
+VERSION = "2026-12-20"   # bump on any wording change; the hash of each page body is recorded in legal_versions
 SUPPORT_EMAIL_DEFAULT = "hello@mbangai.com"   # fix 13 Nov (Junior): the public contact. The one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
@@ -465,8 +465,8 @@ def terms():
 <h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
 <h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
 <h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them. How MBang AI handles data from a connected Google account is set out in the <a href='/privacy#google-user-data'>Privacy Policy</a>.</p>
-<h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. You get {e(_membership_credits())}. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
-<h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
+<h2>Membership, renewal and cancelling</h2><p>The MBang AI membership is {e(_membership_line())}, as shown on <a href='/pricing'>Pricing</a>. You get {e(_membership_credits())}. Checkout is hosted by Commas. It renews automatically at the end of each monthly or yearly period, at the price you signed up for, until you cancel. Cancel any time in Billing: cancelling stops the next renewal and you keep access until the end of the period you've paid for. Features marked "Coming soon" in the app are not part of what you pay for until they are switched on.</p>
+<h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. New memberships, credit packs and Studio Video Ads are paid on the Commas hosted checkout. We receive the order reference, payment status and subscription details, never your full card number. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
 <h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
 <h2>Changes</h2><p>We'll tell you in the app before material changes take effect; the version you accepted is kept with your account.</p>
@@ -481,9 +481,10 @@ def refunds():
     e = html.escape; rd = billing_ops.REFUND_DAYS
     return _page("Refunds and Credits", f"""
 <p>This page explains cancelling, refunds and how credits work. Contact: {_contact()}</p>
-<h2>Membership price</h2><p id='refund-membership'>The MBang AI membership is {e(_membership_line())}, in US dollars. You get {e(_membership_credits())}. Monthly renews every month and yearly renews every year, until you cancel.</p>
+<h2>Membership price</h2><p id='refund-membership'>The MBang AI membership is {e(_membership_line())}, in US dollars. You get {e(_membership_credits())}. Monthly renews every month and yearly renews every year, until you cancel. Payment is taken on the Commas hosted checkout.</p>
 <h2>Cancel any time</h2><p>Cancel in Billing (Manage billing). It takes effect at the end of the period you've already paid for (the month, or the year on yearly); you keep your plan and credits until then and we don't charge again.</p>
 <h2>Cooling-off</h2><p>If you buy as a consumer you can cancel within <span id='refund-days'>{rd}</span> days of starting a plan or buying a pack and get the price back, less the value of credits you have already used. By using credits during those {rd} days you ask us to start the service straight away.</p>
+<h2>How a refund is applied</h2><p>Ask us at the contact above, or use the Commas receipt for that payment. When Commas confirms a full refund of a membership, credit pack or Studio Video Ads purchase, we take back the access that payment granted: the membership ends, unused credits from that pack are removed, and unused video grants from that purchase are removed. Credits or videos you have already used cannot be restored. A partial refund is reviewed before any access change.</p>
 <h2>Credit packs</h2><ul><li>An unused pack can be refunded in full within {rd} days of purchase.</li><li>Credits that have been used can't be refunded.</li>
 <li>Top-up credits expire <span id='topup-months'>{months}</span> months after purchase. The expiry date is on your receipt and in your history. The oldest credits are used first.</li></ul>
 <h2>Monthly allowance</h2><p>Your plan's credits are added each billing cycle. Up to <span id='rollover-pct'>{roll}</span>% of an unused allowance rolls over once and expires at the end of the next cycle. The Free plan has no rollover. Welcome credits expire 30 days after they are added.</p>
@@ -537,6 +538,7 @@ def acceptable_use():
 <li>publish fake testimonials, invented results, income claims, fake reviews, fake scarcity or countdown timers that don't point at a real deadline;</li>
 <li>scrape websites in breach of their terms or robots.txt, or log in to other people's accounts;</li>
 <li>break the law, infringe copyright or trademarks, or publish illegal or hateful content;</li>
+<li>upload or publish material you do not have the rights to. If you believe your copyright has been infringed, email us with the page address, the work concerned and your contact details;</li>
 <li>break the policies of the ad platforms and services you connect.</li></ul>
 <h2>Enforcement</h2><p>We may remove content, pause publishing or sending, or suspend or close accounts that break this policy.</p>
 <h2>Report abuse</h2><p>Contact us ({_contact()}) with the page address or message and what's wrong.</p>""", "acceptable-use", "What you may and may not use MBang AI for, including no spam, impersonation or false income claims.")
@@ -555,7 +557,7 @@ COOKIES = [("opai_session", "Cookie", "Keeps you signed in to the app", "Strictl
 def cookies():
     rows = "".join(f"<tr><td>{n}</td><td>{t}</td><td>{w}</td><td>{c}</td><td>{l}</td></tr>" for n, t, w, c, l in COOKIES)
     return _page("Cookie Policy", f"""
-<p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. We count page visits without cookies or tracking identifiers. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
+<p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. We count page visits without cookies or tracking identifiers. Checkout is hosted by Commas on its own site, which may set its own cookies under the Commas policy. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
 <div class='tw'><table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table></div>
 <p>Contact: {_contact()}</p>""", "cookies", "MBang AI uses one essential sign-in cookie and no analytics or advertising cookies.")
 
@@ -567,6 +569,7 @@ def ai_disclaimer():
 <h2>Not professional advice</h2><p>Nothing MBang AI produces is legal, financial, tax, medical or other professional advice. For decisions that matter, speak to a qualified professional.</p>
 <h2>No promised results</h2><p>We make no income claims. Suggestions about ads, offers, funnels or sales are ideas to test, not a promise of income, leads or results.</p>
 <h2>You review before anything goes out</h2><p>Messages, posts, published pages and ad spend wait for your approval unless you turn on a standing permission with a cap you set. You are responsible for what you approve and publish, and for following the rules of each platform you use.</p>
+<h2>Results and earnings</h2><p>Any figure, forecast or example in the app is an illustration, not a promise of income, leads, sales or advertising results. Past results, including anyone else's, do not predict yours. See also the <a href='/terms'>Terms of Service</a>.</p>
 <h2>Not a real person</h2><p>Coaching answers, voices and avatars are generated. They are not the words or likeness of any real person, and the app doesn't impersonate anyone. Answers cite programme material where it exists and say so when they have no source.</p>
 <h2>Your data</h2><p>What you type and upload is sent to the AI providers listed in the <a href='/privacy'>Privacy Policy</a> only to produce your results. It isn't used to advertise to you.</p>
 <p>Questions: {_contact()}</p>""", "ai-disclaimer", "MBang AI is an AI assistant, not a person. Check important answers before you act; nothing is sent without your approval.")
@@ -579,7 +582,9 @@ def support():
 <h2>Quick answers</h2>
 <ul><li><b>Disconnect a service</b>: open its card in the app and choose Disconnect; its stored token is deleted straight away.</li>
 <li><b>Nothing is sent or spent without you</b>: messages, posts and ad spend wait for your approval in the app.</li>
-<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""", "support", "Get help with MBang AI by email at hello@mbangai.com. We reply within two working days.")
+<li><b>Billing and refunds</b>: membership, credits and video purchases are paid on the Commas hosted checkout. See <a href='/refunds'>Refunds and Credits</a> for cancelling and refunds, or email us with the receipt reference.</li>
+<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li>
+<li><b>Legal pages</b>: <a href='/terms'>Terms</a>, <a href='/privacy'>Privacy</a>, <a href='/dpa'>DPA</a>, <a href='/cookies'>Cookies</a>, <a href='/acceptable-use'>Acceptable use</a>, <a href='/ai-disclaimer'>AI disclaimer</a> and <a href='/subprocessors'>Subprocessors</a>.</li></ul>""", "support", "Get help with MBang AI by email at hello@mbangai.com. We reply within two working days.")
 
 HOSTING_ENV = "OPERATOR_HOSTING_REGION"   # G13 (Junior decision): e.g. "the United States (Oregon)". Unset = neutral wording, no place named.
 def _hosting_sentence():

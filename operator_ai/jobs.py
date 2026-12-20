@@ -130,6 +130,7 @@ def _recover(now, stale_before=None):
 
 def start(n):
     init()
+    _stop.clear()   # a previous shutdown left the stop flag set; a new start must take jobs again
     _recover(time.time())   # hardening3: only jobs whose process is gone; a live (or paused) old leader's running jobs keep their claim
     alive = [w for w in _workers if w.is_alive()]
     for i in range(len(alive), n):

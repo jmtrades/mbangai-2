@@ -180,12 +180,15 @@ def web_search(ctx, a):
 def fetch_url(ctx, a):
     from .. import browser_service as bs
     url = str(a.get("url") or "")
-    try: r = bs.fetch(url)
+    try: r = bs.fetch_readable(url, tenant=getattr(ctx, "tenant", None))
     except Exception as e: ctx.web_fail(f"fetch {url[:80]}: {e}"); return f"Couldn't open {url}: {str(e)[:200]}"
+    if r.get("wall"):
+        ctx.web_fail(f"fetch {url[:80]}: {r.get('wall')}")
     ctx.source(r.get("final_url") or url, r.get("title"))
     if a.get("save_as"):
-        write_file(ctx, {"path": a["save_as"], "content": json.dumps({k: r.get(k) for k in ("url", "final_url", "status", "title", "text", "meta", "links")}, indent=1, default=str)})
-    return f"{r.get('status')} {r.get('title')}\n{r.get('final_url')}\n" + _clip(r.get("text"), int(a.get("max_chars") or 3500))
+        write_file(ctx, {"path": a["save_as"], "content": json.dumps({k: r.get(k) for k in ("url", "final_url", "status", "title", "text", "meta", "links", "wall", "via")}, indent=1, default=str)})
+    note = f" [{r['wall']}]" if r.get("wall") else ""
+    return f"{r.get('status')} {r.get('title')}{note}\n{r.get('final_url')}\n" + _clip(r.get("text"), int(a.get("max_chars") or 3500))
 
 def browse(ctx, a):
     url = str(a.get("url") or "")

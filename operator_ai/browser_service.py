@@ -204,6 +204,51 @@ def fetch(url, tenant=None, max_bytes=MAX_BYTES, timeout=12, main_only=False):
     return {"url": url, "final_url": r["final_url"], "status": r["status"], "title": title, "text": text[:MAX_TEXT], "meta": meta, "links": links, "hops": r["hops"],
             "wall": wall_kind(title, text, r["final_url"])}
 
+JS_SHELL = re.compile(r"enable javascript|you need to enable javascript|javascript is required", re.I)
+READABLE_MIN = 400
+
+def _needs_browser(page):
+    """A plain GET that returned a bot wall is left as-is (never bypassed). Short text or a JavaScript shell gets one browser read."""
+    if not page or page.get("pdf"): return False
+    if page.get("wall") in ("bot_check", "login_wall"): return False
+    blob = f"{page.get('title') or ''}\n{page.get('text') or ''}"
+    if JS_SHELL.search(blob): return True
+    return len(page.get("text") or "") < READABLE_MIN
+
+def fetch_readable(url, tenant=None, timeout=12):
+    """Public page read for competitor research: guarded plain fetch first, then one read-only browser pass when the HTML is a
+    JavaScript shell or too thin to use. Bot checks and login walls are reported, never bypassed. Browser busy / missing Chrome
+    falls back to the plain read so the caller can skip the page cleanly."""
+    page = None
+    err = None
+    try:
+        page = fetch(url, tenant, timeout=timeout, main_only=True)
+    except TypeError:
+        page = fetch(url)   # a test double may only accept the URL
+    except BrowseError as e:
+        err = e
+        if e.kind in ("robots", "blocked", "input"): raise
+    if page and not _needs_browser(page):
+        page["via"] = "plain"
+        return page
+    if page and page.get("wall") in ("bot_check", "login_wall"):
+        page["via"] = "plain"
+        return page
+    try:
+        rendered = read_page(url, tenant, shots=False, phone=False, timeout_s=min(PAGE_TIMEOUT_S, 12))
+        rendered["via"] = "browser"
+        if page:
+            rendered.setdefault("meta", page.get("meta") or {})
+            rendered.setdefault("links", page.get("links") or [])
+        return rendered
+    except BrowseError as e:
+        if page:
+            page["via"] = "plain"
+            page["fallback"] = e.kind or "browser"
+            return page
+        if err: raise err
+        raise
+
 def pdf_text(raw, pages=40):
     """Text of a PDF with poppler's pdftotext (first `pages` pages, 30 s cap); '' when it can't be read.
     On a host with no pdftotext program (a Windows dev machine; the deploy image installs poppler-utils) the plain

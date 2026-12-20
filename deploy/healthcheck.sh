@@ -7,7 +7,7 @@ set -uo pipefail
 BASE="${OPERATOR_HEALTH_BASE:-http://127.0.0.1:${OPERATOR_PORT:-8850}}"; T="${OPERATOR_WD_TIMEOUT:-15}"
 STATE="${OPERATOR_HEALTH_STATE:-/tmp/operator-ai-health.fails}"; FAILS="${OPERATOR_WD_FAILS:-4}"
 if [ "${1:-}" = "--ready" ]; then
-  out=$(curl -fsS -m "$T" "$BASE/ready") && grep -q '"ready":true' <<<"$out" && { echo "ready"; exit 0; }
+  out=$(curl -fsS -m "$T" "$BASE/ready") && grep -Eq '"ready"[[:space:]]*:[[:space:]]*true' <<<"$out" && { echo "ready"; exit 0; }
   echo "not ready"; exit 1
 fi
 if curl -fsS -m "$T" "$BASE/health" >/dev/null; then echo 0 > "$STATE"; echo "healthy"; exit 0; fi

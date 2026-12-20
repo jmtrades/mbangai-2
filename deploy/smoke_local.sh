@@ -31,8 +31,8 @@ SMOKE_USER="smoke-owner-$$"; SMOKE_PW=$(python3 -c 'import secrets;print(secrets
          OPERATOR_SESSION_DAYS=30 OPERATOR_DISABLE_LLM=1 OPERATOR_LOG_DIR="$TMP/data/logs"
   exec "${VENV:-.venv}"/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port "$APORT" --proxy-headers --forwarded-allow-ips 127.0.0.1 ) \
   > "$TMP/app.log" 2>&1 & PIDS+=($!)
-for i in $(seq 1 120); do curl -fsS -m 5 "http://127.0.0.1:$APORT/ready" 2>/dev/null | grep -q '"ready":true' && break; sleep 2; done
-check "app reaches /ready" bash -c "curl -fsS -m 5 http://127.0.0.1:$APORT/ready | grep -q '\"ready\":true'"
+for i in $(seq 1 120); do curl -fsS -m 5 "http://127.0.0.1:$APORT/ready" 2>/dev/null | grep -Eq '"ready"[[:space:]]*:[[:space:]]*true' && break; sleep 2; done
+check "app reaches /ready" bash -c "curl -fsS -m 5 http://127.0.0.1:$APORT/ready | grep -Eq '\"ready\"[[:space:]]*:[[:space:]]*true'"
 check "smoke owner account created in the temp data dir (after startup built the tables)" env OPERATOR_DATA_DIR="$TMP/data" OPERATOR_LOG_DIR="$TMP/data/logs" OPERATOR_DISABLE_LLM=1 SMOKE_USER="$SMOKE_USER" SMOKE_PW="$SMOKE_PW"   "${VENV:-.venv}"/bin/python -c 'import os; from operator_ai import db, auth; db.use(db.DB).__enter__(); auth.create_user(os.environ["SMOKE_USER"], "owner", "Smoke Owner", pw=os.environ["SMOKE_PW"], demo=False); assert auth.check(os.environ["SMOKE_USER"], os.environ["SMOKE_PW"])'
 
 echo "2. Caddy in front (http://127.0.0.1:$CPORT)"

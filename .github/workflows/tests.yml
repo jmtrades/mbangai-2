@@ -7,7 +7,7 @@ name: tests (linux)
 
 on:
   push:
-    branches: [windows-local-setup, master, staging, 'mbang-launch-*']   # G7: staging is tested before it is promoted to master
+    branches: [windows-local-setup, master, main, staging, 'mbang-launch-*']   # G7: staging is tested before it is promoted to master
   workflow_dispatch:
 
 env:

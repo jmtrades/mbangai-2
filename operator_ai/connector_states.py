@@ -266,7 +266,7 @@ def creds_check(p, *, post=None, record=True):
             if basic: return requests.post(u, data={k: v for k, v in d.items() if k not in ("client_id", "client_secret")}, auth=(cid, sec), headers=hd, timeout=15)
             return requests.post(u, json=d, headers=hd, timeout=15) if as_json else requests.post(u, data=d, headers=hd, timeout=15)
     try:
-        r = post(url, data, p == "square", p in ("pipedrive", "figma"))
+        r = post(url, data, p in ("square", "clickfunnels"), p in ("pipedrive", "figma"))
         st = int(getattr(r, "status_code", 0) or 0); body = getattr(r, "text", "") or ""
     except Exception as e:
         return {"creds": "unknown", "error": type(e).__name__}

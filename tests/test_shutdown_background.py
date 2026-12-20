@@ -82,5 +82,8 @@ def test_the_app_stops_its_background_work_on_shutdown_and_clears_the_stop_on_st
     with TestClient(app) as c:
         assert not shutdown.requested() and c.get("/health").status_code == 200
     assert shutdown.requested()                                                             # the shutdown handler ran
+    from operator_ai import jobs
+    assert jobs._stop.is_set()                                                              # job workers stop with the app
     with TestClient(app) as c:
         assert not shutdown.requested()                                                     # a new start clears it
+        assert not jobs._stop.is_set()

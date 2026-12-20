@@ -75,6 +75,9 @@ def test_security_quick_wins(c):
     r = c.get("/pricing?x=1", headers={"host": "mbang-ai.onrender.com"}, follow_redirects=False)
     assert r.status_code == 301 and r.headers["location"] == "https://mbangai.com/pricing?x=1"
     assert c.get("/health", headers={"host": "mbang-ai.onrender.com"}).status_code == 200
+    for path in ("/ready", "/readyz", "/healthz"):
+        pr = c.get(path, headers={"host": "mbang-ai.onrender.com"}, follow_redirects=False)
+        assert pr.status_code != 301, path
 
 
 def test_api_me_has_no_session_token(monkeypatch):
