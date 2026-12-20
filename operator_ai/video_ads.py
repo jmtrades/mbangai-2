@@ -572,7 +572,7 @@ def public(pkg):
     vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text", "verified", "modalities_accessed",
                                 "parts", "parts_summary", "final_duration") if k in v},
            "url": base + v["file"] if v.get("status") == "done" else None, "thumb": base + v["thumb"] if v.get("thumb") and v.get("status") == "done" else None,
-           "error": v.get("error")} for v in pkg.get("variants", [])]
+           "error": v.get("error")} for v in pkg.get("variants", []) if v.get("status") != "not_selected"]
     return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch",
                                     "modalities_accessed", "evidence", "review_limits", "rights", "tenant", "finish", "quote", "limits")} | {
         "variants": vs, "done": sum(1 for v in vs if v["status"] == "done"), "total": len(vs), "demo": pkg.get("demo", False)}
@@ -674,12 +674,25 @@ def analyse(pkg, profile=None, words_cache=None):
 
 def render_all(user, pid, only=None):
     """Background: render each queued variant (one at a time on the box) and save progress after each so the card fills in."""
-    pkg = get(user, pid)
-    if not pkg: return None
-    info = pkg["source"]; d = _pdir(user, pid)
     with RENDER_LOCK:
+        # Read after acquiring the slot. A previous worker may already have
+        # finished or refunded this package while we were waiting.
+        pkg = get(user, pid)
+        if not pkg or pkg.get("status") != "rendering" or (only is not None and not only):
+            return pkg
+        info = pkg["source"]; d = _pdir(user, pid)
+        # A paid retry must be explicitly requeued on a fresh hold. Older holds
+        # and the other suggestions in this package are not permission to edit.
+        approved = {key for h in pkg.get("holds", []) if not h.get("settled") for key in h["ads"]}
+        confirmed_flow = pkg.get("finish") is not None or bool(pkg.get("holds"))
         for v in pkg["variants"]:
-            if v["status"] == "done" or (only and v["key"] not in only): continue
+            if v["status"] != "queued":
+                continue
+            if confirmed_flow and v["key"] not in approved:
+                v["status"] = "not_selected"
+                continue
+            if only is not None and v["key"] not in only:
+                continue
             v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
             for attempt in (1, 2):   # one quiet retry: a busy box can kill a single ffmpeg run
                 try:
@@ -703,18 +716,21 @@ def render_all(user, pid, only=None):
                     log.warning("video_ads render %s/%s attempt %d failed: %s", pid, v["key"], attempt, str(cause)[-300:])
                     v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
             _save(pkg)
-    ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
-    if ok:
-        for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
-        _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
-    pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")
-    if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
-    pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"
-    if pkg.get("holds"):   # Phase 1B: charge only the ads that really rendered, refund the rest
-        from . import footage_ads as FA
-        FA.settle(pkg)
-    _save(pkg)
-    return pkg
+        total = sum(v["status"] != "not_selected" for v in pkg["variants"])
+        ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
+        if ok:
+            pkg.pop("error", None)
+            pkg.pop("fix", None)
+            for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
+            _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
+        pkg["status"] = "done" if ok and ok == total else ("partial" if ok else "failed")
+        if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
+        pkg["stage"] = f"{ok} of {total} variants ready"
+        if pkg.get("holds"):   # Phase 1B: charge only the ads that really rendered, refund the rest
+            from . import footage_ads as FA
+            FA.settle(pkg)
+        _save(pkg)
+        return pkg
 
 def start_render(user, pid):
     ctx = contextvars.copy_context()

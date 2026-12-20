@@ -141,7 +141,17 @@ def _prepare_clip(turn, sid, att, user, batch=False):
     turn.step(sid, label=f"Found {len(hooks)} hook moment{'s' if len(hooks) != 1 else ''}", status="done",
               detail=f"{pkg['words']} words · {pkg['speech_secs']:.0f}s of usable {'speech' if pkg['kind'] == 'speech' else 'footage'} · {len(pkg['variants'])} variants to edit")
     from . import footage_ads as FA   # Phase 1B: show the cost and the finishing options first; nothing renders until Go ahead
-    pkg = FA.await_confirm(user["username"], pkg); q = pkg["quote"]
+    from . import cost_confirm
+    try:
+        pkg = FA.await_confirm(user["username"], pkg)
+    except cost_confirm.PriceUnavailable:
+        message = "I couldn't check the price of this edit. Nothing was charged. Please try again shortly."
+        pkg.update(status="failed", stage="Waiting for a price", error=message)
+        VA._save(pkg)
+        turn.step(sid, label="Editing price unavailable", status="blocked")
+        turn.say(message)
+        return {"tool": "video_ads", "status": "price_unavailable", "final": True}
+    q = pkg["quote"]
     turn.emit({"t": "card", "kind": "video_ads", "pkg": VA.public(pkg)})
     lines = [f"{h['n']}. " + (f"“{h['text'][:90]}” " if h.get("text") else "") +
              f"({h['s']:.1f}s) {h['reason']}" for h in hooks]

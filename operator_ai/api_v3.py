@@ -390,6 +390,10 @@ def call_withdraw(cid: int, u=Depends(R("calls"))): _my_consent(cid, u); return 
 @router.post("/api/calls/review")
 def call_review_api(p: dict = Body(...), u=Depends(R("calls"))):
     V.scalars(p, ("consent_id", "rep", "transcript", "audio_b64", "audio_name", "file_b64", "file_name"))
+    # Reject an empty form before opening a billing scope. Actual content still
+    # needs consent before it can be decoded, transcribed or reviewed.
+    if not any(isinstance(p.get(k), str) and p[k].strip() for k in ("transcript", "audio_b64", "file_b64")):
+        raise HTTPException(422, "Paste a call transcript or attach a recording to review.")
     from . import usage as _us
     blob, name = p.get("file_b64") or p.get("audio_b64"), p.get("file_name") or p.get("audio_name") or "call.mp3"
     try:

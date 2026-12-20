@@ -69,7 +69,10 @@ def pkg_library(pid: str, u=Depends(R("mbang"))):
 @router.post("/api/mbang/agent/video_ads/{pid}/render")
 def pkg_render(pid: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
     """Go ahead: 409 confirm_cost first for 100+ credits (the web app shows the cost dialog and resends), then hold + render."""
-    only = p.get("only") if isinstance(p.get("only"), list) else None
+    only = p.get("only")
+    if "only" in p and (not isinstance(only, list) or not only or
+                        any(not isinstance(k, str) or not k.strip() for k in only)):
+        raise HTTPException(422, "Choose at least one cut to edit.")
     return VA.public(_fa(FA.start, u["username"], pid, p.get("options") or {}, only))
 
 @router.post("/api/mbang/agent/video_ads/{pid}/cancel")

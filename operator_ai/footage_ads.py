@@ -111,18 +111,23 @@ def _profile(user):
 
 # ------------------------------------------------------------------ cost
 def _todo(pkg, only=None):
-    return [v for v in pkg.get("variants", []) if v.get("status") in ("queued", "failed", "not_selected") and (not only or v["key"] in only)]
+    return [v for v in pkg.get("variants", []) if v.get("status") in ("queued", "failed", "not_selected") and (only is None or v["key"] in only)]
 
 def quote(pkg, only=None):
-    from . import credits, price_book
+    from . import cost_confirm, credits, price_book
     n = len(_todo(pkg, only))
-    try: charged = bool(credits._charged() and credits._v2())
-    except Exception: charged = False
-    try: per = float(price_book.action_credits(ACTION, 1))
-    except Exception: per = 0.0
-    total = round(per * n, 2)
-    try: bal = float((lambda b: b.get("available", b.get("balance")))(credits.balance() or {}) or 0) if charged else None
-    except Exception: bal = None
+    try:
+        charged = bool(credits._charged() and credits._v2())
+        price = credits.cost if charged else price_book.action_credits
+        per = cost_confirm.checked_amount(price(ACTION, 1))
+        # The ledger rounds once per order, not once per cut.
+        total = cost_confirm.checked_amount(price(ACTION, n)) if n else 0
+    except Exception as exc:
+        raise cost_confirm.PriceUnavailable() from exc
+    try:
+        bal = cost_confirm.spendable() if charged else None
+    except cost_confirm.PriceUnavailable:
+        bal = None
     return {"ads": n, "per_ad": per, "credits": total if charged else 0, "list_credits": total, "charged": charged, "balance": bal,
             "balance_after": (round(bal - total, 2) if bal is not None else None),
             "note": ("Reading the video and finding the hooks is free. You're charged only for the ads that render; any that fail are refunded."
