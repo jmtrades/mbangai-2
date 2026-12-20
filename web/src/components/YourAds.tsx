@@ -1,3 +1,4 @@
+import { watchCreatives } from "@/lib/watchCreatives";
 /* Fix 13 Nov v2 (I-2, I-4, AD-09): "Your ads". Every finished ad this workspace made (newest first) with a preview, a download and
    "Make another"; plus a format picker. The cost is shown before you press, and credits are only taken when a file is delivered. */
 import { AdDirection, type Direction } from "./AdDirection";
@@ -43,7 +44,9 @@ export default function YourAds({ client, initialBrief }: { client: string; init
       setLive((cur) => {
         const queued = data.queued ?? [];
         const known = new Set([...queued, ...(data.done ?? [])].map((j) => j.id));
-        return [...queued, ...cur.filter((j) => !known.has(j.id) && j.status !== "done")];
+        // Refreshing a sibling must not restart a render whose status is unresolved.
+        const retained = queued.map(j => cur.find(old => old.id === j.id && old.status === "unconfirmed") ?? j);
+        return [...retained, ...cur.filter((j) => !known.has(j.id) && j.status !== "done")];
       });
     }, (e) => { if (active) setErr(e); });
     api<Limits>(`${ASK_API}/creatives/limits`).then(
@@ -57,18 +60,10 @@ export default function YourAds({ client, initialBrief }: { client: string; init
     );
     return () => { active = false; };
   }, [client, revision]);
-  React.useEffect(() => {
-    const run = live.filter((j) => LIVE.includes(j.status));
-    if (!run.length) return;
-    let active = true;
-    const t = window.setTimeout(async () => {
-      const next = await Promise.all(run.map((j) => api<Job>(`${ASK_API}/creatives/jobs/${j.id}`).catch(() => j)));
-      if (!active) return;
-      setLive((cur) => cur.map((j) => next.find((n) => n.id === j.id) ?? j));
-      if (next.some((n) => !LIVE.includes(n.status))) load();
-    }, 3000);
-    return () => { active = false; window.clearTimeout(t); };
-  }, [live, load]);
+  React.useEffect(() => watchCreatives(live, updates => {
+    setLive(cur => cur.map(job => updates.get(job) ?? job));
+    if (Array.from(updates.values()).some(job => job.status !== "unconfirmed" && !LIVE.includes(job.status))) load();
+  }), [live, load]);
   const aspects = KINDS.find((k) => k[0] === kind)?.[2] ?? [];
   const cost = list?.render_credits;
   const make = async (body: Record<string, unknown>) => {

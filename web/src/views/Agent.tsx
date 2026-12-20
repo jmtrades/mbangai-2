@@ -1,3 +1,4 @@
+import { watchCreatives } from "@/lib/watchCreatives";
 import { ChatLanguage, useChatLanguage } from "@/components/ChatLanguage";
 import { QuickTheme } from "@/components/shell";
 import { FunnelConnections } from "@/components/FunnelConnections";
@@ -877,19 +878,6 @@ type Job = { charged?: number; for_client?: string; preview?: boolean; id?: stri
   provenance?: { provider?: string; model?: string; request_id?: string; cost_usd?: number | null } };
 const INHOUSE_WHY: Record<string, string> = { no_credits: "Professional renders are out of credits", cap: "Today's professional render limit is reached", needs_key: "Professional renders aren't switched on", failed: "The professional render didn't pass the check", timeout: "The professional render took too long" };
 const LIVE_JOB = ["queued", "generating", "checking"];
-function useJob(initial: Job) {
-  const [job, setJob] = React.useState<Job>(initial);
-  React.useEffect(() => { if (initial?.status && (initial.status !== job.status || initial.url !== job.url) && !(job.status === "done")) setJob(initial); }, [initial?.status, initial?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
-  React.useEffect(() => {
-    if (!job?.id || !LIVE_JOB.includes(String(job.status))) return;
-    let fails = 0;
-    const t = window.setInterval(async () => {
-      try { const n = await api<Job>(`${ASK_API}/creatives/jobs/${job.id}`); fails = 0; setJob(n); } catch { if (++fails > 20) clearInterval(t); }
-    }, 4000);
-    return () => clearInterval(t);
-  }, [job?.id, job?.status]);
-  return [job, setJob] as const;
-}
 function Elapsed({ from }: { from?: number }) {
   const [, tick] = React.useState(0);
   React.useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
@@ -899,7 +887,16 @@ function Elapsed({ from }: { from?: number }) {
 }
 function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPreview?: () => void }) {
   const [jobs, setJobs] = React.useState<Job[]>([j0]);
-  React.useEffect(() => { setJobs((js) => [j0, ...js.slice(1)]); }, [j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => {
+    setJobs(js => {
+      if (js[0]?.id !== j0?.id) return [j0];
+      if (js[0]?.status === "done" || (js[0]?.status === "unconfirmed" && LIVE_JOB.includes(String(j0?.status)))) return js;
+      return [j0, ...js.slice(1)];
+    });
+  }, [j0?.id, j0?.status, j0?.url]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useEffect(() => watchCreatives(jobs, updates => {
+    setJobs(cur => cur.map(job => updates.get(job) ?? job));
+  }), [jobs]);
   const [busy, setBusy] = React.useState(false); const [err, setErr] = React.useState<string | null>(null);
   const again = async () => {
     const base = jobs[0]; setBusy(true); setErr(null);
@@ -909,7 +906,8 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     finally { setBusy(false); }
   };
   const anyLive = jobs.some((x) => LIVE_JOB.includes(String(x.status)));
-  const [cur] = useJob(j0);
+  const cur = jobs[0];
+  const unconfirmed = jobs.some(job => job.status === "unconfirmed");
   const inh = cur?.source === "inhouse" || j0?.source === "inhouse";
   return (
     <div className="overflow-hidden rounded-[16px] border border-border bg-card">
@@ -917,7 +915,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         <span className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-[11px] bg-foreground text-background"><Clapperboard size={18} /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[10.5px] font-medium tracking-[0.14em] text-signal uppercase">
-            {inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : (cur?.source ?? j0?.source) === "xai" ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
+            {cur?.status === "unconfirmed" ? "Render status unavailable" : inh ? <>{j0?.kind === "video" ? "Motion ad" : "Image ad"} · {Number(cur?.charged ?? j0?.charged ?? 0) > 0 ? "Made in-house" : "0 credits (in-house design)"}{cur?.aspect ? ` · ${cur.aspect}` : ""}</> : (cur?.source ?? j0?.source) === "xai" ? <>AI image{j0?.aspect ? ` · ${j0.aspect}` : ""}</> : <>Ad {j0?.kind ?? "creative"} · Professional render{card?.spec ? ` · ${String(card.spec)}` : ""}{j0?.aspect ? ` · ${j0.aspect}` : ""}</>}
           </p>
           {(inh ? cur?.copy?.headline : null) || card?.headline ? <p className="font-display mt-0.5 text-[20px] leading-[1.2] text-balance">“{String((inh ? cur?.copy?.headline : null) || card?.headline)}”</p> : null}
           {inh ? <p className="mt-1 text-[12.5px] leading-snug text-muted-foreground">{String(cur?.reason ?? j0?.reason) === "inhouse" ? "Designed in-house from your copy with real type, no stock photo needed." : `${INHOUSE_WHY[String(cur?.reason ?? j0?.reason)] ?? "The professional render didn't finish"}, so this one was built in-house from your copy with real type.`}</p>
@@ -925,9 +923,9 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
         </div>
       </div>
       <div className={cn("grid gap-3 border-t border-border/70 px-5 py-4", jobs.length > 1 && "sm:grid-cols-2")}>
-        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} n={jobs.length > 1 ? i + 1 : 0} />)}
+        {jobs.map((j, i) => <CreativeJob key={`${j.id ?? "x"}-${i}`} job={j} setJob={next => setJobs(cur => cur.map(job => job === j ? next : job))} n={jobs.length > 1 ? i + 1 : 0} />)}
       </div>
-      {(jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
+      {!unconfirmed && (jobs.some((x) => x.status === "done") || jobs.every((x) => !LIVE_JOB.includes(String(x.status)))) && j0?.id && !["needs_key", "cap", "no_credits"].includes(String(j0.status)) ? (
         <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 bg-background/40 px-4 py-2.5">
           <button onClick={again} disabled={busy || anyLive} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[12.5px] font-medium text-foreground/85 transition hover:border-foreground/30 disabled:opacity-50">
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {inh ? (j0?.kind === "video" ? "Make another cut" : "Try another layout") : "Generate another"}{!inh && card?.credits ? <span className="font-normal text-muted-foreground">· ~{String(card.credits)} credits</span> : null}
@@ -944,8 +942,7 @@ function CreativeCard({ job: j0, card, onPreview }: { job: Job; card?: Ev; onPre
     </div>
   );
 }
-function CreativeJob({ job: j0, n }: { job: Job; n: number }) {
-  const [j, setJob] = useJob(j0);
+function CreativeJob({ job: j, n, setJob }: { job: Job; n: number; setJob: (next: Job) => void }) {
   const [note, setNote] = React.useState("");
   const live = LIVE_JOB.includes(String(j?.status));
   const ext = (j.file ?? j.url ?? "").split(".").pop() || (j.kind === "video" ? "mp4" : "png");

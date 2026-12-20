@@ -125,6 +125,8 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: Web verify (type-check, build, prerender, content checks)
         run: cd web && npm ci && npm run verify
+      - name: Check creative status retries, cancellation and duplicate reads
+        run: node --test web/scripts/creative-poll.test.mjs
       # 27 Nov: Render could not build 15f58089 because `npm run build` read a file the Docker web stage never copied. This replays
       # that stage's COPY / RUN lines in a folder holding only what the stage copies, so the gap fails here and not on Render.
       - name: Web build from the Docker web stage's own context
